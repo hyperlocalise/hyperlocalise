@@ -22,8 +22,12 @@ type CompleteInput struct {
 	ProjectID     string
 	WorkflowRunID string
 	OutputFiles   []OutputFile
-	// TokenUsage is the tokens the run used. Its model and credential source are set from BYOK.
+	// TokenUsage is the tokens the run used. Its credential source is set from BYOK, and its model
+	// too unless it names one.
 	TokenUsage *TokenUsage
+	// OtherModelUsage is the tokens of the run's other gateway models, when its languages use more
+	// than one.
+	OtherModelUsage []TokenUsage
 	// BYOK is the workspace's own model key the run used, or nil for the gateway model.
 	BYOK          *BYOKModel
 	FailedLocales []string
@@ -97,6 +101,7 @@ func (s *Store) Complete(ctx context.Context, input CompleteInput) error {
 		AutumnEventName: translationJobCompletedEvent,
 		Unit:            "job",
 		TokenUsage:      WithBillingMetadata(input.TokenUsage, input.BYOK),
+		OtherModelUsage: input.OtherModelUsage,
 		JobID:           input.JobID,
 		AICreditSource:  translationJobCompleteSource,
 	}); err != nil {

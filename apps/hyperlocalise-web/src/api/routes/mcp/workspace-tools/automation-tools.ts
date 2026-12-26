@@ -74,6 +74,7 @@ const AUTOMATION_TOOLS = [
   "webflow",
   "storyblok",
   "zendesk",
+  "notion",
   "googleDrive",
 ] as const;
 

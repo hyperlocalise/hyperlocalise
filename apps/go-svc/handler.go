@@ -12,6 +12,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
+	"github.com/hyperlocalise/hyperlocalise/internal/evals"
 	"github.com/hyperlocalise/hyperlocalise/internal/experiment"
 	"github.com/hyperlocalise/hyperlocalise/internal/guidelines"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentvalidate"
@@ -105,6 +106,7 @@ type handler struct {
 	reports               *reportingAPI
 	autumn                *autumn.Client
 	deepAudits            deepAuditStarter
+	evalQueue             evals.Publisher
 	knowledgeMemories     *knowledgeMemoryAPI
 	guidelineDocuments    *guidelineDocumentAPI
 	guidelineCheck        *guidelineCheckAPI
@@ -220,6 +222,7 @@ func registerRoutes(mux *http.ServeMux, h *handler, verifier SessionVerifier) {
 		h.registerDomainResearch(mux, verifier)
 		h.registerDomainSearchConsole(mux, verifier)
 		h.registerHyperlab(mux, verifier)
+		newEvalAPI(h.workspace.pool, h.evalQueue).register(mux, verifier, h)
 		(&linkedDomainAPI{workspace: h.workspace, research: h.research, autumn: h.autumn, deepAudits: h.deepAudits}).register(mux, verifier)
 	}
 	if h.reports != nil {
@@ -228,6 +231,7 @@ func registerRoutes(mux *http.ServeMux, h *handler, verifier SessionVerifier) {
 	}
 	if h.pipes != nil {
 		h.pipes.register(mux, verifier)
+		h.pipes.registerInternalIssues(mux)
 	}
 	if h.gitlabEgress != nil {
 		h.gitlabEgress.register(mux, verifier)
@@ -346,6 +350,15 @@ func registerRoutes(mux *http.ServeMux, h *handler, verifier SessionVerifier) {
 			return
 		}
 		h.applyPdf(w, r)
+	})
+	mux.HandleFunc("POST /internal/pdf/pages", func(w http.ResponseWriter, r *http.Request) {
+		if os.Getenv("WORKOS_COOKIE_PASSWORD") == "" || !requireServerCallToken(w, r) {
+			if os.Getenv("WORKOS_COOKIE_PASSWORD") == "" {
+				writeUnauthorized(w, "service authentication unavailable")
+			}
+			return
+		}
+		h.extractPdfPages(w, r)
 	})
 	mux.HandleFunc("POST /internal/plaintext/apply", func(w http.ResponseWriter, r *http.Request) {
 		if os.Getenv("WORKOS_COOKIE_PASSWORD") == "" || !requireServerCallToken(w, r) {

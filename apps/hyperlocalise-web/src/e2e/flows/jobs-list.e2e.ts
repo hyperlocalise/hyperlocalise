@@ -17,11 +17,13 @@ import { beforeAll, describe, expect, it } from "vite-plus/test";
 
 import { jobsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-page-content.messages";
 import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
-import { jobToolbarMessages } from "@/packages/tracking-jobs/job-toolbar.messages";
+import { jobToolbarMessages } from "@/packages/jobs/tracking-jobs/job-toolbar.messages";
 import { jobsPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-page-view.messages";
-import { jobListMessages } from "@/packages/tracking-jobs/job-list.messages";
-import { jobBoardMessages } from "@/packages/tracking-jobs/job-board.messages";
-import { getJobStatusMessage } from "@/packages/tracking-jobs/job-status.messages";
+import { jobsViewSwitchMessages } from "@/packages/jobs/tracking-jobs/jobs-view-switch.messages";
+import { jobsSectionMessages } from "@/packages/jobs/tracking-jobs/jobs-section.messages";
+import { jobListMessages } from "@/packages/jobs/tracking-jobs/job-list.messages";
+import { jobBoardMessages } from "@/packages/jobs/tracking-jobs/job-board.messages";
+import { getJobStatusMessage } from "@/packages/jobs/tracking-jobs/job-status.messages";
 
 import { organizationPath } from "../constants";
 import {
@@ -137,8 +139,8 @@ async function openWorkspaceJobs(page: Page) {
 async function showProjectAs(page: Page, projectId: string, view: "row" | "board") {
   await openPage(page, projectJobsPath(projectId), "page-project-jobs");
   const message =
-    view === "row" ? jobsPageViewMessages.viewModeRow : jobsPageViewMessages.viewModeBoard;
-  await page.getByRole("button", { name: uiText(message), exact: true }).click();
+    view === "row" ? jobsViewSwitchMessages.viewModeRow : jobsViewSwitchMessages.viewModeBoard;
+  await page.getByRole("radio", { name: uiText(message), exact: true }).click();
 }
 
 describe("finding jobs on the jobs list", () => {
@@ -396,7 +398,7 @@ describe("finding jobs on the jobs list", () => {
     await openWorkspaceJobs(page);
 
     await searchBox(page).fill(`no job matches ${randomUUID()}`);
-    await page.getByText(uiText(jobsPageViewMessages.noMatches), { exact: true }).waitFor();
+    await page.getByText(uiText(jobsSectionMessages.noMatches), { exact: true }).waitFor();
     await expectShownJobs(page, []);
     await expect(
       page.getByText(uiText(jobsPageContentMessages.loadJobsFailed)).count(),

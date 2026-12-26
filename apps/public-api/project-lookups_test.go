@@ -17,7 +17,7 @@ type fakeProjectLookupStore struct {
 	lookupFileID      string
 	sourceFileFilters sourceFileFilters
 	sourceFiles       []projectSourceFile
-	contentSync       projectContentSync
+	contentSyncs      []projectContentSync
 	movedSourcePath   string
 }
 
@@ -36,9 +36,9 @@ func (s *fakeProjectLookupStore) getSourceFile(_ context.Context, _ principal, p
 	return projectSourceFile{ID: fileID, Path: "en.json", PlaceholderPatterns: []string{}}, s.lookupErr
 }
 
-func (s *fakeProjectLookupStore) getProjectContentSync(_ context.Context, _ principal, projectID string) (projectContentSync, error) {
+func (s *fakeProjectLookupStore) listProjectContentSyncs(_ context.Context, _ principal, projectID string) ([]projectContentSync, error) {
 	s.lookupProjectID = projectID
-	return s.contentSync, s.lookupErr
+	return s.contentSyncs, s.lookupErr
 }
 
 func TestProjectLookupRoutes(t *testing.T) {
@@ -75,13 +75,14 @@ func TestProjectLookupRoutes(t *testing.T) {
 	t.Run("reads the content sync", func(t *testing.T) {
 		store := &fakeResourceStore{}
 		provider := "gitlab"
-		store.contentSync = projectContentSync{
+		store.contentSyncs = []projectContentSync{{
 			Sync: &contentSyncSettings{ID: "sync-1", Provider: &provider, Config: json.RawMessage(`{"provider":"gitlab"}`), Schedule: "daily"},
 			Runs: []contentSyncRun{},
-		}
+		}}
 		w := sendResource(t, resourcePrincipal(readScopes...), store, http.MethodGet, "/v1/projects/project-1/content-sync", "")
 		require.Equal(t, http.StatusOK, w.Code, w.Body.String())
 		require.Contains(t, w.Body.String(), `"contentSync":{"sync":{"id":"sync-1","provider":"gitlab","config":{"provider":"gitlab"},"schedule":"daily"`)
+		require.Contains(t, w.Body.String(), `"contentSyncs":[{"sync":{"id":"sync-1"`)
 	})
 
 	t.Run("missing project", func(t *testing.T) {
@@ -297,10 +298,9 @@ func TestProjectLookupsDatabase(t *testing.T) {
 	})
 
 	t.Run("content sync and its latest runs", func(t *testing.T) {
-		sync, err := f.store.getProjectContentSync(ctx, f.actor, f.project)
+		syncs, err := f.store.listProjectContentSyncs(ctx, f.actor, f.project)
 		require.NoError(t, err)
-		require.Nil(t, sync.Sync)
-		require.Equal(t, []contentSyncRun{}, sync.Runs)
+		require.Equal(t, []projectContentSync{}, syncs)
 
 		var syncID string
 		require.NoError(t, f.pool.QueryRow(ctx, `INSERT INTO project_content_syncs (organization_id, project_id, sync_config, schedule)
@@ -313,8 +313,27 @@ func TestProjectLookupsDatabase(t *testing.T) {
 			VALUES ($1, $2, $3, 'manual', 'failed', '{"provider":"github"}'::jsonb, 'push_failed', 'GitLab refused the push')`,
 			syncID, f.actor.OrganizationID, f.project)
 
-		sync, err = f.store.getProjectContentSync(ctx, f.actor, f.project)
+		var busyID string
+		require.NoError(t, f.pool.QueryRow(ctx, `INSERT INTO project_content_syncs (organization_id, project_id, sync_config, created_at)
+			VALUES ($1, $2, '{"provider":"notion","projectFolder":"notion"}'::jsonb, now() + interval '30 seconds')
+			RETURNING id`, f.actor.OrganizationID, f.project).Scan(&busyID))
+		f.exec(t, `INSERT INTO project_content_sync_runs (sync_id, organization_id, project_id, trigger, status, error_code, created_at)
+			SELECT $1, $2, $3, 'scheduled', 'failed', 'run_' || n, now() - n * interval '1 minute' FROM generate_series(1, 12) n`,
+			busyID, f.actor.OrganizationID, f.project)
+		f.exec(t, `INSERT INTO project_content_syncs (organization_id, project_id, sync_config, created_at)
+			VALUES ($1, $2, '{"provider":"github","projectFolder":"ios"}'::jsonb, now() + interval '1 minute')`,
+			f.actor.OrganizationID, f.project)
+
+		syncs, err = f.store.listProjectContentSyncs(ctx, f.actor, f.project)
 		require.NoError(t, err)
+		require.Len(t, syncs, 3)
+		require.Equal(t, "github", *syncs[2].Sync.Provider)
+		require.Equal(t, []contentSyncRun{}, syncs[2].Runs)
+		require.Len(t, syncs[1].Runs, contentSyncRunLimit)
+		require.Equal(t, "run_1", *syncs[1].Runs[0].ErrorCode)
+		require.Equal(t, "run_10", *syncs[1].Runs[9].ErrorCode)
+		require.Equal(t, "notion", *syncs[1].Runs[0].Provider)
+		sync := syncs[0]
 		require.NotNil(t, sync.Sync)
 		require.Equal(t, syncID, sync.Sync.ID)
 		require.Equal(t, "gitlab", *sync.Sync.Provider)

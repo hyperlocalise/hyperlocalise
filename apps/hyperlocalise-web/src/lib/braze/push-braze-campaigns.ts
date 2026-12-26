@@ -20,6 +20,7 @@ import {
 } from "@/lib/file-storage/records";
 import { createLogger } from "@/lib/log";
 import { isErr } from "@/lib/primitives/result/results";
+import { waitsForApproval, type SyncPush } from "@/lib/projects/content-sync/sync-push";
 import { ProjectTranslationService } from "@/lib/projects/translations/project-translation-service";
 
 import {
@@ -152,6 +153,8 @@ export async function runPushBrazeCampaigns(input: {
   organizationId: string;
   automation: WorkspaceAutomationRecord;
   sourcePaths?: string[];
+  /** Set when a sync runs the push. */
+  sync?: SyncPush;
 }): Promise<PushBrazeCampaignsResult> {
   const config = input.automation.toolConfig.brazeCampaigns;
   if (!config?.enabled) {
@@ -179,7 +182,7 @@ export async function runPushBrazeCampaigns(input: {
     workosUserId: config.workosUserId,
   });
   if (isErr(loaded)) {
-    throw new Error(loaded.error.message);
+    throw new Error(loaded.error.message, { cause: loaded.error.code });
   }
 
   const [project] = await db
@@ -213,6 +216,9 @@ export async function runPushBrazeCampaigns(input: {
     projectTargetLocales,
     configuredSourceLocale: config.sourceLocale,
   });
+  for (const locale of localeMapping.unmappedProjectTargets) {
+    input.sync?.onSkipped("locale_unmapped", locale);
+  }
 
   const mappings = selectBrazePushMappings(
     selectInScopeBrazeCampaignMappings(
@@ -229,6 +235,7 @@ export async function runPushBrazeCampaigns(input: {
       {
         campaignIds: config.campaignIds,
         canvasIds: config.canvasIds,
+        onlyChosen: Boolean(input.sync),
       },
     ),
     input.sourcePaths,
@@ -262,12 +269,16 @@ export async function runPushBrazeCampaigns(input: {
           approvedTranslationsOnly: true,
           readyTranslationsOnly: true,
         });
-        if (approved.translatedKeyCount === 0) {
+        if (
+          waitsForApproval(input.sync, approved, projectLocale) ||
+          approved.translatedKeyCount === 0
+        ) {
           skippedLocales += 1;
           continue;
         }
         if (!localeId) {
           skippedLocales += 1;
+          input.sync?.onSkipped("locale_unmapped", projectLocale);
           warn(
             `${label}: the message does not have this language in Braze. Add it there, run the import again, then push.`,
           );
@@ -317,6 +328,7 @@ export async function runPushBrazeCampaigns(input: {
           })
         ) {
           if (lastPushHashes[projectLocale] !== pushedHash) {
+            input.sync?.onSkipped("remote_newer", projectLocale);
             warn(
               `${label}: left as it is, because its translation was changed in Braze after the last push.`,
             );

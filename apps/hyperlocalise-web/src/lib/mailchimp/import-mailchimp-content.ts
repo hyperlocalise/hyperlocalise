@@ -506,7 +506,7 @@ export async function runImportMailchimpContent(input: {
     fetchImpl: input.fetchImpl,
   });
   if (isErr(loaded)) {
-    throw new Error(loaded.error.message);
+    throw new Error(loaded.error.message, { cause: loaded.error.code });
   }
 
   const [project] = await db

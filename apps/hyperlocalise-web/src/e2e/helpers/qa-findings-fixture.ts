@@ -13,16 +13,19 @@
 import { randomUUID } from "node:crypto";
 
 import { and, desc, eq, sql } from "drizzle-orm";
-import type { Page } from "playwright";
+import type { Locator, Page } from "playwright";
+import type { MessageDescriptor } from "react-intl";
 import { expect, vi } from "vite-plus/test";
 
-import { qaSettingsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/qa/_components/qa-project-settings-dialog.messages";
+import { qaSettingsDialogMessages } from "@/packages/qa/setting-checks/qa-settings-dialog.messages";
 import { qaProjectMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/qa/qa-project.messages";
-import { qaFindingsTableMessages } from "@/components/qa/qa-findings-table.messages";
-import { qaMessages } from "@/components/qa/qa.messages";
+import { qaScanMessages } from "@/packages/qa/following-scans/qa-scan.messages";
+import { qaFindingsTableMessages } from "@/packages/qa/reviewing-findings/qa-findings-table.messages";
+import { qaCheckMessages } from "@/packages/qa/setting-checks/qa-check-label.messages";
+import { qaMessages } from "@/packages/qa/reviewing-findings/qa.messages";
 import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
 import { db, schema } from "@/lib/database/client";
-import { DEFAULT_QA_POLICY, type QaCheckPolicy } from "@/lib/qa/qa-policy";
+import { DEFAULT_QA_POLICY, type QaCheckPolicy } from "@/packages/qa/setting-checks/qa-policy";
 import { initialTranslationQaScanProgress } from "@/lib/qa/qa-scan-progress";
 
 import { organizationPath } from "../constants";
@@ -36,7 +39,7 @@ import { attachGlossary } from "./glossary-access-fixture";
 import type { NativeProjectFixture } from "./issue-sheet-fixture";
 import { seedGlossary } from "./library-fixture";
 import { BACKGROUND_WORK } from "./public-api";
-import { uiText } from "./ui-text";
+import { escapeRegExp, uiPattern, uiText } from "./ui-text";
 
 const UI_TIMEOUT_MS = 30_000;
 const HOUR_MS = 60 * 60 * 1000;
@@ -158,7 +161,11 @@ export async function runScan(page: Page, project: ScannedProject, checker?: Sca
   const { length: before } = await readRuns(project.projectId);
   await openProjectQa(page, project);
   await page
-    .getByRole("button", { name: uiText(qaProjectMessages.run), exact: true })
+    .getByRole("button", {
+      // Before the first scan, the notice on the page has the button.
+      name: uiText(before === 0 ? qaScanMessages.runFirstScan : qaProjectMessages.run),
+      exact: true,
+    })
     .click({ timeout: UI_TIMEOUT_MS });
   const run = await waitForNextRun(project.projectId, before, checker);
   await openProjectQa(page, project);
@@ -343,11 +350,29 @@ export function openProjectQa(page: Page, project: ScannedProject) {
   );
 }
 
+/** The level of a check in the open QA settings. */
+export function qaLevelField(dialog: Locator, check: string) {
+  return dialog.getByRole("combobox", {
+    name: uiText(qaSettingsDialogMessages.levelLabel, { check }),
+    exact: true,
+  });
+}
+
+/** Chooses a level in the open QA settings. Each level goes on with what it means. */
+export async function chooseQaLevel(field: Locator, level: MessageDescriptor) {
+  await field.click();
+  const option = field
+    .page()
+    .getByRole("option", { name: new RegExp(`^${escapeRegExp(uiText(level))}`) });
+  await option.click();
+  await option.waitFor({ state: "hidden" });
+}
+
 /** Opens the project's QA settings at a tab, changes them with `change`, and saves them. */
 export async function changeQaSettings(
   page: Page,
   project: NativeProjectFixture,
-  tab: "tabChecks" | "tabScore" | "tabSchedule",
+  tab: "tabChecks" | "tabScore",
   change: (dialog: Awaited<ReturnType<typeof openDialog>>) => Promise<void>,
 ) {
   await openProjectQa(page, project);
@@ -358,7 +383,7 @@ export async function changeQaSettings(
   );
   await dialog.getByRole("tab", { name: uiText(qaSettingsDialogMessages[tab]) }).click();
   await change(dialog);
-  await dialog.getByRole("button", { name: uiText(qaProjectMessages.saveSettings) }).click();
+  await dialog.getByRole("button", { name: uiText(qaSettingsDialogMessages.saveSettings) }).click();
   await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
 }
 
@@ -393,8 +418,16 @@ export async function openFinding(page: Page, key: string) {
   return panel;
 }
 
-/** Waits until the findings list shows these strings and no others, and the page counts them. */
+/**
+ * Waits until the findings list shows these strings and no others, and the page counts them. A
+ * finding that was just handled stays in the list with Undo, and doesn't count.
+ */
 export async function expectListedFindings(page: Page, keys: readonly string[]) {
+  const listed = findingsList(page)
+    .getByRole("listitem")
+    .filter({
+      hasNot: page.getByRole("button", { name: uiPattern(qaFindingsTableMessages.undoFor) }),
+    });
   await page
     .getByRole("status")
     .filter({ hasText: uiText(qaMessages.resultCount, { count: keys.length }) })
@@ -404,7 +437,7 @@ export async function expectListedFindings(page: Page, keys: readonly string[]) 
   }
   await vi.waitFor(
     async () => {
-      expect(await findingsList(page).getByRole("listitem").count()).toBe(keys.length);
+      expect(await listed.count()).toBe(keys.length);
     },
     { timeout: UI_TIMEOUT_MS, interval: 250 },
   );
@@ -421,7 +454,10 @@ export async function showFindingStatus(page: Page, status: "open" | "ignored" |
 
 /** Filters the findings with an option of the column beside them. */
 export async function filterFindings(page: Page, field: "severity" | "check", option: string) {
-  const section = page.getByRole("region", { name: uiText(qaMessages[field]), exact: true });
+  const section = page.getByRole("region", {
+    name: uiText(field === "check" ? qaCheckMessages.check : qaMessages[field]),
+    exact: true,
+  });
   const button = section
     .getByRole("button")
     .filter({ has: page.getByText(option, { exact: true }) });

@@ -10,7 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useState, type CSSProperties } from "react";
+import { AppShellStoryFrame } from "@/components/app-shell/app-shell.stories.fixture";
+import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { http, HttpResponse } from "msw";
 import { expect, fn, userEvent, within } from "storybook/test";
@@ -18,23 +19,25 @@ import { expect, fn, userEvent, within } from "storybook/test";
 import {
   approvalConversationFixture,
   approvalNotificationFixture,
-  approvalRequestFixture,
-  conversationsFixture,
-  createConversation,
-  createStreamedAssistantMessage,
-  currentUserFixture,
   issueNotificationsFixture,
   glossaryProposalsWaitingFixture,
   guidelineSourceFailedNotificationFixture,
   runFailedNotificationFixture,
   sourceChangedNotificationFixture,
   taskNotificationsFixture,
+  workspaceUpdateFixtures,
+} from "@/packages/inbox/browsing-inbox/inbox-notifications.fixture";
+import {
+  conversationsFixture,
+  createConversation,
+  createStreamedAssistantMessage,
+  currentUserFixture,
   linkedJobsFixture,
   longTranscriptFixture,
   messagesFixture,
-} from "./inbox.fixture";
-import { InboxPageView } from "./inbox-page-view";
-import type { InboxItemHref } from "./inbox-list";
+} from "@/packages/inbox/following-conversations/conversations.fixture";
+import { approvalRequestFixture } from "@/packages/inbox/reading-updates/approval-request.fixture";
+import { InboxPageView, type InboxItemHref } from "./inbox-page-view";
 import {
   issueSheetIssuesFixture,
   issueSheetProjectId,
@@ -46,19 +49,18 @@ const meta = {
   component: InboxPageView,
   parameters: {
     layout: "fullscreen",
+    nextjs: { appDirectory: true, navigation: { pathname: "/org/acme/inbox" } },
   },
   decorators: [
     (Story) => (
-      <div
-        className="flex h-[40rem] min-h-0 flex-col overflow-hidden"
-        style={{ "--app-shell-content-height": "40rem" } as CSSProperties}
-      >
+      <AppShellStoryFrame>
         <Story />
-      </div>
+      </AppShellStoryFrame>
     ),
   ],
   args: {
     organizationSlug: "acme",
+    listHref: "/org/acme/inbox",
     currentUser: currentUserFixture,
     conversations: conversationsFixture,
     conversationsIsLoading: false,
@@ -170,6 +172,11 @@ export const MixedConversationAndNotifications: Story = {
     await userEvent.click(canvas.getByRole("radio", { name: "Needs you 1" }));
     await expect(await canvas.findByText("Can you review the CTA wording?")).toBeInTheDocument();
   },
+};
+
+/** Nobody chose an item yet: a small screen shows the list, a computer also the first item. */
+export const NothingChosen: Story = {
+  args: { ...MixedConversationAndNotifications.args, itemOpen: false },
 };
 
 export const LoadingConversations: Story = {
@@ -380,6 +387,28 @@ export const RunFailedNotificationSelected: Story = {
   },
 };
 
+/** Due dates of projects, AI credit, and what stopped working, for who runs the workspace. */
+export const WorkspaceUpdatesSelected: Story = {
+  args: {
+    conversations: [],
+    notifications: [...Object.values(workspaceUpdateFixtures), ...taskNotificationsFixture],
+    unreadNotificationCount: 9,
+    selection: { kind: "notification", id: workspaceUpdateFixtures.contentSyncFailed.id },
+    selectedConversation: undefined,
+    selectedNotification: workspaceUpdateFixtures.contentSyncFailed,
+    messages: [],
+    jobs: [],
+  },
+  play: async ({ canvas }) => {
+    const panel = within(await canvas.findByRole("region", { name: "Content sync failed" }));
+    await expect(panel.getByRole("link", { name: "Open sync" })).toHaveAttribute(
+      "href",
+      "/org/acme/projects/project_marketing/sync/sync_1",
+    );
+    await expect(canvas.getByText("The latest Bitbucket sync failed")).toBeVisible();
+  },
+};
+
 export const GuidelineSourceFailedNotificationSelected: Story = {
   args: {
     conversations: [],
@@ -433,7 +462,7 @@ export const IssueNotificationLoading: Story = {
     jobs: [],
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByLabelText("Loading issue")).toBeInTheDocument();
+    await expect(canvas.getByLabelText("Loading query")).toBeInTheDocument();
   },
 };
 

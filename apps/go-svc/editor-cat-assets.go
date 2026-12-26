@@ -19,6 +19,7 @@ func (api *editorCatAPI) registerProjectAssets(mux *http.ServeMux, verifier Sess
 	registerAuthenticated(mux, verifier, pattern, http.HandlerFunc(api.serveProjectAsset))
 	api.registerProjectImageTextLayers(mux, verifier)
 	api.registerProjectVideoFrameText(mux, verifier)
+	api.registerProjectVideoRefinements(mux, verifier)
 	api.registerProjectTranslationDownload(mux, verifier)
 }
 

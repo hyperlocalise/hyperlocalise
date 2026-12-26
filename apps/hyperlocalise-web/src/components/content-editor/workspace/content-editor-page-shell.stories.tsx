@@ -11,12 +11,12 @@
  * Version 2.0 or later.
  */
 import { http, HttpResponse } from "msw";
-import { segmentKeyText } from "@/components/content-editor/segment/segment-key-text.story-helpers";
+import { segmentKeyText } from "@/packages/strings/describing-strings/string-key-text.story-helpers";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState, type ComponentProps, type ReactNode } from "react";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
-import { ProjectFilesBranchFilterView } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-branch-filter-view";
+import { BranchFilter } from "@/packages/projects/managing-branches/branch-filter";
 import { nativeProjectBranchesFixture } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files.fixture";
 import {
   CAT_STORY_IMAGE_SOURCE_URL,
@@ -27,8 +27,8 @@ import {
 import { contentEditorActivityLogMswHandlers } from "@/components/content-editor/activity-log/content-editor-activity-log-msw-handlers";
 import { contentEditorMultilingualStoryMswHandlers } from "@/components/content-editor/multilingual/content-editor-multilingual-story-msw-handlers";
 import { contentEditorGlossaryConceptsMswHandlers } from "@/components/content-editor/intelligence/content-editor-glossary-concepts-msw-handlers";
-import { contentEditorDocumentMswHandlers } from "@/components/content-editor/file-view/content-editor-document-msw-handlers";
-import { contentEditorOfficeMswHandlers } from "@/components/content-editor/file-view/content-editor-office-msw-handlers";
+import { contentEditorDocumentMswHandlers } from "@/packages/content-editor/editing-text-files/document-msw-handlers";
+import { contentEditorOfficeMswHandlers } from "@/packages/content-editor/editing-office-files/office-msw-handlers";
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import { mockValidateFormat } from "@/components/content-editor/shared/content-editor.fixture";
 
@@ -43,10 +43,8 @@ import {
   contentEditorPageShellXlsxPath,
   createContentEditorPageShellWorkspaceBySourcePath,
 } from "./content-editor-page-shell.fixture";
-import {
-  ContentEditorGroupingProvider,
-  type ContentEditorGroupingViewMode,
-} from "@/components/content-editor/groups/content-editor-grouping-context";
+import { ContentEditorGroupingProvider } from "@/components/content-editor/groups/content-editor-grouping-context";
+import type { ContentEditorGroupingViewMode } from "@/packages/content-editor/using-toolbar/view-menu";
 import { ContentEditorIntercomPushButton } from "@/components/content-editor/page/content-editor-intercom-push-button";
 import { createContentEditorIntercomPushMswHandlers } from "@/components/content-editor/page/content-editor-intercom-push-msw-handlers";
 
@@ -56,7 +54,7 @@ import {
 } from "./content-editor-density";
 import { ContentEditorPageShellStoryView } from "./content-editor-page-shell.story-view";
 import { markContentEditorFirstRunSeen } from "./store/content-editor-guidance-store.fixture";
-import { clearSavedContentEditorLayouts } from "./store/content-editor-layout-store.fixture";
+import { clearSavedContentEditorLayouts } from "@/packages/content-editor/arranging-panels/layout-store.fixture";
 
 const meta = {
   title: "CAT/Editor",
@@ -108,7 +106,7 @@ async function selectFileInTree(canvasElement: HTMLElement, sourcePath: string) 
   });
 
   const treeContainer = canvasElement.querySelector("file-tree-container");
-  const fileRow = treeContainer?.shadowRoot?.querySelector(`[data-item-path="${sourcePath}"]`);
+  const fileRow = treeContainer?.shadowRoot?.querySelector(`[data-source-path="${sourcePath}"]`);
   if (!fileRow) {
     throw new Error(`Expected file tree row for ${sourcePath}`);
   }
@@ -191,7 +189,7 @@ export const Default: Story = {
     }
 
     for (const sourcePath of contentEditorPageShellTreeSamplePaths) {
-      await expect(shadowRoot.querySelector(`[data-item-path="${sourcePath}"]`)).toBeTruthy();
+      await expect(shadowRoot.querySelector(`[data-source-path="${sourcePath}"]`)).toBeTruthy();
     }
 
     await expect(await canvas.findByText("Source")).toBeInTheDocument();
@@ -419,12 +417,14 @@ export const FilteredQueue: Story = {
       returnedCount: 24,
       totalCount: 24,
       hasMore: false,
+      wordCount: 148,
     },
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const page = within(canvasElement.ownerDocument.body);
 
+    await expect(await canvas.findByText("24 strings · 148 words")).toBeVisible();
     await userEvent.click(await canvas.findByRole("button", { name: "Filter queue 3" }));
     await userEvent.click(await page.findByRole("menuitem", { name: "Comments" }));
     await userEvent.click(await page.findByRole("menuitemradio", { name: "With comments" }));
@@ -493,7 +493,7 @@ export const NativeBranch: Story = {
   args: {
     ...Default.args,
     headerTrailing: (
-      <ProjectFilesBranchFilterView
+      <BranchFilter
         allowAllBranches={false}
         branches={nativeProjectBranchesFixture}
         selectedBranch="main"
@@ -520,6 +520,32 @@ export const NativeBranch: Story = {
 
     await expect(within(branchFilter).getByRole("combobox")).toHaveTextContent("main");
     await expect(canvas.queryByText("All branches")).not.toBeInTheDocument();
+  },
+};
+
+/** Hidden from a file's own menu, so the files panel says it. */
+export const FileHidden: Story = {
+  args: { ...Default.args, onSetFileHidden: async () => true },
+  play: async ({ canvasElement }) => {
+    const inTree = (selector: string) =>
+      waitFor(() => {
+        const found = canvasElement
+          .querySelector("file-tree-container")
+          ?.shadowRoot?.querySelector<HTMLElement>(selector);
+        if (!found) throw new Error(`Expected ${selector} in the files panel`);
+        return found;
+      });
+    await userEvent.hover(
+      await inTree(`[data-source-path="${contentEditorPageShellInitialSourcePath}"]`),
+    );
+    // The file tree library names this button.
+    await userEvent.click(await inTree('button[aria-label="Options"]'));
+    const page = within(canvasElement.ownerDocument.body);
+    await userEvent.click(await page.findByRole("menuitem", { name: "Hide file" }));
+    const panel = canvasElement.querySelector("aside") as HTMLElement;
+    await waitFor(() =>
+      expect(within(panel).getByText(/^Hid .* for everyone on this project$/)).toBeVisible(),
+    );
   },
 };
 

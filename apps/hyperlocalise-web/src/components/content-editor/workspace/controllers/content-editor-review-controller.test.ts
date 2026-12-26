@@ -14,14 +14,14 @@ import { QueryClient } from "@tanstack/react-query";
 import type { IntlShape } from "react-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { ContentEditorFailures } from "@/components/content-editor/failures/content-editor-failures";
-import type { ContentEditorQueueFilter } from "@/components/content-editor/queue/content-editor-queue-filter";
+import { ContentEditorFailures } from "@/packages/content-editor/showing-failures/failures";
+import type { ContentEditorQueueFilter } from "@/packages/content-editor/filtering-strings/queue-filter";
 import { createContentEditorWorkspaceState } from "@/components/content-editor/shared/content-editor.fixture";
 import type {
   ContentEditorFormatCheck,
   ContentEditorGlossaryTerm,
   ContentEditorSegmentStatus,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 
 import { createCatTranslation } from "@/components/content-editor/shared/content-editor-api.fixture";
 import { ContentEditorStaleTranslationError } from "@/components/content-editor/shared/content-editor-stale-translation-error";
@@ -128,6 +128,33 @@ afterEach(() => {
 });
 
 describe("ContentEditorReviewController", () => {
+  it("reports a fixed QA check, but not problems that come and go while typing", async () => {
+    const workspace = createTestWorkspace({ selectedSegmentId: "seg-01" });
+    workspace.firstStrings.start(["qa-check"], { isNew: true });
+    const { controller } = createController(workspace, {
+      services: {
+        validateFormat: async (_segment, value) =>
+          value.includes("bad")
+            ? [{ id: "tone", label: "Tone", status: "warn", message: "Too casual" }]
+            : [],
+      },
+    });
+    const check = async (id: string, text: string) => {
+      workspace.setTargetText(id, text);
+      await controller.runChecks(workspace.getSegmentView(id)!, text);
+    };
+
+    await check("seg-01", "bad start");
+    await check("seg-01", "good end");
+    expect(workspace.firstStrings.isDone("qa-check")).toBe(false);
+
+    workspace.markSegmentSaved("seg-01", "bad saved", "needs_review");
+    await controller.runChecks(workspace.getSegmentView("seg-01")!, "bad saved");
+    await check("seg-01", "good now");
+    expect(workspace.firstStrings.isDone("qa-check")).toBe(true);
+    controller.dispose();
+  });
+
   it("stops selected-segment review reactions after disposal", async () => {
     const validateFormat = vi.fn().mockResolvedValue([]);
     const workspace = createTestWorkspace();
@@ -459,6 +486,27 @@ describe("ContentEditorReviewController", () => {
       expect(workspace.intelligenceState.segmentFormatChecks["seg-02"]).toEqual(
         expect.arrayContaining([expect.objectContaining({ id: "qa-1" })]),
       );
+    });
+
+    it("keeps a refused save reported when the checks run again, until the text is saved", async () => {
+      const onApprove = vi
+        .fn()
+        .mockRejectedValueOnce(new Error("Provider rejected the update."))
+        .mockResolvedValue("reviewed");
+      const { controller, workspace } = createController(undefined, {
+        services: { validateFormat: vi.fn().mockResolvedValue([]) },
+        review: { onApprove },
+      });
+      const checkIds = () =>
+        (workspace.intelligenceState.segmentFormatChecks["seg-02"] ?? []).map((check) => check.id);
+
+      await controller.approve("seg-02", "Deuxième");
+      await controller.runChecks(workspace.getSegmentView("seg-02")!, "Deuxième");
+      expect(checkIds()).toContain("save-failed-seg-02");
+
+      await controller.approve("seg-02", "Deuxième");
+      expect(onApprove).toHaveBeenCalledTimes(2);
+      expect(checkIds()).not.toContain("save-failed-seg-02");
     });
 
     it("keeps a failed lookup reported when the checks run again", async () => {

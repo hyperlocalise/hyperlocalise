@@ -97,7 +97,7 @@ func (api *pipesAPI) linearGraphQL(ctx context.Context, token, query string, var
 	req.Header.Set("Content-Type", "application/json")
 	status, _, body, err := api.sendIntegration(req)
 	if err != nil {
-		return linearFailure(linearRequestFailedCode, "Linear could not be reached.")
+		return &trackerUnreachableError{linearFailure(linearRequestFailedCode, "Linear could not be reached.")}
 	}
 	var answer struct {
 		Data   json.RawMessage `json:"data"`
@@ -137,6 +137,14 @@ func (api *pipesAPI) listLinearTeams(r *http.Request, actor pipesActor) (any, in
 	if err != nil {
 		return nil, 0, err
 	}
+	teams, err := api.linearTeams(r.Context(), token)
+	if err != nil {
+		return nil, 0, err
+	}
+	return map[string]any{"teams": teams}, http.StatusOK, nil
+}
+
+func (api *pipesAPI) linearTeams(ctx context.Context, token string) ([]linearTeam, error) {
 	teams := []linearTeam{}
 	var after *string
 	for {
@@ -149,13 +157,13 @@ func (api *pipesAPI) listLinearTeams(r *http.Request, actor pipesActor) (any, in
 				} `json:"pageInfo"`
 			} `json:"teams"`
 		}
-		if err := api.linearGraphQL(r.Context(), token, linearTeamsQuery, map[string]any{"first": linearTeamsPageSize, "after": after}, &page); err != nil {
-			return nil, 0, err
+		if err := api.linearGraphQL(ctx, token, linearTeamsQuery, map[string]any{"first": linearTeamsPageSize, "after": after}, &page); err != nil {
+			return nil, err
 		}
 		teams = append(teams, page.Teams.Nodes...)
 		after = page.Teams.PageInfo.EndCursor
 		if !page.Teams.PageInfo.HasNextPage || after == nil || *after == "" {
-			return map[string]any{"teams": teams}, http.StatusOK, nil
+			return teams, nil
 		}
 	}
 }

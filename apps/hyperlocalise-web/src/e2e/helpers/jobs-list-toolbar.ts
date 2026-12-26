@@ -14,8 +14,8 @@
 import type { Page } from "playwright";
 import { expect, vi } from "vite-plus/test";
 
-import { jobToolbarMessages } from "@/packages/tracking-jobs/job-toolbar.messages";
-import { getJobStatusMessage } from "@/packages/tracking-jobs/job-status.messages";
+import { jobToolbarMessages } from "@/packages/jobs/tracking-jobs/job-toolbar.messages";
+import { getJobStatusMessage } from "@/packages/jobs/tracking-jobs/job-status.messages";
 
 import type { JobsListStatus } from "./jobs-list-fixture";
 import { toggleFilter } from "./filter-menu";

@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+
 import { randomUUID } from "node:crypto";
 
 import { and, eq } from "drizzle-orm";
@@ -17,16 +18,15 @@ import type { Locator, Page } from "playwright";
 import { expect, vi } from "vite-plus/test";
 
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
-import { githubIntegrationRowMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/github-integration-row.messages";
-import { integrationRowMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/integration-row.messages";
-import { repositoryAutomationSettingsActionMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/repository-automation-settings-action.messages";
-import { repositoryAutomationSettingsPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/repository-automation-settings-panel.messages";
+import { githubIntegrationRowMessages } from "@/packages/integrations/connecting-repositories/github-integration-row.messages";
+import { repositoryAutomationSettingsActionMessages } from "@/packages/integrations/automating-repositories/repository-automation-settings-action.messages";
+import { repositoryAutomationSettingsPanelMessages } from "@/packages/integrations/automating-repositories/repository-automation-settings-panel.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { e2eUrl } from "../constants";
 import { waitForDone } from "./done-mark";
 import type { EmulatorIdentity } from "./emulator-identity";
-import { openIntegrations } from "./pipes-fixture";
+import { openIntegrations, serviceRow } from "./pipes-fixture";
 import { uiText } from "./ui-text";
 
 /** docker/github-mock-e2e/server.mjs, published on the host: GitHub itself, and the test controls. */
@@ -80,27 +80,41 @@ export async function callGithub<T>(
   return (await response.json()) as T;
 }
 
-/** Makes a GitHub organization with one repository. The app is not installed there. */
-export async function createGithubRepository(
-  files: Record<string, string>,
-): Promise<GithubRepository> {
+/**
+ * Makes a GitHub organization with these repositories, by name. The app is not installed there. The
+ * files were committed at `date`, or just now.
+ */
+export async function createGithubRepositories(
+  files: Record<string, Record<string, string>>,
+  date?: Date,
+): Promise<GithubRepository[]> {
   const account = `harbour-${randomUUID().slice(0, 8)}`;
   const { repositories } = await callGithub<{ repositories: { id: string; fullName: string }[] }>(
     "accounts",
-    { login: account, repositories: [{ name: "shop", files }] },
+    {
+      login: account,
+      repositories: Object.entries(files).map(([name, content]) => ({
+        name,
+        files: content,
+        date,
+      })),
+    },
   );
-  return { account, ...repositories[0]! };
+  return repositories.map((repository) => ({ account, ...repository }));
 }
 
-/** GitHub's row on the Integrations page, with the button that connects it. */
+/** Makes a GitHub organization with one repository. The app is not installed there. */
+export async function createGithubRepository(
+  files: Record<string, string>,
+  date?: Date,
+): Promise<GithubRepository> {
+  const [repository] = await createGithubRepositories({ shop: files }, date);
+  return repository!;
+}
+
+/** GitHub on the Integrations page, see `serviceRow`. */
 export function githubRow(page: Page) {
-  const row = page
-    .getByTestId("integration-row")
-    .filter({ has: page.getByText(uiText(githubIntegrationRowMessages.name), { exact: true }) });
-  return {
-    row,
-    connect: row.getByRole("button", { name: uiText(integrationRowMessages.connect) }),
-  };
+  return serviceRow(page, uiText(githubIntegrationRowMessages.name));
 }
 
 /**
@@ -131,29 +145,35 @@ export async function connectGithub(
   }
 }
 
-/** Turns the repository on in GitHub's row, which is open after connecting. */
-export async function enableGithubRepository(page: Page, repository: GithubRepository) {
-  const { row } = githubRow(page);
-  await row
-    .getByRole("checkbox", {
-      name: uiText(githubIntegrationRowMessages.enableRepositoryAriaLabel, {
-        repositoryFullName: repository.fullName,
-      }),
-    })
-    .check({ timeout: UI_TIMEOUT });
-  await row
+/** Turns the repositories on in GitHub's settings, which are open after connecting. */
+export async function enableGithubRepositories(page: Page, repositories: GithubRepository[]) {
+  const { settings } = githubRow(page);
+  for (const { fullName: repositoryFullName } of repositories) {
+    await settings
+      .getByRole("checkbox", {
+        name: uiText(githubIntegrationRowMessages.enableRepositoryAriaLabel, {
+          repositoryFullName,
+        }),
+      })
+      .check({ timeout: UI_TIMEOUT });
+  }
+  await settings
     .getByRole("button", {
-      name: uiText(githubIntegrationRowMessages.enableSelected, { count: 1 }),
+      name: uiText(githubIntegrationRowMessages.enableSelected, { count: repositories.length }),
       exact: true,
     })
     .click();
   await waitForDone(page, doneMarkMessages.saved);
 }
 
-/** Opens a repository's sync settings from GitHub's row on the Integrations page. */
+export async function enableGithubRepository(page: Page, repository: GithubRepository) {
+  await enableGithubRepositories(page, [repository]);
+}
+
+/** Opens a repository's sync settings from GitHub's settings on the Integrations page. */
 async function openGithubSyncSettings(page: Page) {
   await githubRow(page)
-    .row.getByRole("button", {
+    .settings.getByRole("button", {
       name: uiText(repositoryAutomationSettingsActionMessages.automationButton),
       exact: true,
     })

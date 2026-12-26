@@ -17,7 +17,7 @@ import { useEffect, useMemo, useState, type ComponentProps, type ReactNode } fro
 
 import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
 import { ContentEditorPageRoot } from "@/components/content-editor/page/content-editor-page-root";
-import type { ContentEditorWorkspaceState } from "@/components/content-editor/shared/types";
+import type { ContentEditorWorkspaceState } from "@/packages/strings/describing-strings/string-types";
 
 import { readStoryAddedGlossaryConcepts } from "@/components/content-editor/intelligence/content-editor-glossary-concepts-msw-handlers";
 import {
@@ -28,17 +28,18 @@ import {
 import {
   ContentEditorKeyDetailsEditingContext,
   type ContentEditorKeyDetailsEditing,
-} from "@/components/content-editor/intelligence/content-editor-key-details";
+} from "@/packages/content-editor/describing-keys/key-details";
 
 import {
   ContentEditorTmSearchContext,
   type ContentEditorTmSearch,
-} from "@/components/content-editor/intelligence/content-editor-tm-search-context";
+} from "@/packages/content-editor/reusing-translations/tm-search-context";
 import {
   contentEditorIntelligenceFixture,
   contentEditorSegmentsFixture,
 } from "@/components/content-editor/shared/content-editor.fixture";
 
+import type { ContentEditorPageActions } from "@/components/content-editor/page/content-editor-page-shell";
 import { ContentEditorWorkspaceContainer } from "./content-editor-workspace-container";
 import { useOptionalCatWorkspace } from "./content-editor-workspace-context";
 
@@ -58,6 +59,7 @@ type ContentEditorPageShellStoryViewProps = {
   headerTrailing?: ReactNode;
   /** Opens the files as part of a project, for panels that read the project (Activity). */
   inProject?: boolean;
+  onSetFileHidden?: ContentEditorPageActions["onSetFileHidden"];
 } & Omit<ComponentProps<typeof ContentEditorWorkspaceContainer>, "initialState">;
 
 export function ContentEditorPageShellStoryView({
@@ -69,6 +71,7 @@ export function ContentEditorPageShellStoryView({
   className,
   simulateLoad = false,
   inProject = false,
+  onSetFileHidden,
   ...workspaceProps
 }: ContentEditorPageShellStoryViewProps) {
   const [selectedSourcePath, setSelectedSourcePath] = useState(initialSelectedSourcePath);
@@ -138,6 +141,7 @@ export function ContentEditorPageShellStoryView({
       actions={{
         onSelectFile: setSelectedSourcePath,
         onLocaleChange: setTargetLocale,
+        onSetFileHidden,
       }}
       headerTrailing={headerTrailing}
       className="mx-0 my-0 h-svh sm:mx-0 lg:mx-0"

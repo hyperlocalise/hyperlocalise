@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ContentSource } from "@/packages/projects/tracking-syncs/content-source";
+import { busyProject } from "@/packages/projects/tracking-syncs/sources.fixture";
 import { describe, expect, it } from "vite-plus/test";
 
 import type { ProjectLocaleProgressRow } from "@/api/routes/project/project.schema";
@@ -21,7 +23,8 @@ import type { ApiJob } from "../../../jobs/_components/job-row";
 import {
   buildAttentionItems,
   deriveProjectOverviewFocus,
-  deriveTmsStatus,
+  mostUrgentSync,
+  projectSyncsOf,
   summarizeJobProgress,
 } from "./project-overview-focus-model";
 import type { OverviewJob } from "./project-overview-languages-model";
@@ -168,27 +171,33 @@ describe("buildAttentionItems", () => {
   });
 });
 
-describe("deriveTmsStatus", () => {
-  const now = Date.parse("2026-06-10T12:00:00Z");
-  it("reports a delay while the last error is newer than the last sync", () => {
-    expect(
-      deriveTmsStatus(
-        { lastSyncedAt: "2026-06-10T10:00:00Z", lastSyncErrorAt: "2026-06-10T11:00:00Z" },
-        { needsReconnect: false, now },
-      ),
-    ).toBe("delayed");
+describe("syncs", () => {
+  const source = (values: Partial<ContentSource>) => ({
+    ...busyProject.sources[0]!,
+    ...values,
   });
 
-  it("reports a recent recovery, then plain connected", () => {
-    const project = {
-      lastSyncedAt: "2026-06-10T11:00:00Z",
-      lastSyncErrorAt: "2026-06-10T10:00:00Z",
-    };
-    expect(deriveTmsStatus(project, { needsReconnect: false, now })).toBe("reconnected");
+  it("leaves automations and workflows out", () => {
+    const setUpIn = projectSyncsOf(busyProject.sources).map((item) => item.setUpIn);
+    expect(new Set(setUpIn)).toEqual(new Set(["sync", "github_integration"]));
+  });
+
+  it("lets the most urgent one speak, and the latest of two that are alike", () => {
+    const early = source({ id: "early", lastSyncedAt: "2026-01-01T00:00:00Z" });
+    const late = source({ id: "late", lastSyncedAt: "2026-01-02T00:00:00Z" });
+    expect(mostUrgentSync([early, late])?.id).toBe("late");
+    expect(mostUrgentSync([early, late, source({ id: "failed", status: "failed" })])?.id).toBe(
+      "failed",
+    );
+    expect(mostUrgentSync([])).toBeNull();
+  });
+
+  it("puts a sync that failed before failed jobs, and leaves the others out", () => {
+    const failed = source({ id: "failed", status: "failed" });
+    const failedJob = job({ id: "job", status: "failed" });
     expect(
-      deriveTmsStatus(project, { needsReconnect: false, now: now + 2 * 24 * 60 * 60 * 1000 }),
-    ).toBe("connected");
-    expect(deriveTmsStatus(project, { needsReconnect: true, now })).toBe("disconnected");
+      buildAttentionItems([failedJob], null, [source({}), failed]).map((item) => item.kind),
+    ).toEqual(["sync", "failed"]);
   });
 });
 

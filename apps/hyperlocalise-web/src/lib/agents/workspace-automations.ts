@@ -59,6 +59,7 @@ import {
 import { WebflowDataClient } from "@/lib/webflow/client";
 import { loadWebflowConnectionWithToken } from "@/lib/webflow/webflow-connection-access";
 import { loadStoryblokConnectionWithToken } from "@/lib/storyblok/storyblok-connection-access";
+import { getNotionPipesConnectionStatus, resolveNotionPipesWorkosUserId } from "@/lib/notion/pipes";
 import { getZendeskConnection } from "@/lib/zendesk/connections";
 import {
   areWebflowSourceLocalesCompatible,
@@ -117,6 +118,7 @@ import {
   hasWorkspaceAutomationWebflowTool,
   hasWorkspaceAutomationStoryblokTool,
   hasWorkspaceAutomationZendeskTool,
+  hasWorkspaceAutomationNotionTool,
   hasWorkspaceAutomationListIssuesTool,
   hoistLegacyWorkspaceAutomationProjectId,
   normalizeRepositoryTarget,
@@ -1293,12 +1295,51 @@ export async function validateWorkspaceAutomationIntegrations(input: {
     }
   }
 
+  if (input.toolConfig.notion?.enabled) {
+    const { sources, workosUserId } = input.toolConfig.notion;
+    if (!workosUserId) {
+      return err({
+        code: "notion_not_connected",
+        message: "Connect Notion in Integrations before using it.",
+      });
+    }
+    const status = await getNotionPipesConnectionStatus({
+      localOrganizationId: input.organizationId,
+      workosUserId,
+    });
+    if (isErr(status)) {
+      return err({
+        code: "notion_unavailable",
+        message: "Notion isn't available right now. Contact support if this continues.",
+      });
+    }
+    if (status.value.needsReauthorization) {
+      return err({
+        code: "notion_needs_reauthorization",
+        message: "Reconnect Notion in Integrations, then try again.",
+      });
+    }
+    if (!status.value.connected) {
+      return err({
+        code: "notion_not_connected",
+        message: "Connect Notion in Integrations before using it.",
+      });
+    }
+    if (sources.length === 0) {
+      return err({
+        code: "notion_sources_required",
+        message: "Choose at least one Notion page or database.",
+      });
+    }
+  }
+
   const cmsToolCount = [
     hasWorkspaceAutomationIntercomTool(input.toolConfig),
     hasWorkspaceAutomationSanityTool(input.toolConfig),
     hasWorkspaceAutomationWebflowTool(input.toolConfig),
     hasWorkspaceAutomationStoryblokTool(input.toolConfig),
     hasWorkspaceAutomationZendeskTool(input.toolConfig),
+    hasWorkspaceAutomationNotionTool(input.toolConfig),
     hasWorkspaceAutomationBrazeTool(input.toolConfig),
     hasWorkspaceAutomationBrazeCampaignsTool(input.toolConfig),
     hasWorkspaceAutomationLoopsTool(input.toolConfig),
@@ -1316,6 +1357,7 @@ export async function validateWorkspaceAutomationIntegrations(input: {
       !hasWorkspaceAutomationWebflowTool(input.toolConfig) &&
       !hasWorkspaceAutomationStoryblokTool(input.toolConfig) &&
       !hasWorkspaceAutomationZendeskTool(input.toolConfig) &&
+      !hasWorkspaceAutomationNotionTool(input.toolConfig) &&
       !hasWorkspaceAutomationLoopsTool(input.toolConfig) &&
       !hasWorkspaceAutomationHubspotTool(input.toolConfig) &&
       !hasWorkspaceAutomationMailchimpTool(input.toolConfig) &&
@@ -1986,6 +2028,22 @@ async function stampPipesUsersOnToolConfig(input: {
     };
   }
 
+  if (toolConfig.notion?.enabled) {
+    const workosUserId = await resolveNotionPipesWorkosUserId({
+      workosUserId: input.actorWorkosUserId,
+      localUserId: input.authorUserId,
+    });
+
+    toolConfig = {
+      ...toolConfig,
+      notion: {
+        ...toolConfig.notion,
+        enabled: true,
+        ...(workosUserId ? { workosUserId } : {}),
+      },
+    };
+  }
+
   if (toolConfig.brazeCampaigns?.enabled) {
     const workosUserId = await resolveBrazePipesWorkosUserId({
       workosUserId: input.actorWorkosUserId,
@@ -2598,6 +2656,27 @@ export async function pauseWorkspaceAutomation(input: {
   });
 }
 
+/** Leaves out the automations that belong to a sync of a project, which only that sync runs. */
+const isOwnAutomation = isNull(schema.workspaceAutomations.projectContentSyncId);
+
+/** The automation that holds the settings and the import state of a project's sync. */
+export async function getProjectContentSyncAutomation(input: {
+  organizationId: string;
+  syncId: string;
+}): Promise<WorkspaceAutomationRecord | null> {
+  const [row] = await db
+    .select()
+    .from(schema.workspaceAutomations)
+    .where(
+      and(
+        eq(schema.workspaceAutomations.projectContentSyncId, input.syncId),
+        eq(schema.workspaceAutomations.organizationId, input.organizationId),
+      ),
+    )
+    .limit(1);
+  return row ? serializeAutomation(row) : null;
+}
+
 export async function getWorkspaceAutomationById(input: {
   automationId: string;
   organizationId: string;
@@ -2610,6 +2689,7 @@ export async function getWorkspaceAutomationById(input: {
       and(
         eq(schema.workspaceAutomations.id, input.automationId),
         eq(schema.workspaceAutomations.organizationId, input.organizationId),
+        isOwnAutomation,
       ),
     )
     .limit(1);
@@ -2648,6 +2728,7 @@ export async function listWorkspaceAutomations(input: {
 
   const conditions = [
     eq(schema.workspaceAutomations.organizationId, input.organizationId),
+    isOwnAutomation,
     ...(input.projectId ? [workspaceAutomationMatchesProjectId(input.projectId)] : []),
     ...(input.status ? [eq(schema.workspaceAutomations.status, input.status)] : []),
     ...(input.contentfulWebhookConnectionId

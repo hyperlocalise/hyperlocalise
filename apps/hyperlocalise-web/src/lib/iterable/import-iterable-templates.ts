@@ -16,12 +16,15 @@ import { and, eq } from "drizzle-orm";
 import type { WorkspaceAutomationRecord } from "@/lib/agents/workspace-automation-types";
 import { db, schema } from "@/lib/database/client";
 import { createLogger } from "@/lib/log";
+import { loadTranslationPresence } from "@/lib/marketing-emails/existing-translations";
+import { openTranslationJobForImport } from "@/lib/marketing-emails/open-translation-job";
 import {
   protectPersonalizationTags,
   saveEmailSourceFile,
 } from "@/lib/marketing-emails/source-file";
 import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
 import { isErr } from "@/lib/primitives/result/results";
+import { ProjectTranslationService } from "@/lib/projects/translations/project-translation-service";
 
 import type { IterableClient } from "./client";
 import { ITERABLE_IMPORT_CONCURRENCY, ITERABLE_MESSAGE_MEDIUMS } from "./constants";
@@ -50,6 +53,8 @@ export type ImportIterableTemplatesResult = {
   failed: number;
   translationsImported: number;
   translationsSkipped: number;
+  jobsCreated: number;
+  jobIds: string[];
   unmappedProjectTargets: string[];
   warnings: string[];
 };
@@ -66,9 +71,11 @@ type ImportItem = { kind: IterableResourceKind; id: string; name: string };
 type ImportContext = {
   client: IterableClient;
   organizationId: string;
-  automationId: string;
+  automation: WorkspaceAutomationRecord;
   projectId: string;
+  workflowRunId?: string;
   sourceLocale: string;
+  projectSourceLocale: string;
   locales: IterableLocale[];
   policy: IterableExistingTranslationPolicy;
 };
@@ -82,6 +89,7 @@ async function listImportItems(input: {
   client: IterableClient;
   templateIds: Set<string>;
   snippetIds: Set<string>;
+  onlyChosen?: boolean;
   locales: readonly IterableLocale[];
 }): Promise<{ items: ImportItem[]; warnings: string[] }> {
   const [templates, snippets] = await Promise.all([
@@ -105,13 +113,14 @@ async function listImportItems(input: {
       ...allTemplates.filter(
         (template) =>
           !isIterableLocalizedCopyName(template.name) &&
-          (input.templateIds.size === 0 || input.templateIds.has(template.id)),
+          ((!input.onlyChosen && input.templateIds.size === 0) ||
+            input.templateIds.has(template.id)),
       ),
       ...snippets
         .filter(
           (snippet) =>
             !isIterableLocaleSuffixSnippetName(snippet.name, localeSuffixes) &&
-            (input.snippetIds.size === 0 ||
+            ((!input.onlyChosen && input.snippetIds.size === 0) ||
               input.snippetIds.has(snippet.name) ||
               input.snippetIds.has(String(snippet.id))),
         )
@@ -125,9 +134,32 @@ async function listImportItems(input: {
   };
 }
 
-/** Saves a template or snippet as a file, with the translations that Iterable has. */
+/** The project's languages in which some text of a file has no approved translation. */
+async function localesToTranslate(context: ImportContext, sourcePath: string): Promise<string[]> {
+  const translationService = new ProjectTranslationService();
+  const left: string[] = [];
+  for (const { projectLocale } of context.locales) {
+    const { isComplete } = await loadTranslationPresence({
+      translationService,
+      organizationId: context.organizationId,
+      projectId: context.projectId,
+      sourcePath,
+      targetLocale: projectLocale,
+    });
+    if (!isComplete) {
+      left.push(projectLocale);
+    }
+  }
+  return left;
+}
+
+/**
+ * Saves a template or snippet as a file, with the translations that Iterable has, and opens a job for
+ * the languages that are left.
+ */
 async function importItem(context: ImportContext, item: ImportItem) {
-  const { client, organizationId, automationId, projectId } = context;
+  const { client, organizationId, automation, projectId } = context;
+  const automationId = automation.id;
   const states = schema.iterableTemplateSyncStates;
   const [state] = await db
     .select()
@@ -150,7 +182,7 @@ async function importItem(context: ImportContext, item: ImportItem) {
   // An item keeps its file when it is renamed in Iterable, so its translations stay with it.
   const sourcePath = previous?.sourcePath ?? buildIterableSourcePath({ ...item, name: sourceName });
 
-  const saved = await saveEmailSourceFile({
+  const sourceFileId = await saveEmailSourceFile({
     organizationId,
     project: { id: projectId },
     sourcePath,
@@ -159,8 +191,9 @@ async function importItem(context: ImportContext, item: ImportItem) {
     uploadSurface: "iterable_automation",
     hash: sourceContentHash,
     sourceLocale: context.sourceLocale,
+    workflowRunId: context.workflowRunId,
   });
-  if (!saved) {
+  if (!sourceFileId) {
     throw new Error("could not save it as a file");
   }
   await protectPersonalizationTags({
@@ -206,12 +239,25 @@ async function importItem(context: ImportContext, item: ImportItem) {
       target: [states.organizationId, states.automationId, states.resourceKind, states.sourceId],
       set: { ...values, updatedAt: new Date() },
     });
-  return seeds;
+  const job = await openTranslationJobForImport({
+    automation,
+    organizationId,
+    projectId,
+    sourceFileId,
+    sourceLocale: context.projectSourceLocale,
+    targetLocales: automation.toolConfig.createNativeTmsJob?.enabled
+      ? await localesToTranslate(context, sourcePath)
+      : [],
+  });
+  return { seeds, job };
 }
 
 export async function runImportIterableTemplates(input: {
   organizationId: string;
   automation: WorkspaceAutomationRecord;
+  /** Without anything chosen of a kind, brings in nothing of it, instead of all of it. */
+  onlyChosen?: boolean;
+  workflowRunId?: string;
 }): Promise<ImportIterableTemplatesResult> {
   const config = input.automation.toolConfig.iterable;
   if (!config?.enabled || !config.workosUserId) {
@@ -227,7 +273,7 @@ export async function runImportIterableTemplates(input: {
     workosUserId: config.workosUserId,
   });
   if (isErr(loaded)) {
-    throw new Error(loaded.error.message);
+    throw new Error(loaded.error.message, { cause: loaded.error.code });
   }
   const { client } = loaded.value;
 
@@ -260,9 +306,11 @@ export async function runImportIterableTemplates(input: {
   const context: ImportContext = {
     client,
     organizationId: input.organizationId,
-    automationId: input.automation.id,
+    automation: input.automation,
     projectId,
+    workflowRunId: input.workflowRunId,
     sourceLocale: localeMapping.sourceSuffix,
+    projectSourceLocale: project.sourceLocale?.trim() || "en",
     locales: localeMapping.locales,
     policy: isIterableExistingTranslationPolicy(config.existingTranslationPolicy)
       ? config.existingTranslationPolicy
@@ -273,6 +321,7 @@ export async function runImportIterableTemplates(input: {
     client,
     templateIds: selectedIds(config.templateIds),
     snippetIds: selectedIds(config.snippetIds),
+    onlyChosen: input.onlyChosen,
     locales: context.locales,
   });
   const result: ImportIterableTemplatesResult = {
@@ -281,17 +330,26 @@ export async function runImportIterableTemplates(input: {
     failed: 0,
     translationsImported: 0,
     translationsSkipped: 0,
+    jobsCreated: 0,
+    jobIds: [],
     unmappedProjectTargets: localeMapping.unmappedProjectTargets,
     warnings,
   };
 
   await mapWithConcurrency(items, ITERABLE_IMPORT_CONCURRENCY, async (item) => {
     try {
-      const seeds = await importItem(context, item);
+      const { seeds, job } = await importItem(context, item);
       result.imported += 1;
       result.translationsImported += seeds.imported;
       result.translationsSkipped += seeds.skipped;
       result.warnings.push(...seeds.warnings);
+      if (job.jobId) {
+        result.jobsCreated += 1;
+        result.jobIds.push(job.jobId);
+      }
+      if (job.warning) {
+        result.warnings.push(`${item.name}: ${job.warning}`);
+      }
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       logger.warn(

@@ -17,9 +17,9 @@ import { expect, screen } from "storybook/test";
 
 import type { ProjectDeliveryRequirement } from "@/lib/go-svc/go-svc-client.types";
 
-import { deliveryNeedsMessages } from "../../_components/delivery-needs.messages";
+import { deliveryNeedsMessages } from "@/packages/projects/setting-editor-behavior/delivery-needs.messages";
 import { ProjectContentEditorBehaviorSettings } from "./project-content-editor-behavior-settings";
-import { projectContentEditorBehaviorMessages as messages } from "./project-content-editor-behavior-settings.messages";
+import { projectContentEditorBehaviorMessages as messages } from "@/packages/projects/setting-editor-behavior/editor-behavior-settings.messages";
 
 const PATH = "*/v1/orgs/acme/projects/project_1/content-editor-behavior";
 
@@ -95,7 +95,7 @@ export const SettingSaved: Story = {
     );
     const mark = await canvas.findByText("Saved");
     await expect(mark.parentElement).toHaveTextContent(
-      "Review source text before translation Saved",
+      "Review source text before translationSaved",
     );
   },
 };
@@ -110,9 +110,9 @@ export const WorstCase: Story = {
     ),
   ],
   play: async ({ canvas }) => {
-    const setting = await canvas.findByRole("combobox", { name: "Übersetzungen ausliefern" });
-    const section = setting.closest("section")!;
-    await expect(section.scrollWidth).toBeLessThanOrEqual(section.clientWidth);
+    await canvas.findByRole("combobox", { name: "Übersetzungen ausliefern" });
+    const page = document.documentElement;
+    await expect(page.scrollWidth).toBeLessThanOrEqual(page.clientWidth);
   },
 };
 

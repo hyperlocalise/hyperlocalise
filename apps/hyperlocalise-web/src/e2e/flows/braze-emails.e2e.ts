@@ -16,14 +16,17 @@
  * translates the texts inside campaigns and Canvases. Braze is docker/braze-mock-e2e, at its real
  * address.
  */
+
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { waitForDone } from "../helpers/done-mark";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { automationDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-detail-page-content.messages";
 import { automationsNewPageContentMessages as newPageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-new-page-content.messages";
 import { connectorSettingsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-connector-settings.messages";
-import { workspaceAutomationFormMessages as formMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-form.messages";
-import { brazeConnectionPanelMessages as panelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/braze-connection-panel.messages";
+import { automationEditorMessages as formMessages } from "@/packages/automations/setting-up-automations/automation-editor.messages";
+import { brazeConnectionPanelMessages as panelMessages } from "@/packages/integrations/connecting-marketing-tools/braze-connection-panel.messages";
 import { brazePushUiMessages as pushMessages } from "@/lib/braze/braze-push-ui.messages";
 import { BRAZE_PIPES_SLUG, resolveBrazeRestBaseUrl } from "@/lib/braze/constants";
 import {
@@ -41,6 +44,8 @@ import {
   waitForSettledPage,
 } from "../fixtures/browser";
 import {
+  addTool,
+  changeToolSettings,
   chooseFormMenuItem,
   formButton,
   readAutomation,
@@ -160,12 +165,15 @@ async function openNewAutomation(page: Page, project: NativeProjectFixture, quer
 
 /** Picks a template in the open form, and creates the automation. Returns the names on offer. */
 async function createWithTemplate(page: Page, name: string) {
-  await page
-    .getByLabel(uiText(connectorSettingsMessages.brazeEmailTemplates))
-    .click({ timeout: UI_TIMEOUT_MS });
-  await page.getByRole("option", { name }).click({ timeout: UI_TIMEOUT_MS });
-  const offered = await page.getByRole("option").allTextContents();
-  await page.keyboard.press("Escape");
+  const offered = await changeToolSettings(page, uiText(formMessages.syncBrazeTitle), async () => {
+    await page
+      .getByLabel(uiText(connectorSettingsMessages.brazeEmailTemplates))
+      .click({ timeout: UI_TIMEOUT_MS });
+    await page.getByRole("option", { name }).click({ timeout: UI_TIMEOUT_MS });
+    const names = await page.getByRole("option").allTextContents();
+    await page.keyboard.press("Escape");
+    return names;
+  });
   await formButton(page, uiText(newPageMessages.createAutomation)).click();
   await page.waitForURL(/\/automations\/[0-9a-f-]{36}$/, { timeout: 60_000 });
   return { automationId: new URL(page.url()).pathname.split("/").at(-1)!, offered };
@@ -196,23 +204,21 @@ describe("Braze emails", () => {
       await setBrazeMode(key, "normal", { denied: ["/content_blocks/list"] });
       await openIntegrations(page, owner);
       await waitForSettledPage(page);
-      const { row, connect } = integrationRow(page, BRAZE_PIPES_SLUG);
+      const { settings, connect } = integrationRow(page, BRAZE_PIPES_SLUG);
       await connect.click();
-      await row.getByLabel(uiText(panelMessages.apiKeyLabel), { exact: true }).fill(key);
-      await row.getByRole("button", { name: uiText(panelMessages.clusterLabel) }).click();
+      await settings.getByLabel(uiText(panelMessages.apiKeyLabel), { exact: true }).fill(key);
+      await settings.getByRole("button", { name: uiText(panelMessages.clusterLabel) }).click();
       await page
         .getByRole("option", { name: resolveBrazeRestBaseUrl(BRAZE_CLUSTER) })
         .click({ timeout: UI_TIMEOUT_MS });
-      const save = row.getByRole("button", { name: uiText(panelMessages.save), exact: true });
+      const save = settings.getByRole("button", { name: uiText(panelMessages.save), exact: true });
       await save.click();
       await page.getByText(/missing Braze permissions: content_blocks\.list/).waitFor({
         timeout: UI_TIMEOUT_MS,
       });
       await setBrazeMode(key, "normal");
       await save.click();
-      await page
-        .getByText(uiText(panelMessages.savedToast), { exact: true })
-        .waitFor({ timeout: UI_TIMEOUT_MS });
+      await waitForDone(page, doneMarkMessages.saved);
 
       await openNewAutomation(page, project);
       await page
@@ -221,11 +227,7 @@ describe("Braze emails", () => {
       await page
         .getByPlaceholder(uiText(formMessages.instructionsPlaceholder))
         .fill("Import the emails.");
-      await chooseFormMenuItem(
-        page,
-        uiText(formMessages.addTool),
-        uiText(formMessages.syncBrazeTitle),
-      );
+      await addTool(page, uiText(formMessages.syncBrazeTitle));
       const { automationId, offered } = await createWithTemplate(page, "Ferry welcome");
       // Copies in other languages are not offered.
       expect(offered.toSorted()).toEqual(["Ferry welcome", "Spring sale"]);
@@ -746,9 +748,9 @@ describe("Braze emails", () => {
       await switchTo(page, { ...translator, identity: owner });
       await openIntegrations(page, owner);
       await waitForSettledPage(page);
-      const { row, connect, manage } = integrationRow(page, BRAZE_PIPES_SLUG);
+      const { settings, connect, manage } = integrationRow(page, BRAZE_PIPES_SLUG);
       await manage.click();
-      await row
+      await settings
         .getByRole("button", { name: uiText(panelMessages.disconnect), exact: true })
         .click({ timeout: UI_TIMEOUT_MS });
       await connect.waitFor({ timeout: UI_TIMEOUT_MS });

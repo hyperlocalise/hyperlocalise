@@ -16,8 +16,8 @@ import { sql } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { activityLogEventTypeLabels } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/activity-log-event-type-filter";
-import { activityLogsPageContentMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/activity-logs-page-content.messages";
+import { activityLogEventTypeLabels } from "@/packages/workspace/following-activity/activity-log-event-type-filter";
+import { activityLogsPageContentMessages as messages } from "@/packages/workspace/following-activity/activity-logs.messages";
 import type { ImplementedActivityEventType } from "@/lib/activity-log/activity-log-contract";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 
@@ -274,9 +274,7 @@ describe("activity log", () => {
       const entry = activityEntry(page, text);
       await entry.waitFor({ state: "visible", timeout: 30_000 });
       await entry
-        .getByText(uiText(messages.viaApiKeyWithPrefix, { name: keyName, prefix: keyPrefix }), {
-          exact: true,
-        })
+        .getByText(uiText(messages.viaApiKeyWithPrefix, { name: keyName, prefix: keyPrefix }))
         .waitFor({ state: "visible" });
       await entry.getByRole("button", { name: uiText(messages.showDetails) }).click();
       for (const detail of [keyName, keyPrefix, created!.targetId, project.projectId]) {

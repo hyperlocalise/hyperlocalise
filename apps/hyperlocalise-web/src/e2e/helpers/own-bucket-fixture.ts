@@ -22,8 +22,8 @@ import { ListObjectsV2Command, S3Client } from "@aws-sdk/client-s3";
 import { eq } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
 
-import { cdnDestinationFormMessages as formMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/cdn-destination-form.messages";
-import { cdnDestinationsPageContentMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/cdn-destinations-page-content.messages";
+import { cdnDestinationFormMessages as formMessages } from "@/packages/workspace/connecting-storage/destination-form.messages";
+import { cdnDestinationsPageContentMessages as messages } from "@/packages/workspace/connecting-storage/destinations.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { organizationPath } from "../constants";

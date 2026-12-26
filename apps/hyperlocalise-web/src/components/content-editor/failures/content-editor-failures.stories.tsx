@@ -22,13 +22,20 @@ import { writeContentEditorDensity } from "@/components/content-editor/workspace
 import { ContentEditorWorkspaceContainer } from "@/components/content-editor/workspace/content-editor-workspace-container";
 import { markContentEditorFirstRunSeen } from "@/components/content-editor/workspace/store/content-editor-guidance-store.fixture";
 
-import { ContentEditorFailures, ContentEditorFailuresContext } from "./content-editor-failures";
+import {
+  ContentEditorFailures,
+  ContentEditorFailuresContext,
+} from "@/packages/content-editor/showing-failures/failures";
 
 /** Failures in the open editor, in its default view: side by side with Compact rows. */
 const meta = {
   title: "CAT/Failures",
   component: ContentEditorWorkspaceContainer,
-  parameters: { layout: "fullscreen" },
+  parameters: {
+    // Drawn at the width of a computer.
+    phone: { disable: true },
+    layout: "fullscreen",
+  },
   beforeEach: () => {
     markContentEditorFirstRunSeen();
     writeContentEditorDensity("compact");
@@ -83,6 +90,9 @@ export const SaveCompact: Story = {
     const canvas = within(canvasElement);
     await waitFor(() => expect(rows(canvasElement).length).toBeGreaterThan(2));
     const tops = () => rows(canvasElement).map((row) => row.getBoundingClientRect().top);
+    // Text wraps differently once its font has loaded, and then the rows after it move.
+    await document.fonts.ready;
+    await new Promise((resolve) => setTimeout(resolve, 100));
     const before = tops();
     const approve = (await canvas.findAllByRole("button", { name: /^(Approve|Save)/ }))[0];
     await userEvent.click(approve);

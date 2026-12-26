@@ -21,10 +21,10 @@ import { randomUUID } from "node:crypto";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { contentEditorAgentContextMessages as contextMessages } from "@/components/content-editor/intelligence/content-editor-agent-context.messages";
-import { contentEditorKeyContextEditorMessages as noteMessages } from "@/components/content-editor/intelligence/content-editor-key-context-editor.messages";
-import { contentEditorKeyDetailsMessages as detailsMessages } from "@/components/content-editor/intelligence/content-editor-key-details.messages";
-import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorAgentContextMessages as contextMessages } from "@/packages/content-editor/describing-keys/agent-context.messages";
+import { contentEditorKeyContextEditorMessages as noteMessages } from "@/packages/content-editor/describing-keys/key-context-editor.messages";
+import { contentEditorKeyDetailsMessages as detailsMessages } from "@/packages/content-editor/describing-keys/key-details.messages";
+import { findContextButtonMessages } from "../../packages/content-editor/describing-keys/find-context-button.messages";
 
 import { e2eUrl } from "../constants";
 import { getE2ePage, loginAsAdmin, loginAsIdentity, useE2eBrowser } from "../fixtures/browser";
@@ -199,10 +199,10 @@ describe("the context of a string", () => {
       ]);
       await openContentEditor(page, project, file.sourcePath);
       await openKeyDetails(page, text);
-      const find = keyDetailsButton(page, contentEditorEditorPanelMessages.findContext);
+      const find = keyDetailsButton(page, findContextButtonMessages.findContext);
       await find.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       const reason = page.locator('[data-slot="tooltip-content"]').filter({
-        hasText: uiText(contentEditorEditorPanelMessages.findContextNoRepositoryTitle),
+        hasText: uiText(findContextButtonMessages.findContextNoRepositoryTitle),
       });
       await vi.waitFor(async () => {
         await page.mouse.move(0, 0);
@@ -368,7 +368,11 @@ describe("the context of a string", () => {
       expect(await aiRequestsWithText(cleared, "Money left on the card.")).toEqual([]);
       // Only the finished answers have these words, never the search itself.
       expect(await aiRequestsWithText(inCode, "Number of places that use it: 1.")).not.toEqual([]);
-      expect(await aiRequestsWithText(missing, "Searched every file for")).toEqual([]);
+      // The editor's own suggestion gets what the panel shows, so only that request may have it.
+      const nothingFound = [missing, "Searched every file for"] as const;
+      expect(await aiRequestsWithText(...nothingFound)).toEqual(
+        await aiRequestsWithText(...nothingFound, "Reviewer display locale"),
+      );
     },
     TEST_TIMEOUT_MS,
   );

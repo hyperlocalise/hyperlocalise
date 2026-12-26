@@ -24,6 +24,7 @@ import {
   emailStoryBrandLogoUrl,
   emailStoryInboxUrl,
   emailStoryUnsubscribeUrl,
+  newTaskNotification,
   queryAnsweredNotification,
 } from "./issue-inbox-notifications-email.fixture";
 import {
@@ -97,8 +98,8 @@ const meta = {
   args: {
     brandLogoUrl: emailStoryBrandLogoUrl,
     inboxUrl: emailStoryInboxUrl,
+    inboxLabel: "Open your Inbox",
     unsubscribeUrl: emailStoryUnsubscribeUrl,
-    unreadCount: 1,
     notifications: [commentNotification],
   } satisfies EmailStoryArgs,
   loaders: [
@@ -120,13 +121,12 @@ type Story = StoryObj<typeof meta>;
 
 export const SingleComment: Story = {
   args: {
-    unreadCount: 1,
     notifications: [commentNotification],
   },
   play: async ({ canvasElement }) => {
     const canvas = await emailCanvas(canvasElement);
     await expect(
-      await canvas.findByText("You have 1 unread notification on Hyperlocalise.", {
+      await canvas.findByText("hans commented on TM - Enhance Messaging feature", {
         selector: "p, h1, h2",
       }),
     ).toBeInTheDocument();
@@ -137,12 +137,11 @@ export const SingleComment: Story = {
 
 export const SingleAssigned: Story = {
   args: {
-    unreadCount: 1,
     notifications: [assignedNotification],
   },
   play: async ({ canvasElement }) => {
     const canvas = await emailCanvas(canvasElement);
-    await expect(canvas.getByText("assigned the issue to you")).toBeInTheDocument();
+    await expect(canvas.getByText("assigned the query to you")).toBeInTheDocument();
   },
 };
 
@@ -157,13 +156,20 @@ export const QueryAnswered: Story = {
     await expect(
       await canvas.findByRole("link", { name: "answered your query" }),
     ).toBeInTheDocument();
-    await expect(canvas.queryByText(/the issue/)).not.toBeInTheDocument();
+    await expect(canvas.queryByText(/the (issue|query)/)).not.toBeInTheDocument();
+  },
+};
+
+export const NewTask: Story = {
+  args: { notifications: [newTaskNotification] },
+  play: async ({ canvasElement }) => {
+    const canvas = await emailCanvas(canvasElement);
+    await expect(await canvas.findByText(/^1,240 words, due Dec 28/)).toBeInTheDocument();
   },
 };
 
 export const DigestSameIssue: Story = {
   args: {
-    unreadCount: 2,
     notifications: digestSameIssueNotifications,
   },
   play: async ({ canvasElement }) => {
@@ -179,14 +185,12 @@ export const DigestSameIssue: Story = {
 
 export const DigestMultipleIssues: Story = {
   args: {
-    unreadCount: 4,
     notifications: digestMultipleIssuesNotifications,
   },
 };
 
 export const AllTypes: Story = {
   args: {
-    unreadCount: allTypesNotifications.length,
     notifications: allTypesNotifications,
   },
 };

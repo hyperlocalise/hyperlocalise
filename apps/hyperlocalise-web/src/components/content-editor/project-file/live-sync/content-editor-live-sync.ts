@@ -10,6 +10,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type {
+  ContentEditorLiveDrafts,
+  ContentEditorLiveEditing,
+  ContentEditorStringFocus,
+} from "@/packages/content-editor/working-together/live-editing";
 import { hashKey } from "@tanstack/react-query";
 import type { Query, QueryClient, QueryKey } from "@tanstack/react-query";
 
@@ -20,10 +25,15 @@ import type {
 } from "@/api/routes/project/project.schema";
 import {
   CommentType,
+  TranslationStatus,
   type Comment,
   type Translation,
 } from "@/lib/harmonia/gen/harmonia/v1/entities_pb";
-import { RejectReason, type Rejected } from "@/lib/harmonia/gen/harmonia/v1/mutation_pb";
+import {
+  RejectReason,
+  type Rejected,
+  type SaveGroup,
+} from "@/lib/harmonia/gen/harmonia/v1/mutation_pb";
 import type { ScopeView } from "@/lib/harmonia/harmonia-client";
 import type { HarmoniaReads } from "@/lib/harmonia/harmonia-provider";
 import {
@@ -38,9 +48,9 @@ import type { TranslationSaveQaReport } from "@/lib/qa/revision-qa-check";
 import {
   ContentEditorPresenceStore,
   presenceFileKey as liveFileKey,
-} from "../../presence/content-editor-presence-store";
+} from "@/packages/content-editor/working-together/presence-store";
 import type { ContentEditorQueueSync } from "../queue-sync/content-editor-queue-sync";
-import type { ContentEditorFormatCheck } from "../../shared/types";
+import type { ContentEditorFormatCheck } from "@/packages/strings/describing-strings/string-types";
 import type { ContentEditorQueueRow } from "../queue-sync/content-editor-row-mutation";
 import {
   parseProjectFileCatSegmentCommentsQueryKey,
@@ -52,7 +62,11 @@ import {
   SEGMENT_TARGET_QUERY_KEY_PREFIX,
   segmentTargetQueryIdentity,
 } from "../content-editor-segment-target-key";
-import type { ContentEditorCell, ContentEditorCellNotice } from "./content-editor-conflicts-store";
+import type {
+  ContentEditorCell,
+  ContentEditorCellNotice,
+} from "@/packages/content-editor/working-together/conflicts-store";
+import type { ContentEditorSourceChange } from "@/packages/content-editor/working-together/typed-over";
 import { ContentEditorEditsStore } from "./content-editor-edits-store";
 import { ContentEditorNewStringsStore } from "./content-editor-new-strings-store";
 import {
@@ -80,11 +94,6 @@ export const LIVE_LIST_REFRESH_INTERVAL_MS = 5_000;
 
 /** Scrolling settles this long before the files on screen are followed. */
 export const LIVE_FOLLOW_DELAY_MS = 200;
-/** File progress is read again this long after a change, when the change can be counted in it. */
-export const LIVE_PROGRESS_DELAY_MS = 1_500;
-/** And at most this often while changes keep coming. */
-export const LIVE_PROGRESS_INTERVAL_MS = 10_000;
-
 /** How long a string changed by someone else stays marked. */
 export const CHANGE_HIGHLIGHT_MS = 2_000;
 
@@ -121,31 +130,6 @@ type LiveFile = {
   stop: () => void;
 };
 
-/** The editor's unsaved text. A row that has some keeps the translation it was typed over. */
-export type ContentEditorLiveDrafts = {
-  isDirty: (segmentId: string, targetLocale: string) => boolean;
-  /** Calls back when a row stops being dirty. */
-  subscribe: (listener: () => void) => () => void;
-  /**
-   * Puts text the server refused back as unsaved text, unless the person has typed something
-   * newer. Returns whether an input holds it now.
-   */
-  restore?: (refused: {
-    sourcePath: string;
-    targetLocale: string;
-    segmentId: string;
-    text: string;
-    /** The server's text, which the row shows without it. */
-    savedText: string;
-  }) => boolean;
-  /** The unsaved text of a string, or undefined when it has none. */
-  unsavedText?: (cell: ContentEditorCell) => string | undefined;
-  /** The checks the editor shows for a string, for a save that has to pass them. */
-  reportedChecks?: (cell: ContentEditorCell) => readonly ContentEditorFormatCheck[] | undefined;
-  /** Drops unsaved text, so that the row shows `savedText`, the translation in the cache. */
-  discard?: (cell: ContentEditorCell & { savedText: string }) => void;
-};
-
 /** One string in one language. */
 type Cell = { sourcePath: string; targetLocale: string; externalStringId: string };
 
@@ -155,7 +139,15 @@ export type ContentEditorLiveSave = Cell & {
   /** The translation the person saw: its version, or 0 for none, and its text. */
   baseVersion: number;
   baseText: string | undefined;
-  group?: { sourcePath: string; sourcePaths?: string[]; occurrenceIds?: string[] } | null;
+  /** The source text the person translated. */
+  baseSourceText?: string;
+  /** Every string of a merged row, or some of them, and the texts the person saw in them. */
+  group?: {
+    sourcePath: string;
+    sourcePaths?: string[];
+    occurrenceIds?: string[];
+    baseTexts: readonly string[];
+  } | null;
   qa?: TranslationSaveQaReport;
 };
 
@@ -194,6 +186,8 @@ export class ContentEditorUnansweredSaveError extends Error {
   override readonly name = "ContentEditorUnansweredSaveError";
 }
 
+type ConflictNotice = Extract<ContentEditorCellNotice, { kind: "conflict" }>;
+
 type LiveScope = { organizationSlug: string; projectId: string };
 
 /** A newer translation, and what its query showed under the unsaved text. */
@@ -208,9 +202,6 @@ export type ContentEditorSaveCheck = (save: {
   reportedChecks?: readonly ContentEditorFormatCheck[];
 }) => Promise<TranslationSaveQaReport | undefined>;
 
-/** Where this person's caret is. */
-type StringFocus = { segmentIds: readonly string[]; targetLocale: string; editing: boolean };
-
 /**
  * Keeps the open editor's cached translations, comments and rows in step with Harmonia.
  *
@@ -220,11 +211,11 @@ type StringFocus = { segmentIds: readonly string[]; targetLocale: string; editin
  * else reads as it did without Harmonia: languages not on screen, files past
  * {@link MAX_LIVE_FILES}, connected TMS projects, and every file while the feed cannot be reached.
  */
-export class ContentEditorLiveSync {
+export class ContentEditorLiveSync implements ContentEditorLiveEditing {
   /** Who else is in the files this follows. */
   readonly presence = new ContentEditorPresenceStore();
   /** The fields the person is in, the latest last. An open image stays while they type elsewhere. */
-  private readonly fields = new Map<object, StringFocus>();
+  private readonly fields = new Map<object, ContentEditorStringFocus>();
   private isFocusSent = false;
   private input: ContentEditorLiveSyncInput | null = null;
   private scopeKey = "";
@@ -242,7 +233,6 @@ export class ContentEditorLiveSync {
   private listRefreshedAt = Number.NEGATIVE_INFINITY;
   private listMembersChanged = false;
   private followTimer: ReturnType<typeof setTimeout> | undefined;
-  private progressTimer: ReturnType<typeof setTimeout> | undefined;
   /** By {@link cellKey}. */
   private readonly highlightTimers = new Map<string, ReturnType<typeof setTimeout>>();
   /** What a target query held before the read it is making, which may land under unsaved text. */
@@ -250,7 +240,6 @@ export class ContentEditorLiveSync {
   /** By {@link cellKey}: newer translations REST read under unsaved text, kept out of the cache. */
   private readonly unseen = new Map<string, UnseenTarget>();
   private checkSave: ContentEditorSaveCheck | null = null;
-  private progressReadAt = Number.NEGATIVE_INFINITY;
   /** Strings the open files gained that its list has not shown. */
   private readonly addedIds = new Set<string>();
   /** Whether the open list leaves out new strings, because showing them would move its rows. */
@@ -262,6 +251,8 @@ export class ContentEditorLiveSync {
   /** Callers that wait for the server's answer, by mutation id. */
   private readonly answers = new Map<string, (outcome: Outcome | null) => void>();
   private readonly settledListeners = new Set<(settled: ContentEditorSettledEdit) => void>();
+  /** By {@link cellKey}: the strings a refused save would have written, to save to them again. */
+  private readonly refusedGroups = new Map<string, NonNullable<ContentEditorLiveSave["group"]>>();
   /** Refused edits whose scope has not been published without them yet. */
   private refusals: { edit: Pending; rejection: Rejected; isAwaited: boolean }[] = [];
 
@@ -326,8 +317,6 @@ export class ContentEditorLiveSync {
     this.stopWaiting();
     this.fields.clear();
     this.clearFiles();
-    clearTimeout(this.progressTimer);
-    this.progressTimer = undefined;
   }
 
   /** Latest inputs from React. */
@@ -390,7 +379,7 @@ export class ContentEditorLiveSync {
    * The person is in the input for this string: any one of them, when it saves to several. A whole
    * document also gives its file's id, for when it has no strings.
    */
-  focusString(field: object, focus: StringFocus) {
+  focusString(field: object, focus: ContentEditorStringFocus) {
     this.fields.delete(field);
     this.fields.set(field, focus);
     this.sendFocus();
@@ -401,7 +390,7 @@ export class ContentEditorLiveSync {
     if (this.fields.delete(field)) this.sendFocus();
   }
 
-  private get focus(): StringFocus | undefined {
+  private get focus(): ContentEditorStringFocus | undefined {
     return [...this.fields.values()].at(-1);
   }
 
@@ -522,6 +511,12 @@ export class ContentEditorLiveSync {
     );
   }
 
+  /** The version of a string's translation in the replica, or 0 for none. */
+  syncedVersion(cell: Cell) {
+    const { view } = this.file(cell.sourcePath, cell.targetLocale) ?? {};
+    return Number(view?.rows.get(cell.externalStringId)?.version ?? 0);
+  }
+
   /** How to send an edit to this string. */
   editRoute(cell: Cell): ContentEditorEditRoute {
     const { view } = this.file(cell.sourcePath, cell.targetLocale) ?? {};
@@ -548,7 +543,15 @@ export class ContentEditorLiveSync {
       file,
       {
         case: "saveTranslation",
-        value: { keyId, locale: targetLocale, text, approve, group: group ?? undefined, qa },
+        value: {
+          keyId,
+          locale: targetLocale,
+          text,
+          approve,
+          group: group ? saveGroup(group) : undefined,
+          qa,
+          baseSourceText: save.baseSourceText,
+        },
       },
       { baseVersion: BigInt(save.baseVersion), baseText: save.baseText },
     );
@@ -717,19 +720,30 @@ export class ContentEditorLiveSync {
             savedText: record?.text ?? "",
           }) ??
             false);
-        const cell = { sourcePath: file.sourcePath, targetLocale: file.targetLocale, segmentId };
+        const { sourcePath, targetLocale } = file;
+        const cell = { sourcePath, targetLocale, segmentId };
         if (text !== undefined && this.drafts?.isDirty(segmentId, file.targetLocale)) {
           // An awaited edit was dismissed already: its text never left the input.
           const mutationId = isAwaited ? undefined : edit.mutation.mutationId;
+          const { approve, group, baseSourceText } = edit.mutation.intent.value;
           if (rejection.reason === RejectReason.CONFLICT) {
             this.edits.conflicts.show({
               ...cell,
+              ...this.refusedOver(cell, rejection, record, group),
               kind: "conflict",
-              theirs: record?.text ?? "",
               changedBy: rejection.changedByName,
               mutationId,
-              approve: edit.mutation.intent.value.approve,
+              approve,
             });
+          } else if (rejection.reason === RejectReason.SOURCE_CHANGED) {
+            // The string is in the feed, and so is its new source.
+            const newerSource = view.keys.get(segmentId)?.sourceText;
+            this.edits.conflicts.typedOver.refuse(cell, {
+              sourceText: baseSourceText,
+              newerSource,
+              approve,
+            });
+            if (group) this.refusedGroups.set(cellKey(segmentId, targetLocale), savedGroup(group));
           } else if (rejection.reason === RejectReason.NOT_FOUND) {
             this.edits.conflicts.show({ ...cell, kind: "deleted", mutationId });
           }
@@ -749,23 +763,51 @@ export class ContentEditorLiveSync {
   }
 
   /**
+   * What the server holds in place of a refused save. A save to several identical strings can be
+   * refused for another one than the row's own.
+   */
+  private refusedOver(
+    { segmentId, targetLocale }: { segmentId: string; targetLocale: string },
+    rejection: Rejected,
+    record: Translation | undefined,
+    group: SaveGroup | undefined,
+  ) {
+    const current =
+      rejection.current?.entity.case === "translation" ? rejection.current.entity.value : record;
+    const theirs = current?.text ?? "";
+    const isApproved = current?.status === TranslationStatus.APPROVED;
+    if (!group) return { theirs, isApproved };
+    const saved = savedGroup(group);
+    const seenTexts = withText(saved.baseTexts, theirs);
+    this.refusedGroups.set(cellKey(segmentId, targetLocale), saved);
+    const copies = { changed: rejection.changedCopies, total: rejection.copies };
+    return { theirs, isApproved, seenTexts, ...(copies.total > 1 ? { copies } : {}) };
+  }
+
+  /**
    * REST refused a save as out of date, and the translation has been read again. Shows it next to
    * the person's text.
    */
-  showConflict(cell: Cell, approve: boolean) {
+  showConflict(
+    cell: Cell,
+    conflict: Pick<ConflictNotice, "changedBy" | "approve"> &
+      Partial<Pick<ConflictNotice, "theirs" | "isApproved" | "copies" | "seenTexts">>,
+    group?: ContentEditorLiveSave["group"],
+  ) {
     const { sourcePath, targetLocale, externalStringId: segmentId } = cell;
     const file = this.file(sourcePath, targetLocale);
     if (!file || !this.drafts?.isDirty(segmentId, targetLocale)) return;
     this.showUnseen(segmentId, targetLocale);
-    const theirs = this.cachedTarget(file, segmentId)?.text ?? "";
+    const target = this.cachedTarget(file, segmentId);
+    if (group) this.refusedGroups.set(cellKey(segmentId, targetLocale), group);
     this.edits.conflicts.show({
+      theirs: target?.text ?? "",
+      isApproved: target?.isApproved ?? false,
+      ...conflict,
       kind: "conflict",
       sourcePath,
       targetLocale,
       segmentId,
-      theirs,
-      changedBy: "",
-      approve,
     });
   }
 
@@ -785,11 +827,43 @@ export class ContentEditorLiveSync {
       this.edits.conflicts.clear(segmentId, targetLocale);
       return true;
     }
-    const text = this.drafts?.unsavedText?.(notice);
-    if (text === undefined) return false;
+    return await this.saveAgain(notice, notice.approve, notice.seenTexts);
+  }
+
+  /**
+   * The person's text fits the changed source. When a save was refused for that change this saves
+   * it again; otherwise the text only stays, to be saved for the new source.
+   */
+  async keepOverSource(change: ContentEditorSourceChange): Promise<boolean> {
+    const { segmentId, sourcePath, targetLocale } = change;
+    const file = this.file(sourcePath, targetLocale);
+    if (!file) return false;
+    this.edits.conflicts.typedOver.accept(change);
+    if (change.refused) return await this.saveAgain(change, change.refused.approve);
+    // The change also gave the translation a new version. A new text has a notice of its own.
+    if (!this.edits.conflicts.noticeOn([segmentId], targetLocale)) {
+      this.held.get(targetLocale)?.delete(segmentId);
+      this.showServerTarget(file, segmentId);
+    }
+    return true;
+  }
+
+  private async saveAgain(
+    { segmentId, sourcePath, targetLocale }: ContentEditorCell,
+    approve: boolean,
+    seenTexts?: readonly string[],
+  ): Promise<boolean> {
+    const file = this.file(sourcePath, targetLocale);
+    const cell = { sourcePath, targetLocale, segmentId };
+    const text = this.drafts?.unsavedText?.(cell);
+    if (!file || text === undefined) return false;
+    const { conflicts } = this.edits;
     // Read before the checks: a change that arrives during them has not been seen.
     const theirs = this.cachedTarget(file, segmentId);
     const key = file.view?.keys.get(segmentId);
+    const baseSourceText =
+      conflicts.typedOver.sourceText(segmentId, targetLocale) ?? key?.sourceText;
+    const group = this.refusedGroups.get(cellKey(segmentId, targetLocale));
     const qa = await this.checkSave?.({
       segment: this.rowsById.get(segmentId) ?? {
         externalStringId: segmentId,
@@ -799,24 +873,27 @@ export class ContentEditorLiveSync {
       sourcePath,
       targetLocale,
       text,
-      reportedChecks: this.drafts?.reportedChecks?.(notice),
+      reportedChecks: this.drafts?.reportedChecks?.(cell),
     });
     const saved = await this.save({
       sourcePath,
       targetLocale,
       externalStringId: segmentId,
       text,
-      approve: notice.approve,
+      approve,
       baseVersion: theirs?.version ?? 0,
       baseText: theirs?.text,
+      baseSourceText,
+      group: group && { ...group, baseTexts: seenTexts ?? group.baseTexts },
       qa,
     });
     if (!saved) return false;
     // Typing went on while the browser stored the save.
-    if (this.drafts?.unsavedText?.(notice) === text) {
-      this.drafts.discard?.({ sourcePath, targetLocale, segmentId, savedText: text });
+    if (this.drafts?.unsavedText?.(cell) === text) {
+      this.drafts.discard?.({ ...cell, savedText: text });
     }
-    this.edits.conflicts.clear(segmentId, targetLocale);
+    this.refusedGroups.delete(cellKey(segmentId, targetLocale));
+    conflicts.clear(segmentId, targetLocale);
     return true;
   }
 
@@ -832,7 +909,10 @@ export class ContentEditorLiveSync {
     const savedText = this.cachedTarget(file, segmentId)?.text ?? "";
     this.drafts?.discard?.({ sourcePath, targetLocale, segmentId, savedText });
     if ("mutationId" in notice && notice.mutationId) this.edits.dismiss([notice.mutationId]);
+    this.refusedGroups.delete(cellKey(segmentId, targetLocale));
     this.edits.conflicts.clear(segmentId, targetLocale);
+    // The strings of the row now say different things, which only go-svc knows.
+    if (notice.kind === "conflict" && notice.copies) void this.queueSync.refreshRows([segmentId]);
   }
 
   /** Leaves text the person has typed since. */
@@ -895,7 +975,7 @@ export class ContentEditorLiveSync {
     const theirs = read?.text ?? "";
     if (notice?.kind === "conflict") {
       // Still being decided: what they see is what "keep mine" saves over.
-      conflicts.show({ ...notice, theirs });
+      if (!notice.copies) conflicts.show({ ...notice, theirs });
       return;
     }
     this.queryClient.setQueryData<Target | null>(query.queryKey, base);
@@ -1162,7 +1242,6 @@ export class ContentEditorLiveSync {
       this.syncTargets(file, new Set(saves));
       this.syncPendingComments(file);
     }
-    if (view.status === "live" && previous && changesProgress(previous, view)) this.noteProgress();
     if (view.status === "live" && previous) this.noteDeletedStrings(file, previous, view);
     this.settleRefusals(file);
     this.settleOpen();
@@ -1264,7 +1343,9 @@ export class ContentEditorLiveSync {
         const notice = conflicts.noticeOn([segmentId], targetLocale);
         if (notice?.kind === "conflict") {
           // Still being decided: what they see is what "keep mine" saves over.
-          conflicts.show({ ...notice, theirs, changedBy: "" });
+          if (!notice.copies && notice.theirs !== theirs) {
+            conflicts.show({ ...notice, theirs, isApproved: false, changedBy: "" });
+          }
           this.showServerTarget(file, segmentId);
           continue;
         }
@@ -1494,24 +1575,6 @@ export class ContentEditorLiveSync {
     if (this.addedIds.size === 0) this.newStrings.setWaiting(false);
   }
 
-  /** Reads the progress of files and languages again, once for changes that come together. */
-  private noteProgress() {
-    const { input } = this;
-    if (!input || this.progressTimer) return;
-    const { organizationSlug, projectId } = input;
-    const wait = Math.max(
-      LIVE_PROGRESS_DELAY_MS,
-      this.progressReadAt + LIVE_PROGRESS_INTERVAL_MS - Date.now(),
-    );
-    this.progressTimer = setTimeout(() => {
-      this.progressTimer = undefined;
-      this.progressReadAt = Date.now();
-      for (const root of ["project-file-progress", "project-locale-progress"]) {
-        void this.queryClient.invalidateQueries({ queryKey: [root, organizationSlug, projectId] });
-      }
-    }, wait);
-  }
-
   /** The feed stopped for a file: read what it kept current once, as without Harmonia. */
   private readOverRest(file: LiveFile) {
     for (const root of [SEGMENT_TARGET_QUERY_KEY_PREFIX, SEGMENT_COMMENTS_QUERY_KEY_PREFIX]) {
@@ -1558,6 +1621,22 @@ export class ContentEditorLiveSync {
 const isInFile = (file: LiveFile, segmentId: string) =>
   file.view !== undefined && (segmentId === file.fileId || file.view.keys.has(segmentId));
 const fileKey = (file: LiveFile) => liveFileKey(file.fileId, file.targetLocale);
+
+const withText = (texts: readonly string[], text: string) =>
+  text.trim() === "" ? [...texts] : [...new Set([...texts, text])];
+
+/** A save to several strings as Harmonia sends it, with the texts the person saw in them. */
+const saveGroup = ({ baseTexts, ...scope }: NonNullable<ContentEditorLiveSave["group"]>) => ({
+  ...scope,
+  base: { texts: [...baseTexts] },
+});
+
+const savedGroup = (group: SaveGroup): NonNullable<ContentEditorLiveSave["group"]> => ({
+  sourcePath: group.sourcePath,
+  sourcePaths: group.sourcePaths,
+  occurrenceIds: group.occurrenceIds,
+  baseTexts: group.base?.texts ?? [],
+});
 
 const withVersion = (target: Target, version: number): Target => ({
   ...target,
@@ -1611,23 +1690,6 @@ function isCorrected(cached: Target, record: Translation) {
       cached.origin !== server.origin ||
       cached.isApproved !== server.isApproved ||
       Boolean(cached.sourceOutdated) !== Boolean(server.sourceOutdated))
-  );
-}
-
-/** Whether a change can move the percentages, which weigh the source words by status. */
-function changesProgress(previous: ScopeView, next: ScopeView) {
-  // The person's own save shows before the server counts it.
-  if (next.pending.length < previous.pending.length) return true;
-  const isKeyCounted = [...changedIds(previous.keys, next.keys)].some((id) => {
-    const [before, after] = [previous.keys.get(id), next.keys.get(id)];
-    return before?.hidden !== after?.hidden || before?.sourceText !== after?.sourceText;
-  });
-  return (
-    isKeyCounted ||
-    [...changedIds(previous.rows, next.rows)].some((id) => {
-      const [before, after] = [previous.rows.get(id), next.rows.get(id)];
-      return before?.status !== after?.status || Boolean(before?.text) !== Boolean(after?.text);
-    })
   );
 }
 

@@ -10,17 +10,17 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+
 import { and, eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { expect, vi } from "vite-plus/test";
 
-import { emailIntegrationRowMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/email-integration-row.messages";
-import { integrationRowMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/integration-row.messages";
+import { emailIntegrationRowMessages } from "@/packages/integrations/connecting-conversations/email-integration-row.messages";
 import { db, schema } from "@/lib/database/client";
 
 import type { EmulatorIdentity } from "./emulator-identity";
 import { emailsTo } from "./emails";
-import { openIntegrations } from "./pipes-fixture";
+import { openIntegrations, serviceRow } from "./pipes-fixture";
 import { uiText } from "./ui-text";
 
 /** The stand-in for Resend of docker/resend-mock-e2e, published on the host. */
@@ -55,26 +55,22 @@ export const jsonAttachment = (filename: string, strings: Record<string, string>
   content: JSON.stringify(strings),
 });
 
-/** Email's row on the Integrations page. */
+/** Email on the Integrations page, see `serviceRow`. */
 function emailRow(page: Page) {
-  return page
-    .getByTestId("integration-row")
-    .filter({ has: page.getByText(uiText(emailIntegrationRowMessages.name), { exact: true }) });
+  return serviceRow(page, uiText(emailIntegrationRowMessages.name));
 }
 
 const agentSwitch = (page: Page) =>
-  emailRow(page).getByRole("switch", {
+  emailRow(page).settings.getByRole("switch", {
     name: uiText(emailIntegrationRowMessages.enableEmailAgentAriaLabel),
   });
 
 /** Turns the email agent on, and returns the address the page shows for it. */
 export async function turnOnEmailAgent(page: Page, identity: EmulatorIdentity) {
   await openIntegrations(page, identity);
-  const row = emailRow(page);
-  await row
-    .getByRole("button", { name: uiText(integrationRowMessages.connect) })
-    .click({ timeout: UI_TIMEOUT });
-  const address = row.getByRole("textbox", {
+  const { connect, settings } = emailRow(page);
+  await connect.click({ timeout: UI_TIMEOUT });
+  const address = settings.getByRole("textbox", {
     name: uiText(emailIntegrationRowMessages.intakeAddressAriaLabel),
   });
   await address.waitFor({ timeout: UI_TIMEOUT });

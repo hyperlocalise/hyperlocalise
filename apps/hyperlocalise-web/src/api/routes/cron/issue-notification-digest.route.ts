@@ -16,21 +16,25 @@ import { apiErrorResponse } from "@/api/response.schema";
 import { verifyCronRequest } from "@/api/routes/cron/cron-auth";
 import { createLogger } from "@/lib/log";
 import { issueNotificationEmailService } from "@/lib/projects/issue-sheet/issue-notification-email-service";
+import { issueNotificationSlackService } from "@/lib/projects/issue-sheet/issue-notification-slack-service";
 import { runApprovalReminderSweep } from "@/lib/visual-workflows/human-approval-notifications";
 import {
   runJobDueReminderSweep,
   runUnclaimedTaskSweep,
 } from "@/lib/projects/jobs/job-notifications";
 import { runSourceChangeSweep } from "@/lib/projects/translations/source-change-notifications";
+import { runAiCreditSweep } from "@/lib/notifications/ai-credit-notifications";
 import { runGlossaryProposalSweep } from "@/lib/notifications/glossary-proposal-notifications";
+import { runProjectDueSweep } from "@/lib/notifications/project-due-notifications";
 import { runFailedRunSweep } from "@/lib/notifications/run-failure-notifications";
+import { runStoppedConnectionSweep } from "@/lib/notifications/stopped-connection-notifications";
 
 const logger = createLogger("cron-issue-notification-digest");
 /**
  * How long the digest waits for one sweep. All of them together stay a minute inside the 300 s
  * function limit (`maxDuration` in the API catch-all route), so the digest is always sent.
  */
-const SWEEP_TIMEOUT_MS = 40_000;
+const SWEEP_TIMEOUT_MS = 24_000;
 
 const SWEEPS = {
   dueReminders: () => runJobDueReminderSweep(),
@@ -39,6 +43,11 @@ const SWEEPS = {
   sourceChanges: () => runSourceChangeSweep(),
   failedRuns: () => runFailedRunSweep(),
   glossaryProposals: () => runGlossaryProposalSweep(),
+  projectsDue: () => runProjectDueSweep(),
+  stoppedConnections: () => runStoppedConnectionSweep(),
+  // Last, because they wait for the billing service and for Slack.
+  aiCredit: () => runAiCreditSweep(),
+  slackMessages: () => issueNotificationSlackService.runSweep(),
 };
 
 /** Rejects when the sweep fails or takes too long. A slow one goes on, for the next digest. */

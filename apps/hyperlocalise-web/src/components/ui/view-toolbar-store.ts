@@ -18,7 +18,9 @@ import type {
   ViewToolbarDisplayAction,
   ViewToolbarDisplayProperty,
   ViewToolbarDisplaySelect,
+  ViewToolbarDisplayStepper,
   ViewToolbarFilterCategory,
+  ViewToolbarFilterMatch,
   ViewToolbarLayoutOption,
   ViewToolbarQuickFilter,
   ViewToolbarSelectOption,
@@ -75,6 +77,8 @@ export type ViewToolbarExtension = {
   onEditView?: (viewId: string) => void;
   /** Saves the current state in one of this extension's views that is `changed`. */
   onUpdateView?: (viewId: string) => void;
+  /** Says that one of this extension's saved views was just updated or deleted. */
+  viewResult?: () => ReactNode;
   /** Loads this extension's saved views again. Null unless they didn't load. */
   viewsRetry?: () => (() => void) | null;
   /** Customize view: renames one of this extension's saved views. */
@@ -91,6 +95,8 @@ export type ViewToolbarExtension = {
   onClearFilterField?: (field: string) => void;
   /** Clears all of this extension's fields in one change. Without it, the store clears each field. */
   onClearAllFilters?: () => void;
+  /** Whether an item has to match all of the filters or any of them, or null for no choice. */
+  filterMatch?: () => ViewToolbarFilterMatch | null;
   quickFilters?: () => readonly ViewToolbarQuickFilter[];
   /** Names the active filter on the trigger pill instead of a count. */
   activeFilterLabel?: () => string | null;
@@ -105,6 +111,7 @@ export type ViewToolbarExtension = {
   /** Heading over the property pills when this extension's properties come first. */
   displayPropertiesLabel?: () => string | null;
   displaySelects?: () => readonly ViewToolbarDisplaySelect[];
+  displaySteppers?: () => readonly ViewToolbarDisplayStepper[];
   displayActions?: () => readonly ViewToolbarDisplayAction[];
   /** True while this extension's display state is not the default; the trigger becomes a pill. */
   displayActive?: () => boolean;
@@ -220,6 +227,14 @@ export class ViewToolbarStore {
     this.viewOwner(viewId)?.onUpdateView?.(viewId);
   }
 
+  get savedViewResult(): ReactNode {
+    for (const extension of this.extensions) {
+      const result = extension.viewResult?.();
+      if (result) return result;
+    }
+    return null;
+  }
+
   get viewsFailedToLoad(): boolean {
     return this.extensions.some((extension) => extension.viewsRetry?.());
   }
@@ -318,6 +333,10 @@ export class ViewToolbarStore {
     }
   }
 
+  get filterMatch(): ViewToolbarFilterMatch | null {
+    return this.firstContribution((extension) => extension.filterMatch?.());
+  }
+
   get quickFilters(): readonly ViewToolbarQuickFilter[] {
     return this.extensions.flatMap((extension) => extension.quickFilters?.() ?? []);
   }
@@ -382,6 +401,10 @@ export class ViewToolbarStore {
     return this.extensions.flatMap((extension) => extension.displaySelects?.() ?? []);
   }
 
+  get displaySteppers(): readonly ViewToolbarDisplayStepper[] {
+    return this.extensions.flatMap((extension) => extension.displaySteppers?.() ?? []);
+  }
+
   get displayActions(): readonly ViewToolbarDisplayAction[] {
     return this.extensions.flatMap((extension) => extension.displayActions?.() ?? []);
   }
@@ -398,6 +421,7 @@ export class ViewToolbarStore {
       this.displayToggles.length > 0 ||
       this.displayProperties.length > 0 ||
       this.displaySelects.length > 0 ||
+      this.displaySteppers.length > 0 ||
       this.displayActions.length > 0,
     );
   }

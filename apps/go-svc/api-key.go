@@ -20,6 +20,7 @@ type apiKeyAPI struct {
 	membership  organizationMembershipLookup
 	activityLog activityLogPublisher
 	audit       patAuditor
+	flags       workspaceFlagChecker
 }
 
 type apiKeyError struct {

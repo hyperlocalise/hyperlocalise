@@ -168,6 +168,10 @@ func (api *projectAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 			api.handleWith(fn, false, projectFileUploadBodyLimit, projectWorkflowTimeout),
 		)
 	}
+	// An action that runs in the web app, which may take longer than a query here.
+	routeWorkflow := func(pattern string, fn func(*http.Request, projectActor) (any, int, error)) {
+		registerAuthenticated(mux, verifier, pattern, api.handleWith(fn, false, projectBodyLimit, projectWorkflowTimeout))
+	}
 	routeWholeBranch := func(pattern string, fn func(*http.Request, projectActor) (any, int, error)) {
 		registerAuthenticated(mux, verifier, pattern, api.handleWith(fn, false, projectBodyLimit, projectBranchTimeout))
 	}
@@ -183,13 +187,25 @@ func (api *projectAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	route("GET "+project+"/content-editor-behavior", bindActor(api, (*projectAPI).contentEditorBehaviorHandler))
 	route("PATCH "+project+"/content-editor-behavior", bindActor(api, (*projectAPI).updateContentEditorBehaviorHandler))
 	route("GET "+project+"/content-editor-behavior/preview", bindActor(api, (*projectAPI).contentEditorBehaviorPreviewHandler))
+	route("GET "+project+"/placeholder-patterns", bindActor(api, (*projectAPI).placeholderPatternsHandler))
+	route("PUT "+project+"/placeholder-patterns", bindActor(api, (*projectAPI).updatePlaceholderPatternsHandler))
 	route("GET "+orgRoutePrefix+"/tms/projects", bindActor(api, (*projectAPI).liveProjectsHandler))
 	route("GET "+orgRoutePrefix+"/tms/jobs", bindActor(api, (*projectAPI).liveWorkspaceJobsHandler))
 	route("GET "+project+"/files", bindActor(api, (*projectAPI).filesHandler))
 	route("GET "+orgRoutePrefix+"/files/{fileId}/download-url", bindActor(api, (*projectAPI).storedFileDownloadURLHandler))
 	route("POST "+orgRoutePrefix+"/uploads", bindActor(api, (*projectAPI).startUploadHandler))
 	routeFileUpload("POST "+project+"/files", bindActor(api, (*projectAPI).uploadFileHandler))
-	route("GET "+project+"/files/download", bindActor(api, (*projectAPI).downloadFileHandler))
+	api.registerContentSync(routeWorkflow, project)
+	routeWorkflow("GET "+project+"/repositories", bindActor(api, (*projectAPI).projectRepositoriesHandler))
+	routeWorkflow("GET "+project+"/job-models", bindActor(api, (*projectAPI).jobModelsHandler))
+	routeWorkflow("POST "+project+"/job-cost-estimates", bindActor(api, (*projectAPI).jobCostEstimateHandler))
+	routeWorkflow("PUT "+project+"/repositories", bindActor(api, (*projectAPI).updateProjectRepositoriesHandler))
+	routeWorkflow("DELETE "+project+"/files", bindActor(api, (*projectAPI).deleteFileHandler))
+	routeWorkflow("POST "+project+"/files/move", bindActor(api, (*projectAPI).moveFileHandler))
+	routeWorkflow("GET "+project+"/files/download", bindActor(api, (*projectAPI).downloadFileHandler))
+	routeWorkflow("POST "+project+"/files/translations/builds", bindActor(api, (*projectAPI).createTranslationBuildHandler))
+	route("GET "+project+"/files/translations/builds/{buildId}", bindActor(api, (*projectAPI).translationBuildHandler))
+	route("GET "+project+"/files/translations/builds/{buildId}/download", bindActor(api, (*projectAPI).translationBuildDownloadHandler))
 	routeFileUpload(
 		"POST "+project+"/files/translations/import",
 		bindActor(api, (*projectAPI).importTranslationsHandler),
@@ -200,6 +216,10 @@ func (api *projectAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	route("GET "+project+"/files/settings", bindActor(api, (*projectAPI).fileSettingsGetHandler))
 	route("POST "+project+"/files/settings", bindActor(api, (*projectAPI).fileSettingsPatchHandler))
 	route("POST "+project+"/files/use-translation-as-source", bindActor(api, (*projectAPI).useTranslationAsSourceHandler))
+	route("GET "+project+"/files/translation-source/destinations", bindActor(api, translationSourceHandler("translation_source_destinations")))
+	route("GET "+project+"/files/translation-source/destination-file", bindActor(api, translationSourceHandler("translation_source_destination_file")))
+	route("GET "+project+"/files/translation-source/sent", bindActor(api, translationSourceHandler("translation_source_sent")))
+	route("GET "+project+"/files/translation-source/received", bindActor(api, translationSourceHandler("translation_source_received")))
 	route("GET "+project+"/files/branches", bindActor(api, (*projectAPI).fileBranchesHandler))
 	route("GET "+project+"/branches", bindActor(api, (*projectAPI).listBranchesHandler))
 	routeWholeBranch("POST "+project+"/branches", bindActor(api, (*projectAPI).createBranchHandler))
@@ -434,7 +454,8 @@ func (api *projectAPI) contentEditorBehaviorHandler(r *http.Request, actor proje
 	if err != nil {
 		return nil, 0, err
 	}
-	behavior, err := loadContentEditorBehavior(r.Context(), api.pool, projectID, actor)
+	// The editor needs it for everyone who can open the project.
+	behavior, err := loadContentEditorBehaviorWith(r.Context(), api.pool, projectID, actor, formatProjectReadAccessSQL(3, 4, 2))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, 0, projectNotFound()
 	}
@@ -465,21 +486,28 @@ type contentEditorBehavior struct {
 	grantOnly bool
 }
 
-func loadContentEditorBehavior(ctx context.Context, db interface {
+type contentEditorBehaviorDB interface {
 	QueryRow(context.Context, string, ...any) pgx.Row
-}, projectID string, actor projectActor,
-) (contentEditorBehavior, error) {
+}
+
+// loadContentEditorBehavior is for changing a project: a share counts only when it lets the actor
+// manage the project.
+func loadContentEditorBehavior(ctx context.Context, db contentEditorBehaviorDB, projectID string, actor projectActor) (contentEditorBehavior, error) {
 	accessSQL := formatQaProjectTeamAccessSQL(3, 4, 2)
 	if actor.canMutateProjects() {
 		accessSQL = formatProjectManageAccessSQL(3, 4, 2)
 	}
+	return loadContentEditorBehaviorWith(ctx, db, projectID, actor, accessSQL)
+}
+
+func loadContentEditorBehaviorWith(ctx context.Context, db contentEditorBehaviorDB, projectID string, actor projectActor, accessSQL string) (contentEditorBehavior, error) {
 	var behavior contentEditorBehavior
 	err := db.QueryRow(ctx, `
 		select p.automatically_group_identical_strings, p.cat_grouping_revision,
 			p.approved_translations_on_source_change, p.delivery_requirement, p.source_text_editable, p.source_review_required,
 			p.pretranslation_memory_threshold, p.pretranslation_confirm_exact_matches,
 			p.pretranslation_lock_exact_matches, p.pretranslation_ai_fill,
-			p.pretranslation_strict_terminology, p.ai_disabled, `+aipolicy.Level("ai_org", "ai_team", "p")+`,
+			p.pretranslation_strict_terminology, p.pretranslation_memory_examples, p.ai_disabled, `+aipolicy.Level("ai_org", "ai_team", "p")+`,
 			not `+formatQaProjectTeamAccessSQL(3, 4, 2)+`
 		from projects p
 		join organizations ai_org on ai_org.id = p.organization_id
@@ -492,7 +520,7 @@ func loadContentEditorBehavior(ctx context.Context, db interface {
 	).Scan(&behavior.automaticallyGroupIdenticalStrings, &behavior.groupingRevision, &behavior.approvedTranslationsOnSourceChange,
 		&behavior.deliveryRequirement, &behavior.sourceTextEditable, &behavior.sourceReviewRequired, &behavior.pretranslation.MemoryThreshold,
 		&behavior.pretranslation.ConfirmExactMatches, &behavior.pretranslation.LockExactMatches,
-		&behavior.pretranslation.AIFill, &behavior.pretranslation.StrictTerminology,
+		&behavior.pretranslation.AIFill, &behavior.pretranslation.StrictTerminology, &behavior.pretranslation.MemoryExamples,
 		&behavior.aiDisabled, &behavior.aiDisabledBy,
 		&behavior.grantOnly)
 	return behavior, err

@@ -28,11 +28,11 @@ import { workosAdapter } from "./workos-adapter";
 import {
   WORKSPACE_DECIDE_MEDIA_FLAG,
   WORKSPACE_FILE_TRANSLATION_PIPELINE_FLAG,
-  WORKSPACE_DOMAINS_FLAG,
+  WORKSPACE_DOMAIN_SEARCH_DATA_FLAG,
   WORKSPACE_FEATURE_UNAVAILABLE_REASON,
   WORKSPACE_GLOSSARY_SEARCH_FLAG,
   WORKSPACE_HARMONIA_READS_FLAG,
-  WORKSPACE_HYPERLAB_FLAG,
+  WORKSPACE_EVALS_FLAG,
   WORKSPACE_LARA_THINK_FLAG,
   WORKSPACE_LARA_TRANSLATION_FLAG,
   WORKSPACE_QA_VALIDATE_LAMBDA_FLAG,
@@ -59,13 +59,6 @@ export const workspaceVisualMockFlag = flag<boolean, WorkosFlagEntities>({
   adapter: workosAdapter(),
 });
 
-export const workspaceDomainsFlag = flag<boolean, WorkosFlagEntities>({
-  key: WORKSPACE_DOMAINS_FLAG,
-  defaultValue: false,
-  description: "Workspace domains for claimed sites and localisation audit reports.",
-  adapter: workosAdapter(),
-});
-
 export const workspaceGlossarySearchFlag = flag<boolean, WorkosFlagEntities>({
   key: WORKSPACE_GLOSSARY_SEARCH_FLAG,
   defaultValue: false,
@@ -74,10 +67,10 @@ export const workspaceGlossarySearchFlag = flag<boolean, WorkosFlagEntities>({
   adapter: workosAdapter(),
 });
 
-export const workspaceHyperlabFlag = flag<boolean, WorkosFlagEntities>({
-  key: WORKSPACE_HYPERLAB_FLAG,
+export const workspaceEvalsFlag = flag<boolean, WorkosFlagEntities>({
+  key: WORKSPACE_EVALS_FLAG,
   defaultValue: false,
-  description: "Hyperlab experiments and feature flags for customer applications.",
+  description: "Evals that compare two models or prompts on approved strings.",
   adapter: workosAdapter(),
 });
 
@@ -130,6 +123,14 @@ export const workspaceTranslateVisualContextFlag = flag<boolean, WorkosFlagEntit
   adapter: workosAdapter(),
 });
 
+export const workspaceDomainSearchDataFlag = flag<boolean, WorkosFlagEntities>({
+  key: WORKSPACE_DOMAIN_SEARCH_DATA_FLAG,
+  defaultValue: false,
+  description:
+    "Everything in Domains that comes from DataForSEO: overview, market suggestions, keywords and ranks.",
+  adapter: workosAdapter(),
+});
+
 export const workspaceLaraTranslationFlag = flag<boolean, WorkosFlagEntities>({
   key: WORKSPACE_LARA_TRANSLATION_FLAG,
   defaultValue: false,
@@ -155,11 +156,10 @@ export async function evaluateWorkspaceFeatureFlags(
     automations,
     knowledge,
     visualMock,
-    domains,
     glossarySearch,
-    hyperlab,
     visualWorkflows,
     queriesBoard,
+    domainSearchData,
     aiDisabledBy,
   ] = await Promise.all([
     isAutumnBooleanFeatureEnabled({
@@ -175,9 +175,7 @@ export async function evaluateWorkspaceFeatureFlags(
       featureId: autumnFeatureIds.guidelines,
     }),
     workspaceVisualMockFlag.run({ identify }),
-    workspaceDomainsFlag.run({ identify }),
     workspaceGlossarySearchFlag.run({ identify }),
-    workspaceHyperlabFlag.run({ identify }),
     isAutumnBooleanFeatureEnabled({
       organizationId,
       featureId: autumnFeatureIds.automationWorkflow,
@@ -186,20 +184,20 @@ export async function evaluateWorkspaceFeatureFlags(
       organizationId,
       featureId: autumnFeatureIds.queriesBoard,
     }),
+    workspaceDomainSearchDataFlag.run({ identify }),
     readAiDisabledBy({ organizationId, projectId: null }),
   ]);
 
   return {
     aiFeatures,
+    domainSearchData,
     aiDisabled: aiDisabledBy !== null,
     automations,
     knowledge,
     visualMock,
     visualWorkflows,
     queriesBoard,
-    domains,
     glossarySearch,
-    hyperlab,
   };
 }
 

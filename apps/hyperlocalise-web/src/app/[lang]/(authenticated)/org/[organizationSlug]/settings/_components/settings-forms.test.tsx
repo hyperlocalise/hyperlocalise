@@ -31,6 +31,7 @@ vi.mock("@/components/user-preferences/user-preferences-provider", () => ({
       hourCycle: "h12",
       editorDensity: "comfortable",
       editorOneLine: false,
+      editorTextSize: 100,
     },
     update: mocks.update,
   }),
@@ -40,7 +41,7 @@ vi.mock("@/components/locale-toggle/locale-dialog", () => ({
   LocaleDialog: ({ open }: { open: boolean }) => (open ? <div role="dialog" /> : null),
 }));
 
-import { NotificationPreferencesForm } from "./notification-preferences-form";
+import { NotificationPreferencesForm } from "@/packages/workspace/setting-preferences/notification-preferences-form";
 import { PreferencesForm } from "./preferences-form";
 
 describe("Settings forms", () => {
@@ -54,27 +55,49 @@ describe("Settings forms", () => {
     expect(screen.getByRole("heading", { name: "Appearance" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Language and time" })).toBeInTheDocument();
     expect(screen.getByRole("combobox", { name: "Theme" })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Language" }));
+    await userEvent.click(screen.getByRole("button", { name: /^Language/ }));
     expect(screen.getByRole("dialog")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("switch", { name: /one line per segment/i }));
+    await userEvent.click(screen.getByRole("switch", { name: /one line per string/i }));
     expect(mocks.update).toHaveBeenCalledWith({ editorOneLine: true });
   });
 
+  it("saves the text size of the editor", async () => {
+    render(
+      <IntlProvider locale="en-US" messages={{}}>
+        <PreferencesForm />
+      </IntlProvider>,
+    );
+
+    const textSize = screen.getByRole("combobox", { name: "Text size in the editor" });
+    expect(textSize).toHaveTextContent("100%");
+    await userEvent.click(textSize);
+    await userEvent.click(await screen.findByRole("option", { name: "150%" }));
+    expect(mocks.update).toHaveBeenLastCalledWith({ editorTextSize: 150 });
+  });
+
   it("keeps notification controls connected to their callbacks", async () => {
-    const onEmailEnabledChange = vi.fn();
+    const onChange = vi.fn();
     render(
       <IntlProvider locale="en-US" messages={{}}>
         <NotificationPreferencesForm
-          values={{ emailEnabled: false, emailFormat: "digest" }}
-          onEmailEnabledChange={onEmailEnabledChange}
-          onEmailFormatChange={vi.fn()}
+          values={{
+            emailEnabled: false,
+            emailFormat: "digest",
+            inboxOff: ["qa"],
+            emailOff: [],
+            slackOff: [],
+          }}
+          onChange={onChange}
+          dailyEmailHour={9}
+          onProjectLevelChange={vi.fn()}
         />
       </IntlProvider>,
     );
 
-    expect(screen.getByText("Email format")).toBeInTheDocument();
-    expect(screen.getByRole("combobox", { name: "Email format" })).toBeDisabled();
-    await userEvent.click(screen.getByRole("switch", { name: "Email notifications" }));
-    expect(onEmailEnabledChange).toHaveBeenCalledWith(true, expect.anything());
+    expect(screen.getByRole("combobox", { name: "When emails are sent" })).toBeDisabled();
+    await userEvent.click(screen.getByRole("switch", { name: "Email" }));
+    expect(onChange).toHaveBeenLastCalledWith({ emailEnabled: true });
+    await userEvent.click(screen.getByRole("checkbox", { name: "QA: Inbox" }));
+    expect(onChange).toHaveBeenLastCalledWith({ inboxOff: [] });
   });
 });

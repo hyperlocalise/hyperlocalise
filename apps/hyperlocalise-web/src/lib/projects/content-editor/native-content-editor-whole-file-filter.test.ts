@@ -46,6 +46,7 @@ describe("wholeFileMatchesAdvancedQueueFilter", () => {
       true,
     );
     expect(wholeFileMatchesAdvancedQueueFilter(image, { comments: "with" })).toBe(false);
+    expect(wholeFileMatchesAdvancedQueueFilter(image, { commentText: "price" })).toBe(false);
     expect(wholeFileMatchesAdvancedQueueFilter(image, { comments: "without" })).toBe(true);
     expect(wholeFileMatchesAdvancedQueueFilter(image, { screenshots: "with" })).toBe(false);
     expect(wholeFileMatchesAdvancedQueueFilter(image, { screenshots: "auto_only" })).toBe(false);
@@ -70,5 +71,27 @@ describe("wholeFileMatchesAdvancedQueueFilter", () => {
 describe("key job filter on whole files", () => {
   it("leaves out whole files, which no key job holds", () => {
     expect(wholeFileMatchesAdvancedQueueFilter(image, { jobId: "job_1" })).toBe(false);
+  });
+
+  it("matches any of the filters when asked to, and always the task", () => {
+    const filter = { translationStatus: "untranslated", comments: "with" } as const;
+    expect(wholeFileMatchesAdvancedQueueFilter(image, filter)).toBe(false);
+    expect(wholeFileMatchesAdvancedQueueFilter(image, { ...filter, match: "any" })).toBe(
+      !image.hasTarget,
+    );
+    expect(
+      wholeFileMatchesAdvancedQueueFilter(image, {
+        visibility: "visible",
+        comments: "with",
+        match: "any",
+      }),
+    ).toBe(true);
+    expect(
+      wholeFileMatchesAdvancedQueueFilter(image, {
+        visibility: "visible",
+        jobId: "job_1",
+        match: "any",
+      }),
+    ).toBe(false);
   });
 });

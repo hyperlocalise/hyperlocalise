@@ -22,8 +22,11 @@ import {
   applyDelta,
   applyRecord,
   confirmedVersion,
+  deletesAddedRow,
+  bringsTermsBack,
   emptyCache,
   isStored,
+  needsWebSocket,
   overlay,
   pendingEdit,
   scopeKey,
@@ -127,6 +130,11 @@ export class HarmoniaClient {
   private sending?: string;
   /** Versions this page's edits replaced, by {@link savedKey}, with the ones they made. */
   private readonly saved = new Map<string, bigint>();
+  /**
+   * Waiting edits whose new row the feed has already deleted: the server saved it, the answer was
+   * lost, and someone deleted it. The answer that comes again must not bring the row back.
+   */
+  private readonly deleted = new Set<string>();
   private connection?: Connection;
   private retry?: ReturnType<typeof setTimeout>;
   private upgrade?: ReturnType<typeof setTimeout>;
@@ -284,8 +292,7 @@ export class HarmoniaClient {
 
   private request(sub: Subscription) {
     if (sub.refused) return;
-    // A scope that is not stored is a live signal, which the server cannot give over HTTP.
-    if (this.connection?.isHttp && !isStored(sub.scope)) return;
+    if (this.connection?.isHttp && needsWebSocket(sub.scope)) return;
     sub.snapshot = emptyCache();
     this.connection?.send({
       case: "subscribe",
@@ -526,9 +533,11 @@ export class HarmoniaClient {
     const sub = this.subscriptions.get(scopeKey(edit.scope));
     if (!sub) return;
     const { owner } = this.options;
+    const isDeleted = this.deleted.delete(id);
     if (sub.refused !== "denied") {
-      if ("version" in outcome) overlay(sub.cache, edit, owner, outcome.version);
-      else {
+      if ("version" in outcome) {
+        if (!isDeleted) overlay(sub.cache, edit, owner, outcome.version);
+      } else {
         const current = outcome.rejection.current?.entity;
         if (current?.case === "translation") upsert(sub.cache.rows, current.value);
       }
@@ -670,9 +679,9 @@ export class HarmoniaClient {
       sub.cache = { ...sub.snapshot, cursor: body.value.cursor };
       sub.snapshot = emptyCache();
       this.synced(sub);
-    } else if (body.case === "reset") {
+    } else if (body.case === "reset" || bringsTermsBack(sub.cache, body.value)) {
       // Keep showing the old rows until the new snapshot replaces them. The stored copy keeps its
-      // own cursor, which the server refuses again if this page closes first.
+      // own cursor, which leads here again if this page closes first.
       sub.cache = { ...sub.cache, cursor: "" };
       this.lost(sub);
       this.resubscribe(sub);
@@ -688,6 +697,8 @@ export class HarmoniaClient {
         return;
       }
       applyDelta(sub.cache, body.value);
+      for (const edit of this.pending(sub))
+        if (deletesAddedRow(body.value, edit)) this.deleted.add(edit.mutation.mutationId);
       const head = this.queue?.edits[0];
       if (head && scopeKey(head.scope) === scopeKey(sub.scope)) {
         const version = confirmedVersion(body.value, head.mutation);

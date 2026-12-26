@@ -10,21 +10,26 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { editTmSegmentMessages } from "../../packages/content-editor/reusing-translations/edit-tm-segment.messages";
+import { tmMatchesMessages } from "../../packages/content-editor/reusing-translations/tm-matches.messages";
 import { randomUUID } from "node:crypto";
 
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { contentEditorTmSearchMessages } from "@/components/content-editor/intelligence/content-editor-tm-search.messages";
-import { wordCompletionMessages } from "@/components/content-editor/editor/word-completion/word-completion.messages";
+import { contentEditorTmSearchMessages } from "@/packages/content-editor/reusing-translations/tm-search.messages";
+import { wordCompletionMessages } from "@/packages/content-editor/writing-translations/completing-words/word-completion.messages";
 import {
-  contentEditorGlossaryChecksMessages,
-  contentEditorIntelligencePanelMessages,
   contentEditorSideBySidePanelMessages,
   contentEditorWorkspaceContainerMessages,
 } from "@/components/content-editor/shared/content-editor.messages";
+import { glossaryConceptCardMessages } from "../../packages/content-editor/using-glossaries/glossary-concept-card.messages";
+import { addToGlossaryMessages } from "../../packages/content-editor/using-glossaries/add-to-glossary.messages";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { waitForDone } from "../helpers/done-mark";
+import { glossaryGuidanceMessages } from "../../packages/content-editor/using-glossaries/glossary-guidance.messages";
+import { contentEditorGlossaryChecksMessages } from "../../packages/content-editor/using-glossaries/glossary-checks.messages";
 import { db, schema } from "@/lib/database/client";
-import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { memoryMatchScore } from "@/lib/reporting/memory-match-index";
 
 import { getE2ePage, loginAsAdmin, loginWithRole, useE2eBrowser } from "../fixtures/browser";
@@ -77,14 +82,13 @@ import {
   readConcept,
 } from "../helpers/glossary-concept-fixture";
 import { readMemoryEntries } from "../helpers/library-fixture";
-import { uiPattern, uiText } from "../helpers/ui-text";
+import { languageNameText, uiPattern, uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 240_000;
 const UI_TIMEOUT_MS = 30_000;
 /** Long enough for a key press or a check to have reached the page, had it done anything. */
 const SETTLE_MS = 2_000;
 
-const panel = contentEditorIntelligencePanelMessages;
 const checks = contentEditorGlossaryChecksMessages;
 
 // Seeded values. Every match and warning below comes from one of these.
@@ -174,7 +178,11 @@ describe("glossary and translation memory help in the editor", () => {
         await card
           .getByText(glossary.name, { exact: true })
           .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-        await expectTermStatus(card, "paiement", uiText(panel.glossaryPreferred));
+        await expectTermStatus(
+          card,
+          "paiement",
+          uiText(glossaryConceptCardMessages.glossaryPreferred),
+        );
         // The open row marks the glossary term in its source.
         await vi.waitFor(
           async () =>
@@ -189,6 +197,58 @@ describe("glossary and translation memory help in the editor", () => {
         await expectQaCheck(page, uiText(checks.compliancePassMessage));
         expect(await countQaChecks(page, uiText(checks.missingTermLabel))).toBe(0);
         expect(await countQaChecks(page, uiText(checks.forbiddenTermLabel))).toBe(0);
+      },
+      TEST_TIMEOUT_MS,
+    );
+
+    // @journey editor.suggest.term > editor.suggest.term.note
+    it(
+      "shows a translator the note of a concept and of its terms beside the string",
+      async () => {
+        const CONCEPT_NOTE = "The last step before paying.\nNever the desk in a shop.";
+        const FRENCH_NOTE = "Lower case in the middle of a sentence.";
+        const OPEN_CART = "Open the cart";
+        const { page, identity, project, file } = await asAdmin([
+          { key: "glossary.checkout", sourceText: GO_TO_CHECKOUT },
+          { key: "glossary.cart", sourceText: OPEN_CART },
+        ]);
+        await seedEditorGlossary(project, [
+          {
+            ...CHECKOUT_CONCEPT,
+            note: CONCEPT_NOTE,
+            terms: [
+              { locale: "en-US", term: "checkout" },
+              { locale: "fr-FR", term: "paiement", note: FRENCH_NOTE },
+            ],
+          },
+          CART_CONCEPT,
+        ]);
+        const { userId } = await signInMember(page, identity, "translator");
+        await seedNamedProjectTeam(project, [userId]);
+
+        await openContentEditor(page, project, file.sourcePath);
+        await openRow(editorRow(page, GO_TO_CHECKOUT));
+        await openEditorTool(page, "glossary");
+        const card = conceptCard(page, "checkout");
+        // Both notes show without a click. The concept's keeps its two lines.
+        const conceptNote = card.getByText("The last step before paying.");
+        await conceptNote.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+        expect(await conceptNote.innerText()).toBe(CONCEPT_NOTE);
+        // The French note stands with the French term, and not with the English one.
+        await conceptTermRow(card, "paiement")
+          .getByText(FRENCH_NOTE, { exact: true })
+          .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+        expect(await card.getByText(FRENCH_NOTE, { exact: true }).count()).toBe(1);
+
+        // A concept without notes has no empty note.
+        await openRow(editorRow(page, OPEN_CART));
+        const cart = conceptCard(page, "cart");
+        await cart.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+        expect(
+          await cart
+            .getByText(uiText(glossaryConceptCardMessages.glossaryNote), { exact: true })
+            .count(),
+        ).toBe(0);
       },
       TEST_TIMEOUT_MS,
     );
@@ -264,7 +324,7 @@ describe("glossary and translation memory help in the editor", () => {
           state: "visible",
           timeout: UI_TIMEOUT_MS,
         });
-        const fuzzyLabel = uiText(panel.matchKindFuzzy);
+        const fuzzyLabel = uiText(tmMatchesMessages.matchKindFuzzy);
         expect(await fuzzy.getByText(fuzzyLabel, { exact: true }).count()).toBe(1);
         expect(await exact.getByText(fuzzyLabel, { exact: true }).count()).toBe(0);
         const listed = await tmMatchTexts(page);
@@ -332,7 +392,7 @@ describe("glossary and translation memory help in the editor", () => {
         await openRow(row);
         await openEditorTool(page, "tm");
         const parts = page.getByRole("region", {
-          name: uiText(panel.tmFragmentsTitle),
+          name: uiText(tmMatchesMessages.tmFragmentsTitle),
           exact: true,
         });
         await parts.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
@@ -344,7 +404,7 @@ describe("glossary and translation memory help in the editor", () => {
         const insert = (part: string) =>
           parts
             .getByRole("button", {
-              name: uiText(panel.tmFragmentInsertAria, { part }),
+              name: uiText(tmMatchesMessages.tmFragmentInsertAria, { part }),
               exact: true,
             })
             .click();
@@ -531,19 +591,19 @@ describe("glossary and translation memory help in the editor", () => {
         await openEditorTool(page, "glossary");
         const guidance = glossaryGuidance(page);
         const addConcept = () =>
-          guidance.getByRole("button", { name: uiText(panel.addToGlossaryAction), exact: true });
+          guidance.getByRole("button", {
+            name: uiText(addToGlossaryMessages.addToGlossaryAction),
+            exact: true,
+          });
         await addConcept().first().click({ timeout: UI_TIMEOUT_MS });
         await guidance
-          .getByLabel(uiText(panel.addToGlossaryPrimaryLabel), { exact: true })
+          .getByLabel(uiText(addToGlossaryMessages.addToGlossaryPrimaryLabel), { exact: true })
           .fill("wishlist");
         await guidance
-          .getByLabel(uiText(panel.addToGlossaryTargetLabel), { exact: true })
+          .getByLabel(uiText(addToGlossaryMessages.addToGlossaryTargetLabel), { exact: true })
           .fill("liste de souhaits");
         await addConcept().first().click();
-        await page
-          .getByText(uiText(panel.addToGlossarySuccess), { exact: true })
-          .first()
-          .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+        await waitForDone(page, doneMarkMessages.added);
 
         const conceptId = await vi.waitFor(async () => {
           const ids = await liveConceptIds(glossary.id, "wishlist");
@@ -583,16 +643,24 @@ describe("glossary and translation memory help in the editor", () => {
         await openRow(editorRow(page, GO_TO_CHECKOUT));
         await openEditorTool(page, "tm");
         const match = await waitForTmMatch(page, CHECKOUT_IN_FRENCH);
-        await match.getByRole("button", { name: uiText(panel.editTmSegment), exact: true }).click();
-        const dialog = page.getByRole("dialog", { name: uiText(panel.editTmSegment) });
-        const french = dialog.getByLabel(
-          formatLocaleDisplayName({ formatMessage: (message) => uiText(message) }, "fr-FR"),
-          { exact: true },
-        );
+        await match
+          .getByRole("button", { name: uiText(editTmSegmentMessages.editTmSegment), exact: true })
+          .click();
+        const dialog = page.getByRole("dialog", {
+          name: uiText(editTmSegmentMessages.editTmSegment),
+        });
+        // By role: the label's text starts with a flag, which is not part of the field's name.
+        const french = dialog.getByRole("textbox", {
+          name: languageNameText("fr-FR"),
+          exact: true,
+        });
         await french.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
         await french.fill(EDITED);
         await dialog
-          .getByRole("button", { name: uiText(panel.editTmSegmentSave), exact: true })
+          .getByRole("button", {
+            name: uiText(editTmSegmentMessages.editTmSegmentSave),
+            exact: true,
+          })
           .click();
         await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
         await vi.waitFor(async () => {
@@ -646,7 +714,11 @@ describe("glossary and translation memory help in the editor", () => {
         await openEditorTool(page, "glossary");
         const cart = conceptCard(page, "cart");
         await cart.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-        await expectTermStatus(cart, "chariot", uiText(panel.glossaryNotRecommended));
+        await expectTermStatus(
+          cart,
+          "chariot",
+          uiText(glossaryConceptCardMessages.glossaryNotRecommended),
+        );
         await openEditorTool(page, "qa");
         await typeTranslation(page, cartRow, "Ajouter au chariot");
         await expectQaCheck(page, forbiddenChariot);
@@ -656,7 +728,7 @@ describe("glossary and translation memory help in the editor", () => {
         await openRow(basketRow);
         await openEditorTool(page, "glossary");
         await glossaryGuidance(page)
-          .getByText(uiPattern(panel.glossaryGuidanceEmptyTitle))
+          .getByText(uiPattern(glossaryGuidanceMessages.glossaryGuidanceEmptyTitle))
           .first()
           .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
         await openEditorTool(page, "qa");
@@ -681,11 +753,19 @@ describe("glossary and translation memory help in the editor", () => {
         await openEditorTool(page, "glossary");
         const card = conceptCard(page, "checkout");
         await card.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-        await expectTermStatus(card, "caisse", uiText(panel.glossaryObsolete));
-        await expectTermStatus(card, "paiement", uiText(panel.glossaryPreferred));
+        await expectTermStatus(
+          card,
+          "caisse",
+          uiText(glossaryConceptCardMessages.glossaryObsolete),
+        );
+        await expectTermStatus(
+          card,
+          "paiement",
+          uiText(glossaryConceptCardMessages.glossaryPreferred),
+        );
         expect(
           await conceptTermRow(card, "caisse")
-            .getByText(uiText(panel.glossaryPreferred), { exact: true })
+            .getByText(uiText(glossaryConceptCardMessages.glossaryPreferred), { exact: true })
             .count(),
         ).toBe(0);
 
@@ -756,7 +836,11 @@ describe("glossary and translation memory help in the editor", () => {
         await openEditorTool(page, "glossary");
         const card = conceptCard(page, "checkout");
         await card.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-        await expectTermStatus(card, "paiement", uiText(panel.glossaryPreferred));
+        await expectTermStatus(
+          card,
+          "paiement",
+          uiText(glossaryConceptCardMessages.glossaryPreferred),
+        );
         const guidance = glossaryGuidance(page);
         expect(await guidance.getByText(OTHER_TERM, { exact: true }).count()).toBe(0);
         expect(await guidance.getByText(otherGlossary.name, { exact: true }).count()).toBe(0);
@@ -790,7 +874,10 @@ describe("glossary and translation memory help in the editor", () => {
         await conceptCard(page, "checkout").waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
         // Translators contribute to their team's glossary, so the editor offers Add concept.
         await glossaryGuidance(page)
-          .getByRole("button", { name: uiText(panel.addToGlossaryAction), exact: true })
+          .getByRole("button", {
+            name: uiText(addToGlossaryMessages.addToGlossaryAction),
+            exact: true,
+          })
           .first()
           .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 

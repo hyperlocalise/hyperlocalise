@@ -15,13 +15,11 @@ import type { MessageDescriptor } from "react-intl";
 import { expect } from "vite-plus/test";
 import * as XLSX from "xlsx";
 
-import {
-  contentEditorExportDialogMessages,
-  contentEditorImportDialogMessages,
-  contentEditorOverflowMenuMessages,
-} from "@/components/content-editor/shared/content-editor-chrome.messages";
+import { contentEditorOverflowMenuMessages } from "../../packages/content-editor/using-toolbar/more-menu.messages";
+import { contentEditorImportDialogMessages } from "../../packages/content-editor/importing-and-exporting/import-dialog.messages";
+import { contentEditorExportDialogMessages } from "../../packages/content-editor/importing-and-exporting/export-dialog.messages";
 
-import { translationImportOptionsMessages } from "@/packages/importing-translations/translation-import-options.messages";
+import { translationImportOptionsMessages } from "@/packages/files/importing-translations/translation-import-options.messages";
 
 import { readPlaywrightDownload, type UploadFile } from "./project-files";
 import { uiText } from "./ui-text";
@@ -50,8 +48,11 @@ export async function exportBilingualFile(
     name: uiText(contentEditorExportDialogMessages.title),
   });
   await dialog.waitFor({ state: "visible" });
-  // The format buttons show the format's name, which has no message.
-  await dialog.getByRole("radio", { name: format, exact: true }).click();
+  await dialog
+    .getByRole("combobox", { name: uiText(contentEditorExportDialogMessages.formatLabel) })
+    .click();
+  // An option starts with the format's name, which has no message.
+  await page.getByRole("option", { name: new RegExp(`^${format}\\b`) }).click();
   const download = page.waitForEvent("download", { timeout });
   await dialog
     .getByRole("button", { name: uiText(contentEditorExportDialogMessages.download), exact: true })
@@ -152,7 +153,11 @@ export function importOption(
   scope: Page | Locator,
   row: Extract<ImportOption, "approve" | "approvedText" | "sameAsSource">,
 ) {
-  return scope.getByRole("combobox", { name: uiText(translationImportOptionsMessages[row]) });
+  // Exact, as "Approved text" starts with "Approve".
+  return scope.getByRole("combobox", {
+    name: uiText(translationImportOptionsMessages[row]),
+    exact: true,
+  });
 }
 
 /** Picks what an import does, in a dialog or beside files that are ready to upload. */

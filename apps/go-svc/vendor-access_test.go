@@ -378,6 +378,38 @@ func (f teamTaskFixture) join(t *testing.T, teamID, userID, role string) {
 	require.NoError(t, err)
 }
 
+// Whoever hands out work sees who is away before they choose.
+func TestAvailabilityWhereWorkIsHandedOut(t *testing.T) {
+	f := newTeamTaskFixture(t)
+	_, err := f.scope.Pool.Exec(t.Context(), `
+        insert into user_availability_periods (user_id, kind, starts_on, ends_on, timezone)
+        values ($1, 'away', current_date + 2, current_date + 5, 'UTC'), ($1, 'away', current_date + 60, current_date + 61, 'UTC')`, f.teammate)
+	require.NoError(t, err)
+	kinds := func(suffix string) map[string][]string {
+		rec := projectRequest(f.jobs, f.scope, f.scope.OrgPath(suffix))
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		var body struct {
+			Members []struct {
+				UserID       string               `json:"userId"`
+				Availability []availabilityPeriod `json:"availability"`
+			} `json:"members"`
+		}
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+		byUser := map[string][]string{}
+		for _, member := range body.Members {
+			byUser[member.UserID] = []string{}
+			for _, period := range member.Availability {
+				byUser[member.UserID] = append(byUser[member.UserID], period.Kind)
+			}
+		}
+		return byUser
+	}
+	// Only the holiday within two weeks shows.
+	owners := kinds("/jobs/" + f.task + "/assignable-owners")
+	require.Equal(t, []string{"away"}, owners[f.teammate])
+	require.Empty(t, owners[f.scope.UserID])
+}
+
 // giveToTeam gives the task to the team, first to claim it, held by owner or by no one.
 func (f teamTaskFixture) giveToTeam(t *testing.T, jobID, teamID string, owner *string) {
 	t.Helper()
@@ -569,6 +601,17 @@ func TestVendorEditorIsHeldToTheTask(t *testing.T) {
 		}
 		require.Equal(t, http.StatusOK, f.cat(http.MethodPost, "/visual-context", body(f.path, f.keyID)).Code)
 		require.Equal(t, http.StatusForbidden, f.cat(http.MethodPost, "/visual-context", body(f.otherPath, f.otherKey)).Code)
+
+		mustLibraryBinding(t, f.scope, mustReadyVisualContextScreenshot(t, f.scope), f.otherKey, "manual")
+		rows := func(path, key string) string {
+			return `{"sourcePath":"` + path + `","externalStringIds":["` + key + `"]}`
+		}
+		require.Equal(t, http.StatusForbidden, f.cat(http.MethodPost, "/visual-context/strings", rows(f.otherPath, f.otherKey)).Code)
+		require.Equal(t, http.StatusForbidden, f.cat(http.MethodPost, "/visual-context/strings", rows("*", f.otherKey)).Code)
+		// Naming the task's file does not reach the screenshot of a string of another file.
+		rec := f.cat(http.MethodPost, "/visual-context/strings", rows(f.path, f.otherKey))
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		require.JSONEq(t, `{"screenshots":[],"strings":[]}`, rec.Body.String())
 	})
 
 	t.Run("every other editor route refuses a vendor", func(t *testing.T) {
@@ -1054,7 +1097,7 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 	callers := map[string]bool{}
 	naming := map[string]bool{}
 	var opened []string
-	openRoute := regexp.MustCompile(`^\s*(?:routeAllowingVendor|taskRoute)\("([A-Z]+) "\+([a-zA-Z]+)(?:\+"([^"]*)")?`)
+	openRoute := regexp.MustCompile(`^\s*(?:routeAllowingVendor|taskRoute|taskRouteWithLimits)\("([A-Z]+) "\+([a-zA-Z]+)(?:\+"([^"]*)")?`)
 	for _, file := range files {
 		if strings.HasSuffix(file, "_test.go") {
 			continue
@@ -1099,6 +1142,9 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 		"../../internal/contenteditor/project-access.go",
 		// Presence: a vendor sees only the people in their own vendor team.
 		"../../internal/harmoniaservice/access.go",
+		// Task lists: a vendor's own list follows only their tasks and those of a vendor team they
+		// manage. The rule is taskaudience.ManagedTeamEntrySQL, for many people in one query.
+		"../../internal/harmoniaservice/lists.go",
 		// A lost Notion page's notice leaves out localization managers who are vendors.
 		"guideline-document-sources.go",
 		"issue-sheet-issues.go",
@@ -1168,6 +1214,8 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 		// A vendor team's manager listing their own team's people.
 		"GET vendorTeamMembers",
 		"POST cat/comments",
+		// Speak a translation of the task and get it back as text. Nothing is written.
+		"POST cat/dictation",
 		// Undo of the person's own operation, when every string it wrote is in the task.
 		"POST cat/operations/{operationId}/undo",
 		"POST cat/replace",
@@ -1180,6 +1228,7 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 		"POST cat/targets",
 		"POST cat/translations",
 		"POST cat/visual-context",
+		"POST cat/visual-context/strings",
 		"POST m/leave",
 		// Claim a task given to a group the vendor is in, or give back one they claimed
 		// (project-org-job-tasks.go).

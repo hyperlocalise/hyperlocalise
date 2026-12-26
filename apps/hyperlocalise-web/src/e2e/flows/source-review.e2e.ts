@@ -15,8 +15,8 @@ import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { projectOverviewSourceReviewMessages as overviewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/project-overview-source-review.messages";
-import { projectContentEditorBehaviorMessages as behaviorMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-content-editor-behavior-settings.messages";
-import { contentEditorSourceReviewMessages as reviewMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { projectContentEditorBehaviorMessages as behaviorMessages } from "@/packages/projects/setting-editor-behavior/editor-behavior-settings.messages";
+import { contentEditorSourceReviewMessages as reviewMessages } from "../../packages/strings/describing-strings/source-review.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { organizationPath } from "../constants";
@@ -27,6 +27,7 @@ import {
   useE2eBrowser,
   waitForSettledPage,
 } from "../fixtures/browser";
+import { selectionResult } from "../helpers/done-mark";
 import {
   editorRow,
   openContentEditor,
@@ -98,10 +99,8 @@ async function turnOn(page: Page, project: NativeProjectFixture) {
   }
 }
 
-function toast(page: Page, count: number) {
-  return page
-    .locator("[data-sonner-toast]")
-    .filter({ hasText: uiText(reviewMessages.approved, { count }) });
+function approvedResult(page: Page, count: number) {
+  return selectionResult(page, uiText(reviewMessages.approved, { count }));
 }
 
 describe("source text reviewed before it is translated", () => {
@@ -137,7 +136,7 @@ describe("source text reviewed before it is translated", () => {
       const title = editorRow(page, STRINGS.title);
       await openRow(title);
       await title
-        .getByRole("button", { name: uiText(reviewMessages.banner), exact: true })
+        .getByRole("img", { name: uiText(reviewMessages.banner), exact: true })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       expect(await rowTextBox(title).count()).toBe(0);
 
@@ -146,13 +145,13 @@ describe("source text reviewed before it is translated", () => {
         exact: true,
       });
       await approve.click();
-      await toast(page, 1)
+      await approvedResult(page, 1)
         .getByRole("button", { name: uiText(reviewMessages.undo), exact: true })
         .click({ timeout: UI_TIMEOUT_MS });
       await approve.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       expect((await readSource(project.projectId)).title!.approved).toBe(false);
       await approve.click();
-      await toast(page, 1).first().waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      await approvedResult(page, 1).first().waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       await saveDraft(page, title, "Votre panier");
 
       // A correction approves the text it leaves.
@@ -172,7 +171,7 @@ describe("source text reviewed before it is translated", () => {
       // The rest at once.
       await tickAllLoaded(page);
       await chooseBulkAction(page, reviewMessages.approve);
-      await toast(page, 2).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      await approvedResult(page, 2).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       expect(Object.values(await readSource(project.projectId)).every((s) => s.approved)).toBe(
         true,
       );

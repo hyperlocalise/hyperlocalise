@@ -13,7 +13,10 @@
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
 import { putSignedUpload } from "@/lib/visual-context/preview-bundle-upload";
-import type { ProjectCaptureVideoScan } from "@/lib/visual-context/project-captures.types";
+import type {
+  ProjectCaptureVideoScan,
+  VideoScanProgress,
+} from "@/packages/screenshots/describing-screenshots/capture";
 import { waitForVideo } from "@/lib/visual-context/video-capture-upload";
 
 /**
@@ -173,10 +176,6 @@ export async function readVideoFrames(input: {
     video.load();
   }
 }
-
-export type VideoScanProgress =
-  | { phase: "reading"; completed: number; total: number }
-  | { phase: "uploading" };
 
 /** Reads a recording's frames, uploads them and queues the search for strings in them. */
 export async function startVideoScan(input: {

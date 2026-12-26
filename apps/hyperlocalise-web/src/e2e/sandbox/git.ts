@@ -108,6 +108,16 @@ export async function cloneRepository(
   }
 }
 
+/** The settings a command got for `git` alone, such as the credentials of a clone. */
+async function readGitConfig(exec: SandboxExec): Promise<Record<string, string>> {
+  const lines = (await execOrThrow(exec, "env")).split("\n");
+  return Object.fromEntries(
+    lines
+      .filter((line) => /^GIT_CONFIG_(COUNT|KEY_\d+|VALUE_\d+)=/.test(line))
+      .map((line) => [line.slice(0, line.indexOf("=")), line.slice(line.indexOf("=") + 1)]),
+  );
+}
+
 async function readCredentials(exec: SandboxExec): Promise<string> {
   const result = await exec(`cat ~/${CREDENTIALS_FILE}`);
   return result.exitCode === 0 ? result.stdout : "";
@@ -137,7 +147,7 @@ export async function runGit(
     await writeFile(join(root, CREDENTIALS_FILE), await readCredentials(exec), { mode: 0o600 });
     const { stdout, stderr, exitCode } = await runInContainer("git", args, {
       cwd: join(root, cwd),
-      env: gitEnv(root),
+      env: { ...gitEnv(root), ...(await readGitConfig(exec)) },
     });
     await copyToSandbox(exec, root, before, [REPOSITORY_DIRECTORY]);
     return {

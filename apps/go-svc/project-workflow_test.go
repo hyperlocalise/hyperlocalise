@@ -262,3 +262,108 @@ func requireForbidden(t *testing.T, err error) {
 	t.Helper()
 	requireWorkflowFailure(t, err, http.StatusForbidden, "forbidden")
 }
+
+// projectFileCall is what a handler sent the web app, and what it answered.
+func projectFileCall(
+	t *testing.T,
+	fn func(*projectAPI, *http.Request, projectActor) (any, int, error),
+	method, target, body string,
+	actor projectActor,
+) (*[]map[string]any, error) {
+	t.Helper()
+	calls := projectFileWorkflow(t, http.StatusOK, `{"result":{"done":true}}`)
+	r := httptest.NewRequest(method, target, strings.NewReader(body))
+	r.SetPathValue("projectId", "proj_1")
+	r.SetPathValue("buildId", "build_1")
+	_, _, err := fn(&projectAPI{pool: existsBoolPool{exists: true}}, r, actor)
+	return calls, err
+}
+
+func TestProjectFileActionsForwardWhatPeopleChose(t *testing.T) {
+	admin := projectActor{userID: "user_1", organizationID: "org_1", role: "admin"}
+	for _, tc := range []struct {
+		name, method, target, body, action string
+		fn                                 func(*projectAPI, *http.Request, projectActor) (any, int, error)
+		sent                               map[string]any
+	}{
+		{
+			"a download names its branch and options", http.MethodGet,
+			"/?sourcePath=en.json&locale=fr&branch=feature&approvedOnly=true&skipUntranslatedFiles=true", "",
+			"download_file", (*projectAPI).downloadFileHandler,
+			map[string]any{
+				"sourcePath": "en.json", "locale": "fr", "branch": "feature", "pseudo": false,
+				"approvedOnly": true, "skipUntranslatedStrings": false, "skipUntranslatedFiles": true,
+			},
+		},
+		{
+			"a zip", http.MethodPost, "/", `{"sourcePaths":["en.json"],"locales":["fr"],"userId":"someone_else"}`,
+			"translation_build_create", (*projectAPI).createTranslationBuildHandler,
+			map[string]any{"sourcePaths": []any{"en.json"}, "locales": []any{"fr"}},
+		},
+		{
+			"where a zip stands", http.MethodGet, "/", "", "translation_build_get", (*projectAPI).translationBuildHandler,
+			map[string]any{"buildId": "build_1"},
+		},
+		{
+			"a delete on a branch", http.MethodDelete, "/?sourcePath=en.json&branch=feature", "", "delete_file",
+			(*projectAPI).deleteFileHandler, map[string]any{"sourcePath": "en.json", "branch": "feature"},
+		},
+		{
+			"a delete on the default branch", http.MethodDelete, "/?sourcePath=en.json", "", "delete_file",
+			(*projectAPI).deleteFileHandler, map[string]any{"sourcePath": "en.json"},
+		},
+		{
+			"a move", http.MethodPost, "/", `{"sourcePath":"en.json","newSourcePath":"app/en.json"}`, "move_file",
+			(*projectAPI).moveFileHandler, map[string]any{"sourcePath": "en.json", "newSourcePath": "app/en.json"},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			calls, err := projectFileCall(t, tc.fn, tc.method, tc.target, tc.body, admin)
+			require.NoError(t, err)
+			require.Len(t, *calls, 1)
+			require.Equal(t, tc.action, (*calls)[0]["action"])
+			tc.sent["organizationId"], tc.sent["userId"], tc.sent["projectId"] = "org_1", "user_1", "proj_1"
+			require.Equal(t, tc.sent, (*calls)[0]["payload"])
+		})
+	}
+}
+
+func TestDeletingAndMovingFilesNeedsProjectRights(t *testing.T) {
+	translator := projectActor{userID: "user_1", organizationID: "org_1", role: "translator"}
+	for _, fn := range []func(*projectAPI, *http.Request, projectActor) (any, int, error){
+		(*projectAPI).deleteFileHandler, (*projectAPI).moveFileHandler,
+	} {
+		calls, err := projectFileCall(t, fn, http.MethodPost, "/", `{}`, translator)
+		requireForbidden(t, err)
+		require.Empty(t, *calls)
+	}
+}
+
+func TestTranslationBuildDownloadAnswersWithALink(t *testing.T) {
+	admin := projectActor{userID: "user_1", organizationID: "org_1", role: "admin"}
+	access := dbStep{op: opQueryRow, scan: []any{true}}
+	call := func(status int, answer string, steps ...dbStep) (any, error) {
+		calls := projectFileWorkflow(t, status, answer)
+		pool := &scriptPool{steps: steps}
+		service, _, _ := newStoredFileTestService(t, pool)
+		r := projectFileRequest("")
+		r.SetPathValue("buildId", "build_1")
+		result, _, err := (&projectAPI{pool: pool, storedFiles: service}).translationBuildDownloadHandler(r, admin)
+		require.NoError(t, pool.failed)
+		require.Equal(t, len(steps), pool.n)
+		require.Equal(t, "translation_build_archive", (*calls)[0]["action"])
+		return result, err
+	}
+
+	link, err := call(http.StatusOK, `{"result":{"storedFileId":"file_1"}}`, access, storedFileRow("proj_1", nil, "primary", "zip-key"))
+	require.NoError(t, err)
+	require.Equal(t, "https://s3.example/get/zip-key", link.(storedFileDownload).URL)
+
+	_, err = call(http.StatusConflict, `{"error":"build_not_finished"}`, access)
+	requireProjectFailure(t, err, http.StatusConflict, "build_not_finished")
+	_, err = call(http.StatusOK, `{"result":{"storedFileId":"file_1"}}`, access, dbStep{op: opQueryRow, err: pgx.ErrNoRows})
+	requireProjectFailure(t, err, http.StatusNotFound, "file_not_found")
+
+	_, _, err = (&projectAPI{}).translationBuildDownloadHandler(projectFileRequest(""), admin)
+	requireProjectFailure(t, err, http.StatusServiceUnavailable, "object_storage_unavailable")
+}

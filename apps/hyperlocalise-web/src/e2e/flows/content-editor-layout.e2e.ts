@@ -15,24 +15,22 @@ import type { Locator, Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { projectFileCatPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-content-editor-page-content.messages";
-import { projectFileTreeContextMenuMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-tree-context-menu.messages";
-import { multilingualMessages } from "@/components/content-editor/multilingual/content-editor-multilingual.messages";
-import { contentEditorTmSearchMessages } from "@/components/content-editor/intelligence/content-editor-tm-search.messages";
-import { contentEditorViewMenuMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
-import {
-  contentEditorTargetEditorMessages,
-  contentEditorWorkspaceMessages,
-} from "@/components/content-editor/shared/content-editor.messages";
-import { CONTENT_EDITOR_LAYOUT_PRESET_LABELS } from "@/components/content-editor/workspace/content-editor-layout-labels";
+import { contentEditorFilesSidebarMessages } from "@/packages/content-editor/opening-files/files-sidebar.messages";
+import { projectFileTreeContextMenuMessages } from "@/packages/files/browsing-files/project-file-tree-context-menu.messages";
+import { multilingualMessages } from "@/packages/content-editor/translating-all-languages/all-languages.messages";
+import { contentEditorTmSearchMessages } from "@/packages/content-editor/reusing-translations/tm-search.messages";
+import { contentEditorViewMenuMessages } from "../../packages/content-editor/using-toolbar/view-menu.messages";
+import { contentEditorWorkspaceMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorTargetEditorMessages } from "../../packages/content-editor/writing-translations/translation-field.messages";
+import { CONTENT_EDITOR_LAYOUT_PRESET_LABELS } from "@/packages/content-editor/arranging-panels/layout-labels";
 import { contentEditorLayoutOnboardingMessages } from "@/components/content-editor/workspace/content-editor-layout-onboarding.messages";
-import { contentEditorLayoutMessages } from "@/components/content-editor/workspace/content-editor-layout.messages";
-import { contentEditorRowSizeMessages } from "@/components/content-editor/workspace/content-editor-row-size.messages";
-import { contentEditorWorkspaceCompassMessages } from "@/components/content-editor/workspace/content-editor-workspace-compass.messages";
+import { contentEditorLayoutMessages } from "@/packages/content-editor/arranging-panels/layout.messages";
+import { contentEditorRowSizeMessages } from "@/packages/content-editor/choosing-row-size/row-size.messages";
+import { contentEditorWorkspaceCompassMessages } from "@/packages/content-editor/arranging-panels/docking-compass.messages";
 import { CONTENT_EDITOR_WORKSPACE_ID } from "@/components/content-editor/workspace/content-editor-workspace-dom";
-import type { ContentEditorLayoutPresetId } from "@/components/content-editor/workspace/views/content-editor-layout-presets";
-import { contentEditorViewTitleMessages } from "@/components/content-editor/workspace/views/content-editor-view-registry.messages";
-import { onboardingMessages } from "@/packages/onboarding/onboarding.messages";
+import type { ContentEditorLayoutPresetId } from "@/packages/content-editor/arranging-panels/starting-layouts";
+import { contentEditorViewTitleMessages } from "@/packages/content-editor/arranging-panels/panels.messages";
+import { onboardingMessages } from "@/packages/workspace/onboarding/onboarding.messages";
 import { db, schema } from "@/lib/database/client";
 import { ensureDefaultWorkspaceTeamMembership } from "@/lib/teams/default-workspace-team";
 
@@ -49,16 +47,21 @@ import {
   editorRow,
   filesPanelRow,
   openContentEditor,
-  openContentEditorFirstVisit,
   provisionEditorFixture,
   readTranslations,
   SAVED,
   saveDraft,
   seedSourceFile,
-  skipEditorIntroduction,
   type SeededString,
 } from "../helpers/content-editor-fixture";
 import type { NativeProjectFixture } from "../helpers/issue-sheet-fixture";
+import { selectionResult } from "../helpers/done-mark";
+import {
+  choosePreference,
+  openPreferences,
+  preferenceSelect,
+  waitForPreferences,
+} from "../helpers/preferences-fixture";
 import { readFileHidden } from "../helpers/project-files";
 import { uiPattern, uiText } from "../helpers/ui-text";
 
@@ -342,7 +345,13 @@ async function setLayoutLocked(page: Page, locked: boolean) {
   await closeMenus(page);
 }
 
-/** The tour and the starting layout question are layout actions of the display menu. */
+/** Asks which starting layout to use. The question opens over the menu. */
+async function openLayoutQuestion(page: Page) {
+  await openViewMenu(page);
+  await layoutAction(page, contentEditorLayoutMessages.changeStartingLayout).click();
+}
+
+/** The tour is a layout action of the display menu. */
 async function chooseHelpItem(page: Page, item: MessageDescriptor) {
   await chooseArrangeItem(page, item);
 }
@@ -473,19 +482,13 @@ type EditorSession = {
 };
 
 /** Signs a new admin in and opens a new file in the editor, past its layout question and tour. */
-async function openEditorAsNewPerson({
-  firstVisit = false,
-}: { firstVisit?: boolean } = {}): Promise<EditorSession> {
+async function openEditorAsNewPerson(): Promise<EditorSession> {
   const page = getE2ePage();
   await page.setViewportSize(DEFAULT_VIEWPORT);
   await page.context().clearCookies();
   const identity = await loginWithRole(page, "admin");
   const { project, file } = await provisionEditorFixture(identity, STRINGS);
-  if (firstVisit) {
-    await openContentEditorFirstVisit(page, project, file.sourcePath);
-  } else {
-    await openContentEditor(page, project, file.sourcePath);
-  }
+  await openContentEditor(page, project, file.sourcePath);
   return { page, project, sourcePath: file.sourcePath };
 }
 
@@ -572,6 +575,19 @@ async function chooseRowSize(page: Page, size: MessageDescriptor) {
   await closeMenus(page);
 }
 
+/** The text size control of the display menu: smaller, the size itself, larger. */
+function textSizeStepper(page: Page) {
+  return displayMenu(page).getByRole("group", {
+    name: uiText(contentEditorRowSizeMessages.textSize),
+    exact: true,
+  });
+}
+
+/** Height of this text's letters on screen, in CSS pixels. */
+async function fontSizeOf(text: Locator) {
+  return text.evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize));
+}
+
 function escapeRegExp(text: string) {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
@@ -601,12 +617,13 @@ const STARTING_LAYOUTS: {
 describe("content editor layout", () => {
   useE2eBrowser();
 
-  describe("first visit", () => {
+  describe("starting layout", () => {
     // @journey editor.layout
     it.each(STARTING_LAYOUTS)(
       "opens the $preset starting layout with its panels in place",
       async ({ preset, places }) => {
-        const { page } = await openEditorAsNewPerson({ firstVisit: true });
+        const { page } = await openEditorAsNewPerson();
+        await openLayoutQuestion(page);
 
         await page
           .getByText(uiText(contentEditorLayoutOnboardingMessages.pickerTitle))
@@ -644,7 +661,8 @@ describe("content editor layout", () => {
     it(
       "steps through the tour, and a skipped tour does not come back",
       async () => {
-        const { page } = await openEditorAsNewPerson({ firstVisit: true });
+        const { page } = await openEditorAsNewPerson();
+        await openLayoutQuestion(page);
         await page
           .getByRole("button", { name: uiText(onboardingMessages.skip), exact: true })
           .click({ timeout: EDITOR_TIMEOUT_MS });
@@ -855,9 +873,9 @@ describe("content editor layout", () => {
           other.sourcePath,
           projectFileTreeContextMenuMessages.hideFile,
         );
-        await toast(
+        await selectionResult(
           page,
-          uiText(projectFileCatPageContentMessages.fileHidden, { filename: "other-hidden.json" }),
+          uiText(contentEditorFilesSidebarMessages.fileHidden, { filename: "other-hidden.json" }),
         )
           .first()
           .waitFor({ state: "visible", timeout: SETTLED.timeout });
@@ -1103,7 +1121,6 @@ describe("content editor layout", () => {
         await setAccountDensity(project.userId, "comfortable");
         await forgetTips(page, project.userId);
         await reloadEditor(page);
-        await skipEditorIntroduction(page);
         await prompt.waitFor({ state: "visible", timeout: EDITOR_TIMEOUT_MS });
         await prompt
           .getByRole("button", { name: uiText(contentEditorRowSizeMessages.promptTry) })
@@ -1118,6 +1135,99 @@ describe("content editor layout", () => {
         await reloadEditor(page);
         await translationBox(page).waitFor({ state: "visible", timeout: EDITOR_TIMEOUT_MS });
         expect(await prompt.count()).toBe(0);
+      },
+      TEST_TIMEOUT_MS,
+    );
+  });
+
+  describe("text size", () => {
+    // @journey editor.layout.text-size
+    it(
+      "enlarges sources and translations from the menu, the keyboard and Preferences, for the account",
+      async () => {
+        const page = getE2ePage();
+        await page.setViewportSize(DEFAULT_VIEWPORT);
+        await page.context().clearCookies();
+        const identity = await loginWithRole(page, "admin");
+        const { project, file } = await provisionEditorFixture(identity, STRINGS);
+        await openContentEditor(page, project, file.sourcePath);
+        await waitForPreferences(project.userId, { editorTextSize: 100 });
+
+        const source = editorRow(page, "Layout source 1")
+          .first()
+          .getByText("Layout source 1", { exact: true })
+          .first();
+        const translation = editorRow(page, "Layout source 3")
+          .first()
+          .getByText("Mise en page 3", { exact: true })
+          .first();
+        await source.waitFor({ state: "visible", timeout: EDITOR_TIMEOUT_MS });
+        const normal = {
+          source: await fontSizeOf(source),
+          translation: await fontSizeOf(translation),
+          box: await fontSizeOf(translationBox(page)),
+          rows: await rowsInView(page),
+        };
+        /** The text follows the size, and the account keeps it. */
+        const expectTextSize = async (percent: number) => {
+          await vi.waitFor(async () => {
+            const scale = percent / 100;
+            expect(await fontSizeOf(source)).toBeCloseTo(normal.source * scale, 1);
+            expect(await fontSizeOf(translation)).toBeCloseTo(normal.translation * scale, 1);
+            expect(await fontSizeOf(translationBox(page))).toBeCloseTo(normal.box * scale, 1);
+          }, SETTLED);
+          await waitForPreferences(project.userId, { editorTextSize: percent });
+        };
+
+        // The menu stays open between two steps, and the size in the middle goes back to normal.
+        await openViewMenu(page);
+        const larger = textSizeStepper(page).getByRole("button", {
+          name: uiText(contentEditorRowSizeMessages.largerText),
+          exact: true,
+        });
+        const smaller = textSizeStepper(page).getByRole("button", {
+          name: uiText(contentEditorRowSizeMessages.smallerText),
+          exact: true,
+        });
+        expect(await smaller.isDisabled()).toBe(true);
+        await larger.click();
+        await larger.click();
+        await expectTextSize(125);
+        await textSizeStepper(page)
+          .getByRole("button", {
+            name: uiText(contentEditorRowSizeMessages.resetTextSize, { size: 1.25 }),
+            exact: true,
+          })
+          .click();
+        await expectTextSize(100);
+        await closeMenus(page);
+
+        // From the keyboard while writing, up to 200% and no further. Nothing is typed.
+        const box = translationBox(page);
+        await box.click();
+        const written = await box.innerText();
+        for (const size of [110, 125, 150, 175, 200, 200]) {
+          await page.keyboard.press("ControlOrMeta+Shift+Period");
+          await expectTextSize(size);
+        }
+        expect(await box.innerText()).toBe(written);
+        expect(await rowsInView(page)).toBeLessThan(normal.rows);
+        await page.keyboard.press("ControlOrMeta+Shift+Comma");
+        await expectTextSize(175);
+
+        // The account decides, not what this browser remembers of the editor.
+        await page.evaluate(() => localStorage.clear());
+        await reloadEditor(page);
+        await expectTextSize(175);
+
+        // The same setting in Preferences.
+        await openPreferences(page, project.organizationSlug);
+        const setting = preferenceSelect(page, "textSizeLabel");
+        await expect(setting.innerText()).resolves.toContain("175%");
+        await choosePreference(page, "textSizeLabel", "110%");
+        await waitForPreferences(project.userId, { editorTextSize: 110 });
+        await openContentEditor(page, project, file.sourcePath);
+        await expectTextSize(110);
       },
       TEST_TIMEOUT_MS,
     );
@@ -1580,7 +1690,8 @@ describe("content editor layout", () => {
           .getByRole("button", { name: uiPattern(multilingualMessages.open) })
           .first();
         await cell.waitFor({ state: "visible", timeout: EDITOR_TIMEOUT_MS });
-        const cellLabel = (await cell.getAttribute("aria-label"))!;
+        // The translation follows the label in the cell, but not in the name of the box.
+        const cellLabel = (await cell.locator("[data-slot=visually-hidden]").innerText()).trim();
         await cell.click();
         await expectTranslationBoxUncovered(
           page,

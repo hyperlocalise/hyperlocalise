@@ -18,9 +18,15 @@ import { describe, expect, it } from "vite-plus/test";
 
 const packagesDir = fileURLToPath(new URL(".", import.meta.url));
 
-const packages = readdirSync(packagesDir, { withFileTypes: true })
-  .filter((entry) => entry.isDirectory())
-  .map((entry) => entry.name);
+const foldersIn = (dir: string) =>
+  readdirSync(dir, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name);
+
+/** Each package with its area in front, such as `jobs/tracking-jobs`. */
+const packages = foldersIn(packagesDir).flatMap((area) =>
+  foldersIn(join(packagesDir, area)).map((name) => `${area}/${name}`),
+);
 
 describe.each(packages)("%s", (name) => {
   it("has a story for every public component", () => {

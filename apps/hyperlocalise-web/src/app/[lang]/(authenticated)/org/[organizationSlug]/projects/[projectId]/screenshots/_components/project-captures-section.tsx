@@ -15,7 +15,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
-import { toast } from "sonner";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { useRemovedRow } from "@/hooks/use-removed-row";
 
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { contextCoverageQueryKey } from "@/components/visual-context/context-coverage-card";
@@ -29,36 +30,42 @@ import {
   type PreviewBundleUploadError,
 } from "@/lib/visual-context/preview-bundle-upload";
 import type {
-  ProjectCapture,
   ProjectCaptureListResponse,
   ProjectCaptureUnresolvedKey,
-  ProjectCaptureVideo,
   ProjectCaptureVideoDecisionResponse,
   ProjectCaptureVideoResponse,
-  ProjectCaptureVideoSuggestionsResponse,
 } from "@/lib/visual-context/project-captures.types";
+import type {
+  ProjectCapture,
+  ProjectCaptureVideo,
+  ProjectCaptureVideoSearch,
+} from "@/packages/screenshots/describing-screenshots/capture";
 import {
   isVideoCaptureFile,
   uploadVideoCapture,
   type VideoCaptureUploadError,
 } from "@/lib/visual-context/video-capture-upload";
-import { startVideoScan, type VideoScanProgress } from "@/lib/visual-context/video-scan-frames";
+import { startVideoScan } from "@/lib/visual-context/video-scan-frames";
+import type { VideoScanProgress } from "@/packages/screenshots/describing-screenshots/capture";
 
-import { ProjectCaptureBindingsDialog } from "./project-capture-bindings-dialog";
-import { ProjectCaptureVideoDialog } from "./project-capture-video-dialog";
-import { projectCaptureVideoDialogMessages } from "./project-capture-video-dialog.messages";
-import { isVideoScanRunning } from "./project-capture-video-suggestions";
-import { projectCaptureVideoSuggestionsMessages } from "./project-capture-video-suggestions.messages";
+import { CaptureBindingsDialog } from "@/packages/screenshots/managing-captures/capture-bindings-dialog";
+import { CaptureVideoDialog } from "@/packages/screenshots/timing-video-strings/capture-video-dialog";
+import { captureVideoDialogMessages } from "@/packages/screenshots/timing-video-strings/capture-video-dialog.messages";
+import { isVideoScanRunning } from "@/packages/screenshots/timing-video-strings/capture-video-suggestions";
+import { captureVideoSuggestionsMessages } from "@/packages/screenshots/timing-video-strings/capture-video-suggestions.messages";
 import {
-  ProjectCapturesSectionView,
+  CapturesSection,
   type ProjectCaptureUploadRow,
-} from "./project-captures-section-view";
-import { projectCapturesSectionMessages as messages } from "./project-captures-section.messages";
-import type { ProjectScreenshotKeyOption } from "./project-screenshots-match-dialog";
+} from "@/packages/screenshots/managing-captures/captures-section";
+import { capturesSectionMessages as messages } from "@/packages/screenshots/managing-captures/captures-section.messages";
+import type { ProjectScreenshotKeyOption } from "@/packages/screenshots/matching-strings/match-strings-dialog";
 
 const SEARCH_DEBOUNCE_MS = 300;
 const UPLOAD_CONCURRENCY = 3;
 const VIDEO_SEARCH_POLL_MS = 3000;
+
+const NO_CAPTURES: ProjectCapture[] = [];
+const captureId = (capture: ProjectCapture) => capture.id;
 
 export const projectCapturesQueryKey = (organizationSlug: string, projectId: string) =>
   ["project-captures", organizationSlug, projectId] as const;
@@ -132,7 +139,7 @@ export function ProjectCapturesSection({
     queryFn: ({ signal }) =>
       client.cat.listVisualContextCaptures(organizationSlug, projectId, listQuery, { signal }),
   });
-  const captures = capturesQuery.data?.captures ?? [];
+  const captureRows = useRemovedRow(capturesQuery.data?.captures ?? NO_CAPTURES, captureId, branch);
   const canManage = capturesQuery.data?.canManage ?? false;
 
   const revisionId = bindingsCapture?.latest?.id ?? null;
@@ -172,7 +179,7 @@ export function ProjectCapturesSection({
     projectId,
     videoRevisionId,
   ];
-  const suggestionsQuery = useQuery<ProjectCaptureVideoSuggestionsResponse>({
+  const suggestionsQuery = useQuery<ProjectCaptureVideoSearch>({
     queryKey: suggestionsQueryKey,
     enabled: videoRevisionId !== null && canChangeVideo,
     // Another person, or this one before closing the window, may have decided or searched since.
@@ -277,7 +284,7 @@ export function ProjectCapturesSection({
     setIsDeleting(true);
     try {
       await client.cat.deleteVisualContextCapture(organizationSlug, projectId, capture.id);
-      toast.success(intl.formatMessage(messages.deleted));
+      captureRows.remove(capture, intl.formatMessage(doneMarkMessages.deleted));
       await invalidate();
     } catch (error) {
       throw new Error(goSvcErrorMessage(error, intl.formatMessage(messages.deleteFailed)), {
@@ -329,7 +336,7 @@ export function ProjectCapturesSection({
       await change();
       void invalidate();
     } catch (error) {
-      const title = intl.formatMessage(projectCaptureVideoDialogMessages.changeFailed);
+      const title = intl.formatMessage(captureVideoDialogMessages.changeFailed);
       videoFailure.show(title, goSvcErrorMessage(error, title));
     } finally {
       savingVideo.current = false;
@@ -348,7 +355,7 @@ export function ProjectCapturesSection({
     videoScan.current = controller;
     videoFailure.clear();
     setVideoScanProgress({ phase: "reading", completed: 0, total: 0 });
-    const failedTitle = intl.formatMessage(projectCaptureVideoSuggestionsMessages.failed);
+    const failedTitle = intl.formatMessage(captureVideoSuggestionsMessages.failed);
     try {
       const result = await startVideoScan({
         client,
@@ -364,13 +371,12 @@ export function ProjectCapturesSection({
       if (isErr(result)) {
         videoFailure.show(
           failedTitle,
-          intl.formatMessage(projectCaptureVideoSuggestionsMessages.videoUnreadable),
+          intl.formatMessage(captureVideoSuggestionsMessages.videoUnreadable),
         );
         return;
       }
-      queryClient.setQueryData<ProjectCaptureVideoSuggestionsResponse>(
-        suggestionsQueryKey,
-        (current) => (current ? { ...current, scan: result.value } : current),
+      queryClient.setQueryData<ProjectCaptureVideoSearch>(suggestionsQueryKey, (current) =>
+        current ? { ...current, scan: result.value } : current,
       );
     } catch (error) {
       if (controller.signal.aborted) return;
@@ -392,9 +398,8 @@ export function ProjectCapturesSection({
         // A reply that is still on its way can hold the old list.
         await queryClient.cancelQueries({ queryKey: suggestionsQueryKey });
         updateVideo({ ranges });
-        queryClient.setQueryData<ProjectCaptureVideoSuggestionsResponse>(
-          suggestionsQueryKey,
-          (current) => (current ? { ...current, suggestions } : current),
+        queryClient.setQueryData<ProjectCaptureVideoSearch>(suggestionsQueryKey, (current) =>
+          current ? { ...current, suggestions } : current,
         );
       } catch (error) {
         // Someone else may have decided first: show what is left.
@@ -405,11 +410,12 @@ export function ProjectCapturesSection({
 
   return (
     <>
-      <ProjectCapturesSectionView
+      <CapturesSection
         // A new branch starts the view afresh, dropping the delete and replace targets of
         // the old one.
         key={branch}
-        captures={captures}
+        captures={captureRows.rows}
+        deletedMarkAt={captureRows.markAt}
         truncated={capturesQuery.data?.truncated ?? false}
         canManage={canManage}
         isLoading={capturesQuery.isPending}
@@ -435,7 +441,7 @@ export function ProjectCapturesSection({
         onDelete={onDelete}
         isDeleting={isDeleting}
       />
-      <ProjectCaptureBindingsDialog
+      <CaptureBindingsDialog
         open={bindingsCapture !== null}
         onOpenChange={(open) => {
           if (!open) setBindingsCapture(null);
@@ -452,7 +458,7 @@ export function ProjectCapturesSection({
         onBind={(nodeId, translationKeyId) => void onBind(nodeId, translationKeyId)}
         onSearchKeys={onSearchKeys}
       />
-      <ProjectCaptureVideoDialog
+      <CaptureVideoDialog
         open={videoCapture !== null}
         onOpenChange={(open) => {
           if (!open) setVideoCapture(null);

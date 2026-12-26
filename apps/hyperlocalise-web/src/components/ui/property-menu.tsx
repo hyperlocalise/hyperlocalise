@@ -34,6 +34,7 @@ import {
 } from "@/components/ui/popover";
 import { propertyMenuMessages as messages } from "@/components/ui/property-menu.messages";
 import { Shortcut } from "@/components/ui/shortcuts/shortcut";
+import { useViewOnly, ViewOnlyValue } from "@/components/ui/view-only-fields";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { cn } from "@/lib/primitives/cn";
 
@@ -72,7 +73,10 @@ export function PropertyPill({
         {icon ? (
           // As wide as the icon of a `StatusPanelRow`, so all text starts on one line. A picture is a
           // little larger and reaches past it on both sides.
-          <span className="flex w-3.5 shrink-0 items-center justify-center *:shrink-0 [&_svg:not([class*=size-])]:size-3.5 [&>[data-slot=avatar]]:size-4 [&>[data-slot=avatar]]:text-[0.5rem]">
+          <span
+            aria-hidden
+            className="flex w-3.5 shrink-0 items-center justify-center *:shrink-0 [&_svg:not([class*=size-])]:size-3.5 [&>[data-slot=avatar]]:size-4 [&>[data-slot=avatar]]:text-[0.5rem]"
+          >
             {icon}
           </span>
         ) : null}
@@ -96,7 +100,9 @@ export type PropertyMenuOption = {
   /** A word or two after the name. */
   detail?: ReactNode;
   /** A second line under the name: what choosing it does, or a person's email. */
-  description?: string;
+  description?: ReactNode;
+  /** Below both, such as a badge that says a person is away. */
+  note?: ReactNode;
   /** Left out for a row that is an action, not a value. */
   checked?: boolean;
   onSelect: () => void;
@@ -145,6 +151,7 @@ export function PropertyMenu({
   width = "sm",
   optionFromSearch,
   emptyMessage,
+  onSearchChange,
   error,
   open: controlledOpen,
   onOpenChange,
@@ -179,6 +186,11 @@ export function PropertyMenu({
   optionFromSearch?: (query: string) => PropertyMenuOption | null;
   /** Says why there is nothing to choose, when that is so before anything is typed. */
   emptyMessage?: string;
+  /**
+   * What is typed, for a list that is searched somewhere else. The rows are still matched by it, so
+   * a row that is found by something else than its name needs that in its `keywords`.
+   */
+  onSearchChange?: (search: string) => void;
   /** Why some rows are missing, such as people who didn't load. Shown above the rest. */
   error?: string | null;
   /** Leave out `open` when nothing else opens it, such as a shortcut. */
@@ -186,14 +198,28 @@ export function PropertyMenu({
   onOpenChange?: (open: boolean) => void;
 }) {
   const intl = useIntl();
+  const viewOnly = useViewOnly();
   const [ownOpen, setOwnOpen] = useState(false);
   const [query, setQuery] = useState("");
   const open = controlledOpen ?? ownOpen;
+  const changeQuery = (next: string) => {
+    setQuery(next);
+    onSearchChange?.(next);
+  };
   const changeOpen = (next: boolean) => {
     setOwnOpen(next);
-    if (!next) setQuery("");
+    if (!next) changeQuery("");
     onOpenChange?.(next);
   };
+  if (viewOnly) {
+    return (
+      <span className={cn("flex min-w-0", showCaret && "ps-2")}>
+        <ViewOnlyValue label={intl.formatMessage(messages.name, { name })} icon={icon}>
+          {empty ? null : value}
+        </ViewOnlyValue>
+      </span>
+    );
+  }
   const typedOption = query.trim() ? optionFromSearch?.(query.trim()) : null;
   const actions: PropertyMenuOption[] = [
     ...(onSelectAll
@@ -250,7 +276,7 @@ export function PropertyMenu({
         trigger
       )}
       <PopoverContent align="start" width={width} padding="0" sideOffset={4}>
-        <Command onKeyDownCapture={chooseByNumber} query={query} onQueryChange={setQuery}>
+        <Command onKeyDownCapture={chooseByNumber} query={query} onQueryChange={changeQuery}>
           <CommandInput
             placeholder={searchPlaceholder}
             trailing={shortcut ? <Shortcut keys={shortcut} /> : null}
@@ -295,7 +321,9 @@ export function PropertyMenu({
                           option.onSelect();
                         }}
                       >
-                        {option.icon}
+                        <span aria-hidden className="contents">
+                          {option.icon}
+                        </span>
                         <span className="min-w-0">
                           {option.cutLabel === "middle" ? (
                             <MiddleCutText>{option.label}</MiddleCutText>
@@ -306,6 +334,9 @@ export function PropertyMenu({
                             <span className="block truncate text-xs text-muted-foreground">
                               {option.description}
                             </span>
+                          ) : null}
+                          {option.note ? (
+                            <span className="block pt-0.5 empty:hidden">{option.note}</span>
                           ) : null}
                         </span>
                         {option.detail ? (

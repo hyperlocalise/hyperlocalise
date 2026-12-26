@@ -17,6 +17,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { useEffect, useState, type ReactNode } from "react";
 import { IntlProvider } from "react-intl";
+import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { ApiResponseError } from "@/lib/api-error";
@@ -85,6 +86,9 @@ vi.mock("./visual-workflow-editor/visual-workflow-editor", () => ({
     initialTestSetup,
     onUnsavedChangesChange,
     onSave,
+    savedLabel,
+    onStatusChange,
+    statusMark,
     actionsFailure,
     onDelete,
   }: {
@@ -95,6 +99,9 @@ vi.mock("./visual-workflow-editor/visual-workflow-editor", () => ({
     initialTestSetup: VisualWorkflowTestSetup;
     onUnsavedChangesChange: (hasUnsavedChanges: boolean) => void;
     onSave: (definition: VisualWorkflowV3Definition, testSetup: VisualWorkflowTestSetup) => void;
+    savedLabel?: string | null;
+    onStatusChange: (active: boolean, definition: VisualWorkflowV3Definition) => void;
+    statusMark?: ReactNode;
     actionsFailure?: ReactNode;
     onDelete: () => void;
   }) => {
@@ -117,6 +124,11 @@ vi.mock("./visual-workflow-editor/visual-workflow-editor", () => ({
         <button type="button" onClick={() => onSave(definition, initialTestSetup)}>
           Save
         </button>
+        <output aria-label="Save button says">{savedLabel}</output>
+        <button type="button" onClick={() => onStatusChange(false, definition)}>
+          Pause
+        </button>
+        <output aria-label="Beside the switch">{statusMark}</output>
         <button type="button" onClick={onDelete}>
           Delete workflow
         </button>
@@ -294,6 +306,22 @@ describe("VisualWorkflowEditorPageContent leave guard", () => {
       expect(mocks.publishWorkflowVersion).toHaveBeenCalledWith("acme", "workflow-1", 2),
     );
     expect(updateVisualWorkflow).toHaveBeenCalledOnce();
+  });
+
+  it("says on the button that it saved, and beside the switch that it paused", async () => {
+    const user = userEvent.setup();
+    renderPage(createApi().api, undefined, undefined, "active");
+
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(screen.getByRole("status", { name: "Save button says" })).toHaveTextContent("Saved"),
+    );
+
+    await user.click(screen.getByRole("button", { name: "Pause" }));
+    await waitFor(() =>
+      expect(screen.getByRole("status", { name: "Beside the switch" })).toHaveTextContent("Paused"),
+    );
+    expect(toast.success).not.toHaveBeenCalled();
   });
 
   it("offers to reload when someone else changed the workflow", async () => {

@@ -14,11 +14,14 @@ import type { AppLocale } from "@/lib/app-i18n/locales";
 import { isSupportedAppLocale, normalizeAppLocale } from "@/lib/app-i18n/locales";
 import {
   DEFAULT_USER_EDITOR_DENSITY,
+  DEFAULT_USER_EDITOR_TEXT_SIZE,
   USER_APPEARANCE_THEMES,
   USER_EDITOR_DENSITIES,
+  USER_EDITOR_TEXT_SIZES,
   USER_HOUR_CYCLES,
   type UserAppearanceTheme,
   type UserEditorDensity,
+  type UserEditorTextSize,
   type UserHourCycle,
 } from "@/lib/database/schema/user-preferences";
 
@@ -31,8 +34,11 @@ export type UserPreferences = {
   editorDensity: UserEditorDensity;
   /** Clip editor rows to one line, except the active row. */
   editorOneLine: boolean;
+  /** Size of sources and translations in the content editor, in percent. */
+  editorTextSize: UserEditorTextSize;
   /**
-   * Content editor tips and tours already shown, so they don't repeat in another browser.
+   * What the person has already been shown, so it doesn't repeat in another browser: content editor
+   * tips and tours, and product news (`packages/workspace/announcing-updates`).
    * The server merges what's sent with what it has; it never forgets a tip.
    */
   editorTipsSeen: readonly string[];
@@ -52,6 +58,10 @@ export function isUserAppearanceTheme(value: unknown): value is UserAppearanceTh
 
 export function isUserEditorDensity(value: unknown): value is UserEditorDensity {
   return typeof value === "string" && USER_EDITOR_DENSITIES.includes(value as UserEditorDensity);
+}
+
+export function isUserEditorTextSize(value: unknown): value is UserEditorTextSize {
+  return typeof value === "number" && USER_EDITOR_TEXT_SIZES.includes(value as UserEditorTextSize);
 }
 
 export function isUserHourCycle(value: unknown): value is UserHourCycle {
@@ -84,6 +94,7 @@ export function buildDefaultUserPreferences(locale: AppLocale): UserPreferences 
     hourCycle: defaultHourCycleForLocale(locale),
     editorDensity: DEFAULT_USER_EDITOR_DENSITY,
     editorOneLine: false,
+    editorTextSize: DEFAULT_USER_EDITOR_TEXT_SIZE,
     editorTipsSeen: [],
   };
 }
@@ -122,6 +133,9 @@ export function parseUserPreferences(value: unknown): UserPreferences | null {
       ? record.editorDensity
       : LEGACY_USER_EDITOR_DENSITY,
     editorOneLine: record.editorOneLine === true,
+    editorTextSize: isUserEditorTextSize(record.editorTextSize)
+      ? record.editorTextSize
+      : DEFAULT_USER_EDITOR_TEXT_SIZE,
     editorTipsSeen: Array.isArray(record.editorTipsSeen)
       ? record.editorTipsSeen.filter((tip): tip is string => typeof tip === "string")
       : [],

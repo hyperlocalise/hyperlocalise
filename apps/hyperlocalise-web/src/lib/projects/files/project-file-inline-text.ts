@@ -19,7 +19,8 @@ import {
 export const maxInlineTextBytes = 512 * 1024;
 
 export function canInlineProjectFileText(filename: string, byteSize: number): boolean {
-  if (byteSize > maxInlineTextBytes) {
+  // A memoQ .mqxlz file is a zip.
+  if (byteSize > maxInlineTextBytes || /\.mqxlz$/i.test(filename)) {
     return false;
   }
 

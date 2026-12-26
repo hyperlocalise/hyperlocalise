@@ -13,6 +13,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/hyperlocalise/hyperlocalise/internal/projecttemplate"
+	"github.com/hyperlocalise/hyperlocalise/internal/queries"
 	"github.com/hyperlocalise/hyperlocalise/internal/visualcapture"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -173,7 +174,7 @@ type resourceStore interface {
 	getSourceFile(context.Context, principal, string, string) (projectSourceFile, error)
 	moveSourceFile(context.Context, principal, string, string, string) (projectSourceFile, error)
 	deleteSourceFile(context.Context, principal, string, string) error
-	getProjectContentSync(context.Context, principal, string) (projectContentSync, error)
+	listProjectContentSyncs(context.Context, principal, string) ([]projectContentSync, error)
 	getProjectQASettings(context.Context, principal, string) (projectQASettings, error)
 	listQARuns(context.Context, principal, string, int, int) ([]qaRun, int, error)
 	getQARun(context.Context, principal, string, string) (qaRun, error)
@@ -278,7 +279,7 @@ const projectColumns = `
 	p.target_locales, p.external_project_url, p.is_active,
 	p.pretranslation_memory_threshold, p.pretranslation_confirm_exact_matches,
 	p.pretranslation_lock_exact_matches, p.pretranslation_ai_fill,
-	p.pretranslation_strict_terminology, p.locale_code_mapping,
+	p.pretranslation_strict_terminology, p.pretranslation_memory_examples, p.locale_code_mapping,
 	p.created_at, p.updated_at`
 
 func (s *postgresStore) listProjects(ctx context.Context, actor principal, limit, offset int) ([]project, int, error) {
@@ -337,6 +338,7 @@ func scanProject(row rowScanner) (project, error) {
 		&targetLocales, &item.ExternalProjectURL, &item.Active,
 		&pretranslation.MemoryThreshold, &pretranslation.ConfirmExactMatches,
 		&pretranslation.LockExactMatches, &pretranslation.AIFill, &pretranslation.StrictTerminology,
+		&pretranslation.MemoryExamples,
 		&localeCodeMapping, &item.CreatedAt, &item.UpdatedAt,
 	); err != nil {
 		return project{}, err
@@ -393,18 +395,18 @@ func (s *postgresStore) listQueries(ctx context.Context, actor principal, filter
 	}
 	defer rows.Close()
 
-	queries := make([]queryRecord, 0)
+	records := make([]queryRecord, 0)
 	for rows.Next() {
 		item, scanErr := scanQuery(rows)
 		if scanErr != nil {
 			return nil, 0, scanErr
 		}
-		queries = append(queries, item)
+		records = append(records, item)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, 0, fmt.Errorf("iterate queries: %w", err)
 	}
-	return queries, total, nil
+	return records, total, nil
 }
 
 func (s *postgresStore) getQuery(ctx context.Context, actor principal, queryID string) (queryRecord, error) {
@@ -454,7 +456,7 @@ func buildQueryWhere(actor principal, filters queryFilters) (string, []any) {
 		add("pv.value #>> '{}' = ?", filters.Priority)
 	}
 	if filters.Locale != "" {
-		add("i.target_locale = ?", filters.Locale)
+		add(queries.InLanguageSQL("?"), filters.Locale)
 	}
 	switch filters.Assignee {
 	case "me":

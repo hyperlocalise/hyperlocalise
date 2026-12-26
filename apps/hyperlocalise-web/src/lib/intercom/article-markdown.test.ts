@@ -121,6 +121,23 @@ describe("intercom article markdown", () => {
     expect(paths.get("222")).toBe("intercom/customer-support/getting-started-222.md");
   });
 
+  it("puts new articles in the given folder, whatever the Help Center is called", () => {
+    const paths = assignIntercomArticleSourcePaths({
+      helpCenterId: "123",
+      helpCenterName: "Help",
+      projectFolder: "intercom/support",
+      articles: [
+        { id: "111", title: "Getting started" },
+        { id: "222", title: "Getting started" },
+      ],
+    });
+
+    expect([...paths.values()]).toEqual([
+      "intercom/support/getting-started.md",
+      "intercom/support/getting-started-222.md",
+    ]);
+  });
+
   it("keeps checking after the article-id filename is also taken", () => {
     const paths = assignIntercomArticleSourcePaths({
       helpCenterId: "123",

@@ -15,14 +15,12 @@ import type { Page, Locator, Route } from "playwright";
 import { describe, it, expect, vi } from "vite-plus/test";
 
 import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
-import { contentEditorAdvancedFilterMessages } from "@/components/content-editor/queue/content-editor-advanced-filter.messages";
-import { contentEditorQueueFilterCategoryMessages } from "@/components/content-editor/queue/content-editor-queue-filter-categories.messages";
-import {
-  contentEditorEditorPanelMessages,
-  contentEditorLockedStringMessages,
-  contentEditorQueuePanelMessages,
-  contentEditorTargetEditorMessages,
-} from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorAdvancedFilterMessages } from "@/packages/content-editor/filtering-strings/advanced-filter.messages";
+import { contentEditorQueueFilterCategoryMessages } from "@/packages/content-editor/filtering-strings/filter-categories.messages";
+import { translationActionsMessages } from "../../packages/content-editor/writing-translations/translation-actions.messages";
+import { filterNameMessages } from "../../packages/content-editor/filtering-strings/filter-names.messages";
+import { contentEditorTargetEditorMessages } from "../../packages/content-editor/writing-translations/translation-field.messages";
+import { contentEditorLockedStringMessages } from "../../packages/strings/describing-strings/locked-string.messages";
 import { db, schema } from "@/lib/database/client";
 import { getE2ePage, loginWithRole, useE2eBrowser } from "../fixtures/browser";
 import {
@@ -57,6 +55,7 @@ import { chooseProperty, setProperties } from "../helpers/property-menu";
 import { BACKGROUND_WORK } from "../helpers/public-api";
 import { uiText } from "../helpers/ui-text";
 import { clearFilters } from "../helpers/editor-filters";
+import { expectFailure } from "../helpers/failure-notice";
 
 const TIMEOUT = 240_000;
 const FRENCH = "fr-FR";
@@ -118,8 +117,8 @@ function selectRows(page: Page, rows: SeededString[]) {
 /** Picks a status filter, or an option of Visibility (Hidden, Not hidden), from the filter menu. */
 function filter(page: Page, option: string) {
   const other = [
-    uiText(contentEditorQueuePanelMessages.filterHidden),
-    uiText(contentEditorQueuePanelMessages.filterNotHidden),
+    uiText(filterNameMessages.filterHidden),
+    uiText(filterNameMessages.filterNotHidden),
   ].includes(option);
   return filterQueue(
     page,
@@ -186,18 +185,14 @@ describe("localisation manager in the editor", () => {
           (r) => r.request().method() === "POST" && r.url().endsWith("/cat/translations"),
         );
         const save = () =>
-          chooseStringAction(other, editing, contentEditorEditorPanelMessages.draftAction);
+          chooseStringAction(other, editing, translationActionsMessages.draftAction);
         await save();
         const refusal = await response;
         expect(refusal.status()).toBe(409);
         const refused = (await refusal.json()) as { error: string; message: string };
         expect(refused).toMatchObject({ error: "cat_segment_locked" });
-        // The toast shows go-svc's message, in English only. The row's save-failure notice can
-        // hold the same text while hidden, so look in the toasts only.
-        await other
-          .locator("[data-sonner-toast]")
-          .filter({ hasText: refused.message })
-          .waitFor({ state: "visible" });
+        // The page shows go-svc's message, in English only.
+        await expectFailure(other, refused.message);
         const input = editing.getByRole("textbox", {
           name: uiText(contentEditorTargetEditorMessages.targetTranslationAria),
         });
@@ -237,7 +232,7 @@ describe("localisation manager in the editor", () => {
       await tags.fill("checkout");
       await tags.press("Enter");
       await expectKey(project.projectId, "cart", { tags: ["checkout"] });
-      const search = page.getByRole("combobox", { name: /Search segments/ });
+      const search = page.getByRole("combobox", { name: /Search strings/ });
       await search.pressSequentially("tag:checkout ");
       const onlyCart = async () =>
         vi.waitFor(async () => {
@@ -313,9 +308,9 @@ describe("localisation manager in the editor", () => {
       const create = button(dialog, "Create task");
       expect(await create.isDisabled()).toBe(true);
       await dialog.getByLabel("Title", { exact: true }).fill("Review checkout");
-      await setProperties(dialog, "Target locales", locales, []);
+      await setProperties(dialog, "Target languages", locales, []);
       expect(await create.isDisabled()).toBe(true);
-      await setProperties(dialog, "Target locales", locales, locales.slice(0, 2));
+      await setProperties(dialog, "Target languages", locales, locales.slice(0, 2));
       const date = "2035-05-17";
       await setTaskDueDate(dialog, date);
       const dueAt = await page.evaluate((day) => new Date(day + "T23:59:59").toISOString(), date);
@@ -531,10 +526,10 @@ describe("localisation manager in the editor", () => {
         pay: "Payer",
       });
       await openContentEditor(page, project, name);
-      await filter(page, uiText(contentEditorQueuePanelMessages.filterNotHidden));
+      await filter(page, uiText(filterNameMessages.filterNotHidden));
       await editorRow(page, "Pay now").waitFor();
       await editorRow(page, "Your cart").waitFor({ state: "detached" });
-      await filter(page, uiText(contentEditorQueuePanelMessages.filterHidden));
+      await filter(page, uiText(filterNameMessages.filterHidden));
       await editorRow(page, "Pay now").waitFor({ state: "detached" });
       await selectRows(page, strings.slice(0, 1));
       await page.getByRole("menuitem", { name: "Unhide selected" }).click();
@@ -573,7 +568,7 @@ describe("localisation manager in the editor", () => {
           url.searchParams.get("queueFilter") === "untranslated"
         );
       });
-      await filter(page, uiText(contentEditorQueuePanelMessages.filterUntranslated));
+      await filter(page, uiText(filterNameMessages.filterUntranslated));
       const untranslatedBody = (await (await untranslatedResponse).json()) as {
         contentEditorQueue: { segments: { key: string }[] };
       };

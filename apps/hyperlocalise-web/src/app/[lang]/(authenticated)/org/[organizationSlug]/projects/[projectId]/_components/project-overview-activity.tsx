@@ -47,7 +47,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { LanguageList } from "@/components/ui/language";
 
 import { getJobTargetLocaleIds, type ApiJob } from "../../../jobs/_components/job-row";
-import type { ProjectListRow } from "../../_components/project-list";
+import type { ContentSource } from "@/packages/projects/tracking-syncs/content-source";
+import type { ProjectListRow } from "@/packages/projects/tracking-projects/project-list";
 
 import { jobTitle } from "./project-overview-focus";
 import { projectOverviewPageContentMessages as pageMessages } from "./project-overview-page-content.messages";
@@ -173,6 +174,14 @@ function ActivityRow({
   );
 }
 
+/** The sync that brought content in last. */
+function latestSync(syncs: readonly ContentSource[]) {
+  return syncs
+    .filter((sync) => sync.lastSyncedAt)
+    .toSorted((left, right) => (right.lastSyncedAt ?? "").localeCompare(left.lastSyncedAt ?? ""))
+    .at(0);
+}
+
 type ActivityListProps = {
   organizationSlug: string;
   projectId: string;
@@ -181,6 +190,8 @@ type ActivityListProps = {
   isLoading: boolean;
   isError: boolean;
   providerLabel: string | null;
+  /** The syncs that feed the whole project. */
+  syncs?: readonly ContentSource[];
   highlightedJobIds?: ReadonlySet<string>;
   onHighlightEnd?: (jobId: string) => void;
 };
@@ -188,7 +199,7 @@ type ActivityListProps = {
 function ActivityList({
   organizationSlug,
   projectId,
-  project,
+  syncs = [],
   items,
   isLoading,
   isError,
@@ -199,6 +210,7 @@ function ActivityList({
   const intl = useIntl();
   const jobsHref = buildProjectPath(organizationSlug, projectId, "jobs");
   const settingsHref = buildProjectPath(organizationSlug, projectId, "settings");
+  const lastSync = latestSync(syncs);
   const hasJobs = items.some((item) => item.job);
 
   if (isLoading) {
@@ -214,13 +226,13 @@ function ActivityList({
   return (
     <Rows spacing="1u">
       <List spacing="0">
-        {project.lastSyncedAt ? (
+        {lastSync ? (
           <ActivityRow
-            href={settingsHref}
+            href={buildProjectPath(organizationSlug, projectId, "sync")}
             tone={{ Icon: ArrowsClockwiseIcon, tone: "subtle" }}
             title={intl.formatMessage(messages.activitySynced)}
-            subtitle={providerLabel}
-            trailing={<RelativeTime value={project.lastSyncedAt} />}
+            subtitle={lastSync.name}
+            trailing={<RelativeTime value={lastSync.lastSyncedAt} />}
           />
         ) : null}
         {items.map((item) => {

@@ -30,6 +30,7 @@ import {
   type WorkspaceAutomationFormState,
 } from "@/lib/agents/workspace-automation-view-model";
 
+import { useWebflowDefaults } from "./use-webflow-tool";
 import { WorkspaceAutomationWebflowSettings } from "./workspace-automation-webflow-settings";
 
 const mocks = vi.hoisted(() => ({
@@ -53,25 +54,36 @@ type Options = {
   connected?: boolean;
 };
 
+const CONNECTIONS = [webflowConnectionFixture];
+
 function Harness({ form: overrides, errors = {}, connected = true }: Options) {
   const [form, setForm] = useState<WorkspaceAutomationFormState>(() => ({
     ...createDefaultWorkspaceAutomationFormState(),
     webflowEnabled: true,
     ...overrides,
   }));
+  const connections = connected ? CONNECTIONS : [];
+  const onChange = (next: WorkspaceAutomationFormState) => {
+    mocks.onForm(next);
+    setForm(next);
+  };
+  useWebflowDefaults({
+    organizationSlug: "acme",
+    form,
+    webflowConnected: connected,
+    connections,
+    onChange,
+  });
   return (
     <WorkspaceAutomationWebflowSettings
       organizationSlug="acme"
       form={form}
       errors={errors}
       webflowConnected={connected}
-      connections={connected ? [webflowConnectionFixture] : []}
+      connections={connections}
       projectSourceLocale="en-US"
       projectTargetLocales={["fr-FR", "ja-JP"]}
-      onChange={(next) => {
-        mocks.onForm(next);
-        setForm(next);
-      }}
+      onChange={onChange}
     />
   );
 }
@@ -145,7 +157,7 @@ describe("WorkspaceAutomationWebflowSettings", () => {
     await user.click(screen.getByRole("checkbox", { name: "Publish pushed locales live" }));
     expectForm({ webflowPublishOnPush: true });
     await user.click(screen.getByLabelText("Existing Webflow translations"));
-    await user.click(await screen.findByRole("option", { name: "Overwrite all locales" }));
+    await user.click(await screen.findByRole("option", { name: "Overwrite all languages" }));
     expectForm({ webflowExistingTranslationPolicy: "overwrite_all" });
   });
 

@@ -12,34 +12,41 @@
  */
 import { makeAutoObservable } from "mobx";
 
-import type { SegmentActivityFilter } from "@/components/content-editor/activity-log/content-editor-segment-activity-model";
+import type { SegmentActivityFilter } from "@/packages/content-editor/viewing-activity/activity-kinds";
 
-import { ContentEditorDetailsSectionsStore } from "./content-editor-details-sections-store";
-import type { ContentEditorLayoutStore } from "./content-editor-layout-store";
-import type { ContentEditorViewId } from "../views/content-editor-view-registry";
-import { sameSegmentIdList } from "@/components/content-editor/side-by-side/content-editor-side-by-side-visible-range";
-import type { ContentEditorFileViewerId } from "@/components/content-editor/workspace/content-editor-file-view-capabilities";
+import { ContentEditorDetailsSectionsStore } from "@/packages/content-editor/describing-keys/details-sections-store";
+import type { ContentEditorLayoutStore } from "@/packages/content-editor/arranging-panels/layout-store";
+import type { ContentEditorViewId } from "@/packages/content-editor/arranging-panels/panels";
+import { sameSegmentIdList } from "@/packages/content-editor/editing-side-by-side/rows-on-screen";
+import type { ContentEditorFileViewerId } from "@/packages/content-editor/showing-files/file-viewer-id";
 import {
   readCatFileViewSourcePaneVisible,
   writeCatFileViewSourcePaneVisible,
-} from "@/components/content-editor/file-view/content-editor-file-view-source-pane";
+} from "@/packages/content-editor/showing-files/file-view-source-pane";
 import {
   readContentEditorChangesBaseline,
   readContentEditorDensity,
   readContentEditorOneLine,
+  readContentEditorScreenshotColumn,
+  readContentEditorShowSpaces,
   readContentEditorSegmentNumbers,
+  readContentEditorTextSize,
   readContentEditorTmMatchColumn,
   readContentEditorTrackChanges,
   showsContentEditorSegmentNumbers,
   writeContentEditorChangesBaseline,
   writeContentEditorDensity,
   writeContentEditorOneLine,
+  writeContentEditorScreenshotColumn,
+  writeContentEditorShowSpaces,
   writeContentEditorSegmentNumbers,
+  writeContentEditorTextSize,
   writeContentEditorTmMatchColumn,
   writeContentEditorTrackChanges,
-  type ContentEditorChangesBaseline,
-  type ContentEditorDensity,
 } from "@/components/content-editor/workspace/content-editor-density";
+import { type ContentEditorChangesBaseline } from "@/packages/content-editor/comparing-versions/changes-baseline";
+import { type ContentEditorDensity } from "@/packages/content-editor/browsing-strings/row-density";
+import type { ContentEditorTextSize } from "@/packages/content-editor/choosing-row-size/text-size";
 import {
   readCatFilesPanelCollapsed,
   readCatHiddenFilesHidden,
@@ -47,7 +54,7 @@ import {
   writeCatFilesPanelCollapsed,
   writeCatHiddenFilesHidden,
   writeCatShortcutHintsHidden,
-} from "@/components/content-editor/workspace/content-editor-workspace-panel-state";
+} from "@/packages/content-editor/arranging-panels/remembered-panels";
 import {
   contentEditorFilteredExportFormats,
   type ContentEditorFilteredExportFormat,
@@ -102,6 +109,8 @@ export class ContentEditorWorkspaceUiStore {
   density: ContentEditorDensity = readContentEditorDensity();
   /** Clip every row but the open one to one line. Follows the account preference. */
   oneLine = readContentEditorOneLine();
+  /** Size of sources and translations, in percent. Follows the account preference. */
+  textSize: ContentEditorTextSize = readContentEditorTextSize();
   /**
    * This browser's choice for the grid's # column, or `null` to follow the density.
    * Local only until the Layout menu (HL-1048) gives it a home.
@@ -109,6 +118,10 @@ export class ContentEditorWorkspaceUiStore {
   segmentNumbersChoice: boolean | null = readContentEditorSegmentNumbers();
   /** Show each string's best translation memory match % in a column after Status. */
   showTmMatchColumn = readContentEditorTmMatchColumn();
+  /** Show a small screenshot of each string in a column before the source. */
+  showScreenshotColumn = readContentEditorScreenshotColumn();
+  /** Mark ordinary spaces and line breaks in the texts. Other hidden characters always are. */
+  showSpaces = readContentEditorShowSpaces();
   /** Show what changed in the open string's translation, kept while moving between strings. */
   trackChanges = readContentEditorTrackChanges();
   /** Which earlier text the open string's translation is compared with. */
@@ -205,6 +218,15 @@ export class ContentEditorWorkspaceUiStore {
     writeContentEditorOneLine(oneLine);
   }
 
+  setTextSize(textSize: ContentEditorTextSize) {
+    if (this.textSize === textSize) {
+      return;
+    }
+
+    this.textSize = textSize;
+    writeContentEditorTextSize(textSize);
+  }
+
   /** The grid shows the # (segment number) column. */
   get showSegmentNumbers(): boolean {
     return showsContentEditorSegmentNumbers(this.density, this.segmentNumbersChoice);
@@ -219,6 +241,15 @@ export class ContentEditorWorkspaceUiStore {
     writeContentEditorSegmentNumbers(show);
   }
 
+  setShowSpaces(show: boolean) {
+    if (this.showSpaces === show) {
+      return;
+    }
+
+    this.showSpaces = show;
+    writeContentEditorShowSpaces(show);
+  }
+
   setShowTmMatchColumn(show: boolean) {
     if (this.showTmMatchColumn === show) {
       return;
@@ -226,6 +257,15 @@ export class ContentEditorWorkspaceUiStore {
 
     this.showTmMatchColumn = show;
     writeContentEditorTmMatchColumn(show);
+  }
+
+  setShowScreenshotColumn(show: boolean) {
+    if (this.showScreenshotColumn === show) {
+      return;
+    }
+
+    this.showScreenshotColumn = show;
+    writeContentEditorScreenshotColumn(show);
   }
 
   setTrackChanges(track: boolean) {

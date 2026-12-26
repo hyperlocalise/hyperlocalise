@@ -19,58 +19,18 @@ import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { useHarmoniaReads } from "@/lib/harmonia/harmonia-provider";
 import { sendQueryEdit, whenOnline } from "@/lib/harmonia/query-edits";
-import { AGENT_MENTION_HREF } from "@/packages/editing-markdown/mention-links";
+import { AGENT_MENTION_HREF } from "@/packages/documents/editing-markdown/mention-links";
 
 import { issueFeedQueryKey } from "./use-issue-feed";
-
-export type IssueCommentAuthor = {
-  /** Absent from an older go-svc, which knows only people. */
-  kind?: "user" | "agent";
-  /** Null for the agent. */
-  userId: string | null;
-  displayName: string;
-  email: string | null;
-  avatarUrl: string | null;
-};
-
-/** Where the reply of the agent this comment mentions stands. */
-export type IssueCommentAgentReply = {
-  status: "queued" | "running" | "done" | "failed";
-  errorCode: string | null;
-  replyCommentId: string | null;
-};
-
-export type IssueComment = {
-  id: string;
-  issueId: string;
-  projectId: string;
-  organizationId: string;
-  parentId: string | null;
-  path: string;
-  depth: number;
-  body: string;
-  author: IssueCommentAuthor | null;
-  mentionedUserIds: string[];
-  mentionedIssueIds: string[];
-  createdAt: string;
-  updatedAt: string;
-  canEdit: boolean;
-  canDelete: boolean;
-  /** Present on a comment that asked the agent. */
-  agentReply?: IssueCommentAgentReply;
-};
 
 export function useIssueCommentMutations({
   organizationSlug,
   projectId,
   issueId,
-  onDeleted,
 }: {
   organizationSlug: string;
   projectId: string;
   issueId: string;
-  /** Called once a comment is deleted, before the comments are fetched again. */
-  onDeleted?: () => void;
 }) {
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
@@ -141,7 +101,13 @@ export function useIssueCommentMutations({
   });
 
   const deleteComment = useMutation({
-    mutationFn: async (commentId: string) => {
+    mutationFn: async ({
+      commentId,
+    }: {
+      commentId: string;
+      /** Called once it is deleted, before the comments are fetched again. */
+      onDeleted: () => void;
+    }) => {
       try {
         await goSvcClient.issueSheet.comments.delete(
           organizationSlug,
@@ -153,8 +119,8 @@ export function useIssueCommentMutations({
         throw new Error(goSvcErrorMessage(error, "Couldn't delete the comment"), { cause: error });
       }
     },
-    onSuccess: () => {
-      onDeleted?.();
+    onSuccess: (_, { onDeleted }) => {
+      onDeleted();
       return invalidate();
     },
   });

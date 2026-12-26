@@ -20,18 +20,18 @@ import { Rows } from "@/components/ui/layout/rows";
 import { Button } from "@/components/ui/button";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
-import { Row } from "@/components/ui/layout/row";
+import { PageActions } from "@/components/ui/page-actions";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { withSyncedFields } from "@/lib/harmonia/synced-query-fields";
 import { useSyncedQueryList } from "@/lib/harmonia/use-synced-queries";
-import type { IssueSheetImportFormat } from "@/lib/projects/issue-sheet/issue-sheet-import-format";
+import type { IssueSheetImportFormat } from "@/packages/queries/creating-queries/issue-sheet-import-format";
 
 import { buildIssueDetailHref } from "../../../../_components/issue-detail/issue-detail-utils";
-import { IssueBulkActionBar } from "../../../../_components/issue-bulk-action-bar";
-import { IssueListEmpty } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-list-empty";
-import { IssueGroupedList } from "../../../../_components/issue-grouped-list";
-import { IssueListToolbar } from "../../../../_components/issue-list-toolbar";
+import { WorkspaceIssueBulkActionBar } from "../../../../_components/workspace-issue-bulk-action-bar";
+import { IssueListEmpty } from "@/packages/queries/tracking-queries/issue-list-empty";
+import { WorkspaceIssueGroupedList } from "../../../../_components/workspace-issue-grouped-list";
+import { IssueListToolbar } from "@/packages/queries/tracking-queries/issue-list-toolbar";
 import {
   isIssueListFiltered,
   issueListViewFormat,
@@ -45,10 +45,10 @@ import { PageHeaderTitle } from "@/components/ui/page-header";
 import { issueSheetPageContentMessages as messages } from "./issue-sheet-page-content.messages";
 
 import { ProjectPageShell, useProjectPageQuery } from "../../_components/project-page-shell";
-import { IssueSheetCreateIssueDialog } from "./issue-sheet-create-issue-dialog";
-import { IssueSheetCreateColumnDialog } from "./issue-sheet-create-column-dialog";
-import { IssueSheetImportDialog } from "./issue-sheet-import-dialog";
-import { IssueSheetImportMenu } from "./issue-sheet-import-menu";
+import { WorkspaceCreateIssueDialog } from "./workspace-create-issue-dialog";
+import { WorkspaceCreateColumnDialog } from "./workspace-create-column-dialog";
+import { WorkspaceImportIssuesDialog } from "./workspace-import-issues-dialog";
+import { ImportIssuesMenu } from "@/packages/queries/creating-queries/import-issues-menu";
 import { useRouter } from "next/navigation";
 
 function cellString(value: unknown) {
@@ -130,6 +130,7 @@ export function IssueSheetPageContent({
         title: issue.title,
         status: issue.status,
         targetLocale: issue.targetLocale,
+        key: issue.key,
         assignee: issue.assignee,
         assigneeUserId: issue.assigneeUserId,
         updatedAt: issue.updatedAt,
@@ -180,8 +181,8 @@ export function IssueSheetPageContent({
           locales={projectQuery.data?.targetLocales ?? []}
           actions={
             canEditIssues ? (
-              <Row spacing="1u" alignY="center" width="auto">
-                <IssueSheetImportMenu
+              <PageActions>
+                <ImportIssuesMenu
                   variant="quiet"
                   size="compact"
                   onSelectFormat={(nextFormat) => {
@@ -208,12 +209,12 @@ export function IssueSheetPageContent({
                   <PlusIcon data-icon="inline-start" />
                   <FormattedMessage {...messages.issue} />
                 </Button>
-              </Row>
+              </PageActions>
             ) : null
           }
         />
 
-        <IssueGroupedList
+        <WorkspaceIssueGroupedList
           organizationSlug={organizationSlug}
           issues={listIssues}
           summary={data?.summary}
@@ -235,12 +236,17 @@ export function IssueSheetPageContent({
               }),
             );
           }}
-          empty={<IssueListEmpty isFiltered={isIssueListFiltered(state)} />}
+          empty={
+            <IssueListEmpty
+              isFiltered={isIssueListFiltered(state)}
+              locales={projectQuery.data?.targetLocales ?? []}
+            />
+          }
           error={<FormattedMessage {...messages.loadIssuesError} />}
         />
 
         {canEditIssues ? (
-          <IssueBulkActionBar
+          <WorkspaceIssueBulkActionBar
             organizationSlug={organizationSlug}
             selectedCount={selection.selectedCount}
             loadedCount={listIssues.length}
@@ -270,7 +276,7 @@ export function IssueSheetPageContent({
         ) : null}
       </Rows>
 
-      <IssueSheetCreateIssueDialog
+      <WorkspaceCreateIssueDialog
         open={createDialogOpen}
         onOpenChange={setCreateDialogOpen}
         organizationSlug={organizationSlug}
@@ -281,7 +287,7 @@ export function IssueSheetPageContent({
           created.show(intl.formatMessage(doneMarkMessages.created), "query");
         }}
       />
-      <IssueSheetCreateColumnDialog
+      <WorkspaceCreateColumnDialog
         open={columnDialogOpen}
         onOpenChange={setColumnDialogOpen}
         organizationSlug={organizationSlug}
@@ -292,7 +298,7 @@ export function IssueSheetPageContent({
           created.show(intl.formatMessage(doneMarkMessages.added), "column");
         }}
       />
-      <IssueSheetImportDialog
+      <WorkspaceImportIssuesDialog
         open={importDialogOpen}
         onOpenChange={setImportDialogOpen}
         organizationSlug={organizationSlug}

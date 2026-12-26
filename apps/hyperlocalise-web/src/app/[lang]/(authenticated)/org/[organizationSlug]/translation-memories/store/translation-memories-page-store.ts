@@ -12,28 +12,17 @@
  */
 import { makeAutoObservable, observableRef } from "mobx";
 
-import { suggestedMemoryNameFromFilename } from "@/lib/memory/decode-import-file";
-
-export type MemoryCreateForm = {
-  name: string;
-  description: string;
-  importFile: File | null;
-};
-
-/** What the dialog that edits a memory's name, description and languages needs. */
-export type MemoryDetails = {
-  id: string;
-  name: string;
-  description: string;
-  /** The languages its entries are translated from. Empty while it has no entries. */
-  sourceLocales: readonly string[];
-  /** The languages chosen for it. The source is fixed once it has entries. */
-  sourceLocale: string | null;
-  targetLocales: string[];
-};
-
-/** What the dialog that confirms a deletion needs. */
-export type MemoryToDelete = { id: string; name: string; entryCount: number };
+import {
+  emptyMemoryCreateForm,
+  NO_MEMORY_FILTERS,
+  type MemoryCreateErrors,
+  type MemoryCreateForm,
+  type MemoryLibraryFilters,
+} from "@/packages/memories/browsing-memories/memory-list";
+import type {
+  MemoryDetails,
+  MemoryToDelete,
+} from "@/packages/memories/editing-memories/memory-details";
 
 /** The dialog of the library that is open. */
 export type MemoriesPageDialog =
@@ -42,57 +31,11 @@ export type MemoriesPageDialog =
   | { kind: "edit"; memory: MemoryDetails }
   | { kind: "delete"; memory: MemoryToDelete };
 
-export type MemoryCreateErrors = {
-  name?: string;
-  importFile?: string;
-};
-
 /** The filters that a link to the list can set. */
-export type MemoryAddressFilters = {
-  sourceFilter: string;
-  providerFilter: string;
-  syncFilter: string;
-};
-
-export type MemoryAccessFilter = "all" | "edit" | "view";
-
-/** What narrows the library. A filter is "all" when it is off. */
-export type MemoryLibraryFilters = MemoryAddressFilters & {
-  searchQuery: string;
-  /** The project that uses the memories. */
-  projectFilter: string;
-  /** A project of the TMS that is read live, instead of `projectFilter`. Empty for none. */
-  tmsProjectFilter: string;
-  accessFilter: MemoryAccessFilter;
-  draftsOnly: boolean;
-};
-
-export const NO_MEMORY_FILTERS: MemoryLibraryFilters = {
-  searchQuery: "",
-  sourceFilter: "all",
-  providerFilter: "all",
-  syncFilter: "all",
-  projectFilter: "all",
-  tmsProjectFilter: "",
-  accessFilter: "all",
-  draftsOnly: false,
-};
-
-export function emptyMemoryCreateForm(): MemoryCreateForm {
-  return { name: "", description: "", importFile: null };
-}
-
-/**
- * The form with another import file, or none. A name suggested from the previous file goes with
- * that file; a name the person typed stays.
- */
-export function withMemoryImportFile(form: MemoryCreateForm, file: File | null): MemoryCreateForm {
-  const name = form.name.trim();
-  const isSuggested =
-    form.importFile !== null && name === suggestedMemoryNameFromFilename(form.importFile.name);
-  const suggestedName = file ? suggestedMemoryNameFromFilename(file.name) : "";
-  return { ...form, name: name && !isSuggested ? name : suggestedName, importFile: file };
-}
+export type MemoryAddressFilters = Pick<
+  MemoryLibraryFilters,
+  "sourceFilter" | "providerFilter" | "syncFilter"
+>;
 
 export class TranslationMemoriesPageStore {
   filters: MemoryLibraryFilters = NO_MEMORY_FILTERS;

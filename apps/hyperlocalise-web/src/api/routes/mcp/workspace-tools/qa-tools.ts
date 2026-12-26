@@ -12,20 +12,23 @@
  */
 import { z } from "zod";
 
-import { qaDomains } from "@/lib/qa/quality-domains";
+import { qaDomains } from "@/packages/qa/setting-checks/quality-domains";
 import {
   qaPolicyForLocale,
   resolveQaPolicy,
   type QaCheckPolicy,
   type QaCheckSetting,
-} from "@/lib/qa/qa-policy";
+} from "@/packages/qa/setting-checks/qa-policy";
 import {
   mqmSeverities,
   resolveQaScoringPolicy,
   type TranslationQaQuality,
-} from "@/lib/qa/qa-scoring";
+} from "@/packages/qa/setting-checks/qa-scoring";
 import { validateScanSegment } from "@/lib/qa/scan-segment-validation";
-import { translationQaCheckTypes, type TranslationQaCheckType } from "@/lib/qa/types";
+import {
+  translationQaCheckTypes,
+  type TranslationQaCheckType,
+} from "@/packages/qa/setting-checks/qa-check";
 
 import { resolveProject } from "./workspace-resolvers";
 import { localeField, projectField, sourcePathField } from "./workspace-tool-fields";
@@ -62,6 +65,7 @@ type QaRun = {
     quality?: TranslationQaQuality | null;
     estimation?: Record<string, unknown> | null;
     estimationIncomplete?: boolean;
+    grammarIncomplete?: boolean;
   } | null;
   startedAt: string | null;
   completedAt: string | null;
@@ -135,6 +139,7 @@ function runOf(run: QaRun) {
         }
       : {}),
     ...(summary.estimationIncomplete ? { estimationIncomplete: true } : {}),
+    ...(summary.grammarIncomplete ? { grammarIncomplete: true } : {}),
     startedAt: run.startedAt,
     completedAt: run.completedAt,
     createdAt: run.createdAt,

@@ -15,7 +15,7 @@
 import { FormattedMessage } from "react-intl";
 
 import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
-import { ContentEditorFilesSidebar } from "@/components/content-editor/files/content-editor-files-sidebar";
+import { ContentEditorFilesSidebar } from "@/packages/content-editor/opening-files/files-sidebar";
 import { Rows } from "@/components/ui/layout/rows";
 import { Title } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
@@ -60,7 +60,7 @@ export function ContentEditorVisualEditorFilesSidebar({
 
           <dl className="grid grid-cols-3 gap-2 text-center">
             <Box borderRadius="medium" background="faint" paddingX="1u" paddingY="1u">
-              <dt className="text-2xs text-muted-foreground">
+              <dt className="text-xs text-muted-foreground">
                 <FormattedMessage {...contentEditorVisualEditorMessages.translatedCount} />
               </dt>
               <dd className="mt-0.5 text-sm font-semibold text-success tabular-nums">
@@ -68,7 +68,7 @@ export function ContentEditorVisualEditorFilesSidebar({
               </dd>
             </Box>
             <Box borderRadius="medium" background="faint" paddingX="1u" paddingY="1u">
-              <dt className="text-2xs text-muted-foreground">
+              <dt className="text-xs text-muted-foreground">
                 <FormattedMessage {...contentEditorVisualEditorMessages.inReviewCount} />
               </dt>
               <dd className="mt-0.5 text-sm font-semibold text-warning tabular-nums">
@@ -76,7 +76,7 @@ export function ContentEditorVisualEditorFilesSidebar({
               </dd>
             </Box>
             <Box borderRadius="medium" background="faint" paddingX="1u" paddingY="1u">
-              <dt className="text-2xs text-muted-foreground">
+              <dt className="text-xs text-muted-foreground">
                 <FormattedMessage {...contentEditorVisualEditorMessages.untranslatedCount} />
               </dt>
               <dd className="mt-0.5 text-sm font-semibold text-foreground tabular-nums">

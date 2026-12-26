@@ -24,14 +24,15 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 
 import type { InboxApi } from "./inbox-api";
 import { InboxPageContent } from "./inbox-page-content";
-import type { InboxIssueNotification, InboxNotificationsApi } from "./inbox-notifications-api";
+import type { InboxIssueNotification } from "@/packages/inbox/browsing-inbox/inbox-notification";
+import type { InboxNotificationsApi } from "./inbox-notifications-api";
+import { issueNotificationsFixture } from "@/packages/inbox/browsing-inbox/inbox-notifications.fixture";
 import {
   conversationsFixture,
   createConversation,
   currentUserFixture,
-  issueNotificationsFixture,
   messagesFixture,
-} from "./inbox.fixture";
+} from "@/packages/inbox/following-conversations/conversations.fixture";
 
 const firstConversation = conversationsFixture[0]!;
 const secondConversation = conversationsFixture[1]!;
@@ -104,8 +105,8 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
   }),
 }));
 
-vi.mock("./reply-composer", () => ({
-  ReplyComposer: ({
+vi.mock("./workspace-reply-composer", () => ({
+  WorkspaceReplyComposer: ({
     disabled,
     draft,
     onDraftChange,

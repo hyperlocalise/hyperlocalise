@@ -17,19 +17,16 @@ import { useQuery } from "@tanstack/react-query";
 
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import { cn } from "@/lib/primitives/cn";
 import { apiClient } from "@/lib/api-client-instance";
 import { parseProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
 
 import { PageHeader } from "@/components/ui/page-header";
 import { PageShell } from "@/components/ui/page-shell";
 
-import {
-  mapProjectToListRow,
-  type ApiProject,
-  type ProjectListRow,
-} from "../../_components/project-list";
-import { recordRecentProjectVisit } from "../../_components/recent-projects";
+import type { ProjectListRow } from "@/packages/projects/tracking-projects/project-list";
+
+import { mapProjectToListRow, type ApiProject } from "../../_components/project-list";
+import { recordRecentProjectVisit } from "@/packages/projects/tracking-projects/recent-projects";
 
 export const translationProjectQueryKey = (organizationSlug: string, projectId: string) =>
   ["translation-project", organizationSlug, projectId] as const;
@@ -115,12 +112,3 @@ export function ProjectSectionHeader({ section, actions, meta }: ProjectSectionH
 }
 
 /** In-card section label — not TypographyH3 (avoids responsive display-heading scale). */
-export function ProjectSectionTitle({
-  children,
-  className,
-}: {
-  children: ReactNode;
-  className?: string;
-}) {
-  return <h2 className={cn("text-sm font-medium text-foreground", className)}>{children}</h2>;
-}

@@ -276,9 +276,9 @@ export const ProjectJobs: Story = {
     now: fixedNow,
   },
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Row" }));
-    await expect(canvas.getByRole("button", { name: "Board" })).toBeInTheDocument();
-    await expect(canvas.getAllByRole("link", { name: "Open Editor" }).length).toBeGreaterThan(0);
+    await userEvent.click(canvas.getByRole("radio", { name: "Row" }));
+    await expect(canvas.getByRole("radio", { name: "Board" })).toBeInTheDocument();
+    await expect(canvas.getAllByRole("link", { name: "Open editor" }).length).toBeGreaterThan(0);
     await expect(canvas.getAllByRole("link", { name: "Details" }).length).toBeGreaterThan(0);
   },
 };
@@ -367,7 +367,7 @@ export const ProjectJobsKanban: Story = {
     now: fixedNow,
   },
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Board" }));
+    await userEvent.click(canvas.getByRole("radio", { name: "Board" }));
     await expect(canvas.getByRole("region", { name: "Queued, 2 jobs" })).toBeInTheDocument();
     await expect(canvas.getByRole("region", { name: "Failed, 1 job" })).toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: /Cancelled$/ })).toBeInTheDocument();

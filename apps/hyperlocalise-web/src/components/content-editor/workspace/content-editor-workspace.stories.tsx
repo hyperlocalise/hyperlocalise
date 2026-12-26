@@ -34,7 +34,7 @@ import {
   createContentEditorWorkspaceState,
   mockValidateFormat,
 } from "@/components/content-editor/shared/content-editor.fixture";
-import type { ContentEditorFormatCheck } from "@/components/content-editor/shared/types";
+import type { ContentEditorFormatCheck } from "@/packages/strings/describing-strings/string-types";
 
 const meta = {
   title: "CAT/Workspace",
@@ -46,7 +46,7 @@ const meta = {
   beforeEach: () => markContentEditorFirstRunSeen(),
   decorators: [
     (Story) => (
-      <div className="h-svh bg-background text-foreground">
+      <div className="flex h-svh flex-col bg-background text-foreground">
         <Story />
       </div>
     ),
@@ -180,7 +180,7 @@ export const MobileEmptyQueue: Story = {
 
     const canvas = within(canvasElement);
 
-    await expect(canvas.getByText("No segments in queue.")).toBeInTheDocument();
+    await expect(canvas.getByText("No strings in queue.")).toBeInTheDocument();
   },
 };
 

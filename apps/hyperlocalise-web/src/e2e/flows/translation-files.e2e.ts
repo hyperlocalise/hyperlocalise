@@ -18,15 +18,14 @@ import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 import * as XLSX from "xlsx";
 
-import { downloadTranslationsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/download-translations-dialog.messages";
-import { importTranslationsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/import-translations-dialog.messages";
-import { projectFileTreeContextMenuMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-tree-context-menu.messages";
-import {
-  contentEditorExportDialogMessages,
-  contentEditorImportDialogMessages,
-  contentEditorOverflowMenuMessages,
-} from "@/components/content-editor/shared/content-editor-chrome.messages";
-import { translationImportOptionsMessages } from "@/packages/importing-translations/translation-import-options.messages";
+import { downloadTranslationsDialogMessages } from "@/packages/files/downloading-files/download-translations-dialog.messages";
+import { importTranslationsDialogMessages } from "@/packages/files/importing-translations/import-translations-dialog.messages";
+import { projectFileTreeContextMenuMessages } from "@/packages/files/browsing-files/project-file-tree-context-menu.messages";
+import { selectionResult } from "../helpers/done-mark";
+import { contentEditorOverflowMenuMessages } from "../../packages/content-editor/using-toolbar/more-menu.messages";
+import { contentEditorImportDialogMessages } from "../../packages/content-editor/importing-and-exporting/import-dialog.messages";
+import { contentEditorExportDialogMessages } from "../../packages/content-editor/importing-and-exporting/export-dialog.messages";
+import { translationImportOptionsMessages } from "@/packages/files/importing-translations/translation-import-options.messages";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 
@@ -55,6 +54,7 @@ import {
 } from "../helpers/public-api";
 import { chooseImportOption, importOption } from "../helpers/bilingual-files";
 import { uiPattern, uiText } from "../helpers/ui-text";
+import { expectFailure } from "../helpers/failure-notice";
 
 const TEST_TIMEOUT_MS = 240_000;
 const DOWNLOAD_TIMEOUT_MS = 60_000;
@@ -84,11 +84,6 @@ async function readSourceTexts(projectId: string) {
     .from(schema.projectTranslationKeys)
     .where(eq(schema.projectTranslationKeys.projectId, projectId));
   return Object.fromEntries(rows.map(({ key, sourceText }) => [key, sourceText]));
-}
-
-/** The toast sonner shows for this text. */
-function toast(page: Page, text: RegExp) {
-  return page.locator("[data-sonner-toast]").filter({ hasText: text });
 }
 
 describe("downloading translations", () => {
@@ -279,7 +274,7 @@ describe("downloading translations", () => {
       });
       await download.click();
 
-      await page.locator('[data-sonner-toast][data-type="error"]').waitFor({ state: "visible" });
+      await expectFailure(page);
       // The dialog stays open so the person can change the options.
       expect(await dialog.isVisible()).toBe(true);
       expect(downloaded).toBe(false);
@@ -613,8 +608,11 @@ describe("editing a spreadsheet export", () => {
       name: uiText(contentEditorExportDialogMessages.title),
     });
     await dialog.waitFor({ state: "visible" });
-    // The format buttons show the file extension, which has no message.
-    await dialog.getByRole("radio", { name: "XLSX", exact: true }).click();
+    await dialog
+      .getByRole("combobox", { name: uiText(contentEditorExportDialogMessages.formatLabel) })
+      .click();
+    // An option starts with the format's name, which has no message.
+    await page.getByRole("option", { name: /^XLSX\b/ }).click();
     const download = page.waitForEvent("download", { timeout: DOWNLOAD_TIMEOUT_MS });
     await dialog
       .getByRole("button", {
@@ -669,7 +667,10 @@ describe("editing a spreadsheet export", () => {
 
       await startImport(await openImport(page, edited));
 
-      await toast(page, uiPattern(contentEditorImportDialogMessages.importSuccess, { imported: 1 }))
+      await selectionResult(
+        page,
+        uiPattern(contentEditorImportDialogMessages.importSuccess, { imported: 1 }),
+      )
         .first()
         .waitFor({ state: "visible", timeout: BACKGROUND_WORK.timeout });
       expect(await readTranslations(project.projectId)).toEqual({
@@ -694,7 +695,10 @@ describe("editing a spreadsheet export", () => {
 
       await startImport(await openImport(page, edited));
 
-      await toast(page, uiPattern(contentEditorImportDialogMessages.importSuccess, { imported: 1 }))
+      await selectionResult(
+        page,
+        uiPattern(contentEditorImportDialogMessages.importSuccess, { imported: 1 }),
+      )
         .first()
         .waitFor({ state: "visible", timeout: BACKGROUND_WORK.timeout });
       expect(await readTranslations(project.projectId)).toEqual({
@@ -834,7 +838,12 @@ describe("editing a spreadsheet export", () => {
 
       await startImport(await openImport(page, edited));
 
-      await page.locator("[data-sonner-toast]").first().waitFor({ state: "visible" });
+      await selectionResult(
+        page,
+        uiPattern(contentEditorImportDialogMessages.importSuccess, { imported: 0 }),
+      )
+        .first()
+        .waitFor({ state: "visible", timeout: BACKGROUND_WORK.timeout });
       expect(await readTranslations(project.projectId)).toEqual(before);
       expect(await readSourceTexts(project.projectId)).toEqual(sources);
     },
@@ -859,10 +868,7 @@ describe("editing a spreadsheet export", () => {
 
       await startImport(await openImport(page, workbook, "menu.xlsx"));
 
-      await page
-        .locator('[data-sonner-toast][data-type="error"], [data-sonner-toast][data-type="warning"]')
-        .first()
-        .waitFor({ state: "visible", timeout: BACKGROUND_WORK.timeout });
+      await expectFailure(page, undefined, { timeout: BACKGROUND_WORK.timeout });
       expect(await readTranslations(project.projectId)).toEqual(before);
     },
     TEST_TIMEOUT_MS,

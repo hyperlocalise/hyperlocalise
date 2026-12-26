@@ -7,7 +7,9 @@ import (
 
 	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/joblifecycle"
+	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/pipeline"
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/promptctx"
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translationfileparser"
 )
 
 // assembledContext is what assembleFileTranslationContextStep returns.
@@ -17,12 +19,27 @@ type assembledContext struct {
 	GuidelineTrace    *promptctx.GuidelineTrace
 }
 
+// contextSourceText is the text that glossary terms and guidelines are looked up in. A Trados or
+// memoQ file can be a zip, and holds translations and an embedded copy of the original file, so
+// only its source text is used.
+func contextSourceText(filename string, content []byte) string {
+	if translationfileparser.IsBilingualDocumentPath(filename) {
+		if document, err := translationfileparser.ReadBilingualDocument(content); err == nil {
+			texts := make([]string, len(document.Segments))
+			for i, segment := range document.Segments {
+				texts[i] = segment.Source
+			}
+			return strings.Join(texts, "\n")
+		}
+	}
+	return strings.ToValidUTF8(string(content), "\uFFFD")
+}
+
 // assembleContext ports assembleFileTranslationContextStep for a file on the pipeline: the
 // project's name and translation context, the job's context, the uploaded guidelines (when the
 // workspace has them) and the glossary terms the file's text holds. It records the job's
 // generation provenance and context snapshot.
-func (p *preparer) assembleContext(ctx context.Context, job jobRef, project projectRow, input fileJobInput, content []byte) (assembledContext, error) {
-	sourceText := strings.ToValidUTF8(string(content), "\uFFFD")
+func (p *preparer) assembleContext(ctx context.Context, job jobRef, project projectRow, input fileJobInput, sourceText string) (assembledContext, error) {
 	enabled := autumn.IsBooleanFeatureEnabled(ctx, p.autumn, project.OrganizationID, autumn.Guidelines)
 	pairs, err := promptctx.ListGlossaryTermsForProject(ctx, p.pool, promptctx.ProjectGlossaryQuery{
 		OrganizationID: project.OrganizationID,
@@ -59,7 +76,10 @@ func (p *preparer) assembleContext(ctx context.Context, job jobRef, project proj
 		GuidelineTrace:    guidelines.Trace,
 	}
 
-	model := joblifecycle.GenerationModelFromGatewayID(p.model, joblifecycle.CredentialSourceGateway)
+	models := joblifecycle.GroupLanguageModels(input.TargetLocales, func(locale string) (joblifecycle.GenerationModel, bool) {
+		plan := pipeline.RunPlan{LocaleModels: input.LocaleModels}
+		return joblifecycle.GenerationModelFromGatewayID(plan.ModelFor(locale, p.model), joblifecycle.CredentialSourceGateway), true
+	})
 	refs := make([]joblifecycle.GlossaryTermRef, len(matched))
 	for i, pair := range matched {
 		refs[i] = joblifecycle.GlossaryTermRef{GlossaryID: pair.GlossaryID, GlossaryName: pair.GlossaryName}
@@ -72,7 +92,7 @@ func (p *preparer) assembleContext(ctx context.Context, job jobRef, project proj
 		}
 	}
 	if _, err := p.lifecycle.RecordGenerationProvenance(ctx, job.JobID, joblifecycle.GenerationProvenance{
-		Model:               &model,
+		LanguageModels:      models,
 		Guidelines:          joblifecycle.GuidelinesUsed{Documents: documents},
 		Glossaries:          joblifecycle.GlossaryUses(refs),
 		TranslationMemories: []joblifecycle.TranslationMemoryUse{},

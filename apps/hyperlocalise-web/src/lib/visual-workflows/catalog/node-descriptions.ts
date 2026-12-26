@@ -14,7 +14,7 @@ import type { VisualCatalogType } from "../schema/types";
 
 /**
  * What each node is, in plain English, for the assistant's prompt. The node picker shows the
- * person the same words through its localised messages (`visual-workflow-editor.messages.ts`);
+ * person the same words through its localised messages (`adding-steps.messages.ts`);
  * these are kept here because that file is client-only and the prompt is built on the server.
  */
 export const VISUAL_NODE_DESCRIPTIONS: Record<
@@ -54,6 +54,11 @@ export const VISUAL_NODE_DESCRIPTIONS: Record<
   "action.notify_email": {
     title: "Send email",
     purpose: "Send a transactional email through Resend or SendGrid.",
+  },
+  "action.create_issue": {
+    title: "Create Linear or Jira issue",
+    purpose:
+      "Create an issue in a Linear team or a Jira project, with the account of the person who set up the step. Gives the issue's identifier and URL.",
   },
   "action.machine_translate": {
     title: "AI translate",

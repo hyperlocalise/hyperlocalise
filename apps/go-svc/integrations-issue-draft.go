@@ -14,6 +14,7 @@ const (
 	issuePriorityUrgent issuePriority = 1
 	issuePriorityHigh   issuePriority = 2
 	issuePriorityMedium issuePriority = 3
+	issuePriorityLow    issuePriority = 4
 )
 
 var issuePriorityBySeverity = map[string]issuePriority{"error": issuePriorityHigh, "warning": issuePriorityMedium}
@@ -50,7 +51,9 @@ func (d issueDraft) markdown() string {
 		}
 		fields = append(fields, "**"+field.label+":** "+value)
 	}
-	blocks = append(blocks, strings.Join(fields, "\n"))
+	if len(fields) > 0 {
+		blocks = append(blocks, strings.Join(fields, "\n"))
+	}
 	for _, quote := range d.quotes {
 		blocks = append(blocks, "**"+quote.label+"**\n"+issueFence(quote.text))
 	}

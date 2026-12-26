@@ -13,19 +13,20 @@
  * Comments on a query, from the first reply to the last deletion, and what is left when the query
  * itself is deleted. Mentions are in issue-comment-mentions.e2e.ts.
  */
+import { deleteDialogMessages } from "@/components/ui/delete-dialog.messages";
 import type { Locator, Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { issueCommentMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-comment.messages";
-import { issueDetailPanelMessages as panel } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-detail-panel.messages";
-import { issueRelationshipKindMessages as kinds } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-relationship-kind.messages";
+import { issueCommentMessages as messages } from "@/packages/queries/answering-queries/issue-comment.messages";
+import { issueDetailPanelMessages as panel } from "@/packages/queries/answering-queries/issue-detail-panel.messages";
+import { issueRelationshipKindMessages as kinds } from "@/packages/queries/answering-queries/linking/issue-relationship-kind.messages";
 import { issueSheetPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-page-content.messages";
 import { issueDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/[issueId]/_components/issue-detail-page-content.messages";
-import { activityLogsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/activity-logs-page-content.messages";
-import { contentEditorLinkedIssuesDialogMessages as linkedMessages } from "@/components/content-editor/issues/content-editor-linked-issues-dialog.messages";
-import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { activityLogsPageContentMessages } from "@/packages/workspace/following-activity/activity-logs.messages";
+import { contentEditorLinkedIssuesDialogMessages as linkedMessages } from "@/packages/content-editor/linking-queries/linked-queries-dialog.messages";
+import { stringTextActionsMessages } from "../../packages/content-editor/changing-strings/string-actions.messages";
 
 import { e2eUrl, organizationPath } from "../constants";
 import { getE2ePage, loginAsAdmin, useE2eBrowser, waitForSettledPage } from "../fixtures/browser";
@@ -68,7 +69,7 @@ import {
   signInWithProject,
   type Query,
 } from "../helpers/query-fixture";
-import { uiText } from "../helpers/ui-text";
+import { uiPattern, uiText } from "../helpers/ui-text";
 
 const UI_TIMEOUT_MS = 30_000;
 /** Several people sign in in turn. */
@@ -112,8 +113,7 @@ async function deleteComment(page: Page, text: string) {
 async function askToDelete(page: Page) {
   await chooseMenuItem(page, button(page, panel.queryActions), uiText(panel.deleteQuery));
   const question = page.getByRole("alertdialog", {
-    name: uiText(panel.deleteConfirmTitle),
-    exact: true,
+    name: uiPattern(panel.deleteConfirmTitle),
   });
   await question.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
   return question;
@@ -134,7 +134,7 @@ async function deleteQuery(page: Page) {
 async function openLinkedQueries(page: Page, text: string) {
   const row = editorRow(page, text);
   await openRow(row);
-  await chooseStringAction(page, row, contentEditorEditorPanelMessages.addToIssueSheet);
+  await chooseStringAction(page, row, stringTextActionsMessages.addToIssueSheet);
   const dialog = page.getByRole("dialog", { name: uiText(linkedMessages.title), exact: true });
   await dialog.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
   return dialog;
@@ -307,9 +307,9 @@ describe("query comments and deletion", () => {
       await button(comment(page, body), messages.delete).click();
       await page
         .getByRole("alertdialog")
-        .getByText(uiText(messages.deleteConfirmDescription), { exact: true })
+        .getByText(uiText(messages.deleteConfirmDescription, { count: 1 }), { exact: true })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-      await confirmInDialog(page, messages.cancel);
+      await confirmInDialog(page, deleteDialogMessages.cancel);
       await page.getByRole("alertdialog").waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
       expect(await readComments(query.id)).toHaveLength(3);
       await deleteComment(page, body);
@@ -359,7 +359,7 @@ describe("query comments and deletion", () => {
       const before = await readProjectQueries(project.projectId);
       const notices = await readQueryNotices(id);
       const question = await askToDelete(page);
-      await button(question, panel.deleteCancel).click();
+      await button(question, deleteDialogMessages.cancel).click();
       await question.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
       expect(await readProjectQueries(project.projectId)).toEqual(before);
       expect(await readComments(id)).toHaveLength(1);

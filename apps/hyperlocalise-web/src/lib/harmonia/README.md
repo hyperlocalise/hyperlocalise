@@ -1,11 +1,13 @@
 # Harmonia client
 
-The web editor reads through `HarmoniaProvider`, which owns one client for the signed-in person
-and workspace. It is on for workspaces with the `workspace-harmonia-reads` flag. The provider opens
-the connection on first use, and `ContentEditorLiveSync` writes what arrives into the editor's
-TanStack Query caches. Saves, approvals, comments, replies and resolves of the strings it follows go
-back through the same client. Everything else, such as issues, locks, tags, images, undo and restoring
-a revision, goes over REST, and its result arrives through the feed.
+The web app reads through `HarmoniaProvider`, which owns one client for the signed-in person
+and workspace. It is on for workspaces with the `workspace-harmonia-reads` flag. The connection opens
+with the app: `SyncedLists`, in the app shell, follows the workspace's lists on every page. In the
+editor, `ContentEditorLiveSync` writes what arrives into the TanStack Query caches. Saves, approvals,
+comments, replies and resolves of the strings it follows go back through the same client, and so do
+replies to queries and changes of their fields and column values. Everything else, such as new queries,
+locks, tags, images, undo and restoring a revision, goes over REST, and its result arrives through the
+feed.
 
 Create one `HarmoniaClient` per signed-in user and active organization. Pass the
 internal user and organization IDs used by go-svc, the build's semantic version,
@@ -120,8 +122,8 @@ and sorts by `position`, then name, then id, with position zero last.
   then the ones it followed last. Files with unsaved text, waiting edits or the caret stay followed.
 - A filtered or grouped list keeps its rows in place. When it has gained strings, it says so and
   offers to reload.
-- File and language percentages are read again over REST after a change that counts in them, at most
-  every 10 seconds.
+- File and language percentages are read again over REST after any string or translation of the
+  project changed, at most every 10 seconds. `SyncedLists` does it for every page, the editor too.
 
 ## What stays in the browser
 
@@ -182,9 +184,33 @@ only: over HTTP the page polls.
 `PROJECT_QUERIES` holds a project's queries and replies, for people who may read the whole project in a
 workspace whose plan has queries. Read them with `useSyncedQuery` and `useSyncedQueryList`. A synced
 change shows at once, and each one also has the page read REST again, for what does not sync: activity,
-what the person may change, and which rows belong in a filtered list. Send a reply or a new status with
-`sendQueryEdit` when `reads.canEditQueries(projectId)`. Other edits, and a reply that asks the agent,
-go over REST.
+what the person may change, and which rows belong in a filtered list. Send a reply, a changed field
+(`queryChange`) or a column value with `sendQueryEdit` when `reads.canEditQueries(projectId)`, always
+under the query's ID and not its identifier. Other edits, and a reply that asks the agent, go over REST.
+Give text that a person wrote in a column as `valueText`, so that it is kept when it is refused.
+
+`LANGUAGE_RESOURCES` holds the approved glossary terms and accepted words that apply to a project in one
+locale. It is read-only. Read it with `useSyncedLanguage`, which is null while REST has to answer. The
+accepted words are complete. The terms leave out what only the REST lookup knows, such as a term's
+status, so the editor shows them only offline: online, a changed term makes it look the open string up
+again.
+
+`WORKSPACE_PROJECTS`, `PROJECT_FILES`, `WORKSPACE_TASKS`, `PERSON_TASKS` and `WORKSPACE_GUIDELINES` say
+when a list changed. A vendor may follow only `PERSON_TASKS`, their own. Each holds one row with a mark,
+which is another one after every change and says nothing else, so REST goes on deciding what a person
+sees. `SyncedLists` follows them for every page. Harmonia compares the marks every two seconds
+(`internal/harmoniaservice/lists.go`), over a WebSocket only.
+
+`PROJECT_PROGRESS` is the same kind of signal for a project's file and language percentages. It comes
+from the change log, so it also works over the HTTP fallback. None of these signals is stored in the
+browser.
+
+`SyncedLists` also keeps what REST last answered for these lists (`saved-answers.ts`), and shows it on the
+next visit until REST answers again. To keep another query, add the first part of its key to
+`SAVED_QUERIES`, with the workspace's slug as the second part. Raise `SAVED_ANSWERS_VERSION` when the data
+of a kept query changes its shape: a browser can hold an answer from an older version of the app.
+A form that starts from a kept query must take over newer data that arrives while it is open, or send only
+what the person changed (`toProjectChanges`): it may have started from an old answer.
 
 To store another kind of row, add it to `CacheRows` and `ROW_ID` in
 `replica.ts`, and handle it in `applyRecord` and `applyTombstone`. Never change a file's `scopeKey`:

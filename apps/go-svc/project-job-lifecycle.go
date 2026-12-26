@@ -15,6 +15,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/joblifecycle"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativejob"
 	"github.com/hyperlocalise/hyperlocalise/internal/qapolicy"
+	"github.com/hyperlocalise/hyperlocalise/internal/queries"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -146,7 +147,7 @@ func jobPayloadLocales(raw []byte) []string {
 func lockActionJob(ctx context.Context, tx pgx.Tx, scope jobScope) (actionJob, error) {
 	var job actionJob
 	var locales []byte
-	var modelSource, modelProvider, modelID *string
+	var modelSource, modelProvider, modelID, languageModels *string
 	err := tx.QueryRow(ctx, `
         select j.id, j.project_id, j.kind::text, j.status::text, j.owner_user_id::text, j.assignee_type::text,
             j.created_by_user_id::text,
@@ -155,12 +156,12 @@ func lockActionJob(ctx context.Context, tx pgx.Tx, scope jobScope) (actionJob, e
             (select d.type::text from translation_job_details d where d.job_id = j.id),
             coalesce(j.input_payload->'targetLocales', '[]'::jsonb),
             j.input_payload->'metadata'->>'modelSource', j.input_payload->'metadata'->>'modelProvider',
-            j.input_payload->'metadata'->>'modelId'
+            j.input_payload->'metadata'->>'modelId', j.input_payload->'metadata'->>'languageModels'
         from jobs j
         where `+scope.where+`
         for update of j`, scope.args...).Scan(&job.ID, &job.ProjectID, &job.Kind, &job.Status, &job.OwnerUserID,
 		&job.AssigneeType, &job.CreatedBy, &job.External, &job.TaskStep, &job.OpenFileTask, &job.DetailsType, &locales,
-		&modelSource, &modelProvider, &modelID)
+		&modelSource, &modelProvider, &modelID, &languageModels)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return actionJob{}, projectJobNotFound()
 	}
@@ -170,6 +171,7 @@ func lockActionJob(ctx context.Context, tx pgx.Tx, scope jobScope) (actionJob, e
 	job.TargetLocales = jobPayloadLocales(locales)
 	job.ModelSource = joblifecycle.ModelSourceFromMetadata(modelMetadata(map[string]*string{
 		"modelSource": modelSource, "modelProvider": modelProvider, "modelId": modelID,
+		"languageModels": languageModels,
 	}))
 	return job, nil
 }
@@ -420,14 +422,14 @@ func (api *projectAPI) markJobDone(ctx context.Context, actor projectActor, scop
 				map[string]any{"count": findings})
 		}
 		if !options.acknowledgeOpenQueries {
-			queries, err := countOpenQueries(ctx, tx, actor.organizationID, job)
+			open, err := countOpenQueries(ctx, tx, actor.organizationID, job)
 			if err != nil {
 				return err
 			}
-			if queries > 0 {
+			if open > 0 {
 				return projectFailureDetails(http.StatusConflict, "open_queries",
-					fmt.Sprintf("%d open queries remain on this task's languages. Answer them first, or mark it done again with acknowledgeOpenQueries set to true", queries),
-					map[string]any{"count": queries})
+					fmt.Sprintf("%d open queries remain on this task's languages. Answer them first, or mark it done again with acknowledgeOpenQueries set to true", open),
+					map[string]any{"count": open})
 			}
 		}
 	}
@@ -683,15 +685,16 @@ func countOpenMustFixFindings(ctx context.Context, tx pgx.Tx, organizationID str
 	return count, nil
 }
 
-// countOpenQueries counts the project's open queries on the task's languages.
+// countOpenQueries counts the project's open queries on the task's languages, with the ones about a
+// string in every language.
 func countOpenQueries(ctx context.Context, tx pgx.Tx, organizationID string, job actionJob) (int, error) {
 	if len(job.TargetLocales) == 0 {
 		return 0, nil
 	}
 	var count int
-	if err := tx.QueryRow(ctx, `select count(*) from issue_sheet_issues
+	if err := tx.QueryRow(ctx, `select count(*) from issue_sheet_issues i
         where organization_id = $1 and project_id = $2 and status in ('open', 'in_progress')
-            and target_locale = any($3::text[])`,
+            and `+queries.InLanguageSQL("any($3::text[])"),
 		organizationID, job.projectID(), job.TargetLocales).Scan(&count); err != nil {
 		return 0, fmt.Errorf("count open queries: %w", err)
 	}
@@ -768,16 +771,16 @@ func parseRetryScope(scope string) (bool, error) {
 // remaining, only those that did not finish. It returns the languages it retries. A queued job can
 // be retried too, which is how someone restarts one whose workflow never began.
 func (api *projectAPI) retryJob(ctx context.Context, actor projectActor, scope jobScope, remaining bool) ([]string, error) {
-	job, _, err := api.requeueJob(ctx, actor, scope, remaining, false)
+	job, locales, err := api.requeueJob(ctx, actor, scope, remaining, false)
 	if err != nil {
 		return nil, err
 	}
-	if err := api.ensureJobAIAllowed(ctx, actor.organizationID, job.projectID(), job.ModelSource); err != nil {
+	if err := api.ensureJobAIAllowed(ctx, actor.organizationID, job.projectID(), job.ModelSource, locales); err != nil {
 		return nil, err
 	}
 	// The plan check above calls the billing provider, so it runs between two short
 	// transactions instead of holding the job's lock.
-	job, locales, err := api.requeueJob(ctx, actor, scope, remaining, true)
+	job, locales, err = api.requeueJob(ctx, actor, scope, remaining, true)
 	if err != nil {
 		return nil, err
 	}
@@ -964,6 +967,9 @@ func (api *projectAPI) nativeJobActionHandler(r *http.Request, actor projectActo
 		// untranslated strings.
 		CompleteWithUntranslated bool `json:"completeWithUntranslated"`
 		Cascade                  bool `json:"cascade"`
+		// Title and Description are an edit's. A null description takes it away.
+		Title       json.RawMessage `json:"title"`
+		Description json.RawMessage `json:"description"`
 		// Scope is a retry's: "remaining" retries only the languages that did not finish.
 		Scope string `json:"scope"`
 	}
@@ -1002,6 +1008,8 @@ func (api *projectAPI) nativeJobActionHandler(r *http.Request, actor projectActo
 		}
 	case "assign", "due":
 		err = api.changeProjectJob(ctx, actor, scope, body.Action, body.AssigneeUserID, body.DueAt)
+	case "edit":
+		err = api.editProjectJob(ctx, actor, scope, body.Title, body.Description)
 	case "claim", "release":
 		if err = api.requireManagedProjectJob(ctx, actor, scope, false); err == nil {
 			if body.Action == "claim" {
@@ -1076,6 +1084,44 @@ func (api *projectAPI) changeProjectJob(ctx context.Context, actor projectActor,
 			}
 			changes.dueAt = &parsed
 		}
+	}
+	if len(changes.changedFields()) == 0 {
+		return invalid("Nothing to change")
+	}
+	jobID, _ := scope.args[len(scope.args)-1].(string)
+	return api.saveJobChanges(ctx, actor, jobID, changes)
+}
+
+// editProjectJob changes what a job is called and what it says.
+func (api *projectAPI) editProjectJob(ctx context.Context, actor projectActor, scope jobScope, title, description json.RawMessage) error {
+	invalid := func(message string) error {
+		return projectFailure(http.StatusBadRequest, "invalid_request_body", message)
+	}
+	if err := api.requireManagedProjectJob(ctx, actor, scope, true); err != nil {
+		return err
+	}
+	changes := bulkJobChanges{}
+	if len(title) > 0 {
+		var value string
+		if json.Unmarshal(title, &value) != nil {
+			return invalid("Invalid title")
+		}
+		value = strings.TrimSpace(value)
+		if value == "" || utf16Length(value) > jobTitleMax {
+			return invalid("Title must be between 1 and 256 characters")
+		}
+		changes.title = &value
+	}
+	if len(description) > 0 {
+		var value string
+		if json.Unmarshal(description, &value) != nil {
+			return invalid("Invalid description")
+		}
+		value = strings.TrimSpace(value)
+		if utf16Length(value) > jobDescriptionMax {
+			return invalid("Description must be 20,000 characters or fewer")
+		}
+		changes.description = &value
 	}
 	if len(changes.changedFields()) == 0 {
 		return invalid("Nothing to change")

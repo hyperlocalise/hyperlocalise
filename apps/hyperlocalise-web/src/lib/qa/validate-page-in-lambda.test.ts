@@ -14,7 +14,7 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { err, ok } from "@/lib/primitives/result/results";
 
-import { DEFAULT_QA_POLICY } from "./qa-policy";
+import { DEFAULT_QA_POLICY } from "@/packages/qa/setting-checks/qa-policy";
 import type { QaPageSegment } from "./qa-validate-report";
 
 const { invokeLambda } = vi.hoisted(() => ({ invokeLambda: vi.fn() }));
@@ -105,6 +105,7 @@ describe("validateQaPageInLambda", () => {
     expect(request!.policy.checks.spelling).toEqual({ enabled: true, severity: "warning" });
     expect(request!.policy.checks).not.toHaveProperty("quality_estimate");
     expect(request!.policy.checks).not.toHaveProperty("custom_check");
+    expect(request!.policy.checks).not.toHaveProperty("grammar");
   });
 
   it("halves a request whose response is too large, and keeps the order", async () => {

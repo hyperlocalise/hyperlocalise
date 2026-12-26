@@ -52,6 +52,7 @@ describe("activity log contract", () => {
       "dictionary",
       "linked_domain",
       "webhook_endpoint",
+      "notification_email",
       "cdn_destination",
       "ota_distribution",
       "hyperlab_experiment",

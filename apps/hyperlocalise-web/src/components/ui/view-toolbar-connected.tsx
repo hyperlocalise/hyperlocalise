@@ -77,6 +77,7 @@ export const ViewToolbarExtensionViews = observer(function ViewToolbarExtensionV
       onCloseViewEditor={() => store.closeViewEditor()}
       onEditSavedView={store.canEditViews ? (viewId) => store.editView(viewId) : undefined}
       onUpdateSavedView={store.canUpdateViews ? (viewId) => store.updateView(viewId) : undefined}
+      savedViewResult={store.savedViewResult}
       onRetrySavedViews={store.viewsFailedToLoad ? () => store.retryViews() : undefined}
       onRenameSavedView={
         store.canRenameViews ? (viewId, name) => store.renameView(viewId, name) : undefined
@@ -156,6 +157,7 @@ export const ViewToolbarExtensionDisplayMenu = observer(function ViewToolbarExte
       }
       propertiesLabel={store.displayPropertiesLabel ?? undefined}
       selects={store.displaySelects}
+      steppers={store.displaySteppers}
       actions={store.displayActions}
       active={store.displayActive}
       triggerProps={triggerProps}
@@ -183,6 +185,7 @@ export const ViewToolbarExtensionActiveFilters = observer(
         categories={store.filterCategories}
         selectedValues={store.selectedFilterValues}
         onToggleValue={(field, value) => store.toggleFilterValue(field, value)}
+        match={store.filterMatch}
         trailing={trailing}
         variant={variant}
       />

@@ -19,9 +19,9 @@ import { randomUUID } from "node:crypto";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { translationMemoriesPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/_components/translation-memories-page-view.messages";
-import { tmImportExportPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-import-export-panel.messages";
-import { tmImportReviewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/imports/[attemptId]/_components/tm-import-review.messages";
+import { translationMemoriesPageViewMessages } from "@/packages/memories/browsing-memories/translation-memories-page-view.messages";
+import { memoryImportOptionsFieldsMessages } from "@/packages/memories/importing-entries/memory-import-options-fields.messages";
+import { memoryImportReviewMessages } from "@/packages/memories/reviewing-imports/memory-import-review.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
@@ -45,7 +45,7 @@ import { uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 300_000;
 const UI_TIMEOUT_MS = 30_000;
-const messages = tmImportReviewMessages;
+const messages = memoryImportReviewMessages;
 
 const FILE = csvFile("campaign.csv", [
   "source_locale,target_locale,source_text,target_text",
@@ -132,8 +132,8 @@ describe("translation memory import steps", () => {
       expect(report.filename).toBe("campaign-changes.csv");
       const rows = report.body.toString("utf8");
       expect(rows).toContain("Abmelden");
-      expect(rows).toContain("source_exists");
-      expect(rows).toContain("locale_skipped");
+      expect(rows).toContain("The memory already has a different translation of this source.");
+      expect(rows).toContain("You chose to skip this language.");
 
       // Back to the languages: the earlier choice is still there. Now German goes to Austria.
       await button(page, messages.back).click();
@@ -193,7 +193,9 @@ describe("translation memory import steps", () => {
       // An empty memory has nothing to keep or overwrite.
       expect(
         await page
-          .getByRole("group", { name: uiText(tmImportExportPanelMessages.importConflictModeLabel) })
+          .getByRole("radiogroup", {
+            name: uiText(memoryImportOptionsFieldsMessages.importConflictModeLabel),
+          })
           .count(),
       ).toBe(0);
       await previewMemoryImport(page, attemptId);

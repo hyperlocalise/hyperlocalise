@@ -1046,10 +1046,16 @@ func TestEditorCatConcordance(t *testing.T) {
 	conceptID := mustGlossaryConcept(t, scope, glossaryID, "Save", "", "")
 	mustGlossaryTerm(t, scope, glossaryID, conceptID, "en", "Save")
 	mustGlossaryTerm(t, scope, glossaryID, conceptID, "fr", "Enregistrer")
+	_, err := scope.Pool.Exec(t.Context(), `update glossary_concepts set definition='Keeps the changes', note=E' Only on buttons\n' where id=$1`, conceptID)
+	require.NoError(t, err)
+	_, err = scope.Pool.Exec(t.Context(), `update glossary_terms set note='Never "keep"' where concept_id=$1 and locale='en'`, conceptID)
+	require.NoError(t, err)
+	_, err = scope.Pool.Exec(t.Context(), `update glossary_terms set note='Not "sauvegarder"' where concept_id=$1 and locale='fr'`, conceptID)
+	require.NoError(t, err)
 	memoryID := scope.MustMemory(t, "", "Product TM")
 	mustAttachMemory(t, scope, scope.ProjectID, memoryID)
 	entryID := mustMemoryEntry(t, scope, memoryID, "en", "fr", "Click Save to continue", "Cliquez sur Enregistrer pour continuer")
-	_, err := scope.Pool.Exec(t.Context(), `update memory_entries set match_score=90 where id=$1`, entryID)
+	_, err = scope.Pool.Exec(t.Context(), `update memory_entries set match_score=90 where id=$1`, entryID)
 	require.NoError(t, err)
 	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/concordance"), `{"sourceLocale":"en","targetLocale":"fr","sourceText":"Click Save to continue"}`)
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
@@ -1062,6 +1068,10 @@ func TestEditorCatConcordance(t *testing.T) {
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
 	require.Equal(t, "Enregistrer", body.Concordance.GlossaryTerms[0].Target)
 	require.True(t, body.Concordance.GlossaryTerms[0].Approved)
+	require.Equal(t, "Keeps the changes", body.Concordance.GlossaryTerms[0].Definition)
+	require.Equal(t, "Only on buttons", body.Concordance.GlossaryTerms[0].Note)
+	require.Equal(t, `Never "keep"`, body.Concordance.GlossaryTerms[0].SourceNote)
+	require.Equal(t, `Not "sauvegarder"`, body.Concordance.GlossaryTerms[0].TargetNote)
 	// The score is computed from the sources, not the stored quality hint.
 	require.Equal(t, 100, body.Concordance.TranslationMemoryMatches[0].MatchPercent)
 	require.False(t, body.Concordance.TranslationMemoryMatches[0].CanEdit, "editing a shared memory is for managers")
@@ -1440,7 +1450,7 @@ func TestEditorCatQueueFilterSQL(t *testing.T) {
 	require.Contains(t, hasIssues, "not exists (select 1 from issue_sheet_issues i where i.linked_comment_id = c.id)")
 	require.Contains(t, hasIssues, "i.organization_id=$1")
 	require.Contains(t, hasIssues, "i.project_id=$2")
-	require.Contains(t, hasIssues, "i.target_locale=$4")
+	require.Contains(t, hasIssues, "(i.target_locale = $4 or (i.target_locale is null and i.translation_key_id is not null))")
 
 	qaIssues := editorCatQueueFilterSQL("qa_issues", orgN, projectN, localeN)
 	require.Contains(t, qaIssues, "from translation_qa_findings q")
@@ -1486,12 +1496,12 @@ func TestEditorCatQueueFilterSQL(t *testing.T) {
 	)
 	require.NotContains(t, originAny, "t.origin::text=")
 
-	advancedSQL := editorCatAdvancedFilterSQL(&editorCatAdvancedFilter{
+	advancedSQL := strings.Join(editorCatAdvancedFilterSQL(&editorCatAdvancedFilter{
 		AddedFrom:         "2026-01-01",
 		StringType:        "icu",
 		TranslationStatus: "untranslated",
 		Visibility:        "visible",
-	}, orgN, projectN, localeN, &[]any{"org", "project", "de-DE"})
+	}, orgN, projectN, localeN, false, &[]any{"org", "project", "de-DE"}), "")
 	require.Contains(t, advancedSQL, "k.created_at >= $4::timestamptz")
 	require.Contains(t, advancedSQL, "k.type = 'icu'")
 	require.Contains(t, advancedSQL, "k.is_hidden = false")
@@ -1504,10 +1514,10 @@ func TestEditorCatQueueFilterSQL(t *testing.T) {
 	require.Contains(t, plainSQL, "'plain'")
 	require.Contains(t, plainSQL, "'string'")
 
-	withoutSQL := editorCatAdvancedFilterSQL(&editorCatAdvancedFilter{
+	withoutSQL := strings.Join(editorCatAdvancedFilterSQL(&editorCatAdvancedFilter{
 		QaIssues: "without",
 		Comments: "without",
-	}, orgN, projectN, localeN, &[]any{"org", "project", "de-DE"})
+	}, orgN, projectN, localeN, false, &[]any{"org", "project", "de-DE"}), "")
 	require.Contains(t, withoutSQL, " and not exists (\n            select 1 from translation_qa_findings q")
 	require.Contains(t, withoutSQL, " and not exists (\n            select 1 from project_translation_comments c")
 	require.NotContains(t, withoutSQL, "q.check_type=")

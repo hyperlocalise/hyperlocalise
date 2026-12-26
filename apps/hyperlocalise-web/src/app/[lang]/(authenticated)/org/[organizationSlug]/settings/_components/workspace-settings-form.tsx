@@ -25,8 +25,8 @@ import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
 import { storeActiveOrganizationSlugAction } from "./workspace-settings-actions";
-import { WorkspaceSettingsFormView } from "./workspace-settings-form-view";
-import { workspaceSettingsFormMessages } from "./workspace-settings-form.messages";
+import { WorkspaceSettingsFormView } from "@/packages/workspace/editing-workspace/workspace-settings-form-view";
+import { workspaceSettingsFormMessages } from "@/packages/workspace/editing-workspace/workspace-settings-form.messages";
 
 /** Whether go-svc refused this field: `details.issues` names each refused field in its path. */
 function isRefusedField(details: unknown, field: "name" | "slug") {

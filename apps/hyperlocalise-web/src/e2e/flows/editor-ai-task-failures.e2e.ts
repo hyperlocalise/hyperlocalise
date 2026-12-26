@@ -24,17 +24,18 @@ import { eq } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { jobActivityViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-activity-view.messages";
-import { jobFailureCodeMessages } from "@/lib/job-events/job-failure-code.messages";
-import { jobFailureNoticeMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-failure-notice.messages";
+import { jobActivityViewMessages } from "@/packages/jobs/following-jobs/job-activity-view.messages";
+import { jobFailureCodeMessages } from "@/packages/jobs/following-jobs/job-failure-code.messages";
+import { jobFailureNoticeMessages } from "@/packages/jobs/following-jobs/job-failure-notice.messages";
 import { nativeJobDetailContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
+import { jobActionsMessages } from "@/packages/jobs/completing-jobs/job-actions.messages";
 import { contentEditorKeyTaskDialogMessages as dialogMessages } from "@/components/content-editor/project-file/content-editor-key-task-dialog.messages";
 import { keyTranslationJobToastMessages as toastMessages } from "@/components/content-editor/project-file/key-translation-job-toast.messages";
 import { AI_FEATURES_REQUIRED_CODE, AI_FEATURES_REQUIRED_MESSAGE } from "@/lib/billing/ai-features";
 import { db, schema } from "@/lib/database/client";
 import { keyJobSelectionMessages } from "@/lib/projects/jobs/key-job";
 
-import { waitForDone } from "../helpers/done-mark";
+import { selectionResult, waitForDone } from "../helpers/done-mark";
 import { getE2ePage, loginWithRole, useE2eBrowser } from "../fixtures/browser";
 import { aiRequestsWithText } from "../helpers/ai-provider-fixture";
 import { setWorkspacePlan } from "../helpers/billing";
@@ -176,7 +177,10 @@ describe("AI translation of ticked strings that goes wrong", () => {
         await replaceUnapproved(dialog);
         const jobId = await startTranslation(page, project, dialog);
 
-        await expectToast(page, uiText(dialogMessages.aiStarted, { count: strings.length }));
+        await selectionResult(
+          page,
+          uiText(dialogMessages.aiStarted, { count: strings.length }),
+        ).waitFor();
         // Once it failed, the editor says so and why, with the way to the job.
         const problem = await waitForProblemToast(
           page,
@@ -190,7 +194,7 @@ describe("AI translation of ticked strings that goes wrong", () => {
           timeout: UI_TIMEOUT_MS,
         });
         await expectFailureNotice(page, jobFailureCodeMessages.modelRequestRejected);
-        await jobButton(page, nativeJobDetailContentMessages.retryJob).first().waitFor();
+        await jobButton(page, jobActionsMessages.retryJob).first().waitFor();
 
         const failureCounts = { model_request_rejected: 2 };
         const job = await readJob(jobId);
@@ -316,7 +320,7 @@ describe("AI translation of ticked strings that goes wrong", () => {
 
         await openJobPage(page, project, jobId);
         await expectFailureNotice(page, jobFailureCodeMessages.modelRateLimited);
-        await jobButton(page, nativeJobDetailContentMessages.retryJob).first().click();
+        await jobButton(page, jobActionsMessages.retryJob).first().click();
         await waitForDone(page, nativeJobDetailContentMessages.jobQueuedForRetry);
 
         await vi.waitFor(async () => {

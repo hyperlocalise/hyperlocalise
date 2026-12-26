@@ -179,7 +179,7 @@ type issueListQuery struct {
 	status           string
 	issueType        string
 	priority         string
-	locale           string
+	locales          []string // empty for all
 	assignee         string
 	translationKeyID string
 	qaCheckType      string
@@ -207,7 +207,6 @@ func parseIssueListQuery(r *http.Request, actorUserID string) (issueListQuery, e
 		status:           strings.TrimSpace(q.Get("status")),
 		issueType:        strings.TrimSpace(q.Get("issueType")),
 		priority:         strings.TrimSpace(q.Get("priority")),
-		locale:           strings.TrimSpace(q.Get("locale")),
 		assignee:         strings.TrimSpace(q.Get("assignee")),
 		translationKeyID: strings.TrimSpace(q.Get("translationKeyId")),
 		qaCheckType:      strings.TrimSpace(q.Get("qaCheckType")),
@@ -216,6 +215,11 @@ func parseIssueListQuery(r *http.Request, actorUserID string) (issueListQuery, e
 		sortDir:          strings.TrimSpace(q.Get("sortDir")),
 		limit:            50,
 		offset:           0,
+	}
+	for _, locale := range q["locale"] {
+		if locale = strings.TrimSpace(locale); locale != "" {
+			out.locales = append(out.locales, locale)
+		}
 	}
 	if out.view != "" {
 		switch out.view {
@@ -338,8 +342,8 @@ func buildIssueListWhere(organizationID, projectID, actorUserID string, query is
 	if query.priority != "" {
 		add("priority_values.value #>> '{}' = $%d", query.priority)
 	}
-	if query.locale != "" {
-		add("i.target_locale = $%d", query.locale)
+	if len(query.locales) > 0 {
+		add(queries.InLanguageSQL("any($%d::text[])"), query.locales)
 	}
 	switch query.assignee {
 	case "":

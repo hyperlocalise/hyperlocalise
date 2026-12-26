@@ -44,6 +44,7 @@ vi.mock("./credentials", () => ({
 import type { CustomerIoDesignStudioTranslationContent } from "./design-studio-client";
 import { serializeCustomerIoEmailEnvelope } from "./html-envelope";
 import { runPushCustomerIoCampaigns } from "./push-customer-io-campaigns";
+import { hashCustomerIoTranslationMap } from "./translation-map";
 
 const EMAIL_UUID = "31488f77-b1d5-4256-ad6e-c049deff19c5";
 const DS_SUBJECT = "Untitled Automation 1: 10 Reasons to Upgrade";
@@ -137,6 +138,7 @@ function setup(options: {
   mocks.loadAsPrefilledEntries.mockResolvedValue({
     prefilled: options.prefilled,
     translatedKeyCount: Object.keys(options.prefilled).length,
+    openKeyCount: 0,
   });
 
   const calls: RecordedCall[] = [];
@@ -292,6 +294,40 @@ describe("runPushCustomerIoCampaigns with Design Studio emails", () => {
         expect.stringContaining("publish the email in Customer.io"),
       ]),
     );
+  });
+
+  it("keeps text that somebody changed after a sync sent it, also when a newer one is approved", async () => {
+    const stored = storedEnvelope();
+    const { calls } = setup({
+      availableLanguages: ["zh-cn"],
+      translationHtml: DS_BODY,
+      // Before the approval, so the time alone would let the translation out.
+      translationUpdated: 1,
+      storedText: stored,
+      prefilled: paragraphPrefill(stored, "Bonjour"),
+      sourceCreatedAt: new Date("2026-10-20T00:00:00Z"),
+    });
+    const run = (lastSent: string | undefined) => {
+      const onSkipped = vi.fn();
+      const remember = vi.fn(async () => {});
+      const sync = { onSkipped, sent: { hashOf: () => lastSent, remember } };
+      return runPushCustomerIoCampaigns({
+        organizationId: "org-1",
+        automation: automation({ overwriteWhenRemoteNewer: false }),
+        sync,
+      }).then((result) => ({ result, onSkipped, remember }));
+    };
+
+    const changed = await run("what the sync sent");
+    expect(changed.result.pushedLocales).toBe(0);
+    expect(changed.onSkipped).toHaveBeenCalledWith("remote_newer", "zh-CN");
+    expect(calls).toHaveLength(0);
+
+    const untouched = await run(
+      hashCustomerIoTranslationMap({ subject: DS_SUBJECT, body: DS_BODY }),
+    );
+    expect(untouched.result.pushedLocales).toBe(1);
+    expect(untouched.remember).toHaveBeenCalledTimes(1);
   });
 
   it("creates a missing language before putting", async () => {

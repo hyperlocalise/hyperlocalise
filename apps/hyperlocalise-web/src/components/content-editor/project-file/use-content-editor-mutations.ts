@@ -12,8 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { ContentEditorFailures } from "@/components/content-editor/failures/content-editor-failures";
+import type { ContentEditorFailures } from "@/packages/content-editor/showing-failures/failures";
 import type { ImageEditRequest } from "@/lib/projects/files/image-edit";
+import type { ContentEditorSendBackInput } from "@/packages/content-editor/changing-strings/send-back";
+import type { ContentEditorSegmentEditInput } from "@/packages/content-editor/changing-strings/split-and-join";
 import { useCallback, useEffect, useEffectEvent, type MutableRefObject } from "react";
 import { useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import type { ContentEditorBulkProgressListener } from "@/components/content-editor/shared/dependencies";
@@ -40,19 +42,19 @@ import {
   isSessionExpiredError,
   signInAgainUrl,
 } from "@/components/content-editor/shared/content-editor-session-expired-error";
-import { ContentEditorStaleFileError } from "@/components/content-editor/shared/content-editor-file-save";
-import { contentEditorStaleFileNoticeMessages } from "@/components/content-editor/conflicts/content-editor-stale-file-notice.messages";
+import { ContentEditorStaleFileError } from "@/packages/content-editor/working-together/file-save";
+import { contentEditorStaleFileNoticeMessages } from "@/packages/content-editor/working-together/stale-file-notice.messages";
 import { ContentEditorStaleTranslationError } from "@/components/content-editor/shared/content-editor-stale-translation-error";
 import type {
   ContentEditorIssueType,
   ContentEditorQueueSegment,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 
 import { requireProviderExternalResourceId } from "./project-file-content-editor-mapper";
 import { isContentEditorAllFilesSourcePath } from "@/lib/projects/content-editor-all-files";
 import { useInvalidateCatSegmentComments } from "./use-content-editor-segment-comments";
 import { projectFileCatSegmentCommentsQueryKey } from "./content-editor-segment-comments-key";
-import type { ContentEditorRefusedSaves } from "./content-editor-refused-saves";
+import type { ContentEditorRefusedSaves } from "@/packages/content-editor/working-together/refused-saves";
 import { projectFileCatSegmentTargetQueryKey } from "./content-editor-segment-target-key";
 import {
   loadedSegmentTargetText,
@@ -66,20 +68,21 @@ import {
   type ContentEditorLiveSync,
   type ContentEditorSettledEdit,
 } from "./live-sync/content-editor-live-sync";
+import { ContentEditorOtherTextError } from "@/packages/content-editor/translating-identical-strings/group-variants-controller";
 import { invalidateContentEditorTargets } from "./live-sync/content-editor-live-registry";
 import { rejectionMessage } from "./live-sync/content-editor-rejection-message";
 import { RejectReason } from "@/lib/harmonia/gen/harmonia/v1/mutation_pb";
 import type { TranslationSaveQaReport } from "@/lib/qa/revision-qa-check";
 import { useContentEditorMutationsMessages } from "./use-content-editor-mutations.messages";
-import { contentEditorSegmentSendBackMessages } from "../segment/content-editor-segment-send-back.messages";
+import { contentEditorSegmentSendBackMessages } from "@/packages/content-editor/changing-strings/send-back.messages";
 import { segmentRevisionsQueryKeyRoot } from "../activity-log/content-editor-segment-revisions-query-key";
-import { contentEditorSourceReviewMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorSourceReviewMessages } from "@/packages/strings/describing-strings/source-review.messages";
 import { projectSourceReviewQueryKey } from "@/lib/projects/source-review/source-review-query";
 import { catGroupVariantsQueryKeyRoot } from "../groups/use-content-editor-group-variants";
 import {
   qaHistoryQueryKey,
   qaHistoryQueryKeyRoot,
-} from "../qa-history/content-editor-qa-history-model";
+} from "../qa-history/content-editor-qa-history-query-key";
 import {
   CONTENT_EDITOR_QUEUE_QUERY_ROOT,
   type ContentEditorPendingRowMutationHandle,
@@ -91,13 +94,6 @@ import {
 } from "./queue-sync/content-editor-row-mutation";
 
 /** A reviewer sending a translated string back to its translator, with the reason why. */
-export type ContentEditorSendBackInput = { externalStringId: string; reason: string };
-
-/** A split of one segment at a source offset, or a join of it with the file's next segment. */
-export type ContentEditorSegmentEditInput =
-  | { kind: "split"; externalStringId: string; offset: number }
-  | { kind: "join"; externalStringId: string };
-
 /** Live edits run without a network: Harmonia keeps them, and a REST request fails at once. */
 const LIVE_EDIT_OPTIONS = { networkMode: "always" } as const;
 
@@ -119,6 +115,24 @@ async function readStaleFileSrc(response: Response): Promise<string | null | und
   const src = body.details?.targetAssetUrl;
   return typeof src === "string" ? src : null;
 }
+
+/** What a refused save says about the translation it would have replaced. */
+type RefusedOver = {
+  text?: string;
+  status?: string;
+  changedByName?: string;
+  changedCopies?: number;
+  copies?: number;
+};
+
+/** The code and details of a refusal that the person can act on, or undefined for another error. */
+function staleRefusal(error: unknown) {
+  if (!(error instanceof GoSvcClientError)) return undefined;
+  if (error.code !== "stale_base" && error.code !== "source_changed") return undefined;
+  const details = (error.details ?? {}) as RefusedOver & { sourceText?: string };
+  return { code: error.code, details };
+}
+
 const SESSION_EXPIRED_TOAST_ID = "content-editor-session-expired";
 
 type RowMutationContext = { handle: ContentEditorPendingRowMutationHandle } | undefined;
@@ -362,6 +376,8 @@ async function runNativeCat<T>(
     }
     // The editor reloads the row on this one, so it must keep its type.
     if (error instanceof ContentEditorStaleTranslationError) throw error;
+    // It carries the text that a variant's next save may replace.
+    if (error instanceof ContentEditorOtherTextError) throw error;
     // The editor shows its own sign-in prompt for this one instead of a second error.
     if (error instanceof ContentEditorSessionExpiredError) throw error;
     // go-svc words an unexpected failure as "Internal server error", which says nothing useful.
@@ -506,7 +522,7 @@ export function useContentEditorMutations(input: {
     reason: string,
   ) => {
     const conflicts = (liveSync ? liveSync.edits : input.refusedSaves)?.conflicts;
-    if (conflicts?.noticeOn([externalStringId], targetLocale)) return;
+    if (conflicts?.needsChoice([externalStringId], targetLocale)) return;
     input.failures.showOnString(externalStringId, {
       title: intl.formatMessage(useContentEditorMutationsMessages.failedToSaveTranslation),
       reason,
@@ -521,7 +537,7 @@ export function useContentEditorMutations(input: {
     if ("rejection" in settled) {
       if (settled.isAwaited) return;
       // The conflict notice in its field already says that someone else changed the text.
-      if (liveSync?.edits.conflicts.noticeOn([segmentId], targetLocale)) return;
+      if (liveSync?.edits.conflicts.needsChoice([segmentId], targetLocale)) return;
       input.failures.showOnString(segmentId, {
         title: intl.formatMessage(
           intent.case === "addComment"
@@ -584,7 +600,14 @@ export function useContentEditorMutations(input: {
       deferQueueRefresh?: boolean;
       targetLocale?: string;
       /** Saves one translation variant: only these occurrences, identified by one of them. */
-      variant?: { sourcePath: string; occurrenceIds: string[] };
+      variant?: {
+        sourcePath: string;
+        occurrenceIds: string[];
+        /** Every text the person was shown for these occurrences. */
+        seenTexts: readonly string[];
+        /** The row the occurrences belong to, whose source the person translated. */
+        rowId: string;
+      };
       /** The save gate's outcome, recorded by go-svc on the new revision. */
       qa?: TranslationSaveQaReport;
       /** The version the text was compared with, when that is not the one the editor loaded. */
@@ -602,7 +625,12 @@ export function useContentEditorMutations(input: {
       );
       const group = resolveGroupSave(input.groupScope, segment, mutationInput.variant);
       // Hidden is informational (hidden-string ADRs). Only an explicit lock blocks saves.
-      if (segment?.isLocked) {
+      // `isLocked` is for the queue's language: a string can be locked in that one only.
+      // go-svc refuses a save to another language that is locked too.
+      if (
+        segment?.isLocked &&
+        (mutationInput.targetLocale ?? input.targetLocale) === input.targetLocale
+      ) {
         throw new Error(
           intl.formatMessage(useContentEditorMutationsMessages.cannotEditLockedStringTranslation),
         );
@@ -618,8 +646,8 @@ export function useContentEditorMutations(input: {
       );
 
       // The version of the text this person saw, so a save over someone else's newer text is
-      // refused. A group save writes rows the person did not each see, so it sends none.
-      const targetInput = group
+      // refused. A save to some of a row's strings goes by their texts alone, below.
+      const targetInput = mutationInput.variant
         ? undefined
         : {
             organizationSlug: input.organizationSlug,
@@ -637,12 +665,44 @@ export function useContentEditorMutations(input: {
         targetLocale: mutationInput.targetLocale ?? input.targetLocale,
         externalStringId: mutationInput.externalStringId,
       };
+      const conflicts = (liveSync ? liveSync.edits : input.refusedSaves)?.conflicts;
+      const noticeCell = {
+        sourcePath,
+        targetLocale: cell.targetLocale,
+        segmentId: cell.externalStringId,
+      };
+      // The source this person translated: the list can show a newer one by now.
+      const rowId = mutationInput.variant?.rowId ?? mutationInput.externalStringId;
+      const row = input.contentEditorFile?.segments.find(
+        (entry) => entry.externalStringId === rowId,
+      );
+      const baseSourceText =
+        conflicts?.typedOver.sourceText(rowId, cell.targetLocale) ?? row?.sourceText;
+      // A row that can be saved as one showed one text for all its strings, and after a refusal
+      // the other text too.
+      const refusedBefore = conflicts?.noticeOn([cell.externalStringId], cell.targetLocale);
+      const loadedText = targetInput
+        ? loadedSegmentTargetText(queryClient, targetInput)
+        : undefined;
+      // Without live sync a read can bring someone else's text under unsaved text. Its version is
+      // then no longer the one this person typed over.
+      const typedOverText =
+        liveSync || refusedBefore ? undefined : conflicts?.typedOverText(noticeCell);
+      const isReadSince =
+        typedOverText !== undefined &&
+        loadedText !== undefined &&
+        typedOverText.trim() !== loadedText.trim();
+      const shownText = isReadSince ? typedOverText : loadedText;
+      const baseTexts =
+        mutationInput.variant?.seenTexts ??
+        (refusedBefore?.kind === "conflict" ? refusedBefore.seenTexts : undefined) ??
+        (shownText === undefined ? undefined : [shownText].filter((text) => text.trim() !== ""));
+      const groupSave = group && baseTexts ? { ...group, baseTexts: [...baseTexts] } : group;
       const route =
         prefersGoSvcCat(input) && (group || baseVersion !== undefined)
           ? (liveSync?.editRoute(cell) ?? "rest")
           : "rest";
-      const refuseStaleSave = async () => {
-        const seen = targetInput ? loadedSegmentTargetText(queryClient, targetInput) : undefined;
+      const refuseStaleSave = async (details: RefusedOver = {}) => {
         // Show the newer text, so the person decides with it in front of them. A failed
         // refresh still leaves the message saying why the save was refused.
         if (targetInput) {
@@ -652,23 +712,73 @@ export function useContentEditorMutations(input: {
             // Keep the refusal below.
           }
         }
-        if (route !== "rest") {
-          liveSync?.showConflict(cell, mutationInput.approve ?? false);
+        const loaded = targetInput ? loadedSegmentTargetText(queryClient, targetInput) : undefined;
+        const theirs = details.text ?? loaded;
+        const { changedByName = "", changedCopies = 0, copies = 0 } = details;
+        const message = intl.formatMessage(
+          useContentEditorMutationsMessages.translationChangedSinceLoaded,
+        );
+        if (mutationInput.variant && theirs) {
+          return new ContentEditorOtherTextError(
+            changedByName
+              ? intl.formatMessage(useContentEditorMutationsMessages.otherTextSavedBy, {
+                  name: changedByName,
+                  text: theirs,
+                })
+              : intl.formatMessage(useContentEditorMutationsMessages.otherTextSaved, {
+                  text: theirs,
+                }),
+            theirs,
+          );
         }
-        if (!liveSync && targetInput) {
-          const theirs = loadedSegmentTargetText(queryClient, targetInput);
-          // The same text as before means the refresh failed: there is nothing newer to show.
-          if (theirs !== undefined && theirs !== seen) {
-            const { externalStringId: segmentId, targetLocale } = cell;
-            input.refusedSaves?.show(
-              { sourcePath, targetLocale, segmentId },
-              theirs,
-              mutationInput.approve ?? false,
+        // Without a text from the server, the same one as before means that the refresh failed:
+        // there is nothing newer to show.
+        if (theirs !== undefined && (details.text !== undefined || theirs !== shownText)) {
+          const conflict = {
+            theirs,
+            isApproved: details.status === "approved",
+            changedBy: changedByName,
+            approve: mutationInput.approve ?? false,
+            ...(group
+              ? { seenTexts: [...new Set([...(baseTexts ?? []), theirs])].filter(Boolean) }
+              : {}),
+            ...(copies > 1 ? { copies: { changed: changedCopies, total: copies } } : {}),
+          };
+          if (!liveSync) input.refusedSaves?.show(noticeCell, conflict);
+          else if (route !== "rest") {
+            liveSync.showConflict(
+              cell,
+              conflict,
+              group ? { ...group, baseTexts: conflict.seenTexts ?? [] } : undefined,
             );
           }
         }
+        showChangedMeanwhile(cell, message);
+        return new ContentEditorStaleTranslationError(message);
+      };
+      const refuseChangedSource = async (newerSource: string | undefined) => {
+        const hasUnsavedText = conflicts?.unsavedText(noticeCell) !== undefined;
+        if (hasUnsavedText) {
+          conflicts?.typedOver.refuse(noticeCell, {
+            sourceText: baseSourceText,
+            newerSource,
+            approve: mutationInput.approve ?? false,
+          });
+        }
+        // A failed read still leaves the note, which has the new source from the refusal.
+        await Promise.allSettled([
+          queueSync.refreshRows([rowId]),
+          // The new source also gave the translation a new version, which is no one's new text.
+          targetInput ? invalidateSegmentTarget(targetInput, { evenIfLive: true }) : undefined,
+        ]);
+        const theirs = targetInput ? loadedSegmentTargetText(queryClient, targetInput) : undefined;
+        if (hasUnsavedText && theirs !== undefined && theirs !== shownText) {
+          const approve = mutationInput.approve ?? false;
+          if (liveSync) liveSync.showConflict(cell, { changedBy: "", approve });
+          else input.refusedSaves?.show(noticeCell, { theirs, changedBy: "", approve });
+        }
         const message = intl.formatMessage(
-          useContentEditorMutationsMessages.translationChangedSinceLoaded,
+          useContentEditorMutationsMessages.sourceChangedSinceLoaded,
         );
         showChangedMeanwhile(cell, message);
         return new ContentEditorStaleTranslationError(message);
@@ -688,9 +798,13 @@ export function useContentEditorMutations(input: {
               ...cell,
               text: mutationInput.text,
               approve: mutationInput.approve ?? false,
-              baseVersion: baseVersion ?? shown?.version ?? 0,
+              // The texts seen in a variant's strings stand for their versions.
+              baseVersion: mutationInput.variant
+                ? (liveSync?.syncedVersion(cell) ?? 0)
+                : (baseVersion ?? shown?.version ?? 0),
               baseText: shown?.text,
-              group,
+              baseSourceText,
+              group: group && { ...group, baseTexts: baseTexts ?? [] },
               qa: mutationInput.qa,
             },
             // A group's other strings are only known once it is saved, and a bulk approval counts
@@ -704,11 +818,21 @@ export function useContentEditorMutations(input: {
           if (error instanceof ContentEditorUnansweredSaveError) throw new Error(fallback);
           if (!(error instanceof ContentEditorRejectedSaveError)) throw error;
           const message = rejectionMessage(intl, error.rejection);
-          if (error.rejection.reason !== RejectReason.CONFLICT) throw new Error(message);
+          const { reason, current, changedByName } = error.rejection;
+          if (reason === RejectReason.CONFLICT && mutationInput.variant) {
+            const theirs =
+              current?.entity.case === "translation" ? current.entity.value.text : undefined;
+            throw await refuseStaleSave({ text: theirs, changedByName });
+          }
+          if (reason !== RejectReason.CONFLICT && reason !== RejectReason.SOURCE_CHANGED) {
+            throw new Error(message);
+          }
           showChangedMeanwhile(cell, message);
           throw new ContentEditorStaleTranslationError(message);
         }
       };
+
+      if (isReadSince) throw await refuseStaleSave();
 
       return runNativeCat<{
         translation: ProjectFileContentEditorTranslation;
@@ -730,7 +854,8 @@ export function useContentEditorMutations(input: {
                 externalStringId: mutationInput.externalStringId,
                 text: mutationInput.text,
                 approve: mutationInput.approve,
-                ...(group ? { group } : {}),
+                ...(groupSave ? { group: groupSave } : {}),
+                ...(baseSourceText !== undefined ? { baseSourceText } : {}),
                 ...(mutationInput.qa ? { qa: mutationInput.qa } : {}),
                 ...(baseVersion !== undefined ? { baseVersion } : {}),
               },
@@ -744,8 +869,11 @@ export function useContentEditorMutations(input: {
               if (isSessionExpiredError(error)) {
                 throw new ContentEditorSessionExpiredError(showSessionExpired());
               }
-              if (!(error instanceof GoSvcClientError) || error.code !== "stale_base") throw error;
-              throw await refuseStaleSave();
+              const refusal = staleRefusal(error);
+              if (!refusal) throw error;
+              throw refusal.code === "source_changed"
+                ? await refuseChangedSource(refusal.details.sourceText)
+                : await refuseStaleSave(refusal.details);
             });
           if ("isLive" in saved) return saved;
           // Product analytics only; Reports learns of the save from the Go service's activity
@@ -762,9 +890,7 @@ export function useContentEditorMutations(input: {
           return { translation: saved.translation, isLive: false };
         },
         async () => {
-          const baseText = targetInput
-            ? loadedSegmentTargetText(queryClient, targetInput)
-            : undefined;
+          const baseText = shownText;
           const response = await apiClient.api.orgs[":organizationSlug"].projects[
             ":projectId"
           ].files.detail.cat.translations.$post({

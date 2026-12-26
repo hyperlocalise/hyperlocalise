@@ -99,6 +99,8 @@ type fileJobInput struct {
 	Pretranslation          *nativeproject.PretranslationPatch `json:"pretranslation"`
 	Branch                  string                             `json:"branch"`
 	Metadata                map[string]string                  `json:"-"`
+	// LocaleModels comes with the message, not with the job (pipeline.PrepareMessage).
+	LocaleModels map[string]string `json:"-"`
 }
 
 // parseFileJobInput reads a file job's input. It returns an error for a job the pipeline cannot
@@ -185,6 +187,7 @@ func (p *preparer) Prepare(ctx context.Context, message pipeline.PrepareMessage,
 	if len(message.TargetLocales) > 0 {
 		input.TargetLocales = message.TargetLocales
 	}
+	input.LocaleModels = message.LocaleModels
 	servicelog.Identify(ctx, "organization_id", job.OrganizationID, "project_id", job.ProjectID, "stored_file_id", input.SourceFileID)
 	servicelog.NoteContext(ctx, "file_format", input.FileFormat)
 	if err := p.store.startRun(ctx, runStart{
@@ -225,7 +228,7 @@ func (p *preparer) prepareClaimed(ctx context.Context, job jobRef, input fileJob
 
 	// The pipeline always translates on Hyperlocalise's AI Gateway, whatever the workspace's model
 	// preference is now, so the job is charged as managed and its AI credit is always checked.
-	if err := joblifecycle.CheckAIFeatures(ctx, p.pool, p.autumn, organizationID, job.ProjectID, joblifecycle.ModelSourceManaged); err != nil {
+	if err := joblifecycle.CheckAIFeatures(ctx, p.pool, p.autumn, organizationID, job.ProjectID, joblifecycle.ModelSourceManaged, nil); err != nil {
 		var gate *joblifecycle.AIFeaturesError
 		if errors.As(err, &gate) && gate.Code == joblifecycle.CodeAIFeaturesCheckFailed {
 			// The check itself failed: try again, and fail as the web app does on the last try.
@@ -274,7 +277,7 @@ func (p *preparer) prepareClaimed(ctx context.Context, job jobRef, input fileJob
 		content = applyEditedSourceText(content, edited)
 	}
 
-	assembled, err := p.assembleContext(ctx, job, project, input, content)
+	assembled, err := p.assembleContext(ctx, job, project, input, contextSourceText(record.Filename, content))
 	if err != nil {
 		return prepareOutcome{}, transient("context", err)
 	}
@@ -375,6 +378,7 @@ func (p *preparer) prepareClaimed(ctx context.Context, job jobRef, input fileJob
 			FileFormat:              input.FileFormat,
 			ImportSettings:          importRaw,
 			TargetLocales:           input.TargetLocales,
+			LocaleModels:            input.LocaleModels,
 			Metadata:                input.Metadata,
 			IgnoreTranslationMemory: input.IgnoreTranslationMemory,
 			Pretranslation:          policy,

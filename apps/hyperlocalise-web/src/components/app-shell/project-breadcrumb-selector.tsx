@@ -66,7 +66,7 @@ export function ProjectBreadcrumbSelector({
       options={resolvedOptions}
       onSelect={handleSelect}
       isLoading={projectsQuery.isPending}
-      isError={projectsQuery.isError}
+      isError={projectsQuery.isLoadingError}
       menuLabel={intl.formatMessage(messages.switchProject)}
       isLast={isLast}
     />

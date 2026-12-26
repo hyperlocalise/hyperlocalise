@@ -38,6 +38,11 @@ export const dueDateMessages = defineMessages({
     id: "ktFDQa0aFA",
     description: "Due date of work that is due tomorrow, after a calendar icon",
   },
+  none: {
+    defaultMessage: "No due date",
+    id: "vMj3Jx02Sm",
+    description: "Read by screen readers for the dash that stands where work has no due date",
+  },
   exact: {
     defaultMessage: "{date} ({distance})",
     id: "1D7e/ipszD",

@@ -215,6 +215,28 @@ func TestVendorIsToldOfAnAnswer(t *testing.T) {
 	require.Len(t, list, 2)
 }
 
+// The team can turn a vendor's question into one for all languages. They still read it and its
+// answers on their own string.
+func TestVendorKeepsAQuestionMadeForAllLanguages(t *testing.T) {
+	f := newQuestionFixture(t, vendorRole)
+	taskID := f.mustTask(t, taskSeed{})
+	other := f.mustOtherMember(t)
+	queryID, _ := f.askAndAnswer(t, other)
+	_, err := f.scope.Pool.Exec(t.Context(), `update issue_sheet_issues set target_locale = null where id = $1`, queryID)
+	require.NoError(t, err)
+
+	f.answer(t, queryID, other)
+	list, _ := f.notifications(t, "reviewer")
+	require.Len(t, list, 2)
+	for _, told := range list {
+		require.Equal(t, taskID, told["jobId"])
+		require.Equal(t, "fr", told["payload"].(map[string]any)["targetLocale"], "the language of their task")
+	}
+	questions := decodeQuestions(t, f.questions(f.path, "fr", f.keyID)).Questions
+	require.Len(t, questions, 1)
+	require.Len(t, questions[0].Answers, 2)
+}
+
 // An update names its task as it is now, not as it was when the update was sent.
 func TestUpdatesCarryTheirTask(t *testing.T) {
 	f := newQuestionFixture(t, vendorRole)

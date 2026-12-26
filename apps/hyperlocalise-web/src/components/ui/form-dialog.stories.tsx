@@ -16,9 +16,10 @@ import { PlusIcon } from "@phosphor-icons/react";
 import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 
 import { ProjectsIcon } from "./app-icons";
-import { FormDialog, FormDialogName, FormDialogText } from "./form-dialog";
+import { FormDialog, FormDialogName, FormDialogSteps, FormDialogText } from "./form-dialog";
 import { NameSummary } from "./name-summary";
 import { PropertyMenu } from "./property-menu";
+import { TabsContent } from "./tabs";
 
 const PROJECTS = ["Checkout", "Help centre", "Marketing site", "Mobile app"];
 
@@ -130,5 +131,120 @@ export const Pending: Story = {
     await expect(dialog.getByRole("button", { name: "Cancel" })).toBeDisabled();
     await userEvent.type(dialog.getByRole("textbox", { name: "Name" }), "Terms{Enter}");
     await expect(args.onSubmit).not.toHaveBeenCalled();
+  },
+};
+
+/** Settings that don't fit on one page and are saved together. */
+export const WithTabs: Story = {
+  args: { title: "QA settings", submitLabel: "Save changes" },
+  render: function SettingsInTabs(args) {
+    const [tab, setTab] = useState("checks");
+    return (
+      <FormDialog
+        {...args}
+        tabs={{
+          value: tab,
+          onValueChange: setTab,
+          items: [
+            { value: "checks", label: "Checks" },
+            { value: "score", label: "Quality score" },
+          ],
+        }}
+      >
+        <TabsContent value="checks">17 checks</TabsContent>
+        <TabsContent value="score">Off</TabsContent>
+      </FormDialog>
+    );
+  },
+  play: async () => {
+    const dialog = within(await screen.findByRole("dialog"));
+    await userEvent.click(dialog.getByRole("tab", { name: "Quality score" }));
+    await expect(dialog.getByRole("tabpanel", { name: "Quality score" })).toHaveTextContent("Off");
+  },
+};
+
+/** A few steps, each on its own page. Back keeps what was filled in. */
+export const WithSteps: Story = {
+  args: { title: "Add a domain", submitLabel: "Continue" },
+  render: function Steps(args) {
+    const [step, setStep] = useState("verify");
+    return (
+      <FormDialog
+        {...args}
+        top={
+          <FormDialogSteps
+            label="Steps"
+            current={step}
+            steps={[
+              { id: "domain", label: "Domain" },
+              { id: "verify", label: "Verify" },
+              { id: "markets", label: "Markets" },
+            ]}
+          />
+        }
+        onSubmit={() => setStep("markets")}
+      >
+        {step}
+      </FormDialog>
+    );
+  },
+  play: async () => {
+    const dialog = within(await screen.findByRole("dialog"));
+    await userEvent.click(dialog.getByRole("button", { name: "Continue" }));
+    const steps = dialog.getAllByRole("listitem");
+    await expect(steps[1]).toHaveTextContent("VerifyCompleted");
+    await expect(steps[2]).toHaveAttribute("aria-current", "step");
+  },
+};
+
+const AI_CREDIT = {
+  level: "left",
+  enough: true,
+  leftUsd: 14.3,
+  grantedUsd: 50,
+  resetAt: Date.UTC(2027, 0, 1, 12),
+  changePlanHref: "/org/acme/settings/billing/plans",
+} as const;
+
+/** A dialog that starts AI work says what it costs and what is left. */
+export const AiWork: Story = {
+  args: {
+    submitLabel: "Translate",
+    aiCost: { state: "ready", costUsd: 1.86, credit: AI_CREDIT },
+  },
+};
+
+/** The work may cost more than what is left, so the button says that people know. */
+export const AiWorkOverCredit: Story = {
+  args: {
+    submitLabel: "Translate",
+    aiCost: { state: "ready", costUsd: 18.4, credit: { ...AI_CREDIT, enough: false } },
+  },
+  play: async () => {
+    await waitFor(() =>
+      expect(screen.getByText(/more than your workspace has left/)).toBeVisible(),
+    );
+    await expect(screen.getByRole("button", { name: "Start anyway" })).toHaveAccessibleDescription(
+      /Other AI work will stop until Jan 1/,
+    );
+  },
+};
+
+/** Nothing can start, so the way out takes the place of the button. */
+export const AiWorkWithoutCredit: Story = {
+  args: {
+    submitLabel: "Translate",
+    aiCost: {
+      state: "ready",
+      costUsd: 1.86,
+      credit: { ...AI_CREDIT, level: "none", enough: false, leftUsd: 0 },
+    },
+  },
+  play: async () => {
+    await expect(await screen.findByRole("link", { name: "Change plan" })).toHaveAttribute(
+      "href",
+      "/org/acme/settings/billing/plans",
+    );
+    await expect(screen.queryByRole("button", { name: "Translate" })).toBeNull();
   },
 };

@@ -310,7 +310,10 @@ async function dropAtEdge(root: HTMLElement, edge: "top" | "bottom" | "left" | "
     await expect(root.querySelector(`[data-compass-target="edge-${edge}"]`)).toBeNull();
     // The rail whose icons line that edge of the editor.
     const railTabset = railAt(workspace, edge, layout);
-    const { x, y } = middle(rectOf(railTabset.querySelector("[data-tab-list]")!));
+    // Above its first icon. Beside its own icon, QA would stay where it is and get no caption.
+    const firstIcon = rectOf(railTabset.querySelector("[data-tab]")!);
+    const { x } = middle(firstIcon);
+    const y = firstIcon.top + firstIcon.height / 4;
     dragOver(drag, x, y);
     await waitFor(async () => await expect(captionText(root)).toContain(`Into the ${edge} rail`));
     drop(drag, x, y);
@@ -456,8 +459,14 @@ function forgetTips() {
   }
 }
 
-/** Someone's first visit: the "How do you like to work?" card. */
-export const FirstRunCard: Story = {
+async function openLayoutQuestion(canvasElement: HTMLElement) {
+  const body = within(canvasElement.ownerDocument.body);
+  await userEvent.click(await body.findByRole("button", { name: "View options" }));
+  await userEvent.click(await body.findByRole("button", { name: "Change starting layout" }));
+}
+
+/** The "How do you like to work?" card, opened from the View menu. */
+export const LayoutQuestion: Story = {
   decorators: KeyboardMove.decorators,
   beforeEach: forgetTips,
   parameters: {
@@ -466,14 +475,16 @@ export const FirstRunCard: Story = {
       config: { rules: [{ id: "scrollable-region-focusable", enabled: false }] },
     },
   },
+  play: async ({ canvasElement }) => openLayoutQuestion(canvasElement),
 };
 
-/** Picking a starting layout on the first-run card, then the layout tour. */
-export const FirstRun: Story = {
+/** Picking a starting layout on the card, then the layout tour. */
+export const LayoutTour: Story = {
   decorators: KeyboardMove.decorators,
   beforeEach: forgetTips,
   play: async ({ canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body);
+    await openLayoutQuestion(canvasElement);
     const picker = await body.findByRole("dialog", { name: "How do you like to work?" });
     await userEvent.click(within(picker).getByRole("button", { name: /^Review/ }));
 

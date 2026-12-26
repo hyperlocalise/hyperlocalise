@@ -14,17 +14,19 @@
  * Storyblok: connect a space, import its stories as files, and push approved translations back to the
  * stories' other languages. Storyblok is docker/storyblok-mock-e2e, at its real addresses.
  */
+
 import { randomUUID } from "node:crypto";
 
 import { eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { connectionDisconnectDialogMessages as disconnectMessages } from "@/packages/integrations/browsing-integrations/disconnect-dialog.messages";
 import { automationsNewPageContentMessages as newPageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-new-page-content.messages";
 import { automationDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-detail-page-content.messages";
-import { workspaceAutomationFormMessages as formMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-form.messages";
-import { integrationRowMessages as rowMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/integration-row.messages";
-import { storyblokConnectionPanelMessages as panelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/storyblok-connection-panel.messages";
+import { automationEditorMessages as formMessages } from "@/packages/automations/setting-up-automations/automation-editor.messages";
+import { integrationRowMessages as rowMessages } from "@/packages/integrations/browsing-integrations/integration-row.messages";
+import { storyblokConnectionPanelMessages as panelMessages } from "@/packages/integrations/connecting-content-systems/storyblok-connection-panel.messages";
 import { db, schema } from "@/lib/database/client";
 import { storyblokPushUiMessages as pushMessages } from "@/lib/storyblok/storyblok-push-ui.messages";
 
@@ -37,6 +39,8 @@ import {
   waitForSettledPage,
 } from "../fixtures/browser";
 import {
+  addTool,
+  changeToolSettings,
   chooseFormMenuItem,
   formButton,
   readAutomation,
@@ -55,7 +59,7 @@ import type { EmulatorIdentity } from "../helpers/emulator-identity";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import { addTeammate, switchTo } from "../helpers/job-template-fixture";
 import { requestAs } from "../helpers/person-task-fixture";
-import { openIntegrations } from "../helpers/pipes-fixture";
+import { openIntegrations, serviceRow } from "../helpers/pipes-fixture";
 import {
   connectionPayload,
   connectSpace,
@@ -72,6 +76,7 @@ import {
   type StoryTexts,
 } from "../helpers/storyblok-fixture";
 import { uiText } from "../helpers/ui-text";
+import { failureNotice } from "../helpers/failure-notice";
 
 const TEST_TIMEOUT_MS = 300_000;
 const UI_TIMEOUT_MS = 30_000;
@@ -119,15 +124,13 @@ async function provisionStoryblok(
   return { owner, project, space, connectionId, automationId, run };
 }
 
-/** Opens Storyblok's row on the Integrations page. `label` is the button that opens it. */
-async function openStoryblokRow(page: Page, owner: EmulatorIdentity, label: string) {
+/** Opens Storyblok's settings on the Integrations page. `label` is the button that opens it. */
+async function openStoryblokSettings(page: Page, owner: EmulatorIdentity, label: string) {
   await openIntegrations(page, owner);
   await waitForSettledPage(page);
-  const row = page
-    .getByTestId("integration-row")
-    .filter({ has: page.getByText("Storyblok", { exact: true }) });
+  const { row, settings } = serviceRow(page, "Storyblok");
   await row.getByRole("button", { name: label }).click();
-  return row;
+  return settings;
 }
 
 describe("Storyblok", () => {
@@ -143,15 +146,12 @@ describe("Storyblok", () => {
       const space = await createSpace([harbour(), pier]);
       const wrongToken = `pat-${randomUUID()}`;
 
-      const row = await openStoryblokRow(page, owner, uiText(rowMessages.connect));
-      const token = row.getByLabel(uiText(panelMessages.accessTokenLabel));
-      const load = row.getByRole("button", { name: uiText(panelMessages.loadSpaces) });
-      const save = row.getByRole("button", { name: uiText(panelMessages.saveConnection) });
-      const region = row.getByRole("combobox").first();
-      const refusal = page
-        .locator("[data-sonner-toast]")
-        .filter({ hasText: "Invalid or expired Storyblok personal access token." })
-        .first();
+      const settings = await openStoryblokSettings(page, owner, uiText(rowMessages.connect));
+      const token = settings.getByLabel(uiText(panelMessages.accessTokenLabel));
+      const load = settings.getByRole("button", { name: uiText(panelMessages.loadSpaces) });
+      const save = settings.getByRole("button", { name: uiText(panelMessages.saveConnection) });
+      const region = settings.getByRole("combobox").first();
+      const refusal = failureNotice(page, "Invalid or expired Storyblok personal access token.");
 
       // The space is in the United States, and the form starts with Europe.
       await token.fill(space.token);
@@ -168,7 +168,7 @@ describe("Storyblok", () => {
       await region.click();
       await page.getByRole("option", { name: uiText(panelMessages.regionUs) }).click();
       await load.click();
-      await row.getByRole("checkbox", { name: "news" }).click({ timeout: UI_TIMEOUT_MS });
+      await settings.getByRole("checkbox", { name: "news" }).click({ timeout: UI_TIMEOUT_MS });
       await save.click();
       await vi.waitFor(async () => {
         expect(await readConnections(project.organizationId)).toMatchObject([
@@ -234,12 +234,10 @@ describe("Storyblok", () => {
       await page
         .getByPlaceholder(uiText(formMessages.instructionsPlaceholder))
         .fill("Import the stories.");
-      await chooseFormMenuItem(
-        page,
-        uiText(formMessages.addTool),
-        uiText(formMessages.syncStoryblokTitle),
-      );
-      await page.getByRole("checkbox", { name: "news" }).click({ timeout: UI_TIMEOUT_MS });
+      await addTool(page, uiText(formMessages.syncStoryblokTitle));
+      await changeToolSettings(page, uiText(formMessages.syncStoryblokTitle), async () => {
+        await page.getByRole("checkbox", { name: "news" }).click({ timeout: UI_TIMEOUT_MS });
+      });
       await formButton(page, uiText(newPageMessages.createAutomation)).click();
       await page.waitForURL(/\/automations\/[0-9a-f-]{36}$/, { timeout: 60_000 });
       const automationId = new URL(page.url()).pathname.split("/").at(-1)!;
@@ -550,8 +548,12 @@ describe("Storyblok", () => {
       expect(await formButton(page, uiText(pushMessages.pushButton)).count()).toBe(0);
 
       await switchTo(page, { ...translator, identity: owner });
-      const row = await openStoryblokRow(page, owner, uiText(rowMessages.manage));
-      await row.getByRole("button", { name: uiText(panelMessages.disconnect) }).click();
+      const settings = await openStoryblokSettings(page, owner, uiText(rowMessages.manage));
+      await settings.getByRole("button", { name: uiText(panelMessages.disconnect) }).click();
+      await page
+        .getByRole("alertdialog")
+        .getByRole("button", { name: uiText(disconnectMessages.confirm, { service: "Storyblok" }) })
+        .click();
       await vi.waitFor(async () => {
         expect(await readConnections(project.organizationId)).toEqual([]);
       }, SAVED);

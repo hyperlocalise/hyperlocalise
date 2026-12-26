@@ -136,6 +136,7 @@ export type TmsGlossaryMatchTerm = {
   type: string | null;
   partOfSpeech: string | null;
   gender: string | null;
+  note: string | null;
 };
 
 export type TmsGlossaryMatch = {
@@ -144,6 +145,7 @@ export type TmsGlossaryMatch = {
   externalConceptId: string | null;
   subject: string | null;
   definition: string | null;
+  note: string | null;
   translatable: boolean;
   forbidden: boolean;
   caseSensitive: boolean;

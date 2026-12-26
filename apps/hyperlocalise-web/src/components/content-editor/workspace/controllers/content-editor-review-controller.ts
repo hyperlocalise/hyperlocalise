@@ -10,8 +10,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { ContentEditorFailures } from "@/components/content-editor/failures/content-editor-failures";
-import { isContentEditorSegmentReadOnly } from "@/components/content-editor/shared/content-editor-segment-read-only";
+import { isSaveFailureCheck } from "@/packages/strings/describing-strings/string-types";
+import type { ContentEditorFailures } from "@/packages/content-editor/showing-failures/failures";
+import { isContentEditorSegmentReadOnly } from "@/packages/strings/describing-strings/read-only";
 import { reaction, type IReactionDisposer } from "mobx";
 import type { IntlShape } from "react-intl";
 
@@ -19,6 +20,7 @@ import {
   contentEditorEditorPanelMessages,
   contentEditorWorkspaceContainerMessages,
 } from "@/components/content-editor/shared/content-editor.messages";
+import { saveFailureMessages } from "@/packages/content-editor/showing-failures/failures.messages";
 import type {
   ContentEditorAiRecommendationResult,
   ContentEditorBulkApproveResult,
@@ -33,16 +35,16 @@ import type {
   ContentEditorSegment,
   ContentEditorSegmentCommentInput,
   ContentEditorSegmentStatus,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 import { aiCreditExhaustedMessages } from "@/components/billing/ai-credit-exhausted.messages";
 import { isAiCreditExhaustedError } from "@/lib/billing/ai-credit-refusal";
 import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
 import {
   EDITOR_GUIDELINE_CHECK_DEBOUNCE_MS,
-  isGuidelineFormatCheck,
   mergeGuidelineFormatChecks,
   replaceGuidelineFormatCheck,
-} from "@/components/content-editor/project-file/content-editor-guideline-checks";
+} from "@/packages/content-editor/showing-checks/guideline-check-rules";
+import { isGuidelineFormatCheck } from "@/packages/content-editor/showing-checks/guideline-check-rules";
 import { ContentEditorSessionExpiredError } from "@/components/content-editor/shared/content-editor-session-expired-error";
 import { ContentEditorStaleTranslationError } from "@/components/content-editor/shared/content-editor-stale-translation-error";
 import { mergeLiveAndScanFormatChecks } from "@/lib/qa/merge-format-checks";
@@ -82,6 +84,7 @@ export type ContentEditorReviewWorkspace = Pick<
   | "failComment"
   | "fileScopeGeneration"
   | "filteredQueueSegments"
+  | "firstStrings"
   | "getSegmentView"
   | "hasHydratedTarget"
   | "intelligenceState"
@@ -133,6 +136,8 @@ export class ContentEditorReviewController {
   private guidelineExplainAbortController: AbortController | null = null;
   private segmentValidationControllers = new Map<string, AbortController>();
   private lastVisibleCheckFingerprint = new Map<string, string>();
+  /** How many problems the checks found in each string's saved text. */
+  private savedTextProblems = new Map<string, number>();
   /** Rows whose checks were committed, so a later wipe (row evicted and back) re-runs them. */
   private committedCheckSegmentIds = new Set<string>();
 
@@ -298,6 +303,7 @@ export class ContentEditorReviewController {
     this.abortPendingValidation();
     this.lastVisibleCheckFingerprint.clear();
     this.committedCheckSegmentIds.clear();
+    this.savedTextProblems.clear();
     this.workspace.clearFormatCheckLoading();
     this.selectedSegmentDisposer?.();
     this.selectedSegmentDisposer = undefined;
@@ -309,6 +315,7 @@ export class ContentEditorReviewController {
     this.abortPendingValidation();
     this.lastVisibleCheckFingerprint.clear();
     this.committedCheckSegmentIds.clear();
+    this.savedTextProblems.clear();
     this.workspace.clearFormatCheckLoading();
   }
 
@@ -420,6 +427,7 @@ export class ContentEditorReviewController {
       this.segmentValidationControllers.delete(segment.id);
       this.workspace.setFormatCheckLoading(segment.id, false);
       this.commitFormatChecks(segment.id, serverChecks);
+      this.noteFixedCheck(segment.id, value, serverChecks);
       return;
     }
 
@@ -464,7 +472,9 @@ export class ContentEditorReviewController {
       ) {
         return;
       }
-      this.commitFormatChecks(segment.id, mergeLiveAndScanFormatChecks(formatChecks, scanChecks));
+      const checks = mergeLiveAndScanFormatChecks(formatChecks, scanChecks);
+      this.commitFormatChecks(segment.id, checks);
+      this.noteFixedCheck(segment.id, value, checks);
     } catch (error) {
       if (!abortController.signal.aborted && (error as Error)?.name !== "AbortError") {
         throw error;
@@ -566,17 +576,35 @@ export class ContentEditorReviewController {
     return this.workspace.intelligenceState.segmentFormatChecks[segmentId] ?? [];
   }
 
+  /**
+   * Reports a fixed QA check: the saved text had more problems than the text someone has now
+   * written. Problems that come and go while a new translation is typed don't count.
+   */
+  private noteFixedCheck(segmentId: string, value: string, checks: ContentEditorFormatCheck[]) {
+    const problems = checks.filter((check) => check.status !== "pass").length;
+    const isDirty = this.workspace.segments.drafts.get(segmentId)?.isDirty ?? false;
+    if (value.trim() === "") {
+      return;
+    }
+    if (!isDirty) {
+      this.savedTextProblems.set(segmentId, problems);
+    } else if (problems < (this.savedTextProblems.get(segmentId) ?? 0)) {
+      this.workspace.firstStrings.complete("qa-check");
+    }
+  }
+
   private commitFormatChecks(segmentId: string, checks: ContentEditorFormatCheck[]) {
     this.committedCheckSegmentIds.add(segmentId);
     const current = this.workspace.intelligenceState.segmentFormatChecks[segmentId] ?? [];
-    // A QA run checks the text, not the lookups: a failed lookup stays reported until it succeeds.
-    const lookupFailures = current.filter((check) => isLookupFailureCheck(check));
+    // A QA run checks the text only: a failed save or lookup stays reported until it succeeds.
+    const isOtherFailure = (check: ContentEditorFormatCheck) =>
+      isSaveFailureCheck(check) || isLookupFailureCheck(check);
     this.workspace.setFormatChecks(
       segmentId,
       [
-        ...lookupFailures,
+        ...current.filter(isOtherFailure),
         ...mergeGuidelineFormatChecks(
-          checks.filter((check) => !isLookupFailureCheck(check)),
+          checks.filter((check) => !isOtherFailure(check)),
           current.filter((check) => isGuidelineFormatCheck(check)),
         ),
       ],
@@ -789,9 +817,7 @@ export class ContentEditorReviewController {
     const message =
       error instanceof Error
         ? error.message
-        : this.ports.intl.formatMessage(
-            contentEditorWorkspaceContainerMessages.saveTranslationFailed,
-          );
+        : this.ports.intl.formatMessage(saveFailureMessages.saveTranslationFailed);
     this.workspace.addSaveFailureCheck(
       segmentId,
       message,
@@ -803,9 +829,7 @@ export class ContentEditorReviewController {
       !(error instanceof ContentEditorSessionExpiredError)
     ) {
       this.ports.failures.showOnPage({
-        title: this.ports.intl.formatMessage(
-          contentEditorWorkspaceContainerMessages.saveTranslationFailed,
-        ),
+        title: this.ports.intl.formatMessage(saveFailureMessages.saveTranslationFailed),
         reason: message,
         segmentId,
       });
@@ -893,6 +917,7 @@ export class ContentEditorReviewController {
         targetText,
         nextStatus as ContentEditorSegmentStatus,
       );
+      this.workspace.firstStrings.complete("draft");
       if (currentText !== undefined && currentText !== draftAtSubmission) {
         this.workspace.setTargetText(segmentId, currentText);
       }

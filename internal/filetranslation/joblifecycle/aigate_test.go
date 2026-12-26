@@ -24,7 +24,18 @@ func TestModelSourceFromMetadata(t *testing.T) {
 		"pinned Lara":          {map[string]string{"modelSource": "managed", "modelProvider": "lara", "modelId": "lara"}, ModelSourceManaged},
 		"legacy model is byok": {map[string]string{"modelProvider": "openai", "modelId": "gpt-5"}, ModelSourceBYOK},
 		"half a legacy model":  {map[string]string{"modelProvider": "openai"}, ""},
-		"unknown source":       {map[string]string{"modelSource": "free"}, ModelSourceManaged},
+		"mixed models, one managed": {map[string]string{
+			"modelSource":    "byok",
+			"modelProvider":  "openai",
+			"modelId":        "gpt-5",
+			"languageModels": `[{"model":{"source":"byok"},"locales":["de"]},{"model":{"source":"managed"},"locales":["ja"]}]`,
+		}, ModelSourceManaged},
+		"mixed models, all byok": {map[string]string{
+			"modelSource":    "managed",
+			"languageModels": `[{"model":{"source":"byok"},"locales":["de"]},{"model":{"source":"byok"},"locales":["ja"]}]`,
+		}, ModelSourceBYOK},
+		"unreadable mixed models": {map[string]string{"modelSource": "byok", "languageModels": "[]"}, ModelSourceManaged},
+		"unknown source":          {map[string]string{"modelSource": "free"}, ModelSourceManaged},
 	} {
 		t.Run(name, func(t *testing.T) {
 			require.Equal(t, tc.want, ModelSourceFromMetadata(tc.metadata))
@@ -62,19 +73,29 @@ func TestCheckAIFeaturesCreditFollowsTranslationModel(t *testing.T) {
 		key         bool
 		preferences string
 		lara        bool
+		byLocale    map[string]string
 	}
+	ownWithManagedJapanese := setup{key: true, preferences: "byok", byLocale: map[string]string{"ja": "managed"}}
+	managedWithOwnFrench := setup{key: true, preferences: "managed", byLocale: map[string]string{"fr_CA": "byok"}}
 	for name, tc := range map[string]struct {
 		setup       setup
 		modelSource string
+		locales     []string
 		wantRefused bool
 	}{
-		"no key, no preferences":                {setup{}, "", true},
-		"key, no preferences":                   {setup{key: true}, "", false},
-		"key, translation on managed model":     {setup{key: true, preferences: "managed"}, "", true},
-		"key, translation on Lara":              {setup{key: true, preferences: "managed", lara: true}, "", true},
-		"key, translation on own key":           {setup{key: true, preferences: "byok"}, "", false},
-		"job pins managed over byok preference": {setup{key: true, preferences: "byok"}, ModelSourceManaged, true},
-		"job pins byok over managed preference": {setup{key: true, preferences: "managed"}, ModelSourceBYOK, false},
+		"no key, no preferences":                {setup{}, "", nil, true},
+		"key, no preferences":                   {setup{key: true}, "", nil, false},
+		"key, translation on managed model":     {setup{key: true, preferences: "managed"}, "", nil, true},
+		"key, translation on Lara":              {setup{key: true, preferences: "managed", lara: true}, "", nil, true},
+		"key, translation on own key":           {setup{key: true, preferences: "byok"}, "", nil, false},
+		"job pins managed over byok preference": {setup{key: true, preferences: "byok"}, ModelSourceManaged, nil, true},
+		"job pins byok over managed preference": {setup{key: true, preferences: "managed"}, ModelSourceBYOK, nil, false},
+		"one language on a managed model":       {ownWithManagedJapanese, "", []string{"de-DE", "ja-JP"}, true},
+		"only languages on own key":             {ownWithManagedJapanese, "", []string{"de-DE"}, false},
+		"no languages follow the default":       {ownWithManagedJapanese, "", nil, false},
+		"language on own key":                   {managedWithOwnFrench, "", []string{"fr-CA"}, false},
+		"region does not cover its language":    {managedWithOwnFrench, "", []string{"fr"}, true},
+		"pin wins over the language":            {ownWithManagedJapanese, ModelSourceBYOK, []string{"ja-JP"}, false},
 	} {
 		t.Run(name, func(t *testing.T) {
 			f := seed(t, pool)
@@ -90,7 +111,13 @@ func TestCheckAIFeaturesCreditFollowsTranslationModel(t *testing.T) {
 				if tc.setup.lara {
 					translation = map[string]string{"source": tc.setup.preferences, "provider": "lara", "id": "lara"}
 				}
-				preferences, err := json.Marshal(map[string]any{"translation": translation, "ask": choice, "coding": choice, "proofreading": choice})
+				byLocale := map[string]any{}
+				for locale, source := range tc.setup.byLocale {
+					byLocale[locale] = map[string]string{"source": source, "provider": "openai", "id": "gpt-5"}
+				}
+				preferences, err := json.Marshal(map[string]any{
+					"translation": translation, "ask": choice, "coding": choice, "proofreading": choice, "translationByLocale": byLocale,
+				})
 				require.NoError(t, err)
 				_, err = pool.Exec(ctx, `insert into organization_model_preferences (organization_id, preferences) values ($1, $2::jsonb)`,
 					f.orgID, string(preferences))
@@ -101,7 +128,7 @@ func TestCheckAIFeaturesCreditFollowsTranslationModel(t *testing.T) {
 				_, _ = pool.Exec(context.Background(), `delete from organization_model_preferences where organization_id = $1`, f.orgID)
 			})
 
-			err := CheckAIFeatures(ctx, pool, client, f.orgID, "", tc.modelSource)
+			err := CheckAIFeatures(ctx, pool, client, f.orgID, "", tc.modelSource, tc.locales)
 			if !tc.wantRefused {
 				require.NoError(t, err)
 				return

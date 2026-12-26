@@ -16,7 +16,7 @@ import { randomInt, randomUUID } from "node:crypto";
 
 import type { Page } from "playwright";
 
-import { tmsProviderCredentialPanelMessages as panelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/tms-provider-credential-panel.messages";
+import { tmsProviderCredentialPanelMessages as panelMessages } from "@/packages/integrations/connecting-translation-systems/tms-provider-credential-panel.messages";
 import { crowdinUserPatConnectDialogMessages as tokenMessages } from "@/components/app-shell/crowdin-user-pat-connect-dialog.messages";
 import { getTmsProviderBranding } from "@/lib/providers/shared/tms-provider-branding";
 
@@ -28,7 +28,7 @@ import {
 } from "./crowdin-glossary-fixture";
 import { buildCrowdinProject } from "./crowdin-project-fixture";
 import type { EmulatorIdentity } from "./emulator-identity";
-import { openIntegrations } from "./pipes-fixture";
+import { closeServiceSettings, openIntegrations } from "./pipes-fixture";
 import {
   linkTmsAccount,
   linkTmsAccountButton,
@@ -93,21 +93,22 @@ export async function connectCrowdin(
 
 /** Turns on personal access tokens for the workspace, on the Integrations page, which must be open. */
 export async function enableCrowdinTokens(page: Page) {
-  const { row, connect } = tmsRow(page, CROWDIN);
+  const { settings, connect } = tmsRow(page, CROWDIN);
   await connect.click(UI_WAIT);
-  const field = (label: string) => row.getByLabel(label, { exact: true });
+  const field = (label: string) => settings.getByLabel(label, { exact: true });
   await field(uiText(panelMessages.authenticationMethodLabel)).click();
   await page
     .getByRole("option", { name: uiText(panelMessages.personalAccessTokenOption), exact: true })
     .click();
   await field(uiText(panelMessages.displayNameLabel)).fill(CROWDIN);
   await field(uiText(panelMessages.apiBaseUrlLabel)).fill(CROWDIN_MOCK_BASE_URL);
-  await row
+  await settings
     .getByRole("button", {
       name: uiText(panelMessages.enableProviderTokens, { providerName: CROWDIN }),
       exact: true,
     })
     .click();
+  await closeServiceSettings(page, CROWDIN);
 }
 
 /** Pastes a personal access token in the dialog behind the header's button, and sends it. */

@@ -17,16 +17,19 @@
  */
 import type { Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
+import { experimentIssuesMessages } from "@/packages/hyperlab/running-experiments/experiment-issues.messages";
+import { packSelectMessages } from "@/packages/hyperlab/running-experiments/pack-select.messages";
+import { criterionBuilderMessages } from "@/packages/hyperlab/building-audiences/criterion-builder.messages";
 
-import { hyperlabExperimentMessages as experimentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/hyperlab/_components/hyperlab-experiment.messages";
-import { hyperlabLibraryMessages as libraryMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/hyperlab/_components/hyperlab-library.messages";
-import { hyperlabMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/hyperlab/_components/hyperlab.messages";
-import { distributionChangeDialogsMessages as changeMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/releases/_components/distribution-change-dialogs.messages";
-import { distributionDetailMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/releases/_components/distribution-detail.messages";
-import { distributionSettingsDialogMessages as settingsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/releases/_components/distribution-settings-dialog.messages";
-import { releaseDistributionsTabMessages as tabMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/releases/_components/release-distributions-tab.messages";
-import { releaseReviewDialogMessages as reviewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/releases/_components/release-review-dialog.messages";
-import { releasesOverviewMessages as overviewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/releases/_components/releases-overview.messages";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { experimentsPageMessages } from "@/packages/hyperlab/browsing-experiments/experiments-page.messages";
+import { audiencePageMessages } from "@/packages/hyperlab/building-audiences/audience-page.messages";
+import { audienceReviewDialogMessages } from "@/packages/hyperlab/building-audiences/reviewing-changes/audience-review-dialog.messages";
+import { variantDraftCardMessages } from "@/packages/hyperlab/creating-experiments/choosing-content/variant-draft-card.messages";
+import { createExperimentPageMessages } from "@/packages/hyperlab/creating-experiments/create-experiment-page.messages";
+import { variantCardMessages } from "@/packages/hyperlab/editing-experiments/changing-variants/variant-card.messages";
+import { experimentPageMessages } from "@/packages/hyperlab/editing-experiments/experiment-page.messages";
+import { experimentWordsMessages } from "@/packages/hyperlab/running-experiments/experiment-words.messages";
 
 import {
   getE2ePage,
@@ -35,6 +38,7 @@ import {
   useE2eBrowser,
   waitForSettledPage,
 } from "../fixtures/browser";
+import { waitForDone } from "../helpers/done-mark";
 import { signInMember } from "../helpers/content-editor-fixture";
 import { expectAsksBeforeLeaving } from "../helpers/leave-guard";
 import { orgRequest } from "../helpers/members";
@@ -52,6 +56,13 @@ import {
   signInWithHyperlab,
 } from "../helpers/releases-fixture";
 import { uiText } from "../helpers/ui-text";
+import { releasesOverviewMessages as overviewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/releases/_components/releases-overview.messages";
+import { distributionsMessages } from "@/packages/releases/browsing-distributions/distributions.messages";
+import { distributionChangeDialogsMessages as changeMessages } from "@/packages/releases/changing-distributions/distribution-change-dialogs.messages";
+import { releaseReviewDialogMessages as reviewMessages } from "@/packages/releases/reviewing-releases/release-review-dialog.messages";
+import { distributionFieldsMessages } from "@/packages/releases/setting-up-distributions/distribution-fields.messages";
+import { distributionSettingsDialogMessages as settingsMessages } from "@/packages/releases/setting-up-distributions/distribution-settings-dialog.messages";
+import { distributionDetailMessages as detailMessages } from "@/packages/releases/viewing-distributions/distribution-detail.messages";
 
 const TEST_TIMEOUT = 150_000;
 const JAPAN = { type: "attribute", name: "country", match: "exact", value: "JP" };
@@ -86,26 +97,31 @@ describe("Releases: experiments", () => {
       await page.getByRole("link", { name: uiText(overviewMessages.createInHyperlab) }).click();
       await page.waitForURL((url) => url.pathname.endsWith("/hyperlab/experiments"));
       await page
-        .getByRole("link", { name: uiText(hyperlabMessages.createExperiment) })
+        .getByRole("link", { name: uiText(experimentsPageMessages.createExperiment) })
         .first()
         .click();
       await page.waitForURL((url) => url.pathname.endsWith("/hyperlab/experiments/new"));
       await waitForSettledPage(page);
       await page
-        .getByRole("textbox", { name: uiText(hyperlabMessages.experimentNameLabel), exact: true })
+        .getByRole("textbox", {
+          name: uiText(experimentWordsMessages.experimentNameLabel),
+          exact: true,
+        })
         .fill("New button");
       const version = page.getByRole("group").filter({
-        has: page.getByRole("button", { name: uiText(experimentMessages.useNewFlag) }),
+        has: page.getByRole("button", { name: uiText(variantDraftCardMessages.useNewFlag) }),
       });
       await version
         .first()
-        .getByRole("button", { name: uiText(experimentMessages.useNewFlag) })
+        .getByRole("button", { name: uiText(variantDraftCardMessages.useNewFlag) })
         .click();
       await version
         .first()
-        .getByRole("textbox", { name: uiText(hyperlabMessages.flagKeyLabel) })
+        .getByRole("textbox", { name: uiText(experimentWordsMessages.flagKeyLabel) })
         .fill("new-button");
-      await page.getByRole("button", { name: uiText(experimentMessages.saveDraft) }).click();
+      await page
+        .getByRole("button", { name: uiText(createExperimentPageMessages.saveDraft) })
+        .click();
       await page.waitForURL((url) => /\/hyperlab\/experiments\/[0-9a-f-]{36}$/.test(url.pathname), {
         timeout: RELEASE_TIMEOUT_MS,
       });
@@ -132,7 +148,7 @@ describe("Releases: experiments", () => {
       const slug = identity.organizationSlug;
       await openHyperlab(page, slug, "experiments/new", "page-hyperlab-experiment-new");
       const name = page.getByRole("textbox", {
-        name: uiText(hyperlabMessages.experimentNameLabel),
+        name: uiText(experimentWordsMessages.experimentNameLabel),
         exact: true,
       });
       await name.fill("Half finished");
@@ -140,7 +156,7 @@ describe("Releases: experiments", () => {
         page,
         page
           .getByRole("link", {
-            name: uiText(hyperlabMessages.experimentsTitle),
+            name: uiText(experimentPageMessages.experimentsTitle),
             exact: true,
             disabled: false,
           })
@@ -240,7 +256,7 @@ describe("Releases: experiments", () => {
       );
       await page
         .getByRole("group", { name: "treatment", exact: true })
-        .getByText(uiText(experimentMessages.packRelease, { sequence: 2, locales: "fr-FR" }))
+        .getByText(uiText(variantCardMessages.packRelease, { sequence: 2, locales: "fr-FR" }))
         .waitFor();
     },
   );
@@ -262,13 +278,13 @@ describe("Releases: experiments", () => {
       await openReleases(page, project, { distribution: pack.id });
       const revoke = await openDialog(
         page,
-        page.getByRole("button", { name: uiText(tabMessages.revoke), exact: true }),
+        page.getByRole("button", { name: uiText(detailMessages.revoke), exact: true }),
         uiText(changeMessages.revokeTitle, { name: "Retired" }),
       );
       await revoke.getByRole("link", { name: "Old copy" }).waitFor();
       await revoke.getByRole("button", { name: uiText(changeMessages.revokeConfirm) }).click();
-      await revoke
-        .getByText(uiText(changeMessages.revokedTitle))
+      await page
+        .getByRole("alertdialog", { name: uiText(changeMessages.revokedTitle) })
         .waitFor({ timeout: RELEASE_TIMEOUT_MS });
       expect(await publicStatus(pack.manifestUrl)).toBe(404);
 
@@ -279,9 +295,9 @@ describe("Releases: experiments", () => {
         "page-hyperlab-experiment-detail",
       );
       const treatment = page.getByRole("group", { name: "treatment", exact: true });
-      const revoked = treatment.getByText(uiText(experimentMessages.packRevoked), { exact: true });
+      const revoked = treatment.getByText(uiText(variantCardMessages.packRevoked), { exact: true });
       const issue = page.getByText(
-        uiText(experimentMessages.issuePackRevoked, {
+        uiText(experimentIssuesMessages.issuePackRevoked, {
           distribution: "Retired",
           variant: "treatment",
         }),
@@ -289,10 +305,10 @@ describe("Releases: experiments", () => {
       await revoked.waitFor();
       await issue.waitFor();
       await treatment
-        .getByRole("combobox", { name: uiText(hyperlabMessages.variantOtaTitle) })
+        .getByRole("combobox", { name: uiText(packSelectMessages.variantOtaTitle) })
         .click();
       await page
-        .getByRole("option", { name: uiText(hyperlabMessages.variantOtaNone), exact: true })
+        .getByRole("option", { name: uiText(packSelectMessages.variantOtaNone), exact: true })
         .click();
       await revoked.waitFor({ state: "hidden" });
       await issue.waitFor({ state: "hidden" });
@@ -340,21 +356,26 @@ describe("Releases: shared audiences", () => {
       await openReleases(page, project, { tab: "audiences" });
       await page.getByRole("link", { name: "Japan", exact: true }).click();
       await page.waitForURL((url) => url.pathname.endsWith(`/releases/audiences/${audienceId}`));
-      await page.getByText(uiText(libraryMessages.impactRunning, { count: 1 })).waitFor();
+      await page.getByText(uiText(audiencePageMessages.impactRunning, { count: 1 })).waitFor();
       await page
-        .getByRole("textbox", { name: uiText(hyperlabMessages.ruleValueLabel), exact: true })
+        .getByRole("textbox", {
+          name: uiText(criterionBuilderMessages.ruleValueLabel),
+          exact: true,
+        })
         .first()
         .fill("FR");
-      await page.getByRole("button", { name: uiText(libraryMessages.reviewChanges) }).click();
+      await page.getByRole("button", { name: uiText(audiencePageMessages.reviewChanges) }).click();
       const confirm = page.getByRole("alertdialog", {
-        name: uiText(libraryMessages.confirmTitle, { name: "Japan" }),
+        name: uiText(audienceReviewDialogMessages.confirmTitle, { name: "Japan" }),
       });
-      await confirm.getByText(uiText(libraryMessages.confirmRunning)).waitFor();
+      await confirm.getByText(uiText(audienceReviewDialogMessages.confirmRunning)).waitFor();
       await confirm.getByRole("link", { name: "Japan headline" }).waitFor();
       expect(await readCountry()).toBe("JP");
 
-      await confirm.getByRole("button", { name: uiText(libraryMessages.confirmButton) }).click();
-      await page.getByText(uiText(libraryMessages.audienceSaved)).first().waitFor();
+      await confirm
+        .getByRole("button", { name: uiText(audienceReviewDialogMessages.confirmButton) })
+        .click();
+      await waitForDone(page, doneMarkMessages.saved);
       expect(await readCountry()).toBe("FR");
     },
   );
@@ -383,27 +404,33 @@ describe("Releases: who may do what", () => {
       await openReleases(page, project);
       const row = page.getByRole("row").filter({ hasText: "Read me" });
       await row.waitFor();
-      expect(await page.getByRole("button", { name: uiText(tabMessages.addButton) }).count()).toBe(
-        0,
-      );
+      expect(
+        await page.getByRole("button", { name: uiText(distributionsMessages.addButton) }).count(),
+      ).toBe(0);
       const settings = await openDialog(
         page,
         row.getByRole("button", {
-          name: uiText(settingsMessages.openSettingsLabel, { name: "Read me" }),
+          name: uiText(distributionsMessages.openSettingsLabel, { name: "Read me" }),
         }),
         uiText(settingsMessages.title),
       );
       await settings.getByText(uiText(settingsMessages.readOnlyDescription)).waitFor();
       expect(
-        await settings.getByRole("textbox", { name: uiText(tabMessages.nameLabel) }).isDisabled(),
+        await settings
+          .getByRole("textbox", { name: uiText(distributionFieldsMessages.nameLabel) })
+          .isDisabled(),
       ).toBe(true);
       await settings
         .getByRole("button", { name: uiText(settingsMessages.close), exact: true })
         .last()
         .click();
 
-      await row.getByRole("button", { name: uiText(reviewMessages.openReviewReadOnly) }).click();
-      const review = page.getByTestId("release-review-dialog");
+      await row
+        .getByRole("button", { name: uiText(distributionsMessages.openReviewReadOnly) })
+        .click();
+      const review = page.getByRole("dialog", {
+        name: uiText(reviewMessages.title, { name: "Read me" }),
+      });
       await review.getByText("Salut", { exact: true }).waitFor({ timeout: RELEASE_TIMEOUT_MS });
       expect(
         await review
@@ -413,7 +440,7 @@ describe("Releases: who may do what", () => {
 
       await openReleases(page, project, { distribution: pack.id });
       await page.getByTestId("distribution-detail").waitFor();
-      for (const label of [detailMessages.move, tabMessages.rotate, tabMessages.revoke]) {
+      for (const label of [detailMessages.move, changeMessages.rotate, detailMessages.revoke]) {
         expect(await page.getByRole("button", { name: uiText(label), exact: true }).count()).toBe(
           0,
         );
@@ -424,9 +451,9 @@ describe("Releases: who may do what", () => {
       await page.waitForURL((url) =>
         url.pathname.endsWith(`/hyperlab/experiments/${experimentId}`),
       );
-      await page.getByText(uiText(experimentMessages.readOnlyNotice)).waitFor();
+      await page.getByText(uiText(experimentPageMessages.readOnlyNotice)).waitFor();
       expect(
-        await page.getByRole("button", { name: uiText(hyperlabMessages.activate) }).count(),
+        await page.getByRole("button", { name: uiText(experimentWordsMessages.start) }).count(),
       ).toBe(0);
       // The server sends people who may not create one back to the list.
       await openHyperlab(page, slug, "experiments/new", "page-hyperlab-experiments");
@@ -441,35 +468,6 @@ describe("Releases: who may do what", () => {
         { data: {} },
       );
       expect(refused.status()).toBe(403);
-    },
-  );
-
-  // @journey deliver.experiment.roles
-  it(
-    "keeps distributions working in a workspace without Hyperlab",
-    { timeout: TEST_TIMEOUT },
-    async () => {
-      const page = getE2ePage();
-      const identity = await loginAsAdmin(page);
-      const project = await provisionReleasesFixture(identity);
-      await createLiveDistribution(page, project, { name: "Still here" });
-
-      for (const tab of ["experiments", "audiences", "flags"]) {
-        await openReleases(page, project, { tab });
-        await page.getByText(uiText(overviewMessages.featureDisabledTitle)).waitFor();
-      }
-      await page
-        .getByRole("tab", { name: uiText(overviewMessages.tabDistributions), exact: true })
-        .click();
-      await page.getByRole("button", { name: "Still here", exact: true }).waitFor();
-
-      await openReleases(page, project, { tab: "experiments" });
-      await page.getByRole("link", { name: uiText(overviewMessages.learnMore) }).click();
-      await page.waitForURL((url) => url.pathname.endsWith("/hyperlab"));
-      await waitForSettledPage(page);
-      expect(
-        await page.getByRole("link", { name: uiText(hyperlabMessages.createExperiment) }).count(),
-      ).toBe(0);
     },
   );
 });

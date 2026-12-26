@@ -37,22 +37,24 @@ import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { contentEditorNewTaskParam } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 import { parseProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
 import type { GoSvcTmsApi } from "@/lib/go-svc/go-svc-tms-api";
+import { loadingError } from "@/lib/loading-error";
 import { loadTmsLiveList } from "@/lib/providers/jobs/tms-provider-list-fetch";
 import { isTmsUserConnectionRequiredError } from "@/lib/providers/credentials/tms-user-connection-shared";
-import type { JobLinkRenderer } from "@/packages/tracking-jobs/tracked-job";
+import type { JobLinkRenderer } from "@/packages/jobs/tracking-jobs/tracked-job";
 
 import { useActiveTmsProvider } from "../../_hooks/use-active-tms-provider";
 import { useProjectPageQuery } from "../../projects/[projectId]/_components/project-page-shell";
 
-import { CreateJobDialog } from "./create-job-dialog";
-import { createJobDialogMessages } from "./create-job-dialog.messages";
+import { WorkspaceNewJobDialog } from "./workspace-new-job-dialog";
+import { createJobDialogMessages } from "@/packages/jobs/creating-jobs/new-job-dialog.messages";
 import {
   type JobRow,
   type JobsErrorRenderer,
   type JobsScope,
   type JobsStatusFilter,
 } from "./job-row";
-import { JobsPageErrorMessage, JobsPageView } from "./jobs-page-view";
+import { JobsLoadError } from "@/packages/jobs/tracking-jobs/jobs-section";
+import { JobsPageView } from "./jobs-page-view";
 import { jobsPageContentMessages } from "./jobs-page-content.messages";
 import { jobsListViewFormat, jobsSavedViewList } from "./jobs-list-url-state";
 import { useJobsListUrlState } from "./use-jobs-list-url-state";
@@ -66,6 +68,7 @@ import {
   toNativeJobRows,
   type JobListResponse,
 } from "./workspace-jobs-query";
+import { WorkspaceMyAvailability } from "./workspace-my-availability";
 
 function renderProductionJobLink({
   href,
@@ -99,7 +102,12 @@ function renderProductionJobLink({
 
   if (kind === "content-editor") {
     return (
-      <Button render={<Link href={href} aria-label={ariaLabel} />} size="sm" width="content">
+      <Button
+        render={<Link href={href} aria-label={ariaLabel} />}
+        variant="outline"
+        size="sm"
+        width="content"
+      >
         <TranslateIcon />
         {children}
       </Button>
@@ -152,7 +160,7 @@ const renderProductionJobsError: JobsErrorRenderer = ({ error, organizationSlug 
     );
   }
 
-  return <JobsPageErrorMessage error={error} />;
+  return <JobsLoadError error={error} />;
 };
 
 function filterJobsByStatus(jobs: JobRow[], statusFilter: JobsStatusFilter): JobRow[] {
@@ -307,7 +315,9 @@ export const JobsPageContent = observer(function JobsPageContent({
   const tmsJobs = filterJobsByStatus(toJobRows(tmsJobsQuery.data ?? []), statusFilter);
 
   const nativeError =
-    nativeJobsQuery.error ?? assignedNativeJobsQuery.error ?? createdNativeJobsQuery.error;
+    loadingError(nativeJobsQuery) ??
+    loadingError(assignedNativeJobsQuery) ??
+    loadingError(createdNativeJobsQuery);
   const isNativeLoading =
     scope === "personal"
       ? assignedNativeJobsQuery.isLoading || (!isVendor && createdNativeJobsQuery.isLoading)
@@ -339,7 +349,11 @@ export const JobsPageContent = observer(function JobsPageContent({
                 Boolean(tmsJobsQuery.error))
         }
         headerActions={
-          !canCreateJob ? null : isProviderProjectScope ? (
+          !canCreateJob ? (
+            scope === "personal" ? (
+              <WorkspaceMyAvailability />
+            ) : null
+          ) : isProviderProjectScope ? (
             <>
               {created.markAt()}
               <Button type="button" size="sm" onClick={() => pageStore.setCreateJobOpen(true)}>
@@ -377,6 +391,7 @@ export const JobsPageContent = observer(function JobsPageContent({
           )
         }
         isNativeLoading={isNativeLoading}
+        locales={targetLocales}
         isProviderProjectScope={isProviderProjectScope}
         isTmsLoading={tmsJobsQuery.isLoading && !tmsJobsQuery.data}
         nativeError={nativeError}
@@ -393,7 +408,7 @@ export const JobsPageContent = observer(function JobsPageContent({
         tmsJobs={tmsJobs}
       />
       {projectId ? (
-        <CreateJobDialog
+        <WorkspaceNewJobDialog
           open={pageStore.createJobOpen}
           onOpenChange={(open) => pageStore.setCreateJobOpen(open)}
           organizationSlug={organizationSlug}

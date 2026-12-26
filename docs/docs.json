@@ -271,6 +271,7 @@
                       "platform/connections/linear",
                       "platform/connections/jira",
                       "platform/connections/notion",
+                      "platform/connections/notion-pages",
                       "platform/connections/canva",
                       "platform/connections/figma",
                       "platform/connections/browser-extension",
@@ -291,6 +292,7 @@
                       "platform/developers/strings-and-key-jobs",
                       "platform/developers/html-preview-bundles",
                       "platform/developers/storybook-addon",
+                      "platform/developers/unity-plugin",
                       "platform/mcp",
                       "platform/developers/mcp-tools",
                       "platform/developers/webhooks",
@@ -651,7 +653,11 @@
                           "cli/storage/lokalise",
                           "cli/storage/phrase",
                           "cli/storage/poeditor",
-                          "cli/storage/smartling"
+                          "cli/storage/pontoon",
+                          "cli/storage/smartling",
+                          "cli/storage/tolgee",
+                          "cli/storage/transifex",
+                          "cli/storage/weblate"
                         ],
                         "root": "cli/storage/overview",
                         "directory": "accordion",

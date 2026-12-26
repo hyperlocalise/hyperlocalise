@@ -16,11 +16,10 @@ import { and, eq, inArray } from "drizzle-orm";
 import type { APIResponse, Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { nativeJobDetailContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
-import {
-  contentEditorOutsideTaskMessages,
-  contentEditorTargetEditorMessages,
-} from "@/components/content-editor/shared/content-editor.messages";
+import { jobActionsMessages } from "@/packages/jobs/completing-jobs/job-actions.messages";
+import { jobStatusDialogsMessages } from "@/packages/jobs/completing-jobs/job-status-dialogs.messages";
+import { contentEditorTargetEditorMessages } from "../../packages/content-editor/writing-translations/translation-field.messages";
+import { contentEditorOutsideTaskMessages } from "../../packages/strings/describing-strings/outside-task-badge.messages";
 import { contentEditorWorkspaceViewMessages } from "@/components/content-editor/workspace/content-editor-workspace.messages";
 import { db, schema } from "@/lib/database/client";
 import { insertJobs, updateJobs } from "@/lib/job-change-events/job-writes";
@@ -44,7 +43,6 @@ import {
   SAVED,
   saveDraft,
   seedStringsTask,
-  skipEditorIntroduction,
   typeTranslation,
   type SeededString,
 } from "../helpers/content-editor-fixture";
@@ -242,14 +240,14 @@ function taskPath(world: TaskWorld) {
 
 function markDoneButton(scope: Page | Locator) {
   return scope.getByRole("button", {
-    name: uiText(nativeJobDetailContentMessages.markTaskDone),
+    name: uiText(jobStatusDialogsMessages.markTaskDone),
     exact: true,
   });
 }
 
 function reopenButton(scope: Page | Locator) {
   return scope.getByRole("button", {
-    name: uiText(nativeJobDetailContentMessages.reopenTask),
+    name: uiText(jobStatusDialogsMessages.reopenTask),
     exact: true,
   });
 }
@@ -302,8 +300,7 @@ describe("a translator in a task", () => {
         timeout: 30_000,
       });
       const auth = await captureEditorAuth(page, async () => {
-        await page.getByText(uiText(nativeJobDetailContentMessages.openEditor)).first().click();
-        await skipEditorIntroduction(page);
+        await page.getByText(uiText(jobActionsMessages.openEditor)).first().click();
       });
 
       // Three rows, in French only.
@@ -414,17 +411,17 @@ describe("a translator in a task", () => {
       // The page says how many are left and links to them; there is nothing to confirm.
       const dialog = await markDoneOnPage(page, world);
       await dialog
-        .getByText(uiText(nativeJobDetailContentMessages.markTaskDoneUntranslated, { count: 2 }))
+        .getByText(uiText(jobStatusDialogsMessages.markTaskDoneUntranslated, { count: 2 }))
         .waitFor();
       const link = dialog.getByRole("link", {
-        name: uiText(nativeJobDetailContentMessages.showUntranslatedStrings),
+        name: uiText(jobStatusDialogsMessages.showUntranslatedStrings),
       });
       expect(
         new URL((await link.getAttribute("href"))!, page.url()).searchParams.get("queueFilter"),
       ).toBe("untranslated");
       expect(
         await dialog
-          .getByRole("button", { name: uiText(nativeJobDetailContentMessages.completeTaskAnyway) })
+          .getByRole("button", { name: uiText(jobStatusDialogsMessages.completeTaskAnyway) })
           .count(),
       ).toBe(0);
 
@@ -445,12 +442,10 @@ describe("a translator in a task", () => {
       await signInAs(page, manager);
       const managerDialog = await markDoneOnPage(page, world);
       await managerDialog
-        .getByText(
-          uiText(nativeJobDetailContentMessages.markTaskDoneUntranslatedManager, { count: 2 }),
-        )
+        .getByText(uiText(jobStatusDialogsMessages.markTaskDoneUntranslatedManager, { count: 2 }))
         .waitFor();
       await managerDialog
-        .getByRole("button", { name: uiText(nativeJobDetailContentMessages.completeTaskAnyway) })
+        .getByRole("button", { name: uiText(jobStatusDialogsMessages.completeTaskAnyway) })
         .click();
       await vi.waitFor(
         async () => expect(await readJobs(world)).toEqual({ task: "succeeded", next: "queued" }),
@@ -631,7 +626,7 @@ describe("a translator in a task", () => {
       });
       // The translator skipped the editor's introduction when they first opened it, above.
       const auth = await captureEditorAuth(page, () =>
-        page.getByText(uiText(nativeJobDetailContentMessages.openEditor)).first().click(),
+        page.getByText(uiText(jobActionsMessages.openEditor)).first().click(),
       );
       await saveDraft(page, editorRow(page, TASK_STRINGS[0]!.sourceText), "Mon panier");
       await vi.waitFor(async () => {

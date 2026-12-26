@@ -15,14 +15,14 @@ import { observer } from "mobx-react-lite";
 import { useState } from "react";
 import { expect, userEvent, within } from "storybook/test";
 
-import type { SavedView } from "@/packages/saving-views/saved-view";
+import type { SavedView } from "@/packages/workspace/saving-views/saved-view";
 import {
   savedViewFixture,
   useMemorySavedViewsSource,
-} from "@/packages/saving-views/saved-views.fixture";
-import { useSavedViews } from "@/packages/saving-views/use-saved-views";
+} from "@/packages/workspace/saving-views/saved-views.fixture";
+import { useSavedViews } from "@/packages/workspace/saving-views/use-saved-views";
 
-import { JobToolbar } from "@/packages/tracking-jobs/job-toolbar";
+import { JobToolbar } from "@/packages/jobs/tracking-jobs/job-toolbar";
 import { jobsListViewFormat, type JobsListKind } from "./jobs-list-url-state";
 import { JobsPageStore } from "./jobs-page-store";
 

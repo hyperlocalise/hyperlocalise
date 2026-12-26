@@ -28,6 +28,8 @@ import { createBlogOgImageRoutes } from "./routes/blog-og-image/blog-og-image.ro
 import { createLocalisationAuditRoutes } from "./routes/localisation-audit/localisation-audit.route";
 import {
   createLocalisationAuditQueue,
+  createProjectContentSyncQueue,
+  createTranslationBuildQueue,
   createTranslationFileImportQueue,
   createTranslationQaScanQueue,
   createIssueAgentReplyQueue,
@@ -119,6 +121,8 @@ function createInternalRoutes(options: CreateAppOptions = {}) {
         qaQueue: options.translationQaScanQueue ?? createTranslationQaScanQueue(),
         importQueue: options.translationFileImportQueue ?? createTranslationFileImportQueue(),
         issueAgentReplyQueue: createIssueAgentReplyQueue(),
+        translationBuildQueue: createTranslationBuildQueue(),
+        projectContentSyncQueue: options.projectContentSyncQueue ?? createProjectContentSyncQueue(),
       }),
     )
     .route("/internal/webhooks", createInternalWebhookRoutes())
@@ -165,6 +169,9 @@ function createWebhookRoutes(options: CreateAppOptions) {
         emailAgentTaskQueue: options.emailAgentTaskQueue,
       }),
     )
-    .route("/contentful", createContentfulWebhookRoutes())
+    .route(
+      "/contentful",
+      createContentfulWebhookRoutes({ projectContentSyncQueue: options.projectContentSyncQueue }),
+    )
     .route("/slack", createSlackWebhookRoutes());
 }

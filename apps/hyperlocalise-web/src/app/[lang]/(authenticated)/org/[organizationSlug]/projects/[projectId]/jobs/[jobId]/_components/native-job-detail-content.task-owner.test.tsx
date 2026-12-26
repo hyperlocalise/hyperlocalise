@@ -71,9 +71,11 @@ vi.mock("sonner", () => ({
 vi.mock("@/components/app-shell/store/use-app-shell-breadcrumb", () => ({
   useAppShellBreadcrumbAppend: () => undefined,
 }));
-vi.mock("@/components/reports/task-report", () => ({ TaskReport: () => <div>Report</div> }));
+vi.mock("@/components/reports/workspace-task-report", () => ({
+  WorkspaceTaskReport: () => <div>Report</div>,
+}));
 
-import { timedOutJobEvents } from "./job-activity.fixture";
+import { timedOutJobEvents } from "@/packages/jobs/following-jobs/job-activity.fixture";
 import { NativeJobDetailContent } from "./native-job-detail-content";
 import { NativeJobSourceFilesSection } from "./native-job-detail-helpers";
 
@@ -140,7 +142,7 @@ describe("the task page for a vendor team's manager", () => {
     const picker = await screen.findByRole("button", { name: /^Select assignee:/ });
     await waitFor(() => expect(picker.textContent).toContain("Rita Lopez"));
     expect(screen.queryByRole("button", { name: "Mark done" })).toBeNull();
-    expect(screen.queryByRole("link", { name: "Open Editor" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Open editor" })).toBeNull();
 
     fireEvent.click(picker);
     fireEvent.click(await screen.findByText("Not handed out"));
@@ -156,7 +158,7 @@ describe("the task page for a vendor team's manager", () => {
     renderPage({ taskOwnerOnly: true, canHandOutTask: true, canMarkOwnTaskDone: true });
 
     expect(await screen.findByRole("button", { name: "Mark done" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Open Editor" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Open editor" })).toBeTruthy();
     expect(screen.getByRole("button", { name: /^Select assignee:/ })).toBeTruthy();
   });
 });
@@ -170,7 +172,7 @@ describe("the task page for someone here through a task they own", () => {
     renderPage(taskOwner);
 
     expect(await screen.findByRole("button", { name: "Mark done" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Open Editor" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Open editor" })).toBeTruthy();
     // Cancel and Mark as failed sit in the overflow menu, which a task owner does not get.
     expect(screen.queryByRole("button", { name: "More job actions" })).toBeNull();
     // The task is their own, and the member list is closed to them.
@@ -274,7 +276,7 @@ describe("the task page for someone here through a task they own", () => {
 
     renderPage({ taskOwnerOnly: true, canMarkOwnTaskDone: false });
 
-    expect(await screen.findByRole("link", { name: "Open Editor" })).toBeTruthy();
+    expect(await screen.findByRole("link", { name: "Open editor" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Mark done" })).toBeNull();
   });
 
@@ -461,7 +463,7 @@ describe("agent job detail", () => {
     renderPage({ canEditJobFields: true, canManageAnyJobs: true });
 
     expect(await screen.findByRole("button", { name: /^Select assignee:/ })).toBeVisible();
-    for (const label of ["Assignees", "Target locales", "Progress"]) {
+    for (const label of ["Assignees", "Target languages", "Progress"]) {
       expect(screen.queryByText(label)).toBeNull();
     }
     await userEvent.click(screen.getByRole("button", { name: "Change status: Running" }));
@@ -480,8 +482,8 @@ describe("agent job detail", () => {
     });
     mocks.listEvents.mockResolvedValue({ events: [] });
     renderPage({ canEditJobFields: true, canManageAnyJobs: true });
-    expect(await screen.findByText("Some locales still need translation")).toBeVisible();
-    expect(await screen.findByText(/^Unfinished locales:/)).toBeVisible();
+    expect(await screen.findByText("Some languages still need translation")).toBeVisible();
+    expect(await screen.findByText(/^Unfinished languages:/)).toBeVisible();
     expect(screen.getByRole("link", { name: "Open retry job" })).toHaveAttribute(
       "href",
       expect.stringContaining("job_retry"),
@@ -577,7 +579,7 @@ describe("answering a task given to the reader", () => {
     renderPage({ ...reader, canEditJobFields: false, taskOwnerOnly: true });
 
     fireEvent.click(await screen.findByRole("button", { name: "Decline" }));
-    const dialog = await screen.findByRole("alertdialog", { name: "Decline this task?" });
+    const dialog = await screen.findByRole("dialog", { name: "Decline this task?" });
     await userEvent.type(within(dialog).getByRole("textbox"), " On holiday ");
     fireEvent.click(within(dialog).getByRole("button", { name: "Decline" }));
     await waitFor(() =>
@@ -595,7 +597,7 @@ describe("answering a task given to the reader", () => {
     renderPage(reader);
 
     fireEvent.click(await screen.findByRole("button", { name: "Decline" }));
-    const dialog = await screen.findByRole("alertdialog");
+    const dialog = await screen.findByRole("dialog");
     fireEvent.click(within(dialog).getByRole("button", { name: "Decline" }));
     await waitFor(() => expect(mocks.decline).toHaveBeenCalledWith("acme", "job_1", {}));
   });

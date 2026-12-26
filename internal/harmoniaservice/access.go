@@ -95,8 +95,25 @@ type fileAccess struct {
 }
 
 // actor is the person as a member of the scope's organization. Without allowVendor a vendor is
-// refused.
+// refused. The checks of one recheck pass look the person up once.
 func (a Authorizer) actor(ctx context.Context, identity harmoniagateway.Identity, organizationID string, allowVendor bool) (contenteditor.Actor, error) {
+	actor, err := harmoniagateway.SharedInPass(ctx, actorKey{organizationID}, func() (contenteditor.Actor, error) {
+		return a.resolveActor(ctx, identity, organizationID, allowVendor)
+	})
+	// Another check of the pass may have allowed a vendor.
+	if err == nil && actor.IsVendor() && !allowVendor {
+		return contenteditor.Actor{}, harmoniagateway.ErrPermissionDenied
+	}
+	return actor, err
+}
+
+// actorKey and projectKey name what the checks of one recheck pass share.
+type (
+	actorKey   struct{ organizationID string }
+	projectKey struct{ organizationID, projectID string }
+)
+
+func (a Authorizer) resolveActor(ctx context.Context, identity harmoniagateway.Identity, organizationID string, allowVendor bool) (contenteditor.Actor, error) {
 	claims, ok := identity.Credential.(publicauth.SessionClaims)
 	if !ok {
 		return contenteditor.Actor{}, harmoniagateway.ErrPermissionDenied

@@ -15,19 +15,23 @@
  * translations back from the editor into the languages of the same message. Customer.io is
  * docker/customer-io-mock-e2e, at its real addresses.
  */
+
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { waitForDone } from "../helpers/done-mark";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { automationDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-detail-page-content.messages";
-import { connectorSettingsMessages as treeMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-connector-settings.messages";
-import { workspaceAutomationFormMessages as formMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-form.messages";
-import { customerIoConnectionPanelMessages as panelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/customer-io-connection-panel.messages";
+import { choosingContentMessages } from "@/packages/automations/choosing-content/choosing-content.messages";
+import { automationEditorMessages as formMessages } from "@/packages/automations/setting-up-automations/automation-editor.messages";
+import { customerIoConnectionPanelMessages as panelMessages } from "@/packages/integrations/connecting-marketing-tools/customer-io-connection-panel.messages";
 import { CUSTOMER_IO_PIPES_SLUG, customerIoRegionOptionLabel } from "@/lib/customer-io/constants";
 import { customerIoPushUiMessages as pushMessages } from "@/lib/customer-io/customer-io-push-ui.messages";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser, waitForSettledPage } from "../fixtures/browser";
 import {
-  chooseFormMenuItem,
+  addTool,
+  changeToolSettings,
   createAutomation,
   formButton,
   startNewAutomation,
@@ -173,21 +177,19 @@ describe("Customer.io messages", () => {
       });
 
       await startNewAutomation(page, project, "Translate messages");
-      await chooseFormMenuItem(
-        page,
-        uiText(formMessages.addTool),
-        uiText(formMessages.syncCustomerIoTitle),
-      );
+      await addTool(page, uiText(formMessages.syncCustomerIoTitle));
       const expand = (name: string) =>
-        formButton(page, uiText(treeMessages.expandItem, { name })).click({
+        formButton(page, uiText(choosingContentMessages.expandItem, { name })).click({
           timeout: UI_TIMEOUT_MS,
         });
       const box = (name: string) =>
-        page.getByRole("checkbox", { name: uiText(treeMessages.selectItem, { name }) });
-      await expand(uiText(treeMessages.groupNewsletters));
-      await box("News 6").waitFor({ timeout: UI_TIMEOUT_MS });
-      await expand(uiText(treeMessages.groupCampaigns));
-      await box("Ferry welcome").click({ timeout: UI_TIMEOUT_MS });
+        page.getByRole("checkbox", { name: uiText(choosingContentMessages.selectItem, { name }) });
+      await changeToolSettings(page, uiText(formMessages.syncCustomerIoTitle), async () => {
+        await expand(uiText(choosingContentMessages.groupNewsletters));
+        await box("News 6").waitFor({ timeout: UI_TIMEOUT_MS });
+        await expand(uiText(choosingContentMessages.groupCampaigns));
+        await box("Ferry welcome").click({ timeout: UI_TIMEOUT_MS });
+      });
       const automationId = await createAutomation(page);
       await formButton(page, uiText(detailMessages.runNow)).click();
       // Only what was chosen.
@@ -594,12 +596,12 @@ describe("Customer.io messages", () => {
 
       await openIntegrations(page, owner);
       await waitForSettledPage(page);
-      const { row, connect, manage } = integrationRow(page, CUSTOMER_IO_PIPES_SLUG);
+      const { settings, connect, manage } = integrationRow(page, CUSTOMER_IO_PIPES_SLUG);
       const region = (value: "us" | "eu") =>
-        row.getByText(customerIoRegionOptionLabel(value), { exact: true });
-      const save = row.getByRole("button", { name: uiText(panelMessages.save), exact: true });
+        settings.getByText(customerIoRegionOptionLabel(value), { exact: true });
+      const save = settings.getByRole("button", { name: uiText(panelMessages.save), exact: true });
       await connect.click();
-      await row.getByLabel(uiText(panelMessages.apiKeyLabel), { exact: true }).fill(key);
+      await settings.getByLabel(uiText(panelMessages.apiKeyLabel), { exact: true }).fill(key);
       await region("us").click();
       await save.click();
       await page
@@ -607,10 +609,7 @@ describe("Customer.io messages", () => {
         .waitFor({ timeout: UI_TIMEOUT_MS });
       await region("eu").click();
       await save.click();
-      await page
-        .getByText(uiText(panelMessages.savedToast))
-        .first()
-        .waitFor({ timeout: UI_TIMEOUT_MS });
+      await waitForDone(page, doneMarkMessages.saved);
 
       const automationId = await seedCustomerIoAutomation(project, owner);
       const run = (inputs?: { sourcePaths: string[] }) =>
@@ -641,7 +640,7 @@ describe("Customer.io messages", () => {
       await openIntegrations(page, owner);
       await waitForSettledPage(page);
       await manage.click();
-      await row
+      await settings
         .getByRole("button", { name: uiText(panelMessages.disconnect), exact: true })
         .click({ timeout: UI_TIMEOUT_MS });
       await connect.waitFor({ timeout: UI_TIMEOUT_MS });

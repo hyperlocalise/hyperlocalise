@@ -56,6 +56,7 @@ var reportingAiOriginRules = []reportingSourceRule{
 	{exact: "contentful_agent", result: "translation"},
 	{exact: "contentful_field_translation", result: "translation"},
 	{exact: "content_editor_ai_suggestion", result: "translation"},
+	{exact: "content_editor_dictation", result: "translation"},
 	{exact: reportingLaraSource, result: "translation"},
 	{exact: "content_editor_document_regenerate", result: "translation"},
 	{exact: "chat_agent_turn", result: "assistants_and_chat"},
@@ -69,6 +70,7 @@ var reportingAiOriginRules = []reportingSourceRule{
 	{exact: "github_repository_commit_review", result: "review_and_qa"},
 	{exact: "github_pull_request_review", result: "review_and_qa"},
 	{exact: "image_text_extraction", result: "images_and_video"},
+	{exact: "scanned_pdf_text", result: "translation"},
 	// Iris, the desktop app: its agent's chat turns, translations of a creative's copy, and
 	// generations other than images and videos (speech, music, transcripts, analysis).
 	{exact: "iris_chat_turn", result: "assistants_and_chat"},

@@ -16,22 +16,21 @@ import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it } from "vite-plus/test";
 
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
-import { issueSheetCreateIssueDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-create-issue-dialog.messages";
+import { issueSheetCreateIssueDialogMessages } from "@/packages/queries/creating-queries/create-issue-dialog.messages";
 import { issueSheetPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-page-content.messages";
-import { projectSettingsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-settings-page-content.messages";
-import { projectDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/project-dialog.messages";
-import { createJobDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/create-job-dialog.messages";
-import { projectDueDateMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/project-due-date.messages";
-import { projectFormMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/project-form.messages";
-import { projectLocalePickerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/project-locale-picker.messages";
-import { projectsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/projects-page-content.messages";
-import { projectsTableMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/projects-table.messages";
+import { projectSettingsPageContentMessages } from "@/packages/projects/editing-project-settings/project-settings.messages";
+import { projectDialogMessages } from "@/packages/projects/editing-projects/project-dialog.messages";
+import { createJobDialogMessages } from "@/packages/jobs/creating-jobs/new-job-dialog.messages";
+import { projectDueDateMessages } from "@/packages/projects/tracking-projects/project-due-date.messages";
+import { projectFormMessages } from "@/packages/projects/editing-projects/project-form.messages";
+import { projectsPageViewMessages } from "@/packages/projects/tracking-projects/projects-page-view.messages";
+import { projectsTableMessages } from "@/packages/projects/tracking-projects/projects-table.messages";
 import { dateInputMessages } from "@/components/ui/date-input.messages";
 import { formDialogMessages } from "@/components/ui/form-dialog.messages";
 import { propertyMenuMessages } from "@/components/ui/property-menu.messages";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
-import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
+import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { updateJobs } from "@/lib/job-change-events/job-writes";
 
 import { waitForDone } from "../helpers/done-mark";
@@ -61,16 +60,13 @@ import { chooseMenuItem, localIds, seedGlossary } from "../helpers/library-fixtu
 import { openMembersPage, orgRequest } from "../helpers/members";
 import { chooseProperty, propertyField, toggleProperties } from "../helpers/property-menu";
 import { uiText } from "../helpers/ui-text";
+import { expectFailure } from "../helpers/failure-notice";
 
 const TEST_TIMEOUT_MS = 240_000;
 const UI_TIMEOUT_MS = 30_000;
 
 /** The languages a new project starts with in the dialog. */
 const SUGGESTED_TARGETS = ["fr-FR", "de-DE"];
-
-function localeLabel(locale: string) {
-  return formatLocaleOptionLabel({ formatMessage: (message) => uiText(message) }, locale);
-}
 
 /** Signs in a new admin with a workspace of their own. */
 async function signInNewAdmin() {
@@ -88,7 +84,7 @@ async function openProjects(page: Page, slug: string) {
 
 /** The table of projects, without the recently opened ones above it. */
 function projectsTable(page: Page) {
-  return page.getByRole("table", { name: uiText(projectsPageContentMessages.pageTitle) });
+  return page.getByRole("table", { name: uiText(projectsPageViewMessages.pageTitle) });
 }
 
 /** The link to a project in the table. */
@@ -98,7 +94,7 @@ function projectLink(page: Page, name: string) {
 
 function createProjectButton(page: Page) {
   return page.getByRole("button", {
-    name: uiText(projectsPageContentMessages.createProject),
+    name: uiText(projectsPageViewMessages.createProject),
     exact: true,
   });
 }
@@ -107,7 +103,7 @@ async function openCreateDialog(page: Page) {
   return openDialog(
     page,
     createProjectButton(page),
-    uiText(projectsPageContentMessages.createProjectTitle),
+    uiText(projectsPageViewMessages.createProjectTitle),
   );
 }
 
@@ -127,7 +123,7 @@ async function openEditDialog(page: Page, projectName: string) {
     uiText(projectsTableMessages.editProject),
   );
   const dialog = page.getByRole("dialog", {
-    name: uiText(projectsPageContentMessages.editProjectTitle),
+    name: uiText(projectsPageViewMessages.editProjectTitle),
   });
   await dialog.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
   return dialog;
@@ -141,11 +137,12 @@ function nameField(dialog: Locator) {
   return dialog.getByRole("textbox", { name: uiText(projectDialogMessages.nameLabel) });
 }
 
-/** The source language picker of the locale settings. */
-function sourceLocalePicker(scope: Page | Locator) {
-  return scope.getByRole("combobox", {
-    name: uiText(projectLocalePickerMessages.sourceLocaleLabel),
-  });
+/** The source language on the open locale settings, where it can change. */
+function sourceLocalePicker(page: Page) {
+  return propertyField(
+    page.getByTestId("page-project-settings"),
+    uiText(projectSettingsPageContentMessages.sourceLocaleDetail),
+  );
 }
 
 /** Picks a source language in the project form. */
@@ -156,11 +153,6 @@ function chooseSourceLocale(dialog: Locator, locale: string) {
 /** Adds target languages in the project form, or removes the ones that are chosen. */
 function toggleTargetLocales(dialog: Locator, locales: readonly string[]) {
   return toggleProperties(dialog, uiText(projectDialogMessages.targetLocalesLabel), locales);
-}
-
-/** The button of the locale settings that adds a target language, or removes a chosen one. */
-function targetLocaleButton(scope: Page | Locator, locale: string) {
-  return scope.getByRole("button", { name: localeLabel(locale), exact: true });
 }
 
 /** go-svc's answer to the next save that this click sends. */
@@ -176,15 +168,6 @@ async function saveAnswer(page: Page, method: "POST" | "PATCH", click: () => Pro
   ]);
   const body = (await response.json()) as { error?: string };
   return { status: response.status(), error: body.error };
-}
-
-/** Waits for a message in the corner of the page. */
-async function waitForToast(page: Page, text: string) {
-  await page
-    .locator("[data-sonner-toast]")
-    .filter({ hasText: text })
-    .first()
-    .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 }
 
 async function openSettings(
@@ -354,15 +337,16 @@ describe("creating, editing and finding projects", () => {
       ).toBe(description);
 
       await openSettings(page, project, "locales");
-      expect(await sourceLocalePicker(page).textContent()).toContain("en-GB");
-      for (const [locale, chosen] of [
-        ["fr-FR", "true"],
-        ["it-IT", "true"],
-        ["de-DE", "false"],
+      expect(await sourceLocalePicker(page).textContent()).toContain(
+        formatLocaleDisplayName({ formatMessage: (message) => uiText(message) }, "en-GB"),
+      );
+      const settings = page.getByTestId("page-project-settings");
+      for (const [locale, count] of [
+        ["fr-FR", 1],
+        ["it-IT", 1],
+        ["de-DE", 0],
       ] as const) {
-        expect(await targetLocaleButton(page, locale).getAttribute("aria-pressed"), locale).toBe(
-          chosen,
-        );
+        expect(await settings.getByText(locale, { exact: true }).count(), locale).toBe(count);
       }
     },
     TEST_TIMEOUT_MS,
@@ -410,7 +394,7 @@ describe("creating, editing and finding projects", () => {
       await identifierField(page).fill("LOST");
       await expectAsksBeforeLeaving(
         page,
-        page.getByRole("link", { name: uiText(projectsPageContentMessages.pageTitle) }).first(),
+        page.getByRole("link", { name: uiText(projectsPageViewMessages.pageTitle) }).first(),
         async () => expect(await identifierField(page).inputValue()).toBe("LOST"),
       );
       await projectLink(page, project.projectName).waitFor({
@@ -472,7 +456,7 @@ describe("creating, editing and finding projects", () => {
       await openProjects(page, slug);
       await bothShown();
       const search = page.getByTestId("page-projects").getByRole("searchbox", {
-        name: uiText(projectsPageContentMessages.searchLabel),
+        name: uiText(projectsPageViewMessages.searchLabel),
         exact: true,
       });
       await search.fill("CHECKOUT");
@@ -483,7 +467,7 @@ describe("creating, editing and finding projects", () => {
       await projectLink(page, checkout.projectName).waitFor({ state: "hidden" });
       // The button is the part of the message inside <clear>.
       const clearLabel = /<clear>(.+)<\/clear>/.exec(
-        String(projectsPageContentMessages.noSearchResults.defaultMessage),
+        String(projectsPageViewMessages.noSearchResults.defaultMessage),
       )![1]!;
       // The search field has a clear button with the same name, which shows only an icon.
       await page
@@ -497,7 +481,7 @@ describe("creating, editing and finding projects", () => {
       const recentIds = () =>
         page
           .locator("section")
-          .filter({ hasText: uiText(projectsPageContentMessages.recentlyOpened) })
+          .filter({ hasText: uiText(projectsPageViewMessages.recentlyOpened) })
           .locator("a")
           .evaluateAll((links) =>
             links.map((link) => link.getAttribute("href")?.split("/projects/")[1]),
@@ -592,7 +576,7 @@ describe("creating, editing and finding projects", () => {
         error: "identifier_taken",
       });
       // go-svc writes this text.
-      await waitForToast(page, "This project identifier is already in use");
+      await expectFailure(page, "This project identifier is already in use");
 
       for (const wrong of ["1SHOP", "ABCDEFGHIJK"]) {
         await identifierField(page).fill(wrong);
@@ -630,10 +614,10 @@ describe("creating, editing and finding projects", () => {
       ]);
 
       await openSettings(page, withFile, "locales");
-      expect(await sourceLocalePicker(page).isDisabled()).toBe(true);
       await page
         .getByText(uiText(projectSettingsPageContentMessages.sourceLocaleLockedDescription))
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      expect(await sourceLocalePicker(page).count()).toBe(0);
 
       const showsFailure = (text: string) =>
         page
@@ -812,9 +796,7 @@ describe("creating, editing and finding projects", () => {
         });
         await field.fill(day);
         await field.press("Enter");
-        await page
-          .getByText(uiText(projectDueDateMessages.saved, { count: jobsMoved }))
-          .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+        await waitForDone(page, projectDueDateMessages.saved, { count: jobsMoved });
       };
 
       await setDate(new RegExp(uiText(projectDueDateMessages.set)), `${year}-03-15`, 0);

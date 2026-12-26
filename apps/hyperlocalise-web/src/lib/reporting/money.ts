@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { MatchBucket } from "./word-analysis";
+import type { MatchBucket } from "@/packages/reports/measuring-work/match-bands";
 
 // Fixed-point USD at eight decimal places, including sub-cent model charges.
 const SCALE = BigInt(100_000_000);

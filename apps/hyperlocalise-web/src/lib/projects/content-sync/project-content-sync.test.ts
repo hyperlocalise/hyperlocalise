@@ -39,10 +39,14 @@ import {
   executeProjectContentSyncRun,
   failProjectContentSyncRun,
   followingScheduledContentSyncRunAt,
+  latestContentSyncRuns,
   listProjectContentSyncRuns,
+  listProjectContentSyncs,
   runDueProjectContentSyncs,
   saveProjectContentSync,
   STALE_CONTENT_SYNC_RUN_MS,
+  startContentfulPublishContentSyncs,
+  startGithubPushContentSyncs,
   startProjectContentSyncRun,
   startWaitingProjectContentSyncRun,
 } from "./project-content-sync";
@@ -60,6 +64,14 @@ afterEach(async () => {
   await authFixture.cleanup();
 });
 
+async function mustSave(input: Parameters<typeof saveProjectContentSync>[0]) {
+  const saved = await saveProjectContentSync(input);
+  if (!saved.ok) {
+    throw new Error(`expected the sync to be saved: ${saved.error.code}`);
+  }
+  return saved.value;
+}
+
 async function createSync(input: { schedule?: "manual" | "hourly" | "daily"; now?: Date } = {}) {
   const { organization, user } = await authFixture.createLocalWorkosIdentity();
   const team = await ensureDefaultWorkspaceTeam(organization.id);
@@ -76,7 +88,7 @@ async function createSync(input: { schedule?: "manual" | "hourly" | "daily"; now
       targetLocales: ["fr-FR"],
     })
     .returning();
-  const sync = await saveProjectContentSync({
+  const sync = await mustSave({
     organizationId: organization.id,
     projectId: project!.id,
     syncConfig: {
@@ -114,9 +126,10 @@ describe("project content sync settings", () => {
     expect(sync.nextRunAt?.toISOString()).toBe("2026-11-04T01:00:00.000Z");
 
     const later = new Date(now.getTime() + 10 * 60 * 1000);
-    const resaved = await saveProjectContentSync({
+    const resaved = await mustSave({
       organizationId: organization.id,
       projectId: project.id,
+      syncId: sync.id,
       syncConfig: { ...(sync.syncConfig as ContentSyncConfig), providerFolder: "i18n" },
       schedule: "hourly",
       userId: user.id,
@@ -125,9 +138,10 @@ describe("project content sync settings", () => {
     expect(resaved.id).toBe(sync.id);
     expect(resaved.nextRunAt?.toISOString()).toBe("2026-11-04T01:00:00.000Z");
 
-    const daily = await saveProjectContentSync({
+    const daily = await mustSave({
       organizationId: organization.id,
       projectId: project.id,
+      syncId: sync.id,
       syncConfig: sync.syncConfig as ContentSyncConfig,
       schedule: "daily",
       userId: user.id,
@@ -135,15 +149,209 @@ describe("project content sync settings", () => {
     });
     expect(daily.nextRunAt?.toISOString()).toBe("2026-11-05T00:10:00.000Z");
 
-    const manual = await saveProjectContentSync({
+    const manual = await mustSave({
       organizationId: organization.id,
       projectId: project.id,
+      syncId: sync.id,
       syncConfig: sync.syncConfig as ContentSyncConfig,
       schedule: "manual",
       userId: user.id,
       now: later,
     });
     expect(manual.nextRunAt).toBeNull();
+  });
+
+  it("keeps several syncs with folders of their own", async () => {
+    const { organization, project, user, sync } = await createSync();
+    const base = sync.syncConfig as ContentSyncConfig;
+    const add = (config: Partial<ContentSyncConfig>, syncId?: string) =>
+      saveProjectContentSync({
+        organizationId: organization.id,
+        projectId: project.id,
+        syncId,
+        syncConfig: { ...base, ...config },
+        schedule: "manual",
+        userId: user.id,
+      });
+
+    const ios = await add({ connectionId: randomUUID(), projectFolder: "ios" });
+    expect(ios.ok).toBe(true);
+    for (const projectFolder of ["ios", "ios/app", "github/acme", "github/acme/web/"]) {
+      expect(await add({ connectionId: randomUUID(), projectFolder })).toMatchObject({
+        ok: false,
+        error: { code: "content_sync_folder_taken", resourceKey: "acme/web" },
+      });
+    }
+    // A folder that only begins with the same letters is another folder.
+    expect(await add({ connectionId: randomUUID(), projectFolder: "ios-watch" })).toMatchObject({
+      ok: true,
+    });
+    // The same files would go back in two pull requests; another branch has files of its own.
+    expect(await add({ projectFolder: "copy" })).toMatchObject({
+      ok: false,
+      error: { code: "content_sync_repository_taken" },
+    });
+    expect(await add({ projectFolder: "copy", branch: "release" })).toMatchObject({ ok: true });
+
+    // A sync isn't in its own way, and changing one leaves the others as they are.
+    expect(await add({ providerFolder: "i18n" }, sync.id)).toMatchObject({ ok: true });
+    expect(await add({ projectFolder: "ios" }, sync.id)).toMatchObject({ ok: false });
+    expect(await add({}, randomUUID())).toMatchObject({ ok: false });
+    const syncs = await listProjectContentSyncs({
+      organizationId: organization.id,
+      projectId: project.id,
+    });
+    expect(syncs.map(({ syncConfig }) => syncConfig.projectFolder)).toEqual([
+      "github/acme/web",
+      "ios",
+      "ios-watch",
+      "copy",
+    ]);
+  });
+
+  it("lets one sync of a Contentful space bring in a content type", async () => {
+    const { organization, project, user } = await createSync();
+    const connectionId = randomUUID();
+    const add = (projectFolder: string, contentTypeIds: string[], connection = connectionId) =>
+      saveProjectContentSync({
+        organizationId: organization.id,
+        projectId: project.id,
+        syncConfig: {
+          provider: "contentful",
+          connectionId: connection,
+          resourceKey: "Marketing site",
+          providerFolder: "",
+          projectFolder,
+          contentTypeIds,
+        },
+        schedule: "manual",
+        userId: user.id,
+      });
+    expect(await add("articles", ["article", "page"])).toMatchObject({ ok: true });
+    expect(await add("banners", ["banner"])).toMatchObject({ ok: true });
+    expect(await add("pages", ["banner-large", "page"])).toMatchObject({
+      ok: false,
+      error: { code: "content_sync_content_types_taken" },
+    });
+    expect(await add("other", ["page"], randomUUID())).toMatchObject({ ok: true });
+  });
+
+  it("lets only one of two people take a folder", async () => {
+    const { organization, project, user, sync } = await createSync();
+    const saved = await Promise.all(
+      [randomUUID(), randomUUID()].map((connectionId) =>
+        saveProjectContentSync({
+          organizationId: organization.id,
+          projectId: project.id,
+          syncConfig: {
+            ...(sync.syncConfig as ContentSyncConfig),
+            connectionId,
+            projectFolder: "ios",
+          },
+          schedule: "manual",
+          userId: user.id,
+        }),
+      ),
+    );
+    expect(saved.filter(({ ok }) => ok)).toHaveLength(1);
+  });
+});
+
+describe("startGithubPushContentSyncs", () => {
+  it("starts the syncs that read the pushed branch", async () => {
+    const { organization, project, user } = await createSync();
+    const connectionId = randomUUID();
+    const add = (config: Partial<ContentSyncConfig>) =>
+      mustSave({
+        organizationId: organization.id,
+        projectId: project.id,
+        syncConfig: {
+          provider: "github",
+          connectionId,
+          resourceKey: "acme/mobile",
+          providerFolder: "locales",
+          projectFolder: "main",
+          pathTemplate: "{{locale}}.json",
+          syncOnPush: true,
+          ...config,
+        },
+        schedule: "manual",
+        userId: user.id,
+      });
+    const main = await add({});
+    const release = await add({ projectFolder: "release", branch: "release" });
+    await add({ projectFolder: "by-hand", providerFolder: "docs", syncOnPush: false });
+    await add({ projectFolder: "other", connectionId: randomUUID() });
+
+    const { queue, enqueue } = recordingQueue();
+    const push = (branch: string) =>
+      startGithubPushContentSyncs({
+        organizationId: organization.id,
+        githubInstallationRepositoryId: connectionId,
+        branch,
+        defaultBranch: "main",
+        queue,
+      });
+    const startedSyncs = async () =>
+      (
+        await db
+          .select()
+          .from(schema.projectContentSyncRuns)
+          .where(eq(schema.projectContentSyncRuns.projectId, project.id))
+      ).map(({ syncId, trigger }) => [syncId, trigger]);
+
+    expect(await push("feature")).toEqual({ started: 0 });
+    expect(await push("main")).toEqual({ started: 1 });
+    expect(await startedSyncs()).toEqual([[main.id, "push"]]);
+    expect(await push("release")).toEqual({ started: 1 });
+    expect(await startedSyncs()).toContainEqual([release.id, "push"]);
+    expect(enqueue).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("startContentfulPublishContentSyncs", () => {
+  it("starts the syncs that bring in the published content type", async () => {
+    const { organization, project, user } = await createSync();
+    const connectionId = randomUUID();
+    const add = (projectFolder: string, config: Partial<ContentSyncConfig>) =>
+      mustSave({
+        organizationId: organization.id,
+        projectId: project.id,
+        syncConfig: {
+          provider: "contentful",
+          connectionId,
+          resourceKey: "Marketing site",
+          providerFolder: "",
+          projectFolder,
+          syncOnPush: true,
+          ...config,
+        },
+        schedule: "manual",
+        userId: user.id,
+      });
+    const articles = await add("articles", { contentTypeIds: ["article", "page"] });
+    await add("by-hand", { contentTypeIds: ["banner"], syncOnPush: false });
+    await add("elsewhere", { contentTypeIds: ["article"], connectionId: randomUUID() });
+
+    const { queue, enqueue } = recordingQueue();
+    const publish = (contentTypeId: string | null) =>
+      startContentfulPublishContentSyncs({
+        organizationId: organization.id,
+        connectionId,
+        contentTypeId,
+        queue,
+      });
+
+    expect(await publish("banner")).toEqual({ started: 0 });
+    expect(await publish("article")).toEqual({ started: 1 });
+    // The run is still going, so this publish waits for it to end.
+    expect(await publish(null)).toEqual({ started: 0 });
+    expect(enqueue).toHaveBeenCalledTimes(1);
+    const [saved] = await db
+      .select()
+      .from(schema.projectContentSyncs)
+      .where(eq(schema.projectContentSyncs.id, articles.id));
+    expect(saved?.pushWaitingAt).not.toBeNull();
   });
 });
 
@@ -397,9 +605,10 @@ describe("a push that arrives while a run is going", () => {
     world: Awaited<ReturnType<typeof createSync>>,
     options: { syncOnPush: boolean },
   ) {
-    return saveProjectContentSync({
+    return mustSave({
       organizationId: world.organization.id,
       projectId: world.project.id,
+      syncId: world.sync.id,
       syncConfig: {
         provider: "bitbucket",
         connectionId: `{${randomUUID()}}`,
@@ -588,6 +797,53 @@ describe("closing runs", () => {
       status: "failed",
       errorCode: "content_sync_failed",
     });
+  });
+
+  it("reads the last run of each sync, and closes the ones that died", async () => {
+    const first = await createSync();
+    const { organization, project } = first;
+    const others = await db
+      .insert(schema.projectContentSyncs)
+      .values(
+        ["b", "c"].map((name) => ({
+          organizationId: organization.id,
+          projectId: project.id,
+          syncConfig: { ...(first.sync.syncConfig as object), projectFolder: name } as never,
+        })),
+      )
+      .returning();
+    const [second, neverRan] = others;
+    const now = new Date();
+    const minutesAgo = (minutes: number) => new Date(now.getTime() - minutes * 60_000);
+    const run = (syncId: string, status: "succeeded" | "failed" | "running", minutes: number) => ({
+      organizationId: organization.id,
+      projectId: project.id,
+      syncId,
+      status,
+      trigger: "manual" as const,
+      startedAt: minutesAgo(minutes),
+      createdAt: minutesAgo(minutes),
+    });
+    await db
+      .insert(schema.projectContentSyncRuns)
+      .values([
+        run(first.sync.id, "succeeded", 120),
+        run(first.sync.id, "running", 60),
+        run(second!.id, "failed", 90),
+        run(second!.id, "running", 1),
+      ]);
+
+    const latest = await latestContentSyncRuns({
+      organizationId: organization.id,
+      syncIds: [first.sync.id, second!.id, neverRan!.id],
+      now,
+    });
+    expect(latest.size).toBe(2);
+    expect(latest.get(first.sync.id)).toMatchObject({
+      status: "failed",
+      errorCode: "content_sync_stale",
+    });
+    expect(latest.get(second!.id)).toMatchObject({ status: "running" });
   });
 
   it("shows a stale run as failed when the runs are listed", async () => {

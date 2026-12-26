@@ -17,6 +17,7 @@ import {
   ArrowsClockwiseIcon,
   BookmarkIcon,
   DotsThreeIcon,
+  MinusIcon,
   PencilSimpleIcon,
   PlusIcon,
   SlidersHorizontalIcon,
@@ -28,6 +29,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { ButtonGroup } from "@/components/ui/button-group";
 import { withoutLayoutOverrides, type WithoutStyling } from "@/components/ui/layout/tokens";
 import {
   DropdownMenu,
@@ -51,6 +53,7 @@ export {
   ViewToolbarActiveFilters,
   ViewToolbarFilterMenu,
   type ViewToolbarActiveFiltersProps,
+  type ViewToolbarFilterMatch,
   type ViewToolbarFilterMenuProps,
 } from "./view-toolbar-filters";
 
@@ -178,6 +181,23 @@ export type ViewToolbarDisplaySelect = {
   onChange: (value: string) => void;
 };
 
+/**
+ * A size people step up and down in the display menu, which stays open. Leave out a handler where
+ * its button does nothing: at the largest, the smallest or the normal size.
+ */
+export type ViewToolbarDisplayStepper = {
+  id: string;
+  label: string;
+  /** Such as "125%". Pressing it goes back to the normal size. */
+  value: string;
+  decreaseLabel: string;
+  increaseLabel: string;
+  resetLabel: string;
+  onDecrease?: () => void;
+  onIncrease?: () => void;
+  onReset?: () => void;
+};
+
 /** A one-off command listed at the foot of the display menu (reset, undo, help). */
 export type ViewToolbarDisplayAction = {
   id: string;
@@ -262,6 +282,8 @@ export function ViewToolbar({
       data-slot="view-toolbar"
       className={cn(
         "flex min-h-12 w-full min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-border py-2",
+        // The views slide beside the controls, or above them when there is a search field or a select.
+        "max-sm:has-data-[slot=view-toolbar-views]:has-data-[slot=view-toolbar-controls]:not-has-data-[slot=input-group]:flex-nowrap max-sm:has-data-[slot=view-toolbar-views]:gap-x-1",
         variant === "bar" && "bg-background px-4",
       )}
     >
@@ -293,6 +315,8 @@ export type ViewToolbarViewsProps = {
   onDeleteSavedView?: (viewId: string) => void;
   /** Double-clicking the view, or F2, edits its name in place. */
   onRenameSavedView?: (viewId: string, name: string) => void;
+  /** Says beside the saved views that one was just updated or deleted, with its Undo button. */
+  savedViewResult?: ReactNode;
   /** Set when the saved views didn't load. Offers to load them again. */
   onRetrySavedViews?: () => void;
   maxSavedViewNameLength?: number;
@@ -331,6 +355,7 @@ export const ViewToolbarViews = observer(function ViewToolbarViews({
   onUpdateSavedView,
   onDeleteSavedView,
   onRenameSavedView,
+  savedViewResult,
   onRetrySavedViews,
   maxSavedViewNameLength = 60,
   maxVisibleSavedViews = 5,
@@ -350,6 +375,19 @@ export const ViewToolbarViews = observer(function ViewToolbarViews({
       if (!activeElement || activeElement === document.body) editorOpener.current?.focus();
     };
   }, [editorOpen]);
+
+  // On a phone the views slide sideways, so the open one can start out of sight.
+  const viewsRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const strip = viewsRef.current;
+    const open = strip?.querySelector('[aria-pressed="true"]');
+    if (!strip || !open || strip.scrollWidth <= strip.clientWidth) return;
+    const { left, right } = open.getBoundingClientRect();
+    const edges = strip.getBoundingClientRect();
+    if (left < edges.left || right > edges.right) {
+      strip.scrollBy({ left: (left + right - edges.left - edges.right) / 2 });
+    }
+  }, [selectedViewId]);
 
   function commitRename(view: ViewToolbarViewItem) {
     const name = ui.finishRename(view.label);
@@ -371,12 +409,16 @@ export const ViewToolbarViews = observer(function ViewToolbarViews({
   const showsSaved = savedViews.length > 0 || Boolean(onNewView) || Boolean(onRetrySavedViews);
 
   return (
-    <div data-slot="view-toolbar-views" className="flex min-w-0 flex-wrap items-start gap-2">
+    <div
+      data-slot="view-toolbar-views"
+      ref={viewsRef}
+      className="flex min-w-0 flex-wrap items-start gap-2 max-sm:no-scrollbar max-sm:-my-2 max-sm:flex-1 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:overscroll-x-contain max-sm:py-2 max-sm:pe-6 max-sm:ltr:mask-r-from-[calc(100%-1.5rem)] max-sm:rtl:mask-l-from-[calc(100%-1.5rem)]"
+    >
       {systemViews.length > 0 ? (
         <div
           role="group"
           aria-label={intl.formatMessage(viewToolbarMessages.builtInViews)}
-          className="flex min-w-0 flex-wrap items-center gap-0.5"
+          className="flex min-w-0 flex-wrap items-center gap-0.5 max-sm:shrink-0 max-sm:flex-nowrap"
         >
           {systemViews.map((view) => {
             const active = view.id === selectedViewId;
@@ -389,7 +431,7 @@ export const ViewToolbarViews = observer(function ViewToolbarViews({
                       aria-pressed={active}
                       onClick={() => onSelectView(view.id)}
                       className={cn(
-                        "inline-flex h-7 max-w-48 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium whitespace-nowrap outline-none transition-[background-color,color,transform] duration-feedback ease-out-quint focus-visible:ring-[3px] focus-visible:ring-ring/50 motion-safe:active:scale-[0.97]",
+                        "relative touch-area inline-flex h-7 max-w-48 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium whitespace-nowrap outline-none transition-[background-color,color,transform] duration-feedback ease-out-quint focus-visible:ring-[3px] focus-visible:ring-ring/50 motion-safe:active:scale-[0.97]",
                         active
                           ? "bg-primary-muted text-primary"
                           : "text-muted-foreground [@media(hover:hover)_and_(pointer:fine)]:hover:bg-accent-muted [@media(hover:hover)_and_(pointer:fine)]:hover:text-foreground",
@@ -486,7 +528,7 @@ export const ViewToolbarViews = observer(function ViewToolbarViews({
                             : undefined
                         }
                         className={cn(
-                          "inline-flex h-full min-w-0 items-center gap-1.5 rounded-full ps-2.5 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
+                          "relative touch-area inline-flex h-full min-w-0 items-center gap-1.5 rounded-full ps-2.5 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
                           hasMenu ? "pe-1" : "pe-2.5",
                         )}
                       />
@@ -528,7 +570,7 @@ export const ViewToolbarViews = observer(function ViewToolbarViews({
                           aria-label={intl.formatMessage(viewToolbarMessages.savedViewOptions, {
                             name: view.label,
                           })}
-                          className="me-1 inline-flex size-5 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors duration-feedback ease-out-quint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 data-open:bg-background/70 data-open:text-foreground [@media(hover:hover)_and_(pointer:fine)]:hover:bg-background/70 [@media(hover:hover)_and_(pointer:fine)]:hover:text-foreground"
+                          className="relative touch-area me-1 inline-flex size-5 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors duration-feedback ease-out-quint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 data-open:bg-background/70 data-open:text-foreground [@media(hover:hover)_and_(pointer:fine)]:hover:bg-background/70 [@media(hover:hover)_and_(pointer:fine)]:hover:text-foreground"
                         />
                       }
                     >
@@ -616,6 +658,8 @@ export const ViewToolbarViews = observer(function ViewToolbarViews({
             </Button>
           ) : null}
 
+          {savedViewResult}
+
           {onNewView ? (
             <button
               type="button"
@@ -626,7 +670,7 @@ export const ViewToolbarViews = observer(function ViewToolbarViews({
                 else onNewView();
               }}
               className={cn(
-                "inline-flex h-7 max-w-48 items-center gap-1.5 rounded-full border border-dashed px-2.5 text-xs font-medium whitespace-nowrap outline-none transition-[background-color,border-color,color,transform] duration-feedback ease-out-quint focus-visible:ring-[3px] focus-visible:ring-ring/50 motion-safe:active:scale-[0.97]",
+                "relative touch-area inline-flex h-7 max-w-48 items-center gap-1.5 rounded-full border border-dashed px-2.5 text-xs font-medium whitespace-nowrap outline-none transition-[background-color,border-color,color,transform] duration-feedback ease-out-quint focus-visible:ring-[3px] focus-visible:ring-ring/50 motion-safe:active:scale-[0.97]",
                 newView
                   ? "border-primary-border bg-primary-muted text-primary"
                   : hasUnsavedState
@@ -667,7 +711,7 @@ export function ViewToolbarControls({
     <div
       {...withoutLayoutOverrides(props)}
       data-slot="view-toolbar-controls"
-      className="flex shrink-0 flex-wrap items-center gap-1"
+      className="flex shrink-0 flex-wrap items-center gap-1 max-sm:flex-nowrap max-sm:has-data-[slot=input-group]:w-full max-sm:has-data-[slot=input-group]:gap-2"
     >
       {children}
     </div>
@@ -701,6 +745,7 @@ export type ViewToolbarDisplayMenuProps<
   /** Heading over the property pills; "Display properties" by default. */
   propertiesLabel?: string;
   selects?: readonly ViewToolbarDisplaySelect[];
+  steppers?: readonly ViewToolbarDisplayStepper[];
   actions?: readonly ViewToolbarDisplayAction[];
   /** Promotes the trigger to a Dew pill, for a display state that changes what is listed. */
   active?: boolean;
@@ -735,6 +780,7 @@ export function ViewToolbarDisplayMenu<
   onToggleProperty,
   propertiesLabel,
   selects,
+  steppers,
   actions,
   active = false,
   triggerProps,
@@ -874,9 +920,9 @@ export function ViewToolbarDisplayMenu<
               </div>
             ) : null}
 
-            {selects && selects.length > 0 ? (
+            {selects?.length || steppers?.length ? (
               <div className="flex flex-col gap-2">
-                {selects.map((select) => (
+                {selects?.map((select) => (
                   <div key={select.id} className="flex items-center justify-between gap-2 text-xs">
                     <span className="text-muted-foreground">{select.label}</span>
                     <select
@@ -891,6 +937,48 @@ export function ViewToolbarDisplayMenu<
                         </option>
                       ))}
                     </select>
+                  </div>
+                ))}
+                {steppers?.map((stepper) => (
+                  <div key={stepper.id} className="flex items-center justify-between gap-2 text-xs">
+                    <span className="text-muted-foreground">{stepper.label}</span>
+                    <ButtonGroup aria-label={stepper.label}>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon-compact"
+                        aria-label={stepper.decreaseLabel}
+                        disabled={!stepper.onDecrease}
+                        focusableWhenDisabled
+                        onClick={stepper.onDecrease}
+                      >
+                        <MinusIcon aria-hidden />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="compact"
+                        weight="regular"
+                        aria-label={stepper.resetLabel}
+                        disabled={!stepper.onReset}
+                        disabledLook="plain"
+                        focusableWhenDisabled
+                        onClick={stepper.onReset}
+                      >
+                        <span className="min-w-9 text-center tabular-nums">{stepper.value}</span>
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon-compact"
+                        aria-label={stepper.increaseLabel}
+                        disabled={!stepper.onIncrease}
+                        focusableWhenDisabled
+                        onClick={stepper.onIncrease}
+                      >
+                        <PlusIcon aria-hidden />
+                      </Button>
+                    </ButtonGroup>
                   </div>
                 ))}
               </div>

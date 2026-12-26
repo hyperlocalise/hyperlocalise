@@ -4,7 +4,7 @@
 //
 // A check is must fix for a locale when it is on as an error there and the project turned off
 // "dismissible" for it (see mustFix in apps/go-svc/qa-report-project.go and isQaCheckMustFix in
-// apps/hyperlocalise-web/src/lib/qa/qa-policy.ts). The character limit (length) is not
+// apps/hyperlocalise-web/src/packages/qa/setting-checks/qa-policy.ts). The character limit (length) is not
 // dismissible unless the policy says it is (qapolicy.WithDefaultDismissible). Only the deterministic checks the server can
 // run in process are enforced: format, placeholders, length, the segment QA modes and the project's custom checks. Spelling,
 // glossary and guideline checks stay with the editor.

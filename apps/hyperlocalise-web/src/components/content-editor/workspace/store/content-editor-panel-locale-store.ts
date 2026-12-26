@@ -12,9 +12,9 @@
  */
 import { makeAutoObservable, observable } from "mobx";
 
-import type { MultilingualDrafts } from "@/components/content-editor/multilingual/store/content-editor-multilingual-drafts-store";
+import type { MultilingualDrafts } from "@/packages/content-editor/keeping-drafts/drafts-store";
 import type { ContentEditorSegmentConcordanceResult } from "@/components/content-editor/shared/dependencies";
-import type { ContentEditorFormatCheck } from "@/components/content-editor/shared/types";
+import type { ContentEditorFormatCheck } from "@/packages/strings/describing-strings/string-types";
 
 /** The Multilingual cell the tool panels follow: its string, its column's language and its text. */
 export type ContentEditorPanelLocaleFocus = {

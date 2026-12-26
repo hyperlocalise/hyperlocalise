@@ -27,18 +27,18 @@ import { writeFile } from "node:fs/promises";
 import type { Locator, Page, Request, Response, Route } from "playwright";
 import { afterAll, describe, expect, it, vi } from "vite-plus/test";
 
-import { contentEditorSegmentActionsMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
-import { contentEditorSegmentRevisionsMessages } from "@/components/content-editor/activity-log/content-editor-segment-revisions.messages";
+import { contentEditorSegmentActionsMessages } from "../../packages/content-editor/changing-strings/string-actions.messages";
+import { contentEditorSegmentRevisionsMessages } from "@/packages/content-editor/viewing-activity/string-versions.messages";
 import { useContentEditorMutationsMessages } from "@/components/content-editor/project-file/use-content-editor-mutations.messages";
+import { contentEditorConflictNoticeMessages as conflictMessages } from "@/packages/content-editor/working-together/conflict-notice.messages";
 import { projectFileCatWorkspaceMessages } from "@/components/content-editor/project-file/project-file-content-editor-workspace.messages";
-import { contentEditorQueueFilterCategoryMessages } from "@/components/content-editor/queue/content-editor-queue-filter-categories.messages";
-import {
-  contentEditorLockedStringMessages,
-  contentEditorQueuePanelMessages,
-} from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorQueueFilterCategoryMessages } from "@/packages/content-editor/filtering-strings/filter-categories.messages";
+import { bulkActionMessages } from "../../packages/content-editor/changing-selected-strings/bulk-actions.messages";
+import { filterNameMessages } from "../../packages/content-editor/filtering-strings/filter-names.messages";
+import { contentEditorLockedStringMessages } from "../../packages/strings/describing-strings/locked-string.messages";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
-import { DEFAULT_QA_POLICY } from "@/lib/qa/qa-policy";
+import { DEFAULT_QA_POLICY } from "@/packages/qa/setting-checks/qa-policy";
 import { ensureDefaultWorkspaceTeamMembership } from "@/lib/teams/default-workspace-team";
 
 import {
@@ -48,6 +48,8 @@ import {
   provisionWorkspaceMember,
   useE2eBrowser,
 } from "../fixtures/browser";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { waitForDone } from "../helpers/done-mark";
 import { openSecondBrowser } from "../helpers/access-fixture";
 import {
   approveButton,
@@ -58,7 +60,6 @@ import {
   openContentEditor,
   openRow,
   SAVED,
-  skipEditorIntroduction,
   tickRows,
   typeTranslation,
 } from "../helpers/content-editor-fixture";
@@ -461,7 +462,6 @@ async function openTask(person: Person, locale: typeof FRENCH | typeof GERMAN) {
   await person.page.evaluate(() => localStorage.clear());
   await forgetEditorTips(w().project.organizationId);
   await openTaskFromMyJobs(person.page, w().project.organizationSlug, w().tasks[locale]);
-  await skipEditorIntroduction(person.page);
 }
 
 /** The keys of one file: the JSON's, or the notes' paragraphs. */
@@ -484,7 +484,7 @@ async function approveRemaining(
   await filterQueue(
     page,
     contentEditorQueueFilterCategoryMessages.status,
-    uiText(contentEditorQueuePanelMessages.filterNeedsReview),
+    uiText(filterNameMessages.filterNeedsReview),
   );
   if (options.tag) await filterByTag(page, options.tag);
   const tagged = new Set<string>(TAGGED_KEYS);
@@ -709,7 +709,7 @@ describe("one release from upload to approved download", { retry: 0 }, () => {
     }, SAVED);
 
     await tickRows(page, Object.values(LEGAL));
-    await chooseBulkAction(page, contentEditorQueuePanelMessages.bulkLock);
+    await chooseBulkAction(page, bulkActionMessages.bulkLock);
     await leaveSelection(page);
     const legalIds = Object.keys(LEGAL)
       .map((key) => keyIds[key]!)
@@ -1086,7 +1086,7 @@ describe("one release from upload to approved download", { retry: 0 }, () => {
       await filterQueue(
         fr.page,
         contentEditorQueueFilterCategoryMessages.status,
-        uiText(contentEditorQueuePanelMessages.filterSourceChanged),
+        uiText(filterNameMessages.filterSourceChanged),
       );
       await expectQueueRows(fr.page, [FIXED]);
     },
@@ -1099,7 +1099,7 @@ describe("one release from upload to approved download", { retry: 0 }, () => {
     await filterQueue(
       fr.page,
       contentEditorQueueFilterCategoryMessages.status,
-      uiText(contentEditorQueuePanelMessages.filterSourceChanged),
+      uiText(filterNameMessages.filterSourceChanged),
     );
     const greeting = editorRow(fr.page, FIXED);
     await typeTranslation(fr.page, greeting, `${TASK_STRINGS.greeting.fr} !`);
@@ -1185,7 +1185,7 @@ describe("one release from upload to approved download", { retry: 0 }, () => {
     await filterQueue(
       page,
       contentEditorQueueFilterCategoryMessages.status,
-      uiText(contentEditorQueuePanelMessages.filterNeedsReview),
+      uiText(filterNameMessages.filterNeedsReview),
     );
     await filterByTag(page, TAG);
     await expectQueueRows(page, [
@@ -1268,7 +1268,7 @@ describe("one release from upload to approved download", { retry: 0 }, () => {
     }, SAVED);
 
     // Bad turn: FR fixes the string sent back while the reviewer edits it too. The first save
-    // wins; the second is refused as stale, with a message. After a reload the second person
+    // wins; the second is refused as stale, and its row says so. After a reload the second person
     // saves again: both are in the history, and the last save is the text.
     const frText = "{count, plural, one {# jour restant} other {# jours restants encore}}";
     const reviewerText = "{count, plural, one {Encore # jour} other {Encore # jours}}";
@@ -1287,9 +1287,9 @@ describe("one release from upload to approved download", { retry: 0 }, () => {
     const [winner, loser] = reviewerWon ? [reviewer, fr] : [fr, reviewer];
     const [winnerText, loserText] = reviewerWon ? [reviewerText, frText] : [frText, reviewerText];
     expect(await (reviewerWon ? second : first).json()).toMatchObject({ error: "stale_base" });
-    await loser.page
-      .getByText(uiText(useContentEditorMutationsMessages.translationChangedSinceLoaded))
-      .first()
+    // The row says so, next to the text that was saved.
+    await keyRow(loser.page, "days_left")
+      .getByRole("button", { name: uiText(conflictMessages.takeTheirs) })
       .waitFor({ timeout: UI_TIMEOUT });
     expect((await readTexts(FRENCH)).days_left?.text).toBe(winnerText);
     if (loser === fr) await openTask(fr, FRENCH);
@@ -1375,9 +1375,7 @@ describe("one release from upload to approved download", { retry: 0 }, () => {
         .first()
         .getByRole("button", { name: uiText(contentEditorSegmentRevisionsMessages.restore) })
         .click({ timeout: UI_TIMEOUT });
-      await page
-        .getByText(uiText(contentEditorSegmentRevisionsMessages.restored))
-        .waitFor({ state: "visible", timeout: UI_TIMEOUT });
+      await waitForDone(page, doneMarkMessages.restored);
       await vi.waitFor(async () => {
         expect((await readTexts(FRENCH)).status_notice).toEqual({
           text: TASK_STRINGS.status_notice.fr,

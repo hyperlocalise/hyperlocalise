@@ -15,14 +15,15 @@
  * worker indexes its text in docker/turbopuffer-mock-e2e in place of the old text, and a translation
  * records in `jobs.generation_provenance` which version it used.
  */
+import { formDialogMessages } from "@/components/ui/form-dialog.messages";
 import { eq } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { guidelineDocumentDetailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/knowledge/_components/guideline-document-detail-content.messages";
-import { guidelineDocumentsSectionMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/knowledge/_components/guideline-documents-section.messages";
-import { guidelineTextDocumentDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/knowledge/_components/guideline-text-document-dialog.messages";
-import { knowledgeUploadSectionMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/knowledge/_components/knowledge-upload-section.messages";
+import { guidelineViewMessages } from "@/packages/guidelines/editing-guidelines/guideline-view.messages";
+import { guidelineListMessages } from "@/packages/guidelines/browsing-guidelines/guideline-list.messages";
+import { guidelineTextDialogMessages } from "@/packages/guidelines/editing-guidelines/guideline-text-dialog.messages";
+import { guidelineUploadSectionMessages } from "@/packages/guidelines/adding-guidelines/guideline-upload-section.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { organizationPath } from "../constants";
@@ -47,10 +48,10 @@ import {
   seedAssignment,
   seedGuideline,
 } from "../helpers/guideline-fixture";
-import { expectToast } from "../helpers/job-page-fixture";
 import { uiText } from "../helpers/ui-text";
+import { expectFailure } from "../helpers/failure-notice";
 
-const dialogMessages = guidelineTextDocumentDialogMessages;
+const dialogMessages = guidelineTextDialogMessages;
 const TEST_TIMEOUT_MS = 300_000;
 const VISIBLE = { state: "visible", timeout: 30_000 } as const;
 const HIDDEN = { state: "hidden", timeout: 30_000 } as const;
@@ -123,14 +124,17 @@ function textBox(dialog: Locator) {
 }
 
 function dialogButton(dialog: Locator, message: "save" | "cancel") {
-  return dialog.getByRole("button", { name: uiText(dialogMessages[message]), exact: true });
+  return dialog.getByRole("button", {
+    name: uiText(message === "save" ? dialogMessages.save : formDialogMessages.cancel),
+    exact: true,
+  });
 }
 
 /** Opens the guideline for editing, and checks that it shows the saved title and text. */
 async function openEditor(page: Page, detail: Locator, saved: { title: string; content: string }) {
   const dialog = await openDialog(
     page,
-    detail.getByRole("button", { name: uiText(guidelineDocumentDetailMessages.edit), exact: true }),
+    detail.getByRole("button", { name: uiText(guidelineViewMessages.edit), exact: true }),
     uiText(dialogMessages.editTitle),
   );
   await textBox(dialog).getByText(saved.content, { exact: true }).waitFor(VISIBLE);
@@ -162,9 +166,7 @@ async function expectEmptyRefused(page: Page, dialog: Locator) {
 /** Checks that the page shows a ready guideline with this text, without a reload. */
 async function expectShownReady(detail: Locator, content: string) {
   await detail.getByText(content, { exact: true }).waitFor(VISIBLE);
-  await detail
-    .getByText(uiText(guidelineDocumentDetailMessages.ready), { exact: true })
-    .waitFor(VISIBLE);
+  await detail.getByText(uiText(guidelineViewMessages.ready), { exact: true }).waitFor(VISIBLE);
 }
 
 describe("Guideline editing", () => {
@@ -185,7 +187,7 @@ describe("Guideline editing", () => {
       const dialog = await openDialog(
         page,
         page.getByTestId("page-guideline-upload").getByRole("button", {
-          name: uiText(knowledgeUploadSectionMessages.markdownText),
+          name: uiText(guidelineUploadSectionMessages.markdownText),
           exact: true,
         }),
         uiText(dialogMessages.createTitle),
@@ -202,7 +204,7 @@ describe("Guideline editing", () => {
 
       await page.getByTestId("page-guidelines").waitFor(VISIBLE);
       await guidelineRow(page, world.title)
-        .getByText(uiText(guidelineDocumentsSectionMessages.ready), { exact: true })
+        .getByText(uiText(guidelineListMessages.ready), { exact: true })
         .waitFor({ state: "visible", timeout: INDEXED.timeout });
       const { id: documentId } = (await findGuideline(world))!;
       await waitForVersion(documentId, 1, world.content);
@@ -332,8 +334,8 @@ describe("Guideline editing", () => {
         const dialog = await openEditor(page, detail, world);
         await typeText(page, dialog, content);
         await dialogButton(dialog, "save").click();
-        await expectToast(page, uiText(dialogMessages.saveFailed));
-        await expectToast(page, failure);
+        await expectFailure(page, uiText(dialogMessages.saveFailed));
+        await expectFailure(page, failure);
         expect(failSave.wasFailed()).toBe(true);
 
         expect(await readGuideline(documentId)).toEqual(before);

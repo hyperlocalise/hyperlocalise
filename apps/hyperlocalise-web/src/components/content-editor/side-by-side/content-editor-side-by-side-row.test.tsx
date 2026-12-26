@@ -14,8 +14,8 @@
 
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useState, type ReactNode } from "react";
-import { ContentEditorSourceReviewContext } from "@/components/content-editor/segment/content-editor-source-review";
+import { useState, type ComponentProps, type ReactNode } from "react";
+import { ContentEditorSourceReviewContext } from "@/packages/strings/describing-strings/source-review";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { createContentEditorWorkspaceState } from "@/components/content-editor/shared/content-editor.fixture";
@@ -23,17 +23,17 @@ import { renderWithContentEditorProviders } from "@/components/content-editor/sh
 import { ContentEditorWorkspaceContext } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { createCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-orchestrator";
 
-import { ContentEditorSideBySideRow } from "./content-editor-side-by-side-row";
+import { ContentEditorWorkspaceSideBySideRow } from "./content-editor-workspace-side-by-side-row";
 
 function renderRow(
-  overrides: Partial<Parameters<typeof ContentEditorSideBySideRow>[0]> = {},
+  overrides: Partial<ComponentProps<typeof ContentEditorWorkspaceSideBySideRow>> = {},
   wrap: (row: ReactNode) => ReactNode = (row) => row,
 ) {
   const state = createContentEditorWorkspaceState({ selectedSegmentId: "seg-02" });
   const workspace = createCatWorkspace(state);
   const segment = state.segments!.find((item) => item.id === "seg-02")!;
 
-  const props: Parameters<typeof ContentEditorSideBySideRow>[0] = {
+  const props: ComponentProps<typeof ContentEditorWorkspaceSideBySideRow> = {
     segment,
     isFocused: true,
     isHovered: false,
@@ -52,21 +52,25 @@ function renderRow(
     workspace,
     ...renderWithContentEditorProviders(
       <ContentEditorWorkspaceContext.Provider value={workspace}>
-        {wrap(<ContentEditorSideBySideRow {...props} />)}
+        {wrap(<ContentEditorWorkspaceSideBySideRow {...props} />)}
       </ContentEditorWorkspaceContext.Provider>,
     ),
   };
 }
 
 /** A row that opens when it asks to, as the list does. */
-function OpeningRow(props: Parameters<typeof ContentEditorSideBySideRow>[0]) {
+function OpeningRow(props: ComponentProps<typeof ContentEditorWorkspaceSideBySideRow>) {
   const [isOpen, setIsOpen] = useState(false);
   return (
     <>
       <button type="button" onClick={() => setIsOpen(true)}>
         Next string
       </button>
-      <ContentEditorSideBySideRow {...props} isFocused={isOpen} onFocus={() => setIsOpen(true)} />
+      <ContentEditorWorkspaceSideBySideRow
+        {...props}
+        isFocused={isOpen}
+        onFocus={() => setIsOpen(true)}
+      />
     </>
   );
 }
@@ -1330,6 +1334,7 @@ describe("ContentEditorSideBySideRow in Compact density", () => {
       isFocused: false,
     });
     expect(screen.getByRole("button", { name: "Source to review" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: /The source text waits for review/ })).toBeVisible();
     expect(screen.queryByText("Click to translate")).not.toBeInTheDocument();
     unmount();
 
@@ -1338,29 +1343,31 @@ describe("ContentEditorSideBySideRow in Compact density", () => {
         {row}
       </ContentEditorSourceReviewContext.Provider>
     ));
-    expect(screen.getByText("Source to review")).toBeInTheDocument();
+    expect(screen.getByText(/The source text waits for review/)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Approve source" }));
     expect(approve).toHaveBeenCalledWith(["seg-02"]);
   });
 
-  it("says that an open string is locked at the end of the row, and unlocks it there", async () => {
+  it("says who locked an open string, and unlocks it there", async () => {
     const user = userEvent.setup();
     const onToggleLocked = vi.fn();
     const state = createContentEditorWorkspaceState({ selectedSegmentId: "seg-02" });
-    const segment = { ...state.segments!.find((item) => item.id === "seg-02")!, isLocked: true };
-    const { container } = renderRow({
+    const segment = {
+      ...state.segments!.find((item) => item.id === "seg-02")!,
+      isLocked: true,
+      lockedBy: { name: "Mai Tran", at: "2026-12-18T09:00:00.000Z" },
+    };
+    renderRow({
       segment,
       density: "compact",
       isDirty: false,
       onToggleLocked,
     });
 
-    // A line under the text would make the row taller.
-    expect(screen.queryByText("This string is locked. Unlock it to edit.")).not.toBeInTheDocument();
+    expect(screen.getByText(/Locked by Mai Tran on Dec 18/)).toBeInTheDocument();
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Approve/i })).not.toBeInTheDocument();
-    const actions = container.querySelector<HTMLElement>('[data-slot="cell-actions"]')!;
-    await user.click(within(actions).getByRole("button", { name: "Unlock string to allow edits" }));
+    await user.click(screen.getByRole("button", { name: /^Unlock/ }));
 
     expect(onToggleLocked).toHaveBeenCalledTimes(1);
   });
@@ -1379,7 +1386,7 @@ describe("ContentEditorSideBySideRow in Compact density", () => {
     renderRow({ segment, density: "compact", isDirty: false, onToggleLocked: vi.fn() });
 
     expect(
-      screen.getByRole("button", {
+      screen.getByRole("img", {
         name: "This string isn't in your task for this language, so you can only read it.",
       }),
     ).toBeInTheDocument();
@@ -1542,7 +1549,7 @@ describe("ContentEditorSideBySideRow in Compact density", () => {
 
     rerender(
       <ContentEditorWorkspaceContext.Provider value={workspace}>
-        <ContentEditorSideBySideRow {...props} isFocused />
+        <ContentEditorWorkspaceSideBySideRow {...props} isFocused />
       </ContentEditorWorkspaceContext.Provider>,
     );
 

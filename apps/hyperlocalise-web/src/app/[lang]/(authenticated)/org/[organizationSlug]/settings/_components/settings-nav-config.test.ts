@@ -87,6 +87,30 @@ describe("settings nav config", () => {
     ]);
   });
 
+  it("shows notification emails to those who may change the workspace", () => {
+    const ids = (capabilities: Parameters<typeof filterVisibleSettingsNavGroups>[1]) =>
+      filterVisibleSettingsNavGroups(settingsNavGroups, capabilities).flatMap((group) =>
+        group.items.map((item) => item.id),
+      );
+
+    expect(ids(["workspace:update"])).toContain("notification-emails");
+    expect(ids(["projects:read"])).not.toContain("notification-emails");
+    expect(resolveActiveSettingsNavItem("/org/acme/settings/notification-emails", "acme")).toBe(
+      "notification-emails",
+    );
+  });
+
+  it("shows sign-in and user sync to admins only", () => {
+    const ids = (capabilities: Parameters<typeof filterVisibleSettingsNavGroups>[1]) =>
+      filterVisibleSettingsNavGroups(settingsNavGroups, capabilities).flatMap((group) =>
+        group.items.map((item) => item.id),
+      );
+
+    expect(ids(["workspace:manage"])).toContain("sign-in");
+    expect(ids(["projects:read"])).not.toContain("sign-in");
+    expect(resolveActiveSettingsNavItem("/org/acme/settings/sign-in", "acme")).toBe("sign-in");
+  });
+
   it("shows Integrations to reviewers, who connect their own Linear account there", () => {
     const visible = filterVisibleSettingsNavGroups(settingsNavGroups, ["reviews:approve"]);
 

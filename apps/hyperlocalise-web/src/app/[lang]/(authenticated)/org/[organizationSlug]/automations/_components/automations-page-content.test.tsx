@@ -25,7 +25,7 @@ import { takeAutomationAssistantHandoff } from "@/lib/automation-assistant/hando
 import {
   defaultProjectIcon,
   PROJECT_ICON_SWATCHES,
-} from "@/packages/choosing-project-icons/project-icon";
+} from "@/packages/projects/choosing-project-icons/project-icon";
 
 import { createAutomationSummary, createVisualWorkflowSummary } from "./automations.fixture";
 import { AutomationsPageContent } from "./automations-page-content";
@@ -57,11 +57,14 @@ vi.mock("@/lib/api-client-instance", () => ({ apiClient: {} }));
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
   useGoSvcClient: () => ({
     loading: false,
-    client: { project: { list: mocks.listProjects } },
+    client: {
+      project: { list: mocks.listProjects },
+      savedView: { list: () => Promise.resolve([]) },
+    },
   }),
 }));
 
-vi.mock("./automations-api", () => ({ createAutomationsApi: () => ({}) }));
+vi.mock("@/lib/agents/automations-api", () => ({ createAutomationsApi: () => ({}) }));
 
 vi.mock("./visual-workflows-api", () => ({ createVisualWorkflowsApi: () => ({}) }));
 
@@ -205,7 +208,7 @@ describe("AutomationsPageContent", () => {
     expect(iconTile?.style.getPropertyValue("--project-icon-bg")).toBe(
       PROJECT_ICON_SWATCHES[defaultProjectIcon(agent.id).color].background,
     );
-    expect(screen.getByRole("button", { name: "Draft 1" })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "Draft 1" })).toBeTruthy();
   });
 
   it("does not ask for workflows without access to them", async () => {
@@ -238,11 +241,11 @@ describe("AutomationsPageContent", () => {
     renderPage();
     await listLoaded();
 
-    const paused = screen.getByRole("button", { name: "Paused 1" });
+    const paused = screen.getByRole("radio", { name: "Paused 1" });
     await user.click(paused);
-    expect(paused).toHaveAttribute("aria-pressed", "true");
+    expect(paused).toBeChecked();
     await user.click(paused);
-    expect(paused).toHaveAttribute("aria-pressed", "true");
+    expect(paused).toBeChecked();
     expect(screen.getByText("Weekly sync")).toBeTruthy();
     expect(screen.queryByText("Validate localisation on push")).toBeNull();
 

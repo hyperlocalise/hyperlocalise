@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { Hono } from "hono";
 import { validator } from "hono/validator";
 
@@ -120,6 +120,7 @@ async function automationExists(organizationId: string, automationId: string) {
       and(
         eq(schema.workspaceAutomations.id, automationId),
         eq(schema.workspaceAutomations.organizationId, organizationId),
+        isNull(schema.workspaceAutomations.projectContentSyncId),
       ),
     )
     .limit(1);
@@ -140,22 +141,21 @@ async function visualWorkflowExists(organizationId: string, visualWorkflowId: st
   return workflow !== undefined;
 }
 
+/** Whose sessions a request reads and changes. */
+export type AutomationAssistantPersonVariables = {
+  assistantPerson: { organizationId: string; userId: string };
+};
+
 /**
  * The automation assistant's sessions: private to the person who opened them, bound to one
- * automation or to one unsaved draft, never listed in the Inbox. Operators only.
+ * automation or to one unsaved draft, never listed in the Inbox. Whoever mounts these has checked
+ * that the person may manage automations and says who they are in `assistantPerson`.
  */
-export function createAutomationAssistantRoutes() {
-  return new Hono<{ Variables: AuthVariables }>()
-    .use("*", workosAuthMiddleware)
-    .use("*", async (c, next) => {
-      if (!(await canUseWorkspaceAutomationAssistant(c.var.auth))) {
-        return forbiddenResponse(c);
-      }
-      return next();
-    })
+export function createAutomationAssistantSessionRoutes() {
+  return new Hono<{ Variables: AutomationAssistantPersonVariables }>()
     .post("/sessions", validateCreateBody, async (c) => {
       const body = c.req.valid("json");
-      const organizationId = c.var.auth.organization.localOrganizationId;
+      const organizationId = c.var.assistantPerson.organizationId;
       if (body.automationId && !(await automationExists(organizationId, body.automationId))) {
         return notFoundResponse(c, "automation_not_found");
       }
@@ -167,7 +167,7 @@ export function createAutomationAssistantRoutes() {
       }
       const session = await createAutomationAssistantSession({
         organizationId,
-        userId: c.var.auth.user.localUserId,
+        userId: c.var.assistantPerson.userId,
         automationId: body.automationId ?? null,
         visualWorkflowId: body.visualWorkflowId ?? null,
       });
@@ -176,8 +176,8 @@ export function createAutomationAssistantRoutes() {
     .get("/sessions", validateSessionQuery, async (c) => {
       const { automationId, visualWorkflowId } = c.req.valid("query");
       const scope = {
-        organizationId: c.var.auth.organization.localOrganizationId,
-        userId: c.var.auth.user.localUserId,
+        organizationId: c.var.assistantPerson.organizationId,
+        userId: c.var.assistantPerson.userId,
       };
       const session = automationId
         ? await findAutomationAssistantSessionForAutomation({ ...scope, automationId })
@@ -196,8 +196,8 @@ export function createAutomationAssistantRoutes() {
     .get("/sessions/:sessionId", validateSessionParams, async (c) => {
       const { sessionId } = c.req.valid("param");
       const session = await getAutomationAssistantSession({
-        organizationId: c.var.auth.organization.localOrganizationId,
-        userId: c.var.auth.user.localUserId,
+        organizationId: c.var.assistantPerson.organizationId,
+        userId: c.var.assistantPerson.userId,
         sessionId,
       });
       if (!session) {
@@ -212,10 +212,10 @@ export function createAutomationAssistantRoutes() {
     .patch("/sessions/:sessionId", validateSessionParams, validateBindBody, async (c) => {
       const { sessionId } = c.req.valid("param");
       const { automationId } = c.req.valid("json");
-      const organizationId = c.var.auth.organization.localOrganizationId;
+      const organizationId = c.var.assistantPerson.organizationId;
       const session = await getAutomationAssistantSession({
         organizationId,
-        userId: c.var.auth.user.localUserId,
+        userId: c.var.assistantPerson.userId,
         sessionId,
       });
       if (!session) {
@@ -239,8 +239,8 @@ export function createAutomationAssistantRoutes() {
     .delete("/sessions/:sessionId", validateSessionParams, async (c) => {
       const { sessionId } = c.req.valid("param");
       const session = await getAutomationAssistantSession({
-        organizationId: c.var.auth.organization.localOrganizationId,
-        userId: c.var.auth.user.localUserId,
+        organizationId: c.var.assistantPerson.organizationId,
+        userId: c.var.assistantPerson.userId,
         sessionId,
       });
       if (!session) {
@@ -252,10 +252,10 @@ export function createAutomationAssistantRoutes() {
     .post("/sessions/:sessionId/turns", validateSessionParams, validateTurnBody, async (c) => {
       const { sessionId } = c.req.valid("param");
       const body = c.req.valid("json");
-      const organizationId = c.var.auth.organization.localOrganizationId;
+      const organizationId = c.var.assistantPerson.organizationId;
       const session = await getAutomationAssistantSession({
         organizationId,
-        userId: c.var.auth.user.localUserId,
+        userId: c.var.assistantPerson.userId,
         sessionId,
       });
       if (!session) {
@@ -314,4 +314,22 @@ export function createAutomationAssistantRoutes() {
         throw error;
       }
     });
+}
+
+/** The sessions for someone signed in to this app. Operators only. */
+export function createAutomationAssistantRoutes() {
+  return new Hono<{ Variables: AuthVariables & AutomationAssistantPersonVariables }>()
+    .use("*", workosAuthMiddleware)
+    .use("*", async (c, next) => {
+      const { auth } = c.var;
+      if (!(await canUseWorkspaceAutomationAssistant(auth))) {
+        return forbiddenResponse(c);
+      }
+      c.set("assistantPerson", {
+        organizationId: auth.organization.localOrganizationId,
+        userId: auth.user.localUserId,
+      });
+      return next();
+    })
+    .route("/", createAutomationAssistantSessionRoutes());
 }

@@ -33,9 +33,12 @@ const sourceFileConnectorSyncedSQL = `SELECT EXISTS (
 	UNION ALL SELECT 1 FROM iterable_template_sync_states WHERE organization_id = $1 AND project_id = $2 AND source_path = $3
 	UNION ALL SELECT 1 FROM loops_email_sync_states WHERE organization_id = $1 AND project_id = $2 AND source_path = $3
 	UNION ALL SELECT 1 FROM sanity_document_sync_states WHERE organization_id = $1 AND project_id = $2 AND source_path = $3
+	UNION ALL SELECT 1 FROM project_content_sync_entries WHERE organization_id = $1 AND project_id = $2 AND source_path = $3
 	UNION ALL SELECT 1 FROM storyblok_story_sync_states m JOIN workspace_automations a ON a.id = m.automation_id
 		WHERE m.organization_id = $1 AND a.project_id = $2 AND m.source_path = $3
 	UNION ALL SELECT 1 FROM zendesk_item_sync_states m JOIN workspace_automations a ON a.id = m.automation_id
+		WHERE m.organization_id = $1 AND a.project_id = $2 AND m.source_path = $3
+	UNION ALL SELECT 1 FROM notion_page_sync_states m JOIN workspace_automations a ON a.id = m.automation_id
 		WHERE m.organization_id = $1 AND a.project_id = $2 AND m.source_path = $3
 	UNION ALL SELECT 1 FROM webflow_item_sync_states m JOIN workspace_automations a ON a.id = m.automation_id
 		WHERE m.organization_id = $1 AND a.project_id = $2

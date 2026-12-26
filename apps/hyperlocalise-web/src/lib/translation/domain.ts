@@ -155,16 +155,20 @@ export type StringTranslationJobResult = {
    * placeholders, for each language in `translations`. Set only by Lara, which uses no tokens.
    */
   laraCharacters?: LaraCharacters;
-  tokenUsage?: {
-    inputTokens: number;
-    outputTokens: number;
-    totalTokens: number;
-    cacheReadTokens?: number;
-    cacheWriteTokens?: number;
-    reasoningTokens?: number;
-    modelId?: string;
-    credentialSource?: "gateway" | "byok";
-  };
+  tokenUsage?: StringTranslationTokenUsage;
+  /** Tokens of the other models, when the languages use more than one. */
+  otherModelUsage?: StringTranslationTokenUsage[];
+};
+
+export type StringTranslationTokenUsage = {
+  inputTokens: number;
+  outputTokens: number;
+  totalTokens: number;
+  cacheReadTokens?: number;
+  cacheWriteTokens?: number;
+  reasoningTokens?: number;
+  modelId?: string;
+  credentialSource?: "gateway" | "byok";
 };
 
 export type StringTranslationGenerator = (

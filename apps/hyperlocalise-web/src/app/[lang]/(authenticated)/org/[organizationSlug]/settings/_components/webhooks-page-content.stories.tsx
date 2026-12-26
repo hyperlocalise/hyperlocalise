@@ -15,7 +15,10 @@ import { delay, http, HttpResponse } from "msw";
 import { expect, userEvent, within, waitFor } from "storybook/test";
 
 import { WebhooksSettingsPageContent } from "./webhooks-page-content";
-import { webhookDeliveriesFixture, webhookEndpointsFixture } from "./webhooks-page-content.fixture";
+import {
+  webhookDeliveriesFixture,
+  webhookEndpointsFixture,
+} from "@/packages/workspace/sending-webhooks/webhooks.fixture";
 
 const BASE = "*/v1/orgs/:organizationSlug/webhook-endpoints";
 
@@ -115,7 +118,7 @@ export const SecretRotated: Story = {
     const [rotate] = await canvas.findAllByRole("button", { name: "Rotate signing secret" });
     await userEvent.click(rotate!);
     await expect(
-      await within(document.body).findByDisplayValue("example-rotated-secret"),
+      await within(document.body).findByText("example-rotated-secret"),
     ).toBeInTheDocument();
   },
 };
@@ -158,6 +161,53 @@ export const CreateRefused: Story = {
     await userEvent.type(dialog.getByLabelText("Endpoint URL"), "https://127.0.0.1/in");
     await userEvent.click(dialog.getByRole("button", { name: "Add endpoint" }));
     await expect(dialog.getByLabelText("Endpoint URL")).toHaveValue("https://127.0.0.1/in");
+  },
+};
+
+/** Some job changes, some content changes and one project. */
+export const CreateFilled: Story = {
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Add endpoint" }));
+    const body = within(document.body);
+    const dialog = within(await body.findByRole("dialog"));
+    await userEvent.type(
+      dialog.getByLabelText("Endpoint URL"),
+      "https://hooks.northwind-translations.example.com/hyperlocalise/production/webhooks",
+    );
+    await userEvent.type(dialog.getByLabelText("Description"), "Tells the release bot");
+    const pick = async (field: RegExp, ...names: string[]) => {
+      await userEvent.click(dialog.getByRole("button", { name: field }));
+      for (const name of names) {
+        await userEvent.click(await body.findByRole("option", { name }));
+      }
+      await userEvent.keyboard("{Escape}");
+    };
+    await userEvent.click(dialog.getByRole("button", { name: /^Project:/ }));
+    await userEvent.click(await body.findByRole("option", { name: "Website" }));
+    await pick(/^Job changes:/, "Job created", "Due date changed");
+    await pick(
+      /^Content changes:/,
+      "Source file uploaded",
+      "Translation approved",
+      "File fully translated in a language",
+    );
+    await expect(dialog.getByRole("button", { name: /^Content changes: Source/ })).toBeEnabled();
+  },
+};
+
+export const CreateIncomplete: Story = {
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Add endpoint" }));
+    const body = within(document.body);
+    const dialog = within(await body.findByRole("dialog"));
+    await userEvent.click(dialog.getByRole("button", { name: /^Job changes:/ }));
+    await userEvent.click(await body.findByRole("option", { name: /^Clear/ }));
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(dialog.getByRole("button", { name: "Add endpoint" }));
+    await expect(dialog.getByText("Enter the address of the endpoint.")).toBeInTheDocument();
+    await expect(
+      dialog.getByText("Choose at least one job or content change."),
+    ).toBeInTheDocument();
   },
 };
 

@@ -79,7 +79,7 @@ async function VisualWorkflowEditorPageLoader({
     visualWorkflowId,
   });
 
-  if (!workflow) {
+  if (!workflow || workflow.status === "archived") {
     notFound();
   }
 

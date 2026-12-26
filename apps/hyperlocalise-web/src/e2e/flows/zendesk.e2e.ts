@@ -14,16 +14,18 @@
  * Zendesk: connect a help center, import its articles, sections and categories as files, and push approved
  * translations back. Zendesk is docker/zendesk-mock-e2e, at addresses that Zendesk's own accounts have.
  */
+
 import { randomUUID } from "node:crypto";
 
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { connectionDisconnectDialogMessages as disconnectMessages } from "@/packages/integrations/browsing-integrations/disconnect-dialog.messages";
 import { automationsNewPageContentMessages as newPageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-new-page-content.messages";
 import { automationDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-detail-page-content.messages";
-import { workspaceAutomationFormMessages as formMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-form.messages";
-import { integrationRowMessages as rowMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/integration-row.messages";
-import { zendeskConnectionPanelMessages as panelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/zendesk-connection-panel.messages";
+import { automationEditorMessages as formMessages } from "@/packages/automations/setting-up-automations/automation-editor.messages";
+import { integrationRowMessages as rowMessages } from "@/packages/integrations/browsing-integrations/integration-row.messages";
+import { zendeskConnectionPanelMessages as panelMessages } from "@/packages/integrations/connecting-content-systems/zendesk-connection-panel.messages";
 import { zendeskPushUiMessages as pushMessages } from "@/lib/zendesk/zendesk-push-ui.messages";
 
 import { organizationPath } from "../constants";
@@ -35,6 +37,8 @@ import {
   waitForSettledPage,
 } from "../fixtures/browser";
 import {
+  addTool,
+  changeToolSettings,
   chooseFormMenuItem,
   formButton,
   readAutomation,
@@ -54,7 +58,7 @@ import {
   provisionNativeProjectFixture,
 } from "../helpers/issue-sheet-fixture";
 import { addTeammate, switchTo } from "../helpers/job-template-fixture";
-import { openIntegrations } from "../helpers/pipes-fixture";
+import { openIntegrations, serviceRow } from "../helpers/pipes-fixture";
 import { uiText } from "../helpers/ui-text";
 import {
   ACCOUNT,
@@ -82,6 +86,7 @@ import {
   type ZendeskSeedItem,
   zendeskText as text,
 } from "../helpers/zendesk-fixture";
+import { failureNotice } from "../helpers/failure-notice";
 
 const TEST_TIMEOUT_MS = 300_000;
 const UI_TIMEOUT_MS = 30_000;
@@ -141,15 +146,13 @@ async function openArticle(page: Page, project: NativeProjectFixture, sourcePath
   await showView(page, "grid");
 }
 
-/** Opens Zendesk's row on the Integrations page. `label` is the button that opens it. */
-async function openZendeskRow(page: Page, owner: EmulatorIdentity, label: string) {
+/** Opens Zendesk's settings on the Integrations page. `label` is the button that opens it. */
+async function openZendeskSettings(page: Page, owner: EmulatorIdentity, label: string) {
   await openIntegrations(page, owner);
   await waitForSettledPage(page);
-  const row = page
-    .getByTestId("integration-row")
-    .filter({ has: page.getByText("Zendesk", { exact: true }) });
+  const { row, settings } = serviceRow(page, "Zendesk");
   await row.getByRole("button", { name: label, exact: true }).click();
-  return row;
+  return settings;
 }
 
 describe("Zendesk", () => {
@@ -164,15 +167,11 @@ describe("Zendesk", () => {
       const project = await provisionNativeProjectFixture(owner, "Zendesk E2E");
       const helpCenter = await createHelpCenter([returns()], { subdomain: ZENDESK_BRAND });
 
-      const row = await openZendeskRow(page, owner, uiText(rowMessages.connect));
+      const settings = await openZendeskSettings(page, owner, uiText(rowMessages.connect));
       const field = (label: { defaultMessage: string }) =>
-        row.getByLabel(uiText(label), { exact: true });
-      const save = row.getByRole("button", { name: uiText(panelMessages.save) });
-      const refusal = (message: { defaultMessage: string }) =>
-        page
-          .locator("[data-sonner-toast]")
-          .filter({ hasText: uiText(message) })
-          .first();
+        settings.getByLabel(uiText(label), { exact: true });
+      const save = settings.getByRole("button", { name: uiText(panelMessages.save) });
+      const refusal = (message: { defaultMessage: string }) => failureNotice(page, uiText(message));
 
       await field(panelMessages.subdomainLabel).fill(ZENDESK_VACANT);
       await field(panelMessages.clientIdLabel).fill(helpCenter.clientId);
@@ -242,12 +241,10 @@ describe("Zendesk", () => {
       await page
         .getByPlaceholder(uiText(formMessages.instructionsPlaceholder))
         .fill("Import the articles.");
-      await chooseFormMenuItem(
-        page,
-        uiText(formMessages.addTool),
-        uiText(formMessages.syncZendeskTitle),
-      );
-      await page.getByRole("checkbox", { name: "Orders" }).click({ timeout: UI_TIMEOUT_MS });
+      await addTool(page, uiText(formMessages.syncZendeskTitle));
+      await changeToolSettings(page, uiText(formMessages.syncZendeskTitle), async () => {
+        await page.getByRole("checkbox", { name: "Orders" }).click({ timeout: UI_TIMEOUT_MS });
+      });
       await formButton(page, uiText(newPageMessages.createAutomation)).click();
       await page.waitForURL(/\/automations\/[0-9a-f-]{36}$/, { timeout: 60_000 });
       const automationId = new URL(page.url()).pathname.split("/").at(-1)!;
@@ -302,7 +299,7 @@ describe("Zendesk", () => {
         Object.fromEntries(
           sources.flatMap((source) => {
             const words = french.find(([english]) => source.startsWith(english));
-            return words ? [[source, source.replace(...words)]] : [];
+            return words ? [[source, source.replace(words[0], words[1])]] : [];
           }),
         ),
       );
@@ -680,11 +677,15 @@ describe("Zendesk", () => {
       expect(await formButton(page, uiText(pushMessages.pushButton)).count()).toBe(0);
 
       await switchTo(page, { ...translator, identity: owner });
-      const row = await openZendeskRow(page, owner, uiText(rowMessages.manage));
-      await row
+      const settings = await openZendeskSettings(page, owner, uiText(rowMessages.manage));
+      await settings
         .getByRole("button", {
           name: uiText(panelMessages.disconnectLabel, { name: "Harbour Help" }),
         })
+        .click();
+      await page
+        .getByRole("alertdialog")
+        .getByRole("button", { name: uiText(disconnectMessages.confirm, { service: "Zendesk" }) })
         .click();
       await vi.waitFor(async () => {
         expect(await readConnections(project.organizationId)).toEqual([]);

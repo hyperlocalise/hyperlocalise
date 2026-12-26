@@ -32,6 +32,7 @@ import { SHORTCUT_PRIORITY } from "@/components/ui/shortcuts/shortcut-store";
 import { shortcutsMessages } from "@/components/ui/shortcuts/shortcuts.messages";
 import { useShortcutGroup } from "@/components/ui/shortcuts/use-shortcut-group";
 import { Spinner } from "@/components/ui/spinner";
+import { ViewOnlyFields } from "@/components/ui/view-only-fields";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
 
@@ -119,51 +120,53 @@ export function SearchField({
   });
   const compact = size === "compact";
   return (
-    <SDK.InputGroup
-      ref={rootRef}
-      render={
-        <InputGroup
-          size={size}
-          variant={variant}
-          width={width}
-          shape={compact ? "pill" : "rounded"}
+    <ViewOnlyFields when={false}>
+      <SDK.InputGroup
+        ref={rootRef}
+        render={
+          <InputGroup
+            size={size}
+            variant={variant}
+            width={width}
+            shape={compact ? "pill" : "rounded"}
+          />
+        }
+      >
+        <InputGroupAddon>
+          {pending ? (
+            <Spinner size={compact ? "sm" : "md"} />
+          ) : (
+            <MagnifyingGlassIcon className={cn(compact && "size-3.5")} aria-hidden />
+          )}
+        </InputGroupAddon>
+        <InputGroupInput
+          type="search"
+          enterKeyHint="search"
+          autoComplete="off"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          {...props}
+          value={value}
+          onChange={(event) => onValueChange(event.target.value)}
+          aria-label={label}
         />
-      }
-    >
-      <InputGroupAddon>
-        {pending ? (
-          <Spinner size={compact ? "sm" : "md"} />
-        ) : (
-          <MagnifyingGlassIcon className={cn(compact && "size-3.5")} aria-hidden />
-        )}
-      </InputGroupAddon>
-      <InputGroupInput
-        type="search"
-        enterKeyHint="search"
-        autoComplete="off"
-        autoCapitalize="none"
-        autoCorrect="off"
-        spellCheck={false}
-        {...props}
-        value={value}
-        onChange={(event) => onValueChange(event.target.value)}
-        aria-label={label}
-      />
-      <InputGroupAddon align="inline-end">
-        {pageSearch && value === "" ? (
-          <span className="inline-flex group-focus-within/input-group:hidden max-sm:hidden">
-            <Shortcut keys={PAGE_SEARCH_SHORTCUT} aria-hidden />
-          </span>
-        ) : null}
-        <SDK.InputClear
-          aria-label={intl.formatMessage(messages.clear)}
-          render={<Button type="button" variant="ghost" size="icon-xs" />}
-        >
-          <XIcon />
-        </SDK.InputClear>
-        {action}
-      </InputGroupAddon>
-    </SDK.InputGroup>
+        <InputGroupAddon align="inline-end">
+          {pageSearch && value === "" ? (
+            <span className="inline-flex group-focus-within/input-group:hidden max-sm:hidden">
+              <Shortcut keys={PAGE_SEARCH_SHORTCUT} aria-hidden />
+            </span>
+          ) : null}
+          <SDK.InputClear
+            aria-label={intl.formatMessage(messages.clear)}
+            render={<Button type="button" variant="ghost" size="icon-xs" />}
+          >
+            <XIcon />
+          </SDK.InputClear>
+          {action}
+        </InputGroupAddon>
+      </SDK.InputGroup>
+    </ViewOnlyFields>
   );
 }
 

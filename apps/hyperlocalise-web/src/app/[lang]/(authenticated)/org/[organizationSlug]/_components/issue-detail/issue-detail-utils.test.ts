@@ -12,48 +12,17 @@
  */
 // @vitest-environment happy-dom
 
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 
 import {
   buildIssueCatHref,
   buildIssueDetailHref,
   buildIssueListHref,
-  isExternalHttpUrl,
-  isHttpOrHttpsUrl,
   issueSheetApiPath,
   truncateIssueTitleForBreadcrumb,
 } from "./issue-detail-utils";
 
 describe("issue-detail-utils", () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
-  it("accepts only http and https link URLs", () => {
-    expect(isHttpOrHttpsUrl("https://example.com/path")).toBe(true);
-    expect(isHttpOrHttpsUrl("http://example.com")).toBe(true);
-    expect(isHttpOrHttpsUrl("javascript:alert(1)")).toBe(false);
-    expect(isHttpOrHttpsUrl("data:text/html,hi")).toBe(false);
-    expect(isHttpOrHttpsUrl("/relative/path")).toBe(false);
-    expect(isHttpOrHttpsUrl("not a url")).toBe(false);
-    expect(isHttpOrHttpsUrl("")).toBe(false);
-  });
-
-  it("treats same-origin http(s) links as internal and others as external", () => {
-    vi.stubGlobal("window", {
-      location: { origin: "https://app.hyperlocalise.test" },
-    });
-
-    expect(isExternalHttpUrl("https://app.hyperlocalise.test/org/acme/issues")).toBe(false);
-    expect(isExternalHttpUrl("https://tracker.example.com/ABC-1")).toBe(true);
-    expect(isExternalHttpUrl("javascript:alert(1)")).toBe(false);
-  });
-
-  it("returns false for external checks when window is unavailable", () => {
-    vi.stubGlobal("window", undefined);
-    expect(isExternalHttpUrl("https://tracker.example.com/ABC-1")).toBe(false);
-  });
-
   it("builds CAT hrefs only when source path and locale are present", () => {
     expect(
       buildIssueCatHref("acme", "project_website", {
@@ -90,6 +59,18 @@ describe("issue-detail-utils", () => {
     ).toBe(
       "/org/acme/projects/project%2Fwith%20spaces/files/content-editor?sourcePath=src%2Fmessages.json&locale=fr-FR&segment=seg_1",
     );
+  });
+
+  it("opens a query for all languages of its string in the project's first language", () => {
+    const issue = { sourcePath: "app.json", targetLocale: null, segmentId: "seg_1" };
+    const locales = ["de-DE", "fr-FR"];
+
+    expect(buildIssueCatHref("acme", "website", { ...issue, key: "cta" }, locales)).toBe(
+      "/org/acme/projects/website/files/content-editor?sourcePath=app.json&locale=de-DE&segment=seg_1",
+    );
+    expect(buildIssueCatHref("acme", "website", { ...issue, key: "cta" }, [])).toBeNull();
+    // It is about the file, in no language in particular.
+    expect(buildIssueCatHref("acme", "website", { ...issue, key: null }, locales)).toBeNull();
   });
 
   it("encodes permanent issue detail and API paths", () => {

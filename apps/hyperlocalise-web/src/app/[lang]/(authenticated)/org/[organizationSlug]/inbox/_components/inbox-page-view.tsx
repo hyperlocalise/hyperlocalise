@@ -12,51 +12,44 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { ReactNode } from "react";
-import { PageHeaderTitle } from "@/components/ui/page-header";
-import { isStringComment } from "@/components/app-shell/inbox-bell/inbox-updates";
-import { inboxListMessages } from "./inbox-list.messages";
+import Link from "next/link";
+import { ArrowLeftIcon } from "@phosphor-icons/react";
+import { useCallback, type ReactNode } from "react";
 import { useIntl } from "react-intl";
 
+import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
+import { useRoomBeside } from "@/components/ui/side-panel";
+import { PageHeaderTitle } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
-
-import type { ChatTurnControls } from "./chat-turn-controls";
-import { ConversationPanel } from "./conversation-panel";
-import { inboxChatSplitPaneClassName } from "./inbox-chat-split-pane";
-import type { ChatComposerSendOptions } from "./inbox-api";
-import { InboxIssuePanel } from "./inbox-issue-panel";
-import {
-  InboxList,
-  notificationPreviewText,
-  type InboxItemHref,
-  type InboxListItemSelection,
-  type InboxSelection,
-} from "./inbox-list";
-import type { InboxListFilters } from "./inbox-list-filters";
-import { InboxNotificationUnavailablePanel } from "./inbox-notification-unavailable-panel";
-import { InboxPanelErrorBoundary } from "./inbox-panel-error-boundary";
-import { InboxApprovalPanel } from "./inbox-approval-panel";
-import { InboxGlossaryProposalPanel } from "./glossary-proposal-notification";
-import { InboxQaNotificationPanel } from "./inbox-qa-notification-panel";
-import {
-  InboxJobNotificationPanel,
-  InboxGlossaryReviewPanel,
-  InboxGuidelineSourceFailedPanel,
-  InboxRunFailedNotificationPanel,
-  InboxSourceChangedNotificationPanel,
-  InboxStringCommentNotificationPanel,
-} from "./inbox-subject-notification-panels";
-import type { InboxIssueNotification } from "./inbox-notifications-api";
-import { relatedJobNotifications } from "./inbox-list-grouping";
-import { inboxNotificationsMessages } from "./inbox-notifications.messages";
+import { InboxList } from "@/packages/inbox/browsing-inbox/inbox-list";
+import type { InboxListFilters } from "@/packages/inbox/browsing-inbox/inbox-list-filters";
+import { inboxListMessages } from "@/packages/inbox/browsing-inbox/inbox-list.messages";
+import type { InboxIssueNotification } from "@/packages/inbox/browsing-inbox/inbox-notification";
+import { inboxNotificationsMessages } from "@/packages/inbox/browsing-inbox/inbox-notifications.messages";
+import type {
+  InboxListItemSelection,
+  InboxSelection,
+  RenderInboxItemLink,
+} from "@/packages/inbox/browsing-inbox/inbox-selection";
+import type { ChatTurnControls } from "@/packages/inbox/following-conversations/chat-turn-controls";
 import type {
   Conversation,
   ConversationMessage,
   InboxCurrentUser,
   LinkedJob,
+  SendMessageOptions,
   StreamedAssistantMessage,
-} from "./inbox-types";
+} from "@/packages/inbox/following-conversations/conversation";
+import { NotificationUnavailablePanel } from "@/packages/inbox/reading-updates/notification-unavailable-panel";
+
+import { inboxChatSplitPaneClassName } from "./inbox-chat-split-pane";
+import { InboxIssuePanel } from "./inbox-issue-panel";
+import { InboxNotificationPanel } from "./inbox-notification-panel";
+import { InboxPanelErrorBoundary } from "./inbox-panel-error-boundary";
+import { WorkspaceConversationPanel } from "./workspace-conversation-panel";
+
+export type InboxItemHref = (item: InboxListItemSelection) => string;
 
 export function InboxPageView({
   conversations,
@@ -79,6 +72,8 @@ export function InboxPageView({
   selectedConversationNotFound = false,
   onRetrySelectedConversation,
   itemHref,
+  listHref,
+  itemOpen: itemOpenProp,
   notifications,
   notificationsIsError,
   notificationsIsLoading,
@@ -127,6 +122,13 @@ export function InboxPageView({
   /** Set when loading the conversation in the URL failed: retries the load. */
   onRetrySelectedConversation?: () => void;
   itemHref?: InboxItemHref;
+  /** The way back to the list, where the open item is a page of its own. */
+  listHref?: string;
+  /**
+   * Somebody chose the item. Below `lg` it then takes the list's place. False while the first item
+   * is only shown because there is room for it.
+   */
+  itemOpen?: boolean;
   notifications: InboxIssueNotification[];
   notificationsIsError: boolean;
   notificationsIsLoading: boolean;
@@ -143,7 +145,7 @@ export function InboxPageView({
   onSendMessage: (
     text: string,
     files: File[],
-    options?: ChatComposerSendOptions,
+    options?: SendMessageOptions,
   ) => void | Promise<void>;
   organizationSlug: string;
   selectedConversation: Conversation | undefined;
@@ -161,6 +163,13 @@ export function InboxPageView({
   unreadNotificationCount: number;
 }) {
   const intl = useIntl();
+  const room = useRoomBeside();
+  const itemOpen = itemOpenProp ?? Boolean(selection);
+  // Kept between renders, because the list renders again only when its props change.
+  const renderItemLink: RenderInboxItemLink = useCallback(
+    (item, props) => <Link {...props} href={itemHref?.(item) ?? ""} />,
+    [itemHref],
+  );
   const listIsLoading = conversationsIsLoading || notificationsIsLoading;
   const listIsError = conversationsIsError || notificationsIsError;
   const selectionKey =
@@ -180,10 +189,10 @@ export function InboxPageView({
       <PageHeaderTitle visibility="shell">
         {intl.formatMessage(inboxListMessages.pageTitle)}
       </PageHeaderTitle>
-      <div className={inboxChatSplitPaneClassName(isSparseInbox)}>
+      <div className={inboxChatSplitPaneClassName({ isSparseInbox, itemOpen })}>
         <InboxPanelErrorBoundary
           scope="list"
-          className="max-h-[40svh] min-h-0 shrink-0 lg:h-full lg:max-h-none lg:shrink"
+          className="h-full min-h-0"
           resetKeys={[conversations.length, notifications.length]}
         >
           <InboxList
@@ -200,133 +209,97 @@ export function InboxPageView({
             onMarkAllRead={onMarkAllRead}
             onMarkRead={onMarkRead}
             onSelectItem={onSelectItem}
-            itemHref={itemHref}
+            renderItemLink={itemHref ? renderItemLink : undefined}
             savedViews={savedViews}
-            selection={selection}
+            selection={room || itemOpen ? selection : null}
             unreadNotificationCount={unreadNotificationCount}
           />
         </InboxPanelErrorBoundary>
 
-        <InboxPanelErrorBoundary
-          scope="messages"
-          className="min-h-0 min-w-0 flex-1"
-          resetKeys={[selectionKey]}
-        >
-          <Box
-            key={selectionKey}
-            flexSize="fill"
-            display="flex"
-            height="full"
-            flexDirection="column"
+        {room || itemOpen ? (
+          <InboxPanelErrorBoundary
+            scope="messages"
+            className="min-h-0 min-w-0 flex-1"
+            resetKeys={[selectionKey]}
           >
-            {selection?.kind === "notification" ? (
-              selectedNotification ? (
-                selectedNotification.issueId ? (
-                  <InboxIssuePanel
-                    organizationSlug={organizationSlug}
-                    projectId={selectedNotification.projectId}
-                    issueId={selectedNotification.issueId}
-                    canDelete={canDeleteQueries}
-                    onDeleted={onDeletedQuery}
-                  />
-                ) : selectedNotification.type === "glossary_proposals_waiting" ? (
-                  <InboxGlossaryReviewPanel
-                    notification={selectedNotification}
-                    organizationSlug={organizationSlug}
-                  />
-                ) : selectedNotification.glossaryId ? (
-                  <InboxGlossaryProposalPanel
-                    notification={selectedNotification}
-                    organizationSlug={organizationSlug}
-                  />
-                ) : selectedNotification.payload.interactionId ? (
-                  <InboxApprovalPanel
-                    notification={selectedNotification}
-                    organizationSlug={organizationSlug}
-                  />
-                ) : selectedNotification.type === "run_failed" ? (
-                  <InboxRunFailedNotificationPanel
-                    notification={selectedNotification}
-                    organizationSlug={organizationSlug}
-                  />
-                ) : selectedNotification.type === "guideline_source_failed" ? (
-                  <InboxGuidelineSourceFailedPanel
-                    notification={selectedNotification}
-                    organizationSlug={organizationSlug}
-                  />
-                ) : selectedNotification.type === "source_changed" ? (
-                  <InboxSourceChangedNotificationPanel
-                    notification={selectedNotification}
-                    organizationSlug={organizationSlug}
-                  />
-                ) : isStringComment(selectedNotification) ? (
-                  <InboxStringCommentNotificationPanel
-                    notification={selectedNotification}
-                    organizationSlug={organizationSlug}
-                    summary={notificationPreviewText(
-                      selectedNotification,
-                      selectedNotification.actor?.displayName ||
-                        intl.formatMessage(inboxNotificationsMessages.someone),
-                      intl,
-                    )}
-                  />
-                ) : selectedNotification.jobId ? (
-                  <InboxJobNotificationPanel
-                    notification={selectedNotification}
-                    related={relatedJobNotifications(notifications, selectedNotification)}
-                    organizationSlug={organizationSlug}
-                  />
-                ) : (
-                  <InboxQaNotificationPanel
-                    notification={selectedNotification}
-                    organizationSlug={organizationSlug}
-                  />
-                )
-              ) : selectedNotificationIsLoading ? (
-                <Box
-                  tagName="section"
-                  display="flex"
-                  height="full"
-                  minHeight="0"
-                  flexSize="grow"
-                  flexDirection="column"
-                  overflow="hidden"
-                  aria-busy="true"
-                  aria-label={intl.formatMessage(inboxNotificationsMessages.issuePanelLoading)}
-                >
-                  <InboxIssuePanelSkeleton />
+            <Box
+              key={selectionKey}
+              flexSize="fill"
+              display="flex"
+              height="full"
+              flexDirection="column"
+            >
+              {listHref ? (
+                <Box hideAbove="large" border="bottom" paddingX="1.5u" paddingY="0.5u">
+                  <Button variant="ghost" size="sm" render={<Link href={listHref} />}>
+                    <ArrowLeftIcon className="rtl:-scale-x-100" />
+                    {intl.formatMessage(inboxListMessages.pageTitle)}
+                  </Button>
                 </Box>
+              ) : null}
+              {selection?.kind === "notification" ? (
+                selectedNotification ? (
+                  selectedNotification.issueId ? (
+                    <InboxIssuePanel
+                      organizationSlug={organizationSlug}
+                      projectId={selectedNotification.projectId}
+                      issueId={selectedNotification.issueId}
+                      canDelete={canDeleteQueries}
+                      onDeleted={onDeletedQuery}
+                    />
+                  ) : (
+                    <InboxNotificationPanel
+                      notification={selectedNotification}
+                      notifications={notifications}
+                      organizationSlug={organizationSlug}
+                    />
+                  )
+                ) : selectedNotificationIsLoading ? (
+                  <Box
+                    tagName="section"
+                    display="flex"
+                    height="full"
+                    minHeight="0"
+                    flexSize="grow"
+                    flexDirection="column"
+                    overflow="hidden"
+                    aria-busy="true"
+                    aria-label={intl.formatMessage(inboxNotificationsMessages.issuePanelLoading)}
+                  >
+                    <InboxIssuePanelSkeleton />
+                  </Box>
+                ) : (
+                  <NotificationUnavailablePanel onRetry={onRetrySelectedNotification} />
+                )
               ) : (
-                <InboxNotificationUnavailablePanel onRetry={onRetrySelectedNotification} />
-              )
-            ) : (
-              <ConversationPanel
-                conversation={selectedConversation}
-                conversationNotFound={selectedConversationNotFound}
-                onRetryConversationLoad={onRetrySelectedConversation}
-                currentUser={currentUser}
-                draft={draft}
-                draftProjectId={draftProjectId}
-                draftRepositoryKey={draftRepositoryKey}
-                isComposingNew={selection?.kind === "new"}
-                isSending={isSending}
-                isStreaming={isStreaming}
-                jobs={jobs}
-                jobsIsLoading={jobsIsLoading}
-                messages={messages}
-                messagesIsLoading={messagesIsLoading}
-                onDraftChange={onDraftChange}
-                onDraftProjectChange={onDraftProjectChange}
-                onDraftRepositoryChange={onDraftRepositoryChange}
-                onSendMessage={onSendMessage}
-                organizationSlug={organizationSlug}
-                failure={chatFailure}
-                streamedAssistant={streamedAssistant}
-                turnControls={turnControls}
-              />
-            )}
-          </Box>
-        </InboxPanelErrorBoundary>
+                <WorkspaceConversationPanel
+                  conversation={selectedConversation}
+                  conversationNotFound={selectedConversationNotFound}
+                  onRetryConversationLoad={onRetrySelectedConversation}
+                  currentUser={currentUser}
+                  draft={draft}
+                  draftProjectId={draftProjectId}
+                  draftRepositoryKey={draftRepositoryKey}
+                  isComposingNew={selection?.kind === "new"}
+                  isSending={isSending}
+                  isStreaming={isStreaming}
+                  jobs={jobs}
+                  jobsIsLoading={jobsIsLoading}
+                  messages={messages}
+                  messagesIsLoading={messagesIsLoading}
+                  onDraftChange={onDraftChange}
+                  onDraftProjectChange={onDraftProjectChange}
+                  onDraftRepositoryChange={onDraftRepositoryChange}
+                  onSendMessage={onSendMessage}
+                  organizationSlug={organizationSlug}
+                  failure={chatFailure}
+                  streamedAssistant={streamedAssistant}
+                  turnControls={turnControls}
+                />
+              )}
+            </Box>
+          </InboxPanelErrorBoundary>
+        ) : null}
       </div>
     </main>
   );
@@ -334,7 +307,7 @@ export function InboxPageView({
 
 function InboxIssuePanelSkeleton() {
   return (
-    <div className="grid h-full min-h-0 flex-1 grid-rows-[minmax(0,1fr)_auto] overflow-hidden md:grid-cols-[minmax(0,1fr)_22rem] md:grid-rows-none">
+    <div className="grid h-full min-h-0 flex-1 overflow-hidden xl:grid-cols-[minmax(0,1fr)_22rem]">
       <Box
         display="flex"
         minHeight="0"
@@ -348,7 +321,7 @@ function InboxIssuePanelSkeleton() {
         <Skeleton height={40} width="full" />
         <Skeleton height={24} width="full" />
       </Box>
-      <aside className="flex min-h-0 flex-col gap-3 overflow-y-auto border-t border-border bg-muted-faint px-4 py-5 md:border-t-0 md:border-s">
+      <aside className="hidden min-h-0 flex-col gap-3 overflow-y-auto border-s border-border bg-muted-faint px-4 py-5 xl:flex">
         <Skeleton height={8} width="full" />
         <Skeleton height={7} width={24} align="end" />
         <Skeleton height={7} width={20} align="end" />

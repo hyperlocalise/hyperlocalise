@@ -17,8 +17,6 @@ import {
   intercomCollectionSummariesFixture,
   intercomHelpCenterSummariesFixture,
 } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/intercom-api.fixture";
-import type { PipesProviderAvailability } from "@/lib/pipes/availability";
-import type { PipesStatus } from "@/lib/pipes/types";
 
 import {
   sanityDatasetsFixture,
@@ -174,41 +172,6 @@ export function createIntercomMswHandlers({ state = "loaded" }: { state?: CmsMsw
     http.get(`${path}/:helpCenterId/collections`, () =>
       read(state, { collections: intercomCollectionSummariesFixture }, { collections: [] }),
     ),
-  ];
-}
-
-/** The connection status and sign-in options of a provider that connects through WorkOS Pipes. */
-export function createCmsPipeMswHandlers({
-  status = {},
-  availability = {},
-  state = "loaded",
-}: {
-  status?: Partial<PipesStatus>;
-  availability?: Partial<PipesProviderAvailability>;
-  state?: CmsMswState;
-} = {}) {
-  return [
-    http.get(`${BASE}/pipes/:provider/availability`, () =>
-      HttpResponse.json({
-        availability: {
-          workosConfigured: true,
-          providerConfigured: true,
-          providerEnabled: true,
-          supportedAuthMethods: ["oauth", "api_key"],
-          ...availability,
-        },
-      }),
-    ),
-    http.get(`${BASE}/pipes/:provider`, ({ params }) => {
-      const pipe = {
-        provider: params.provider,
-        connected: false,
-        needsReauthorization: false,
-        apiKeyLast4: null,
-      };
-      return read(state, { pipe: { ...pipe, ...status } }, { pipe });
-    }),
-    http.delete(`${BASE}/pipes/:provider`, () => new HttpResponse(null, { status: 204 })),
   ];
 }
 

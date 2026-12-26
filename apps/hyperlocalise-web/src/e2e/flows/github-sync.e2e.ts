@@ -15,12 +15,12 @@
  * brings approved translations back in a pull request. docker/github-mock-e2e stands in for
  * GitHub. Each test makes its own GitHub organization there.
  */
+
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
-import { githubIntegrationRowMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/github-integration-row.messages";
-import { integrationRowMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/integration-row.messages";
+import { githubIntegrationRowMessages } from "@/packages/integrations/connecting-repositories/github-integration-row.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
@@ -287,11 +287,9 @@ describe("GitHub sync", () => {
 
       // Disconnecting takes the app out of the GitHub organization, which then sends no events.
       await openIntegrations(page, admin);
-      const { row, connect } = githubRow(page);
-      await row
-        .getByRole("button", { name: uiText(integrationRowMessages.manage) })
-        .click({ timeout: UI_TIMEOUT_MS });
-      await row
+      const { settings, connect, manage } = githubRow(page);
+      await manage.click({ timeout: UI_TIMEOUT_MS });
+      await settings
         .getByRole("button", { name: uiText(githubIntegrationRowMessages.disconnect), exact: true })
         .click({ timeout: UI_TIMEOUT_MS });
       await waitForDone(page, doneMarkMessages.disconnected);
@@ -363,7 +361,8 @@ describe("GitHub sync", () => {
           status: "passed",
           skipReason: null,
           changedPaths: [TRANSLATION_PATH],
-          report: expect.objectContaining({ findings: [] }),
+          // The sandbox's `hl` 1.21.0 writes null for an empty list of findings (HL-2418).
+          report: expect.objectContaining({ summary: expect.objectContaining({ total: 0 }) }),
         },
       ]);
     },

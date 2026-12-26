@@ -17,8 +17,8 @@ import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { ContentEditorFailures } from "@/components/content-editor/failures/content-editor-failures";
-import type { ContentEditorQueueFilter } from "@/components/content-editor/queue/content-editor-queue-filter";
+import { ContentEditorFailures } from "@/packages/content-editor/showing-failures/failures";
+import type { ContentEditorQueueFilter } from "@/packages/content-editor/filtering-strings/queue-filter";
 import { ContentEditorTestProviders } from "@/components/content-editor/shared/content-editor-test-utils";
 import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 
@@ -30,7 +30,8 @@ import {
   useContentEditorLinkedSegmentSeek,
 } from "./use-content-editor-linked-segment-seek";
 
-vi.mock("sonner", () => ({ toast: { info: vi.fn(), error: vi.fn() } }));
+// The results have no place here, so they fall back to a toast.
+vi.mock("sonner", () => ({ toast: { warning: vi.fn(), error: vi.fn() } }));
 
 const loaded = {
   ready: true,
@@ -185,7 +186,7 @@ const message = (descriptor: { defaultMessage?: unknown }) => descriptor.default
 
 describe("useContentEditorLinkedSegmentSeek", () => {
   beforeEach(() => {
-    vi.mocked(toast.info).mockClear();
+    vi.mocked(toast.warning).mockClear();
     vi.mocked(toast.error).mockClear();
   });
 
@@ -205,7 +206,7 @@ describe("useContentEditorLinkedSegmentSeek", () => {
     expect(result.current).toMatchObject({ queueFilter: "reviewed", search: LINKED.key });
     rerender({ segments: [LINKED], ready: true, hasMore: false });
     expect(result.current.seek.settled).toBe(true);
-    expect(toast.info).not.toHaveBeenCalled();
+    expect(toast.warning).not.toHaveBeenCalled();
     expect(toast.error).not.toHaveBeenCalled();
 
     // Done: a later page or a filter change does not start it again.
@@ -241,8 +242,9 @@ describe("useContentEditorLinkedSegmentSeek", () => {
       foundKey: LINKED.key,
       linkSearch: LINKED.key,
     });
-    expect(toast.info).toHaveBeenCalledWith(
+    expect(toast.warning).toHaveBeenCalledWith(
       message(projectFileCatWorkspaceMessages.linkedStringFilterCleared),
+      { action: undefined },
     );
   });
 
@@ -262,10 +264,11 @@ describe("useContentEditorLinkedSegmentSeek", () => {
       search: LINKED.key,
       queueAdvanced: { jobId: "job_1", visibility: "hidden" },
     });
-    expect(toast.info).toHaveBeenCalledWith(
+    expect(toast.warning).toHaveBeenCalledWith(
       message(projectFileCatWorkspaceMessages.linkedStringHidden),
+      { action: undefined },
     );
-    expect(toast.info).toHaveBeenCalledTimes(1);
+    expect(toast.warning).toHaveBeenCalledTimes(1);
   });
 
   it("goes from cleared filters to hidden strings to missing, then back to the full list", () => {
@@ -289,7 +292,7 @@ describe("useContentEditorLinkedSegmentSeek", () => {
     );
     expect(result.current.queueAdvanced).toBeUndefined();
     expect(result.current.seek).toEqual({ settled: true, foundKey: null, linkSearch: "" });
-    expect(toast.info).not.toHaveBeenCalled();
+    expect(toast.warning).not.toHaveBeenCalled();
   });
 
   it("finds a string by its key search at once, and keeps that search", () => {
@@ -324,7 +327,7 @@ describe("useContentEditorLinkedSegmentSeek", () => {
       foundKey: LINKED.key,
       linkSearch: LINKED.key,
     });
-    expect(toast.info).not.toHaveBeenCalled();
+    expect(toast.warning).not.toHaveBeenCalled();
     expect(toast.error).not.toHaveBeenCalled();
   });
 
@@ -418,7 +421,7 @@ describe("useContentEditorLinkedSegmentSeek", () => {
 
     expect(loadNextPage).toHaveBeenCalledTimes(1);
     expect(result.current).toMatchObject({ queueFilter: "reviewed", search: "menu" });
-    expect(toast.info).not.toHaveBeenCalled();
+    expect(toast.warning).not.toHaveBeenCalled();
     expect(toast.error).not.toHaveBeenCalled();
   });
 });

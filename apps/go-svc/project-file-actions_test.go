@@ -219,6 +219,9 @@ func TestTranslationFileFits(t *testing.T) {
 		{"fr.yml", "en.yaml", true},
 		{"fr.XLF", "en.docx", true},
 		{"fr.csv", "en.json", false},
+		{"menu.mqxlz", "menu.mqxliff", true},
+		{"menu.sdlxliff", "menu.sdlxliff", true},
+		{"menu.sdlxliff", "menu.docx", false},
 	} {
 		require.Equal(t, tc.want, translationFileFits(tc.filename, tc.sourcePath), tc.filename)
 	}
@@ -333,7 +336,7 @@ func TestUseTranslationAsSource(t *testing.T) {
 			require.Equal(t, len(pool.steps), pool.n)
 			require.Equal(t, "translation_as_source_build", (*calls)[0]["action"])
 			if tc.fails != "" {
-				requireProjectFailure(t, err, http.StatusBadRequest, tc.fails)
+				requireProjectFailure(t, err, http.StatusConflict, tc.fails)
 				require.Len(t, *calls, 1, "a refused file is never read")
 			} else {
 				require.NoError(t, err)

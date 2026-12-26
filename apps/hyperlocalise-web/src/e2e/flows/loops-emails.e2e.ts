@@ -15,13 +15,16 @@
  * translations back from the editor as unpublished copies. Loops is docker/loops-mock-e2e, at its real
  * address.
  */
+
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { waitForDone } from "../helpers/done-mark";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { automationsNewPageContentMessages as newPageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-new-page-content.messages";
 import { automationDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-detail-page-content.messages";
-import { workspaceAutomationFormMessages as formMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-form.messages";
-import { loopsConnectionPanelMessages as panelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/loops-connection-panel.messages";
+import { automationEditorMessages as formMessages } from "@/packages/automations/setting-up-automations/automation-editor.messages";
+import { loopsConnectionPanelMessages as panelMessages } from "@/packages/integrations/connecting-marketing-tools/loops-connection-panel.messages";
 import { LOOPS_PIPES_SLUG } from "@/lib/loops/constants";
 import { loopsPushUiMessages as pushMessages } from "@/lib/loops/loops-push-ui.messages";
 
@@ -34,6 +37,7 @@ import {
   waitForSettledPage,
 } from "../fixtures/browser";
 import {
+  addTool,
   chooseFormMenuItem,
   formButton,
   waitForAutomationRuns,
@@ -190,11 +194,7 @@ describe("Loops emails", () => {
       await page
         .getByPlaceholder(uiText(formMessages.instructionsPlaceholder))
         .fill("Import the emails.");
-      await chooseFormMenuItem(
-        page,
-        uiText(formMessages.addTool),
-        uiText(formMessages.syncLoopsTitle),
-      );
+      await addTool(page, uiText(formMessages.syncLoopsTitle));
       await formButton(page, uiText(newPageMessages.createAutomation)).click();
       await page.waitForURL(/\/automations\/[0-9a-f-]{36}$/, { timeout: 60_000 });
       const automationId = new URL(page.url()).pathname.split("/").at(-1)!;
@@ -510,19 +510,18 @@ describe("Loops emails", () => {
 
       await openIntegrations(page, owner);
       await waitForSettledPage(page);
-      const { row, connect, manage } = integrationRow(page, LOOPS_PIPES_SLUG);
+      const { settings, connect, manage } = integrationRow(page, LOOPS_PIPES_SLUG);
       const saveKey = async (value: string) => {
-        await row.getByLabel(uiText(panelMessages.apiKeyLabel), { exact: true }).fill(value);
-        await row.getByRole("button", { name: uiText(panelMessages.save), exact: true }).click();
+        await settings.getByLabel(uiText(panelMessages.apiKeyLabel), { exact: true }).fill(value);
+        await settings
+          .getByRole("button", { name: uiText(panelMessages.save), exact: true })
+          .click();
       };
       await connect.click();
       await saveKey(wrong);
       await page.getByText("Loops rejected this API key.").waitFor({ timeout: UI_TIMEOUT_MS });
       await saveKey(key);
-      await page
-        .getByText(uiText(panelMessages.savedToast))
-        .first()
-        .waitFor({ timeout: UI_TIMEOUT_MS });
+      await waitForDone(page, doneMarkMessages.saved);
 
       const automationId = await seedLoopsAutomation(project, owner);
       const run = (pushedPaths?: { sourcePaths: string[] }) =>
@@ -550,7 +549,7 @@ describe("Loops emails", () => {
       await openIntegrations(page, owner);
       await waitForSettledPage(page);
       await manage.click();
-      await row
+      await settings
         .getByRole("button", { name: uiText(panelMessages.disconnect), exact: true })
         .click({ timeout: UI_TIMEOUT_MS });
       await connect.waitFor({ timeout: UI_TIMEOUT_MS });

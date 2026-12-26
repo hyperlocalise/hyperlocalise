@@ -12,17 +12,16 @@
  */
 // @vitest-environment happy-dom
 
-import { act, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { contentEditorIntelligenceFixture } from "@/components/content-editor/shared/content-editor.fixture";
 import { renderWithContentEditorProviders } from "@/components/content-editor/shared/content-editor-test-utils";
 
-import { ContentEditorRepositoryMissingContext } from "./content-editor-find-context-button";
+import { ContentEditorRepositoryMissingContext } from "@/packages/content-editor/describing-keys/find-context-button";
 import { ContentEditorIntelligencePanel } from "./content-editor-intelligence-panel";
-import { matchedGlossaryConceptFixture } from "./content-editor-glossary-concept-card.fixture";
-import { requestCatGlossaryGuidance } from "./content-editor-glossary-guidance-event";
+import { matchedGlossaryConceptFixture } from "@/packages/content-editor/using-glossaries/glossary-concept-card.fixture";
 
 describe("ContentEditorIntelligencePanel", () => {
   it("renders the panel without owning glossary guidance", () => {
@@ -36,7 +35,6 @@ describe("ContentEditorIntelligencePanel", () => {
       />,
     );
 
-    act(() => requestCatGlossaryGuidance());
     expect(screen.queryByRole("region", { name: "Glossary guidance" })).not.toBeInTheDocument();
 
     expect(screen.getByRole("heading", { name: "Translation Intelligence" })).toBeInTheDocument();

@@ -49,7 +49,17 @@ func fileExtension(filename string) string {
 func renderLocale(sourceFilename string, source []byte, sourceLocale, targetLocale string, rows []renderRow) ([]byte, int, error) {
 	values := make(map[string]string, len(rows))
 	spans := map[string]string{}
+	approved := []string{}
+	bilingual := translationfileparser.IsBilingualDocumentPath(sourceFilename)
 	for _, row := range rows {
+		if bilingual && row.Held {
+			// The file has a place for an untranslated segment: the source text would pass for
+			// a translation.
+			continue
+		}
+		if row.Approved {
+			approved = append(approved, row.Key)
+		}
 		values[row.Key] = row.Value
 		if _, _, ok := srx.SplitSpanKey(row.Key); ok {
 			spans[row.Key] = row.SourceText
@@ -58,7 +68,7 @@ func renderLocale(sourceFilename string, source []byte, sourceLocale, targetLoca
 	values = segmentedit.ExpandValues(values, spans)
 	return translationfileparser.MarshalTargetFromSourceWithOptions(
 		sanitizeFilename(sourceFilename), source, values, sourceLocale, targetLocale,
-		translationfileparser.TargetFromSourceOptions{},
+		translationfileparser.TargetFromSourceOptions{ApprovedKeys: approved},
 	)
 }
 

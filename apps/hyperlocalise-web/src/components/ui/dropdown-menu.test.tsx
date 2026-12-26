@@ -22,7 +22,6 @@ import {
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuPanel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
@@ -151,31 +150,6 @@ describe("DropdownMenu", () => {
     await openMenu(user);
     await user.click(screen.getByRole("menuitemradio", { name: "German" }));
     expect(onValueChange).toHaveBeenCalledWith("de");
-    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
-  });
-
-  it("lets a field in a panel keep the keys that would move through the items", async () => {
-    const user = userEvent.setup();
-    render(
-      <DropdownMenu>
-        <DropdownMenuTrigger>Actions</DropdownMenuTrigger>
-        <DropdownMenuContent>
-          <DropdownMenuItem>Zoom</DropdownMenuItem>
-          <DropdownMenuPanel>
-            <input aria-label="Branch" />
-          </DropdownMenuPanel>
-        </DropdownMenuContent>
-      </DropdownMenu>,
-    );
-
-    await openMenu(user);
-    const field = screen.getByRole("textbox", { name: "Branch" });
-    await user.click(field);
-    await user.keyboard("a zoo");
-    expect(field).toHaveValue("a zoo");
-    expect(field).toHaveFocus();
-
-    await user.keyboard("{Escape}");
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
   });
 

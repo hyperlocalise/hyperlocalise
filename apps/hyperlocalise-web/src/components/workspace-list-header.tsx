@@ -88,7 +88,8 @@ export function WorkspaceListHeader({
   return (
     <PageHeader
       title={title}
-      actions={
+      actions={actions}
+      controls={
         <>
           {search ? (
             searchAlwaysOpen ? (
@@ -103,7 +104,6 @@ export function WorkspaceListHeader({
               {statusLabel}
             </Text>
           ) : null}
-          {actions}
         </>
       }
     >

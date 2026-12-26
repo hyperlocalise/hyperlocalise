@@ -17,13 +17,28 @@ import { useIntl } from "react-intl";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { projectLocaleProgressQueryOptions } from "@/lib/projects/use-project-locale-progress";
-import { summarizeQaAttention, useWorkspaceQaReports } from "@/lib/qa/use-workspace-qa-reports";
+import { useWorkspaceQaReports } from "@/lib/qa/use-workspace-qa-reports";
+import { summarizeQaAttention } from "@/packages/qa/following-scans/qa-attention";
 import type {
-  OverviewPersonal,
-  OverviewSummary,
   OverviewWorkload,
   WorkspaceOverviewSnapshot,
-} from "@/lib/workspace/overview-snapshot-model";
+} from "@/packages/workspace/viewing-overview/overview";
+import {
+  OVERVIEW_ASSIGNMENT_LIMIT,
+  OVERVIEW_COMPLETION_PROJECT_LIMIT,
+  completedLanguageCount,
+  resolveGetStarted,
+  mergeOverviewRisks,
+  mergeOverviewWork,
+  resolveOverviewClear,
+  resolveOverviewMode,
+  summarizeOverviewProgress,
+  type OverviewAdaptiveState,
+  type OverviewLoadState,
+  type OverviewLoadable,
+  type OverviewProgressState,
+  type OverviewViewer,
+} from "@/packages/workspace/viewing-overview/overview-mode";
 
 import { useActiveTmsProvider } from "../../_hooks/use-active-tms-provider";
 import { jobsPageContentMessages } from "../../jobs/_components/jobs-page-content.messages";
@@ -36,36 +51,11 @@ import {
   toNativeJobRows,
 } from "../../jobs/_components/workspace-jobs-query";
 import {
-  OVERVIEW_ASSIGNMENT_LIMIT,
-  OVERVIEW_COMPLETION_PROJECT_LIMIT,
-  completedLanguageCount,
-  mergeOverviewRisks,
-  mergeOverviewWork,
   openWorkFromJobs,
-  resolveOverviewClear,
-  resolveOverviewMode,
   risksFromJobs,
   selectOverviewAssignments,
-  summarizeOverviewProgress,
-  type OverviewLoadState,
-  type OverviewLoadable,
-  type OverviewMode,
-  type OverviewProgressState,
-  type OverviewViewer,
-} from "./overview-state-model";
-
-/** What the overview shows beyond its fixed sections, and which of its five states it is in. */
-export type OverviewAdaptiveState = {
-  mode: OverviewMode;
-  now: number;
-  summary: OverviewSummary | undefined;
-  personal: OverviewLoadable<OverviewPersonal>;
-  workloadByJobId: ReadonlyMap<string, OverviewWorkload>;
-  progressByProjectId: ReadonlyMap<string, OverviewProgressState>;
-  retryAttention: () => void;
-  retryAssignments: () => void;
-  retryPersonal: () => void;
-};
+  toOverviewAssignment,
+} from "./overview-jobs";
 
 /** Due labels move on with this clock, between loads too. */
 const CLOCK_INTERVAL_MS = 60_000;
@@ -104,7 +94,7 @@ function loadState(query: { isLoading: boolean; isError: boolean }): OverviewLoa
 function progressState(
   query: UseQueryResult<Parameters<typeof summarizeOverviewProgress>[0]>,
 ): OverviewProgressState {
-  if (query.isError) return { status: "unavailable" };
+  if (query.isLoadingError) return { status: "unavailable" };
   if (!query.data) return { status: "loading" };
   const progress = summarizeOverviewProgress(query.data);
   return progress ? { status: "ready", progress } : { status: "unavailable" };
@@ -118,6 +108,7 @@ export function useOverviewAdaptiveState({
   metricsQuery,
   liveProjectsQuery,
   previewProjectIds,
+  getStartedMarks,
 }: {
   organizationSlug: string;
   viewer: OverviewViewer;
@@ -126,6 +117,8 @@ export function useOverviewAdaptiveState({
   metricsQuery: UseQueryResult<WorkspaceOverviewSnapshot["metrics"]>;
   liveProjectsQuery: OverviewLoadable<{ id: string }[]>;
   previewProjectIds: readonly string[];
+  /** What the account remembers about Get started, or null while the account loads. */
+  getStartedMarks: { isHidden: boolean; hasDownloaded: boolean } | null;
 }): OverviewAdaptiveState {
   const intl = useIntl();
   const { client: goSvcClient } = useGoSvcClient();
@@ -206,7 +199,7 @@ export function useOverviewAdaptiveState({
     data: risksQuery.data ? mergeOverviewRisks(risksQuery.data, connected?.risks) : undefined,
   };
 
-  const assignments = useMemo(
+  const assignedJobs = useMemo(
     () =>
       selectOverviewAssignments(
         [
@@ -217,9 +210,9 @@ export function useOverviewAdaptiveState({
       ),
     [assignedConnectedQuery.data, assignedNativeQuery.data, now],
   );
-  const hasAssignments = viewer.isContributor && assignments.length > 0;
+  const hasAssignments = viewer.isContributor && assignedJobs.length > 0;
 
-  const workloadJobIds = assignments
+  const workloadJobIds = assignedJobs
     .slice(0, OVERVIEW_ASSIGNMENT_LIMIT)
     .filter((job) => !job.externalProviderKind)
     .map((job) => job.id);
@@ -238,6 +231,14 @@ export function useOverviewAdaptiveState({
         ? new Map(workloadQuery.data.map((item) => [item.jobId, item]))
         : NO_WORKLOAD,
     [workloadQuery.data],
+  );
+
+  const assignments = useMemo(
+    () =>
+      assignedJobs.map((job) =>
+        toOverviewAssignment(organizationSlug, job, workloadByJobId.get(job.id), intl),
+      ),
+    [assignedJobs, intl, organizationSlug, workloadByJobId],
   );
 
   const personalQuery = useQuery({
@@ -294,9 +295,19 @@ export function useOverviewAdaptiveState({
     progressIds.map((projectId, index) => [projectId, progressState(progressQueries[index]!)]),
   );
 
+  const getStarted =
+    summaryQuery.data && getStartedMarks && !getStartedMarks.isHidden
+      ? resolveGetStarted(summaryQuery.data, liveProjectsQuery, viewer, getStartedMarks)
+      : null;
+
   const mode = resolveOverviewMode({
     viewer,
-    summary: toLoadable(summaryQuery),
+    summary: {
+      ...toLoadable(summaryQuery),
+      // Hidden steps must not show for a moment, nor an empty page before the steps do.
+      isLoading: summaryQuery.isLoading || getStartedMarks === null,
+    },
+    getStarted,
     liveProjects: liveProjectsQuery,
     work,
     risks,
@@ -316,10 +327,10 @@ export function useOverviewAdaptiveState({
 
   return {
     mode,
+    getStarted,
     now,
     summary: summaryQuery.data,
     personal: toLoadable(personalQuery),
-    workloadByJobId,
     progressByProjectId,
     retryAttention: () => void risksQuery.refetch(),
     retryAssignments: () => {

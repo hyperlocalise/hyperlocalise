@@ -14,7 +14,6 @@
 import "fake-indexeddb/auto";
 
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { toast } from "sonner";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -217,7 +216,7 @@ async function expectFileShown(sourcePath: string) {
     expect(store.queuePanelSegments.map((segment) => segment.id)).toEqual(SEGMENT_IDS[sourcePath]);
     expect(commentRequests).toContain(`${sourcePath}/${firstSegmentId}`);
   });
-  expect(screen.queryByText("No segments in queue.")).not.toBeInTheDocument();
+  expect(screen.queryByText("No strings in queue.")).not.toBeInTheDocument();
 }
 
 /** The notice with this title. A panel whose request fails here has an alert of its own. */
@@ -271,8 +270,6 @@ describe("ProjectFileContentEditorWorkspace file switching", () => {
     const user = userEvent.setup();
     renderWithContentEditorProviders(page("a.json", allowed));
     await expectFileShown("a.json");
-    // The first-run card is modal, so the page behind it takes no clicks.
-    await user.click(await screen.findByRole("button", { name: "Skip" }));
 
     // The panel layout measures nothing here, so it hides the queue from the role queries.
     await user.click(await screen.findByLabelText("More actions"));
@@ -300,7 +297,6 @@ describe("ProjectFileContentEditorWorkspace bulk hide and lock", () => {
     const user = userEvent.setup();
     renderWithContentEditorProviders(page("a.json"));
     await waitFor(() => expect(store.queuePanelSegments.map((segment) => segment.id)).toEqual(ids));
-    await user.click(await screen.findByRole("button", { name: "Skip" }));
     act(() => store.selectAllVisible(ids));
     // The panel layout measures nothing here, so it hides the queue from the role queries.
     const bar = await screen.findByLabelText("Bulk actions");
@@ -310,11 +306,10 @@ describe("ProjectFileContentEditorWorkspace bulk hide and lock", () => {
   }
 
   it("says how many of the ticked strings it changed", async () => {
-    const told = vi.spyOn(toast, "success");
     server.hiddenIds = ["a-1"];
     const user = await openBulkActions();
     await user.click(screen.getByRole("menuitem", { name: "Hide selected" }));
-    await waitFor(() => expect(told).toHaveBeenCalledWith("1 string hidden."));
+    expect(await screen.findByText("1 string hidden.")).toBeInTheDocument();
   });
 
   it("says how many were saved when a later batch fails", async () => {
@@ -348,7 +343,6 @@ describe("ProjectFileContentEditorWorkspace filtered download", () => {
     const user = userEvent.setup();
     renderWithContentEditorProviders(page("a.json"));
     await expectFileShown("a.json");
-    await user.click(await screen.findByRole("button", { name: "Skip" }));
     await user.click(await screen.findByLabelText("More actions"));
     await user.click(await screen.findByRole("menuitem", { name: "Download filtered view…" }));
     await user.click(await screen.findByRole("button", { name: "Download" }));
@@ -367,11 +361,11 @@ describe("ProjectFileContentEditorWorkspace filtered download", () => {
 
   it("says why no file came", async () => {
     vi.spyOn(contentEditorExport, "downloadProjectFileContentEditorExport").mockRejectedValue(
-      new Error("No segments match the current filters."),
+      new Error("No strings match the current filters."),
     );
     await download();
     const failure = await failureCalled("Couldn't download the filtered view");
-    expect(failure).toHaveTextContent("No segments match the current filters.");
+    expect(failure).toHaveTextContent("No strings match the current filters.");
   });
 });
 
@@ -389,6 +383,8 @@ describe("ProjectFileContentEditorWorkspace when the server's list cannot be rea
       subscribe: () => () => {},
       subscribeToStatus: () => () => {},
       subscribeToQueries: () => () => {},
+      subscribeToLanguage: () => () => {},
+      subscribeToList: () => () => {},
       canEditQueries: () => false,
       editQueries: async () => "",
       setFocus: () => {},
@@ -396,6 +392,7 @@ describe("ProjectFileContentEditorWorkspace when the server's list cannot be rea
       edit: () => Promise.reject(new Error("Not stored")),
       dismiss: () => Promise.resolve(),
       watchEdits: () => () => {},
+      wake: () => {},
       onSettled: () => () => {},
     };
     const first = renderWithContentEditorProviders(page("a.json"));

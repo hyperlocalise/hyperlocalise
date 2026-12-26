@@ -12,11 +12,32 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useId, type FormEvent, type KeyboardEvent, type ReactNode, type Ref } from "react";
+import {
+  useId,
+  type ComponentProps,
+  type FormEvent,
+  type KeyboardEvent,
+  type ReactNode,
+  type Ref,
+} from "react";
 import { isComposing } from "@ui-sdk/core";
-import { ArrowsInSimpleIcon, WarningCircleIcon, WarningIcon } from "@phosphor-icons/react";
+import {
+  ArrowsInSimpleIcon,
+  CheckCircleIcon,
+  WarningCircleIcon,
+  WarningIcon,
+} from "@phosphor-icons/react";
 import { FormattedMessage } from "react-intl";
 
+import {
+  AiCostLine,
+  AiCostWarning,
+  ChangePlanButton,
+  isOutOfCredit,
+  isShortOfCredit,
+  StartAnyway,
+  type AiCost,
+} from "@/components/ui/ai-cost";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -31,7 +52,10 @@ import {
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { formDialogMessages as messages } from "@/components/ui/form-dialog.messages";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
+import { cn } from "@/lib/primitives/cn";
 
 /**
  * A dialog that asks for something and does one thing with it, such as Create glossary or Export.
@@ -49,12 +73,14 @@ export function FormDialog({
   showDescription = false,
   size = "xl",
   top,
+  tabs,
   properties,
   errors = [],
   failure,
   warning,
   progress,
   note,
+  aiCost,
   otherAction,
   expanded,
   submitLabel,
@@ -67,7 +93,11 @@ export function FormDialog({
   children,
 }: {
   open: boolean;
-  onOpenChange: (open: boolean) => void;
+  /** `details.reason` says how it was closed, except by its own buttons. */
+  onOpenChange: (
+    open: boolean,
+    details?: Parameters<NonNullable<ComponentProps<typeof Dialog>["onOpenChange"]>>[1],
+  ) => void;
   title: ReactNode;
   /** Read out, not shown. What people have to know goes in a field's help text or in `note`. */
   description: ReactNode;
@@ -76,6 +106,15 @@ export function FormDialog({
   size?: DialogSize;
   /** Stays in place above the part that scrolls, such as the search field of a list. */
   top?: ReactNode;
+  /**
+   * For settings that don't fit on one page. `children` are then one `TabsContent` for each, and all
+   * tabs are saved together.
+   */
+  tabs?: {
+    value: string;
+    onValueChange: (value: string) => void;
+    items: readonly { value: string; label: ReactNode }[];
+  };
   /** One line of `PropertyMenu`s above the buttons, up to about five. Use `OptionRow`s for more. */
   properties?: ReactNode;
   /** What is wrong with `properties`. The name shows its own error. */
@@ -88,6 +127,11 @@ export function FormDialog({
   progress?: ReactNode;
   /** What will happen, or what is still missing, beside the buttons: "About 1,284 entries". */
   note?: ReactNode;
+  /**
+   * For a dialog that starts AI work: what it costs and what is left, beside the buttons. It warns
+   * when the AI credit is too low, and offers to change the plan when there is none.
+   */
+  aiCost?: AiCost | null;
   /** A second thing to do, as a `Button` at the start of the footer, such as Print or Delete. */
   otherAction?: ReactNode;
   /**
@@ -112,11 +156,15 @@ export function FormDialog({
   children?: ReactNode;
 }) {
   const warningId = useId();
+  const outOfCredit = isOutOfCredit(aiCost);
+  const shortOfCredit = isShortOfCredit(aiCost);
   const shownErrors = errors.filter((error) => error !== undefined);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!submitDisabled && !pending && !expanded && !closeOnly) onSubmit?.();
+    // A dialog opened from another one must not send that one too.
+    event.stopPropagation();
+    if (!submitDisabled && !outOfCredit && !pending && !expanded && !closeOnly) onSubmit?.();
   }
 
   function submitFromKeyboard(event: KeyboardEvent<HTMLFormElement>) {
@@ -127,12 +175,18 @@ export function FormDialog({
     event.currentTarget.requestSubmit();
   }
 
+  const body = (
+    <ScrollArea overscroll="contain" height="fill">
+      <div className="flex flex-col gap-2 px-5 pt-1 pb-4">{children}</div>
+    </ScrollArea>
+  );
+
   return (
     <Dialog
       open={open}
-      onOpenChange={(nextOpen) => {
+      onOpenChange={(nextOpen, details) => {
         if (!nextOpen && expanded) expanded.onBack();
-        else onOpenChange(nextOpen);
+        else onOpenChange(nextOpen, details);
       }}
     >
       <DialogContent
@@ -156,9 +210,27 @@ export function FormDialog({
           {top && !expanded ? (
             <div className="flex shrink-0 flex-col gap-2 px-5 pt-1 pb-2">{top}</div>
           ) : null}
-          <ScrollArea overscroll="contain" height="fill">
-            <div className="flex flex-col gap-2 px-5 pt-1 pb-4">{children}</div>
-          </ScrollArea>
+          {tabs ? (
+            <Tabs
+              value={tabs.value}
+              onValueChange={tabs.onValueChange}
+              height="fill"
+              spacing="1.5u"
+            >
+              <div className="shrink-0 px-5">
+                <TabsList variant="line">
+                  {tabs.items.map(({ value, label }) => (
+                    <TabsTrigger key={value} value={value}>
+                      {label}
+                    </TabsTrigger>
+                  ))}
+                </TabsList>
+              </div>
+              {body}
+            </Tabs>
+          ) : (
+            body
+          )}
           {shownErrors.length > 0 ? (
             <div className="shrink-0 px-5 pb-3">
               <Alert intent="destructive" size="compact" announce="urgent">
@@ -172,12 +244,14 @@ export function FormDialog({
             </div>
           ) : null}
           {failure ? <div className="shrink-0 px-5 pb-3">{failure}</div> : null}
-          {warning && !expanded ? (
-            <div id={warningId} className="shrink-0 px-5 pb-3">
-              <Alert intent="warning" size="compact" announce="polite">
-                <WarningIcon weight="fill" />
-                <AlertDescription>{warning}</AlertDescription>
-              </Alert>
+          {(warning || shortOfCredit) && !expanded ? (
+            <div id={warningId} className="flex shrink-0 flex-col gap-2 px-5 pb-3">
+              {warning ? <DialogWarning>{warning}</DialogWarning> : null}
+              {aiCost && shortOfCredit ? (
+                <DialogWarning>
+                  <AiCostWarning cost={aiCost} />
+                </DialogWarning>
+              ) : null}
             </div>
           ) : null}
           {properties && !expanded ? (
@@ -193,6 +267,7 @@ export function FormDialog({
               className="me-auto min-w-0 text-sm text-foreground tabular-nums empty:hidden max-sm:basis-full sm:flex-1"
             >
               {expanded ? null : note}
+              {aiCost && !expanded ? <AiCostLine cost={aiCost} /> : null}
             </div>
             {expanded ? (
               <Button variant="outline" onClick={expanded.onBack}>
@@ -201,7 +276,8 @@ export function FormDialog({
               </Button>
             ) : closeOnly ? (
               // It takes the place of the button that was just pressed, so it takes the focus too.
-              <Button autoFocus variant="outline" onClick={() => onOpenChange(false)}>
+              // With a search or a choice in `top`, that comes first.
+              <Button autoFocus={!top} variant="outline" onClick={() => onOpenChange(false)}>
                 {closeOnly}
               </Button>
             ) : (
@@ -213,21 +289,87 @@ export function FormDialog({
                 >
                   <FormattedMessage {...messages.cancel} />
                 </Button>
-                <Button
-                  type="submit"
-                  aria-describedby={warning ? warningId : undefined}
-                  disabled={submitDisabled}
-                  pending={pending}
-                >
-                  {submitIcon}
-                  {submitLabel}
-                </Button>
+                {aiCost && outOfCredit && !pending ? (
+                  <ChangePlanButton cost={aiCost} />
+                ) : (
+                  <Button
+                    type="submit"
+                    aria-describedby={warning || shortOfCredit ? warningId : undefined}
+                    disabled={submitDisabled}
+                    pending={pending}
+                  >
+                    {submitIcon}
+                    {shortOfCredit ? <StartAnyway /> : submitLabel}
+                  </Button>
+                )}
               </>
             )}
           </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function DialogWarning({ children }: { children: ReactNode }) {
+  return (
+    <Alert intent="warning" size="compact" announce="polite">
+      <WarningIcon weight="fill" />
+      <AlertDescription>{children}</AlertDescription>
+    </Alert>
+  );
+}
+
+/**
+ * Where people are in a `FormDialog` that takes a few steps. Goes in `top`, with a Back button as
+ * `otherAction`.
+ */
+export function FormDialogSteps({
+  label,
+  steps,
+  current,
+}: {
+  label: string;
+  steps: readonly { id: string; label: string }[];
+  /** The ID of the step that is shown. */
+  current: string;
+}) {
+  const currentIndex = steps.findIndex(({ id }) => id === current);
+  return (
+    <ol aria-label={label} className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+      {steps.map((step, index) => (
+        <li
+          key={step.id}
+          aria-current={index === currentIndex ? "step" : undefined}
+          className={cn(
+            "flex items-center gap-1.5",
+            index === currentIndex ? "font-medium text-foreground" : "text-muted-foreground",
+          )}
+        >
+          {index < currentIndex ? (
+            <CheckCircleIcon aria-hidden weight="fill" className="size-4 text-success" />
+          ) : (
+            <span
+              aria-hidden
+              className={cn(
+                "flex size-4 items-center justify-center rounded-full text-2xs tabular-nums",
+                index === currentIndex
+                  ? "bg-primary-solid text-primary-foreground"
+                  : "bg-muted text-muted-foreground",
+              )}
+            >
+              {index + 1}
+            </span>
+          )}
+          {step.label}
+          {index < currentIndex ? (
+            <VisuallyHidden>
+              <FormattedMessage {...messages.stepDone} />
+            </VisuallyHidden>
+          ) : null}
+        </li>
+      ))}
+    </ol>
   );
 }
 
@@ -252,8 +394,12 @@ export function FormDialogName({
   error,
   value,
   onValueChange,
+  selectText = false,
   ...props
-}: FormDialogTextProps) {
+}: FormDialogTextProps & {
+  /** Selects the name on focus, so that typing replaces it. Use it to rename something. */
+  selectText?: boolean;
+}) {
   return (
     <Field density="compact">
       <FieldLabel visuallyHidden>{label}</FieldLabel>
@@ -262,6 +408,7 @@ export function FormDialogName({
         variant="title"
         rows={1}
         autoFocus
+        onFocus={selectText ? (event) => event.currentTarget.select() : undefined}
         value={value}
         // A name is one line, also when it is pasted from a document.
         onChange={(event) => onValueChange(event.target.value.replace(/\s*[\r\n]+\s*/g, " "))}
@@ -328,7 +475,7 @@ export function FormDialogTextFrame({
   return (
     <div className="flex h-full min-w-0 flex-col rounded-lg border border-border transition-colors focus-within:border-ring">
       {/* A value has 8px of its own, so its icon lines up with the text below. */}
-      <div className="flex min-w-0 px-1 pt-1.5">{heading}</div>
+      <div className="flex min-h-8.5 min-w-0 items-center px-1 pt-1.5">{heading}</div>
       {help ? <p className="px-3 text-xs text-pretty text-muted-foreground">{help}</p> : null}
       <Field density="compact">
         <FieldLabel visuallyHidden>{label}</FieldLabel>

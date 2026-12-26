@@ -442,12 +442,16 @@ describe("translation job workflow billing", () => {
       projectId: project.id,
       workflowRunId,
       outputFiles: [{ fileId: "file_fr", locale: "fr-FR", filename: "messages.fr.json" }],
-      tokenUsage: {
-        inputTokens: 40,
-        outputTokens: 12,
-        totalTokens: 55,
-        cacheReadTokens: 3,
-      },
+      tokenUsage: [
+        {
+          inputTokens: 40,
+          outputTokens: 12,
+          totalTokens: 55,
+          cacheReadTokens: 3,
+          modelId: "openai/gpt-6-luna",
+          credentialSource: "gateway",
+        },
+      ],
     });
 
     await expect(getUsageEvent(operationKey)).resolves.toMatchObject({

@@ -14,14 +14,15 @@
  * Intercom: connect in the sign-in window, import Help Center articles as files, and push approved
  * translations back as drafts. Intercom is docker/intercom-mock-e2e, at its real addresses.
  */
+
 import { eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { automationsNewPageContentMessages as newPageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-new-page-content.messages";
 import { automationDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-detail-page-content.messages";
-import { workspaceAutomationFormMessages as formMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-form.messages";
-import { intercomConnectionPanelMessages as panelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/intercom-connection-panel.messages";
+import { automationEditorMessages as formMessages } from "@/packages/automations/setting-up-automations/automation-editor.messages";
+import { intercomConnectionPanelMessages as panelMessages } from "@/packages/integrations/connecting-marketing-tools/intercom-connection-panel.messages";
 import { db, schema } from "@/lib/database/client";
 import { INTERCOM_PIPES_SLUG } from "@/lib/intercom/constants";
 import { intercomPushUiMessages as pushMessages } from "@/lib/intercom/intercom-push-ui.messages";
@@ -35,6 +36,8 @@ import {
   waitForSettledPage,
 } from "../fixtures/browser";
 import {
+  addTool,
+  changeToolSettings,
   chooseFormMenuItem,
   formButton,
   readAutomation,
@@ -153,7 +156,7 @@ describe("Intercom", () => {
       const owner = await loginAsAdmin(page);
       await openIntegrations(page, owner);
       await waitForSettledPage(page);
-      const { row, connect, manage } = integrationRow(page, INTERCOM_PIPES_SLUG);
+      const { settings, connect, manage } = integrationRow(page, INTERCOM_PIPES_SLUG);
 
       await connect.click({ timeout: UI_TIMEOUT_MS });
       // The emulator's own page, so there is no app message for this label.
@@ -166,7 +169,7 @@ describe("Intercom", () => {
 
       await waitForSettledPage(page);
       await manage.click();
-      await row
+      await settings
         .getByText(INTERCOM_HELP_CENTER.name, { exact: true })
         .waitFor({ timeout: UI_TIMEOUT_MS });
       expect(await requestHelpCenters({ identity: owner })).toMatchObject({
@@ -179,7 +182,7 @@ describe("Intercom", () => {
       await waitForSettledPage(page);
       await manage.click();
       // The server writes this sentence, so there is no app message for it.
-      await row
+      await settings
         .getByText("Disconnect Intercom, then connect it again.")
         .waitFor({ timeout: UI_TIMEOUT_MS });
       expect((await requestHelpCenters({ identity: owner })).status).toBe(401);
@@ -224,15 +227,13 @@ describe("Intercom", () => {
       await page
         .getByPlaceholder(uiText(formMessages.instructionsPlaceholder))
         .fill("Import the articles.");
-      await chooseFormMenuItem(
-        page,
-        uiText(formMessages.addTool),
-        uiText(formMessages.syncIntercomTitle),
-      );
+      await addTool(page, uiText(formMessages.syncIntercomTitle));
       // The form picks the only Help Center by itself. Only one of its collections is imported.
-      await page.locator("#intercom-collections").click({ timeout: UI_TIMEOUT_MS });
-      await page.getByRole("option").filter({ hasText: "Visits" }).click();
-      await page.keyboard.press("Escape");
+      await changeToolSettings(page, uiText(formMessages.syncIntercomTitle), async () => {
+        await page.locator("#intercom-collections").click({ timeout: UI_TIMEOUT_MS });
+        await page.getByRole("option").filter({ hasText: "Visits" }).click();
+        await page.keyboard.press("Escape");
+      });
       await formButton(page, uiText(newPageMessages.createAutomation)).click();
       await page.waitForURL(/\/automations\/[0-9a-f-]{36}$/, { timeout: 60_000 });
       const automationId = new URL(page.url()).pathname.split("/").at(-1)!;
@@ -618,9 +619,9 @@ describe("Intercom", () => {
       await switchTo(page, { ...translator, identity: owner });
       await openIntegrations(page, owner);
       await waitForSettledPage(page);
-      const { row, connect, manage } = integrationRow(page, INTERCOM_PIPES_SLUG);
+      const { settings, connect, manage } = integrationRow(page, INTERCOM_PIPES_SLUG);
       await manage.click();
-      await row
+      await settings
         .getByRole("button", { name: uiText(panelMessages.disconnect), exact: true })
         .click({ timeout: UI_TIMEOUT_MS });
       await connect.waitFor({ timeout: UI_TIMEOUT_MS });

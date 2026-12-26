@@ -36,6 +36,7 @@ export function LocalesMenu({
   locales,
   onValueChange,
   emptyMessage,
+  action,
   showCaret,
   disabled,
 }: {
@@ -44,19 +45,21 @@ export function LocalesMenu({
   /** Says what to do while none is chosen, such as "Add target locales". */
   placeholder: string;
   value: readonly string[];
-  /** Not offered, as nothing is translated into its own locale. */
-  sourceLocale: string;
+  /** Not offered, as nothing is translated into its own locale. Left out where it is a choice too. */
+  sourceLocale?: string;
   /** The only ones to choose from. Any locale, also a typed code, when left out. */
   locales?: readonly string[];
   onValueChange: (locales: string[]) => void;
   /** Says why there is no locale to choose. */
   emptyMessage?: string;
+  /** Stands in place of the chosen locales where they are listed beside it, such as "Change". */
+  action?: string;
   /** For a value in an `OptionRow`. */
   showCaret?: boolean;
   disabled?: boolean;
 }) {
   const intl = useIntl();
-  const isSource = (locale: string) => locale.toLowerCase() === sourceLocale.toLowerCase();
+  const isSource = (locale: string) => locale.toLowerCase() === sourceLocale?.toLowerCase();
   const isChosen = (locale: string) =>
     value.some((chosen) => chosen.toLowerCase() === locale.toLowerCase());
   const codes = [
@@ -81,7 +84,7 @@ export function LocalesMenu({
     .toSorted((a, b) => a.label.localeCompare(b.label, intl.locale));
 
   function otherLocale(query: string): PropertyMenuOption | null {
-    const locale = typedLocale(query, [...codes, sourceLocale]);
+    const locale = typedLocale(query, sourceLocale ? [...codes, sourceLocale] : codes);
     if (!locale) return null;
     return {
       value: `other:${locale}`,
@@ -102,7 +105,9 @@ export function LocalesMenu({
       icon={<TranslateIcon />}
       empty={value.length === 0}
       value={
-        allChosen ? (
+        action ? (
+          action
+        ) : allChosen ? (
           intl.formatMessage(messages.all, { count: codes.length })
         ) : value.length > 0 ? (
           <NameSummary

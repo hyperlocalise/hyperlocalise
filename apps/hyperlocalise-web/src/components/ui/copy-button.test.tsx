@@ -18,7 +18,6 @@ import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { CopyButton, CopyField } from "./copy-button";
-import { useCopy } from "./use-copy";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
@@ -30,11 +29,6 @@ function renderWithIntl(ui: React.ReactElement) {
       {ui}
     </IntlProvider>,
   );
-}
-
-function CopyMenuItem() {
-  const { copy } = useCopy({ successToast: "Link copied" });
-  return <button onClick={() => void copy("link")}>Copy link</button>;
 }
 
 function setClipboard(value: { writeText: typeof writeText } | undefined) {
@@ -109,13 +103,5 @@ describe("CopyField", () => {
     expect(screen.getByText("https://example.com")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Copy Manifest URL" }));
     await waitFor(() => expect(writeText).toHaveBeenCalledWith("https://example.com"));
-  });
-});
-
-describe("useCopy", () => {
-  it("confirms with a toast when asked, for menus that close", async () => {
-    renderWithIntl(<CopyMenuItem />);
-    fireEvent.click(screen.getByRole("button", { name: "Copy link" }));
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Link copied"));
   });
 });

@@ -356,7 +356,7 @@ export const ContentEditor: Story = {
  * People save the filters they use often as a view. **New view** opens a form for its name, icon and
  * color, and becomes **Save view** while filters are on that no view holds. A view that was opened and
  * then changed gets a dot and an Update button. After a few, the rest are in a menu. In a feature,
- * `ViewToolbarSavedViews` and `SavedViewEditor` in `src/packages/saving-views` do all this.
+ * `ViewToolbarSavedViews` and `SavedViewEditor` in `src/packages/workspace/saving-views` do all this.
  */
 export const SavedViews: Story = {
   render: () => {
@@ -463,11 +463,15 @@ export const OnAPage: Story = {
   ),
   play: async ({ canvas }) => {
     const content = canvas.getByText("Release 2.4 is live in 12 languages.");
-    const start = Math.round(content.getBoundingClientRect().left);
+    const startOf = (element: Element) => {
+      const { left, right } = element.getBoundingClientRect();
+      return Math.round(getComputedStyle(element).direction === "rtl" ? right : left);
+    };
+    const start = startOf(content);
     const view = canvas.getByRole("button", { name: "All releases" });
-    await expect(Math.round(view.getBoundingClientRect().left)).toBe(start);
+    await expect(startOf(view)).toBe(start);
     const bar = canvas.getByRole("banner");
-    await expect(Math.round(bar.getBoundingClientRect().left)).toBe(start);
+    await expect(startOf(bar)).toBe(start);
     await expect(getComputedStyle(bar).backgroundColor).toBe("rgba(0, 0, 0, 0)");
   },
 };

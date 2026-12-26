@@ -19,7 +19,7 @@ import type { ProjectScreenshotReplacementFinalizeResponse } from "@/lib/visual-
 import {
   VISUAL_CONTEXT_SCREENSHOT_MAX_BYTES,
   type ContentEditorVisualContext,
-} from "@/lib/translation/content-editor-visual-context";
+} from "@/packages/strings/describing-strings/visual-context";
 
 const VISUAL_CONTEXT_UPLOAD_TYPES = new Set(["image/png", "image/jpeg", "image/webp"]);
 // The browser sets these from the body and URL; fetch rejects or ignores them.

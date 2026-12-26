@@ -92,44 +92,55 @@ export function wholeFileMatchesAdvancedQueueFilter(
   if (!filter) {
     return true;
   }
-  if (!wholeFileStringTypeMatches(subject.contentKind, filter.stringType)) {
-    return false;
-  }
-  if (!wholeFileTranslationMatches(subject.hasTarget, filter.translationStatus)) {
-    return false;
-  }
-  if (!wholeFileApprovalMatches(subject.hasTarget, subject.approvalStatus, filter.approvalStatus)) {
-    return false;
-  }
-  if (filter.qaIssues === "with" || filter.qaIssueType) {
-    return false;
-  }
-  // Queries, authors and origins are kept for strings.
-  if (filter.queries || filter.translatedBy || filter.origin || filter.machineTranslated) {
-    return false;
-  }
-  // A whole file has no strings to bind to a screenshot.
-  if (
-    filter.comments === "with" ||
-    filter.screenshots === "with" ||
-    filter.screenshots === "auto_only"
-  ) {
-    return false;
-  }
-  if ((filter.includeLabelIds?.length ?? 0) > 0 || (filter.excludeLabelIds?.length ?? 0) > 0) {
-    return false;
-  }
+  // A task's strings are never whole files.
   if (filter.jobId) {
     return false;
   }
-  if (filter.visibility === "hidden") {
-    return false;
+  const fields: { on: unknown; matches: boolean }[] = [
+    {
+      on: filter.stringType,
+      matches: wholeFileStringTypeMatches(subject.contentKind, filter.stringType),
+    },
+    {
+      on: filter.translationStatus,
+      matches: wholeFileTranslationMatches(subject.hasTarget, filter.translationStatus),
+    },
+    {
+      on: filter.approvalStatus,
+      matches: wholeFileApprovalMatches(
+        subject.hasTarget,
+        subject.approvalStatus,
+        filter.approvalStatus,
+      ),
+    },
+    {
+      on: filter.qaIssues || filter.qaIssueType,
+      matches: filter.qaIssues === "without" && !filter.qaIssueType,
+    },
+    // Queries, authors and origins are kept for strings.
+    { on: filter.queries, matches: false },
+    { on: filter.translatedBy, matches: false },
+    { on: filter.origin, matches: false },
+    { on: filter.machineTranslated, matches: false },
+    { on: filter.comments, matches: filter.comments === "without" },
+    { on: filter.commentText, matches: false },
+    // A whole file has no strings to bind to a screenshot.
+    { on: filter.screenshots, matches: filter.screenshots === "without" },
+    { on: filter.visibility, matches: filter.visibility === "visible" },
+    { on: filter.withoutLabels, matches: true },
+    { on: filter.includeLabelIds?.length, matches: false },
+    { on: filter.excludeLabelIds?.length, matches: false },
+    {
+      on: filter.addedFrom || filter.addedTo,
+      matches: wholeFileDateMatches(subject.createdAt, filter.addedFrom, filter.addedTo),
+    },
+    {
+      on: filter.updatedFrom || filter.updatedTo,
+      matches: wholeFileDateMatches(subject.updatedAt, filter.updatedFrom, filter.updatedTo),
+    },
+  ].filter(({ on }) => on);
+  if (filter.match === "any" && fields.length > 0) {
+    return fields.some(({ matches }) => matches);
   }
-  if (!wholeFileDateMatches(subject.createdAt, filter.addedFrom, filter.addedTo)) {
-    return false;
-  }
-  if (!wholeFileDateMatches(subject.updatedAt, filter.updatedFrom, filter.updatedTo)) {
-    return false;
-  }
-  return true;
+  return fields.every(({ matches }) => matches);
 }

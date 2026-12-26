@@ -79,6 +79,11 @@
             {
               "id": "files.drive.access",
               "title": "Access to the drive is lost, and comes back after a new connection"
+            },
+            {
+              "id": "files.drive.sync",
+              "title": "Keep a folder in step with a project: files come in, and translations go to a folder beside it",
+              "who": "Manager"
             }
           ]
         },
@@ -146,8 +151,18 @@
               "who": "Manager"
             },
             {
+              "id": "files.format.cat",
+              "title": "Trados and memoQ files keep each segment's status and lock",
+              "who": "Manager"
+            },
+            {
               "id": "files.format.documents",
               "title": "Subtitles, MDX, AsciiDoc, plain text and PDF",
+              "who": "Manager"
+            },
+            {
+              "id": "files.format.scanned",
+              "title": "Read the text of a scanned PDF",
               "who": "Manager"
             },
             {

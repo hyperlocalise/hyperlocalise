@@ -203,8 +203,8 @@ export const projectOverviewPanelsMessages = defineMessages({
   },
   retryQueued: {
     defaultMessage: "Retry queued. Saved translations are kept.",
-    id: "IJeGpI4h1Y",
-    description: "Project overview sheet: toast after a retry starts",
+    id: "uIenPhVgk0",
+    description: "Project overview sheet: read to screen readers after a retry starts",
   },
   retryFailed: {
     defaultMessage: "Couldn't retry the job.",
@@ -424,8 +424,8 @@ export const projectOverviewPanelsMessages = defineMessages({
   },
   translationStarted: {
     defaultMessage: "{count, plural, one {Started # agent job} other {Started # agent jobs}}",
-    id: "vrh1PZF8uK",
-    description: "Project overview dialog: toast after jobs start",
+    id: "TJjFfUjJOL",
+    description: "Project overview dialog: read to screen readers after jobs start",
   },
   translationPartial: {
     defaultMessage: "Started {created} of {total} jobs. {error} Start again for the rest.",
@@ -449,40 +449,10 @@ export const projectOverviewPanelsMessages = defineMessages({
     id: "33Rg7H87of",
     description: "Project overview dialog: toast when jobs fail",
   },
-  noCreditsTitle: {
-    defaultMessage: "Not enough AI credits",
-    id: "4Bv4JrMcW5",
-    description: "Project overview dialog: title when the workspace is out of credits",
-  },
-  noCreditsDescription: {
-    defaultMessage: "Add credits or translate these strings in the editor.",
-    id: "urffof0w3c",
-    description: "Project overview dialog: description when out of credits",
-  },
-  fieldAvailableCredit: {
-    defaultMessage: "Available credit",
-    id: "nQK5TwAoin",
-    description: "Project overview dialog: label",
-  },
-  creditsValue: {
-    defaultMessage: "{count, plural, one {# credit} other {# credits}}",
-    id: "gxe2Z7l2II",
-    description: "Project overview dialog: credit count",
-  },
-  fieldSelectedWork: {
-    defaultMessage: "Selected work",
-    id: "YJ398awxSJ",
-    description: "Project overview dialog: label",
-  },
   openEditor: {
     defaultMessage: "Open editor",
     id: "2GNidTTjGA",
     description: "Project overview dialog: button that opens the editor",
-  },
-  manageCredits: {
-    defaultMessage: "Manage credits",
-    id: "VEscNU4moz",
-    description: "Project overview dialog: link to billing",
   },
   reconnectTitle: {
     defaultMessage: "Reconnect {provider}",
@@ -499,16 +469,6 @@ export const projectOverviewPanelsMessages = defineMessages({
     defaultMessage: "Project",
     id: "isgOGO/eG3",
     description: "Project overview dialog: label",
-  },
-  fieldLastSync: {
-    defaultMessage: "Last successful sync",
-    id: "T0AXPZpVb3",
-    description: "Project overview dialog: label",
-  },
-  neverSynced: {
-    defaultMessage: "Never",
-    id: "SD298PsRMe",
-    description: "Project overview dialog: no successful sync",
   },
   fieldDataToRefresh: {
     defaultMessage: "Data to refresh",

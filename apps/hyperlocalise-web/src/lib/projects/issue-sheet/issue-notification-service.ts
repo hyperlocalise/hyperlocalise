@@ -573,13 +573,12 @@ export class IssueNotificationService extends ProjectServiceBase {
       .limit(1);
     if (
       !query?.translationKeyId ||
-      !query.targetLocale ||
       !isActiveOrganizationMembership(query.workosMembershipId) ||
       query.reporterUserId === input.actorUserId
     ) {
       return;
     }
-    const { reporterUserId, translationKeyId, targetLocale } = query;
+    const { reporterUserId, translationKeyId } = query;
     const scope = {
       organizationId: input.organizationId,
       projectId: input.projectId,
@@ -589,8 +588,12 @@ export class IssueNotificationService extends ProjectServiceBase {
     if (await userHasIssueProjectAccess(scope)) {
       return;
     }
-    const jobId = await findOwnedFileTaskOfString({ ...scope, translationKeyId, targetLocale });
-    if (!jobId) {
+    const task = await findOwnedFileTaskOfString({
+      ...scope,
+      translationKeyId,
+      targetLocale: query.targetLocale,
+    });
+    if (!task) {
       return;
     }
     await this.upsertNotifications(
@@ -601,7 +604,7 @@ export class IssueNotificationService extends ProjectServiceBase {
           recipientUserId: reporterUserId,
           actorUserId: input.actorUserId,
           issueId: null,
-          jobId,
+          jobId: task.id,
           type: ISSUE_NOTIFICATION_QUERY_ANSWERED,
           dedupeKey: `query_answered:${input.commentId}:${reporterUserId}`,
           payload: {
@@ -611,7 +614,7 @@ export class IssueNotificationService extends ProjectServiceBase {
             commentId: input.commentId,
             commentExcerpt: commentExcerpt(input.commentBody),
             translationKeyId,
-            targetLocale,
+            targetLocale: task.targetLocale,
             ...(input.actorUserId ? {} : { actorKind: "agent" as const }),
           },
         },

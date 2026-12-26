@@ -14,7 +14,7 @@ import type { ReactElement } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
-import type { IssueTrackerMenuFailure } from "@/components/issue-tracker/use-issue-tracker-menu";
+import type { IssueTrackerFailure } from "@/components/issue-tracker/use-issue-destinations";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice, WithFailureNotice } from "@/components/ui/failure-notice";
@@ -27,7 +27,7 @@ import { StatusPanelControl, StatusPanelRow } from "@/components/ui/status-panel
 import type { GoSvcIssueSheetIssue } from "@/lib/go-svc/go-svc-client.types";
 import type { QueryIssue, TrackerIssue } from "@/lib/go-svc/go-svc-dev-tools-api";
 
-import { IssuePanelLink } from "./issue-panel-link";
+import { IssuePanelLink } from "@/packages/queries/answering-queries/issue-panel-link";
 
 export type IssueTrackerRowProps = {
   organizationSlug: string;
@@ -54,7 +54,7 @@ export function IssueTrackerRow({
     trigger: (state: { sending: boolean }) => ReactElement;
     /** Shows the issue here, and that it is new. */
     onCreated: (created: QueryIssue) => Promise<void>;
-    failure: IssueTrackerMenuFailure;
+    failure: IssueTrackerFailure;
   }) => ReactElement;
 }) {
   const intl = useIntl();

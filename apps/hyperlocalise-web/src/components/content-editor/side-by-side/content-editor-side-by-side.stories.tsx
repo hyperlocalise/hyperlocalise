@@ -12,38 +12,48 @@
  */
 import { useState } from "react";
 import type { Decorator, Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn, userEvent, waitFor, within } from "storybook/test";
+import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 
+import { AppShellSessionProvider } from "@/components/app-shell/store/app-shell-session-context";
 import type { ContentEditorLiveSync } from "@/components/content-editor/project-file/live-sync/content-editor-live-sync";
-import { ContentEditorLiveSyncContext } from "@/components/content-editor/project-file/live-sync/content-editor-live-sync-context";
+import { ContentEditorLiveSyncProvider } from "@/components/content-editor/project-file/live-sync/content-editor-live-sync-context";
 import { ContentEditorEditsStore } from "@/components/content-editor/project-file/live-sync/content-editor-edits-store";
-import { ContentEditorPresenceStore } from "@/components/content-editor/presence/content-editor-presence-store";
-import { segmentKeyText } from "@/components/content-editor/segment/segment-key-text.story-helpers";
+import { ContentEditorPresenceStore } from "@/packages/content-editor/working-together/presence-store";
+import { segmentKeyText } from "@/packages/strings/describing-strings/string-key-text.story-helpers";
+import type { ContentEditorStringScreenshots } from "@/components/content-editor/shared/dependencies";
+import { Box } from "@/components/ui/layout/box";
 import { ContentEditorWorkspaceContainer } from "@/components/content-editor/workspace/content-editor-workspace-container";
 import {
   contentEditorIntelligenceFixture,
   createContentEditorWorkspaceState,
   mockValidateFormat,
 } from "@/components/content-editor/shared/content-editor.fixture";
-import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
+import { stringScreenshotsFixture } from "@/packages/content-editor/previewing-strings/string-screenshot.fixture";
+import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 import { toQueueSegment } from "@/components/content-editor/workspace/store/content-editor-segment-view";
 import { markContentEditorFirstRunSeen } from "@/components/content-editor/workspace/store/content-editor-guidance-store.fixture";
 import {
+  CONTENT_EDITOR_SCREENSHOT_COLUMN_STORAGE_KEY,
   CONTENT_EDITOR_SEGMENT_NUMBERS_STORAGE_KEY,
   DEFAULT_CONTENT_EDITOR_DENSITY,
   writeContentEditorDensity,
   writeContentEditorSegmentNumbers,
-  type ContentEditorDensity,
 } from "@/components/content-editor/workspace/content-editor-density";
+import { type ContentEditorDensity } from "@/packages/content-editor/browsing-strings/row-density";
 
 const meta = {
   title: "CAT/Side by side",
   component: ContentEditorWorkspaceContainer,
   parameters: {
+    // Drawn at the width of a computer.
+    phone: { disable: true },
     layout: "fullscreen",
   },
   // The first-run card is a modal; these stories are about the workspace behind it.
-  beforeEach: () => markContentEditorFirstRunSeen(),
+  beforeEach: () => {
+    markContentEditorFirstRunSeen();
+    window.localStorage.removeItem(CONTENT_EDITOR_SCREENSHOT_COLUMN_STORAGE_KEY);
+  },
   decorators: [
     (Story) => {
       writeContentEditorDensity("comfortable");
@@ -220,6 +230,50 @@ export const Default: Story = {
   },
 };
 
+/**
+ * A translator's first visit: four things to try, above the strings. Each ticks once it has
+ * really happened, and the layout question no longer opens.
+ */
+export const FirstVisit: Story = {
+  args: {
+    ...sideBySideArgs,
+    initialState: {
+      ...sideBySideArgs.initialState,
+      fileContext: { ...sideBySideArgs.initialState.fileContext, canAddComments: true },
+    },
+    nativeIssuesEnabled: true,
+  },
+  beforeEach: () => window.localStorage.clear(),
+  decorators: [
+    (Story) => {
+      writeContentEditorDensity(DEFAULT_CONTENT_EDITOR_DENSITY);
+      return (
+        <AppShellSessionProvider
+          canDeleteQueries={false}
+          currentUser={{ name: "Mina Tran", email: "mina@example.com", avatarUrl: null }}
+        >
+          <Box display="flex" flexDirection="column" height="full">
+            <Story />
+          </Box>
+        </AppShellSessionProvider>
+      );
+    },
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const bar = within(await canvas.findByRole("region", { name: "Your first strings" }));
+    await expect(bar.getByRole("status")).toHaveTextContent("0 of 4");
+    await expect(
+      within(canvasElement.ownerDocument.body).queryByRole("dialog"),
+    ).not.toBeInTheDocument();
+
+    // The panel's own button, beside the best match.
+    const [useMatch] = await canvas.findAllByRole("button", { name: "Use" });
+    await userEvent.click(useMatch!);
+    await waitFor(() => expect(bar.getByRole("status")).toHaveTextContent("1 of 4"));
+  },
+};
+
 function sideBySideRows(canvasElement: HTMLElement) {
   return Array.from(canvasElement.querySelectorAll<HTMLElement>("[data-index] [data-segment-row]"));
 }
@@ -318,6 +372,25 @@ function createQaIssueState() {
   return { ...state, segments, queueSegments: segments.map(toQueueSegment) };
 }
 
+/** Every string is on the same screenshot. It arrives when the story says so. */
+let screenshotsShown = Promise.withResolvers<void>();
+const stringScreenshots: ContentEditorStringScreenshots = {
+  scope: ["story"],
+  load: async (externalStringIds) => {
+    await screenshotsShown.promise;
+    const { id, name, imageUrl, marker, count } = stringScreenshotsFixture.pay;
+    return {
+      screenshots: [{ id, name, imageUrl }],
+      strings: externalStringIds.map((externalStringId) => ({
+        externalStringId,
+        screenshotId: id,
+        marker,
+        count,
+      })),
+    };
+  },
+};
+
 /**
  * Nothing extra makes a Compact row taller or moves the rows under it (DESIGN.md, Spacing & layout).
  * Something new that a row can show gets a step here.
@@ -363,17 +436,53 @@ export const CompactKeepsRowHeight: Story = {
   },
 };
 
+/** The screenshot column, turned on under View options. Its pictures move nothing when they arrive. */
+export const CompactScreenshotColumn: Story = {
+  args: {
+    ...sideBySideArgs,
+    services: { ...sideBySideArgs.services, stringScreenshots },
+  },
+  beforeEach: () => {
+    screenshotsShown = Promise.withResolvers();
+  },
+  decorators: CompactDensity.decorators,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await waitFor(() => expect(sideBySideRows(canvasElement).length).toBeGreaterThan(1));
+    await userEvent.click(canvas.getByRole("button", { name: "View options" }));
+    await userEvent.click(await screen.findByRole("switch", { name: "Screenshot column" }));
+    await userEvent.keyboard("{Escape}");
+    // The texts get less room, so they may wrap already.
+    await canvas.findByRole("img", { name: "Screenshot" });
+    const empty = rowPlace(canvasElement);
+    screenshotsShown.resolve();
+    await within(sideBySideRows(canvasElement)[0]).findByRole("button", {
+      name: /^Open screenshot/,
+    });
+    await expect(rowPlace(canvasElement)).toEqual(empty);
+  },
+};
+
 const LOCKED_STRING = "seg-01";
 
 function createLockedState() {
   const state = createSideBySideState();
   const segments = state.segments.map((segment) =>
-    segment.id === LOCKED_STRING ? { ...segment, isLocked: true } : segment,
+    segment.id === LOCKED_STRING
+      ? {
+          ...segment,
+          isLocked: true,
+          lockedBy: { name: "Mai Tran", at: "2026-12-18T12:00:00.000Z" },
+        }
+      : segment,
   );
   return { ...state, segments, queueSegments: segments.map(toQueueSegment) };
 }
 
-/** Opening a locked string says that it is locked, at the end of the row and not under its text. */
+/**
+ * A locked string has a padlock at the end of its row. Opening it says who locked it in a note that
+ * floats, so the row keeps its height.
+ */
 export const CompactLockedString: Story = {
   args: {
     ...sideBySideArgs,
@@ -386,11 +495,41 @@ export const CompactLockedString: Story = {
     const row = () => sideBySideRows(canvasElement)[0];
     const place = () => rowPlace(canvasElement);
     const closed = place();
+    // The first string is open from the start, so look at the padlock from another one.
+    await userEvent.click(within(sideBySideRows(canvasElement)[4]).getByText(/Thông báo/));
+    await waitFor(() => expect(row().dataset.focused).not.toBe("true"));
+    await expect(within(row()).getByRole("img", { name: /locked/ })).toBeInTheDocument();
 
     await userEvent.click(within(row()).getByText("Các đánh giá đang chờ phê duyệt"));
     await waitFor(() => expect(row().dataset.focused).toBe("true"));
     await expect(await within(row()).findByRole("button", { name: /^Unlock/ })).toBeInTheDocument();
+    await expect(within(row()).getByText(/Locked by Mai Tran on Dec 18/)).toBeInTheDocument();
     await expect(place()).toEqual(closed);
+  },
+};
+
+/** Every reason a string can't be translated: locked, source to review, and not in your task. */
+export const CompactStringsYouCannotEdit: Story = {
+  args: {
+    ...CompactLockedString.args,
+    initialState: (() => {
+      const state = createLockedState();
+      const reasons: Record<number, Partial<ContentEditorSegment>> = {
+        3: { sourceReviewPending: true },
+        7: { outsideTask: true },
+        8: { isLocked: true },
+      };
+      const segments = state.segments.map((segment, index) => ({ ...segment, ...reasons[index] }));
+      return { ...state, segments, queueSegments: segments.map(toQueueSegment) };
+    })(),
+  },
+  decorators: CompactDensity.decorators,
+  play: async ({ canvasElement }) => {
+    await waitFor(() => expect(sideBySideRows(canvasElement).length).toBeGreaterThan(8));
+    // An empty string says why it is closed, and doesn't invite a click.
+    const row = sideBySideRows(canvasElement)[8];
+    await expect(within(row).getByText("Locked")).toBeVisible();
+    await expect(within(row).queryByText("Click to translate")).toBeNull();
   },
 };
 
@@ -416,7 +555,7 @@ async function expectSegmentNumbers(canvasElement: HTMLElement) {
   // The # column sits before Status in a wide pane.
   const firstNumber = rows[0]?.querySelector<HTMLElement>('[data-slot="segment-number"]');
   await expect(firstNumber && getComputedStyle(firstNumber).display).not.toBe("none");
-  await expect(within(canvasElement).getByText("Segment number")).toBeInTheDocument();
+  await expect(within(canvasElement).getByText("String number")).toBeInTheDocument();
   return rows;
 }
 
@@ -797,9 +936,9 @@ function withPeople(density: ContentEditorDensity): Decorator {
   return (Story) => {
     writeContentEditorDensity(density);
     return (
-      <ContentEditorLiveSyncContext.Provider value={liveSync}>
+      <ContentEditorLiveSyncProvider value={liveSync}>
         <Story />
-      </ContentEditorLiveSyncContext.Provider>
+      </ContentEditorLiveSyncProvider>
     );
   };
 }

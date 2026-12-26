@@ -4,7 +4,7 @@ sidebarTitle: "Inbox and notifications"
 description: "Use the Hyperlocalise Inbox for agent conversations and alerts, choose email digests, and set your language, timezone, and theme."
 ---
 
-The **Inbox** collects what needs your attention: conversations with the Hyperlocalise agent and notifications about issues, tasks, and QA scans. Your settings decide which notifications also reach your email, and how Hyperlocalise looks for you.
+The **Inbox** collects what needs your attention: conversations with the Hyperlocalise agent and notifications about issues, tasks, and QA scans. Your settings decide which notifications also reach your email and Slack, and how Hyperlocalise looks for you.
 
 ## Inbox
 
@@ -12,7 +12,7 @@ The bell at the top of every page counts your unread notifications. Select it to
 
 Both have two views:
 
-- **Needs you** holds work that waits for you: late tasks, tasks due within a day, strings sent back to you, workflows waiting for your approval, jobs that failed, tasks that nobody has claimed or that someone declined, and new mentions. Late tasks, strings sent back, and approval requests stay here until they are dealt with, even after you read them.
+- **Needs you** holds work that waits for you: late tasks, tasks due within a day, strings sent back to you, workflows waiting for your approval, jobs that failed, tasks that nobody has claimed or that someone declined, projects that are due soon or late, AI credit that runs out, connections that stopped working, and new mentions. Late tasks, strings sent back, and approval requests stay here until they are dealt with, even after you read them.
 - **Other** holds everything else, such as replies, comments, status changes, and QA alerts.
 
 On the Inbox page, press `1` or `2` to switch between them, and `j` or `k` to move through the list. Select the dot beside an item to mark it as read without opening it.
@@ -25,13 +25,17 @@ Ask the localization agent to prepare work, such as translating a file or checki
 
 You get a notification when:
 
-- someone assigns you to an issue, mentions you on an issue or a string, or changes an issue's status or assignee
+- someone assigns you to an issue, mentions you, your team or everyone on an issue or a string, or changes an issue's status or assignee
 - someone comments on a string you translated last, even without mentioning you, and when they add to that thread
 - someone comments on a string of your open task that nobody else has translated
 - the source text of approved strings you translated changes, so they need review again. You get one notification per language, about 10 minutes after the last change. If nobody translated them, the owner of an open task on the file hears, or whoever approved them
 - people propose terms in a glossary you can review, as an admin or localization manager. You get one notification per glossary with the number of terms waiting
 - a run of a workflow or automation you made fails. You hear once, then not again until a run has worked. Runs you start by hand don't notify you. If you left the workspace, its admins hear instead
 - a [Notion page](/platform/connections/notion) that a guideline is linked to can no longer be read, as an admin or localization manager. You hear once per problem, and the guideline keeps its last text
+- a project with open jobs is due within three days, and again when it is late, as a localization manager. In a workspace without localization managers, admins hear instead
+- less than 20% of your workspace's AI credit is left, and again when it is used up, as an admin. You hear once per billing period
+- a [webhook](/platform/developers/webhooks) is switched off because too many deliveries failed in a row, as an admin
+- a content sync of a project fails, as an admin. You hear once, then not again until a sync has worked. Syncs that someone starts by hand don't notify you
 - someone raises a **Source mistake** on a project you manage as a localization manager
 - a QA scan finds new errors since the previous scan, or a scan fails so results may be out of date
 - the due date of your task changes, with the old date and the new one
@@ -42,15 +46,36 @@ You get a notification when:
 - a workflow waits for your approval, or for the approval of a team you are in, and again when the request is about to expire
 - a task given to a team or group you are in is waiting for someone to claim it
 
-Select a notification to open the issue, string, task, or QA results it is about. For an approval request, read what the workflow asks and select **Approve**, **Reject**, or **Request changes**. Once someone in your team decides, the request stops asking everyone else.
+Select a notification to open the issue, string, task, project, setting, or QA results it is about. For an approval request, read what the workflow asks and select **Approve**, **Reject**, or **Request changes**. Once someone in your team decides, the request stops asking everyone else.
 
-## Email notifications
+## Choose what you hear about
 
 Open **Settings** → **Account** and find **Notifications**.
 
-- **Email notifications** sends email for unread Inbox notifications. New accounts start with it on, as a digest. If your account is older, it stays off until you turn it on.
-- **Email format** is **Digest** or **Immediate**. A digest waits a few minutes and skips anything you already read in the Inbox. **Immediate** sends each notification right away.
-- **Tasks I can claim** tells you in the Inbox when a task given to your team or group is waiting for someone to claim it.
+- **Email** sends email for unread Inbox notifications. New accounts start with it on. If your account is older, it stays off until you turn it on. Choose **Grouped** for one email about several updates, at most every 15 minutes, **Right away** for one email each, or **Once a day** for one email at 9:00 in the morning in the timezone of your preferences. Tasks that are due soon or overdue, and approvals about to expire, never wait for the daily email. An email skips anything you already read in the Inbox.
+- **Slack** sends you notifications as direct messages from the Hyperlocalise app. Select **Connect Slack**: Hyperlocalise finds you in your workspace's Slack by your email address and says hello. An admin connects the workspace to Slack first, under [Integrations](/platform/integrations). Until you choose more, only tasks and approvals, mentions and comments, and workspace alerts come to Slack.
+- **What you hear about** lists the groups of updates: tasks and approvals, tasks you can claim, mentions and comments, queries, QA, glossaries and guidelines, projects, and the workspace. Choose for each group whether it shows in your Inbox and whether it comes by email or in Slack. In the Inbox and by email, everything is on until you turn it off.
+- **Projects** sets how much you hear of one project. **All** follows your choices above. **Mentions only** brings mentions and the work given to you. **Muted** brings nothing from the project, not even tasks given to you.
+
+What you turn off is hidden, not deleted. If you turn it on again, the notifications from that time are back in your Inbox, but they are not sent by email or in Slack.
+
+Emails use the language, timezone, and clock from your preferences. An email about one notification names the task, string, or project in its subject. An email about several says how many there are. The notice about a new task, by email or in Slack, also says how many words it is and when it is due.
+
+## Write your own notification emails
+
+Admins and localization managers can put the emails in the workspace's own words, for example to say how fast to confirm a task, or whom to ask. Open **Settings** → **Notification emails** and select **Edit** beside an email.
+
+1. Choose the **Language of the reader**. **Every language** is for everyone whose language has no words of its own.
+2. Write a **Subject**, a **Message**, or both. What you leave blank stays in Hyperlocalise's words.
+3. Select **Insert**, or type `{{`, to add what differs for each email: the reader's first name, what the email is about, who did it, the project, the due date, or the workspace. Each email offers only what it knows.
+4. Look at the **Preview**, alone or grouped, and select **Send me a test** to get the email yourself.
+5. Select **Save**. New emails use your words at once.
+
+The message shows above the details. The logo, the details, the button, and the link to unsubscribe always stay. In an email about several updates, the message shows above its update, and the subject says how many updates there are.
+
+Your words can't have web addresses in them, because the emails come from Hyperlocalise's address. An email address is fine. Emails that warn admins about the workspace itself, such as AI credit that runs out, can't be changed.
+
+Select **Use our words**, then **Save**, to go back to Hyperlocalise's words. If someone else changed the email while you were writing, Hyperlocalise tells you before anything is replaced. The [activity log](/platform/workspace/activity-logs) shows who changed an email.
 
 ## Personal preferences
 

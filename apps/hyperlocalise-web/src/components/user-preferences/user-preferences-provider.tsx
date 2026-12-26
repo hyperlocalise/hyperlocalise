@@ -60,6 +60,8 @@ type UserPreferencesContextValue = {
   retry: () => void;
   isSaving: boolean;
   preferences: UserPreferences;
+  /** When the person signed up, or null when that is not known. */
+  joinedAt: Date | null;
   update: (patch: Partial<UserPreferences>) => Promise<void>;
   /** Null until the session's token is ready. */
   editorLayouts: UserEditorLayoutsApi | null;
@@ -81,10 +83,13 @@ export function useUserPreferences() {
   return value;
 }
 
-export type EditorRowPreferences = Pick<UserPreferences, "editorDensity" | "editorOneLine">;
+export type EditorRowPreferences = Pick<
+  UserPreferences,
+  "editorDensity" | "editorOneLine" | "editorTextSize"
+>;
 
 /**
- * The account's editor row settings, or null until they load (and outside the
+ * The account's editor row and text size settings, or null until they load (and outside the
  * provider), so the editor keeps its own value instead of flashing a default.
  */
 export function useEditorRowPreferences(): EditorRowPreferences | null {
@@ -93,8 +98,8 @@ export function useEditorRowPreferences(): EditorRowPreferences | null {
     if (!value || value.isLoading || value.isError) {
       return null;
     }
-    const { editorDensity, editorOneLine } = value.preferences;
-    return { editorDensity, editorOneLine };
+    const { editorDensity, editorOneLine, editorTextSize } = value.preferences;
+    return { editorDensity, editorOneLine, editorTextSize };
   }, [value]);
 }
 
@@ -217,6 +222,7 @@ export function UserPreferencesProvider({ children }: { children: ReactNode }) {
     [client, clientLoading],
   );
 
+  const createdAt = query.data?.createdAt;
   const value = useMemo(
     (): UserPreferencesContextValue => ({
       isLoading: query.isLoading || clientLoading,
@@ -225,11 +231,13 @@ export function UserPreferencesProvider({ children }: { children: ReactNode }) {
       retry: () => void refetch(),
       isSaving: saveMutation.isPending,
       preferences,
+      joinedAt: createdAt ? new Date(createdAt) : null,
       update,
       editorLayouts,
     }),
     [
       clientLoading,
+      createdAt,
       editorLayouts,
       preferences,
       query.isFetching,

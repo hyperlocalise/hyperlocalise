@@ -15,8 +15,8 @@
 import type { ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { IssueListEmpty } from "../../_components/issue-list-empty";
-import { IssueGroupedList } from "../../_components/issue-grouped-list";
+import { IssueListEmpty } from "@/packages/queries/tracking-queries/issue-list-empty";
+import { WorkspaceIssueGroupedList } from "../../_components/workspace-issue-grouped-list";
 import { PageHeaderTitle } from "@/components/ui/page-header";
 import { PageShell } from "@/components/ui/page-shell";
 import { issuesPageViewMessages } from "./issues-page-view.messages";
@@ -57,6 +57,7 @@ export function IssuesPageView({
   bulkActionBar,
   activeStatus,
   isFiltered = false,
+  locales,
   canEditIssues = false,
   selectionEnabled = false,
   isIssueSelected,
@@ -85,6 +86,8 @@ export function IssuesPageView({
   activeStatus?: string;
   /** A view, search or filter narrows the list. */
   isFiltered?: boolean;
+  /** The languages of the workspace, for the picture when there are no queries. */
+  locales?: readonly string[];
   canEditIssues?: boolean;
   selectionEnabled?: boolean;
   isIssueSelected?: (issue: OrganizationIssue) => boolean;
@@ -106,7 +109,7 @@ export function IssuesPageView({
 
       {filterBar}
 
-      <IssueGroupedList
+      <WorkspaceIssueGroupedList
         organizationSlug={organizationSlug}
         issues={issues}
         summary={summary}
@@ -127,7 +130,7 @@ export function IssuesPageView({
         onIssueActivate={onIssueRowClick}
         loadMoreLabel={<FormattedMessage {...issuesPageViewMessages.loadMore} />}
         loadingMoreLabel={<FormattedMessage {...issuesPageViewMessages.loadingMore} />}
-        empty={<IssueListEmpty isFiltered={isFiltered} />}
+        empty={<IssueListEmpty isFiltered={isFiltered} locales={locales} />}
         error={<FormattedMessage {...issuesPageViewMessages.loadError} />}
       />
 

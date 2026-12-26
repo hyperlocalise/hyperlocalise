@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"log/slog"
 	"net/http"
+	"slices"
+	"strings"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentvalidate"
 	"github.com/jackc/pgx/v5"
@@ -15,6 +17,16 @@ type SaveGroupScope struct {
 	SourcePaths []string `json:"sourcePaths"`
 	// OccurrenceIDs narrows a save to one translation variant. IDs outside the group are ignored.
 	OccurrenceIDs []string `json:"occurrenceIds"`
+	// BaseTexts are the translations of these copies the person was shown. Optional; older clients
+	// omit it. When it is set, a copy that now holds another text refuses the whole save with
+	// stale_base. An empty list says that no copy had a translation.
+	BaseTexts *[]string `json:"baseTexts,omitempty"`
+}
+
+// isUnseen says whether a copy holds a text the person was not shown.
+func (scope SaveGroupScope) isUnseen(before *TranslationSnapshot) bool {
+	return scope.BaseTexts != nil && before != nil && strings.TrimSpace(before.Text) != "" &&
+		!slices.Contains(*scope.BaseTexts, before.Text)
 }
 
 const MaxGroupSaveOccurrences = 1000

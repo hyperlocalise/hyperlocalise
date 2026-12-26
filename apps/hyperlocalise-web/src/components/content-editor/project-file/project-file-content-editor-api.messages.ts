@@ -21,13 +21,13 @@ export const projectFileCatApiMessages = defineMessages({
     description: "Fallback error when the project file Content Editor queue request fails",
   },
   failedToLoadSegmentComments: {
-    defaultMessage: "Couldn't load segment comments",
-    id: "IGc8SuX9Te",
+    defaultMessage: "Couldn't load string comments",
+    id: "37U+cw7hOS",
     description: "Fallback error when loading CAT segment comments fails",
   },
   failedToLoadSegmentTranslation: {
-    defaultMessage: "Couldn't load the segment translation",
-    id: "1dsd5vgfLL",
+    defaultMessage: "Couldn't load the string translation",
+    id: "X2Ly+a0ud6",
     description: "Fallback error when loading a CAT segment target translation fails",
   },
   failedToExportQueue: {
@@ -36,8 +36,8 @@ export const projectFileCatApiMessages = defineMessages({
     description: "Fallback error when downloading the filtered CAT queue export fails",
   },
   filteredExportEmpty: {
-    defaultMessage: "No segments match the current filters.",
-    id: "Vj/gZDKJUv",
+    defaultMessage: "No strings match the current filters.",
+    id: "D9fCgpRMUF",
     description: "Error when a filtered Content Editor export has no matching segments",
   },
   filteredExportIncomplete: {

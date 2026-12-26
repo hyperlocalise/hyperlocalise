@@ -397,9 +397,9 @@ describe("DictionaryDetailPageContent", () => {
     );
     expect(await within(dialog).findByText("brand.csv")).toBeInTheDocument();
     expect(within(dialog).getByRole("combobox", { name: "Import into" })).toHaveTextContent(
-      "All locales in the file",
+      "All languages in the file",
     );
-    const words = within(dialog).getByRole("list", { name: "Words per locale" });
+    const words = within(dialog).getByRole("list", { name: "Words per language" });
     expect(
       within(words)
         .getAllByRole("listitem")
@@ -590,15 +590,9 @@ describe("DictionaryDetailPageContent", () => {
         expect.objectContaining({ json: { action: "delete", wordIds: ["word-1"] } }),
       );
     });
-    expect(apiMocks.toast).toHaveBeenCalledWith(
-      "Removed 1 word from en-US",
-      expect.objectContaining({ action: expect.objectContaining({ label: "Undo" }) }),
-    );
-    const [, options] = apiMocks.toast.mock.calls[0] as [
-      string,
-      { action: { onClick: () => void } },
-    ];
-    options.action.onClick();
+    const bar = within(screen.getByRole("toolbar", { name: "Actions for selected rows" }));
+    expect(await bar.findByText("Removed 1 word from en-US")).toBeInTheDocument();
+    await user.click(bar.getByRole("button", { name: "Undo" }));
     await waitFor(() => {
       expect(apiMocks.importWords).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -658,9 +652,8 @@ describe("DictionaryDetailPageContent", () => {
     );
 
     await user.click(add);
-    await waitFor(() => {
-      expect(apiMocks.toastSuccess).toHaveBeenCalledWith("Added 2 words to en-US");
-    });
+    expect(await screen.findByText("Added 2 words to en-US")).toBeInTheDocument();
+    expect(apiMocks.toastSuccess).not.toHaveBeenCalled();
   });
 
   it("explains why a typed word can't be added", async () => {
@@ -778,12 +771,8 @@ describe("DictionaryDetailPageContent", () => {
     renderDetailPage({ canWriteDictionaries: true });
 
     await user.click(await screen.findByRole("button", { name: /Remove iPhone/ }));
-    await waitFor(() => expect(apiMocks.toast).toHaveBeenCalled());
-    const [, options] = apiMocks.toast.mock.calls[0] as [
-      string,
-      { action: { onClick: () => void } },
-    ];
-    options.action.onClick();
+    expect(await screen.findByText("Removed")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Undo removing iPhone" }));
 
     await waitFor(() => {
       expect(apiMocks.importWords).toHaveBeenCalledWith(
@@ -792,7 +781,42 @@ describe("DictionaryDetailPageContent", () => {
         }),
       );
     });
+    expect(await screen.findByText("Restored")).toBeInTheDocument();
+    expect(apiMocks.toast).not.toHaveBeenCalled();
     expect(apiMocks.importWords).toHaveBeenCalledTimes(1);
+  });
+
+  it("removes a project without asking, and gives it its old place back", async () => {
+    const user = userEvent.setup();
+    apiMocks.getWords.mockResolvedValue({ words: [], total: 0 });
+    apiMocks.getProjects.mockResolvedValue({
+      projects: [{ projectId: "project-1", projectName: "Marketing site", priority: 2 }],
+    });
+    apiMocks.detachProject.mockResolvedValue(undefined);
+    renderDetailPage({ canWriteDictionaries: true });
+
+    await user.click(await screen.findByRole("button", { name: "Remove from Marketing site" }));
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    await user.click(
+      await screen.findByRole("button", { name: "Undo removing from Marketing site" }),
+    );
+
+    await waitFor(() =>
+      expect(apiMocks.attachProject).toHaveBeenCalledWith(
+        expect.objectContaining({ json: { projectId: "project-1", priority: 2 } }),
+      ),
+    );
+    expect(await screen.findByText("Restored")).toBeInTheDocument();
+  });
+
+  it("says why a project was not removed", async () => {
+    const user = userEvent.setup();
+    apiMocks.getWords.mockResolvedValue({ words: [], total: 0 });
+    apiMocks.detachProject.mockRejectedValue(new Error("Only a manager can change this."));
+    renderDetailPage({ canWriteDictionaries: true });
+
+    await user.click(await screen.findByRole("button", { name: "Remove from Marketing site" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Only a manager can change this.");
   });
 
   it("shares a locale's words with its regional variants", async () => {
@@ -863,7 +887,7 @@ describe("DictionaryDetailPageContent", () => {
 
     await user.click(screen.getByRole("button", { name: "Assign project" }));
     expect(await screen.findByRole("option", { name: /Help center/ })).toHaveTextContent(
-      "3 locales",
+      "3 languages",
     );
     await user.click(screen.getByRole("option", { name: /Help center/ }));
 

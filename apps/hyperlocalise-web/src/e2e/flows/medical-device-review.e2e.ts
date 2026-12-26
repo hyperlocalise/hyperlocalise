@@ -20,11 +20,11 @@ import { and, asc, eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { humanApprovalPanelMessages as approvalMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/human-approval-panel.messages";
-import { inboxBellMessages } from "@/components/app-shell/inbox-bell/inbox-bell.messages";
+import { approvalRequestMessages as approvalMessages } from "@/packages/inbox/reading-updates/approval-request.messages";
+import { inboxBellMessages } from "@/packages/inbox/following-updates/inbox-bell.messages";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
-import { DEFAULT_QA_SCORING_POLICY } from "@/lib/qa/qa-scoring";
+import { DEFAULT_QA_SCORING_POLICY } from "@/packages/qa/setting-checks/qa-scoring";
 
 import { e2eUrl } from "../constants";
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
@@ -569,16 +569,16 @@ describe("medical device texts with two reviews and a sign-off", () => {
         status: "rejected",
         decidedByUserId: quinn.userId,
       });
-      // Nothing is left to decide. The request stays among the other updates, with its outcome.
+      // The request stays among the other updates, with its outcome. Nothing is left to decide.
       await openInbox(page, project.organizationSlug);
-      await showInboxView(page, "needsYou");
-      await page
-        .getByText(uiText(inboxBellMessages.nothingNeedsYou), { exact: true })
-        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       await showInboxView(page, "other");
       const decidedRow = await approvalRow(page, quinn, second.id);
       await decidedRow
         .getByText(uiText(inboxBellMessages.rejected), { exact: true })
+        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      await showInboxView(page, "needsYou");
+      await page
+        .getByText(uiText(inboxBellMessages.nothingNeedsYou), { exact: true })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
     },
     TEST_TIMEOUT_MS,

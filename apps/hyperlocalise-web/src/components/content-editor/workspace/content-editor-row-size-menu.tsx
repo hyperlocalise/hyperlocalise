@@ -1,5 +1,3 @@
-"use client";
-
 /*
  * Copyright (c) 2026 Hyperlocalise Pty Ltd
  *
@@ -12,29 +10,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { RowsIcon } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
-import { FormattedMessage, useIntl } from "react-intl";
-
-import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuCheckboxItem,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { isNativeContentEditorProviderKind } from "@/components/content-editor/shared/content-editor-native-project";
+import { ContentEditorRowSizeMenu as RowSizeMenu } from "@/packages/content-editor/choosing-row-size/row-size-menu";
 
-import { isContentEditorDensity } from "./content-editor-density";
 import { useContentEditorRowPreferenceActions } from "./content-editor-row-preferences";
-import { contentEditorRowSizeMessages as messages } from "./content-editor-row-size.messages";
 import { useContentEditorWorkspace } from "./content-editor-workspace-context";
 
 /**
@@ -42,69 +23,41 @@ import { useContentEditorWorkspace } from "./content-editor-workspace-context";
  * them in the header's Layout menu instead.
  */
 export const ContentEditorRowSizeMenu = observer(function ContentEditorRowSizeMenu() {
-  const intl = useIntl();
   const store = useContentEditorWorkspace();
-  const { setDensity, setOneLine } = useContentEditorRowPreferenceActions();
-  const label = intl.formatMessage(messages.menuTrigger);
+  const { setDensity, setOneLine, setTextSize } = useContentEditorRowPreferenceActions();
 
   if (store.layout.hostMounted) {
     return null;
   }
 
+  const isNativeProject = isNativeContentEditorProviderKind(store.fileContext.providerKind);
+
   return (
-    <DropdownMenu>
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <DropdownMenuTrigger
-              render={
-                <Button type="button" variant="outline" size="icon-compact" aria-label={label} />
-              }
-            />
-          }
-        >
-          <RowsIcon className="size-3.5" aria-hidden />
-        </TooltipTrigger>
-        <TooltipContent>{label}</TooltipContent>
-      </Tooltip>
-      <DropdownMenuContent align="end" width="sm">
-        <DropdownMenuGroup>
-          <DropdownMenuLabel>
-            <FormattedMessage {...messages.rowSizeGroup} />
-          </DropdownMenuLabel>
-          <DropdownMenuRadioGroup
-            value={store.ui.density}
-            onValueChange={(value) => {
-              const next = String(value);
-              if (isContentEditorDensity(next)) {
-                setDensity(next);
-              }
-            }}
-          >
-            <DropdownMenuRadioItem value="comfortable" closeOnSelect>
-              <FormattedMessage {...messages.comfortable} />
-            </DropdownMenuRadioItem>
-            <DropdownMenuRadioItem value="compact" closeOnSelect>
-              <FormattedMessage {...messages.compact} />
-            </DropdownMenuRadioItem>
-          </DropdownMenuRadioGroup>
-        </DropdownMenuGroup>
-        <DropdownMenuSeparator />
-        <DropdownMenuCheckboxItem
-          checked={store.ui.oneLine}
-          onCheckedChange={(checked) => setOneLine(checked)}
-        >
-          <FormattedMessage {...messages.oneLine} />
-        </DropdownMenuCheckboxItem>
-        {isNativeContentEditorProviderKind(store.fileContext.providerKind) ? (
-          <DropdownMenuCheckboxItem
-            checked={store.ui.showTmMatchColumn}
-            onCheckedChange={(checked) => store.ui.setShowTmMatchColumn(checked)}
-          >
-            <FormattedMessage {...messages.tmMatchColumn} />
-          </DropdownMenuCheckboxItem>
-        ) : null}
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <RowSizeMenu
+      rowSize={store.ui.density}
+      onRowSizeChange={setDensity}
+      textSize={store.ui.textSize}
+      onTextSizeChange={setTextSize}
+      oneLine={store.ui.oneLine}
+      onOneLineChange={setOneLine}
+      showSpaces={store.ui.showSpaces}
+      onShowSpacesChange={(shown) => store.ui.setShowSpaces(shown)}
+      matchColumn={
+        isNativeProject
+          ? {
+              shown: store.ui.showTmMatchColumn,
+              onChange: (shown) => store.ui.setShowTmMatchColumn(shown),
+            }
+          : undefined
+      }
+      screenshotColumn={
+        isNativeProject
+          ? {
+              shown: store.ui.showScreenshotColumn,
+              onChange: (shown) => store.ui.setShowScreenshotColumn(shown),
+            }
+          : undefined
+      }
+    />
   );
 });

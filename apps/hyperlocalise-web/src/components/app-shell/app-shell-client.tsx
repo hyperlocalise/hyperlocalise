@@ -17,6 +17,7 @@ import { usePathname } from "next/navigation";
 import { useIntl } from "react-intl";
 
 import { Box } from "@/components/ui/layout/box";
+import { PageActionsArea } from "@/components/ui/page-actions";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import {
   COMMAND_MENU_SHORTCUT,
@@ -39,6 +40,7 @@ import {
   parseContentEditorRoute,
   type NavigationGroup,
 } from "./navigation-config";
+import { AppConnectionSign, ConnectionGate } from "./connection/connection-provider";
 import { AppShellHeaderActions } from "./store/app-shell-header-actions";
 import { AppShellSessionProvider } from "./store/app-shell-session-context";
 import { AppShellStoreProvider } from "./store/app-shell-store-context";
@@ -52,7 +54,6 @@ import { NavUser } from "./nav-user";
 import { OrganizationSwitcher } from "./organization-switcher";
 import { Separator } from "@/components/ui/separator";
 import { AppShellFooter } from "./app-shell-footer";
-import { UpdateAnnouncer } from "./update-announcer/update-announcer";
 
 const NO_CAPABILITIES: readonly OrganizationCapability[] = [];
 
@@ -129,8 +130,9 @@ export function AppShellClient({
   const isContentEditorWorkspaceRoute = Boolean(parseContentEditorRoute(pathname));
   // The editor uses the same keys to find context, so there the menu opens from its button.
   const commandMenuShortcut = isContentEditorWorkspaceRoute ? null : COMMAND_MENU_SHORTCUT;
-  const knowledgeEnabled = workspaceFeatureFlags.knowledge;
-  const isOrgSettingsRoute = isOrganizationSettingsPath(pathname);
+  // Settings pages bring their own menu, padding and scrolling.
+  const isSettingsRoute =
+    isOrganizationSettingsPath(pathname) || projectRoute?.section === "settings";
   const tmsUserConnectQuery = useTmsUserConnectCta(organizationSlug, {
     enabled: Boolean(organizationSlug),
     initialData: tmsUserConnectCta,
@@ -138,11 +140,12 @@ export function AppShellClient({
   const resolvedTmsUserConnectCta = tmsUserConnectQuery.data ?? tmsUserConnectCta;
   const currentUser = useMemo(
     () => ({
+      id: user.id,
       avatarUrl: user.avatarUrl ?? null,
       email: user.email,
       name: user.name,
     }),
-    [user.avatarUrl, user.email, user.name],
+    [user.avatarUrl, user.email, user.id, user.name],
   );
 
   return (
@@ -151,6 +154,7 @@ export function AppShellClient({
       canDeleteQueries={canDeleteQueries}
       canManageGuidelines={canManageGuidelines}
       canManageJobs={canManageJobs}
+      canWriteProjects={canWriteProjects}
       currentUser={currentUser}
     >
       <AppShellStoreProvider
@@ -197,6 +201,7 @@ export function AppShellClient({
                 <AppShellBreadcrumb organizationSlug={organizationSlug} />
               </Box>
               <Box display="flex" flexSize="fixed" alignY="center" spacing="1u">
+                <AppConnectionSign />
                 <AppShellHeaderActions />
                 <CommandMenuTrigger shortcut={commandMenuShortcut} />
                 {resolvedTmsUserConnectCta.showConnectCta && organizationSlug ? (
@@ -218,6 +223,7 @@ export function AppShellClient({
                   showBillingLink={showBillingLink}
                   showMembersLink={showMembersLink}
                   user={{
+                    id: user.id,
                     name: user.name,
                     email: user.email,
                     avatar: user.avatarUrl ?? "",
@@ -237,32 +243,28 @@ export function AppShellClient({
 
               <SidebarInset tagName="div" layout="panel">
                 <AppShellScopedPanel organizationSlug={organizationSlug} />
-                <div
-                  className={cn(
-                    "flex min-h-0 min-w-0 flex-1 flex-col",
-                    isOrgSettingsRoute
-                      ? "overflow-hidden"
-                      : // Room for the bar of selected rows, so focus never lands behind it.
-                        "overflow-y-auto px-4 py-4 has-data-[slot=selection-bar]:scroll-pb-24 sm:px-6 lg:px-8",
-                  )}
-                >
-                  {children}
-                </div>
+                <ConnectionGate navigationGroups={resolvedNavigationGroups}>
+                  <PageActionsArea>
+                    <div
+                      className={cn(
+                        "flex min-h-0 min-w-0 flex-1 flex-col",
+                        isSettingsRoute
+                          ? "overflow-hidden"
+                          : // Room for the bar of selected rows, so focus never lands behind it.
+                            "overflow-y-auto px-4 py-4 has-data-[slot=selection-bar]:scroll-pb-24 sm:px-6 lg:px-8",
+                      )}
+                    >
+                      {children}
+                    </div>
+                  </PageActionsArea>
+                </ConnectionGate>
               </SidebarInset>
             </div>
 
-            <UpdateAnnouncer organizationSlug={organizationSlug} userId={user.id} />
-
             <AppShellFooter
               organizationSlug={organizationSlug}
-              projectId={projectRoute?.projectId ?? null}
               showPlan={showBillingLink && autumnConfigured}
-              showGlossaryGuidance={isContentEditorWorkspaceRoute}
-              showIssueGuidance={isContentEditorWorkspaceRoute}
-              showGuideline={knowledgeEnabled && isContentEditorWorkspaceRoute}
-              showStyleGuide={!knowledgeEnabled && isContentEditorWorkspaceRoute}
-              canWriteProjects={canWriteProjects}
-              canManageGuidelines={canManageGuidelines}
+              isContentEditor={isContentEditorWorkspaceRoute}
               currentUser={organizationSlug ? currentUser : undefined}
             />
             <AppShellShortcuts

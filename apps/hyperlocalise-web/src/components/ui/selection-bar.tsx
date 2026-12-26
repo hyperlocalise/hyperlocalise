@@ -201,7 +201,7 @@ export function SelectionBar({
               data-slot="selection-bar-actions"
               // Hidden, not taken away, when only a result is left: a menu in it may still close.
               hidden={count === 0 && !progress}
-              className="ms-auto flex max-w-full items-center gap-2 max-sm:-m-1 max-sm:overflow-x-auto max-sm:p-1 sm:flex-wrap sm:justify-end"
+              className="ms-auto flex max-w-full items-center gap-2 max-sm:-mx-1 max-sm:-my-2 max-sm:overflow-x-auto max-sm:px-1 max-sm:py-2 sm:flex-wrap sm:justify-end"
             >
               {children}
             </div>

@@ -22,7 +22,7 @@ import { chromium, type Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
-import { contentEditorHtmlPreviewMessages as previewMessages } from "@/components/content-editor/intelligence/content-editor-html-preview.messages";
+import { contentEditorHtmlPreviewMessages as previewMessages } from "@/packages/content-editor/previewing-strings/html-preview.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser, waitForSettledPage } from "../fixtures/browser";

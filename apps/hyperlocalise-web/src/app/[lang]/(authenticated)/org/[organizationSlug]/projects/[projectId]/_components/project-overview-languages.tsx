@@ -66,6 +66,7 @@ import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { cn } from "@/lib/primitives/cn";
 import { Meter } from "@/components/ui/meter";
 import { LanguageFlag } from "@/components/ui/language";
+import { percentDone } from "@/lib/primitives/percent-done";
 
 import type { ApiJob } from "../../../jobs/_components/job-row";
 import {
@@ -310,6 +311,7 @@ function LanguageRow({
   onToggleExpanded,
   onAction,
   details,
+  flash,
   selecting,
 }: {
   model: LanguageRowModel;
@@ -318,6 +320,7 @@ function LanguageRow({
   onToggleExpanded: () => void;
   onAction: (action: LanguageRowAction) => void;
   details: ReactNode;
+  flash: boolean;
   selecting: SelectionProps | null;
 }) {
   const intl = useIntl();
@@ -330,6 +333,7 @@ function LanguageRow({
     <>
       <TableRow
         selected={checked}
+        flash={flash}
         onClick={
           canExpand
             ? (event) => {
@@ -382,10 +386,16 @@ function LanguageRow({
           />
         </TableCell>
         <TableCell numeric>
-          <FormattedMessage {...messages.percent} values={{ percent: row.translationProgress }} />
+          <FormattedMessage
+            {...messages.percent}
+            values={{ percent: percentDone(row.translationProgress) }}
+          />
         </TableCell>
         <TableCell numeric>
-          <FormattedMessage {...messages.percent} values={{ percent: row.approvalProgress }} />
+          <FormattedMessage
+            {...messages.percent}
+            values={{ percent: percentDone(row.approvalProgress) }}
+          />
         </TableCell>
         <TableCell overflow="nowrap">
           <StatusBadge status={languageStatusKind(status)}>
@@ -448,8 +458,8 @@ function MobileLanguageRow({
           <FormattedMessage
             {...messages.mobileProgress}
             values={{
-              translated: model.row.translationProgress,
-              approved: model.row.approvalProgress,
+              translated: percentDone(model.row.translationProgress),
+              approved: percentDone(model.row.approvalProgress),
             }}
           />
         </Text>
@@ -602,6 +612,8 @@ export type ProjectOverviewLanguagesProps = {
   onOpenLanguage: (row: ProjectLocaleProgressRow) => void;
   /** Detail shown when a desktop row is expanded; null keeps rows closed. */
   renderDetails?: (model: LanguageRowModel, collapse: () => void) => ReactNode;
+  /** Flashes the rows whose translation just started. */
+  isJustStarted?: (locale: string) => boolean;
   /** When set, rows show checkboxes and the header turns into a selection bar. */
   selection?: {
     selected: ReadonlySet<string>;
@@ -626,6 +638,7 @@ export function ProjectOverviewLanguages({
   onOpenLanguage,
   renderDetails,
   selection,
+  isJustStarted,
 }: ProjectOverviewLanguagesProps) {
   const intl = useIntl();
   const [query, setQuery] = useState("");
@@ -732,6 +745,7 @@ export function ProjectOverviewLanguages({
                 disabled={selectedCount === 0}
                 onClick={selection.onConfirm}
               >
+                {/* oxlint-disable-next-line hyperlocalise/ai-button-cost -- It opens the dialog that shows the cost. */}
                 <UnicornIcon data-icon="inline-start" />
                 <FormattedMessage {...messages.translateSelected} />
               </Button>
@@ -852,6 +866,7 @@ export function ProjectOverviewLanguages({
         <>
           {/* Desktop table */}
           <Box hideBelow="small">
+            {/* oxlint-disable-next-line hyperlocalise/table-phone-layout -- phones get the list below */}
             <Table
               frame="card"
               minWidth="large"
@@ -884,6 +899,7 @@ export function ProjectOverviewLanguages({
                         )
                       }
                       onAction={onAction}
+                      flash={isJustStarted?.(model.row.locale) ?? false}
                       details={renderDetails?.(model, () => setExpandedLocale(null)) ?? null}
                       selecting={selecting}
                     />

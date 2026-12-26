@@ -29,13 +29,15 @@ func (api *pipesAPI) notionClient(ctx context.Context, ref pipesAccountRef) (not
 	return notion.Client{HTTP: api.integrationClient(), Token: token}, nil
 }
 
-// listNotionPages finds pages by title for a picker. A link to a page finds that page, also when
-// Notion's search has not caught up with a page that was shared a moment ago.
+// listNotionPages finds pages by title for a picker, or databases with kind=database. A link to one
+// finds it, also when Notion's search has not caught up with a page that was shared a moment ago.
 func (api *pipesAPI) listNotionPages(r *http.Request, actor pipesActor) (any, int, error) {
 	query := strings.TrimSpace(r.URL.Query().Get("query"))
 	cursor := strings.TrimSpace(r.URL.Query().Get("cursor"))
+	kind := r.URL.Query().Get("kind")
+	databases := kind == "database"
 	pageID := notion.PageIDFromLink(query)
-	if (pageID == "" && utf16Length(query) > notionMaxQueryLength) || len(cursor) > notionMaxCursorLength {
+	if (pageID == "" && utf16Length(query) > notionMaxQueryLength) || len(cursor) > notionMaxCursorLength || (!databases && kind != "" && kind != "page") {
 		return nil, 0, pipesFailure(http.StatusBadRequest, "invalid_query", "Query parameters are invalid.")
 	}
 	client, err := api.notionClient(r.Context(), actor.accountRef())
@@ -43,22 +45,31 @@ func (api *pipesAPI) listNotionPages(r *http.Request, actor pipesActor) (any, in
 		return nil, 0, err
 	}
 	pages, next := []notion.Page{}, ""
-	if pageID != "" {
-		page, err := client.Page(r.Context(), pageID)
-		if err != nil && !errors.Is(err, notion.ErrNotFound) {
-			return nil, 0, notionFailure(err)
-		}
-		if err == nil && !page.Trashed {
+	switch {
+	case pageID != "" && databases:
+		pages, err = client.Databases(r.Context(), pageID)
+	case pageID != "":
+		var page notion.Page
+		if page, err = client.Page(r.Context(), pageID); err == nil && !page.Trashed {
 			pages = append(pages, page)
 		}
-	} else if pages, next, err = client.SearchPages(r.Context(), query, cursor); err != nil {
+	case databases:
+		pages, next, err = client.SearchDatabases(r.Context(), query, cursor)
+	default:
+		pages, next, err = client.SearchPages(r.Context(), query, cursor)
+	}
+	// Nothing is found by a link to a page that is gone or not shared.
+	if pageID != "" && errors.Is(err, notion.ErrNotFound) {
+		err = nil
+	}
+	if err != nil {
 		return nil, 0, notionFailure(err)
 	}
 	var nextCursor any
 	if next != "" {
 		nextCursor = next
 	}
-	return map[string]any{"pages": pages, "nextCursor": nextCursor}, http.StatusOK, nil
+	return map[string]any{"pages": append([]notion.Page{}, pages...), "nextCursor": nextCursor}, http.StatusOK, nil
 }
 
 func notionFailure(err error) error {

@@ -14,7 +14,7 @@
  */
 import { useLayoutEffect } from "react";
 
-import type { ContentEditorWorkspaceState } from "@/components/content-editor/shared/types";
+import type { ContentEditorWorkspaceState } from "@/packages/strings/describing-strings/string-types";
 
 import { useContentEditorWorkspace } from "../content-editor-workspace-context";
 

@@ -15,22 +15,28 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
-import { toast } from "sonner";
 
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import type { ProjectBranchRecord } from "@/lib/go-svc/go-svc-project-branch-api";
+import { useRemovedRow } from "@/hooks/use-removed-row";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { DEFAULT_PROJECT_BRANCH_NAME } from "@/lib/projects/branches/project-branch-name";
 import { parseProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
 
 import { projectProviderBranchesQueryKey } from "../../files/_components/project-files-branch-filter";
-import { projectBranchesPageContentMessages as messages } from "./project-branches-page-content.messages";
-import { ProjectBranchesPageContentView } from "./project-branches-page-content-view";
+import { branchesPageMessages as messages } from "@/packages/projects/managing-branches/branches-page.messages";
+import type { ProjectBranch } from "@/packages/projects/managing-branches/project-branch";
+import { BranchesPage } from "@/packages/projects/managing-branches/branches-page";
 
 function projectBranchesQueryKey(organizationSlug: string, projectId: string) {
   return ["project-branches", organizationSlug, projectId] as const;
 }
+
+const NO_BRANCHES: ProjectBranchRecord[] = [];
+const branchName = (branch: ProjectBranchRecord) => branch.name;
 
 export function ProjectBranchesPageContent({
   organizationSlug,
@@ -42,6 +48,7 @@ export function ProjectBranchesPageContent({
   canManage: boolean;
 }) {
   const intl = useIntl();
+  const done = useDoneMark();
   const createFailure = useFailureNotice();
   const protectFailure = useFailureNotice();
   const mergeFailure = useFailureNotice();
@@ -51,7 +58,7 @@ export function ProjectBranchesPageContent({
   const [name, setName] = useState("");
   const [title, setTitle] = useState("");
   const [baseBranchName, setBaseBranchName] = useState(DEFAULT_PROJECT_BRANCH_NAME);
-  const [mergeBranch, setMergeBranch] = useState<ProjectBranchRecord | null>(null);
+  const [mergeBranch, setMergeBranch] = useState<ProjectBranch | null>(null);
   const [mergeStrategy, setMergeStrategy] = useState<"use_branch" | "use_base">("use_base");
   const [propagateRemovals, setPropagateRemovals] = useState(false);
   const [syncBranchName, setSyncBranchName] = useState<string | null>(null);
@@ -62,6 +69,8 @@ export function ProjectBranchesPageContent({
     enabled: !isProviderProject && !loading,
     queryFn: () => client.projectBranch.list(organizationSlug, projectId),
   });
+
+  const branchRows = useRemovedRow(branchesQuery.data?.branches ?? NO_BRANCHES, branchName);
 
   // The branch chosen to copy from may have been deleted or merged since.
   const copyFromBranchName = branchesQuery.data?.branches.some(
@@ -93,7 +102,7 @@ export function ProjectBranchesPageContent({
       setName("");
       setTitle("");
       await invalidate();
-      toast.success(intl.formatMessage(messages.createSuccess, { name: body.branch.name }));
+      done.show(intl.formatMessage(doneMarkMessages.created), body.branch.name);
     },
     onError: (error) => {
       const failed = intl.formatMessage(messages.createFailed);
@@ -122,7 +131,7 @@ export function ProjectBranchesPageContent({
     onSuccess: async (body) => {
       setSyncBranchName(null);
       await invalidate();
-      toast.success(intl.formatMessage(messages.syncSuccess, { name: body.branch.name }));
+      done.show(intl.formatMessage(messages.synced), body.branch.name);
     },
   });
 
@@ -131,10 +140,13 @@ export function ProjectBranchesPageContent({
       await client.projectBranch.delete(organizationSlug, projectId, branchName);
       return branchName;
     },
-    onSuccess: async (branchName) => {
+    onSuccess: async (name) => {
       setDeleteBranchName(null);
+      const deleted = branchRows.rows.find((branch) => branch.name === name);
+      if (deleted) {
+        branchRows.remove(deleted, intl.formatMessage(doneMarkMessages.deleted));
+      }
       await invalidate();
-      toast.success(intl.formatMessage(messages.deleteSuccess, { name: branchName }));
     },
   });
 
@@ -165,7 +177,7 @@ export function ProjectBranchesPageContent({
       const mergedName = mergeBranch?.name ?? "";
       setMergeBranch(null);
       await invalidate();
-      toast.success(intl.formatMessage(messages.mergeSuccess, { name: mergedName }));
+      done.show(intl.formatMessage(messages.mergedBadge), mergedName);
     },
     onError: (error) => {
       const failed = intl.formatMessage(messages.mergeFailed);
@@ -184,7 +196,7 @@ export function ProjectBranchesPageContent({
   }, [mergePreviewQuery.data]);
 
   return (
-    <ProjectBranchesPageContentView
+    <BranchesPage
       // A project shared with the person may let them read branches but not change them.
       canManage={canManage && branchesQuery.data?.canManage !== false}
       isProviderProject={isProviderProject}
@@ -195,7 +207,9 @@ export function ProjectBranchesPageContent({
           ? goSvcErrorMessage(branchesQuery.error, intl.formatMessage(messages.loadFailed))
           : undefined
       }
-      branches={branchesQuery.data?.branches ?? []}
+      branches={branchRows.rows}
+      deletedMarkAt={branchRows.markAt}
+      done={done}
       name={name}
       title={title}
       baseBranchName={copyFromBranchName}

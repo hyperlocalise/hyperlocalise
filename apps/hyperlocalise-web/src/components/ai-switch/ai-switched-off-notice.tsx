@@ -17,7 +17,7 @@ import { FormattedMessage } from "react-intl";
 import { Text } from "@/components/ui/typography";
 import type { AiDisabledBy } from "@/lib/ai/ai-policy";
 
-import { aiSwitchMessages as messages } from "./ai-switch.messages";
+import { aiSwitchMessages as messages } from "@/packages/ai/switching-ai/ai-switch.messages";
 
 const NOTICES = {
   workspace: messages.noticeWorkspace,

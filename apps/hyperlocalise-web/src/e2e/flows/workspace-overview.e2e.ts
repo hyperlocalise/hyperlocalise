@@ -18,10 +18,11 @@ import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it } from "vite-plus/test";
 
 import { dashboardPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dashboard/_components/dashboard-page-content.messages";
-import { dashboardPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dashboard/_components/dashboard-page-view.messages";
-import { overviewStateMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dashboard/_components/overview-state.messages";
-import { projectDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/project-dialog.messages";
-import { projectsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/projects-page-content.messages";
+import { overviewPageMessages } from "@/packages/workspace/viewing-overview/overview-page.messages";
+import type { GetStartedStepId } from "@/packages/workspace/viewing-overview/overview-mode";
+import { overviewStateMessages as messages } from "@/packages/workspace/viewing-overview/overview-state.messages";
+import { projectDialogMessages } from "@/packages/projects/editing-projects/project-dialog.messages";
+import { projectsPageViewMessages } from "@/packages/projects/tracking-projects/projects-page-view.messages";
 import { chatDockMessages } from "@/components/app-shell/chat-dock/chat-dock.messages";
 import { loadErrorMessages } from "@/components/ui/load-error.messages";
 import { db, schema } from "@/lib/database/client";
@@ -44,7 +45,6 @@ import {
   seedStringsTask,
   seedTranslations,
   signInMember,
-  skipEditorIntroduction,
 } from "../helpers/content-editor-fixture";
 import {
   provisionNativeProjectFixture,
@@ -128,8 +128,12 @@ async function expectMetric(page: Page, label: MessageDescriptor, value: number,
   await card.getByText(detail, { exact: true }).waitFor({ state: "visible" });
 }
 
-/** Checks the steps of a new workspace: those done, and the action of each that is not. */
-async function expectSetup(page: Page, done: number, steps: readonly (readonly [Step, boolean])[]) {
+/** Checks the steps of a new workspace, and which are done. */
+async function expectSetup(
+  page: Page,
+  done: number,
+  steps: readonly (readonly [GetStartedStepId, boolean])[],
+) {
   const setup = section(page, messages.setupLabel);
   await setup
     .getByText(uiText(messages.setupProgress, { done, total: steps.length }), { exact: true })
@@ -137,17 +141,25 @@ async function expectSetup(page: Page, done: number, steps: readonly (readonly [
   expect(await rowTitles(page, messages.setupLabel)).toEqual(
     steps.map(([step]) => uiText(messages[`${step}StepTitle`])),
   );
-  for (const [index, [step, isDone]] of steps.entries()) {
+  for (const [step, isDone] of steps) {
     const stepRow = row(page, uiText(messages[`${step}StepTitle`]));
-    const status = isDone
-      ? uiText(messages.stepDone)
-      : uiText(messages.stepNumber, { number: index + 1 });
-    await stepRow.getByText(status, { exact: true }).waitFor({ state: "visible" });
-    expect(await stepRow.getByRole("link").count()).toBe(isDone ? 0 : 1);
+    expect(await stepRow.getByText(uiText(messages.stepDone), { exact: true }).count()).toBe(
+      isDone ? 1 : 0,
+    );
   }
 }
 
-type Step = "project" | "content" | "teammates";
+async function hideGetStarted(page: Page) {
+  const setup = section(page, messages.setupLabel);
+  const saved = page.waitForResponse(
+    (response) =>
+      response.request().method() !== "GET" && response.url().endsWith("/v1/me/preferences"),
+    { timeout: UI_TIMEOUT_MS },
+  );
+  await setup.getByRole("button", { name: uiText(messages.setupHide), exact: true }).click();
+  await setup.waitFor({ state: "detached", timeout: UI_TIMEOUT_MS });
+  await saved;
+}
 
 /** A query's own page, whose address has its number. */
 const isQueryPage = (url: URL) => /\/issues\/[^/]+$/.test(url.pathname);
@@ -235,14 +247,17 @@ describe("workspace overview", () => {
       await expectSetup(page, 0, [
         ["project", false],
         ["content", false],
+        ["languageAssets", false],
+        ["job", false],
         ["teammates", false],
+        ["delivery", false],
       ]);
 
       // The first step opens the form of a new project.
       await waitForSettledPage(page);
       await rowAction(page, uiText(messages.projectStepTitle), messages.projectStepAction).click();
       const dialog = page.getByRole("dialog", {
-        name: uiText(projectsPageContentMessages.createProjectTitle),
+        name: uiText(projectsPageViewMessages.createProjectTitle),
       });
       await dialog.waitFor({ state: "visible", timeout: PAGE_TIMEOUT_MS });
       await dialog
@@ -260,7 +275,10 @@ describe("workspace overview", () => {
       await expectSetup(page, 1, [
         ["project", true],
         ["content", false],
+        ["languageAssets", false],
+        ["job", false],
         ["teammates", false],
+        ["delivery", false],
       ]);
 
       await provisionWorkspaceMember(identity, "translator");
@@ -268,10 +286,13 @@ describe("workspace overview", () => {
       await expectSetup(page, 2, [
         ["project", true],
         ["content", false],
+        ["languageAssets", false],
+        ["job", false],
         ["teammates", true],
+        ["delivery", false],
       ]);
 
-      // The last step opens the new project's files. With content, the workspace is set up.
+      // This step opens the new project's files. With content, the usual page joins the steps.
       await waitForSettledPage(page);
       await rowAction(page, uiText(messages.contentStepTitle), messages.contentStepAction).click();
       await page.waitForURL((url) => url.pathname.endsWith(`/projects/${project!.id}/files`), {
@@ -283,6 +304,20 @@ describe("workspace overview", () => {
         content: JSON.stringify({ pay: "Pay now" }),
       });
       await uploadPickedFile(page, "checkout.json");
+      await openOverview(page, slug);
+      await waitForText(page, uiText(messages.openWorkNone));
+      await expectSetup(page, 3, [
+        ["project", true],
+        ["content", true],
+        ["languageAssets", false],
+        ["job", false],
+        ["teammates", true],
+        ["delivery", false],
+      ]);
+
+      // Hidden steps stay hidden, and the New request button takes their place.
+      await waitForSettledPage(page);
+      await hideGetStarted(page);
       await openOverview(page, slug);
       await waitForText(page, uiText(messages.openWorkNone));
       expect(await section(page, messages.setupLabel).count()).toBe(0);
@@ -357,11 +392,11 @@ describe("workspace overview", () => {
       const numbers = await readTeamNumbers(organizationId);
       // The older job and the older translation are left out.
       expect(numbers).toEqual({ jobs: 3, translations: 2 });
-      const lastSevenDays = uiText(dashboardPageViewMessages.lastSevenDays);
-      await expectMetric(page, dashboardPageViewMessages.jobsMetric, numbers.jobs, lastSevenDays);
+      const lastSevenDays = uiText(overviewPageMessages.lastSevenDays);
+      await expectMetric(page, overviewPageMessages.jobsMetric, numbers.jobs, lastSevenDays);
       await expectMetric(
         page,
-        dashboardPageViewMessages.translationsMetric,
+        overviewPageMessages.translationsMetric,
         numbers.translations,
         lastSevenDays,
       );
@@ -496,7 +531,7 @@ describe("workspace overview", () => {
         page,
         messages.jobsCompletedMetric,
         completed,
-        uiText(dashboardPageViewMessages.lastSevenDays),
+        uiText(overviewPageMessages.lastSevenDays),
       );
       await row(page, "Late review")
         .getByText(uiText(messages.stringsToReview, { count: 1 }))
@@ -508,9 +543,9 @@ describe("workspace overview", () => {
       // Neither the team's numbers and problems, nor what only a manager may do.
       await waitForSettledPage(page);
       for (const label of [
-        dashboardPageViewMessages.jobsMetric,
-        dashboardPageViewMessages.translationsMetric,
-        dashboardPageViewMessages.automationsMetric,
+        overviewPageMessages.jobsMetric,
+        overviewPageMessages.translationsMetric,
+        overviewPageMessages.automationsMetric,
       ]) {
         expect(await metricCard(page, label).count()).toBe(0);
       }
@@ -523,7 +558,6 @@ describe("workspace overview", () => {
 
       await rowAction(page, "Late review", messages.reviewAction).click();
       await page.waitForURL((url) => url.href.includes(lateId), { timeout: PAGE_TIMEOUT_MS });
-      await skipEditorIntroduction(page);
       await editorRow(page, "Pay now").waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       // The task's own string, not the rest of the file.
       expect(await editorRow(page, "Cancel order").count()).toBe(0);
@@ -678,7 +712,7 @@ describe("workspace overview", () => {
         .getByText(uiText(messages.releaseFailed), { exact: true })
         .waitFor({ state: "visible" });
       for (const [title, projectPage] of [
-        [syncTitle, "settings"],
+        [syncTitle, "sync"],
         [releaseTitle, "releases"],
       ] as const) {
         await rowAction(page, title, messages.viewError).click();
@@ -732,22 +766,22 @@ describe("workspace overview", () => {
           .reduce((found, text) => found.filter({ hasText: text }), link(path, ""))
           .first()
           .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-      const automationsMetric = dashboardPageViewMessages.automationsMetric;
+      const automationsMetric = overviewPageMessages.automationsMetric;
 
       await openOverview(page, slug);
       await expectMetric(
         page,
         automationsMetric,
         2,
-        uiText(dashboardPageViewMessages.pausedCount, { count: 1 }),
+        uiText(overviewPageMessages.pausedCount, { count: 1 }),
       );
       await expectMetric(
         page,
-        dashboardPageViewMessages.issuesMetric,
+        overviewPageMessages.issuesMetric,
         1,
-        uiText(dashboardPageViewMessages.p1Count, { count: 1 }),
+        uiText(overviewPageMessages.p1Count, { count: 1 }),
       );
-      await waitForText(page, uiText(dashboardPageViewMessages.automationsEmpty));
+      await waitForText(page, uiText(overviewPageMessages.automationsEmpty));
 
       await db.insert(schema.workspaceAutomationRuns).values({
         automationId,
@@ -758,33 +792,33 @@ describe("workspace overview", () => {
       });
       await openOverview(page, slug);
       await expectMetric(page, automationsMetric, 2, uiText(messages.failedRuns, { count: 1 }));
-      const failed = uiText(dashboardPageViewMessages.runStatusFailed);
+      const failed = uiText(overviewPageMessages.runStatusFailed);
       const count = (message: MessageDescriptor) => uiText(message, { count: 1 });
       await expectLink(`/projects/${help.projectId}/jobs/${failedId}`, "Help translation", failed);
       await expectLink(
         `/projects/${shop.projectId}/jobs/${openId}`,
         "Checkout review",
-        uiText(dashboardPageViewMessages.jobStatusWaiting),
+        uiText(overviewPageMessages.jobStatusWaiting),
       );
       await expectLink(
         `/projects/${help.projectId}`,
         help.projectName,
-        count(dashboardPageViewMessages.projectFailedCount),
+        count(overviewPageMessages.projectFailedCount),
       );
       await expectLink(
         `/projects/${shop.projectId}`,
         shop.projectName,
-        count(dashboardPageViewMessages.projectOpenCount),
+        count(overviewPageMessages.projectOpenCount),
       );
       await expectLink(
         `/automations/${automationId}`,
         "Translate uploads",
-        uiText(dashboardPageViewMessages.triggerSourceUpload),
+        uiText(overviewPageMessages.triggerSourceUpload),
         failed,
       );
-      await expectLink("/projects", uiText(dashboardPageViewMessages.viewAll));
-      await expectLink("/issues", uiText(dashboardPageViewMessages.viewBoard));
-      await expectLink("/automations", uiText(dashboardPageViewMessages.viewAutomations));
+      await expectLink("/projects", uiText(overviewPageMessages.viewAll));
+      await expectLink("/issues", uiText(overviewPageMessages.viewBoard));
+      await expectLink("/automations", uiText(overviewPageMessages.viewAutomations));
 
       await waitForSettledPage(page);
       await overview.getByRole("link").filter({ hasText: query.title }).click();
@@ -797,9 +831,8 @@ describe("workspace overview", () => {
       // The button of the page starts a request to the assistant.
       await openOverview(page, slug);
       await waitForSettledPage(page);
-      await overview
-        .getByRole("button", { name: uiText(dashboardPageViewMessages.newRequest) })
-        .click();
+      await hideGetStarted(page);
+      await overview.getByRole("button", { name: uiText(overviewPageMessages.newRequest) }).click();
       await page
         .getByPlaceholder(uiText(chatDockMessages.emptyComposer))
         .waitFor({ state: "visible", timeout: PAGE_TIMEOUT_MS });
@@ -835,7 +868,7 @@ describe("workspace overview", () => {
       };
       const overview = page.getByTestId("page-dashboard");
       const question = overview.getByRole("link").filter({ hasText: asked.title });
-      const queriesMetric = dashboardPageViewMessages.issuesMetric;
+      const queriesMetric = overviewPageMessages.issuesMetric;
 
       await switchTo(page, reviewer);
       const expectWaiting = async () => {

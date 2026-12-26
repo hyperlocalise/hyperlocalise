@@ -28,11 +28,15 @@ import type { ViewToolbarExtension, ViewToolbarStore } from "@/components/ui/vie
 
 import { isNativeContentEditorProviderKind } from "@/components/content-editor/shared/content-editor-native-project";
 
-import { isContentEditorDensity } from "./content-editor-density";
-import { CONTENT_EDITOR_LAYOUT_PRESET_LABELS } from "./content-editor-layout-labels";
-import { contentEditorLayoutMessages as messages } from "./content-editor-layout.messages";
+import { isContentEditorDensity } from "@/packages/content-editor/browsing-strings/row-density";
+import { CONTENT_EDITOR_LAYOUT_PRESET_LABELS } from "@/packages/content-editor/arranging-panels/layout-labels";
+import { contentEditorLayoutMessages as messages } from "@/packages/content-editor/arranging-panels/layout.messages";
 import { useContentEditorRowPreferenceActions } from "./content-editor-row-preferences";
-import { contentEditorRowSizeMessages as rowSizeMessages } from "./content-editor-row-size.messages";
+import { contentEditorRowSizeMessages as rowSizeMessages } from "@/packages/content-editor/choosing-row-size/row-size.messages";
+import {
+  DEFAULT_CONTENT_EDITOR_TEXT_SIZE,
+  nextContentEditorTextSize,
+} from "@/packages/content-editor/choosing-row-size/text-size";
 import { useContentEditorWorkspace } from "./content-editor-workspace-context";
 import { CONTENT_EDITOR_TIPS } from "./store/content-editor-guidance-store";
 import {
@@ -40,8 +44,8 @@ import {
   CONTENT_EDITOR_LAYOUT_PRESET_IDS,
   isContentEditorLayoutPresetId,
   type ContentEditorLayoutPresetId,
-} from "./views/content-editor-layout-presets";
-import { CONTENT_EDITOR_VIEWS } from "./views/content-editor-view-registry";
+} from "@/packages/content-editor/arranging-panels/starting-layouts";
+import { CONTENT_EDITOR_VIEWS } from "@/packages/content-editor/arranging-panels/panels";
 
 /** The help page about arranging the editor (HL-1051). */
 export const CONTENT_EDITOR_LAYOUT_HELP_URL =
@@ -82,7 +86,7 @@ export const ContentEditorLayoutDisplayExtension = observer(
     const intl = useIntl();
     const store = useContentEditorWorkspace();
     const { presets, applyPreset } = useContentEditorLayoutPresets();
-    const { setDensity, setOneLine } = useContentEditorRowPreferenceActions();
+    const { setDensity, setOneLine, setTextSize } = useContentEditorRowPreferenceActions();
 
     const extension = useMemo<ViewToolbarExtension>(() => {
       const layout = store.layout;
@@ -120,12 +124,40 @@ export const ContentEditorLayoutDisplayExtension = observer(
             },
           },
         ],
+        displaySteppers: () => {
+          const { textSize } = store.ui;
+          const smaller = nextContentEditorTextSize(textSize, "smaller");
+          const larger = nextContentEditorTextSize(textSize, "larger");
+          const size = textSize / 100;
+          return [
+            {
+              id: "text-size",
+              label: label(rowSizeMessages.textSize),
+              value: intl.formatNumber(size, { style: "percent" }),
+              decreaseLabel: label(rowSizeMessages.smallerText),
+              increaseLabel: label(rowSizeMessages.largerText),
+              resetLabel: intl.formatMessage(rowSizeMessages.resetTextSize, { size }),
+              onDecrease: smaller === null ? undefined : () => setTextSize(smaller),
+              onIncrease: larger === null ? undefined : () => setTextSize(larger),
+              onReset:
+                textSize === DEFAULT_CONTENT_EDITOR_TEXT_SIZE
+                  ? undefined
+                  : () => setTextSize(DEFAULT_CONTENT_EDITOR_TEXT_SIZE),
+            },
+          ];
+        },
         displayToggles: () => [
           {
             id: "one-line",
             label: label(rowSizeMessages.oneLine),
             checked: store.ui.oneLine,
             onCheckedChange: (checked) => setOneLine(checked),
+          },
+          {
+            id: "show-spaces",
+            label: label(rowSizeMessages.showSpaces),
+            checked: store.ui.showSpaces,
+            onCheckedChange: (checked) => store.ui.setShowSpaces(checked),
           },
           ...(isNativeContentEditorProviderKind(store.fileContext.providerKind)
             ? [
@@ -134,6 +166,12 @@ export const ContentEditorLayoutDisplayExtension = observer(
                   label: label(rowSizeMessages.tmMatchColumn),
                   checked: store.ui.showTmMatchColumn,
                   onCheckedChange: (checked: boolean) => store.ui.setShowTmMatchColumn(checked),
+                },
+                {
+                  id: "screenshot-column",
+                  label: label(rowSizeMessages.screenshotColumn),
+                  checked: store.ui.showScreenshotColumn,
+                  onCheckedChange: (checked: boolean) => store.ui.setShowScreenshotColumn(checked),
                 },
               ]
             : []),
@@ -211,7 +249,7 @@ export const ContentEditorLayoutDisplayExtension = observer(
           },
         ],
       };
-    }, [applyPreset, intl, presets, setDensity, setOneLine, store]);
+    }, [applyPreset, intl, presets, setDensity, setOneLine, setTextSize, store]);
     useViewToolbarExtension(toolbar, extension);
     return null;
   },

@@ -50,7 +50,7 @@ export type ExistingTranslationsSummary = {
 export async function importExistingRepositoryTranslations(input: {
   organizationId: string;
   projectId: string;
-  reader: ContentSyncRepositoryReader;
+  reader: Pick<ContentSyncRepositoryReader, "readFile">;
   commitSha: string;
   files: ExistingTranslationFile[];
   status: "needs_review" | "approved";

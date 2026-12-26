@@ -20,8 +20,8 @@ import { and, asc, eq, gte, like } from "drizzle-orm";
 import type { Page } from "playwright";
 import { beforeEach, describe, expect, it } from "vite-plus/test";
 
-import { addDomainDialogMessages as addMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/domains/_components/add-domain-dialog.messages";
-import { domainAuditViewMessages as deepMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/domains/_components/domain-audit-view.messages";
+import { addDomainDialogMessages as addMessages } from "@/packages/domains/adding-domains/add-domain-dialog.messages";
+import { domainAuditMessages as deepMessages } from "@/packages/domains/auditing-domains/domain-audit.messages";
 import {
   getLocalisationAuditPageCopy,
   getLocalisationAuditResultCopy,
@@ -44,7 +44,6 @@ import {
 import { emailsTo } from "../helpers/emails";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import { uiText } from "../helpers/ui-text";
-import { enableWorkspaceFlag } from "../helpers/workspace-flags";
 
 const TEST_TIMEOUT_MS = 300_000;
 /** Reading a site and scoring it. */
@@ -234,7 +233,6 @@ describe("localisation audit", () => {
 
       // Someone with a workspace takes the domain over from its report.
       const admin = await loginAsAdmin(page);
-      await enableWorkspaceFlag(admin, "workspace-domains");
       await page.goto(e2eUrl(`/en/claim-domain/${audit.domainSlug}`));
       const dialog = page.getByRole("dialog");
       await dialog.waitFor(LOADED);
@@ -431,7 +429,6 @@ describe("localisation audit", () => {
       const page = getE2ePage();
       await page.context().clearCookies();
       const admin = await loginAsAdmin(page);
-      await enableWorkspaceFlag(admin, "workspace-domains");
       const { organizationId } = await provisionNativeProjectFixture(admin, "Deep audit E2E");
       const domain = await publishShopWithMistakes();
       const linked = await seedLinkedDomain({ organizationId, domain, marketIds: ["france-fr"] });

@@ -1,5 +1,3 @@
-"use client";
-
 /*
  * Copyright (c) 2026 Hyperlocalise Pty Ltd
  *
@@ -12,19 +10,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+"use client";
+
 import { defineMessages } from "react-intl";
 
 export const integrationsPageContentMessages = defineMessages({
-  pageTitle: {
-    defaultMessage: "Integrations",
-    id: "9glYgHRgqB",
-    description: "Integrations page heading",
-  },
-  categoryFilterAll: {
-    defaultMessage: "All",
-    id: "UdxBZORXpe",
-    description: "Integration category filter tab showing every category",
-  },
   tmsCategory: {
     defaultMessage: "Translation Management System",
     id: "AvXpNmaez+",
@@ -77,8 +67,8 @@ export const integrationsPageContentMessages = defineMessages({
   },
   hyperSeoDetail: {
     defaultMessage:
-      "Keyword research, rankings, technical SEO, content optimization, and locale-aware audits built into Hyperlocalise.",
-    id: "1VHN7KiWQG",
+      "Keyword research, rankings, technical SEO, content optimization, and language-aware audits built into Hyperlocalise.",
+    id: "BvCQ5KGuDD",
     description: "Built-in SEO product description on the integrations page",
   },
   tmsNativeName: {
@@ -139,57 +129,14 @@ export const integrationsPageContentMessages = defineMessages({
     id: "YrDOYyksrv",
     description: "Contentful CMS integration description on the integrations page",
   },
-  viewProjects: {
-    defaultMessage: "View projects",
-    id: "umhjXIiCiC",
-    description: "Button label linking to native TMS projects",
-  },
-  disconnectTmsTooltip: {
-    defaultMessage: "Disconnect the current TMS to switch providers.",
-    id: "tSnciLV1cq",
-    description: "Tooltip when another TMS provider blocks connecting this one",
-  },
   disconnect: {
     defaultMessage: "Disconnect",
     id: "PJoDNnwjRj",
     description: "Button label to disconnect a provider",
   },
-  disconnectTmsDialogTitle: {
-    defaultMessage: "Disconnect {providerName}?",
-    id: "BX0DlJwbY+",
-    description: "Title for the external TMS disconnect confirmation dialog",
-  },
-  disconnectTmsDialogTitleFallback: {
-    defaultMessage: "TMS provider",
-    id: "dY8L59VF27",
-    description: "Fallback provider name in the TMS disconnect dialog title",
-  },
-  disconnectTmsDialogDescription: {
-    defaultMessage:
-      "This removes the saved encrypted provider credentials. Reconnecting this provider will require entering the secret again.",
-    id: "pM8pgX4u47",
-    description: "Description for the external TMS disconnect confirmation dialog",
-  },
-  cancel: {
-    defaultMessage: "Cancel",
-    id: "wIG4YNHURU",
-    description: "Cancel button in the TMS disconnect confirmation dialog",
-  },
   contentfulHelpCenterDefaultName: {
     defaultMessage: "Contentful Help Center",
     id: "w9jgu/gyZT",
     description: "Default display name for a new Contentful CMS connection",
-  },
-  saveTmsFailed: {
-    defaultMessage: "Couldn't save the {providerName} connection",
-    id: "dmUksUu2cn",
-    description:
-      "Title of the message shown when saving a connection to a translation management system failed",
-  },
-  disconnectTmsFailed: {
-    defaultMessage: "Couldn't disconnect {providerName}",
-    id: "zitc8jM4LK",
-    description:
-      "Message in the confirm dialog when disconnecting a translation management system failed",
   },
 });

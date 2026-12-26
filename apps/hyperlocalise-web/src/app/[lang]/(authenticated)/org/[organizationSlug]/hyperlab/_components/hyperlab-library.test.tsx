@@ -33,12 +33,11 @@ import {
   hyperlabNoUsage,
   hyperlabThemeConfig,
   hyperlabThemeFlag,
-} from "./hyperlab.fixture";
-import type { HyperlabUsage } from "./hyperlab-api";
+} from "@/packages/hyperlab/showing-pages/hyperlab.fixture";
+import type { HyperlabUsage } from "@/packages/hyperlab/tracking-usage/usage";
 import { HyperlabAudienceDetail } from "./hyperlab-audience-detail";
 import { HyperlabFlagDetail } from "./hyperlab-flag-detail";
 import { HyperlabAudienceLibrary, HyperlabFlagLibrary } from "./hyperlab-library";
-import { HyperlabWorkspaceProvider } from "../store/hyperlab-workspace-context";
 
 const mocks = vi.hoisted(() => ({
   client: {} as Record<string, unknown>,
@@ -174,11 +173,7 @@ describe("shared libraries", () => {
   });
 
   it("shows what each flag does", async () => {
-    renderPage(
-      <HyperlabWorkspaceProvider>
-        <HyperlabFlagLibrary organizationSlug="acme" canWrite />
-      </HyperlabWorkspaceProvider>,
-    );
+    renderPage(<HyperlabFlagLibrary organizationSlug="acme" canWrite />);
     expect(await screen.findByText("Japan checkout headline")).toBeInTheDocument();
     expect(screen.getByText('{"palette": "grove"}')).toBeInTheDocument();
     expect(screen.getByText("Manage Hyperlab API keys")).toBeInTheDocument();
@@ -307,7 +302,10 @@ describe("audience editor", () => {
     await user.click(await screen.findByRole("button", { name: "Delete audience" }));
     const dialog = await screen.findByRole("alertdialog");
     await user.click(within(dialog).getByRole("button", { name: "Delete audience" }));
-    expect(await within(dialog).findByText("Newly linked test")).toBeInTheDocument();
+    const inUse = await screen.findByRole("alertdialog", {
+      name: "Visitors in Japan is still in use",
+    });
+    expect(within(inUse).getByText("Newly linked test")).toBeInTheDocument();
     expect(mocks.routerReplace).not.toHaveBeenCalled();
   });
 });
@@ -346,7 +344,8 @@ describe("flag editor", () => {
 
   it("offers no changes to a member who can only read", async () => {
     renderFlag(hyperlabCheckoutFlag.id, false);
-    expect(await screen.findByLabelText("Description")).toBeDisabled();
+    expect(await screen.findByText("Description")).toBeVisible();
+    expect(screen.queryByRole("textbox")).toBeNull();
     expect(screen.queryByRole("button", { name: /Delete|Edit|Remove|Save|Add/ })).toBeNull();
   });
 
@@ -396,7 +395,7 @@ describe("flag editor", () => {
     );
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText(/is running/)).toBeInTheDocument();
-    const value = within(dialog).getByLabelText("JSON value");
+    const value = within(dialog).getByRole("textbox", { name: "JSON value" });
     fireEvent.change(value, { target: { value: '{"label":"Order"}' } });
     await user.click(within(dialog).getByRole("button", { name: "Save changes" }));
     expect(await within(dialog).findByText("Your changes were not saved")).toBeInTheDocument();

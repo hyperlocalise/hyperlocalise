@@ -18,6 +18,7 @@ import { GoSvcCatApi } from "./go-svc-cat-api";
 import { GoSvcConversationApi } from "./go-svc-conversation-api";
 import { GoSvcDictionaryApi } from "./go-svc-dictionary-api";
 import { GoSvcEditorExportApi } from "./go-svc-editor-export-api";
+import { GoSvcEvalsApi } from "./go-svc-evals-api";
 import { GoSvcGitlabApi } from "./go-svc-gitlab-api";
 import { GoSvcGlossaryApi } from "./go-svc-glossary-api";
 import { GoSvcGuidelinesApi } from "./go-svc-guidelines-api";
@@ -25,6 +26,7 @@ import { GoSvcIssueSheetApi } from "./go-svc-issue-sheet-api";
 import { GoSvcInboxApi } from "./go-svc-inbox-api";
 import { GoSvcJobApi } from "./go-svc-job-api";
 import { GoSvcJobTemplateApi } from "./go-svc-job-template-api";
+import { GoSvcNotificationEmailApi } from "./go-svc-notification-email-api";
 import { GoSvcMemoryApi } from "./go-svc-memory-api";
 import { GoSvcQaReportApi } from "./go-svc-qa-report-api";
 import { GoSvcReportsApi } from "./go-svc-reports-api";
@@ -75,6 +77,7 @@ export class GoSvcClient {
   readonly dictionary: GoSvcDictionaryApi;
   readonly editorExport: GoSvcEditorExportApi;
   readonly domains: GoSvcDomainsApi;
+  readonly evals: GoSvcEvalsApi;
   readonly glossary: GoSvcGlossaryApi;
   readonly gitlab: GoSvcGitlabApi;
   readonly guidelines: GoSvcGuidelinesApi;
@@ -83,6 +86,7 @@ export class GoSvcClient {
   readonly inbox: GoSvcInboxApi;
   readonly job: GoSvcJobApi;
   readonly jobTemplate: GoSvcJobTemplateApi;
+  readonly notificationEmail: GoSvcNotificationEmailApi;
   readonly member: GoSvcMemberApi;
   readonly memory: GoSvcMemoryApi;
   readonly overview: GoSvcOverviewApi;
@@ -122,6 +126,7 @@ export class GoSvcClient {
     this.dictionary = new GoSvcDictionaryApi(request);
     this.editorExport = new GoSvcEditorExportApi(request);
     this.domains = new GoSvcDomainsApi(request);
+    this.evals = new GoSvcEvalsApi(request);
     this.glossary = new GoSvcGlossaryApi(request);
     this.gitlab = new GoSvcGitlabApi(request);
     this.guidelines = new GoSvcGuidelinesApi(request);
@@ -130,6 +135,7 @@ export class GoSvcClient {
     this.inbox = new GoSvcInboxApi(request);
     this.job = new GoSvcJobApi(request);
     this.jobTemplate = new GoSvcJobTemplateApi(request);
+    this.notificationEmail = new GoSvcNotificationEmailApi(request);
     this.member = new GoSvcMemberApi(request);
     this.memory = new GoSvcMemoryApi(request);
     this.overview = new GoSvcOverviewApi(request);

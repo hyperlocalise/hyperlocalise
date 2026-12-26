@@ -13,11 +13,11 @@
 import { and, count, eq, inArray, or, sql } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 
+import type { ProjectSourceStringEntry } from "@/api/routes/project/project.schema";
 import type {
   ProjectFileContentEditorQueueFilter,
   ProjectFileContentEditorQueueSort,
-  ProjectSourceStringEntry,
-} from "@/api/routes/project/project.schema";
+} from "@/lib/projects/content-editor/queue-filter-schema";
 import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 import {
   changedSinceSyncSql,
@@ -71,7 +71,10 @@ import {
 } from "@/lib/qa/qa-must-fix-check";
 import { foldTranslationSourceText } from "@/lib/translation/normalizeTranslationMemorySourceText";
 import { isMachineTranslationProvider } from "@/lib/providers/shared/model-preferences";
-import { parseGenerationProvenance } from "@/lib/translation/generation-provenance";
+import {
+  generationModelForLocale,
+  parseGenerationProvenance,
+} from "@/lib/translation/generation-provenance";
 import { writeApprovedTranslationsToProjectMemoriesSafely } from "@/lib/memory/write-approved-project-translations";
 import {
   awaitsSourceReviewSql,
@@ -137,11 +140,19 @@ export function excludeMarkdownCalloutFenceKeys() {
   )`;
 }
 
-function queueShowsHidden(input: {
+/** Leaves out the strings that a sync or an upload dropped, unless hidden strings are asked for. */
+function withoutSyncHiddenKeys(input: {
   queueFilter?: ProjectFileContentEditorQueueFilter;
   advancedFilter?: ContentEditorAdvancedQueueFilter;
 }) {
-  return input.queueFilter === "hidden" || input.advancedFilter?.visibility === "hidden";
+  const { hiddenBySyncAt, isHidden } = schema.projectTranslationKeys;
+  const showsHidden =
+    input.queueFilter === "hidden" || input.advancedFilter?.visibility === "hidden";
+  if (!showsHidden) return sql`${hiddenBySyncAt} is null`;
+  // Beside hidden strings, `any` shows strings that match another filter.
+  return input.advancedFilter?.match === "any" && !input.advancedFilter.jobId
+    ? sql`(${hiddenBySyncAt} is null or ${isHidden})`
+    : undefined;
 }
 
 function translationKeysFileConditions(input: {
@@ -157,9 +168,7 @@ function translationKeysFileConditions(input: {
     eq(schema.projectTranslationKeys.organizationId, input.organizationId),
     eq(schema.projectTranslationKeys.projectId, input.projectId),
     eq(schema.projectTranslationKeys.repositorySourceFileId, input.repositorySourceFileId),
-    input.includeSyncHidden || queueShowsHidden(input)
-      ? undefined
-      : sql`${schema.projectTranslationKeys.hiddenBySyncAt} is null`,
+    input.includeSyncHidden ? undefined : withoutSyncHiddenKeys(input),
     excludeMarkdownCalloutFenceKeys(),
   );
 }
@@ -174,9 +183,7 @@ function translationKeysProjectConditions(
     eq(schema.projectTranslationKeys.organizationId, input.organizationId),
     eq(schema.projectTranslationKeys.projectId, input.projectId),
     eq(schema.projectTranslationKeys.branchName, input.branchName?.trim() || "main"),
-    queueShowsHidden(input)
-      ? undefined
-      : sql`${schema.projectTranslationKeys.hiddenBySyncAt} is null`,
+    withoutSyncHiddenKeys(input),
     excludeMarkdownCalloutFenceKeys(),
   );
 }
@@ -203,12 +210,50 @@ function escapeIlikePattern(value: string) {
   return value.replace(/\\/g, "\\\\").replace(/%/g, "\\%").replace(/_/g, "\\_");
 }
 
-function translationKeysSearchCondition(input: {
+type TranslationKeysSearch = {
   search?: string;
   organizationId: string;
   projectId: string;
   targetLocale?: string;
-}) {
+  advancedFilter?: ContentEditorAdvancedQueueFilter;
+};
+
+function translationKeysSearchCondition(input: TranslationKeysSearch) {
+  const contains = translationKeysContainCondition(input);
+  return contains && input.advancedFilter?.wholeWord
+    ? and(contains, translationKeysWholeWordCondition(input))
+    : contains;
+}
+
+/**
+ * Leaves out a search that is only found inside longer words. Letters, digits and underscores make
+ * a word, as in go-svc's `editorCatIsWholeWord`.
+ */
+function translationKeysWholeWordCondition(input: TranslationKeysSearch) {
+  const query = (input.search ?? "").trim().normalize("NFC");
+  const escaped = query.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&");
+  const word = `(?<![[:alnum:]_])${escaped}(?![[:alnum:]_])`;
+  const keys = schema.projectTranslationKeys;
+  const translations = schema.projectTranslations;
+  return or(
+    sql`normalize(${keys.key}, NFC) ~* ${word}`,
+    sql`normalize(${keys.sourceText}, NFC) ~* ${word}`,
+    sql`normalize(${keys.context}, NFC) ~* ${word}`,
+    input.targetLocale
+      ? sql`exists (
+          select 1
+          from ${translations}
+          where ${translations.translationKeyId} = ${keys.id}
+            and ${translations.organizationId} = ${input.organizationId}
+            and ${translations.projectId} = ${input.projectId}
+            and ${translations.targetLocale} = ${input.targetLocale}
+            and normalize(${translations.text}, NFC) ~* ${word}
+        )`
+      : undefined,
+  );
+}
+
+function translationKeysContainCondition(input: TranslationKeysSearch) {
   // NFC on both sides so combining accents match the same letters stored precomposed.
   const query = input.search?.trim().normalize("NFC");
   if (!query) {
@@ -1310,6 +1355,8 @@ export class ProjectTranslationService extends ProjectServiceBase {
     loadedKeyCount: number;
     maxKeyCount: number;
     translatedKeyCount: number;
+    /** Visible strings that have no translation of the wanted kind yet. */
+    openKeyCount: number;
     /** Source text of each split or joined segment the file has now, for `foldEditedSegments`. */
     editedSegmentSources: Record<string, string>;
   }> {
@@ -1323,6 +1370,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
       loadedKeyCount: 0,
       maxKeyCount: maxKeysPerImport,
       translatedKeyCount: 0,
+      openKeyCount: 0,
     };
     let sourceFileId: string | null;
     if (input.jobId?.trim()) {
@@ -1372,6 +1420,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
       Boolean(input.jobId?.trim()) && isPluginDocumentSourcePath(input.sourcePath);
     let loadedKeyCount = 0;
     let translatedKeyCount = 0;
+    let openKeyCount = 0;
     let offset = 0;
 
     while (true) {
@@ -1432,6 +1481,9 @@ export class ProjectTranslationService extends ProjectServiceBase {
           }
           continue;
         }
+        if (!canPrefill && key.hiddenBySyncAt === null) {
+          openKeyCount += 1;
+        }
 
         // A job may not translate it again before its source text is approved.
         const waiting = Boolean(input.jobId?.trim()) && key.awaitsSourceReview;
@@ -1490,6 +1542,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
       loadedKeyCount,
       maxKeyCount: maxKeysPerImport,
       translatedKeyCount,
+      openKeyCount,
       editedSegmentSources,
     };
   }
@@ -1713,10 +1766,14 @@ export class ProjectTranslationService extends ProjectServiceBase {
   }
 
   /**
-   * The machine translation engine a file job ran on, for the strings' activity, or null when it
-   * ran on an LLM.
+   * The machine translation engine a file job ran a language on, for the strings' activity, or null
+   * when it ran on an LLM.
    */
-  private async loadFileJobEngineModelId(input: { organizationId: string; jobId: string }) {
+  private async loadFileJobEngineModelId(input: {
+    organizationId: string;
+    jobId: string;
+    targetLocale: string;
+  }) {
     const [job] = await this.database
       .select({ provenance: schema.jobs.generationProvenance })
       .from(schema.jobs)
@@ -1724,7 +1781,10 @@ export class ProjectTranslationService extends ProjectServiceBase {
         and(eq(schema.jobs.id, input.jobId), eq(schema.jobs.organizationId, input.organizationId)),
       )
       .limit(1);
-    const model = parseGenerationProvenance(job?.provenance)?.model;
+    const model = generationModelForLocale(
+      parseGenerationProvenance(job?.provenance),
+      input.targetLocale,
+    );
     return model && isMachineTranslationProvider(model.provider)
       ? `${model.provider}/${model.model}`
       : null;

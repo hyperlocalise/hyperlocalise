@@ -14,7 +14,7 @@
  */
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 
-import type { InboxCurrentUser } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-types";
+import type { InboxCurrentUser } from "@/packages/inbox/following-conversations/conversation";
 
 export type AppShellSession = {
   /** The workspace has the agent in queries, and this person may run it. */
@@ -24,6 +24,8 @@ export type AppShellSession = {
   canManageJobs?: boolean;
   /** Admins and localization managers, who alone can open the Guideline pages. */
   canManageGuidelines?: boolean;
+  /** Admins, localization managers and developers, who set projects up. */
+  canWriteProjects?: boolean;
   currentUser: InboxCurrentUser;
   /** An outside person who reaches only their own tasks; pages skip what is closed to them. */
   isVendor?: boolean;
@@ -41,6 +43,7 @@ export function AppShellSessionProvider({
   canDeleteQueries,
   canManageGuidelines = false,
   canManageJobs = false,
+  canWriteProjects = false,
   children,
   currentUser,
   isVendor = false,
@@ -54,6 +57,7 @@ export function AppShellSessionProvider({
       ...(canAskAgentInQueries ? { canAskAgentInQueries } : {}),
       ...(canManageJobs ? { canManageJobs } : {}),
       ...(canManageGuidelines ? { canManageGuidelines } : {}),
+      ...(canWriteProjects ? { canWriteProjects } : {}),
       currentUser,
       ...(isVendor ? { isVendor, vendorUserId } : {}),
     }),
@@ -62,6 +66,7 @@ export function AppShellSessionProvider({
       canDeleteQueries,
       canManageGuidelines,
       canManageJobs,
+      canWriteProjects,
       currentUser,
       isVendor,
       vendorUserId,

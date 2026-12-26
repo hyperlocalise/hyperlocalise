@@ -12,7 +12,8 @@
  */
 import type { ReportQuery } from "@/lib/go-svc/go-svc-reports-api";
 
-import { presetDates, type ReportsUrlState } from "./reports-url-state";
+import { reportDates, type ReportView } from "@/packages/reports/filtering-reports/report-dates";
+import { defaultReportStep } from "@/packages/reports/filtering-reports/reports-url-state";
 
 /** What each section of the Reports page asks go-svc for, from the page's state. */
 
@@ -27,24 +28,8 @@ export function compact(query: Query): ReportQuery {
 
 export const optional = (value: string | null) => value ?? undefined;
 
-/** The UTC days the dates filter covers, inclusive. */
-export function reportDates(state: ReportsUrlState, today: string, startedDay: string | null) {
-  if (state.range === "custom" && state.from && state.to) {
-    return state.from <= state.to
-      ? { from: state.from, to: state.to }
-      : { from: state.to, to: state.from };
-  }
-  return presetDates(state.range === "custom" ? "28" : state.range, today, startedDay);
-}
-
-/** What a section is filtered by: the page's state, with the dates worked out. */
-export type SectionInput = {
-  organizationSlug: string;
-  state: ReportsUrlState;
-  today: string;
-  /** The day Reports started for the workspace, which "since Reports started" begins on. */
-  startedDay: string | null;
-};
+/** What a section is filtered by: the page's state, in one workspace. */
+export type SectionInput = ReportView & { organizationSlug: string };
 
 function scope({ state, today, startedDay }: SectionInput) {
   return {
@@ -55,8 +40,13 @@ function scope({ state, today, startedDay }: SectionInput) {
   };
 }
 
+/** The step a section is asked for: the chosen one, or its tab's own. */
+function stepOf({ state }: SectionInput) {
+  return optional(state.step ?? defaultReportStep(state.tab));
+}
+
 export function activityQuery(input: SectionInput) {
-  return compact({ ...scope(input), step: input.state.step });
+  return compact({ ...scope(input), step: stepOf(input) });
 }
 
 export function stepTimesQuery(input: SectionInput) {
@@ -89,7 +79,7 @@ export function wordCountsQuery(input: SectionInput) {
   return compact({
     ...scope(input),
     unit: state.unit,
-    step: state.step,
+    step: stepOf(input),
     mode: state.mode,
     groupBy: state.groupBy,
     page: String(state.page),
@@ -101,7 +91,7 @@ export function wordSeriesQuery(input: SectionInput) {
   return compact({
     ...scope(input),
     unit: state.unit,
-    step: state.step,
+    step: stepOf(input),
     mode: state.mode,
     split: state.split,
     per: optional(state.per),
@@ -116,7 +106,7 @@ export function contributorsQuery(input: SectionInput) {
   return compact({
     ...scope(input),
     unit: input.state.unit,
-    step: input.state.step,
+    step: stepOf(input),
     person: optional(input.state.person),
   });
 }

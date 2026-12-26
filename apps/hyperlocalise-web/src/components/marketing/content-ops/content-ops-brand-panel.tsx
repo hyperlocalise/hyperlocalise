@@ -25,7 +25,7 @@ import {
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { Tool, ToolHeader } from "@/packages/chatting-with-ai/tool";
+import { Tool, ToolHeader } from "@/packages/ai/chatting-with-ai/tool";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
 import { Rows } from "@/components/ui/layout/rows";

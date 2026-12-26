@@ -16,7 +16,7 @@ import type { Page, Response } from "playwright";
 import { CONTENT_EDITOR_ALL_FILES_SOURCE_PATH } from "@/lib/projects/content-editor-all-files";
 
 import { e2eUrl, organizationPath } from "../constants";
-import { forgetEditorTips, QUEUE_PATH, skipEditorIntroduction } from "./content-editor-fixture";
+import { forgetEditorTips, QUEUE_PATH } from "./content-editor-fixture";
 import { readFileStrings } from "./file-settings";
 import type { NativeProjectFixture } from "./issue-sheet-fixture";
 
@@ -75,7 +75,6 @@ export async function openAllFiles(
   const firstPage = await readAllFilesPage(response);
   const authorization = await response.request().headerValue("authorization");
   if (!authorization) throw new Error("The editor read its list without a token");
-  await skipEditorIntroduction(page);
   return {
     firstPage,
     base: response.url().split(QUEUE_PATH)[0]!,

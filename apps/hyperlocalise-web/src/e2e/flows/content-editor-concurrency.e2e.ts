@@ -17,10 +17,9 @@ import type { BrowserContext, Page, Request, Route } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { useContentEditorMutationsMessages } from "@/components/content-editor/project-file/use-content-editor-mutations.messages";
-import {
-  contentEditorSegmentStatusMessages,
-  contentEditorSourceChangedMessages,
-} from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorConflictNoticeMessages as conflictMessages } from "../../packages/content-editor/working-together/conflict-notice.messages";
+import { contentEditorSourceChangedMessages } from "../../packages/strings/describing-strings/source-changed-badge.messages";
+import { contentEditorSegmentStatusMessages } from "../../packages/strings/describing-strings/string-status.messages";
 import { db, schema } from "@/lib/database/client";
 import { insertJobs } from "@/lib/job-change-events/job-writes";
 import { persistFileJobTranslations } from "@/lib/projects/translations/project-translation-service";
@@ -104,12 +103,9 @@ async function withSecondEditor<T>(
   }
 }
 
-/** The warning the editor shows when someone saved the string after this person opened it. */
-function changedSinceLoadedToast(page: Page) {
-  return page
-    .locator("[data-sonner-toast]")
-    .filter({ hasText: uiText(useContentEditorMutationsMessages.translationChangedSinceLoaded) })
-    .first();
+/** The note under a string that asks whose text stays, or whether it still fits a new source. */
+function conflictNotice(page: Page) {
+  return page.getByTestId("content-editor-conflict-notice");
 }
 
 describe("two people, or a person and a job, editing the same file", () => {
@@ -193,7 +189,7 @@ describe("two people, or a person and a job, editing the same file", () => {
             const refused = await saveRowDraft(other, theirRow);
             expect(refused.status()).toBe(409);
             expect(await refused.json()).toMatchObject({ error: "stale_base" });
-            await changedSinceLoadedToast(other).waitFor({
+            await conflictNotice(other).waitFor({
               state: "visible",
               timeout: UI_TIMEOUT_MS,
             });
@@ -248,7 +244,9 @@ describe("two people, or a person and a job, editing the same file", () => {
         const stale = await saveRowDraft(page, row);
         expect(stale.status()).toBe(409);
         expect(await stale.json()).toMatchObject({ error: "stale_base" });
-        await changedSinceLoadedToast(page).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+        await conflictNotice(page)
+          .filter({ hasText: "Ouvrir le panier" })
+          .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
         expect(await rowText(row)).toBe("Afficher le panier");
 
         // The editor has loaded the approved string now; the typed text is still unsaved.
@@ -265,12 +263,12 @@ describe("two people, or a person and a job, editing the same file", () => {
     );
 
     /*
-     * The upload marks the translation as made for the old source, which changes the row, so a
-     * save made on the old source is refused as stale. HL-1355 accepts a refusal.
+     * A save says which source it translates, so one made on the old source is refused. The typed
+     * text stays, and the row asks whether it still fits the new source (HL-2504).
      */
     // @journey editor.clash.source
     it(
-      "refuses a save made on the old source after a new source upload, and shows Source changed",
+      "refuses a save made on the old source after a new source upload, and asks whether the text still fits",
       async () => {
         const page = getE2ePage();
         await page.context().clearCookies();
@@ -318,8 +316,13 @@ describe("two people, or a person and a job, editing the same file", () => {
 
         const refused = await saveRowDraft(page, row);
         expect(refused.status()).toBe(409);
-        expect(await refused.json()).toMatchObject({ error: "stale_base" });
-        expect(await rowText(row)).toBe("Afficher le panier");
+        expect(await refused.json()).toMatchObject({ error: "source_changed" });
+        await conflictNotice(page)
+          .getByRole("button", { name: uiText(conflictMessages.stillFits) })
+          .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+        expect(await rowText(page.locator("[data-segment-row][data-focused]"))).toBe(
+          "Afficher le panier",
+        );
         expect((await readApprovals(project.projectId)).open).toMatchObject({
           text: "Ouvrir le panier",
           sourceOutdated: true,
@@ -397,7 +400,7 @@ describe("two people, or a person and a job, editing the same file", () => {
           overwriteUnapproved: true,
           translations: [{ locale: FRENCH, text: "Panier vide (machine)" }],
         });
-        expect(written).toEqual({ status: "saved", locales: [] });
+        expect(written).toEqual({ status: "saved", locales: [], repeatedLocales: [] });
         expect((await readTranslations(projectId))["cart.empty"]).toEqual({
           text: "Le panier est vide",
           status: "draft",

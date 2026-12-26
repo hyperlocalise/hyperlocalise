@@ -15,6 +15,9 @@
  * people push the approved translations back from the editor as languages of the same template. Iterable is
  * docker/iterable-mock-e2e, at its real addresses.
  */
+
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { waitForDone } from "../helpers/done-mark";
 import { randomUUID } from "node:crypto";
 
 import type { Page } from "playwright";
@@ -22,8 +25,8 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { automationDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-detail-page-content.messages";
 import { connectorSettingsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-connector-settings.messages";
-import { workspaceAutomationFormMessages as formMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-form.messages";
-import { iterableConnectionPanelMessages as panelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/iterable-connection-panel.messages";
+import { automationEditorMessages as formMessages } from "@/packages/automations/setting-up-automations/automation-editor.messages";
+import { iterableConnectionPanelMessages as panelMessages } from "@/packages/integrations/connecting-marketing-tools/iterable-connection-panel.messages";
 import {
   ITERABLE_PIPES_SLUG,
   type IterableRegion,
@@ -196,12 +199,14 @@ describe("Iterable emails", () => {
       // The key works in its own data center only.
       await openIntegrations(page, owner);
       await waitForSettledPage(page);
-      const { row, connect, manage } = integrationRow(page, ITERABLE_PIPES_SLUG);
+      const { settings, connect, manage } = integrationRow(page, ITERABLE_PIPES_SLUG);
       await connect.click({ timeout: UI_TIMEOUT_MS });
       const save = async (region: IterableRegion) => {
-        await row.getByLabel(uiText(panelMessages.apiKeyLabel), { exact: true }).fill(key);
-        await row.getByText(iterableRegionOptionLabel(region), { exact: true }).click();
-        await row.getByRole("button", { name: uiText(panelMessages.save), exact: true }).click();
+        await settings.getByLabel(uiText(panelMessages.apiKeyLabel), { exact: true }).fill(key);
+        await settings.getByText(iterableRegionOptionLabel(region), { exact: true }).click();
+        await settings
+          .getByRole("button", { name: uiText(panelMessages.save), exact: true })
+          .click();
       };
       await save("us");
       await page
@@ -210,10 +215,7 @@ describe("Iterable emails", () => {
         .waitFor({ timeout: UI_TIMEOUT_MS });
       expect((await requestIterableLibrary({ identity: owner })).status).not.toBe(200);
       await save("eu");
-      await page
-        .getByText(uiText(panelMessages.savedToast))
-        .first()
-        .waitFor({ timeout: UI_TIMEOUT_MS });
+      await waitForDone(page, doneMarkMessages.saved);
       await manage.waitFor({ timeout: UI_TIMEOUT_MS });
       // Copies that we made are not there to choose.
       const library = (await requestIterableLibrary({ identity: owner })).body as {
@@ -545,7 +547,7 @@ describe("Iterable emails", () => {
         [ENGLISH.preheaderText]: "Billet inclus",
       });
       expect((await run(push)).output).toMatchObject(
-        pushedOutput(0, { warnings: [expect.stringContaining("Overwrite all locales")] }),
+        pushedOutput(0, { warnings: [expect.stringContaining("Overwrite all languages")] }),
       );
       expect((await readTemplate(key))!.content["fr-FR"]).toMatchObject({
         subject: "Bonjour, {{firstName}}",
@@ -650,9 +652,9 @@ describe("Iterable emails", () => {
       await switchTo(page, { ...translator, identity: owner });
       await openIntegrations(page, owner);
       await waitForSettledPage(page);
-      const { row, connect, manage } = integrationRow(page, ITERABLE_PIPES_SLUG);
+      const { settings, connect, manage } = integrationRow(page, ITERABLE_PIPES_SLUG);
       await manage.click();
-      await row
+      await settings
         .getByRole("button", { name: uiText(panelMessages.disconnect), exact: true })
         .click({ timeout: UI_TIMEOUT_MS });
       await connect.waitFor({ timeout: UI_TIMEOUT_MS });

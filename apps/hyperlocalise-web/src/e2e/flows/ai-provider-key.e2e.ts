@@ -21,9 +21,10 @@ import { and, eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { activityLogsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/activity-logs-page-content.messages";
+import { activityLogsPageContentMessages } from "@/packages/workspace/following-activity/activity-logs.messages";
 import { modelMessages } from "@/components/model-picker/model-picker.messages";
-import { providerDialogMessages } from "@/packages/choosing-models/provider-dialog.messages";
+import { defaultModelsMessages } from "@/packages/ai/setting-default-models/default-models.messages";
+import { providerDialogMessages } from "@/packages/ai/choosing-models/provider-dialog.messages";
 import { db, schema } from "@/lib/database/client";
 import { isErr } from "@/lib/primitives/result/results";
 import { providerKeyRejectedMessage } from "@/lib/projects/jobs/job-failure-details";
@@ -163,7 +164,7 @@ describe("AI provider keys", () => {
 
     await openAiEngine(page, organizationSlug);
     await openAiRow(page)
-      .getByText(uiText(modelMessages.notConnected), { exact: true })
+      .getByText(uiText(defaultModelsMessages.notConnected), { exact: true })
       .waitFor({ state: "visible" });
     await connectOpenAiKey(page, key);
 
@@ -176,7 +177,7 @@ describe("AI provider keys", () => {
     await openAiEngine(page, organizationSlug);
     await translationPicker(page, OPENAI_MODEL).waitFor({ state: "visible" });
     await openAiRow(page)
-      .getByText(uiText(modelMessages.connected), { exact: true })
+      .getByText(uiText(defaultModelsMessages.connected), { exact: true })
       .waitFor({ state: "visible" });
 
     const ownText = uniqueText();
@@ -203,7 +204,7 @@ describe("AI provider keys", () => {
     await chooseTranslationModel(page, MANAGED_MODEL);
     await disconnectOpenAi(page);
     await openAiRow(page)
-      .getByText(uiText(modelMessages.notConnected), { exact: true })
+      .getByText(uiText(defaultModelsMessages.notConnected), { exact: true })
       .waitFor({ state: "visible", timeout: 30_000 });
     expect(await readProviderKeys(organizationId)).toEqual([]);
 
@@ -237,7 +238,7 @@ describe("AI provider keys", () => {
 
     await openAiEngine(page, organizationSlug);
     await openAiRow(page)
-      .getByText(uiText(modelMessages.notConnected), { exact: true })
+      .getByText(uiText(defaultModelsMessages.notConnected), { exact: true })
       .waitFor({ state: "visible" });
     await translationPicker(page, MANAGED_MODEL).waitFor({ state: "visible" });
   }, 180_000);
@@ -416,7 +417,7 @@ describe("AI provider keys", () => {
     const other = await provisionWorkspace(page);
     await openAiEngine(page, other.organizationSlug);
     await openAiRow(page)
-      .getByText(uiText(modelMessages.notConnected), { exact: true })
+      .getByText(uiText(defaultModelsMessages.notConnected), { exact: true })
       .waitFor({ state: "visible" });
     // Its admin can neither choose a model of the key, nor reveal it.
     const choice = await providerKeyRequest(page, other.organizationSlug, "PUT", "/models", {

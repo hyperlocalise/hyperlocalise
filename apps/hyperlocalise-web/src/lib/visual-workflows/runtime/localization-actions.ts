@@ -22,16 +22,18 @@ import {
 import { db, schema } from "@/lib/database/client";
 import type { TranslationQaSummary } from "@/lib/database/schema/translation-qa";
 import { getRepositorySourceFileVersionForStoredFile } from "@/lib/file-storage/records";
+import { createLogger } from "@/lib/log";
+import { safeErrorLogFields } from "@/lib/safe-error-log-fields";
 import { isErr } from "@/lib/primitives/result/results";
-import type { TranslationQaQuality } from "@/lib/qa/qa-scoring";
-import { QA_DOMAIN_PROFILES, type QaDomain } from "@/lib/qa/quality-domains";
+import type { TranslationQaQuality } from "@/packages/qa/setting-checks/qa-scoring";
+import { QA_DOMAIN_PROFILES, type QaDomain } from "@/packages/qa/setting-checks/quality-domains";
 import type {
   TranslationQaCheck,
-  TranslationQaCheckType,
-  TranslationQaEstimationSummary,
   TranslationQaGlossaryTerm,
   TranslationQaScanScope,
 } from "@/lib/qa/types";
+import type { TranslationQaCheckType } from "@/packages/qa/setting-checks/qa-check";
+import type { TranslationQaEstimationSummary } from "@/packages/qa/following-scans/qa-report";
 import { validateTranslationSegment } from "@/lib/qa/validate-segment";
 import { translationModelMetadata } from "@/lib/translation/translation-model-choice";
 import type { WorkflowTaskAudienceEntry } from "@/lib/projects/jobs/create-workflow-task-job";
@@ -47,6 +49,8 @@ import { parseWorkflowList } from "./parse-workflow-list";
 
 export { parseWorkflowList };
 
+const logger = createLogger("visual-workflow-localization");
+
 const FINISHED_JOB_STATUSES = new Set(["succeeded", "failed", "cancelled"]);
 
 type ActionInput = {
@@ -59,7 +63,11 @@ type ProjectScope = { sourceLocale: string; targetLocales: string[] };
 
 const MAX_TRANSLATION_JOB_CONTEXT_CHARS = 20_000;
 const MAX_INLINE_QA_FINDINGS = 100;
-const MODEL_ASSISTED_QA_CHECKS = new Set<TranslationQaCheckType>(["guideline", "quality_estimate"]);
+const MODEL_ASSISTED_QA_CHECKS = new Set<TranslationQaCheckType>([
+  "guideline",
+  "quality_estimate",
+  "grammar",
+]);
 
 function redactedQaMessage(checkType: TranslationQaCheckType): string {
   return `The ${checkType.replaceAll("_", " ")} check found an issue.`;
@@ -920,6 +928,7 @@ export type QaIncompleteCheck =
   | "segments"
   | "guidelines"
   | "quality_estimate"
+  | "grammar"
   | "quality_score"
   | "review_decisions";
 
@@ -931,6 +940,7 @@ export function qaIncompleteChecks(
     | "guidelineCheckHaltCode"
     | "guidelineChecksIncomplete"
     | "estimationIncomplete"
+    | "grammarIncomplete"
     | "scoreUnavailable"
     | "carryIncomplete"
   >,
@@ -941,6 +951,7 @@ export function qaIncompleteChecks(
     incomplete.push("guidelines");
   }
   if (summary.estimationIncomplete) incomplete.push("quality_estimate");
+  if (summary.grammarIncomplete) incomplete.push("grammar");
   if (summary.scoreUnavailable) incomplete.push("quality_score");
   // Errors a reviewer marked by hand are among the decisions that were not carried over.
   if (summary.carryIncomplete) incomplete.push("review_decisions");
@@ -1051,7 +1062,15 @@ export async function runQaChecksAction(
       if (scan.ok || scan.code !== "scan_in_progress" || Date.now() >= busyUntil) break;
       await qaBusyWait.sleep(QA_BUSY_POLL_MS);
     }
-  } catch {
+  } catch (error) {
+    logger.error(
+      {
+        runId: input.visualWorkflowRunId,
+        projectId: input.projectId,
+        ...safeErrorLogFields(error),
+      },
+      "workflow QA scan failed",
+    );
     return failure("qa_scan_failed", "The QA checks did not finish.");
   }
   if (!scan.ok) {

@@ -19,11 +19,13 @@ import type { Download, FileChooser, Locator, Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { expect, vi } from "vite-plus/test";
 
-import { createTranslationJobDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/create-translation-job-dialog.messages";
-import { downloadTranslationsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/download-translations-dialog.messages";
-import { projectFileTreeContextMenuMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-tree-context-menu.messages";
-import { projectFilesBranchFilterViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-branch-filter-view.messages";
+import { translateFileDialogMessages } from "@/packages/files/translating-files/translate-file-dialog.messages";
+import { downloadTranslationsDialogMessages } from "@/packages/files/downloading-files/download-translations-dialog.messages";
+import { projectFileTreeContextMenuMessages } from "@/packages/files/browsing-files/project-file-tree-context-menu.messages";
+import { branchFilterMessages } from "@/packages/projects/managing-branches/branch-filter.messages";
 import { projectFilesPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-page-content.messages";
+import { addFilesButtonMessages } from "@/packages/files/uploading-files/add-files-button.messages";
+import { filesToUploadMessages } from "@/packages/files/uploading-files/files-to-upload.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { e2eUrl, organizationPath } from "../constants";
@@ -76,7 +78,7 @@ export async function openFilesPage(
 /** The Files page's branch picker. It shows the branch the page is on. */
 export function filesBranchPicker(page: Page): Locator {
   return page.getByRole("combobox", {
-    name: uiText(projectFilesBranchFilterViewMessages.branchLabel),
+    name: uiText(branchFilterMessages.branchLabel),
     exact: true,
   });
 }
@@ -101,7 +103,12 @@ export async function waitForFilesBranch(page: Page, branch: string) {
 
 /** The row of the file at this path in the Files page tree. */
 export function fileRow(page: Page, sourcePath: string): Locator {
-  return page.locator(`[data-item-path="${sourcePath}"]`);
+  return page.locator(`[data-source-path="${sourcePath}"]`);
+}
+
+/** What the row of a file says: its name, the folders the tree leaves out, and its status. */
+export function fileRowText(row: Locator): Locator {
+  return row.locator('[data-item-section="decoration"]');
 }
 
 /** Chooses an action from a file's menu. */
@@ -120,7 +127,7 @@ export async function openFileMenu(page: Page, sourcePath: string) {
 
 /** An item of the file menu that is open. */
 export function fileMenuItem(page: Page, label: MessageDescriptor): Locator {
-  // Some menu items include a trailing shortcut hint (e.g. "Open Editor Double-click").
+  // Some menu items include a trailing shortcut hint (e.g. "Open editor Double-click").
   const escaped = uiText(label).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   return page.getByRole("menuitem", { name: new RegExp(`^${escaped}(?:\\s|$)`) });
 }
@@ -172,7 +179,7 @@ export async function openUploadPicker(page: Page): Promise<FileChooser> {
 /** The button that opens the file picker. Only people who may upload source files have it. */
 export function addFilesButton(page: Page): Locator {
   return page.getByRole("button", {
-    name: uiText(projectFilesPageContentMessages.addFiles),
+    name: uiText(addFilesButtonMessages.addFiles),
     exact: true,
   });
 }
@@ -180,7 +187,7 @@ export function addFilesButton(page: Page): Locator {
 /** The button that uploads the picked files. */
 export function uploadButton(page: Page): Locator {
   return page.getByRole("button", {
-    name: uiText(projectFilesPageContentMessages.upload),
+    name: uiText(filesToUploadMessages.upload),
     exact: true,
   });
 }
@@ -262,7 +269,7 @@ export async function openTranslateDialog(
   await openFilesPage(page, project, sourcePath, branch);
   await chooseFileAction(page, sourcePath, projectFileTreeContextMenuMessages.translateWithAgent);
   const dialog = page.getByRole("dialog", {
-    name: uiText(createTranslationJobDialogMessages.title),
+    name: uiText(translateFileDialogMessages.title),
   });
   await dialog.waitFor({ state: "visible", timeout: 30_000 });
   return dialog;
@@ -270,9 +277,7 @@ export async function openTranslateDialog(
 
 /** Starts the job of an open translate dialog. Returns before the job, which runs in the background. */
 export async function submitTranslateDialog(dialog: Locator) {
-  await dialog
-    .getByRole("button", { name: uiText(createTranslationJobDialogMessages.submit) })
-    .click();
+  await dialog.getByRole("button", { name: uiText(translateFileDialogMessages.submit) }).click();
   await dialog.waitFor({ state: "hidden", timeout: 30_000 });
 }
 

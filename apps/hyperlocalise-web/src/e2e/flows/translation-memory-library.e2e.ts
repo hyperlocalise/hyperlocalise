@@ -16,16 +16,15 @@ import { and, eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { createMemoryDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/_components/create-memory-dialog.messages";
-import { deleteMemoryDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/_components/delete-memory-dialog.messages";
-import { memoryDetailsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/_components/memory-details-dialog.messages";
-import { memoryRowActionsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/_components/memory-row-actions.messages";
-import { translationMemoriesPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/_components/translation-memories-page-view.messages";
-import { projectLocalePickerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/project-locale-picker.messages";
-import { tmImportExportPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-import-export-panel.messages";
-import { tmImportHistoryMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-import-history.messages";
-import { translationMemoryDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/translation-memory-detail-page-content.messages";
-import { memoryRoleSelectMessages } from "@/components/translation-memory/memory-role-select.messages";
+import { memoryHeaderMessages } from "@/packages/memories/viewing-memories/memory-header.messages";
+import { createMemoryDialogMessages } from "@/packages/memories/browsing-memories/create-memory-dialog.messages";
+import { deleteMemoryDialogMessages } from "@/packages/memories/editing-memories/delete-memory-dialog.messages";
+import { memoryDetailsDialogMessages } from "@/packages/memories/editing-memories/memory-details-dialog.messages";
+import { memoryRowActionsMessages } from "@/packages/memories/browsing-memories/listing-memories/memory-row-actions.messages";
+import { translationMemoriesPageViewMessages } from "@/packages/memories/browsing-memories/translation-memories-page-view.messages";
+import { exportMemoryDialogMessages } from "@/packages/memories/exporting-entries/export-memory-dialog.messages";
+import { memoryImportHistoryMessages } from "@/packages/memories/tracking-imports/memory-import-history.messages";
+import { memoryRoleSelectMessages } from "@/packages/projects/using-translation-memories/memory-role-select.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { organizationPath } from "../constants";
@@ -61,7 +60,6 @@ import {
 } from "../helpers/library-fixture";
 import { SAVED, seedRoleMemory } from "../helpers/memory-role-fixture";
 import {
-  chooseLocale,
   memoryMenuButton,
   openMemoryPage,
   seedEntries,
@@ -69,13 +67,14 @@ import {
   textField,
 } from "../helpers/translation-memory-fixture";
 import { deleteDialog } from "../helpers/delete-dialog";
+import { chooseProperty, propertyField } from "../helpers/property-menu";
 import { uiText } from "../helpers/ui-text";
 
 const createMessages = createMemoryDialogMessages;
 const rowMessages = memoryRowActionsMessages;
 const detailsMessages = memoryDetailsDialogMessages;
 const deleteMessages = deleteMemoryDialogMessages;
-const pageMessages = translationMemoryDetailPageContentMessages;
+const pageMessages = memoryHeaderMessages;
 
 const TEST_TIMEOUT_MS = 300_000;
 const UI_TIMEOUT_MS = 30_000;
@@ -202,9 +201,9 @@ describe("the translation memory library", () => {
       const name = textField(dialog, uiText(detailsMessages.nameLabel));
       expect(await name.inputValue()).toBe(memory.name);
       // An entry has fixed the source language, and the dialog says so.
-      const sourceLocale = textField(dialog, uiText(detailsMessages.sourceLocaleLabel));
-      expect(await sourceLocale.inputValue()).toContain("en-US");
-      expect(await sourceLocale.isEditable()).toBe(false);
+      expect(await propertyField(dialog, uiText(detailsMessages.sourceLocaleLabel)).count()).toBe(
+        0,
+      );
       await dialog
         .getByText(uiText(detailsMessages.sourceLocaleFixed), { exact: true })
         .waitFor({ state: "visible" });
@@ -257,8 +256,8 @@ describe("the translation memory library", () => {
       const { slug, memory, other } = await signInWithMemories(page);
 
       for (const [target, action, title] of [
-        [memory, rowMessages.export, tmImportExportPanelMessages.exportTitle],
-        [other, rowMessages.importHistory, tmImportHistoryMessages.title],
+        [memory, rowMessages.export, exportMemoryDialogMessages.exportTitle],
+        [other, rowMessages.importHistory, memoryImportHistoryMessages.title],
       ] as const) {
         await openLibrary(page, slug);
         await chooseMenuItem(page, rowMenuButton(page, target.name), uiText(action));
@@ -410,7 +409,7 @@ describe("the translation memory library", () => {
       await openDelete();
       await dialog.getByText(uiText(deleteMessages.exportFirst), { exact: true }).click();
       await page
-        .getByRole("dialog", { name: uiText(tmImportExportPanelMessages.exportTitle) })
+        .getByRole("dialog", { name: uiText(exportMemoryDialogMessages.exportTitle) })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       expect(new URL(page.url()).pathname).toMatch(new RegExp(`/${memory.id}$`));
       expect(await snapshotEntries(memory.id)).toEqual(entries);
@@ -528,9 +527,9 @@ describe("the translation memory library", () => {
       // Without entries the source can still change.
       const auth = await openMemoryPage(page, slug, memoryId);
       const details = detailsDialog(page);
-      const sourceLabel = uiText(projectLocalePickerMessages.sourceLocaleLabel);
+      const sourceLabel = uiText(detailsMessages.sourceLocaleLabel);
       await chooseMenuItem(page, memoryMenuButton(page), uiText(pageMessages.editDetails));
-      await chooseLocale(details, sourceLabel, "ja-JP");
+      await chooseProperty(details, sourceLabel, "ja-JP");
       await saveDetails(page);
       await details.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
       expect(await readCreated(organizationId, name)).toMatchObject([
@@ -548,9 +547,10 @@ describe("the translation memory library", () => {
       ]);
       await openMemoryPage(page, slug, memoryId);
       await chooseMenuItem(page, memoryMenuButton(page), uiText(pageMessages.editDetails));
-      const fixed = textField(details, uiText(detailsMessages.sourceLocaleLabel));
-      expect(await fixed.inputValue()).toContain("ja-JP");
-      expect(await fixed.isEditable()).toBe(false);
+      await details
+        .getByText(uiText(detailsMessages.sourceLocaleFixed), { exact: true })
+        .waitFor({ state: "visible" });
+      expect(await propertyField(details, sourceLabel).count()).toBe(0);
       const refused = await callGoSvc(auth, "PATCH", memoryUrl(auth, slug, memoryId), {
         sourceLocale: "en-US",
       });

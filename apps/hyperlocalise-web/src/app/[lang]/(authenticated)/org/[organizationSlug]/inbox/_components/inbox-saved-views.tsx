@@ -13,11 +13,11 @@
  * Version 2.0 or later.
  */
 import { useWorkspaceSavedViews } from "@/components/saved-views/use-workspace-saved-views";
-import { SavedViewEditor } from "@/packages/saving-views/saved-view-editor";
-import { ViewToolbarSavedViews } from "@/packages/saving-views/view-toolbar-saved-views";
+import { SavedViewEditor } from "@/packages/workspace/saving-views/saved-view-editor";
+import { ViewToolbarSavedViews } from "@/packages/workspace/saving-views/view-toolbar-saved-views";
 
-import type { InboxListFilters } from "./inbox-list-filters";
-import { inboxViewFormat } from "./inbox-view-format";
+import type { InboxListFilters } from "@/packages/inbox/browsing-inbox/inbox-list-filters";
+import { inboxViewFormat } from "@/packages/inbox/browsing-inbox/inbox-view-format";
 
 /** The person's saved views of the Inbox, and the form for one. */
 export function InboxSavedViews({

@@ -17,21 +17,14 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeftIcon, ArrowSquareOutIcon, FilesIcon, GitBranchIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
 import { LoadError } from "@/components/ui/load-error";
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
 import { startTmsUserOAuth } from "@/components/app-shell/tms-user-connect-button";
 import { useJobModel } from "@/components/model-picker/use-job-model";
+import { isOutOfCredit } from "@/components/ui/ai-cost";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { FormDialog } from "@/components/ui/form-dialog";
 import { Box } from "@/components/ui/layout/box";
@@ -45,8 +38,6 @@ import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { useBulkRun } from "@/hooks/use-bulk-run";
 import { readApiResponseError } from "@/lib/api-error";
 import { apiClient } from "@/lib/api-client-instance";
-import type { AiCreditMeter } from "@/lib/billing/plan-usage";
-import { buildPlanUsageHref } from "@/lib/billing/plan-usage";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import type { TmsUserConnectProviderKind } from "@/lib/providers/credentials/tms-user-connection-shared";
 import { inferSupportedTranslationFileFormat } from "@/lib/translation/file-formats";
@@ -56,7 +47,7 @@ import type {
 } from "@/lib/go-svc/go-svc-project-api";
 import type { ModelChoice } from "@/lib/providers/shared/model-preferences";
 
-import type { ProjectListRow } from "../../_components/project-list";
+import type { ProjectListRow } from "@/packages/projects/tracking-projects/project-list";
 
 import { sourceFileName } from "./project-overview-focus-model";
 import { projectOverviewPanelsMessages as messages } from "./project-overview-panels.messages";
@@ -118,6 +109,7 @@ export function TranslateConfirmDialog({
   targets,
   fromSelection,
   changes = null,
+  editorHref = null,
   onBack,
   onStarted,
 }: {
@@ -132,8 +124,11 @@ export function TranslateConfirmDialog({
   fromSelection: boolean;
   /** The changed strings, for the `changesOnly` targets. */
   changes?: ProjectSourceChanges | null;
+  /** Where people translate it themselves, offered when no AI credit is left. */
+  editorHref?: string | null;
   onBack: () => void;
-  onStarted: () => void;
+  /** With what to say, such as "Started 2 agent jobs". */
+  onStarted: (label: string) => void;
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
@@ -238,8 +233,14 @@ export function TranslateConfirmDialog({
                 file: sourceFileName(unit.change.sourcePath),
               }),
               ...(model ? { model } : {}),
+              ...jobModel.estimate,
             }
-          : { ...input, assignToAgent: true, ...(model ? { model } : {}) },
+          : {
+              ...input,
+              assignToAgent: true,
+              ...(model ? { model } : {}),
+              ...jobModel.estimate,
+            },
     });
     if (!response.ok) throw await readApiResponseError(response, failedMessage);
   };
@@ -266,8 +267,7 @@ export function TranslateConfirmDialog({
     const { succeeded, failed, skipped } = result;
     const total = succeeded.length + failed.length + skipped.length;
     if (failed.length + skipped.length === 0) {
-      toast.success(intl.formatMessage(messages.translationStarted, { count: total }));
-      onStarted();
+      onStarted(intl.formatMessage(messages.translationStarted, { count: total }));
       return;
     }
     if (succeeded.length === 0 && failed.length > 0) {
@@ -336,14 +336,14 @@ export function TranslateConfirmDialog({
           />
         ) : null
       }
-      note={
-        <>
-          <FormattedMessage {...messages.wordsValue} values={{ count: totalWords }} />
-          {jobModel.cost ? <> · {jobModel.cost}</> : null}
-        </>
-      }
+      note={<FormattedMessage {...messages.wordsValue} values={{ count: totalWords }} />}
+      aiCost={jobModel.cost}
       otherAction={
-        fromSelection ? (
+        isOutOfCredit(jobModel.cost) && editorHref ? (
+          <Button render={<Link href={editorHref} />} variant="ghost">
+            <FormattedMessage {...messages.openEditor} />
+          </Button>
+        ) : fromSelection ? (
           <Button type="button" variant="ghost" disabled={startRun.isRunning} onClick={onBack}>
             <ArrowLeftIcon data-icon="inline-start" />
             <FormattedMessage {...messages.backToSelection} />
@@ -388,7 +388,7 @@ export function TranslateConfirmDialog({
           </Rows>
         </Box>
       </OptionRow>
-      {filesQuery.isError ? (
+      {filesQuery.isLoadingError ? (
         <LoadError
           size="compact"
           title={filesQuery.error.message}
@@ -427,73 +427,6 @@ function Fact({ label, children }: { label: ReactNode; children: ReactNode }) {
   );
 }
 
-/** The workspace has run out of AI credits for the work the person picked. */
-export function NoCreditsDialog({
-  open,
-  onOpenChange,
-  organizationSlug,
-  meter,
-  targets,
-  editorHref,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  organizationSlug: string;
-  meter: AiCreditMeter | null;
-  targets: readonly TranslateTarget[];
-  editorHref: string | null;
-}) {
-  const intl = useIntl();
-  const words = targets.reduce((sum, target) => sum + target.words, 0);
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>
-            <FormattedMessage {...messages.noCreditsTitle} />
-          </DialogTitle>
-          <DialogDescription>
-            <FormattedMessage {...messages.noCreditsDescription} />
-          </DialogDescription>
-        </DialogHeader>
-        <FieldList
-          fields={[
-            {
-              label: <FormattedMessage {...messages.fieldAvailableCredit} />,
-              value: (
-                <FormattedMessage
-                  {...messages.creditsValue}
-                  values={{ count: meter?.remaining ?? 0 }}
-                />
-              ),
-            },
-            {
-              label: <FormattedMessage {...messages.fieldSelectedWork} />,
-              value: <FormattedMessage {...messages.wordsValue} values={{ count: words }} />,
-            },
-            {
-              label: <FormattedMessage {...messages.fieldScope} />,
-              value: intl.formatList(
-                targets.map((target) => formatLocaleDisplayName(intl, target.locale)),
-              ),
-            },
-          ]}
-        />
-        <DialogFooter>
-          {editorHref ? (
-            <Button render={<Link href={editorHref} />} variant="outline">
-              <FormattedMessage {...messages.openEditor} />
-            </Button>
-          ) : null}
-          <Button render={<Link href={buildPlanUsageHref(organizationSlug)} />}>
-            <FormattedMessage {...messages.manageCredits} />
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
 /** Explains what a reconnect refreshes, then sends the person to the provider's sign-in. */
 export function ReconnectTmsDialog({
   open,
@@ -509,14 +442,16 @@ export function ReconnectTmsDialog({
   onOpenChange: (open: boolean) => void;
   organizationSlug: string;
   projectId: string;
-  project: ProjectListRow;
+  project: Pick<ProjectListRow, "name">;
   providerKind: TmsUserConnectProviderKind;
   providerLabel: string;
   connectMethod: "oauth" | "pat";
 }) {
   const intl = useIntl();
   const values = { provider: providerLabel };
+  const failure = useFailureNotice();
   const connect = useMutation({
+    onMutate: failure.clear,
     mutationFn: () =>
       startTmsUserOAuth({
         organizationSlug,
@@ -524,53 +459,43 @@ export function ReconnectTmsDialog({
         fallbackMessage: intl.formatMessage(messages.reconnectFailed),
       }),
     onSuccess: (url) => window.location.assign(url),
-    onError: () => toast.error(intl.formatMessage(messages.reconnectFailed)),
+    onError: (error) => failure.show(intl.formatMessage(messages.reconnectFailed), error),
   });
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>
-            <FormattedMessage {...messages.reconnectTitle} values={values} />
-          </DialogTitle>
-          <DialogDescription>
-            <FormattedMessage {...messages.reconnectDescription} values={values} />
-          </DialogDescription>
-        </DialogHeader>
-        <FieldList
-          fields={[
-            { label: <FormattedMessage {...messages.fieldProject} />, value: project.name },
-            {
-              label: <FormattedMessage {...messages.fieldLastSync} />,
-              value: project.lastSyncedAt
-                ? intl.formatDate(project.lastSyncedAt, { dateStyle: "medium", timeStyle: "short" })
-                : intl.formatMessage(messages.neverSynced),
-            },
-            {
-              label: <FormattedMessage {...messages.fieldDataToRefresh} />,
-              value: <FormattedMessage {...messages.dataToRefreshValue} />,
-            },
-          ]}
-        />
-        <DialogFooter>
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-            <FormattedMessage {...messages.cancel} />
+    <ConfirmDialog
+      open={open}
+      onOpenChange={(next) => {
+        failure.clear();
+        onOpenChange(next);
+      }}
+      title={<FormattedMessage {...messages.reconnectTitle} values={values} />}
+      description={<FormattedMessage {...messages.reconnectDescription} values={values} />}
+      cancelLabel={<FormattedMessage {...messages.cancel} />}
+      confirmLabel={<FormattedMessage {...messages.continueToProvider} values={values} />}
+      icon={ArrowSquareOutIcon}
+      pending={connect.isPending}
+      failure={failure.notice}
+      insteadOfConfirm={
+        connectMethod === "oauth" ? undefined : (
+          <Button
+            render={<Link href={buildProjectPath(organizationSlug, projectId, "settings")} />}
+          >
+            <FormattedMessage {...messages.continueToProvider} values={values} />
           </Button>
-          {connectMethod === "oauth" ? (
-            <Button type="button" disabled={connect.isPending} onClick={() => connect.mutate()}>
-              <FormattedMessage {...messages.continueToProvider} values={values} />
-              <ArrowSquareOutIcon data-icon="inline-end" />
-            </Button>
-          ) : (
-            <Button
-              render={<Link href={buildProjectPath(organizationSlug, projectId, "settings")} />}
-            >
-              <FormattedMessage {...messages.continueToProvider} values={values} />
-            </Button>
-          )}
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        )
+      }
+      onConfirm={() => connect.mutate()}
+    >
+      <FieldList
+        fields={[
+          { label: <FormattedMessage {...messages.fieldProject} />, value: project.name },
+          {
+            label: <FormattedMessage {...messages.fieldDataToRefresh} />,
+            value: <FormattedMessage {...messages.dataToRefreshValue} />,
+          },
+        ]}
+      />
+    </ConfirmDialog>
   );
 }

@@ -15,11 +15,11 @@
 import { observer } from "mobx-react-lite";
 
 import { useWorkspaceSavedViews } from "@/components/saved-views/use-workspace-saved-views";
-import { SavedViewEditor } from "@/packages/saving-views/saved-view-editor";
-import { ViewToolbarSavedViews } from "@/packages/saving-views/view-toolbar-saved-views";
+import { SavedViewEditor } from "@/packages/workspace/saving-views/saved-view-editor";
+import { ViewToolbarSavedViews } from "@/packages/workspace/saving-views/view-toolbar-saved-views";
 
 import { useGlossaryDetailPageStore } from "../store/glossary-detail-store-context";
-import { glossaryConceptViewFormat } from "./glossary-concept-view-format";
+import { glossaryConceptViewFormat } from "@/packages/glossaries/browsing-concepts/glossary-concept-view-format";
 
 /** The person's saved views of concepts, above the term statuses, and the form for one. */
 export const GlossaryConceptSavedViews = observer(function GlossaryConceptSavedViews({
@@ -30,13 +30,13 @@ export const GlossaryConceptSavedViews = observer(function GlossaryConceptSavedV
   /** The glossary's languages. */
   locales: readonly string[];
 }) {
-  const store = useGlossaryDetailPageStore();
+  const { concepts } = useGlossaryDetailPageStore();
   const savedViews = useWorkspaceSavedViews({
     organizationSlug,
     list: "glossary-concepts",
     format: glossaryConceptViewFormat(locales),
-    state: store.conceptListState,
-    onOpen: (state) => store.openConceptListState(state),
+    state: concepts.listState,
+    onOpen: (state) => concepts.openListState(state),
   });
   return (
     <>

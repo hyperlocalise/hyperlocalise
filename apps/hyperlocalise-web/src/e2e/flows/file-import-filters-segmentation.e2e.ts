@@ -15,14 +15,12 @@ import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 import * as XLSX from "xlsx";
 
-import { projectFileImportSettingsDialogMessages as importMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-import-settings-dialog.messages";
-import { projectFileSegmentationDialogMessages as segmentationMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-segmentation-dialog.messages";
-import { projectFileTreeContextMenuMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-tree-context-menu.messages";
-import {
-  contentEditorIntelligencePanelMessages,
-  contentEditorTargetEditorMessages,
-} from "@/components/content-editor/shared/content-editor.messages";
-import { srxEditorMessages } from "@/components/srx-editor/srx-editor.messages";
+import { importFiltersDialogMessages as importMessages } from "@/packages/files/changing-files/import-filters-dialog.messages";
+import { segmentationDialogMessages as segmentationMessages } from "@/packages/files/changing-files/segmentation-dialog.messages";
+import { projectFileTreeContextMenuMessages } from "@/packages/files/browsing-files/project-file-tree-context-menu.messages";
+import { contentEditorIntelligencePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { characterMeterMessages } from "../../packages/strings/describing-strings/character-meter.messages";
+import { srxEditorMessages } from "@/packages/files/changing-files/srx-editor.messages";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import {
@@ -39,6 +37,7 @@ import { showView } from "../helpers/document-fixture";
 import { openPanel } from "../helpers/editor-actions";
 import {
   expectSettingsChangeForbidden,
+  addTargetColumn,
   openFileSetting,
   readFileSettings,
   readFileStrings,
@@ -99,6 +98,11 @@ async function expectEditorRows(page: Page, sourceTexts: string[]) {
   expect(await page.locator("[data-segment-row]").count()).toBe(sourceTexts.length);
 }
 
+/** A field of the import filters, which has the same name as its row. */
+function filterField(dialog: Locator, label: MessageDescriptor) {
+  return dialog.getByRole("textbox", { name: uiText(label), exact: true });
+}
+
 function field(dialog: Locator, label: MessageDescriptor) {
   return dialog.getByLabel(uiText(label), { exact: true });
 }
@@ -153,7 +157,7 @@ describe("import filters", () => {
       const otherSettings = await readFileSettings(projectId, otherPath);
 
       const dialog = await openFileSetting(page, project, path, "importFilters");
-      await field(dialog, importMessages.excludeKeyPathsLabel).fill("internal.**");
+      await filterField(dialog, importMessages.excludeKeyPathsLabel).fill("internal.**");
       await saveFileSetting(dialog, "importFilters");
       expect((await readFileSettings(projectId, path)).importSettings.json).toMatchObject({
         excludeKeyPaths: ["internal.**"],
@@ -183,7 +187,7 @@ describe("import filters", () => {
       expect(Object.keys(await readFileStrings(projectId, path))).not.toContain("internal.owner");
 
       const reopened = await openFileSetting(page, project, path, "importFilters");
-      const excluded = field(reopened, importMessages.excludeKeyPathsLabel);
+      const excluded = filterField(reopened, importMessages.excludeKeyPathsLabel);
       expect(await excluded.inputValue()).toBe("internal.**");
       await excluded.fill("");
       await saveFileSetting(reopened, "importFilters");
@@ -228,8 +232,8 @@ describe("import filters", () => {
       await waitForSourceTexts(projectId, path, ["Pay now", hint]);
 
       const dialog = await openFileSetting(page, project, path, "importFilters");
-      await field(dialog, importMessages.contextFieldsLabel).fill("hint");
-      await field(dialog, importMessages.limitFieldsLabel).fill("room");
+      await filterField(dialog, importMessages.contextFieldsLabel).fill("hint");
+      await filterField(dialog, importMessages.limitFieldsLabel).fill("room");
       await saveFileSetting(dialog, "importFilters");
       expect((await readFileSettings(projectId, path)).importSettings.json).toMatchObject({
         contextFields: ["hint"],
@@ -245,9 +249,7 @@ describe("import filters", () => {
       const row = editorRow(page, "Pay now");
       await typeTranslation(page, row, "Payer");
       await page
-        .getByLabel(
-          uiText(contentEditorTargetEditorMessages.characterCountAria, { count: 5, maxLength: 12 }),
-        )
+        .getByLabel(uiText(characterMeterMessages.characterCountAria, { count: 5, maxLength: 12 }))
         .first()
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       await openPanel(page, "key");
@@ -288,8 +290,8 @@ describe("import filters", () => {
       ]);
 
       const dialog = await openFileSetting(page, project, path, "importFilters");
-      await field(dialog, importMessages.htmlExcludedLabel).fill("aside");
-      await field(dialog, importMessages.htmlExcludedAttributesLabel).fill("alt");
+      await filterField(dialog, importMessages.htmlExcludedLabel).fill("aside");
+      await filterField(dialog, importMessages.htmlExcludedAttributesLabel).fill("alt");
       await saveFileSetting(dialog, "importFilters");
       await waitForSourceTexts(projectId, path, ["Your cart", "Pay when you are ready"]);
       const saved = await readFileSettings(projectId, path);
@@ -304,11 +306,10 @@ describe("import filters", () => {
       const strings = await readFileStrings(projectId, path);
 
       const invalid = await openFileSetting(page, project, path, "importFilters");
-      await field(invalid, importMessages.htmlExcludedLabel).fill("aside\n<h1>");
+      await filterField(invalid, importMessages.htmlExcludedLabel).fill("aside\n<h1>");
       await saveSettingButton(invalid, "importFilters").click();
-      // The reason is the server's, so the test looks for an error and not for its words.
-      await page
-        .locator('[data-sonner-toast][data-type="error"]')
+      await invalid
+        .getByText(uiText(importMessages.notAName, { name: "<h1>" }), { exact: true })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       expect(await invalid.isVisible()).toBe(true);
       expect(await readFileSettings(projectId, path)).toEqual(saved);
@@ -340,10 +341,10 @@ describe("import filters", () => {
       await waitForSourceTexts(projectId, path, ["Basket draft", "Pay draft"]);
 
       const dialog = await openFileSetting(page, project, path, "importFilters");
-      await field(dialog, importMessages.excelIdentifierLabel).fill("0");
-      await field(dialog, importMessages.excelSourceLabel).fill("2");
-      await field(dialog, importMessages.excelContextLabel).fill("4");
-      await field(dialog, importMessages.excelTargetsLabel).fill(`${TARGET_LOCALE}=5`);
+      await filterField(dialog, importMessages.excelIdentifierLabel).fill("A");
+      await filterField(dialog, importMessages.excelSourceLabel).fill("C");
+      await filterField(dialog, importMessages.excelContextLabel).fill("E");
+      await addTargetColumn(dialog, TARGET_LOCALE, "F");
       await saveFileSetting(dialog, "importFilters");
       expect((await readFileSettings(projectId, path)).importSettings.excel.columns).toMatchObject({
         identifier: 0,
@@ -554,7 +555,7 @@ describe("who can change a file's import filters and segmentation", () => {
 
       await signInMember(page, identity, "localization_manager");
       const filters = await openFileSetting(page, project, path, "importFilters");
-      await field(filters, importMessages.excludeKeyPathsLabel).fill("title");
+      await filterField(filters, importMessages.excludeKeyPathsLabel).fill("title");
       await saveFileSetting(filters, "importFilters");
       await waitForSourceTexts(projectId, path, ["Need a hand? Write to us."]);
 

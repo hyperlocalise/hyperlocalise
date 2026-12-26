@@ -20,7 +20,7 @@ import { and, count, desc, eq, isNull, or } from "drizzle-orm";
 import type { Page } from "playwright";
 import { expect, vi } from "vite-plus/test";
 
-import { webhooksPageContentMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/webhooks-page-content.messages";
+import { webhooksPageContentMessages as messages } from "@/packages/workspace/sending-webhooks/webhooks.messages";
 import { db, schema } from "@/lib/database/client";
 import type { WebhookEventType } from "@/lib/outbound-webhooks/webhook-event-types";
 
@@ -31,6 +31,7 @@ import { runCron } from "./cron";
 import type { EmulatorIdentity } from "./emulator-identity";
 import type { NativeProjectFixture } from "./issue-sheet-fixture";
 import { announceChanges, requestAs, seedPersonTasks } from "./person-task-fixture";
+import { takeShownOnce } from "./copy-once-dialog";
 import { uiText } from "./ui-text";
 
 /** The test controls of docker/webhook-receiver-e2e/server.mjs, published on the host. */
@@ -149,12 +150,7 @@ export async function openAddEndpointDialog(page: Page, identity: EmulatorIdenti
 
 /** Reads the signing secret from the dialog that shows it once, and closes the dialog. */
 export async function takeShownSecret(page: Page) {
-  const dialog = page.getByRole("dialog", { name: uiText(messages.secretDialogTitle) });
-  await dialog.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-  const secret = await dialog.locator("input").inputValue();
-  await dialog.getByRole("button", { name: uiText(messages.done), exact: true }).click();
-  await dialog.waitFor({ state: "hidden" });
-  return secret;
+  return takeShownOnce(page, uiText(messages.secretDialogTitle));
 }
 
 /** Adds an endpoint through go-svc, as the settings page does. */

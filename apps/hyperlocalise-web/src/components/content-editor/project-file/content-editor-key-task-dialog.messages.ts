@@ -43,8 +43,8 @@ export const contentEditorKeyTaskDialogMessages = defineMessages({
     description: "Label of the new task's title field",
   },
   languages: {
-    defaultMessage: "Target locales",
-    id: "orcLJk5BrU",
+    defaultMessage: "Target languages",
+    id: "CKY92Ki3HE",
     description: "Label of the new task's target languages",
   },
   dueDate: {
@@ -152,8 +152,8 @@ export const contentEditorKeyTaskDialogMessages = defineMessages({
     description: "Fallback error when starting AI translation of the ticked strings fails",
   },
   addLanguages: {
-    defaultMessage: "Add target locales",
-    id: "l/sQEBEWQY",
+    defaultMessage: "Add target languages",
+    id: "eG0csUIzrk",
     description: "Shown while no language is chosen for the task",
   },
   dueDateValue: {
@@ -182,8 +182,8 @@ export const contentEditorKeyTaskDialogMessages = defineMessages({
     description: "Beside the buttons while the new task has no title",
   },
   needLanguage: {
-    defaultMessage: "Choose at least one target locale.",
-    id: "HW3E2wjXdu",
+    defaultMessage: "Choose at least one target language.",
+    id: "ECx4hsCluf",
     description: "Beside the buttons while no language is chosen",
   },
   stringCount: {

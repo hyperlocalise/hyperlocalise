@@ -16,11 +16,9 @@ import { reaction } from "mobx";
 import { observer } from "mobx-react-lite";
 import { useEffect } from "react";
 
-import { ContentEditorMultilingualImageGallery } from "@/components/content-editor/multilingual/content-editor-multilingual-image-gallery";
-import {
-  ContentEditorMultilingualTable,
-  type ContentEditorMultilingualConfig,
-} from "@/components/content-editor/multilingual/content-editor-multilingual-table";
+import { ContentEditorWorkspaceImageGallery } from "@/components/content-editor/multilingual/content-editor-workspace-image-gallery";
+import type { ContentEditorMultilingualConfig } from "@/components/content-editor/multilingual/content-editor-multilingual-config";
+import { ContentEditorWorkspaceMultilingualTable } from "@/components/content-editor/multilingual/content-editor-workspace-multilingual-table";
 
 import {
   contentEditorMultilingualGallerySegments,
@@ -30,8 +28,8 @@ import {
   useContentEditorQueueStore,
   useContentEditorWorkspace,
 } from "../../content-editor-workspace-context";
-import { getContentEditorView } from "../content-editor-view-registry";
-import { ContentEditorViewUnavailable } from "../content-editor-view-unavailable";
+import { getContentEditorView } from "@/packages/content-editor/arranging-panels/panels";
+import { ContentEditorViewUnavailable } from "@/packages/content-editor/arranging-panels/panel-unavailable";
 import { readViewInputs, selectToggleSegmentChecked } from "../content-editor-workspace-view-model";
 
 /** Every target language of each string at once; a gallery for image files. */
@@ -83,7 +81,7 @@ const ContentEditorMultilingualView = observer(function ContentEditorMultilingua
     }).family === "image";
 
   return isImageFile ? (
-    <ContentEditorMultilingualImageGallery
+    <ContentEditorWorkspaceImageGallery
       key={`${multilingual.projectId}:${selectedSegment?.id ?? multilingual.sourcePath}`}
       config={multilingualConfig}
       segments={contentEditorMultilingualGallerySegments(queueSegments, selectedSegment)}
@@ -101,7 +99,7 @@ const ContentEditorMultilingualView = observer(function ContentEditorMultilingua
       }
     />
   ) : (
-    <ContentEditorMultilingualTable
+    <ContentEditorWorkspaceMultilingualTable
       key={`${multilingual.projectId}:${multilingual.sourcePath}`}
       config={multilingualConfig}
       segments={queueSegments}
@@ -113,6 +111,7 @@ const ContentEditorMultilingualView = observer(function ContentEditorMultilingua
       drafts={store.multilingualDrafts}
       checkedSegmentIds={store.queue.checkedSegmentIds}
       showSelection={queue.selectionMode}
+      textSize={store.ui.textSize}
       onToggleSegmentChecked={selectToggleSegmentChecked(store)}
       // Opening a cell selects its string, and the tool panels follow the cell's language.
       onSelectCell={(segment, locale, cell) => {

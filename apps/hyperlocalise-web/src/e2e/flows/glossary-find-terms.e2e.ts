@@ -14,10 +14,12 @@
  * Find terms: the glossary page searches the linked projects' source text for terms that come back
  * often. A manager adds or ignores them, and a translator's become proposals.
  */
+import { glossaryHeaderMessages } from "@/packages/glossaries/editing-glossaries/glossary-header.messages";
+import { waitForDone } from "../helpers/done-mark";
 import type { Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
-import { glossaryFindTermsMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-find-terms.messages";
+import { glossaryFindTermsMessages as messages } from "@/packages/glossaries/finding-terms/glossary-find-terms.messages";
 
 import { getE2ePage, loginAsAdmin, openDialog, openPage, useE2eBrowser } from "../fixtures/browser";
 import { provisionEditorFixture, seedSourceFile } from "../helpers/content-editor-fixture";
@@ -119,7 +121,11 @@ describe("find glossary terms", () => {
       await waitForTerm(page, "invoice");
 
       await button(page, uiText(messages.ignoreTerm, { term: "refund" })).click();
-      await waitForTerm(page, "refund", "detached");
+      // An ignored term keeps its row, with a way back, until the list is opened again.
+      await button(page, uiText(messages.undoIgnoreTerm, { term: "refund" })).waitFor({
+        state: "visible",
+        timeout: UI_TIMEOUT_MS,
+      });
       await checkbox(page, "payment schedule").click();
       await checkbox(page, "invoice").click();
       await button(page, uiText(messages.addSelected)).click();
@@ -182,14 +188,17 @@ describe("find glossary terms", () => {
       await waitForText(page, uiText(messages.introProposal));
       await waitForTerm(page, "invoice");
       await button(page, uiText(messages.addTerm, { term: "invoice" })).click();
-      await waitForText(page, uiText(messages.proposed, { count: 1 }));
+      await waitForDone(page, messages.proposedMark);
       const [conceptId] = await liveConceptIds(teamGlossary.id, "invoice");
       expect((await readReview(conceptId!)).terms).toMatchObject({
         invoice: { status: "proposed" },
       });
 
       await openFindTerms(page, project.organizationSlug, workspaceGlossary.id);
-      const tab = page.getByRole("link", { name: uiText(messages.tab), exact: true });
+      const tab = page.getByRole("link", {
+        name: uiText(glossaryHeaderMessages.findTab),
+        exact: true,
+      });
       expect(await tab.count()).toBe(0);
       expect(await checkbox(page, "invoice").count()).toBe(0);
     },

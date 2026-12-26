@@ -1,6 +1,6 @@
 ---
 title: "Connect Jira"
-description: "Connect your Jira Cloud account to create Jira issues from QA findings and queries, each with a link back to Hyperlocalise."
+description: "Connect your Jira Cloud account to create Jira issues from QA findings, queries and workflows."
 ---
 
 Connect your Jira account in workspace **Integrations**, or from **Send to Jira** on a QA page or a query. Hyperlocalise uses the connection to list the projects you can create issues in, and to create the issues you choose. It does not change, close or delete existing issues.
@@ -41,6 +41,10 @@ Open the query and choose **Send to Jira** under **Links** in its side panel, th
 Afterwards the panel links to the issue, for everyone who can open the query, and it can't be sent a second time. A query created from a QA finding shares one issue with that finding. The query must be open or in progress.
 
 A finding or query can have one issue in Jira and one in [Linear](/platform/connections/linear).
+
+## Create issues from a workflow
+
+In a visual workflow, add **Create Linear or Jira issue** and pick the Jira project. The step creates issues with the Jira account of the person who set it up, without anyone choosing **Send to Jira**. See [Create Linear or Jira issues](/platform/visual-workflows#create-linear-or-jira-issues).
 
 ## Issue types and required fields
 

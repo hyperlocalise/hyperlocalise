@@ -18,20 +18,20 @@ import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it } from "vite-plus/test";
 
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
-import { issueAssigneePickerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-assignee-picker.messages";
-import { issueSheetCreateIssueDialogMessages as createMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-create-issue-dialog.messages";
-import { issueSheetImportDialogMessages as importMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-import-dialog.messages";
-import { issueSheetImportMenuMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-import-menu.messages";
+import { issueAssigneePickerMessages } from "@/packages/queries/tracking-queries/issue-assignee-picker.messages";
+import { issueSheetCreateIssueDialogMessages as createMessages } from "@/packages/queries/creating-queries/create-issue-dialog.messages";
+import { issueSheetImportDialogMessages as importMessages } from "@/packages/queries/creating-queries/import-issues-dialog.messages";
+import { issueSheetImportMenuMessages } from "@/packages/queries/creating-queries/import-issues-menu.messages";
 import { issueSheetPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-page-content.messages";
-import { projectIssueColumnsSettingsMessages as columnMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-issue-columns-settings.messages";
-import { projectIssueTemplatesPanelMessages as templateMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-issue-templates-panel.messages";
-import { issueSheetTemplateMessages } from "@/lib/projects/issue-sheet/issue-sheet-templates.messages";
+import { issueSheetCreateColumnDialogMessages as createColumnMessages } from "@/packages/queries/customizing-columns/create-column-dialog.messages";
+import { projectIssueColumnsSettingsMessages as columnMessages } from "@/packages/projects/setting-up-queries/query-columns-panel.messages";
+import { projectIssueTemplatesPanelMessages as templateMessages } from "@/packages/projects/setting-up-queries/query-templates-panel.messages";
+import { issueSheetTemplateMessages } from "@/packages/queries/creating-queries/issue-sheet-templates.messages";
 
 import { waitForDone } from "../helpers/done-mark";
 import { organizationPath } from "../constants";
 import { openPage, useE2eBrowser, waitForSettledPage } from "../fixtures/browser";
 import type { NativeProjectFixture } from "../helpers/issue-sheet-fixture";
-import { expectToast } from "../helpers/job-page-fixture";
 import { chooseOption, switchTo } from "../helpers/job-template-fixture";
 import { chooseMenuItem, createTeam, csvFile, moveToTeam } from "../helpers/library-fixture";
 import { requestAs } from "../helpers/person-task-fixture";
@@ -97,7 +97,8 @@ async function chooseCsv(page: Page, project: NativeProjectFixture, rows: readon
     button(queries, issueSheetImportMenuMessages.import),
     uiText(issueSheetImportMenuMessages.importCsv),
   );
-  const dialog = page.getByRole("dialog", { name: uiText(importMessages.title), exact: true });
+  // Its title changes with the step.
+  const dialog = page.getByRole("dialog");
   await dialog.locator('input[type="file"]').setInputFiles(csvFile("queries.csv", rows));
   return dialog;
 }
@@ -106,8 +107,8 @@ async function chooseCsv(page: Page, project: NativeProjectFixture, rows: readon
 const mappingName = (column: string) => uiText(importMessages.mappingFor, { column });
 
 async function expectMapping(dialog: Locator, header: string, label: string) {
-  await propertyField(dialog, mappingName(header))
-    .getByText(label, { exact: true })
+  await dialog
+    .getByRole("button", { name: `${mappingName(header)}: ${label}`, exact: true })
     .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 }
 
@@ -191,11 +192,16 @@ function settingsRow(settings: Locator, text: string, action: Locator) {
 }
 
 function columnRow(settings: Locator, label: string) {
-  // The built-in fields are listed too, without a way to rename them.
+  // The system fields are listed too, without a way to change them.
   return settings
     .getByRole("listitem")
     .filter({ has: settings.page().getByText(label, { exact: true }) })
-    .filter({ has: button(settings.page(), columnMessages.rename) });
+    .filter({
+      has: settings.page().getByRole("button", {
+        name: uiText(columnMessages.editColumn, { column: label }),
+        exact: true,
+      }),
+    });
 }
 
 /** The assignee picker of a template. It is an icon whose name also says who is chosen. */
@@ -209,22 +215,21 @@ function templateAssignee(settings: Locator, template: MessageDescriptor) {
 async function addColumn(
   page: Page,
   settings: Locator,
-  column: { label: string; key: string; type: MessageDescriptor; options?: string },
+  column: { label: string; type: MessageDescriptor; choices?: string },
 ) {
   await button(settings, columnMessages.addColumn).click();
   const dialog = page.getByRole("dialog", {
-    name: uiText(columnMessages.createTitle),
+    name: uiText(createColumnMessages.title),
     exact: true,
   });
   const field = (message: MessageDescriptor) =>
     dialog.getByRole("textbox", { name: uiText(message), exact: true });
-  await field(columnMessages.labelField).fill(column.label);
-  await field(columnMessages.keyField).fill(column.key);
+  await field(createColumnMessages.name).fill(column.label);
   await chooseOption(page, dialog.getByRole("combobox"), uiText(column.type));
-  if (column.options) {
-    await field(columnMessages.optionsField).fill(column.options);
+  if (column.choices) {
+    await field(createColumnMessages.choices).fill(column.choices);
   }
-  const response = await saveQuery(page, () => button(dialog, columnMessages.create).click());
+  const response = await saveQuery(page, () => button(dialog, createColumnMessages.submit).click());
   return { dialog, response };
 }
 
@@ -459,30 +464,25 @@ describe("query import, columns and templates", () => {
       const settings = await openSettings(page, project, "issue-columns");
       const area = await addColumn(page, settings, {
         label: "Product area",
-        key: "product_area",
         type: columnMessages.typeSelect,
-        options: "Checkout, Account",
+        choices: "Checkout, Account",
       });
       expect(area.response.status()).toBe(201);
       await area.dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
       const contact = await addColumn(page, settings, {
         label: "Contact",
-        key: "contact",
         type: columnMessages.typeText,
       });
       expect(contact.response.status()).toBe(201);
       await contact.dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
 
-      // A key names one column, so a second one is refused and says why.
-      const again = await addColumn(page, settings, {
-        label: "Other contact",
+      // A key names one column, so a second one is refused. The dialog never sends such a key.
+      const again = await requestAs(admin, "POST", queriesApi(project, "/columns"), {
         key: "contact",
-        type: columnMessages.typeText,
+        label: "Other contact",
+        type: "text",
       });
-      expect(again.response.status()).toBe(409);
-      await expectToast(page, "Another column already uses this key");
-      await page.keyboard.press("Escape");
-      await again.dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+      expect(again.status).toBe(409);
 
       const labels = ["Product area", "Contact"];
       await openQuery(page, project, query);
@@ -625,11 +625,7 @@ describe("query import, columns and templates", () => {
         await switchTo(page, person);
         for (const section of ["issue-columns", "issue-templates"] as const) {
           const settings = await openSettings(page, project, section);
-          for (const message of [
-            columnMessages.addColumn,
-            columnMessages.rename,
-            templateMessages.saveButton,
-          ]) {
+          for (const message of [columnMessages.addColumn, templateMessages.saveButton]) {
             expect(await button(settings, message).count(), uiText(message)).toBe(0);
           }
         }

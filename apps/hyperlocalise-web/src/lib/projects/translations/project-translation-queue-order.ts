@@ -12,7 +12,7 @@
  */
 import { asc, desc, sql } from "drizzle-orm";
 
-import type { ProjectFileContentEditorQueueSort } from "@/api/routes/project/project.schema";
+import type { ProjectFileContentEditorQueueSort } from "@/lib/projects/content-editor/queue-filter-schema";
 import * as schema from "@/lib/database/schema";
 
 export function translationKeysQueueOrderBy(input: {

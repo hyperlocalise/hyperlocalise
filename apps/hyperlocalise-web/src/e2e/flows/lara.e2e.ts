@@ -31,7 +31,7 @@ import {
 } from "@/lib/flags/workos-flag-entities";
 import type { ModelChoice } from "@/lib/providers/shared/model-preferences";
 import { MACHINE_TRANSLATION_NOT_SUPPORTED_MESSAGE } from "@/lib/translation/translation-model-choice";
-import { jobFailureCodeMessages } from "@/lib/job-events/job-failure-code.messages";
+import { jobFailureCodeMessages } from "@/packages/jobs/following-jobs/job-failure-code.messages";
 import { sandboxCliRunsLara } from "@/lib/translation/sandbox-cli-version";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";

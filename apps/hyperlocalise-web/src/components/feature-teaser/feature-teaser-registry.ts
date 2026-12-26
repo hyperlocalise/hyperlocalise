@@ -14,7 +14,7 @@
  */
 import { defineMessages, type MessageDescriptor } from "react-intl";
 
-export type FeatureTeaserId = "automations" | "guideline" | "domains" | "hyperlab" | "reports";
+export type FeatureTeaserId = "automations" | "guideline" | "reports";
 
 export type FeatureTeaserConfig = {
   pageTitle: MessageDescriptor;
@@ -49,16 +49,6 @@ export const featureTeaserMessages = defineMessages({
     id: "BHmWNCONbs",
     description: "Email subject for guideline feature teaser contact link",
   },
-  contactSubjectDomains: {
-    defaultMessage: "Demo request: Domains",
-    id: "XztnKIGYn5",
-    description: "Email subject for domains feature teaser contact link",
-  },
-  contactSubjectHyperlab: {
-    defaultMessage: "Demo request: Hyperlab",
-    id: "omHOw+4o9P",
-    description: "Email subject for Hyperlab feature teaser contact link",
-  },
   contactSubjectReports: {
     defaultMessage: "Demo request: Reports",
     id: "QRlf1XEwRc",
@@ -87,8 +77,8 @@ export const featureTeaserMessages = defineMessages({
     description: "Feature teaser benefit for automations",
   },
   automationsBenefit1: {
-    defaultMessage: "Release on schedule, even as locale count grows",
-    id: "8JgsbTFb9B",
+    defaultMessage: "Release on schedule, even as language count grows",
+    id: "JNKhRaSusp",
     description: "Feature teaser benefit for automations",
   },
   automationsBenefit2: {
@@ -129,70 +119,6 @@ export const featureTeaserMessages = defineMessages({
     description: "Feature teaser benefit for guideline",
   },
 
-  domainsTitle: {
-    defaultMessage: "Domains",
-    id: "hSuFqgtras",
-    description: "Feature teaser page title for domains",
-  },
-  domainsEarlyAccessTitle: {
-    defaultMessage: "See what is hurting search and AI answers in every locale",
-    id: "SWDbxCkEGV",
-    description: "Feature teaser early access title for domains",
-  },
-  domainsEarlyAccessDescription: {
-    defaultMessage:
-      "Domains crawls your sites and scores localisation, SEO, and AEO readiness. Fix the highest-impact issues first. Available in early access. Book a demo to run an audit.",
-    id: "AZAD/rhnHJ",
-    description: "Feature teaser early access description for domains",
-  },
-  domainsBenefit0: {
-    defaultMessage: "Find hreflang errors, missing locales, and content gaps",
-    id: "iMzelu42WD",
-    description: "Feature teaser benefit for domains",
-  },
-  domainsBenefit1: {
-    defaultMessage: "Improve SEO and AEO discoverability across markets",
-    id: "J7hBoTRR5O",
-    description: "Feature teaser benefit for domains",
-  },
-  domainsBenefit2: {
-    defaultMessage: "Track audit scores and open issues as you expand",
-    id: "4Y5ejA62oY",
-    description: "Feature teaser benefit for domains",
-  },
-
-  hyperlabTitle: {
-    defaultMessage: "Hyperlab",
-    id: "+i+mcUZPR+",
-    description: "Feature teaser title for Hyperlab",
-  },
-  hyperlabEarlyAccessTitle: {
-    defaultMessage: "Target, split, and ship without another vendor",
-    id: "YWi5RNeyc2",
-    description: "Feature teaser early access title for Hyperlab",
-  },
-  hyperlabEarlyAccessDescription: {
-    defaultMessage:
-      "Run a test in Japan first, then keep the version that works. Your developer connects the site once.",
-    id: "flcDp2zUQk",
-    description: "Feature teaser early access description for Hyperlab",
-  },
-  hyperlabBenefit0: {
-    defaultMessage: "Set up timed tests with dates, who sees them, and the versions to compare",
-    id: "1PNRDT2hG7",
-    description: "Feature teaser benefit for Hyperlab",
-  },
-  hyperlabBenefit1: {
-    defaultMessage: "Show a change only to visitors in a market, plan, or traffic source",
-    id: "t/bGej2tnr",
-    description: "Feature teaser benefit for Hyperlab",
-  },
-  hyperlabBenefit2: {
-    defaultMessage: "Hand an API key to whoever plugs Hyperlab into your website",
-    id: "n+zGp2MRqD",
-    description: "Feature teaser benefit for Hyperlab",
-  },
-
   reportsTitle: {
     defaultMessage: "Reports",
     id: "b/0QCcEDip",
@@ -210,8 +136,8 @@ export const featureTeaserMessages = defineMessages({
     description: "Feature teaser early access description for reports",
   },
   reportsBenefit0: {
-    defaultMessage: "Track words, time, and cost by project and locale",
-    id: "uG/a2iMgAc",
+    defaultMessage: "Track words, time, and cost by project and language",
+    id: "TUvpqzViYn",
     description: "Feature teaser benefit for reports",
   },
   reportsBenefit1: {
@@ -247,26 +173,6 @@ export const featureTeaserRegistry: Record<FeatureTeaserId, FeatureTeaserConfig>
       featureTeaserMessages.guidelineBenefit2,
     ],
   },
-  domains: {
-    pageTitle: featureTeaserMessages.domainsTitle,
-    earlyAccessTitle: featureTeaserMessages.domainsEarlyAccessTitle,
-    earlyAccessDescription: featureTeaserMessages.domainsEarlyAccessDescription,
-    benefits: [
-      featureTeaserMessages.domainsBenefit0,
-      featureTeaserMessages.domainsBenefit1,
-      featureTeaserMessages.domainsBenefit2,
-    ],
-  },
-  hyperlab: {
-    pageTitle: featureTeaserMessages.hyperlabTitle,
-    earlyAccessTitle: featureTeaserMessages.hyperlabEarlyAccessTitle,
-    earlyAccessDescription: featureTeaserMessages.hyperlabEarlyAccessDescription,
-    benefits: [
-      featureTeaserMessages.hyperlabBenefit0,
-      featureTeaserMessages.hyperlabBenefit1,
-      featureTeaserMessages.hyperlabBenefit2,
-    ],
-  },
   reports: {
     pageTitle: featureTeaserMessages.reportsTitle,
     earlyAccessTitle: featureTeaserMessages.reportsEarlyAccessTitle,
@@ -282,7 +188,5 @@ export const featureTeaserRegistry: Record<FeatureTeaserId, FeatureTeaserConfig>
 export const featureTeaserContactSubjects: Record<FeatureTeaserId, MessageDescriptor> = {
   automations: featureTeaserMessages.contactSubjectAutomations,
   guideline: featureTeaserMessages.contactSubjectGuideline,
-  domains: featureTeaserMessages.contactSubjectDomains,
-  hyperlab: featureTeaserMessages.contactSubjectHyperlab,
   reports: featureTeaserMessages.contactSubjectReports,
 };

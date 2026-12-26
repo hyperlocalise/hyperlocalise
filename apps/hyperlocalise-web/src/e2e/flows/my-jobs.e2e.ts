@@ -17,8 +17,9 @@
 import type { Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
-import { myJobsMessages as messages } from "@/packages/tracking-jobs/my-jobs.messages";
+import { myJobsMessages as messages } from "@/packages/jobs/tracking-jobs/my-jobs.messages";
 import { nativeJobDetailContentMessages as jobMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
+import { jobActionsMessages } from "@/packages/jobs/completing-jobs/job-actions.messages";
 
 import { waitForDone } from "../helpers/done-mark";
 import { getE2ePage, loginAsAdmin, loginAsIdentity, useE2eBrowser } from "../fixtures/browser";
@@ -275,7 +276,7 @@ describe("My jobs", () => {
           .filter({ hasText: task.title })
           .getByRole("link", { name: uiText(messages.availableAction), exact: true })
           .click();
-        await jobButton(page, jobMessages.claimTask).click({ timeout: UI_TIMEOUT_MS });
+        await jobButton(page, jobActionsMessages.claimTask).click({ timeout: UI_TIMEOUT_MS });
         await waitForDone(page, jobMessages.taskClaimed);
         await expectNotAvailable(page, organizationSlug, task);
         await expectRowsInOrder(page, "attention", [task.id]);

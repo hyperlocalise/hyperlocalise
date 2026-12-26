@@ -390,6 +390,7 @@ func TestNotionPagePicker(t *testing.T) {
 	byLink := env.json(http.MethodGet, path+"?query=https://www.notion.so/Style-guide-"+strings.ReplaceAll(env.pageID, "-", ""), "")
 	require.Contains(t, byLink.Body.String(), env.pageID)
 	require.Equal(t, http.StatusBadRequest, env.json(http.MethodGet, path+"?query="+strings.Repeat("a", 201), "").Code)
+	require.Equal(t, http.StatusBadRequest, env.json(http.MethodGet, path+"?kind=comment", "").Code)
 	env.notion.tokens = nil
 	require.Contains(t, env.json(http.MethodGet, path, "").Body.String(), "pipes_not_connected")
 }

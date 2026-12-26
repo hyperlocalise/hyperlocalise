@@ -183,7 +183,6 @@ const meta = {
   args: {
     organizationSlug: "acme",
     memoryId,
-    canManageMemories: true,
   },
 } satisfies Meta<typeof TranslationMemoryDetailPageContent>;
 
@@ -353,10 +352,12 @@ export const ExportDialog: Story = {
     await userEvent.click(await screen.findByRole("menuitem", { name: "Export" }));
     const dialog = within(await screen.findByRole("dialog"));
     await expect(await dialog.findByText(/^About/)).toBeInTheDocument();
-    await expect(dialog.queryByRole("button", { name: /^Target locale:/ })).not.toBeInTheDocument();
+    await expect(
+      dialog.queryByRole("button", { name: /^Target language:/ }),
+    ).not.toBeInTheDocument();
     await userEvent.click(dialog.getByRole("combobox", { name: "File format" }));
     await userEvent.click(await screen.findByRole("option", { name: /^XLIFF/ }));
-    await expect(dialog.getByRole("button", { name: /^Target locale:/ })).toBeInTheDocument();
+    await expect(dialog.getByRole("button", { name: /^Target language:/ })).toBeInTheDocument();
     await userEvent.click(dialog.getByRole("button", { name: /^Include:/ }));
     const project = await screen.findByRole("menuitemcheckbox", { name: "Project" });
     await userEvent.click(project);
@@ -366,11 +367,11 @@ export const ExportDialog: Story = {
       dialog.getByRole("button", { name: "Include: Keys, Context, Project, Author, Dates" }),
     ).toBeInTheDocument();
     // A locale that is not in the list can be typed.
-    await userEvent.click(dialog.getByRole("button", { name: /^Target locale:/ }));
+    await userEvent.click(dialog.getByRole("button", { name: /^Target language:/ }));
     await userEvent.keyboard("sw-ug");
     await userEvent.click(await screen.findByRole("option", { name: "Use sw-UG" }));
     await expect(
-      dialog.getByRole("button", { name: "Target locale: Swahili (Uganda)" }),
+      dialog.getByRole("button", { name: "Target language: Swahili (Uganda)" }),
     ).toBeInTheDocument();
   },
 };
@@ -392,7 +393,7 @@ export const AddEntry: Story = {
     await userEvent.click(dialog.getByRole("combobox", { name: "Review state" }));
     await userEvent.click(await screen.findByRole("option", { name: "Draft" }));
     await expect(dialog.getByRole("button", { name: "Insert {count}" })).toBeEnabled();
-    await userEvent.click(dialog.getByRole("button", { name: /^Target locale:/ }));
+    await userEvent.click(dialog.getByRole("button", { name: /^Target language:/ }));
     await userEvent.type(await screen.findByRole("combobox", { name: /Search/ }), "ar-AE");
     await userEvent.click(await screen.findByRole("option", { name: /ar-AE/ }));
     await expect(target).toHaveAttribute("dir", "rtl");
@@ -532,9 +533,10 @@ export const FindAndReplace: Story = {
     );
     await userEvent.click(await screen.findByRole("menuitem", { name: "Find and replace" }));
     const dialog = within(await screen.findByRole("dialog", { name: "Find and replace" }));
-    await userEvent.type(dialog.getByLabelText("Find"), "Acme Pay");
-    await userEvent.type(dialog.getByLabelText("Replace with"), "Nova");
-    await userEvent.click(dialog.getByRole("button", { name: "Both" }));
+    await userEvent.type(dialog.getByRole("textbox", { name: "Find" }), "Acme Pay");
+    await userEvent.type(dialog.getByRole("textbox", { name: "Replace with" }), "Nova");
+    await userEvent.click(dialog.getByRole("combobox", { name: "Look in" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Both" }));
     await userEvent.click(dialog.getByRole("button", { name: "Find" }));
     // The new name is marked in both texts of the first entry, and in the second translation.
     await expect(await dialog.findAllByRole("insertion")).toHaveLength(3);
@@ -568,7 +570,6 @@ export const Empty: Story = {
 export const ProviderReadOnly: Story = {
   args: {
     memoryId: providerMemoryFixture.id,
-    canManageMemories: true,
   },
   parameters: createDetailStoryParameters({
     memory: providerMemoryFixture,
@@ -584,10 +585,68 @@ export const ProviderReadOnly: Story = {
   },
 };
 
-export const ReadOnlyMember: Story = {
-  args: {
-    canManageMemories: false,
+const liveMemoryFixture = createMemory({
+  ...providerMemoryFixture,
+  id: "crowdin:tm:42",
+  name: "Crowdin storefront",
+  externalProviderKind: "crowdin",
+  externalUrl: "https://crowdin.example/tm/42",
+  syncState: null,
+});
+const liveStoryParameters = createDetailStoryParameters({ memory: liveMemoryFixture });
+
+export const LiveProviderMemory: Story = {
+  args: { memoryId: liveMemoryFixture.id },
+  parameters: liveStoryParameters,
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText("Synced")).toBeInTheDocument();
+    await expect(canvas.getByRole("link", { name: "Open in Crowdin" })).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Refresh" })).toBeEnabled();
+    await expect(canvas.getByText("The entries stay in Crowdin")).toBeInTheDocument();
   },
+};
+
+export const ProviderConnectionExpired: Story = {
+  args: { memoryId: liveMemoryFixture.id, canManageIntegrations: true },
+  parameters: {
+    ...liveStoryParameters,
+    msw: {
+      handlers: [
+        http.get("*/v1/orgs/:organizationSlug/translation-memories/:memoryId", () =>
+          HttpResponse.json(
+            { error: "crowdin_auth_invalid", message: "Reconnect Crowdin" },
+            { status: 409 },
+          ),
+        ),
+      ],
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText("Sign-in expired")).toBeInTheDocument();
+    await expect(canvas.getByRole("link", { name: "Reconnect" })).toBeInTheDocument();
+  },
+};
+
+export const StoredProviderSyncFailed: Story = {
+  args: { memoryId: providerMemoryFixture.id },
+  parameters: createDetailStoryParameters({
+    memory: {
+      ...providerMemoryFixture,
+      syncState: "error",
+      lastSyncedAt: "2026-06-05T16:12:00.000Z",
+      lastSyncErrorAt: "2026-06-07T10:00:00.000Z",
+      lastSyncErrorMessage: "Phrase refused the export of this memory.",
+    },
+  }),
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByText(/Phrase refused the export of this memory/),
+    ).toBeInTheDocument();
+    await expect(canvas.queryByRole("button", { name: "Refresh" })).not.toBeInTheDocument();
+  },
+};
+
+export const ReadOnlyMember: Story = {
   parameters: createDetailStoryParameters({
     memory: createMemory({
       capabilities: {
@@ -748,5 +807,15 @@ export const UnusedFilterNotKnownYet: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Filter" }));
     await userEvent.click(await screen.findByRole("menuitem", { name: "Usage" }));
     await expect(await screen.findByText(/Suggestions are counted since/)).toBeInTheDocument();
+  },
+};
+
+export const DeleteEntry: Story = {
+  parameters: createDetailStoryParameters({ memory: memoryFixture }),
+  play: async ({ canvas }) => {
+    await userEvent.click((await canvas.findAllByRole("button", { name: /^Actions for / }))[0]!);
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Delete" }));
+    const dialog = within(await screen.findByRole("alertdialog", { name: "Delete this entry?" }));
+    await expect(dialog.getByRole("listitem")).toHaveTextContent("→");
   },
 };

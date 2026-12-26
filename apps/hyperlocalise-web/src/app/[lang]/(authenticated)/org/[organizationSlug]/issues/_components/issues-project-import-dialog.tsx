@@ -19,14 +19,14 @@ import { OptionRow } from "@/components/ui/option-row";
 import { PropertyMenu } from "@/components/ui/property-menu";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import type { IssueSheetImportFormat } from "@/lib/projects/issue-sheet/issue-sheet-import-format";
+import type { IssueSheetImportFormat } from "@/packages/queries/creating-queries/issue-sheet-import-format";
 import {
   resolveProjectIcon,
   type ProjectIcon,
-} from "@/packages/choosing-project-icons/project-icon";
-import { ProjectIconTile } from "@/packages/choosing-project-icons/project-icon-tile";
+} from "@/packages/projects/choosing-project-icons/project-icon";
+import { ProjectIconTile } from "@/packages/projects/choosing-project-icons/project-icon-tile";
 
-import { IssueSheetImportDialog } from "../../projects/[projectId]/issue-sheet/_components/issue-sheet-import-dialog";
+import { WorkspaceImportIssuesDialog } from "../../projects/[projectId]/issue-sheet/_components/workspace-import-issues-dialog";
 import { issuesProjectImportDialogMessages as messages } from "./issues-project-import-dialog.messages";
 
 type ImportProject = { id: string; name: string; icon?: ProjectIcon | null };
@@ -71,7 +71,7 @@ export function IssuesProjectImportDialog({
   });
 
   return (
-    <IssueSheetImportDialog
+    <WorkspaceImportIssuesDialog
       open={open}
       onOpenChange={(next) => {
         if (!next) setPickedId(null);

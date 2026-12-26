@@ -18,12 +18,15 @@ import { reaction } from "mobx";
 
 import type { ProjectFileContentEditorQueueFile } from "@/api/routes/project/project.schema";
 
-import { multilingualCellId } from "@/components/content-editor/multilingual/store/content-editor-multilingual-drafts-store";
+import {
+  multilingualCellId,
+  parseMultilingualCellId,
+} from "@/packages/content-editor/keeping-drafts/drafts-store";
 import { useNativeTargetLoader } from "@/components/content-editor/project-file/content-editor-native-target-context";
-import { useContentEditorRefusedSaves } from "@/components/content-editor/project-file/content-editor-refused-saves";
+import { useContentEditorRefusedSaves } from "@/packages/content-editor/working-together/refused-saves";
 import { resolveCatFileIdentity } from "@/components/content-editor/project-file/project-file-content-editor-mapper";
 import { useContentEditorLiveSync } from "@/components/content-editor/project-file/live-sync/content-editor-live-sync-context";
-import type { ContentEditorCell } from "@/components/content-editor/project-file/live-sync/content-editor-conflicts-store";
+import type { ContentEditorCell } from "@/packages/content-editor/working-together/conflicts-store";
 import type { ContentEditorSegmentFileIdentityLookupRef } from "@/components/content-editor/project-file/use-content-editor-mutations";
 import { useContentEditorSegmentCommentsQueryOptionsFactory } from "@/components/content-editor/project-file/use-content-editor-segment-comments";
 import {
@@ -204,7 +207,8 @@ export function ContentEditorWorkspaceLazySegmentSync({
       const draft = multilingualDrafts.cells.get(multilingualKey(cell));
       return draft?.dirty ? draft : undefined;
     };
-    return (liveSync ?? refusedSaves)?.attachDrafts({
+    const conflicts = liveSync ? liveSync.edits.conflicts : refusedSaves?.conflicts;
+    const detachDrafts = (liveSync ?? refusedSaves)?.attachDrafts({
       isDirty: (segmentId, locale) =>
         multilingualDrafts.dirtyCellIds.has(multilingualCellId(segmentId, locale)) ||
         (locale === targetLocale &&
@@ -231,6 +235,14 @@ export function ContentEditorWorkspaceLazySegmentSync({
           cell.targetLocale === targetLocale ? segments.drafts.get(cell.segmentId) : undefined;
         return draft?.isDirty ? draft.targetText : undefined;
       },
+      typedOverText: (cell) => {
+        const multilingual = dirtyMultilingualCell(cell);
+        if (multilingual) return multilingual.savedText;
+        const draft =
+          cell.targetLocale === targetLocale ? segments.drafts.get(cell.segmentId) : undefined;
+        return draft?.isDirty ? draft.savedTargetText : undefined;
+      },
+      sourceText: (segmentId) => store.queue.segmentMeta.get(segmentId)?.sourceText,
       reportedChecks: (cell) =>
         cell.targetLocale === targetLocale
           ? selectSegmentFormatChecks(store, cell.segmentId)
@@ -240,7 +252,30 @@ export function ContentEditorWorkspaceLazySegmentSync({
         if (cell.targetLocale === targetLocale) store.discardDraft(cell.segmentId);
       },
     });
-  }, [liveSync, projectId, refusedSaves, store, targetLocale]);
+    // Remembers the source under each unsaved text from its first keystroke.
+    const stopFollowing = reaction(
+      () =>
+        [
+          ...[...segments.dirtySegmentIds, ...segments.pendingWrites.keys()].map((segmentId) =>
+            multilingualCellId(segmentId, targetLocale),
+          ),
+          ...multilingualDrafts.dirtyCellIds,
+        ].join("\n"),
+      (cellIds) =>
+        conflicts?.typedOver.follow(
+          (cellIds ? cellIds.split("\n") : []).map((cellId) => {
+            const { segmentId, locale } = parseMultilingualCellId(cellId);
+            const file = store.queue.segmentMeta.get(segmentId)?.sourcePath;
+            return { segmentId, targetLocale: locale, sourcePath: file ?? sourcePath };
+          }),
+        ),
+      { fireImmediately: true },
+    );
+    return () => {
+      stopFollowing();
+      detachDrafts?.();
+    };
+  }, [liveSync, projectId, sourcePath, refusedSaves, store, targetLocale]);
   useLayoutEffect(() => {
     if (!liveSync) return;
     const detachPresence = store.attachPresence(liveSync.presence);

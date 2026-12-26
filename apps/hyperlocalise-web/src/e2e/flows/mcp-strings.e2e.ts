@@ -18,10 +18,10 @@
 import { and, asc, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { contentEditorAdvancedFilterMessages } from "@/components/content-editor/queue/content-editor-advanced-filter.messages";
-import { jobDetailEditableTitleMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-detail-editable-title.messages";
-import { contentEditorCommentThreadsMessages as threadMessages } from "@/components/content-editor/editor/content-editor-comment-threads.messages";
-import { contentEditorQueuePanelMessages as queueMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorAdvancedFilterMessages } from "@/packages/content-editor/filtering-strings/advanced-filter.messages";
+import { jobDetailEditableTitleMessages } from "@/packages/jobs/editing-jobs/job-detail-editable-title.messages";
+import { contentEditorCommentThreadsMessages as threadMessages } from "@/packages/content-editor/commenting-on-strings/comment-threads.messages";
+import { filterNameMessages } from "../../packages/content-editor/filtering-strings/filter-names.messages";
 import { db, schema } from "@/lib/database/client";
 import type { CatReplaceApplyResponse } from "@/lib/go-svc/go-svc-cat-replace.types";
 
@@ -273,7 +273,7 @@ describe("MCP tools for strings, review, tasks and queries", () => {
       await filterQueue(
         page,
         contentEditorAdvancedFilterMessages.visibility,
-        uiText(queueMessages.filterNotHidden),
+        uiText(filterNameMessages.filterNotHidden),
       );
       await editorRow(page, "Old checkout").waitFor({ state: "detached", timeout: UI_TIMEOUT_MS });
       expect(await editorRow(page, "Your basket").count()).toBe(1);

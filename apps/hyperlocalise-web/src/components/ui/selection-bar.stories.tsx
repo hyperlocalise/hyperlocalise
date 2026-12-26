@@ -101,13 +101,19 @@ export const Running: Story = {
 function WithResult({
   count,
   title,
+  detail,
   reasons,
+  failed,
+  action,
   ...props
 }: Partial<SelectionBarProps> & SelectionResult & { count: number }) {
   const [selected, setSelected] = useState(count);
   const result = useSelectionResult();
   const { show } = result;
-  useEffect(() => show({ title, reasons }), [reasons, show, title]);
+  useEffect(
+    () => show({ title, detail, reasons, failed, action }),
+    [action, detail, failed, reasons, show, title],
+  );
   return (
     <SelectionBar
       total={40}
@@ -143,6 +149,31 @@ export const ResultWithProblems: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Dismiss" }));
     await waitFor(() => expect(canvas.queryByText("10 entries approved")).toBeNull());
     await expect(canvas.getByText("2 selected")).toBeVisible();
+  },
+};
+
+const undo = { label: "Undo", onClick: fn() };
+
+/** `action` offers what people may want next, such as Undo. The result then stays until closed. */
+export const ResultWithUndo: Story = {
+  render: () => (
+    <WithResult count={0} title="8 words removed" detail="They stay in German." action={undo} />
+  ),
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Undo" }));
+    await expect(undo.onClick).toHaveBeenCalled();
+  },
+};
+
+const failedReasons = ["Couldn't delete 3 terms", "The glossary is read-only."];
+const retry = { label: "Try again", onClick: fn() };
+
+/** When nothing worked, the icon is red, and the rows stay selected for another try. */
+export const ResultFailed: Story = {
+  render: () => <WithResult count={3} failed reasons={failedReasons} action={retry} />,
+  play: async ({ canvas }) => {
+    await waitFor(() => expect(canvas.getByText("The glossary is read-only.")).toBeVisible());
+    await expect(canvas.getByRole("button", { name: "Try again" })).toBeVisible();
   },
 };
 

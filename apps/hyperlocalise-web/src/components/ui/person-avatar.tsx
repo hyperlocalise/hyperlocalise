@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ReactNode } from "react";
+
 import { Avatar, AvatarFallback, AvatarImage, type AvatarSize } from "@/components/ui/avatar";
 import { identityInitials } from "@/lib/primitives/identity-visuals";
 
@@ -24,18 +26,30 @@ export type Person = {
 
 /**
  * Someone's picture, or their initials in their own color. It goes before their name, which is what
- * a screen reader reads.
+ * a screen reader reads. Set `alone` where no name is shown.
  */
 export function PersonAvatar({
   userId,
   name,
   avatarUrl,
   size = "sm",
-}: Person & { size?: AvatarSize }) {
+  badge,
+  alone = false,
+}: Person & {
+  size?: AvatarSize;
+  /** An `AvatarBadge` with the icon of what the person did. */
+  badge?: ReactNode;
+  /** No name stands beside it, so a screen reader reads the name here. */
+  alone?: boolean;
+}) {
   return (
-    <Avatar size={size} aria-hidden>
+    <Avatar
+      size={size}
+      {...(alone ? { role: "img", "aria-label": name } : { "aria-hidden": true })}
+    >
       {avatarUrl ? <AvatarImage src={avatarUrl} alt="" /> : null}
       <AvatarFallback identity={userId || name}>{identityInitials(name)}</AvatarFallback>
+      {badge}
     </Avatar>
   );
 }

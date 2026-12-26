@@ -18,7 +18,8 @@ import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { useVisualWorkflowResourceNames } from "./visual-workflow-resource-options";
-import { languageGroupsQueryKey, type LanguageGroup } from "./work-what-sources";
+import { languageGroupsQueryKey } from "./work-what-sources";
+import { type LanguageGroup } from "@/packages/workflows/choosing-work/work-options";
 
 // The access token never arrives, so the hook reads no projects or members from go-svc.
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({

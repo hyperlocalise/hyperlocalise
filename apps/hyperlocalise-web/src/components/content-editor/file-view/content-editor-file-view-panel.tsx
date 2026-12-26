@@ -13,14 +13,14 @@
  * Version 2.0 or later.
  */
 import { useFailureNotice } from "@/components/ui/failure-notice";
-import { ContentEditorOutsideTaskBadge } from "@/components/content-editor/segment/content-editor-outside-task-badge";
-import { ContentEditorSourceReviewBadge } from "@/components/content-editor/segment/content-editor-source-review";
-import { ContentEditorVideoWorkspace } from "./content-editor-video-workspace";
-import { imageViewerMessages } from "./content-editor-image-viewer.messages";
-import { ContentEditorImageWorkspace } from "./content-editor-image-workspace";
+import { ContentEditorOutsideTaskBadge } from "@/packages/strings/describing-strings/outside-task-badge";
+import { ContentEditorSourceReviewBadge } from "@/packages/strings/describing-strings/source-review";
+import { ContentEditorWorkspaceVideo } from "./content-editor-workspace-video";
+import { imageViewerMessages } from "@/packages/content-editor/editing-images/image-viewer.messages";
+import { ContentEditorWorkspaceImage } from "./content-editor-workspace-image";
 
-import type { MarkdownSelectionAiConfig } from "@/packages/rewriting-with-ai/rewriting-with-ai.types";
-import type { DocumentAssistantServices } from "@/packages/editing-documents/document-assistant.types";
+import type { MarkdownSelectionAiConfig } from "@/packages/ai/rewriting-with-ai/rewriting-with-ai.types";
+import type { DocumentAssistantServices } from "@/packages/documents/editing-documents/document-assistant.types";
 import { useCallback, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { observer } from "mobx-react-lite";
@@ -34,23 +34,23 @@ import {
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { ContentEditorHiddenStringBadge } from "@/components/content-editor/segment/content-editor-hidden-string-badge";
-import { ContentEditorLockedStringBadge } from "@/components/content-editor/segment/content-editor-locked-string-badge";
-import { ContentEditorSourceChangedBadge } from "@/components/content-editor/segment/content-editor-source-changed-badge";
+import { ContentEditorHiddenStringBadge } from "@/packages/strings/describing-strings/hidden-string-badge";
+import { ContentEditorLockedStringBadge } from "@/packages/strings/describing-strings/locked-string-badge";
+import { ContentEditorSourceChangedBadge } from "@/packages/strings/describing-strings/source-changed-badge";
 import {
   SegmentStatusBadge,
   shouldShowSegmentStatusBadge,
-} from "@/components/content-editor/segment/content-editor-segment-status";
+} from "@/packages/strings/describing-strings/string-status";
 import {
   ContentEditorStaleFileError,
   type ContentEditorFileSaveOptions,
   type ContentEditorSaveFile,
   type ContentEditorStaleFile,
-} from "@/components/content-editor/shared/content-editor-file-save";
-import { contentEditorStaleFileNoticeMessages } from "@/components/content-editor/conflicts/content-editor-stale-file-notice.messages";
-import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
-import type { ContentEditorFileViewerId } from "@/components/content-editor/workspace/content-editor-file-view-capabilities";
-import type { ContentEditorImageEditInput } from "@/components/content-editor/shared/dependencies";
+} from "@/packages/content-editor/working-together/file-save";
+import { contentEditorStaleFileNoticeMessages } from "@/packages/content-editor/working-together/stale-file-notice.messages";
+import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
+import type { ContentEditorFileViewerId } from "@/packages/content-editor/showing-files/file-viewer-id";
+import type { ContentEditorImageEditInput } from "@/packages/content-editor/editing-images/image-edit-drawing";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -72,13 +72,19 @@ import { cn } from "@/lib/primitives/cn";
 import {
   ContentEditorPresenceDocumentAvatars,
   ContentEditorPresenceRowAvatars,
-} from "@/components/content-editor/presence/content-editor-presence-avatars";
+} from "@/packages/content-editor/working-together/presence-avatars";
 import { ContentEditorPanelErrorBoundary } from "@/components/content-editor/workspace/content-editor-panel-error-boundary";
 import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { ContentEditorWorkspaceUiStore } from "@/components/content-editor/workspace/store/content-editor-workspace-ui-store";
 
+import { ContentEditorWorkspaceAddToGlossary } from "@/components/content-editor/intelligence/content-editor-workspace-add-to-glossary";
+import { hubspotEmailPreviewSrcDoc } from "./content-editor-hubspot-email-preview";
+import { useAiActionCost } from "@/components/ai-cost/use-ai-action-cost";
+import { useAiRefusal } from "./use-ai-refusal";
 import { contentEditorFileViewMessages } from "./content-editor-file-view.messages";
-import { ContentEditorFileGenerateDialog } from "./content-editor-file-generate-dialog";
+import { showingFilesMessages } from "@/packages/content-editor/showing-files/showing-files.messages";
+import { fileGenerateDialogMessages } from "@/packages/content-editor/generating-files/file-generate-dialog.messages";
+import { ContentEditorFileGenerateDialog } from "@/packages/content-editor/generating-files/file-generate-dialog";
 import {
   FileViewHeader,
   FileViewLocalePill,
@@ -87,37 +93,37 @@ import {
   FileViewUnsupportedPreview,
   FileViewWorkspace,
   FileViewWorkspaceContent,
-} from "./content-editor-file-view-layout";
+} from "@/packages/content-editor/showing-files/file-view-layout";
 import {
   CAT_IMAGE_FILE_UPLOAD_ACCEPT,
   ContentEditorImageFileViewerPane,
-} from "./content-editor-image-file-viewer";
+} from "@/packages/content-editor/showing-files/image-file-viewer";
 import {
   CAT_VIDEO_FILE_UPLOAD_ACCEPT,
   ContentEditorVideoFileViewerPane,
-} from "./content-editor-video-file-viewer";
+} from "@/packages/content-editor/showing-files/video-file-viewer";
 import {
   CONTENT_EDITOR_DOCUMENT_FILE_UPLOAD_ACCEPT,
   ContentEditorDocumentEditorPane,
-} from "./content-editor-document-editor-pane";
+} from "@/packages/content-editor/editing-text-files/document-editor-pane";
 import {
   CONTENT_EDITOR_HTML_FILE_UPLOAD_ACCEPT,
   ContentEditorHtmlEditorPane,
-} from "./content-editor-html-editor-pane";
-import { contentEditorOfficeUploadAccept } from "./content-editor-office-mime";
+} from "@/packages/content-editor/editing-text-files/html-editor-pane";
+import { contentEditorOfficeUploadAccept } from "@/packages/content-editor/editing-office-files/office-mime";
 import {
   ContentEditorOfficeSegmentFieldsPane,
   type ContentEditorOfficeSegmentFieldsConfig,
-} from "./content-editor-office-segment-fields-pane";
-import type { ContentEditorOfficeKind } from "./content-editor-office-convert";
+} from "@/packages/content-editor/editing-office-files/office-segment-fields-pane";
+import type { ContentEditorOfficeKind } from "@/packages/content-editor/editing-office-files/office-mime";
 import type {
   PreviewBlockClick,
   PreviewSegmentCandidate,
-} from "./content-editor-preview-segment-link";
+} from "@/packages/strings/describing-strings/string-in-page";
 
 const ContentEditorOfficeFileViewerPane = dynamic(
   () =>
-    import("./content-editor-office-file-viewer").then((module) => ({
+    import("@/packages/content-editor/editing-office-files/office-file-viewer").then((module) => ({
       default: module.ContentEditorOfficeFileViewerPane,
     })),
   {
@@ -139,7 +145,7 @@ const ContentEditorOfficeFileViewerPane = dynamic(
 
 const ContentEditorPdfFileViewerPane = dynamic(
   () =>
-    import("./content-editor-pdf-file-viewer").then((module) => ({
+    import("@/packages/content-editor/showing-files/pdf-file-viewer").then((module) => ({
       default: module.ContentEditorPdfFileViewerPane,
     })),
   {
@@ -247,6 +253,7 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
   documentSegments?: readonly PreviewSegmentCandidate[];
 }) {
   const intl = useIntl();
+  const describeRefusal = useAiRefusal();
   const uploadFailure = useFailureNotice();
   const [savedDraftsRevision, setSavedDraftsRevision] = useState(0);
   const previewRevision = [
@@ -292,6 +299,9 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
   const displayName = segment.sourcePath || filename || segment.key;
   const officeKind = isOfficeViewerId(viewerId) ? viewerId : null;
   const isMediaViewer = viewerId === "image" || viewerId === "video";
+  const generateCost = useAiActionCost("document", {
+    enabled: generateDialogOpen && !isMediaViewer,
+  });
 
   const sourceSrc =
     isMediaViewer || officeKind || isDocumentViewer || isPdfViewer
@@ -361,13 +371,13 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
 
   const targetFileActions = (
     <>
-      {onUpload && uploadAccept ? (
+      {onUpload && uploadAccept && canEdit ? (
         <>
           <Button
             type="button"
             variant="outline"
             size="xs"
-            disabled={!canEdit || isImageBusy}
+            disabled={isImageBusy}
             onClick={() => uploadInputRef.current?.click()}
           >
             <UploadSimpleIcon data-icon="inline-start" aria-hidden />
@@ -384,7 +394,7 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
             className="sr-only"
             tabIndex={-1}
             aria-hidden
-            disabled={!canEdit || isImageBusy}
+            disabled={isImageBusy}
             onChange={(event) => {
               const file = event.target.files?.[0];
               if (file) {
@@ -398,13 +408,13 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
     </>
   );
 
-  const hasTargetFileActions = Boolean(onRegenerate || (onUpload && uploadAccept));
+  const hasTargetFileActions = canEdit && Boolean(onRegenerate || (onUpload && uploadAccept));
 
   const sourcePane = (
     <FileViewPane
       title={
         <FormattedMessage
-          {...contentEditorFileViewMessages.sourceHeading}
+          {...showingFilesMessages.sourceHeading}
           values={{ locale: <Language locale={segment.sourceLocale} show="code" /> }}
         />
       }
@@ -555,19 +565,19 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
                     <DropdownMenuGroup>
                       {onRegenerate ? (
                         <DropdownMenuItem
-                          disabled={!canEdit || isImageBusy}
+                          disabled={isImageBusy}
                           onClick={() => ui.setFileViewGenerateDialogOpen(true)}
                         >
                           <FormattedMessage
                             {...(hasTarget
-                              ? contentEditorFileViewMessages.regenerate
-                              : contentEditorFileViewMessages.generate)}
+                              ? fileGenerateDialogMessages.regenerate
+                              : fileGenerateDialogMessages.generate)}
                           />
                         </DropdownMenuItem>
                       ) : null}
                       {onUpload && uploadAccept ? (
                         <DropdownMenuItem
-                          disabled={!canEdit || isImageBusy}
+                          disabled={isImageBusy}
                           onClick={() => uploadInputRef.current?.click()}
                         >
                           <FormattedMessage {...contentEditorFileViewMessages.uploadFile} />
@@ -609,7 +619,7 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
         resetKeys={[segment.id, segment.targetLocale, viewerId]}
       >
         {viewerId === "image" ? (
-          <ContentEditorImageWorkspace
+          <ContentEditorWorkspaceImage
             key={`${segment.id}:${sourceSrc}:${segment.targetLocale}`}
             sourceSrc={sourceSrc}
             targetSrc={targetSrc}
@@ -628,7 +638,7 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
             onSourcePaneVisibleChange={(visible) => ui.setFileViewSourcePaneVisible(visible)}
           />
         ) : viewerId === "video" ? (
-          <ContentEditorVideoWorkspace
+          <ContentEditorWorkspaceVideo
             key={`${segment.id}:${sourceSrc}:${segment.targetLocale}`}
             sourceSrc={sourceSrc}
             targetSrc={targetSrc}
@@ -662,6 +672,7 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
             onReviewBlockedChange={setDocumentReviewBlocked}
             onBlockClick={onDocumentBlockClick}
             presence={documentPresence}
+            toPreviewSrcDoc={hubspotEmailPreviewSrcDoc}
           />
         ) : isDocumentViewer ? (
           <ContentEditorDocumentEditorPane
@@ -684,6 +695,18 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
             assistant={documentAssistant}
             onBlockClick={onDocumentBlockClick}
             presence={documentPresence}
+            renderAddToGlossary={({ glossary, sourceTerm, targetTerm, onAdded, onClose }) => (
+              <ContentEditorWorkspaceAddToGlossary
+                key={`${sourceTerm}\n${targetTerm}`}
+                {...glossary}
+                sourceLocale={segment.sourceLocale}
+                targetLocale={segment.targetLocale}
+                sourceTerm={sourceTerm}
+                targetTerm={targetTerm}
+                onClose={onClose}
+                onAdded={onAdded}
+              />
+            )}
           />
         ) : isPdfViewer && officeSegments ? (
           <FileViewWorkspace>
@@ -715,7 +738,7 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
                         <FileViewPane
                           title={
                             <FormattedMessage
-                              {...contentEditorFileViewMessages.targetHeading}
+                              {...showingFilesMessages.targetHeading}
                               values={{
                                 locale: <Language locale={segment.targetLocale} show="code" />,
                               }}
@@ -767,7 +790,7 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
                         <FileViewPane
                           title={
                             <FormattedMessage
-                              {...contentEditorFileViewMessages.targetHeading}
+                              {...showingFilesMessages.targetHeading}
                               values={{
                                 locale: <Language locale={segment.targetLocale} show="code" />,
                               }}
@@ -817,7 +840,7 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
                       <FileViewPane
                         title={
                           <FormattedMessage
-                            {...contentEditorFileViewMessages.targetHeading}
+                            {...showingFilesMessages.targetHeading}
                             values={{
                               locale: <Language locale={segment.targetLocale} show="code" />,
                             }}
@@ -852,14 +875,14 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
           </FileViewWorkspace>
         )}
       </ContentEditorPanelErrorBoundary>
-      {!isMediaViewer && onUpload && uploadAccept ? (
+      {canEdit && !isMediaViewer && onUpload && uploadAccept ? (
         <input
           ref={uploadInputRef}
           type="file"
           accept={uploadAccept}
           className="sr-only"
           aria-label={intl.formatMessage(contentEditorFileViewMessages.uploadFile)}
-          disabled={!canEdit || isImageBusy}
+          disabled={isImageBusy}
           onChange={(event) => {
             const file = event.target.files?.[0];
             if (file) void uploadPickedFile(file);
@@ -875,6 +898,8 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
           viewerId={viewerId}
           isSubmitting={isImageBusy}
           onSubmit={handleGenerateSubmit}
+          describeRefusal={describeRefusal}
+          aiCost={generateCost}
         />
       ) : null}
     </div>

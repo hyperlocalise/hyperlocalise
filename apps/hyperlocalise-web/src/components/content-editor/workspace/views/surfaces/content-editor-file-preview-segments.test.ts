@@ -37,6 +37,18 @@ describe("SavedTranslationsTracker", () => {
       ]),
     ).toBe(2);
   });
+
+  it("does not count the text the preview saved, but counts the next one from elsewhere", () => {
+    const tracker = new SavedTranslationsTracker();
+    const row = (text: string, status: string) => [
+      { id: "a", sourceText: "Hello", saved: { text, status } },
+    ];
+    tracker.update(row("", "pending"));
+
+    tracker.savedFromPreview("a", "Bonjour");
+    expect(tracker.update(row("Bonjour", "needs_review"))).toBe(0);
+    expect(tracker.update(row("Salut", "needs_review"))).toBe(1);
+  });
 });
 
 describe("previewSegmentCandidates", () => {

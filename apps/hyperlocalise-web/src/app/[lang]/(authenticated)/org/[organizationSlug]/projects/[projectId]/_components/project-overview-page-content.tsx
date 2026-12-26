@@ -42,10 +42,11 @@ import { parseProviderProjectId } from "@/lib/providers/jobs/tms-provider-resour
 import { getTmsProviderBranding } from "@/lib/providers/shared/tms-provider-branding";
 
 import { useTmsUserConnectCta } from "../../../_hooks/use-tms-user-connect-cta";
-import { CreateJobDialog } from "../../../jobs/_components/create-job-dialog";
-import { createJobDialogMessages } from "../../../jobs/_components/create-job-dialog.messages";
+import { WorkspaceNewJobDialog } from "../../../jobs/_components/workspace-new-job-dialog";
+import { createJobDialogMessages } from "@/packages/jobs/creating-jobs/new-job-dialog.messages";
 import { getJobTargetLocaleIds, type ApiJob } from "../../../jobs/_components/job-row";
-import type { ProjectListRow } from "../../_components/project-list";
+import type { ContentSource } from "@/packages/projects/tracking-syncs/content-source";
+import type { ProjectListRow } from "@/packages/projects/tracking-projects/project-list";
 import { useProjectDeliveryRequirement } from "./use-project-delivery-requirement";
 import { DownloadTranslationsDialog } from "../files/_components/download-translations-dialog";
 
@@ -55,7 +56,6 @@ import {
   ProjectOverviewMobileActivity,
 } from "./project-overview-activity";
 import {
-  NoCreditsDialog,
   ReconnectTmsDialog,
   TranslateConfirmDialog,
   type TranslateTarget,
@@ -71,6 +71,7 @@ import {
 import {
   deriveProjectOverviewFocus,
   isAgentJob,
+  mostUrgentSync,
   sourceFileName,
   type JobProgressSummary,
   type ProjectOverviewFocus,
@@ -111,17 +112,18 @@ import { ProjectPageShell, useProjectPageQuery } from "./project-page-shell";
 import {
   useAgentJobProgress,
   useRetriedJobs,
-  useAiCreditMeter,
   useLocaleFileProgress,
   useProjectFiles,
   useProjectQaAttention,
   useProjectSourceChanges,
   useProjectSourceReview,
+  useProjectSyncs,
 } from "./use-project-overview-data";
 import {
   useProjectOverviewJobsQuery,
   useProjectOverviewOpenJobsQuery,
 } from "./use-project-overview-jobs";
+import { contentSourcePath } from "../sync/_components/content-source-path";
 import { useSaveProjectDueDate } from "./use-save-project-due-date";
 
 export type LanguageSelection = {
@@ -164,6 +166,8 @@ export type ProjectOverviewPageContentViewProps = {
   changedFiles?: readonly FileChip[];
   /** What the last content sync or upload changed; null while loading and for TMS projects. */
   sourceChanges?: ProjectSourceChanges | null;
+  /** The syncs that feed the whole project. */
+  syncs?: readonly ContentSource[];
   /** Strings waiting for their source text to be approved; null while loading and when off. */
   sourceReview?: ProjectSourceReview | null;
   selection?: LanguageSelection;
@@ -174,6 +178,9 @@ export type ProjectOverviewPageContentViewProps = {
   onDueDateChange?: (dueAt: string | null) => void;
   isSavingDueDate?: boolean;
   dueDateFailure?: ReactNode;
+  dueDateMark?: ReactNode;
+  /** True for the languages whose translation just started. */
+  isJustStarted?: (locale: string) => boolean;
   onAttentionAction?: (action: AttentionAction) => void;
   onLanguageAction?: (action: LanguageRowAction) => void;
   onOpenLanguage?: (row: ProjectLocaleProgressRow) => void;
@@ -186,8 +193,6 @@ export type ProjectOverviewPageContentViewProps = {
   onReviewJob?: (job: ApiJob) => void;
   onDownloadTranslations?: () => void;
   downloadedLabel?: string | null;
-  onRetrySync?: () => void;
-  isRetryingSync?: boolean;
   onReconnect?: () => void;
   renderLanguageDetails?: (model: LanguageRowModel, collapse: () => void) => ReactNode;
   /** Jobs just created from this page; their rows flash once. */
@@ -196,6 +201,8 @@ export type ProjectOverviewPageContentViewProps = {
 };
 
 const NO_SELECTION: LanguageSelection = { active: false, selected: new Set() };
+
+const NO_SYNCS: readonly ContentSource[] = [];
 
 function noop() {}
 
@@ -293,6 +300,7 @@ export function ProjectOverviewPageContentView({
   tmsProviderLabel = null,
   changedFiles = [],
   sourceChanges = null,
+  syncs = NO_SYNCS,
   sourceReview = null,
   selection = NO_SELECTION,
   onSelectionChange = noop,
@@ -301,6 +309,8 @@ export function ProjectOverviewPageContentView({
   onDueDateChange = noop,
   isSavingDueDate = false,
   dueDateFailure,
+  dueDateMark,
+  isJustStarted,
   onAttentionAction = noop,
   onLanguageAction = noop,
   onOpenLanguage = noop,
@@ -308,8 +318,6 @@ export function ProjectOverviewPageContentView({
   onReviewJob = noop,
   onDownloadTranslations = noop,
   downloadedLabel,
-  onRetrySync,
-  isRetryingSync = false,
   onReconnect = noop,
   renderLanguageDetails,
   highlightedJobIds,
@@ -340,6 +348,7 @@ export function ProjectOverviewPageContentView({
             qa,
             needsTmsReconnect,
             sourceChanges,
+            syncs,
           })
         : null,
     [
@@ -351,6 +360,7 @@ export function ProjectOverviewPageContentView({
       project,
       qa,
       sourceChanges,
+      syncs,
     ],
   );
   const totals = useMemo(() => wordProgressTotals(locales), [locales]);
@@ -417,6 +427,8 @@ export function ProjectOverviewPageContentView({
       onDueDateChange={canEdit ? onDueDateChange : undefined}
       isSavingDueDate={isSavingDueDate}
       dueDateFailure={dueDateFailure}
+      dueDateMark={dueDateMark}
+      sync={mostUrgentSync(syncs)}
     />
   );
 
@@ -489,8 +501,6 @@ export function ProjectOverviewPageContentView({
       onReviewJob={onReviewJob}
       onDownloadTranslations={onDownloadTranslations}
       downloadedLabel={downloadedLabel}
-      onRetrySync={onRetrySync ?? onRetryLocaleProgress}
-      isRetryingSync={isRetryingSync}
       onReconnect={onReconnect}
     />
   );
@@ -551,6 +561,7 @@ export function ProjectOverviewPageContentView({
                   onRetry={onRetryLocaleProgress}
                   onAction={onLanguageAction}
                   onOpenLanguage={onOpenLanguage}
+                  isJustStarted={isJustStarted}
                   renderDetails={renderLanguageDetails}
                   selection={
                     selection.active
@@ -574,6 +585,7 @@ export function ProjectOverviewPageContentView({
                     isLoading={isJobsLoading}
                     isError={isJobsError}
                     providerLabel={providerLabel}
+                    syncs={syncs}
                     highlightedJobIds={highlightedJobIds}
                     onHighlightEnd={onJobHighlightEnd}
                   />
@@ -587,6 +599,7 @@ export function ProjectOverviewPageContentView({
                     isLoading={isJobsLoading}
                     isError={isJobsError}
                     providerLabel={providerLabel}
+                    syncs={syncs}
                   />
                 </Box>
               </Rows>
@@ -626,7 +639,6 @@ export function ProjectOverviewPageContent({
   const [review, setReview] = useState<{ job: ApiJob; locale: string | null } | null>(null);
   const [languageRow, setLanguageRow] = useState<ProjectLocaleProgressRow | null>(null);
   const [translateRequest, setTranslateRequest] = useState<TranslateRequest | null>(null);
-  const [noCredits, setNoCredits] = useState<TranslateTarget[] | null>(null);
   const [reconnectOpen, setReconnectOpen] = useState(false);
   const [downloadOpen, setDownloadOpen] = useState(false);
   const downloaded = useDoneMark();
@@ -639,7 +651,14 @@ export function ProjectOverviewPageContent({
   const projectQuery = useProjectPageQuery(organizationSlug, projectId);
   const project = projectQuery.data ?? null;
   const dueDateFailure = useFailureNotice();
-  const saveDueDate = useSaveProjectDueDate(organizationSlug, projectId, dueDateFailure);
+  const dueDateDone = useDoneMark();
+  const translationStarted = useDoneMark();
+  const saveDueDate = useSaveProjectDueDate(
+    organizationSlug,
+    projectId,
+    dueDateFailure,
+    dueDateDone,
+  );
   const isTms = project?.source === "external_tms";
   const isNative = project?.source === "native";
   const jobsQuery = useProjectOverviewJobsQuery(organizationSlug, projectId, {
@@ -660,7 +679,6 @@ export function ProjectOverviewPageContent({
   const { status: aiAccess } = useAiFeaturesAccess(
     useProjectAiDisabledBy({ organizationSlug, projectId, enabled: isNative }),
   );
-  const creditMeter = useAiCreditMeter();
 
   const openJobsQuery = useProjectOverviewOpenJobsQuery(organizationSlug, projectId, {
     enabled: projectQuery.isSuccess,
@@ -712,6 +730,7 @@ export function ProjectOverviewPageContent({
     enabled: isNative,
     branch: selectedBranch,
   });
+  const syncs = useProjectSyncs(organizationSlug, projectId, { enabled: isNative });
   const filesQuery = useProjectFiles(organizationSlug, projectId, {
     enabled: downloadOpen,
     branch: selectedBranch,
@@ -742,10 +761,6 @@ export function ProjectOverviewPageContent({
     changes: ProjectSourceChanges | null,
   ) => {
     if (targets.length === 0) return;
-    if (creditMeter && !creditMeter.unlimited && creditMeter.remaining <= 0) {
-      setNoCredits(targets);
-      return;
-    }
     setTranslateRequest({ targets, fromSelection, changes });
   };
 
@@ -795,6 +810,9 @@ export function ProjectOverviewPageContent({
       case "open-qa":
         router.push(buildProjectPath(organizationSlug, projectId, "qa"));
         return;
+      case "open-sync":
+        router.push(contentSourcePath(action.source, { organizationSlug, projectId }));
+        return;
       default:
         assertNever(action);
     }
@@ -807,7 +825,7 @@ export function ProjectOverviewPageContent({
         projectId={projectId}
         project={project}
         isProjectLoading={projectQuery.isLoading}
-        isProjectError={projectQuery.isError}
+        isProjectError={projectQuery.isLoadingError}
         isProjectRetrying={projectQuery.isFetching}
         onRetryProject={() => void projectQuery.refetch()}
         canEdit={canEdit}
@@ -815,10 +833,10 @@ export function ProjectOverviewPageContent({
         jobs={jobs}
         openJobs={openJobs}
         isJobsLoading={jobsQuery.isLoading}
-        isJobsError={jobsQuery.isError}
+        isJobsError={jobsQuery.isLoadingError}
         locales={locales}
         isLocaleProgressLoading={localeProgressQuery.isLoading}
-        isLocaleProgressError={localeProgressQuery.isError}
+        isLocaleProgressError={localeProgressQuery.isLoadingError}
         isLocaleProgressRetrying={localeProgressQuery.isFetching}
         onRetryLocaleProgress={() => void localeProgressQuery.refetch()}
         branches={branchesQuery.data ?? []}
@@ -832,6 +850,7 @@ export function ProjectOverviewPageContent({
         tmsProviderLabel={tmsCta?.showConnectCta ? tmsCta.providerDisplayName : null}
         changedFiles={changedFiles}
         sourceChanges={sourceChangesQuery.data ?? null}
+        syncs={syncs}
         sourceReview={sourceReviewQuery.data ?? null}
         selection={selection}
         onSelectionChange={setSelection}
@@ -840,6 +859,8 @@ export function ProjectOverviewPageContent({
         onDueDateChange={(dueAt) => saveDueDate.mutate(dueAt)}
         isSavingDueDate={saveDueDate.isPending}
         dueDateFailure={dueDateFailure.notice}
+        dueDateMark={dueDateDone.markAt()}
+        isJustStarted={(locale) => translationStarted.labelAt(locale) !== null}
         onAttentionAction={handleAttentionAction}
         onLanguageAction={handleLanguageAction}
         onOpenLanguage={setLanguageRow}
@@ -847,11 +868,6 @@ export function ProjectOverviewPageContent({
         onReviewJob={(job) => setReview({ job, locale: null })}
         onDownloadTranslations={() => setDownloadOpen(true)}
         downloadedLabel={downloaded.labelAt()}
-        onRetrySync={() => {
-          void projectQuery.refetch();
-          void localeProgressQuery.refetch();
-        }}
-        isRetryingSync={projectQuery.isFetching}
         onReconnect={() => setReconnectOpen(true)}
         renderLanguageDetails={(model, collapse) => (
           <LanguageRowDetails
@@ -923,19 +939,21 @@ export function ProjectOverviewPageContent({
         targets={translateRequest?.targets ?? []}
         fromSelection={translateRequest?.fromSelection ?? false}
         changes={translateRequest?.changes ?? null}
+        editorHref={
+          translateRequest?.targets[0]
+            ? localeHref(translateRequest.targets[0].locale, "untranslated")
+            : null
+        }
         onBack={() => setTranslateRequest(null)}
-        onStarted={() => {
+        onStarted={(label) => {
+          // Their rows say "Translating" now, so a flash points at them without another word.
+          translationStarted.show(
+            label,
+            (translateRequest?.targets ?? []).map((target) => target.locale),
+          );
           setTranslateRequest(null);
           setSelection(NO_SELECTION);
         }}
-      />
-      <NoCreditsDialog
-        open={noCredits !== null}
-        onOpenChange={(open) => !open && setNoCredits(null)}
-        organizationSlug={organizationSlug}
-        meter={creditMeter}
-        targets={noCredits ?? []}
-        editorHref={noCredits?.[0] ? localeHref(noCredits[0].locale, "untranslated") : stringsHref}
       />
       {project && tmsCta?.showConnectCta ? (
         <ReconnectTmsDialog
@@ -964,7 +982,7 @@ export function ProjectOverviewPageContent({
           onDownloaded={() => downloaded.show(intl.formatMessage(doneMarkMessages.downloaded))}
         />
       ) : null}
-      <CreateJobDialog
+      <WorkspaceNewJobDialog
         open={createJobOpen}
         onOpenChange={setCreateJobOpen}
         organizationSlug={organizationSlug}

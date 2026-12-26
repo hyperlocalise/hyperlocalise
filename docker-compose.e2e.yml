@@ -8,7 +8,7 @@
 # memory. scripts/e2e.sh does all of this.
 # Guide: docs/contributing/e2e-testing.mdx.
 #
-#   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock bitbucket-mock blob-mock botid-mock braze-mock contentful-mock crowdin-mock customer-io-mock dataforseo-mock deepl-google-mock github-mock gitlab-mock google-drive-mock hubspot-mock intercom-mock jira-mock iterable-mock lara-mock linear-mock lokalise-mock loops-mock mailchimp-mock notion-mock phrase-mock poeditor-mock lilt-mock resend-mock sanity-mock slack-mock smartling-mock storyblok-mock turbopuffer-mock webflow-mock webhook-receiver website-mock zendesk-mock mock-gateway pgbouncer go-svc public-api harmonia workers
+#   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock bitbucket-mock blob-mock botid-mock braze-mock contentful-mock crowdin-mock customer-io-mock dataforseo-mock deepl-google-mock github-mock gitlab-mock google-drive-mock hubspot-mock intercom-mock jira-mock iterable-mock lara-mock linear-mock lokalise-mock loops-mock mailchimp-mock notion-mock phrase-mock poeditor-mock lilt-mock resend-mock sanity-mock seo-tools-mock slack-mock smartling-mock storyblok-mock string-tms-mock turbopuffer-mock webflow-mock webhook-receiver website-mock zendesk-mock zernio-mock mock-gateway pgbouncer go-svc public-api harmonia workers
 #   docker compose -f docker-compose.e2e.yml build web
 #   docker compose -f docker-compose.e2e.yml up --detach --wait
 #   docker compose -p hyperlocalise-e2e down
@@ -123,6 +123,15 @@ x-object-storage-env: &object-storage-env
 x-outside-dns: &outside-dns
   - &gateway-address 192.88.99.250
 
+# Checked every second until it is up, and seldom after that. Each check starts a program in the
+# container, and checking them all every 2 seconds took a good part of the machine from the tests.
+x-health-timing: &health-timing
+  interval: 30s
+  timeout: 5s
+  retries: 3
+  start_period: 60s
+  start_interval: 1s
+
 x-app: &app
   init: true
   dns: *outside-dns
@@ -181,11 +190,15 @@ x-app: &app
       condition: service_healthy
     lilt-mock:
       condition: service_healthy
+    string-tms-mock:
+      condition: service_healthy
     smartling-mock:
       condition: service_healthy
     resend-mock:
       condition: service_healthy
     sanity-mock:
+      condition: service_healthy
+    seo-tools-mock:
       condition: service_healthy
     slack-mock:
       condition: service_healthy
@@ -200,6 +213,8 @@ x-app: &app
     website-mock:
       condition: service_healthy
     zendesk-mock:
+      condition: service_healthy
+    zernio-mock:
       condition: service_healthy
     mock-gateway:
       condition: service_healthy
@@ -227,9 +242,7 @@ services:
     healthcheck:
       # Over TCP: the init-time server listens only on the socket, so this waits for the real one.
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U hyperlocalise -d hyperlocalise"]
-      interval: 2s
-      timeout: 5s
-      retries: 30
+      <<: *health-timing
     # In memory: every stack starts from an empty, freshly migrated database.
     tmpfs:
       - /var/lib/postgresql
@@ -250,17 +263,13 @@ services:
       - "127.0.0.1:56432:6432"
     healthcheck:
       test: ["CMD", "nc", "-z", "127.0.0.1", "6432"]
-      interval: 2s
-      timeout: 5s
-      retries: 30
+      <<: *health-timing
 
   valkey:
     image: valkey/valkey:9
     healthcheck:
       test: ["CMD", "valkey-cli", "ping"]
-      interval: 2s
-      timeout: 5s
-      retries: 30
+      <<: *health-timing
 
   workos-emulator:
     # The official emulator, https://workos.com/docs/cli/emulate, with a test control that makes an
@@ -295,9 +304,7 @@ services:
         - node
         - -e
         - "fetch('http://localhost:4100/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
-      interval: 2s
-      timeout: 5s
-      retries: 30
+      <<: *health-timing
 
   # Stands in for Vercel AI Gateway, and for the AI providers that a workspace's own key is sent to.
   # docker/ai-mock-e2e/server.mjs holds the replies. Tests read the requests it received, and make a
@@ -320,9 +327,7 @@ services:
         - node
         - -e
         - "fetch('http://localhost:4010/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
-      interval: 2s
-      timeout: 5s
-      retries: 30
+      <<: *health-timing
 
   # Stands in for Autumn billing. Tests call the published port to put a workspace on another plan.
   autumn-mock:
@@ -334,9 +339,7 @@ services:
       - "127.0.0.1:4020:4020"
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4020/health"]
-      interval: 2s
-      timeout: 5s
-      retries: 30
+      <<: *health-timing
 
   # Stands in for Vercel Blob. docker/blob-mock-e2e/server.mjs adds signed links to the emulator.
   blob-mock:
@@ -358,9 +361,7 @@ services:
           - blob.localhost
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4030/health"]
-      interval: 2s
-      timeout: 5s
-      retries: 30
+      <<: *health-timing
 
   # Stands in for Contentful, behind mock-gateway at https://api.contentful.com. It sends publish events
   # to web. docker/contentful-mock-e2e/server.mjs says how it answers. Tests load a space, publish as an
@@ -376,9 +377,7 @@ services:
       - "127.0.0.1:4170:4170"
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4170/health"]
-      interval: 2s
-      timeout: 5s
-      retries: 30
+      <<: *health-timing
 
   # Stands in for Crowdin's sign-in and API v2, behind mock-gateway. The Crowdin connections tests save have
   # the base URL https://api.crowdin-mock.test/api/v2. docker/crowdin-mock-e2e/server.mjs keeps each
@@ -393,9 +392,7 @@ services:
       - "127.0.0.1:4050:4050"
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4050/health"]
-      interval: 2s
-      timeout: 5s
-      retries: 30
+      <<: *health-timing
 
   # Stands in for Lokalise's sign-in and API v2, behind mock-gateway. docker/lokalise-mock-e2e/server.mjs
   # keeps each account's projects in memory. Tests load them, make Lokalise fail or take the app's
@@ -409,9 +406,7 @@ services:
       - "127.0.0.1:4210:4210"
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4210/health"]
-      interval: 2s
-      timeout: 5s
-      retries: 30
+      <<: *health-timing
 
   # Stands in for Smartling's REST APIs, behind mock-gateway. docker/smartling-mock-e2e/server.mjs keeps
   # each account's projects, glossaries and translation memories in memory. Tests load them, make
@@ -426,9 +421,7 @@ services:
       - "127.0.0.1:4180:4180"
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4180/health"]
-      interval: 2s
-      timeout: 5s
-      retries: 30
+      <<: *health-timing
 
   # Stands in for Phrase TMS's sign-in and API, and for Phrase Strings, behind mock-gateway.
   # docker/phrase-mock-e2e/server.mjs keeps each account's term bases and translation memories in memory.
@@ -443,9 +436,7 @@ services:
       - "127.0.0.1:4200:4200"
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4200/health"]
-      interval: 2s
-      timeout: 5s
-      retries: 30
+      <<: *health-timing
 
   # Stands in for POEditor's API, behind mock-gateway. docker/poeditor-mock-e2e/server.mjs keeps each
   # project's terms in memory. Tests load and read them on the published control port.
@@ -458,9 +449,7 @@ services:
       - "127.0.0.1:4380:4380"
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4380/health"]
-      interval: 2s
-      timeout: 5s
-      retries: 30
+      <<: *health-timing
 
   # Stands in for LILT's API, behind mock-gateway. docker/lilt-mock-e2e/server.mjs keeps each project's
   # documents in memory. Tests load and read them on the published control port.
@@ -473,9 +462,21 @@ services:
       - "127.0.0.1:4390:4390"
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4390/health"]
-      interval: 2s
-      timeout: 5s
-      retries: 30
+      <<: *health-timing
+
+  # Stands in for the APIs of Weblate, Tolgee, Transifex and Pontoon, behind mock-gateway.
+  # docker/string-tms-mock-e2e/server.mjs keeps each project's strings in memory. Tests load and read
+  # them on the published control port.
+  string-tms-mock:
+    build:
+      context: .
+      dockerfile: docker/string-tms-mock-e2e/Dockerfile
+    init: true
+    ports:
+      - "127.0.0.1:4400:4400"
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4400/health"]
+      <<: *health-timing
 
   # Stands in for the Google Drive API, behind mock-gateway at https://www.googleapis.com.
   # docker/google-drive-mock-e2e/server.mjs says how it answers. Tests load an account, change files as
@@ -490,9 +491,7 @@ services:
       - "127.0.0.1:4240:4240"
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4240/health"]
-      interval: 2s
-      timeout: 5s
-      retries: 30
+      <<: *health-timing
 
   # Stands in for Vercel BotID, behind mock-gateway at https://api.vercel.com, for web.
   # docker/botid-mock-e2e/server.mjs says who is a bot.
@@ -503,9 +502,7 @@ services:
     init: true
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4280/health"]
-      interval: 2s
-      timeout: 5s
-      retries: 30
+      <<: *health-timing
 
   # Stands in for the Braze REST API, behind mock-gateway. docker/braze-mock-e2e/server.mjs keeps an
   # account of templates, Content Blocks, campaigns and Canvases for each API key. Tests load it, edit it
@@ -519,9 +516,7 @@ services:
       - "127.0.0.1:4350:4350"
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4350/health"]
-      interval: 2s
-      timeout: 5s
-      retries: 30
+      <<: *health-timing
 
   # Stands in for DataForSEO, behind mock-gateway at https://api.dataforseo.com, for go-svc.
   # docker/dataforseo-mock-e2e/server.mjs says how it answers. Tests give a domain its rankings on the
@@ -535,9 +530,7 @@ services:
       - "127.0.0.1:4290:4290"
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4290/health"]
-      interval: 2s
-      timeout: 5s
-      retries: 30
+      <<: *health-timing
 
   # The websites that tests make, at https://<name>.website-mock.test through mock-gateway, for go-svc
   # and web. Tests make a site on the published control port. Its DNS records are at mock-gateway.
@@ -550,9 +543,7 @@ services:
       - "127.0.0.1:4300:4300"
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4300/health"]
-      interval: 2s
-      timeout: 5s
-      retries: 30
+      <<: *health-timing
 
   # Stands in for the HubSpot API, behind mock-gateway. docker/hubspot-mock-e2e/server.mjs keeps an
   # account of marketing emails for each token. Tests load the emails, edit them as a marketer, make
@@ -566,26 +557,25 @@ services:
       - "127.0.0.1:4062:4062"
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4062/health"]
-      interval: 2s
-      timeout: 5s
-      retries: 30
+      <<: *health-timing
 
   # Stands in for GitLab.com, behind mock-gateway at https://gitlab.com: its REST API, and Git
   # repositories that go-svc clones. docker/gitlab-mock-e2e/server.mjs keeps them on its own disk, and
-  # lets each access token reach only its projects. Tests load the projects, act as a colleague or a
-  # reviewer, make GitLab fail, and read branches and merge requests on the published control port.
+  # lets each access token reach only its projects, and sends push webhooks to web. Tests load the
+  # projects, act as a colleague or a reviewer, make GitLab fail, and read branches and merge requests
+  # on the published control port.
   gitlab-mock:
     build:
       context: .
       dockerfile: docker/gitlab-mock-e2e/Dockerfile
     init: true
+    environment:
+      WEBHOOK_ORIGIN: http://web:3000
     ports:
       - "127.0.0.1:4150:4150"
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4150/health"]
-      interval: 2s
-      timeout: 5s
-      retries: 30
+      <<: *health-timing
 
   # Stands in for Bitbucket Cloud's REST API, behind mock-gateway at https://api.bitbucket.org, with
   # real Git repositories. docker/bitbucket-mock-e2e/server.mjs lets each access token reach only its
@@ -603,9 +593,7 @@ services:
       - "127.0.0.1:4250:4250"
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4250/health"]
-      interval: 2s
-      timeout: 5s
-      retries: 30
+      <<: *health-timing
 
   # Stands in for Lara Translate, behind mock-gateway at https://api.laratranslate.com, for web and the
   # `hl` in its sandboxes. docker/lara-mock-e2e/server.mjs says how it answers. Tests read the texts it
@@ -620,9 +608,7 @@ services:
       - "127.0.0.1:4160:4160"
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4160/health"]
-      interval: 2s
-      timeout: 5s
-      retries: 30
+      <<: *health-timing
 
   # Stands in for DeepL and Google Translate, behind mock-gateway at their own addresses, for web and the
   # `hl` in its sandboxes. docker/deepl-google-mock-e2e/server.mjs says how it answers. Tests refuse a
@@ -636,9 +622,7 @@ services:
       - "127.0.0.1:4280:4280"
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4280/health"]
-      interval: 2s
-      timeout: 5s
-      retries: 30
+      <<: *health-timing
 
   # Stands in for Jira Cloud, behind mock-gateway at https://api.atlassian.com.
   # docker/jira-mock-e2e/server.mjs keeps each connection's sites, projects and issues in memory, by its
@@ -653,9 +637,7 @@ services:
       - "127.0.0.1:4360:4360"
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4360/health"]
-      interval: 2s
-      timeout: 5s
-      retries: 30
+      <<: *health-timing
 
   # Stands in for Linear, behind mock-gateway at https://api.linear.app. docker/linear-mock-e2e/server.mjs
   # keeps each connection's teams and issues in memory, by its token. Tests load the teams, make
@@ -669,9 +651,7 @@ services:
       - "127.0.0.1:4110:4110"
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4110/health"]
-      interval: 2s
-      timeout: 5s
-      retries: 30
+      <<: *health-timing
 
   # Stands in for Resend: Vercel's emulator. It keeps every email the web app sends in memory.
   # docker/resend-mock-e2e/server.mjs says what it adds. It tells web about received emails with signed
@@ -688,9 +668,7 @@ services:
       - "127.0.0.1:4080:4080"
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4080/emails"]
-      interval: 2s
-      timeout: 5s
-      retries: 30
+      <<: *health-timing
 
   # Stands in for GitHub, behind mock-gateway at https://api.github.com and https://github.com: Vercel's
   # emulator for the API, and Git repositories to clone and push to. docker/github-mock-e2e/server.mjs
@@ -709,9 +687,7 @@ services:
       - "127.0.0.1:4140:4140"
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4140/health"]
-      interval: 2s
-      timeout: 5s
-      retries: 30
+      <<: *health-timing
 
   # Stands in for Slack, behind mock-gateway at https://slack.com: Vercel's emulator, once for each Slack
   # workspace that a test makes. docker/slack-mock-e2e/server.mjs says what it adds. It sends signed
@@ -728,9 +704,7 @@ services:
       - "127.0.0.1:4120:4120"
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4120/health"]
-      interval: 2s
-      timeout: 5s
-      retries: 30
+      <<: *health-timing
 
   # Stands in for turbopuffer, behind mock-gateway. docker/turbopuffer-mock-e2e/server.mjs keeps the
   # guideline index in memory. Tests read it on the published port.
@@ -743,9 +717,7 @@ services:
       - "127.0.0.1:4040:4040"
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4040/health"]
-      interval: 2s
-      timeout: 5s
-      retries: 30
+      <<: *health-timing
 
   # Stands in for Webflow, behind mock-gateway at https://api.webflow.com.
   # docker/webflow-mock-e2e/server.mjs says how it answers. Tests load a site, edit its items as an
@@ -759,9 +731,7 @@ services:
       - "127.0.0.1:4220:4220"
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4220/health"]
-      interval: 2s
-      timeout: 5s
-      retries: 30
+      <<: *health-timing
 
   # Stands in for Sanity, behind mock-gateway at https://api.sanity.io and https://harbour1.api.sanity.io.
   # docker/sanity-mock-e2e/server.mjs says how it answers. Tests load a project, edit its documents as an
@@ -775,9 +745,7 @@ services:
       - "127.0.0.1:4260:4260"
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4260/health"]
-      interval: 2s
-      timeout: 5s
-      retries: 30
+      <<: *health-timing
 
   # Stands in for Intercom, behind mock-gateway at https://api.intercom.io, https://api.eu.intercom.io and
   # https://api.au.intercom.io. docker/intercom-mock-e2e/server.mjs says how it answers. Tests load a
@@ -791,9 +759,7 @@ services:
       - "127.0.0.1:4270:4270"
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4270/health"]
-      interval: 2s
-      timeout: 5s
-      retries: 30
+      <<: *health-timing
 
   # Stands in for Customer.io, behind mock-gateway at https://api.customer.io and https://api-eu.customer.io.
   # docker/customer-io-mock-e2e/server.mjs says how it answers. Tests load a workspace, edit its messages as
@@ -807,9 +773,7 @@ services:
       - "127.0.0.1:4330:4330"
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4330/health"]
-      interval: 2s
-      timeout: 5s
-      retries: 30
+      <<: *health-timing
 
   # Stands in for Loops, behind mock-gateway at https://app.loops.so. docker/loops-mock-e2e/server.mjs says
   # how it answers. Tests load a team, edit its emails as a marketer and read what the app wrote on the
@@ -823,9 +787,7 @@ services:
       - "127.0.0.1:4310:4310"
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4310/health"]
-      interval: 2s
-      timeout: 5s
-      retries: 30
+      <<: *health-timing
 
   # Stands in for Mailchimp, behind mock-gateway at https://login.mailchimp.com and
   # https://us21.api.mailchimp.com. docker/mailchimp-mock-e2e/server.mjs says how it answers. Tests fill an
@@ -839,9 +801,7 @@ services:
       - "127.0.0.1:4340:4340"
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4340/health"]
-      interval: 2s
-      timeout: 5s
-      retries: 30
+      <<: *health-timing
 
   # Stands in for Iterable, behind mock-gateway at https://api.iterable.com and
   # https://api.eu.iterable.com. docker/iterable-mock-e2e/server.mjs says how it answers. Tests load a
@@ -855,9 +815,7 @@ services:
       - "127.0.0.1:4320:4320"
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4320/health"]
-      interval: 2s
-      timeout: 5s
-      retries: 30
+      <<: *health-timing
 
   # Stands in for Storyblok, behind mock-gateway at https://mapi.storyblok.com and
   # https://api-us.storyblok.com. docker/storyblok-mock-e2e/server.mjs says how it answers. Tests load a
@@ -871,9 +829,35 @@ services:
       - "127.0.0.1:4230:4230"
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4230/health"]
-      interval: 2s
-      timeout: 5s
-      retries: 30
+      <<: *health-timing
+
+  # Stands in for the MCP servers of Ahrefs and Semrush, behind mock-gateway at https://api.ahrefs.com and
+  # https://mcp.semrush.com, for web. docker/seo-tools-mock-e2e/server.mjs says how it answers. Tests make
+  # keys, and the keywords each one finds, on the published control port.
+  seo-tools-mock:
+    build:
+      context: .
+      dockerfile: docker/seo-tools-mock-e2e/Dockerfile
+    init: true
+    ports:
+      - "127.0.0.1:4420:4420"
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4420/health"]
+      <<: *health-timing
+
+  # Stands in for Zernio, behind mock-gateway at https://zernio.com, for web.
+  # docker/zernio-mock-e2e/server.mjs says how it answers. Tests make keys with their ad accounts on the
+  # published control port.
+  zernio-mock:
+    build:
+      context: .
+      dockerfile: docker/zernio-mock-e2e/Dockerfile
+    init: true
+    ports:
+      - "127.0.0.1:4410:4410"
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4410/health"]
+      <<: *health-timing
 
   # Stands in for the Notion API, behind mock-gateway at https://api.notion.com.
   # docker/notion-mock-e2e/server.mjs says how it answers. Tests load the pages a person shared, change
@@ -887,9 +871,7 @@ services:
       - "127.0.0.1:4490:4490"
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4490/health"]
-      interval: 2s
-      timeout: 5s
-      retries: 30
+      <<: *health-timing
 
   # Stands in for Zendesk help centers, behind mock-gateway at https://harbour-e2e.zendesk.com and
   # https://harbour-shop-e2e.zendesk.com. docker/zendesk-mock-e2e/server.mjs says how it answers. Tests load
@@ -903,9 +885,7 @@ services:
       - "127.0.0.1:4370:4370"
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4370/health"]
-      interval: 2s
-      timeout: 5s
-      retries: 30
+      <<: *health-timing
 
   # Stands in for a customer's server that receives webhooks, behind mock-gateway at
   # https://hooks.webhook-receiver.test/<inbox>. Tests open an inbox, choose how it answers and read the
@@ -919,9 +899,7 @@ services:
       - "127.0.0.1:4130:4130"
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4130/health"]
-      interval: 2s
-      timeout: 5s
-      retries: 30
+      <<: *health-timing
 
   # Answers over HTTPS for the services whose address is fixed in the code, and passes each call on to
   # its mock. docker/mock-gateway-e2e/routes.mjs says which. A host without a mock gets an error and a
@@ -973,6 +951,11 @@ services:
           - api.phrase.com
           - api.poeditor.com
           - api.lilt.com
+          - hosted.weblate.org
+          - weblate.harbour-e2e.test
+          - app.tolgee.io
+          - rest.api.transifex.com
+          - pontoon.mozilla.org
           - slack.com
           - api.github.com
           - github.com
@@ -995,19 +978,21 @@ services:
           - login.mailchimp.com
           - us21.api.mailchimp.com
           - api.notion.com
+          - prod-files-secure.s3.us-west-2.amazonaws.com
           - harbour-e2e.zendesk.com
           - harbour-shop-e2e.zendesk.com
           - vacant-e2e.zendesk.com
           - api.iterable.com
           - api.eu.iterable.com
+          - api.ahrefs.com
+          - mcp.semrush.com
           - zernio.com
+          - no-mock.test
           - gitlab.com
           - api.bitbucket.org
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4070/health"]
-      interval: 2s
-      timeout: 5s
-      retries: 30
+      <<: *health-timing
 
   # Compiles the worker Lambdas and hands them to floci through a volume, with the CA certificate of
   # mock-gateway in each, then exits.
@@ -1022,10 +1007,10 @@ services:
       - workers:/out
       - mock-gateway-ca:/mock-gateway-ca:ro
 
-  # Local AWS: https://floci.io. docker/floci-e2e/setup-aws.sh creates the bucket, queues, secrets
+  # Local AWS: https://floci.io. docker/floci-e2e/setup-aws.py creates the bucket, queues, secrets
   # and functions at every start, and state is kept in memory.
   floci:
-    # Official image. The -compat variant includes the AWS CLI, which setup-aws.sh needs.
+    # Official image. The -compat variant includes boto3, which setup-aws.py needs.
     image: floci/floci:2.7.0-compat
     # For WORKOS_COOKIE_PASSWORD, which signs the calls of the file translation pipeline to go-svc.
     env_file: *e2e-env-file
@@ -1061,7 +1046,7 @@ services:
       E2E_BLOB_READ_WRITE_TOKEN: *blob-token
       E2E_GO_SVC_URL: http://go-svc:8080
     volumes:
-      - ./docker/floci-e2e/setup-aws.sh:/etc/floci/init/ready.d/setup-aws.sh:ro
+      - ./docker/floci-e2e/setup-aws.py:/etc/floci/init/ready.d/setup-aws.py:ro
       - workers:/opt/workers:ro
       # Functions run in their own containers. This gives Floci, and anyone who can call it, full
       # control of Docker on this machine, so its port stays on loopback.
@@ -1079,11 +1064,11 @@ services:
           # front of .localhost for a bucket.
           - s3.localhost
     healthcheck:
-      # The image's own check passes after 5 seconds even when setup-aws.sh is still running.
+      # The image's own check passes after 5 seconds even when setup-aws.py is still running.
       test: ["CMD-SHELL", "curl -fsS http://localhost:4566/_floci/init | grep -q '\"ready\":true'"]
-      interval: 2s
-      timeout: 5s
-      retries: 90
+      <<: *health-timing
+      # setup-aws.py deploys the Lambdas first.
+      start_period: 180s
     # Time to remove the function containers.
     stop_grace_period: 30s
 
@@ -1137,6 +1122,7 @@ services:
       # Not a real key: dataforseo-mock takes any. It wins over a real key in .env.e2e.
       DATAFORSEO_API_KEY: e2e-mock
       ACTIVITY_LOG_QUEUE_URL: http://floci:4566/000000000000/activity-log
+      EVAL_QUEUE_URL: http://floci:4566/000000000000/eval
       GLOSSARY_INTERCHANGE_QUEUE_URL: http://floci:4566/000000000000/glossary-interchange
       GUIDELINE_INGEST_SQS_QUEUE_URL: http://floci:4566/000000000000/guideline-ingest
       MEMORY_INTERCHANGE_QUEUE_URL: http://floci:4566/000000000000/memory-interchange
@@ -1258,10 +1244,8 @@ services:
           'http://public-api:8081/health', 'http://harmonia:8082/health', 'http://localhost:4100/health'].map((url) => fetch(url)
           .then((r) => { if (!r.ok) throw new Error(url + ' returned ' + r.status); })))
           .then(() => process.exit(0), (error) => { console.error(error); process.exit(1); })
-      interval: 5s
+      <<: *health-timing
       timeout: 10s
-      retries: 12
-      start_period: 60s
 
 networks:
   default:

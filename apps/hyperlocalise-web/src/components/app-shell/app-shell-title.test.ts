@@ -37,7 +37,7 @@ describe("getAppShellTitle", () => {
     ["/org/acme/projects/proj_1/agent-runs", "Agent Runs"],
     ["/org/acme/projects/proj_1/activity", "Activity"],
     ["/org/acme/projects/proj_1/context", "Context"],
-    ["/org/acme/projects/proj_1/locales", "Locales"],
+    ["/org/acme/projects/proj_1/locales", "Languages"],
     ["/org/acme/projects/proj_1/qa", "QA"],
     ["/org/acme/projects/proj_1/reports", "Reports"],
     ["/org/acme/projects/proj_1/reviews", "Reviews"],
@@ -53,6 +53,7 @@ describe("getAppShellTitle", () => {
     ["/org/acme/domains/hyperlocalise-com/keywords", "Keywords"],
     ["/org/acme/glossaries", "Glossaries"],
     ["/org/acme/glossaries/glos_1", "glos_1"],
+    ["/org/acme/evals", "Evals"],
     ["/org/acme/hyperlab", "Hyperlab"],
     ["/org/acme/hyperlab/experiments", "Experiments"],
     ["/org/acme/hyperlab/audiences", "Audiences"],
@@ -471,6 +472,19 @@ describe("getAppShellBreadcrumbs", () => {
     expect(getAppShellBreadcrumbs("/en/org/acme/settings/account", intl)).toEqual([
       { label: "Settings", href: "/org/acme/settings" },
       { label: "Account" },
+    ]);
+  });
+
+  it.each([
+    ["job-templates", "Job templates"],
+    ["notification-emails", "Notification emails"],
+    ["project-templates", "Project templates"],
+    ["sign-in", "Sign-in & user sync"],
+    ["webhooks", "Webhooks"],
+  ])("names the settings page %s as the menu does", (subsection, label) => {
+    expect(getAppShellBreadcrumbs(`/org/acme/settings/${subsection}`, intl)).toEqual([
+      { label: "Settings", href: "/org/acme/settings" },
+      { label },
     ]);
   });
 

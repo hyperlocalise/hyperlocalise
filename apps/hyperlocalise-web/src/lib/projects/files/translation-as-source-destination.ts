@@ -28,6 +28,7 @@ const SYNC_UPLOAD_SURFACES = new Set([
   "content_sync",
   "gitlab_content_sync",
   "bitbucket_content_sync",
+  "contentful_content_sync",
   "github_automation",
 ]);
 

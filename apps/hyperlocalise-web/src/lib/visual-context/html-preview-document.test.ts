@@ -29,7 +29,7 @@ import {
   rewriteHtmlPreviewCss,
   type HtmlPreviewObjectUrls,
 } from "./html-preview-document";
-import { parsePreviewBundleManifest } from "./preview-bundle-upload";
+import { parsePreviewBundleManifest } from "./preview-bundle-manifest";
 
 // The fixtures go-svc's validator is tested with: one Storybook capture and one page
 // written by hand. Both render through the same code.

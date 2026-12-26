@@ -127,11 +127,17 @@ func TestMarkJobDoneOpenQueriesGate(t *testing.T) {
 			id, query.status, query.locale)
 		require.NoError(t, err)
 	}
+	// A query about a string in every language counts too. One about no string and no language doesn't.
+	everyLanguage, _ := mustIssueSheetIssue(t, f.scope, 5, "Query")
+	mustIssueSheetIssue(t, f.scope, 6, "Query")
+	_, err := f.scope.Pool.Exec(t.Context(), `update issue_sheet_issues set translation_key_id = $2, target_locale = null where id = $1`,
+		everyLanguage, f.keyID)
+	require.NoError(t, err)
 	actor := orgActor(f.scope, "translator")
 
-	_, _, err := f.jobs.orgJobMarkDoneHandler(orgJobRequest(task, ""), actor)
+	_, _, err = f.jobs.orgJobMarkDoneHandler(orgJobRequest(task, ""), actor)
 	requireWorkflowFailure(t, err, http.StatusConflict, "open_queries")
-	requireFailureCount(t, err, 2)
+	requireFailureCount(t, err, 3)
 	require.Equal(t, "waiting_for_review", jobStatusOf(t, f.scope, task))
 
 	_, status, err := f.jobs.orgJobMarkDoneHandler(orgJobRequest(task, "acknowledgeOpenQueries=true"), actor)

@@ -15,18 +15,31 @@
  * trying it out, publishing it, repairing a failed run and removing it. What each kind of step does is
  * in visual-workflow-steps.e2e.ts.
  */
+import { randomUUID } from "node:crypto";
+
 import { eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { automationAssistantMessages as assistantMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-assistant.messages";
-import { automationUndoMessages as undoMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-undo.messages";
-import { automationsCreatePageViewMessages as createMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-create-page-view.messages";
+import { askingTheAssistantMessages as assistantMessages } from "@/packages/automations/asking-the-assistant/asking-the-assistant.messages";
+import { automationUndoMessages as undoMessages } from "@/packages/automations/editing-automations/automation-undo.messages";
 import { automationsPageViewMessages as listMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-page-view.messages";
-import { visualWorkflowEditorMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/visual-workflow-editor.messages";
+import { visualWorkflowEditorMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/visual-workflow-editor.messages";
+import { changingStepSettingsMessages as messages } from "@/packages/workflows/changing-step-settings/changing-step-settings.messages";
+import { testingStepsMessages } from "@/packages/workflows/testing-steps/testing-steps.messages";
+import { addingStepsMessages } from "@/packages/workflows/adding-steps/adding-steps.messages";
+import { arrangingStepsMessages } from "@/packages/workflows/arranging-steps/arranging-steps.messages";
+import { checkingWorkflowsMessages } from "@/packages/workflows/checking-workflows/checking-workflows.messages";
+import { editingWorkflowsMessages } from "@/packages/workflows/editing-workflows/editing-workflows.messages";
+import { workflowEditorMessages } from "@/packages/workflows/editing-workflows/workflow-editor.messages";
+import { settingUpStepsMessages } from "@/packages/workflows/setting-up-steps/setting-up-steps.messages";
+import { pastSyncPickerMessages as pastMessages } from "@/packages/workflows/testing-steps/past-sync-picker.messages";
 import { visualWorkflowsPageMessages as pageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflows-page.messages";
 import { unsavedChangesLeaveGuardMessages as leaveMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/unsaved-changes-leave-guard.messages";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { db, schema } from "@/lib/database/client";
+import { assistantUndoStepsMessages } from "@/packages/automations/editing-automations/assistant-undo-steps.messages";
+import { workflowTemplateCardsMessages } from "@/packages/automations/starting-automations/workflow-template-cards.messages";
 
 import { e2eUrl, organizationPath } from "../constants";
 import {
@@ -37,7 +50,10 @@ import {
   provisionWorkspaceMember,
   useE2eBrowser,
 } from "../fixtures/browser";
+import { waitForDone } from "../helpers/done-mark";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
+import { uploadFileInBrowser } from "../helpers/project-files";
+import { createApiKey, uploadSourceFile, waitForStrings } from "../helpers/public-api";
 import { uiText } from "../helpers/ui-text";
 import {
   openWorkflowEditor,
@@ -71,6 +87,7 @@ import {
   fillSetting,
   openNewAutomation,
   publishIssues,
+  runStepRows,
   saveWorkflow,
   selectStep,
   showWholeWorkflow,
@@ -130,38 +147,50 @@ describe("building a visual workflow", () => {
       const id = await createWorkflowFrom(page, EMPTY_WORKFLOW);
       await workflowNameBox(page).fill("Translate the banner");
       await selectStep(page, "trigger");
-      await chooseSetting(page, messages.triggerType, uiText(messages.nodeWebhookTrigger));
+      await chooseSetting(
+        page,
+        messages.triggerType,
+        uiText(addingStepsMessages.nodeWebhookTrigger),
+      );
 
       // A step without its settings cannot be published, and the page names the step and the setting.
-      await addStep(page, messages.nodeCreateTranslationJob, "trigger");
+      await addStep(page, addingStepsMessages.nodeCreateTranslationJob, "trigger");
       const issues = publishIssues(page);
-      const missing = uiText(messages.issueFieldRequired, {
-        field: uiText(messages.localizationProjectId),
+      const missing = uiText(checkingWorkflowsMessages.issueFieldRequired, {
+        field: uiText(settingUpStepsMessages.localizationProjectId),
       });
       await issues.filter({ hasText: missing }).waitFor({ state: "visible" });
-      expect(await issues.innerText()).toContain(uiText(messages.nodeCreateTranslationJob));
+      expect(await issues.innerText()).toContain(
+        uiText(addingStepsMessages.nodeCreateTranslationJob),
+      );
       expect(await statusSwitch(page, "draft").isEnabled()).toBe(false);
-      await chooseSetting(page, messages.localizationProjectId, PROJECT_NAME);
-      await fillSetting(page, messages.createTranslationJobSourceText, "Welcome back");
-      await fillSetting(page, messages.createTranslationJobSourceLocale, "en-US");
-      await fillSetting(page, messages.localizationTargetLocales, "fr-FR");
+      await chooseSetting(page, settingUpStepsMessages.localizationProjectId, project.projectName);
+      await fillSetting(
+        page,
+        settingUpStepsMessages.createTranslationJobSourceText,
+        "Welcome back",
+      );
+      await fillSetting(page, settingUpStepsMessages.createTranslationJobSourceLocale, "en-US");
+      await fillSetting(page, settingUpStepsMessages.localizationTargetLocales, "fr-FR");
       await issues.waitFor({ state: "hidden" });
 
       // Neither can a step that nothing leads to.
-      await addStep(page, messages.nodeHttp);
+      await addStep(page, addingStepsMessages.nodeHttp);
       await fillSetting(
         page,
-        messages.httpUrl,
+        settingUpStepsMessages.httpUrl,
         `${inbox.url}?job={{ nodes.create_translation_job.jobId }}`,
       );
-      await issues.filter({ hasText: uiText(messages.orphanNode) }).waitFor({ state: "visible" });
-      expect(await issues.innerText()).toContain(uiText(messages.nodeHttp));
+      await issues
+        .filter({ hasText: uiText(checkingWorkflowsMessages.orphanNode) })
+        .waitFor({ state: "visible" });
+      expect(await issues.innerText()).toContain(uiText(addingStepsMessages.nodeHttp));
       expect(await statusSwitch(page, "draft").isEnabled()).toBe(false);
       await connectSteps(page, "create_translation_job", "http");
       await issues.waitFor({ state: "hidden" });
 
       await saveWorkflow(page);
-      await waitForNotice(page, uiText(messages.saved));
+      await waitForDone(page, doneMarkMessages.saved);
       const saved = await readWorkflow(id);
       expect(saved).toMatchObject({
         name: "Translate the banner",
@@ -210,18 +239,21 @@ describe("building a visual workflow", () => {
     async () => {
       const { page, project } = await provisionProject();
       await openNewAutomation(page, project.organizationSlug);
-      const id = await createWorkflowFrom(page, createMessages.workflowTemplateAiTranslateTitle);
+      const id = await createWorkflowFrom(
+        page,
+        workflowTemplateCardsMessages.workflowTemplateAiTranslateTitle,
+      );
       const template = await readWorkflow(id);
       expect(template).toMatchObject({
-        name: uiText(createMessages.workflowTemplateAiTranslateTitle),
+        name: uiText(workflowTemplateCardsMessages.workflowTemplateAiTranslateTitle),
         status: "draft",
       });
 
       await showWholeWorkflow(page);
       await selectStep(page, "machine_translate");
-      await fillSetting(page, messages.localizationTargetLocales, "fr-FR");
+      await fillSetting(page, settingUpStepsMessages.localizationTargetLocales, "fr-FR");
       await saveWorkflow(page);
-      await waitForNotice(page, uiText(messages.saved));
+      await waitForDone(page, doneMarkMessages.saved);
       const { definition } = await readWorkflow(id);
       const before = template.definition as { nodes: { id: string; config: object }[] };
       expect(definition).toMatchObject({
@@ -233,7 +265,9 @@ describe("building a visual workflow", () => {
       });
 
       // The template cannot know which Slack channel to write to.
-      expect(await publishIssues(page).innerText()).toContain(uiText(messages.nodeNotifySlack));
+      expect(await publishIssues(page).innerText()).toContain(
+        uiText(addingStepsMessages.nodeNotifySlack),
+      );
       expect(await statusSwitch(page, "draft").isEnabled()).toBe(false);
       const refused = await requestPublish(page, project, id);
       expect(refused).toMatchObject({ status: 400, body: { error: "invalid_graph" } });
@@ -277,12 +311,18 @@ describe("building a visual workflow", () => {
         ),
       );
       await openWorkflowEditor(page, project.organizationSlug, id);
-      const test = page.getByRole("button", { name: uiText(messages.testWorkflow), exact: true });
+      const test = page.getByRole("button", {
+        name: uiText(arrangingStepsMessages.testWorkflow),
+        exact: true,
+      });
       // It makes no values up, and says which step needs one.
       await test.click();
-      await page.getByText(uiText(messages.nodeWebhookTrigger)).last().waitFor();
+      await page.getByText(uiText(addingStepsMessages.nodeWebhookTrigger)).last().waitFor();
       await page
-        .getByRole("button", { name: uiText(messages.testRunMissingDataShow), exact: true })
+        .getByRole("button", {
+          name: uiText(workflowEditorMessages.testRunMissingDataShow),
+          exact: true,
+        })
         .waitFor({ state: "visible" });
       expect(await readWorkflowRuns(id)).toEqual([]);
 
@@ -290,7 +330,9 @@ describe("building a visual workflow", () => {
         await selectStep(page, stepId);
         const panel = stepPanel(page);
         await panel.getByRole("tab", { name: uiText(messages.testTab), exact: true }).click();
-        await panel.getByRole("button", { name: uiText(messages.testDataFillExamples) }).click();
+        await panel
+          .getByRole("button", { name: uiText(testingStepsMessages.testDataFillExamples) })
+          .click();
       }
       await test.click();
       const run = await waitForWorkflowRuns(id, 1);
@@ -306,6 +348,111 @@ describe("building a visual workflow", () => {
       }
       expect(await readJobs(project.projectId)).toEqual([]);
       expect(await readWebhooks(inbox)).toEqual([]);
+      expect(await readWorkflow(id)).toMatchObject({ status: "draft", publishedDefinition: null });
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey flow.build.past
+  it(
+    "tries a workflow with the files of a past sync or upload, and still changes nothing",
+    async () => {
+      const { page, owner, project } = await provisionProject();
+      const id = await seedWorkflow(
+        project,
+        workflowDefinition(
+          "Translate app files",
+          [
+            {
+              id: "trigger",
+              type: "trigger.source_upload",
+              config: {
+                projectId: project.projectId,
+                startRun: "batch",
+                pathSyntax: "glob",
+                pathPatterns: ["app/**/*.json"],
+              },
+            },
+            {
+              id: "translate",
+              type: "action.create_translation_job",
+              config: {
+                projectId: project.projectId,
+                sourceKind: "string",
+                sourceText: "Welcome back",
+                sourceLocale: "en-US",
+                targetLocales: "fr-FR",
+              },
+            },
+            recordStep("record", {
+              files: "{{ trigger.files }}",
+              job: "{{ nodes.translate.jobId }}",
+            }),
+          ],
+          [
+            ["trigger", "translate"],
+            ["translate", "record"],
+          ],
+        ),
+      );
+      await openWorkflowEditor(page, project.organizationSlug, id);
+      const panel = stepPanel(page);
+      const openPastSyncs = async () => {
+        await selectStep(page, "trigger");
+        await panel.getByRole("tab", { name: uiText(messages.testTab), exact: true }).click();
+        await panel.getByRole("button", { name: uiText(pastMessages.open), exact: true }).click();
+      };
+      await openPastSyncs();
+      await panel.getByText(uiText(pastMessages.empty)).waitFor({ state: "visible" });
+
+      // One sync of three files, then one file that a person uploads on the Files page.
+      const { secret } = await createApiKey(page, owner);
+      const sync = `sync-${randomUUID()}`;
+      for (const path of ["app/cart.json", "app/menu.json", "site/home.json"]) {
+        const content = JSON.stringify({ title: path });
+        await uploadSourceFile(secret, project.projectId, path, content, path, "main", sync);
+        await waitForStrings(secret, project.projectId, path, 1);
+      }
+      await uploadFileInBrowser(page, project, {
+        name: "about.json",
+        mimeType: "application/json",
+        content: JSON.stringify({ title: "About us" }),
+      });
+
+      await openWorkflowEditor(page, project.organizationSlug, id);
+      await openPastSyncs();
+      const choice = (count: number) =>
+        panel.getByRole("button", { name: `, ${uiText(pastMessages.fileCount, { count })}, ` });
+      // The trigger does not start for the file on the Files page.
+      await choice(1).waitFor({ state: "visible", ...SERVER_WORK });
+      expect(await choice(1).textContent()).toContain(uiText(pastMessages.sourceFilesPage));
+      await choice(1).click();
+      await panel.getByText(uiText(pastMessages.noFilesLeft)).waitFor({ state: "visible" });
+      await panel.getByRole("button", { name: uiText(pastMessages.open), exact: true }).click();
+      await choice(3).click(SERVER_WORK);
+      // Without the file that the trigger's paths leave out.
+      await panel
+        .getByText(uiText(pastMessages.loaded, { count: 2 }))
+        .waitFor({ state: "visible", ...SERVER_WORK });
+
+      await selectStep(page, "translate");
+      await panel.getByRole("tab", { name: uiText(messages.testTab), exact: true }).click();
+      await panel
+        .getByRole("button", { name: uiText(testingStepsMessages.testDataFillExamples) })
+        .click();
+      await page
+        .getByRole("button", { name: uiText(arrangingStepsMessages.testWorkflow), exact: true })
+        .click();
+      const run = await waitForWorkflowRuns(id, 1);
+      expect(run).toMatchObject({ status: "succeeded", mode: "mock" });
+      const { translate, record } = await readStepRuns(run.id);
+      const job = String((translate?.[0]?.output as { jobId?: string }).jobId);
+      expect(record).toMatchObject([{ status: "succeeded", output: { job } }]);
+      expect(JSON.parse(String(record?.[0]?.output.files))).toMatchObject([
+        { path: "app/cart.json" },
+        { path: "app/menu.json" },
+      ]);
+      expect(await readJobs(project.projectId)).toEqual([]);
       expect(await readWorkflow(id)).toMatchObject({ status: "draft", publishedDefinition: null });
     },
     TEST_TIMEOUT_MS,
@@ -331,7 +478,7 @@ describe("building a visual workflow", () => {
       await openWorkflowEditor(page, project.organizationSlug, id);
       const start = await stepPosition(page, "second");
 
-      await addStep(page, messages.nodeFail, "second");
+      await addStep(page, addingStepsMessages.nodeFail, "second");
       await connection(page, "second", "fail").waitFor({ state: "attached" });
       const card = (await stepCard(page, "second").boundingBox())!;
       const grip = { x: card.x + card.width / 4, y: card.y + 12 };
@@ -343,7 +490,9 @@ describe("building a visual workflow", () => {
       expect(moved).not.toBe(start);
       // The canvas library names a connection this way.
       await page.getByRole("group", { name: "Edge from first to second" }).click({ force: true });
-      await page.getByRole("button", { name: uiText(messages.removeWire), exact: true }).click();
+      await page
+        .getByRole("button", { name: uiText(arrangingStepsMessages.removeWire), exact: true })
+        .click();
       const wire = connection(page, "first", "second");
       await wire.waitFor({ state: "detached" });
 
@@ -420,8 +569,8 @@ describe("building a visual workflow", () => {
 
       await undoButton(page).click();
       await page
-        .getByRole("alertdialog", { name: uiText(assistantMessages.undoTitle) })
-        .getByRole("button", { name: uiText(assistantMessages.undoConfirm), exact: true })
+        .getByRole("alertdialog", { name: uiText(assistantUndoStepsMessages.undoTitle) })
+        .getByRole("button", { name: uiText(assistantUndoStepsMessages.undoConfirm), exact: true })
         .click();
       await stepCard(page, "tell_shop").waitFor({ state: "detached" });
       expect(await workflowNameBox(page).inputValue()).toBe(untouched.name);
@@ -429,7 +578,7 @@ describe("building a visual workflow", () => {
       await redoButton(page).click();
       await stepCard(page, "tell_shop").waitFor({ state: "visible" });
       await saveWorkflow(page);
-      await waitForNotice(page, uiText(messages.saved));
+      await waitForDone(page, doneMarkMessages.saved);
       expect(await readWorkflow(id)).toMatchObject({
         name: "Tell the shop",
         definition: {
@@ -475,15 +624,14 @@ describe("building a visual workflow", () => {
       expect(failed).toMatchObject({ status: "failed", error: { failedNodeId: "deliver" } });
 
       await openWorkflowEditor(page, project.organizationSlug, id);
-      await page.getByRole("tab", { name: uiText(messages.executionsTab) }).click();
+      await page.getByRole("tab", { name: uiText(editingWorkflowsMessages.executionsTab) }).click();
       // Statuses and trigger names have no messages, and the retry's are not exported.
       await page
         .getByRole("button")
         .filter({ hasText: "webhook" })
         .filter({ hasText: "failed" })
         .click();
-      const row = (step: string, status: string) =>
-        page.getByRole("table").getByRole("row", { name: `${step} ${status}`, exact: true });
+      const row = (step: string, status: string) => runStepRows(page, step, status);
       await row("export", "succeeded").waitFor({ state: "visible", ...SERVER_WORK });
       expect(await row("deliver", "failed").count()).toBe(3);
       await page.getByRole("button", { name: "Retry remaining actions", exact: true }).click();
@@ -543,10 +691,10 @@ describe("building a visual workflow", () => {
       await openWorkflowEditor(colleague, project.organizationSlug, id);
       await workflowNameBox(colleague).fill("Daily export");
       await saveWorkflow(colleague);
-      await waitForNotice(colleague, uiText(messages.saved));
+      await waitForDone(colleague, doneMarkMessages.saved);
       await workflowNameBox(page).fill("Hourly export");
       await saveWorkflow(page);
-      await waitForNotice(page, uiText(messages.saveFailed));
+      await waitForNotice(page, uiText(visualWorkflowEditorMessages.saveFailed));
       expect((await readWorkflow(id)).name).toBe("Daily export");
 
       await statusSwitch(colleague, "active").click();
@@ -556,7 +704,7 @@ describe("building a visual workflow", () => {
       expect(paused.runId).toBeUndefined();
 
       await colleague
-        .getByRole("button", { name: uiText(messages.deleteWorkflow), exact: true })
+        .getByRole("button", { name: uiText(editingWorkflowsMessages.deleteWorkflow), exact: true })
         .click();
       await colleague
         .getByRole("alertdialog")

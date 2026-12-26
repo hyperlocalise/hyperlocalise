@@ -21,8 +21,8 @@ import { PropertyMenu } from "@/components/ui/property-menu";
 import {
   resolveProjectIcon,
   type ProjectIcon,
-} from "@/packages/choosing-project-icons/project-icon";
-import { ProjectIconTile } from "@/packages/choosing-project-icons/project-icon-tile";
+} from "@/packages/projects/choosing-project-icons/project-icon";
+import { ProjectIconTile } from "@/packages/projects/choosing-project-icons/project-icon-tile";
 
 import { projectsMenuMessages as messages } from "./projects-menu.messages";
 

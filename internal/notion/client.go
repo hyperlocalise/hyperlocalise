@@ -77,12 +77,25 @@ type apiPage struct {
 		Type  string `json:"type"`
 		Emoji string `json:"emoji"`
 	} `json:"icon"`
+	// Title is set on databases. The title of a page is one of its properties.
+	Title      []apiText `json:"title"`
 	Properties map[string]struct {
-		Type  string `json:"type"`
-		Title []struct {
-			PlainText string `json:"plain_text"`
-		} `json:"title"`
+		Type string `json:"type"`
+		// Title is text on a page, and an empty object where a database describes its columns.
+		Title json.RawMessage `json:"title"`
 	} `json:"properties"`
+}
+
+type apiText struct {
+	PlainText string `json:"plain_text"`
+}
+
+func titleText(parts []apiText) string {
+	var title strings.Builder
+	for _, part := range parts {
+		title.WriteString(part.PlainText)
+	}
+	return strings.Join(strings.Fields(title.String()), " ")
 }
 
 func (p apiPage) page() Page {
@@ -90,15 +103,15 @@ func (p apiPage) page() Page {
 	if p.Icon != nil {
 		page.Icon = p.Icon.Emoji
 	}
+	if p.Object != "page" {
+		page.Title = titleText(p.Title)
+		return page
+	}
 	for _, property := range p.Properties {
-		if property.Type != "title" {
-			continue
+		var title []apiText
+		if property.Type == "title" && json.Unmarshal(property.Title, &title) == nil {
+			page.Title = titleText(title)
 		}
-		var title strings.Builder
-		for _, part := range property.Title {
-			title.WriteString(part.PlainText)
-		}
-		page.Title = strings.Join(strings.Fields(title.String()), " ")
 	}
 	return page
 }
@@ -106,8 +119,18 @@ func (p apiPage) page() Page {
 // SearchPages lists the pages shared with the connection whose title matches query, last edited
 // first. An empty query lists all of them. next is empty on the last page of results.
 func (c Client) SearchPages(ctx context.Context, query, cursor string) (pages []Page, next string, err error) {
+	return c.search(ctx, "page", query, cursor)
+}
+
+// SearchDatabases lists databases as SearchPages lists pages. The API calls the table of a database
+// a data source: its id is the one that finds the rows.
+func (c Client) SearchDatabases(ctx context.Context, query, cursor string) (databases []Page, next string, err error) {
+	return c.search(ctx, "data_source", query, cursor)
+}
+
+func (c Client) search(ctx context.Context, object, query, cursor string) (found []Page, next string, err error) {
 	body := map[string]any{
-		"filter":    map[string]string{"property": "object", "value": "page"},
+		"filter":    map[string]string{"property": "object", "value": object},
 		"sort":      map[string]string{"timestamp": "last_edited_time", "direction": "descending"},
 		"page_size": searchLimit,
 	}
@@ -124,13 +147,40 @@ func (c Client) SearchPages(ctx context.Context, query, cursor string) (pages []
 	if err := c.do(ctx, http.MethodPost, "/search", body, &answer); err != nil {
 		return nil, "", err
 	}
-	pages = make([]Page, 0, len(answer.Results))
+	found = make([]Page, 0, len(answer.Results))
 	for _, result := range answer.Results {
-		if page := result.page(); result.Object == "page" && page.ID != "" && !page.Trashed {
-			pages = append(pages, page)
+		if page := result.page(); result.Object == object && page.ID != "" && !page.Trashed {
+			found = append(found, page)
 		}
 	}
-	return pages, answer.NextCursor, nil
+	return found, answer.NextCursor, nil
+}
+
+// Databases reads the data sources of the database that a link in Notion leads to.
+func (c Client) Databases(ctx context.Context, databaseID string) ([]Page, error) {
+	var answer struct {
+		apiPage
+		DataSources []struct {
+			ID   string `json:"id"`
+			Name string `json:"name"`
+		} `json:"data_sources"`
+	}
+	if err := c.do(ctx, http.MethodGet, "/databases/"+url.PathEscape(databaseID), nil, &answer); err != nil {
+		return nil, err
+	}
+	database := answer.page()
+	found := make([]Page, 0, len(answer.DataSources))
+	for _, source := range answer.DataSources {
+		page := database
+		page.ID = NormalizeID(source.ID)
+		if source.Name != "" {
+			page.Title = source.Name
+		}
+		if page.ID != "" && !page.Trashed {
+			found = append(found, page)
+		}
+	}
+	return found, nil
 }
 
 // Page reads one page without its content.

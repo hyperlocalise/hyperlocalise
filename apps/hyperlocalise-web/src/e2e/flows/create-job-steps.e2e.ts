@@ -14,11 +14,11 @@ import { and, asc, eq, inArray } from "drizzle-orm";
 import type { Page, Response } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { jobFileTreeMessages } from "@/packages/creating-jobs/job-file-tree.messages";
-import { createJobDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/create-job-dialog.messages";
-import { nativeJobDetailContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
-import { projectFileMoveDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-move-dialog.messages";
-import { projectFileTreeContextMenuMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-tree-context-menu.messages";
+import { jobFileTreeMessages } from "@/packages/jobs/creating-jobs/job-file-tree.messages";
+import { createJobDialogMessages } from "@/packages/jobs/creating-jobs/new-job-dialog.messages";
+import { jobActionsMessages } from "@/packages/jobs/completing-jobs/job-actions.messages";
+import { fileMoveDialogMessages } from "@/packages/files/changing-files/file-move-dialog.messages";
+import { projectFileTreeContextMenuMessages } from "@/packages/files/browsing-files/project-file-tree-context-menu.messages";
 import { db, schema } from "@/lib/database/client";
 import { taskOverlapErrorMessages } from "@/lib/projects/jobs/task-overlap-error.messages";
 import { ensureDefaultWorkspaceTeam } from "@/lib/teams/default-workspace-team";
@@ -52,6 +52,7 @@ import {
 } from "../helpers/project-files";
 import { BACKGROUND_WORK } from "../helpers/public-api";
 import { uiPattern, uiText } from "../helpers/ui-text";
+import { expectFailure } from "../helpers/failure-notice";
 
 const PAGE_TIMEOUT_MS = 60_000;
 /** Time for a click to reach the database. */
@@ -109,10 +110,10 @@ async function moveFile(page: Page, project: NativeProjectFixture, from: string,
   await openFilesPage(page, project, from);
   await chooseFileAction(page, from, projectFileTreeContextMenuMessages.moveFile);
   const dialog = page.getByRole("dialog", {
-    name: uiPattern(projectFileMoveDialogMessages.title),
+    name: uiPattern(fileMoveDialogMessages.title),
   });
-  await dialog.getByLabel(uiText(projectFileMoveDialogMessages.pathLabel)).fill(to);
-  await dialog.getByRole("button", { name: uiText(projectFileMoveDialogMessages.confirm) }).click();
+  await dialog.getByRole("textbox", { name: uiText(fileMoveDialogMessages.pathLabel) }).fill(to);
+  await dialog.getByRole("button", { name: uiText(fileMoveDialogMessages.confirm) }).click();
   await dialog.waitFor({ state: "hidden", timeout: 30_000 });
   await fileRow(page, to).waitFor({ state: "visible", timeout: 30_000 });
 }
@@ -211,13 +212,6 @@ function nextCreateJobResponse(page: Page, projectId: string): Promise<Response>
       new URL(response.url()).pathname.endsWith(`/projects/${projectId}/jobs`),
     { timeout: PAGE_TIMEOUT_MS },
   );
-}
-
-async function expectToast(page: Page, text: string) {
-  await page
-    .locator("[data-sonner-toast]")
-    .getByText(text, { exact: true })
-    .waitFor({ state: "visible", timeout: 30_000 });
 }
 
 async function openJob(page: Page, project: NativeProjectFixture, jobId: string) {
@@ -387,7 +381,7 @@ describe("creating a job from files with steps picked by hand", () => {
       await openJob(page, project, review!.id);
       await page
         .getByRole("button", {
-          name: uiText(nativeJobDetailContentMessages.claimTask),
+          name: uiText(jobActionsMessages.claimTask),
           exact: true,
         })
         .click({ timeout: 30_000 });
@@ -495,7 +489,7 @@ describe("creating a job from files with steps picked by hand", () => {
         error: "strings_in_active_task",
         details: { jobIds: [translate!.id] },
       });
-      await expectToast(page, uiText(taskOverlapErrorMessages.stringsInActiveTask));
+      await expectFailure(page, uiText(taskOverlapErrorMessages.stringsInActiveTask));
       expect(await dialog.isVisible()).toBe(true);
       expect(await readJobs(projectId)).toHaveLength(2);
 

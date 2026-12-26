@@ -20,7 +20,7 @@ import type { MessageDescriptor } from "react-intl";
 import { expect, vi } from "vite-plus/test";
 
 import { deleteDialogMessages } from "@/components/ui/delete-dialog.messages";
-import { sampleWorkspaceSectionMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/sample-workspace-section.messages";
+import { sampleWorkspaceSectionMessages } from "@/packages/workspace/editing-workspace/sample-workspace.messages";
 import { db, schema } from "@/lib/database/client";
 import { SAMPLE_GUIDELINE_DOCUMENTS } from "@/lib/sample-workspace/sample-workspace-content";
 

@@ -24,10 +24,10 @@ import type {
   ProjectScreenshotListQuery,
   ProjectScreenshotListResponse,
   ProjectVisualContextCoverageResponse,
-  ProjectScreenshotMarker,
   ProjectScreenshotReplacementFinalizeResponse,
   ProjectScreenshotReplacementResponse,
 } from "@/lib/visual-context/project-screenshots.types";
+import type { ProjectScreenshotMarker } from "@/packages/screenshots/describing-screenshots/screenshot";
 import type {
   ProjectCaptureBindingsResponse,
   ProjectCaptureFinalizeResponse,
@@ -36,15 +36,17 @@ import type {
   ProjectCapturePreviewResponse,
   ProjectCaptureRegisterBody,
   ProjectCaptureRegisterResponse,
-  ProjectCaptureAcceptedSuggestion,
   ProjectCaptureScanFrame,
   ProjectCaptureVideoDecisionResponse,
-  ProjectCaptureVideoRange,
   ProjectCaptureVideoResponse,
-  ProjectCaptureVideoScan,
   ProjectCaptureVideoScanCreateResponse,
-  ProjectCaptureVideoSuggestionsResponse,
 } from "@/lib/visual-context/project-captures.types";
+import type {
+  ProjectCaptureAcceptedSuggestion,
+  ProjectCaptureVideoRange,
+  ProjectCaptureVideoScan,
+  ProjectCaptureVideoSearch,
+} from "@/packages/screenshots/describing-screenshots/capture";
 import type {
   CatConcordanceSearchBody,
   CatConcordanceSearchResponse,
@@ -162,6 +164,22 @@ export type CatTmBestMatch = {
 
 export type CatTmBestMatchesResponse = {
   matches: CatTmBestMatch[];
+};
+
+export type CatStringScreenshotsBody = {
+  sourcePath: string;
+  externalStringIds: string[];
+};
+
+/** The first picture of each string that has one, and the pictures they share. */
+export type CatStringScreenshotsResponse = {
+  screenshots: { id: string; name: string | null; imageUrl: string }[];
+  strings: {
+    externalStringId: string;
+    screenshotId: string;
+    marker: { left: number; top: number; width: number; height: number } | null;
+    count: number;
+  }[];
 };
 
 /** Adds `?branch=` for native version-branch CAT calls. Empty means the default branch. */
@@ -324,11 +342,34 @@ export class GoSvcCatApi {
     );
   }
 
+  /** Turns a recording of a spoken translation into text. Saves neither. */
+  dictate(
+    organizationSlug: string,
+    projectId: string,
+    body: {
+      sourcePath: string;
+      targetLocale: string;
+      /** 16-bit mono WAV at 16 kHz, up to 2 minutes, in base64. */
+      audio: string;
+      /** Words to expect, such as glossary terms. */
+      phrases: string[];
+    },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ text: string }>(catPath(organizationSlug, projectId, "dictation"), {
+      method: "POST",
+      body,
+      ...options,
+    });
+  }
+
   saveTranslation(
     organizationSlug: string,
     projectId: string,
     body: ProjectFileContentEditorTranslationBody & {
       qa?: TranslationSaveQaReport;
+      /** The source text the person translated. The server refuses the save once it has changed. */
+      baseSourceText?: string;
       /** The version of the translation the person saw; 0 for none. See `loadedSegmentTargetVersion`. */
       baseVersion?: number;
     },
@@ -504,6 +545,19 @@ export class GoSvcCatApi {
   ) {
     return this.request.json<ProjectFileContentEditorVisualContextResponse>(
       catPath(organizationSlug, projectId, "visual-context"),
+      { method: "POST", body, ...options },
+    );
+  }
+
+  /** A small screenshot for each string on a page of the editor grid (up to 50 strings). */
+  stringScreenshots(
+    organizationSlug: string,
+    projectId: string,
+    body: CatStringScreenshotsBody,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<CatStringScreenshotsResponse>(
+      catPath(organizationSlug, projectId, "visual-context", "strings"),
       { method: "POST", body, ...options },
     );
   }
@@ -952,7 +1006,7 @@ export class GoSvcCatApi {
     revisionId: string,
     options: GoSvcRequestOptions = {},
   ) {
-    return this.request.json<ProjectCaptureVideoSuggestionsResponse>(
+    return this.request.json<ProjectCaptureVideoSearch>(
       catPath(
         organizationSlug,
         projectId,

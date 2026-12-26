@@ -1,0 +1,65 @@
+"use client";
+
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { defineMessages } from "react-intl";
+
+export const projectIssueTemplatesPanelMessages = defineMessages({
+  title: {
+    defaultMessage: "Query templates",
+    id: "tTA+T+bRt4",
+    description: "Title of the project issue templates settings section",
+  },
+  description: {
+    defaultMessage: "The Content Editor always starts with Context request.",
+    id: "QALKPq/F80",
+    description: "Description of the project issue templates settings section",
+  },
+  loadFailed: {
+    defaultMessage: "Couldn't load the query template settings.",
+    id: "DfdzPL0Na4",
+    description:
+      "Shown in the project issue templates settings section when its settings failed to load",
+  },
+  defaultTemplateLabel: {
+    defaultMessage: "Default template",
+    id: "3kmGzc1eFE",
+    description: "Label for the default template select",
+  },
+  assigneeByTemplateLabel: {
+    defaultMessage: "Default assignee by template",
+    id: "oV922EjrKR",
+    description: "Label for the per-template default assignee list",
+  },
+  staleAssigneeBadge: {
+    defaultMessage: "No longer has access",
+    id: "acYdm9AkSl",
+    description:
+      "Badge shown next to a template's default assignee when that person can no longer be assigned issues in this project",
+  },
+  saveButton: {
+    defaultMessage: "Save template settings",
+    id: "7RTYPONjFh",
+    description: "Button to save issue template settings",
+  },
+  saving: {
+    defaultMessage: "Saving…",
+    id: "hrkn2K1Geg",
+    description: "Button label while issue template settings are saving",
+  },
+  saveError: {
+    defaultMessage: "Couldn't save the query template settings",
+    id: "X/TBVYh9C9",
+    description: "Fallback toast when saving issue template settings fails",
+  },
+});

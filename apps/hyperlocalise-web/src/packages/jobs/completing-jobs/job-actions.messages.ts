@@ -1,0 +1,57 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { defineMessages } from "react-intl";
+
+export const jobActionsMessages = defineMessages({
+  openInProvider: {
+    defaultMessage: "Open in {providerKind}",
+    id: "onLY1zBVa5",
+    description: "Button label to open the job in the external TMS provider",
+  },
+  retrying: {
+    defaultMessage: "Retrying…",
+    id: "g++q7Fa3R5",
+    description: "Button label while a job retry is in progress",
+  },
+  retryJob: {
+    defaultMessage: "Retry job",
+    id: "FMwo8I+LLV",
+    description: "Button label to retry a failed or cancelled job",
+  },
+  markAsFailed: {
+    defaultMessage: "Mark as failed",
+    id: "dveuxEzy1E",
+    description: "Button label to open the mark-as-failed confirmation dialog",
+  },
+  openEditor: {
+    defaultMessage: "Open editor",
+    id: "JF7tNHJmug",
+    description: "Button label to open the job Content Editor",
+  },
+  claimTask: {
+    defaultMessage: "Claim",
+    id: "x19Jhe2BnQ",
+    description: "Button on a task given to a group: take the task, so the reader does it",
+  },
+  releaseTask: {
+    defaultMessage: "Give back",
+    id: "NhExfsdhtA",
+    description:
+      "Button on a task the reader claimed: give it back so someone else in the group can claim it",
+  },
+  moreActions: {
+    defaultMessage: "More job actions",
+    id: "wPuTE+Xvt4",
+    description: "Accessible label for the job detail overflow menu with cancel and mark as failed",
+  },
+});

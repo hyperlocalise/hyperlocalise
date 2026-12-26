@@ -16,9 +16,27 @@ import { defineMessages } from "react-intl";
 
 export const useContentEditorMutationsMessages = defineMessages({
   missingSegmentSourceFile: {
-    defaultMessage: "Couldn't save. The segment's source file is missing.",
-    id: "HkkbcDJ5ii",
+    defaultMessage: "Couldn't save. The string's source file is missing.",
+    id: "arB1pWcLxF",
     description: "Error when a CAT mutation cannot resolve the segment source path",
+  },
+  sourceChangedSinceLoaded: {
+    defaultMessage:
+      "The source text changed after you opened it. Check the new source, then save or approve again.",
+    id: "1DbKVEsAbF",
+    description: "Shown when a save is refused because the string's source text changed first",
+  },
+  otherTextSavedBy: {
+    defaultMessage: "{name} saved “{text}” first. Save again to replace it.",
+    id: "9CB5uHdxOP",
+    description:
+      "Under one translation of several identical strings, after its save was refused. {name} is the person who saved first, {text} their translation",
+  },
+  otherTextSaved: {
+    defaultMessage: "Someone else saved “{text}” first. Save again to replace it.",
+    id: "CNXNEujtna",
+    description:
+      "Under one translation of several identical strings, after its save was refused, when it is not known who saved first. {text} is their translation",
   },
   translationChangedSinceLoaded: {
     defaultMessage:
@@ -128,13 +146,13 @@ export const useContentEditorMutationsMessages = defineMessages({
     description: "Fallback error when saving a string's source text in the content editor fails",
   },
   failedToSplitSegment: {
-    defaultMessage: "Couldn't split the segment",
-    id: "OjKrM0wEqs",
+    defaultMessage: "Couldn't split the string",
+    id: "jbm73w1Hk+",
     description: "Fallback error when splitting a segment in the content editor fails",
   },
   failedToJoinSegments: {
-    defaultMessage: "Couldn't join the segments",
-    id: "P9Czh03f9f",
+    defaultMessage: "Couldn't join the strings",
+    id: "UOGlDizAGl",
     description:
       "Fallback error when joining a segment with the next one in the content editor fails",
   },

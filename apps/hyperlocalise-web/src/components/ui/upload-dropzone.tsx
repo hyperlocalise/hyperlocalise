@@ -78,12 +78,12 @@ function Page({ f, size = 40 }: { f: F; size?: number }) {
 
 function Roll({ value }: { value: number }) {
   const intl = useIntl();
-  const s = String(Math.round(value));
+  const s = String(Math.floor(value));
   return (
     <span
       role="img"
       className="upl-roll"
-      aria-label={intl.formatNumber(value / 100, { style: "percent", maximumFractionDigits: 0 })}
+      aria-label={intl.formatNumber(Math.floor(value) / 100, { style: "percent" })}
     >
       {s.split("").map((d, i) => (
         <span key={s.length - i} className="upl-roll-col">

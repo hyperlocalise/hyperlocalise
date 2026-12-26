@@ -12,14 +12,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useContentEditorFailures } from "@/components/content-editor/failures/content-editor-failures";
-import { mergePluralSuggestion } from "@/components/content-editor/message-format/content-editor-plural-forms";
+import { useContentEditorFailures } from "@/packages/content-editor/showing-failures/failures";
+import { mergePluralSuggestion } from "@/packages/strings/showing-messages/plural-forms";
 import { useCallback, useEffect, useLayoutEffect, useMemo } from "react";
 import { useIntl } from "react-intl";
-import { toast } from "sonner";
 
-import type { ContentEditorQueueFilter } from "@/components/content-editor/queue/content-editor-queue-filter";
-import { buildCatSegmentShareUrl } from "@/components/content-editor/segment/content-editor-segment-share-link";
+import type { ContentEditorQueueFilter } from "@/packages/content-editor/filtering-strings/queue-filter";
+import { buildCatSegmentShareUrl } from "@/packages/strings/describing-strings/share-link";
 import type {
   ContentEditorWorkspaceDependencies,
   ContentEditorWorkspaceEditing,
@@ -31,7 +30,7 @@ import type {
 import type {
   ContentEditorSegment,
   ContentEditorTranslationMemoryMatch,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 
 import { contentEditorWorkspaceViewMessages } from "./content-editor-workspace.messages";
 import type { ContentEditorWorkspaceOrchestrator } from "./content-editor-workspace-orchestrator";
@@ -56,8 +55,6 @@ import {
   getAiSuggestionForSegment,
   glossaryTermsForSegment,
 } from "./store/content-editor-workspace-store-utils";
-
-const NEXT_UNTRANSLATED_TOAST_ID = "content-editor-next-untranslated";
 
 export interface UseCatWorkspaceRuntimeInput {
   store: ContentEditorWorkspaceOrchestrator;
@@ -117,7 +114,9 @@ export function useContentEditorWorkspaceRuntime({
   const runQaChecks = serviceOverrides?.runQaChecks;
   const lookupSegmentContext = serviceOverrides?.lookupSegmentContext;
   const lookupSegmentConcordance = serviceOverrides?.lookupSegmentConcordance;
+  const lookupSyncedGlossaryTerms = serviceOverrides?.lookupSyncedGlossaryTerms;
   const lookupSegmentVisualContext = serviceOverrides?.lookupSegmentVisualContext;
+  const stringScreenshots = serviceOverrides?.stringScreenshots;
   const generateAiRecommendation = serviceOverrides?.generateAiRecommendation;
 
   const onSelectSegment = navigationOverrides?.onSelectSegment;
@@ -164,43 +163,35 @@ export function useContentEditorWorkspaceRuntime({
 
   const onNextUntranslatedMissed = useCallback(
     (miss: NextUntranslatedMiss) => {
-      // One toast: pressing the shortcut again replaces it.
-      const options = { id: NEXT_UNTRANSLATED_TOAST_ID, action: undefined };
       switch (miss.reason) {
         case "none":
-          toast.info(
+          failures.results.tellOnPage(
             intl.formatMessage(contentEditorWorkspaceViewMessages.nextUntranslatedNone),
-            options,
           );
           return;
         case "not_reached":
-          toast.info(
+          failures.results.tellOnPage(
             intl.formatMessage(contentEditorWorkspaceViewMessages.nextUntranslatedNotReached, {
               count: miss.rowsRead,
             }),
-            options,
           );
           return;
         case "too_far":
-          toast.info(
+          failures.results.tellOnPage(
             intl.formatMessage(contentEditorWorkspaceViewMessages.nextUntranslatedTooFar, {
               count: miss.rowsAhead,
             }),
-            onQueueFilterChange
-              ? {
-                  ...options,
-                  action: {
-                    label: intl.formatMessage(
-                      contentEditorWorkspaceViewMessages.nextUntranslatedShowAll,
-                    ),
-                    onClick: () => onQueueFilterChange("untranslated"),
-                  },
-                }
-              : options,
+            onQueueFilterChange && {
+              label: intl.formatMessage(contentEditorWorkspaceViewMessages.nextUntranslatedShowAll),
+              onClick: () => {
+                failures.results.clear();
+                onQueueFilterChange("untranslated");
+              },
+            },
           );
       }
     },
-    [intl, onQueueFilterChange],
+    [failures, intl, onQueueFilterChange],
   );
 
   const navigationPorts = useMemo<ContentEditorNavigationControllerPorts>(
@@ -253,6 +244,7 @@ export function useContentEditorWorkspaceRuntime({
     serviceOverrides?.runGuidelineCheck,
     serviceOverrides?.runGuidelineExplain,
     store,
+    stringScreenshots,
     validateFormat,
   ]);
 
@@ -320,6 +312,7 @@ export function useContentEditorWorkspaceRuntime({
         onUseAiSuggestion?.(segmentId);
       },
       onUseTmMatch: (segmentId: string, match: ContentEditorTranslationMemoryMatch) => {
+        store.firstStrings.complete("memory-match");
         if (sendTextToGroupVariant(segmentId, match.targetText)) return;
         editing.onTargetChange(segmentId, withPluralFormsKept(segmentId, match.targetText));
       },
@@ -386,7 +379,12 @@ export function useContentEditorWorkspaceRuntime({
       onExplainGuideline: (segmentId, check) => reviewController.explainGuideline(segmentId, check),
       onSkip: reviewController.skip.bind(reviewController),
       ...(reviewOverrides?.onAddToIssueSheet
-        ? { onAddToIssueSheet: reviewOverrides.onAddToIssueSheet }
+        ? {
+            onAddToIssueSheet: (segmentId: string) =>
+              reviewOverrides.onAddToIssueSheet?.(segmentId, {
+                onQueryCreated: () => store.firstStrings.complete("query"),
+              }),
+          }
         : {}),
       ...(reviewOverrides?.onSetLocked
         ? {
@@ -403,8 +401,10 @@ export function useContentEditorWorkspaceRuntime({
       services: {
         generateAiRecommendation,
         lookupSegmentConcordance,
+        lookupSyncedGlossaryTerms,
         validateFormat,
         runQaChecks,
+        stringScreenshots,
       },
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the overrides it reads are listed
@@ -419,6 +419,7 @@ export function useContentEditorWorkspaceRuntime({
     generateAiRecommendation,
     intelligenceController,
     lookupSegmentConcordance,
+    lookupSyncedGlossaryTerms,
     navigationController,
     onAskQuestion,
     onReviewInSequence,

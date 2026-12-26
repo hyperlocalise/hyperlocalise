@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import { isJobCreateAllowed } from "@/api/auth/capability-guards";
-import { modelSettings, setModelPreference } from "@/lib/providers/model-preferences";
+import { setModelPreference } from "@/lib/providers/model-preferences";
 import { Hono } from "hono";
 import { validator } from "hono/validator";
 
@@ -41,10 +41,11 @@ import {
   updateProviderCredentialBodySchema,
 } from "./provider-credential.schema";
 import {
-  availableMachineTranslationEngines,
+  readWorkspaceModels,
   forbiddenResponse,
   invalidProviderCredentialPayloadResponse,
   invalidProviderModelResponse,
+  tooManyLanguageModelsResponse,
   isProviderCredentialMutationAllowed,
   isProviderCredentialReadAllowed,
   isUnavailableEngine,
@@ -89,31 +90,12 @@ export function createProviderCredentialRoutes() {
       const canManage = isProviderCredentialMutationAllowed(role);
       if (!isJobCreateAllowed(role) && !canManage && !isProviderCredentialReadAllowed(role))
         return forbiddenResponse(c);
-      const { preferences, connections, engineConnections } = await modelSettings(
-        c.var.auth.organization.localOrganizationId,
-      );
-      return c.json(
-        {
-          models: {
-            canManage,
-            preferences,
-            // Empty when the workspace cannot choose one, so no picker lists it.
-            machineTranslationEngines: await availableMachineTranslationEngines(c.var.auth),
-            connections: connections.map(({ provider, maskedApiKeySuffix, lastValidatedAt }) => ({
-              provider,
-              ...(canManage ? { maskedApiKeySuffix, lastValidatedAt } : {}),
-            })),
-            /** Machine translation engines on the workspace's own keys. */
-            engineConnections: engineConnections.map(
-              ({ provider, maskedApiKeySuffix, lastValidatedAt }) => ({
-                provider,
-                ...(canManage ? { maskedApiKeySuffix, lastValidatedAt } : {}),
-              }),
-            ),
-          },
-        },
-        200,
-      );
+      const models = await readWorkspaceModels({
+        organizationId: c.var.auth.organization.localOrganizationId,
+        auth: c.var.auth,
+        canManage,
+      });
+      return c.json({ models }, 200);
     })
     .put(
       "/models",
@@ -126,14 +108,14 @@ export function createProviderCredentialRoutes() {
         if (!isProviderCredentialMutationAllowed(c.var.auth.membership.role))
           return forbiddenResponse(c);
         const update = c.req.valid("json");
-        if (await isUnavailableEngine(update.choice, c.var.auth))
+        if (update.choice && (await isUnavailableEngine(update.choice, c.var.auth)))
           return machineTranslationUnavailableResponse(c);
-        const preferences = await setModelPreference(
-          c.var.auth.organization.localOrganizationId,
-          update,
-        );
-        if (!preferences) return providerCredentialNotFoundResponse(c);
-        return c.json({ preferences }, 200);
+        const saved = await setModelPreference(c.var.auth.organization.localOrganizationId, update);
+        if (!saved.ok)
+          return saved.error.code === "too_many_language_models"
+            ? tooManyLanguageModelsResponse(c)
+            : providerCredentialNotFoundResponse(c);
+        return c.json({ preferences: saved.value }, 200);
       },
     )
     .put(

@@ -21,7 +21,7 @@ import { renderWithContentEditorProviders } from "@/components/content-editor/sh
 import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 
 import { ContentEditorQueueToolbar } from "./content-editor-queue-toolbar";
-import { parseTagSearch } from "./content-editor-tag-search";
+import { parseTagSearch } from "@/packages/content-editor/filtering-strings/tag-search";
 
 vi.mock("@/components/content-editor/project-file/project-file-content-editor-api", () => ({
   fetchProjectFileContentEditorLabels: vi.fn(async () => [
@@ -92,7 +92,7 @@ describe("tag search in the content editor search box", () => {
     const onAdvanced = vi.fn();
     renderWithContentEditorProviders(<Harness onSearch={onSearch} onAdvanced={onAdvanced} />);
 
-    const box = screen.getByRole("combobox", { name: /Search segments/ });
+    const box = screen.getByRole("combobox", { name: /Search strings/ });
     await user.type(box, "save tag:checkout ");
 
     expect(onAdvanced).toHaveBeenLastCalledWith({
@@ -109,7 +109,7 @@ describe("tag search in the content editor search box", () => {
     const onAdvanced = vi.fn();
     renderWithContentEditorProviders(<Harness onAdvanced={onAdvanced} />);
 
-    const box = screen.getByRole("combobox", { name: /Search segments/ });
+    const box = screen.getByRole("combobox", { name: /Search strings/ });
     await user.type(box, "tag:rel");
     const options = await screen.findAllByRole("option");
     expect(options.map((option) => option.textContent)).toEqual(["release-7", "release-8"]);
@@ -127,7 +127,7 @@ describe("tag search in the content editor search box", () => {
     const onSearch = vi.fn();
     renderWithContentEditorProviders(<Harness providerKind="crowdin" onSearch={onSearch} />);
 
-    const box = screen.getByRole("searchbox", { name: /Search segments/ });
+    const box = screen.getByRole("searchbox", { name: /Search strings/ });
     await user.type(box, "tag:a ");
     await waitFor(() => expect(onSearch).toHaveBeenLastCalledWith("tag:a "));
   });

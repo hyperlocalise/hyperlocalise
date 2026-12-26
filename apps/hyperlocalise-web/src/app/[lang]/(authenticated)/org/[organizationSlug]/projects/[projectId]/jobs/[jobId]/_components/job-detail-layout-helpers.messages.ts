@@ -41,6 +41,16 @@ export const jobDetailLayoutHelpersMessages = defineMessages({
     description:
       "Progress property fallback when readiness has a percentage but no formatted label",
   },
+  percentApproved: {
+    defaultMessage: "{progress}% approved",
+    id: "8aaBMcPXfN",
+    description: "How much of a job of a connected TMS is approved. The number can be <1",
+  },
+  percentTranslatedAndApproved: {
+    defaultMessage: "{translated}% translated · {approved}% approved",
+    id: "WUKUoEZkWu",
+    description: "How far a job of a connected TMS is. The numbers can be <1",
+  },
   providerStatus: {
     defaultMessage: "Provider status: {status}",
     id: "BMoL51WOJW",
@@ -72,8 +82,8 @@ export const jobDetailLayoutHelpersMessages = defineMessages({
     description: "Job property row label for task type",
   },
   labelTargetLocales: {
-    defaultMessage: "Target locales",
-    id: "sNPTwegSVn",
+    defaultMessage: "Target languages",
+    id: "9P2NBUQCQ5",
     description: "Job property row label for target locales",
   },
   labelAssignees: {
@@ -110,11 +120,6 @@ export const jobDetailLayoutHelpersMessages = defineMessages({
     defaultMessage: "External task ID",
     id: "fUojJ4Vzcu",
     description: "Secondary job property row label for external task ID",
-  },
-  emptyValue: {
-    defaultMessage: "—",
-    id: "GpsLS8ojw/",
-    description: "Placeholder when a job layout property value is empty",
   },
   kindTranslation: {
     defaultMessage: "Translation",

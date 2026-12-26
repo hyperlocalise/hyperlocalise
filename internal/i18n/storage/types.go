@@ -201,6 +201,13 @@ type StorageAdapter interface {
 	Push(ctx context.Context, req PushRequest) (PushResult, error)
 }
 
+// TextNormalizer is for an adapter whose TMS writes some texts in its own way, such as an ICU plural
+// with a line for each form. Sync takes two texts with the same NormalText as equal, and keeps the
+// local spelling. Sidecars keep a hash of the NormalText, so it must not change between releases.
+type TextNormalizer interface {
+	NormalText(text string) string
+}
+
 // FileWorkflowAdapter is the parallel provider contract for file-oriented workflows.
 type FileWorkflowAdapter interface {
 	Name() string

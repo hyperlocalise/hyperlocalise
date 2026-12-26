@@ -51,11 +51,16 @@ import {
   annotateNavigationItemsWithWorkspaceFlags,
   groupPreviewNavigationGroups,
 } from "@/lib/flags/workspace-flag-navigation";
+import { cn } from "@/lib/primitives/cn";
+import { announcingUpdatesMessages } from "@/packages/workspace/announcing-updates/announcing-updates.messages";
+
+import { useNewPages } from "./whats-new/use-whats-new";
 import { formatNavigationCount } from "./navigation-count-badge";
 
 import { isLiveDomainResearchId } from "@/lib/domains/research-prototype";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import { summarizeQaAttention, useWorkspaceQaReports } from "@/lib/qa/use-workspace-qa-reports";
+import { useWorkspaceQaReports } from "@/lib/qa/use-workspace-qa-reports";
+import { summarizeQaAttention } from "@/packages/qa/following-scans/qa-attention";
 
 import {
   buildDomainNavigationItems,
@@ -100,8 +105,7 @@ export function useHasScopedNavigation(organizationSlug: string) {
   return (
     parseDomainRoute(pathname)?.organizationSlug === organizationSlug ||
     parseProjectRoute(pathname)?.organizationSlug === organizationSlug ||
-    (parseHyperlabRoute(pathname)?.organizationSlug === organizationSlug &&
-      store.workspaceFeatureFlags.hyperlab)
+    parseHyperlabRoute(pathname)?.organizationSlug === organizationSlug
   );
 }
 
@@ -186,10 +190,7 @@ export const AppShellNavigation = observer(function AppShellNavigation({
     );
   }
 
-  if (
-    hyperlabRoute?.organizationSlug === organizationSlug &&
-    store.workspaceFeatureFlags.hyperlab
-  ) {
+  if (hyperlabRoute?.organizationSlug === organizationSlug) {
     return <HyperlabNavigation organizationSlug={organizationSlug} pathname={pathname} />;
   }
 
@@ -668,6 +669,7 @@ function NavigationGroupItems({
   previewController?: RailPreviewController;
 }) {
   const intl = useIntl();
+  const newPages = useNewPages();
   const previews = useNavigationPreviews();
   const { client: goSvcClient } = useGoSvcClient();
   const inboxNotificationsApi = createInboxNotificationsApi(goSvcClient.inbox);
@@ -717,7 +719,9 @@ function NavigationGroupItems({
           // The bell counts unread notifications, so the Inbox only gets a dot.
           const dotLabel = isInboxItem ? unreadLabel : null;
           const liveLabel = dotLabel ?? qaErrorsLabel;
-          const badge = liveLabel ?? previewBadgeLabel ?? item.badge;
+          const isNew = Boolean(item.newPage && newPages.has(item.newPage) && !isActive);
+          const newLabel = isNew ? intl.formatMessage(announcingUpdatesMessages.newFeature) : null;
+          const badge = liveLabel ?? previewBadgeLabel ?? newLabel ?? item.badge;
           const tooltipLabel = badge
             ? intl.formatMessage(appShellNavigationMessages.badgeSeparator, {
                 label: item.label,
@@ -761,7 +765,14 @@ function NavigationGroupItems({
                   {item.label}
                 </Text>
                 {badge && !liveLabel ? (
-                  <span className="ms-auto inline-flex shrink-0 items-center rounded-full border border-sidebar-border bg-sidebar px-1.5 py-0.5 text-2xs leading-none font-medium tracking-normal text-muted-foreground group-data-[collapsible=icon]:hidden">
+                  <span
+                    className={cn(
+                      "ms-auto inline-flex shrink-0 items-center rounded-full border px-1.5 py-0.5 text-2xs leading-none font-medium tracking-normal group-data-[collapsible=icon]:hidden",
+                      isNew
+                        ? "border-transparent bg-primary-muted text-primary"
+                        : "border-sidebar-border bg-sidebar text-muted-foreground",
+                    )}
+                  >
                     {badge}
                   </span>
                 ) : null}

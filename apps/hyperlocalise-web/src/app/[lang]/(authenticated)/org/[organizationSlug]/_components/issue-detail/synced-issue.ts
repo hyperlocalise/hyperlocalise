@@ -17,8 +17,12 @@ import type { QueryReply } from "@/lib/harmonia/gen/harmonia/v1/entities_pb";
 import { isoTime } from "@/lib/harmonia/synced-query-fields";
 import { AGENT_DISPLAY_NAME } from "@/lib/projects/issue-sheet/issue-comment-agent";
 
-import type { IssueComment, IssueCommentAgentReply } from "./use-issue-comments";
-import type { IssueFeedItem, IssueFeedPage } from "./use-issue-feed";
+import type {
+  IssueComment,
+  IssueCommentAgentReply,
+} from "@/packages/queries/answering-queries/issue-feed";
+import type { IssueFeedPage } from "./use-issue-feed";
+import type { IssueFeedItem } from "@/packages/queries/answering-queries/issue-feed";
 
 /** go-svc's agentReplyStaleAfter: an answer that nothing has worked on for this long has failed. */
 const AGENT_REPLY_STALE_MS = 15 * 60 * 1000;

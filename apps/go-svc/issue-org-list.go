@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/queries"
 	"github.com/jackc/pgx/v5"
 	"golang.org/x/sync/errgroup"
 )
@@ -215,7 +216,7 @@ func buildOrgIssueListWhere(organizationID string, orgWide bool, actorUserID str
 		add("priority_values.value #>> '{}' = $%d", query.priority)
 	}
 	if query.locale != "" {
-		add("i.target_locale = $%d", query.locale)
+		add(queries.InLanguageSQL("$%d"), query.locale)
 	}
 	switch query.assignee {
 	case "":

@@ -26,8 +26,8 @@ export const issueSheetPageContentMessages = defineMessages({
     description: "Button to open the add column dialog on the Issue Sheet page",
   },
   issue: {
-    defaultMessage: "Issue",
-    id: "JKZvTllRbs",
+    defaultMessage: "Query",
+    id: "9pcRPLhFH3",
     description: "Button to open the create issue dialog on the Issue Sheet page",
   },
   summaryTotal: {
@@ -56,8 +56,8 @@ export const issueSheetPageContentMessages = defineMessages({
     description: "Badge showing filtered matching issue count on the Issue Sheet page",
   },
   columnIssue: {
-    defaultMessage: "Issue",
-    id: "eKSgKws5Qq",
+    defaultMessage: "Query",
+    id: "OWQnve7kJj",
     description: "Table column header for the issue title and details",
   },
   columnStatus: {
@@ -71,8 +71,8 @@ export const issueSheetPageContentMessages = defineMessages({
     description: "Table column header for issue type",
   },
   columnLocale: {
-    defaultMessage: "Locale",
-    id: "ou63JKkZ6w",
+    defaultMessage: "Language",
+    id: "ONYdOkNhwb",
     description: "Table column header for target locale",
   },
   columnLink: {
@@ -86,8 +86,8 @@ export const issueSheetPageContentMessages = defineMessages({
     description: "Table column header for issue assignee",
   },
   loadingIssues: {
-    defaultMessage: "Loading issues…",
-    id: "NpTAZ+fM1z",
+    defaultMessage: "Loading queries…",
+    id: "mfTJtv++51",
     description: "Loading state shown while Issue Sheet rows are fetching",
   },
   loadIssuesError: {

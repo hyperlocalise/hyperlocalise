@@ -16,6 +16,7 @@ import { and, desc, eq, gt, inArray, isNotNull, isNull, lt, lte, not, or, sql } 
 
 import {
   BITBUCKET_CONTENT_SYNC_UPLOAD_SURFACE,
+  CONTENTFUL_CONTENT_SYNC_UPLOAD_SURFACE,
   GITLAB_CONTENT_SYNC_UPLOAD_SURFACE,
 } from "@/lib/agents/content-sync/content-sync-types";
 import { db, schema } from "@/lib/database/client";
@@ -51,6 +52,7 @@ const SYNC_UPLOAD_SURFACES = [
   "content_sync",
   GITLAB_CONTENT_SYNC_UPLOAD_SURFACE,
   BITBUCKET_CONTENT_SYNC_UPLOAD_SURFACE,
+  CONTENTFUL_CONTENT_SYNC_UPLOAD_SURFACE,
 ];
 
 /** An upload with a caller's id is taken as over when nothing new came for this long. */

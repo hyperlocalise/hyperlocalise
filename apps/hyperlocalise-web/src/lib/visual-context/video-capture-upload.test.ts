@@ -15,7 +15,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 import { ok } from "@/lib/primitives/result/results";
-import type { ProjectCapture } from "@/lib/visual-context/project-captures.types";
+import type { ProjectCapture } from "@/packages/screenshots/describing-screenshots/capture";
 
 import {
   isVideoCaptureFile,

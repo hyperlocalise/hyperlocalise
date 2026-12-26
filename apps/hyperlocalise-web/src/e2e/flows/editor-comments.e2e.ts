@@ -15,16 +15,23 @@ import type { Dialog, Locator, Page, Route } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { issueDetailPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-detail-panel.messages";
-import { issueStatusPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-status-panel.messages";
-import { inboxNotificationsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-notifications.messages";
-import { issueSheetCreateIssueDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-create-issue-dialog.messages";
-import { issueSheetSharedMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-shared.messages";
-import { contentEditorCommentThreadsMessages as threadMessages } from "@/components/content-editor/editor/content-editor-comment-threads.messages";
-import { contentEditorLinkedIssuesDialogMessages as linkedMessages } from "@/components/content-editor/issues/content-editor-linked-issues-dialog.messages";
+import { issueDetailPanelMessages } from "@/packages/queries/answering-queries/issue-detail-panel.messages";
+import { issueStatusPanelMessages } from "@/packages/queries/answering-queries/issue-status-panel.messages";
+import { inboxNotificationsMessages } from "@/packages/inbox/browsing-inbox/inbox-notifications.messages";
+import { issueSheetCreateIssueDialogMessages } from "@/packages/queries/creating-queries/create-issue-dialog.messages";
+import { issueLabelMessages } from "@/packages/queries/tracking-queries/issue-labels.messages";
+import { contentEditorCommentThreadsMessages as threadMessages } from "@/packages/content-editor/commenting-on-strings/comment-threads.messages";
+import { contentEditorLinkedIssuesDialogMessages as linkedMessages } from "@/packages/content-editor/linking-queries/linked-queries-dialog.messages";
+import { contentEditorAdvancedFilterMessages as filterMessages } from "@/packages/content-editor/filtering-strings/advanced-filter.messages";
+import { contentEditorQueueFilterCategoryMessages as fieldMessages } from "@/packages/content-editor/filtering-strings/filter-categories.messages";
+import { contentEditorQueueEmptyStateMessages as emptyListMessages } from "@/packages/content-editor/filtering-strings/no-strings.messages";
 import { useContentEditorMutationsMessages } from "@/components/content-editor/project-file/use-content-editor-mutations.messages";
-import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
-import { mentioningMessages } from "@/packages/editing-markdown/mentioning/mentioning.messages";
+import { contentEditorRowSizeMessages } from "@/packages/content-editor/choosing-row-size/row-size.messages";
+import { stringsToolbarMessages } from "@/packages/content-editor/using-toolbar/strings-toolbar.messages";
+import { contentEditorViewMenuMessages as viewMenuMessages } from "@/packages/content-editor/using-toolbar/view-menu.messages";
+import { commentsMessages } from "../../packages/content-editor/commenting-on-strings/comments.messages";
+import { stringTextActionsMessages } from "../../packages/content-editor/changing-strings/string-actions.messages";
+import { mentioningMessages } from "@/packages/documents/editing-markdown/mentioning/mentioning.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { e2eUrl, organizationPath } from "../constants";
@@ -44,12 +51,13 @@ import {
   openContentEditorWithAuth,
   openRow,
   provisionEditorFixture,
+  queueFilterField,
   SAVED,
   seedTaskForFile,
   signInMember,
-  skipEditorIntroduction,
   type SeededString,
 } from "../helpers/content-editor-fixture";
+import { activeFilters, clearFilters } from "../helpers/editor-filters";
 import type { EmulatorIdentity, PersonName } from "../helpers/emulator-identity";
 import { resolveIdentityOrganizationAndUser } from "../helpers/issue-sheet-fixture";
 import { uiText } from "../helpers/ui-text";
@@ -177,7 +185,7 @@ async function readNotifications(projectId: string) {
 async function seedComment(
   { project, file }: Pick<Fixture, "project" | "file">,
   key: string,
-  input: { authorUserId: string; text: string; resolved?: boolean },
+  input: { authorUserId: string; text: string; resolved?: boolean; parentId?: string },
 ) {
   const [comment] = await db
     .insert(commentsTable)
@@ -189,6 +197,7 @@ async function seedComment(
       type: "comment",
       text: input.text,
       authorUserId: input.authorUserId,
+      parentId: input.parentId,
       ...(input.resolved ? { resolvedAt: new Date(), resolvedByUserId: input.authorUserId } : {}),
     })
     .returning({ id: commentsTable.id });
@@ -227,7 +236,7 @@ async function openWithCommentsFilter(
 /** Opens the row's dialog of linked queries. */
 async function openLinkedIssues(page: Page, row: Locator) {
   await openRow(row);
-  await chooseStringAction(page, row, contentEditorEditorPanelMessages.addToIssueSheet);
+  await chooseStringAction(page, row, stringTextActionsMessages.addToIssueSheet);
   const dialog = page.getByRole("dialog", { name: uiText(linkedMessages.title), exact: true });
   await dialog.waitFor({ timeout: UI_TIMEOUT });
   return dialog;
@@ -299,7 +308,7 @@ describe("comments, mentions and linked issues on a string", () => {
       );
       await mention(page, MANAGER);
       await page.keyboard.type(question);
-      await button(page, contentEditorEditorPanelMessages.addComment).click();
+      await button(page, commentsMessages.addComment).click();
 
       const [asked] = await waitForComments(keyId, 1);
       expect(asked).toMatchObject({
@@ -338,7 +347,6 @@ describe("comments, mentions and linked issues on a string", () => {
         page.getByRole("region", { name: uiText(inboxNotificationsMessages.stringPanelLabel) }),
         inboxNotificationsMessages.openString,
       ).click();
-      await skipEditorIntroduction(page);
       await editorRow(page, CANCEL)
         .and(page.locator("[data-focused]"))
         .waitFor({ timeout: UI_TIMEOUT });
@@ -478,10 +486,10 @@ describe("comments, mentions and linked issues on a string", () => {
       await openContentEditor(page, project, file.sourcePath);
       const linked = await openLinkedIssues(page, editorRow(page, CART));
       const types = [
-        ["context_request", issueSheetSharedMessages.issueTypeContextRequest],
-        ["source_mistake", issueSheetSharedMessages.issueTypeSourceMistake],
-        ["translation_mistake", issueSheetSharedMessages.issueTypeTranslationMistake],
-        ["general_question", issueSheetSharedMessages.issueTypeGeneralQuestion],
+        ["context_request", issueLabelMessages.issueTypeContextRequest],
+        ["source_mistake", issueLabelMessages.issueTypeSourceMistake],
+        ["translation_mistake", issueLabelMessages.issueTypeTranslationMistake],
+        ["general_question", issueLabelMessages.issueTypeGeneralQuestion],
       ] as const;
       for (const [issueType, label] of types) {
         const title = `Raised as ${issueType}`;
@@ -549,6 +557,54 @@ describe("comments, mentions and linked issues on a string", () => {
     TIMEOUT,
   );
 
+  // @journey query.screenshot.list
+  it(
+    "shows a string's screenshot on its row once the translator turns the column on",
+    async () => {
+      const { page, project, file, manager, translator, switchTo } = await provision();
+      const thumbnails = page.locator('[data-slot="string-screenshot"]');
+      const showColumn = async () => {
+        await button(page, viewMenuMessages.triggerAria).click({ timeout: UI_TIMEOUT });
+        await page
+          .getByRole("switch", { name: uiText(contentEditorRowSizeMessages.screenshotColumn) })
+          .click();
+        await page.keyboard.press("Escape");
+      };
+
+      await switchTo(manager);
+      await openContentEditor(page, project, file.sourcePath);
+      await openRow(editorRow(page, CART));
+      await showColumn();
+      await openTool(page, "visual");
+      await page
+        .locator('input[type="file"][accept*="image/png"]')
+        .first()
+        .setInputFiles({ name: "checkout.png", mimeType: "image/png", buffer: PNG });
+      // The list gets the new screenshot without a reload.
+      await thumbnails.first().waitFor({ timeout: UI_TIMEOUT });
+
+      await switchTo(translator);
+      await openContentEditor(page, project, file.sourcePath);
+      await editorRow(page, CART).waitFor({ timeout: UI_TIMEOUT });
+      expect(await thumbnails.count()).toBe(0);
+      await showColumn();
+      const thumbnail = editorRow(page, CART).locator('[data-slot="string-screenshot"]');
+      await thumbnail.waitFor({ timeout: UI_TIMEOUT });
+      expect(await thumbnails.count()).toBe(1);
+
+      await thumbnail.click();
+      const viewer = page.getByRole("dialog", { name: "checkout", exact: true });
+      await viewer.waitFor({ timeout: UI_TIMEOUT });
+      await page.keyboard.press("Escape");
+      await viewer.waitFor({ state: "detached", timeout: UI_TIMEOUT });
+
+      // The choice stays after a reload.
+      await page.reload();
+      await thumbnail.waitFor({ timeout: UI_TIMEOUT });
+    },
+    TIMEOUT,
+  );
+
   // @journey query.comment.outside
   it(
     "neither offers nor notifies a member who is not on the project",
@@ -577,7 +633,7 @@ describe("comments, mentions and linked issues on a string", () => {
         .waitFor({ timeout: UI_TIMEOUT });
       expect(await option(OUTSIDER).count()).toBe(0);
       await page.keyboard.type(` ${OUTSIDER.lastName} can you check?`);
-      await button(page, contentEditorEditorPanelMessages.addComment).click();
+      await button(page, commentsMessages.addComment).click();
 
       const [comment] = await waitForComments(file.keyIds.cart!, 1);
       expect(comment!.text).toContain(fullName(OUTSIDER));
@@ -598,7 +654,7 @@ describe("comments, mentions and linked issues on a string", () => {
       const keyId = file.keyIds.cart!;
       await openContentEditor(page, project, file.sourcePath);
       await openComments(page, CART);
-      const send = button(page, contentEditorEditorPanelMessages.addComment);
+      const send = button(page, commentsMessages.addComment);
       expect(await send.isDisabled()).toBe(true);
       await composer(page).click();
       await page.keyboard.type("   ");
@@ -655,7 +711,7 @@ describe("comments, mentions and linked issues on a string", () => {
         await openComments(page, CART);
         await composer(page).click();
         await page.keyboard.type(script);
-        await button(page, contentEditorEditorPanelMessages.addComment).click();
+        await button(page, commentsMessages.addComment).click();
         await waitForComments(file.keyIds.cart!, 1);
         // Once as it was posted, and once as another visit reads it.
         for (const reload of [false, true]) {
@@ -713,6 +769,62 @@ describe("comments, mentions and linked issues on a string", () => {
       await button(thread(page, own), threadMessages.reopen).click();
       await button(thread(page, own), threadMessages.resolve).waitFor({ timeout: UI_TIMEOUT });
       expect(await isResolved(ownId)).toBe(false);
+    },
+    TIMEOUT,
+  );
+
+  // @journey editor.find.comments
+  it(
+    "finds strings by the words in their comments",
+    async () => {
+      const fixture = await provision();
+      const { page, project, file, manager, translator } = fixture;
+      const askedId = await seedComment(fixture, "cart", {
+        authorUserId: manager.userId,
+        text: "Is this the shopping cart or the checkout?",
+      });
+      await seedComment(fixture, "cart", {
+        authorUserId: translator.userId,
+        text: "Legal wants the Refund Policy wording here.",
+        parentId: askedId,
+      });
+      await seedComment(fixture, "pay", {
+        authorUserId: manager.userId,
+        text: "The refund policy names this button.",
+        resolved: true,
+      });
+      await seedComment(fixture, "cancel", {
+        authorUserId: manager.userId,
+        text: "Keep it short.",
+      });
+      await openContentEditor(page, project, file.sourcePath);
+      await expectRows(page, [CART, PAY, CANCEL]);
+
+      // A reply and a resolved comment count too, in any case.
+      const words = "refund policy";
+      const active = activeFilters(page).getByText(
+        uiText(fieldMessages.commentsContaining, { text: words }),
+      );
+      await queueFilterField(page, filterMessages.comments, () =>
+        page
+          .getByRole("searchbox", { name: uiText(fieldMessages.searchComments), exact: true })
+          .fill(words),
+      );
+      await expectRows(page, [CART, PAY]);
+      await active.waitFor({ timeout: UI_TIMEOUT });
+
+      // The filter is part of the address, so a reload or a shared link keeps it.
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await active.waitFor({ timeout: UI_TIMEOUT });
+      await expectRows(page, [CART, PAY]);
+      await clearFilters(page);
+      await expectRows(page, [CART, PAY, CANCEL]);
+
+      // The search box looks at the strings only. Its empty list offers the comments instead.
+      await page.getByLabel(uiText(stringsToolbarMessages.searchAria)).fill(words);
+      await button(page, emptyListMessages.searchComments).click({ timeout: UI_TIMEOUT });
+      await active.waitFor({ timeout: UI_TIMEOUT });
+      await expectRows(page, [CART, PAY]);
     },
     TIMEOUT,
   );

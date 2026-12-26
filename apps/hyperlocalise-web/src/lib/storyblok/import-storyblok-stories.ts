@@ -24,6 +24,7 @@ import {
   createFileTranslationJob,
   enqueueExistingFileTranslationJob,
 } from "@/lib/projects/jobs/enqueue-file-translation-job";
+import { isKnownRemoteText, recordRemoteText } from "@/lib/translation/remote-text";
 import { nextWebflowImportWatermark } from "@/lib/webflow/import-webflow-items";
 import { createTranslationJobEventQueue } from "@/lib/workflow/queues";
 
@@ -340,7 +341,7 @@ export async function runImportStoryblokStories(input: {
       // Seed translations already in Storyblok, honoring the automation's existing-translation
       // policy. A story changes when any of its languages does, so this runs for an unchanged source
       // too. Seeding never fails the story import.
-      const seenHashes = { ...existingSync?.pushRecords };
+      const seenRecords = { ...existingSync?.pushRecords };
       for (const target of mappedTargets) {
         const targetExport = await client.exportStory({
           spaceId,
@@ -361,13 +362,12 @@ export async function runImportStoryblokStories(input: {
           source: strings,
           target: targetExport.value,
         });
-        const incomingHash = hashStoryblokTranslationMap(incomingEntries);
         // The text that was taken over or pushed last is not news: people may have changed it here
         // since, or it translates an earlier source.
         const isKnown =
           scopeUnchanged &&
           latestVersion !== null &&
-          seenHashes[target.projectLocale] === incomingHash;
+          isKnownRemoteText(incomingEntries, seenRecords[target.projectLocale]);
         if (Object.keys(incomingEntries).length === 0 || isKnown) {
           result.translationsSkipped += 1;
           continue;
@@ -382,7 +382,7 @@ export async function runImportStoryblokStories(input: {
         });
         if (seed.status === "imported") {
           result.translationsImported += 1;
-          seenHashes[target.projectLocale] = incomingHash;
+          seenRecords[target.projectLocale] = recordRemoteText(incomingEntries);
         } else if (seed.status === "failed") {
           result.translationsFailed += 1;
         } else {
@@ -428,7 +428,7 @@ export async function runImportStoryblokStories(input: {
           fullSlug: story.fullSlug,
           sourcePath,
           sourceHash: contentHash,
-          pushRecords: seenHashes,
+          pushRecords: seenRecords,
           lastImportedAt: now,
         })
         .onConflictDoUpdate({
@@ -441,7 +441,7 @@ export async function runImportStoryblokStories(input: {
             fullSlug: story.fullSlug,
             sourcePath,
             sourceHash: contentHash,
-            pushRecords: seenHashes,
+            pushRecords: seenRecords,
             lastImportedAt: now,
             updatedAt: now,
           },

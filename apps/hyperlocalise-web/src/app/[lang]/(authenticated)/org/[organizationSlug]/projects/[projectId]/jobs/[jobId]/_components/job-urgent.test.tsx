@@ -50,7 +50,9 @@ vi.mock("next/link", () => ({
 vi.mock("@/components/app-shell/store/use-app-shell-breadcrumb", () => ({
   useAppShellBreadcrumbAppend: () => undefined,
 }));
-vi.mock("@/components/reports/task-report", () => ({ TaskReport: () => <div>Report</div> }));
+vi.mock("@/components/reports/workspace-task-report", () => ({
+  WorkspaceTaskReport: () => <div>Report</div>,
+}));
 
 import { NativeJobDetailContent } from "./native-job-detail-content";
 
@@ -120,7 +122,8 @@ describe("urgent jobs and files", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Mark as urgent" }));
     expect(mocks.setUrgent).toHaveBeenCalledWith("acme", "job_1", { urgent: true });
     expect(await screen.findByRole("button", { name: "Urgent, remove the mark" })).toBeTruthy();
-    expect(await screen.findByText("Saved")).toBeVisible();
+    // Screen readers get the same word from an element of its own, so look for the mark.
+    expect(await screen.findByText("Saved", { selector: "[data-slot=done-mark]" })).toBeVisible();
   });
 
   it("lets a manager mark one file, and counts it beside the job", async () => {
@@ -132,7 +135,7 @@ describe("urgent jobs and files", () => {
 
     await openFilesTab();
     await userEvent.click(
-      await screen.findByRole("button", { name: "Mark locales/home.json as urgent" }),
+      await screen.findByRole("button", { name: "Mark as urgent: locales/home.json" }),
     );
     expect(mocks.setUrgent).toHaveBeenCalledWith("acme", "job_1", {
       urgent: true,
@@ -142,7 +145,7 @@ describe("urgent jobs and files", () => {
       name: "Urgent, remove the mark from locales/home.json",
     });
     expect(screen.getByText("1 urgent file")).toBeTruthy();
-    const link = screen.getByRole("link", { name: "locales/home.json" });
+    const link = screen.getByRole("link", { name: "home.json" });
     expect(
       new URL(link.getAttribute("href")!, "https://x.test").searchParams.get("sourcePath"),
     ).toBe("locales/home.json");
@@ -167,7 +170,7 @@ describe("urgent jobs and files", () => {
     renderPage({ canManageAnyJobs: true, canEditJobFields: true });
 
     await openFilesTab();
-    await screen.findByText("locales/home.json");
+    await screen.findByText("home.json");
     expect(screen.queryByText(/urgent/i)).toBeNull();
   });
 

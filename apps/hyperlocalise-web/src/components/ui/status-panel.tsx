@@ -15,7 +15,6 @@ import { CheckIcon, CircleIcon, type Icon, ProhibitIcon, XIcon } from "@phosphor
 
 import { AgentLoader } from "@/components/ui/agent-progress";
 import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
-import { Rows } from "@/components/ui/layout/rows";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { cn } from "@/lib/primitives/cn";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
@@ -82,10 +81,29 @@ export function StatusIcon({
 }
 
 /** The state of one piece of work in groups of rows, for the column beside its main content. */
-export function StatusPanel({ children, ...props }: { "aria-label": string; children: ReactNode }) {
+export function StatusPanel({
+  phoneLayout = "rows",
+  children,
+  ...props
+}: {
+  "aria-label": string;
+  /** As on a `StatusPanelGroup`, for all groups in one flow and without their headings. */
+  phoneLayout?: "rows" | "pills";
+  children: ReactNode;
+}) {
+  const pills = phoneLayout === "pills";
   return (
-    <section {...props} data-slot="status-panel">
-      <Rows spacing="3u">{children}</Rows>
+    <section
+      {...props}
+      data-slot="status-panel"
+      data-phone-pills={pills || undefined}
+      className={cn(
+        "flex flex-col gap-6",
+        pills &&
+          "group/pills max-sm:flex-row max-sm:flex-wrap max-sm:gap-2 max-sm:[&>section]:contents max-sm:[&>section>ul]:contents max-sm:[&>section>:first-child]:sr-only",
+      )}
+    >
+      {children}
     </section>
   );
 }
@@ -115,6 +133,7 @@ export function StatusPanelTitle({
   id,
   tagName: Heading = "h2",
   strong = false,
+  phoneHidden = false,
   children,
 }: {
   id?: string;
@@ -122,6 +141,8 @@ export function StatusPanelTitle({
   tagName?: "h2" | "h3" | "h4";
   /** Dark and heavier, for a panel people read all day and scan by its headings. */
   strong?: boolean;
+  /** Out of sight on a phone, where pills say what they are themselves. */
+  phoneHidden?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -130,6 +151,7 @@ export function StatusPanelTitle({
       className={cn(
         "text-sm/5",
         strong ? "font-medium text-foreground" : "font-normal text-subtle-foreground",
+        phoneHidden && "max-sm:sr-only",
       )}
     >
       {children}
@@ -141,20 +163,43 @@ export function StatusPanelGroup({
   title,
   titleTagName,
   titleStrong,
+  phoneLayout = "rows",
   children,
 }: {
   title: string;
   titleTagName?: ComponentProps<typeof StatusPanelTitle>["tagName"];
   titleStrong?: boolean;
+  /**
+   * `pills` is for the facts of a record: on a phone they flow side by side under its title. Those
+   * people can change have an outline, the others a grey fill.
+   */
+  phoneLayout?: "rows" | "pills";
   children: ReactNode;
 }) {
   const titleId = useId();
+  const pills = phoneLayout === "pills";
   return (
-    <section aria-labelledby={titleId} data-slot="status-panel-group">
-      <StatusPanelTitle strong={titleStrong} id={titleId} tagName={titleTagName}>
+    <section
+      aria-labelledby={titleId}
+      data-slot="status-panel-group"
+      data-phone-pills={pills || undefined}
+      className={cn(pills && "group/pills")}
+    >
+      <StatusPanelTitle
+        strong={titleStrong}
+        id={titleId}
+        tagName={titleTagName}
+        phoneHidden={pills}
+      >
         {title}
       </StatusPanelTitle>
-      <ul role="list" className="mt-1.5 list-none">
+      <ul
+        role="list"
+        className={cn(
+          "mt-1.5 list-none",
+          pills && "max-sm:mt-0 max-sm:flex max-sm:flex-wrap max-sm:gap-2",
+        )}
+      >
         {children}
       </ul>
     </section>
@@ -208,8 +253,17 @@ export function StatusPanelRow({
   if (open && children !== lastChildren) setLastChildren(children);
 
   return (
-    <li data-slot="status-panel-row" data-status={status} className="text-sm">
-      <div className="group/line flex min-h-7 items-center gap-2 [&>svg]:size-3.5 [&>svg]:shrink-0">
+    <li
+      data-slot="status-panel-row"
+      data-status={status}
+      className={cn(
+        "max-w-full min-w-0 text-sm",
+        open
+          ? "max-sm:group-data-phone-pills/pills:basis-full"
+          : "max-sm:group-data-phone-pills/pills:rounded-full max-sm:group-data-phone-pills/pills:bg-muted max-sm:group-data-phone-pills/pills:px-3",
+      )}
+    >
+      <div className="group/line flex min-h-7 items-center gap-2 max-sm:group-data-phone-pills/pills:min-h-9 [&>svg]:size-3.5 [&>svg]:shrink-0">
         {status ? <StatusIcon status={status} size="small" label={statusLabel} /> : icon}
         <span className="min-w-0 truncate">{label}</span>
         {detail ? (
@@ -269,6 +323,9 @@ export function StatusPanelItem({
 
 // The value reads as plain text. What marks it as a control shows once it is pointed at, focused or
 // open, and always on a touch screen, where nothing can point at it.
+const PHONE_PILL_CLASS_NAME =
+  "max-sm:group-data-phone-pills/pills:mx-0 max-sm:group-data-phone-pills/pills:[&_button]:h-9 max-sm:group-data-phone-pills/pills:[&_button]:rounded-full max-sm:group-data-phone-pills/pills:[&_button]:border-border max-sm:group-data-phone-pills/pills:[&_button]:px-3";
+
 const CONTROL_CLASS_NAME =
   "-mx-2 flex min-h-7 items-center [&_button]:h-7 [&_input]:h-7 [&_button]:border-transparent [&_button>svg:last-child]:size-3.5 [&_button>svg:last-child]:opacity-0 [&_button>svg:last-child]:transition-opacity [&_button:is(:hover,:focus-visible,[aria-expanded=true])>svg:last-child]:opacity-100 pointer-coarse:[&_button>svg:last-child]:opacity-100 [&_[data-slot=control-failure]]:px-2 [&_[data-slot=control-failure]_button]:h-5";
 
@@ -285,8 +342,13 @@ export function StatusPanelControl({
   children: ReactNode;
 }) {
   return (
-    <li data-slot="status-panel-control" className={cn(detail && "flex items-center text-sm")}>
-      <div className={cn(CONTROL_CLASS_NAME, detail && "min-w-0 flex-1")}>{children}</div>
+    <li
+      data-slot="status-panel-control"
+      className={cn("max-w-full min-w-0", detail && "flex items-center text-sm")}
+    >
+      <div className={cn(CONTROL_CLASS_NAME, PHONE_PILL_CLASS_NAME, detail && "min-w-0 flex-1")}>
+        {children}
+      </div>
       {detail ? (
         <span data-slot="status-panel-detail" className={DETAIL_CLASS_NAME}>
           {detail}
@@ -305,6 +367,8 @@ const LABEL_WIDTH_CLASS_NAMES = {
 /** Names and values under the status rows, with the same type and line height. */
 export function StatusPanelProperties({
   labelWidth = "default",
+  phoneLayout = "rows",
+  continued = false,
   children,
 }: {
   /**
@@ -312,12 +376,23 @@ export function StatusPanelProperties({
    * unaligned, for a list whose labels are mostly hidden.
    */
   labelWidth?: keyof typeof LABEL_WIDTH_CLASS_NAMES;
+  /** As on a `StatusPanelGroup`. Each pill keeps its name before its value. */
+  phoneLayout?: "rows" | "pills";
+  /** Goes on where another list ended, so it needs no space for a heading above it. */
+  continued?: boolean;
   children: ReactNode;
 }) {
+  const pills = phoneLayout === "pills";
   return (
     <dl
       data-slot="status-panel-properties"
-      className={cn("mt-1.5", LABEL_WIDTH_CLASS_NAMES[labelWidth])}
+      data-phone-pills={pills || undefined}
+      className={cn(
+        !continued && "mt-1.5",
+        LABEL_WIDTH_CLASS_NAMES[labelWidth],
+        pills && "group/pills max-sm:mt-0 max-sm:flex max-sm:flex-wrap max-sm:gap-2",
+        pills && continued && "max-sm:pt-2",
+      )}
     >
       {children}
     </dl>
@@ -341,10 +416,16 @@ export function StatusPanelProperty({
   children: ReactNode;
 }) {
   return (
-    <div className="grid grid-cols-[var(--status-panel-label-width,7.5rem)_minmax(0,1fr)] items-start gap-2 text-sm/5">
+    <div
+      className={cn(
+        "grid grid-cols-[var(--status-panel-label-width,7.5rem)_minmax(0,1fr)] items-start gap-2 text-sm/5",
+        inset && "max-sm:items-center",
+        "max-sm:group-data-phone-pills/pills:flex max-sm:group-data-phone-pills/pills:max-w-full max-sm:group-data-phone-pills/pills:rounded-2xl max-sm:group-data-phone-pills/pills:bg-muted max-sm:group-data-phone-pills/pills:px-3 max-sm:group-data-phone-pills/pills:py-1",
+      )}
+    >
       <dt
         className={cn(
-          "flex min-w-0 items-center py-1 text-subtle-foreground",
+          "flex min-w-0 items-center py-1 text-subtle-foreground max-sm:group-data-phone-pills/pills:shrink-0",
           !labelHidden && "gap-2",
         )}
       >
@@ -359,7 +440,12 @@ export function StatusPanelProperty({
           <span className="truncate">{label}</span>
         )}
       </dt>
-      <dd className={cn("min-w-0 wrap-break-word", inset ? CONTROL_CLASS_NAME : "py-1")}>
+      <dd
+        className={cn(
+          "min-w-0 wrap-break-word",
+          inset ? [CONTROL_CLASS_NAME, "max-sm:[&_button]:h-11 max-sm:[&_input]:h-11"] : "py-1",
+        )}
+      >
         {children}
       </dd>
     </div>

@@ -32,13 +32,14 @@ type LokaliseText = string | Record<string, string>;
 
 type LokaliseTranslation = { text: LokaliseText; reviewed?: boolean; unverified?: boolean };
 
-type LokaliseKey = {
+export type LokaliseKey = {
   id: number;
   name: string;
   file: string;
   /** "web" when left out. */
   platform?: "web" | "ios" | "android" | "other";
   plural?: boolean;
+  description?: string;
   /** By language. The base language holds the source text. */
   translations: Record<string, LokaliseTranslation>;
 };

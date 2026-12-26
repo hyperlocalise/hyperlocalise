@@ -19,7 +19,11 @@ import type {
   TranslationQaSummary,
 } from "@/lib/database/schema/translation-qa";
 
-import type { QaCheckPolicy } from "./qa-policy";
+import {
+  qaPolicyForAnyLocale,
+  resolveQaPolicy,
+  type QaCheckPolicy,
+} from "@/packages/qa/setting-checks/qa-policy";
 
 /** Keys whose segments could not be checked, kept so publish leaves their older findings open. */
 export const MAX_TRACKED_UNCHECKED_KEYS = 1_000;
@@ -103,7 +107,11 @@ export async function commitTranslationQaScanStep<T>(
   },
   write: (
     tx: DatabaseTransaction,
-    state: { progress: StoredProgress; summary: TranslationQaSummary },
+    state: {
+      progress: StoredProgress;
+      summary: TranslationQaSummary;
+      checkPolicy: QaCheckPolicy | null;
+    },
   ) => Promise<{ progress: StoredProgress; summary?: TranslationQaSummary; value: T }>,
 ): Promise<QaScanCommit<T>> {
   return db.transaction(async (tx) => {
@@ -111,7 +119,8 @@ export async function commitTranslationQaScanStep<T>(
       lease_id: string | null;
       progress: StoredProgress | null;
       summary: TranslationQaSummary;
-    }>(sql`select lease_id, progress, summary from translation_qa_runs
+      check_policy: QaCheckPolicy | null;
+    }>(sql`select lease_id, progress, summary, check_policy from translation_qa_runs
       where id = ${input.runId} and status = 'running' for update`);
     const row = locked.rows[0];
     if (!row || !holdsLease(row.lease_id, input.leaseId)) {
@@ -121,7 +130,11 @@ export async function commitTranslationQaScanStep<T>(
     if (input.leaseId !== undefined && input.expect && !input.expect(progress)) {
       return { kind: "already_committed" as const, progress };
     }
-    const next = await write(tx, { progress, summary: row.summary });
+    const next = await write(tx, {
+      progress,
+      summary: row.summary,
+      checkPolicy: row.check_policy,
+    });
     await tx
       .update(schema.translationQaRuns)
       .set({
@@ -137,12 +150,17 @@ export async function commitTranslationQaScanStep<T>(
 export type TranslationQaIncompleteFlags = Partial<
   Pick<
     TranslationQaSummary,
-    "estimationIncomplete" | "carryIncomplete" | "scoreUnavailable" | "guidelineChecksIncomplete"
+    | "estimationIncomplete"
+    | "grammarIncomplete"
+    | "carryIncomplete"
+    | "scoreUnavailable"
+    | "guidelineChecksIncomplete"
   >
 >;
 
 /**
  * Records that an optional part of the scan did not finish, so the scan can still publish.
+ * A flag of an AI check that the run does not do is left out: people would read it as a problem.
  * `advanceTo` also moves the scan on, for a phase given up on.
  */
 export async function markTranslationQaScanIncomplete(input: {
@@ -151,11 +169,17 @@ export async function markTranslationQaScanIncomplete(input: {
   flags: TranslationQaIncompleteFlags;
   advanceTo?: TranslationQaScanPhase;
 }) {
-  const result = await commitTranslationQaScanStep(input, async (_tx, state) => ({
-    progress: input.advanceTo ? { ...state.progress, phase: input.advanceTo } : state.progress,
-    summary: { ...state.summary, ...input.flags },
-    value: undefined,
-  }));
+  const result = await commitTranslationQaScanStep(input, async (_tx, state) => {
+    const policy = qaPolicyForAnyLocale(resolveQaPolicy(state.checkPolicy));
+    const flags = { ...input.flags };
+    if (!policy.quality_estimate.enabled) delete flags.estimationIncomplete;
+    if (!policy.grammar.enabled) delete flags.grammarIncomplete;
+    return {
+      progress: input.advanceTo ? { ...state.progress, phase: input.advanceTo } : state.progress,
+      summary: { ...state.summary, ...flags },
+      value: undefined,
+    };
+  });
   return result.kind !== "stopped";
 }
 

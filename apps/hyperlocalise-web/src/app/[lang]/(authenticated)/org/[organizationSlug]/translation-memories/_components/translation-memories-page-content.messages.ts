@@ -40,11 +40,6 @@ export const translationMemoriesPageContentMessages = defineMessages({
     id: "7ksFiguPFG",
     description: "Fallback error when creating a translation memory fails",
   },
-  memoryCreatedAndImported: {
-    defaultMessage: "Translation memory created. Import started.",
-    id: "svlHtA8AVW",
-    description: "Toast after a translation memory is created and a TMX or CSV import starts",
-  },
   importAfterCreateFailed: {
     defaultMessage: "Translation memory created, but the file couldn't be imported.",
     id: "Ko/TtvHKzl",

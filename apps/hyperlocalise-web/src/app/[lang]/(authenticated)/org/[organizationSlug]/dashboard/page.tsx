@@ -42,6 +42,7 @@ async function OrganizationDashboardPageContent({
   return (
     <DashboardPageContent
       organizationSlug={organizationSlug}
+      userId={auth.user.localUserId}
       automationsEnabled={flags.automations && isWorkspaceOperatorRole(role)}
       queriesEnabled={flags.queriesBoard}
       viewer={{
@@ -50,6 +51,8 @@ async function OrganizationDashboardPageContent({
         canCreateProject: hasCapability(role, "projects:create"),
         canAddContent: hasCapability(role, "projects:write"),
         canInviteMembers: hasCapability(role, "members:invite"),
+        canImportLanguageAssets:
+          hasCapability(role, "memories:write") && hasCapability(role, "glossaries:write"),
       }}
     />
   );

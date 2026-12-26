@@ -36,6 +36,12 @@ export const ROUTES = {
   "api.phrase.com": "http://phrase-mock:4202",
   "api.poeditor.com": "http://poeditor-mock:4381",
   "api.lilt.com": "http://lilt-mock:4391",
+  // The hosts of Weblate and Tolgee, and a Weblate that a company runs on a server of its own.
+  "hosted.weblate.org": "http://string-tms-mock:4401",
+  "weblate.harbour-e2e.test": "http://string-tms-mock:4401",
+  "app.tolgee.io": "http://string-tms-mock:4402",
+  "rest.api.transifex.com": "http://string-tms-mock:4403",
+  "pontoon.mozilla.org": "http://string-tms-mock:4404",
   "slack.com": "http://slack-mock:4120",
   "api.github.com": "http://github-mock:4140",
   // Where the `git` in a sandbox clones and pushes.
@@ -70,6 +76,7 @@ export const ROUTES = {
   "login.mailchimp.com": "http://mailchimp-mock:4341",
   "us21.api.mailchimp.com": "http://mailchimp-mock:4341",
   "api.notion.com": "http://notion-mock:4491",
+  "prod-files-secure.s3.us-west-2.amazonaws.com": "http://notion-mock:4491",
   // Zendesk has a host for each account and each brand. Tests have these, and nobody uses the third.
   "harbour-e2e.zendesk.com": "http://zendesk-mock:4371",
   "harbour-shop-e2e.zendesk.com": "http://zendesk-mock:4371",
@@ -77,7 +84,12 @@ export const ROUTES = {
   // One for each of Iterable's data centers.
   "api.iterable.com": "http://iterable-mock:4321",
   "api.eu.iterable.com": "http://iterable-mock:4321",
-  "zernio.com": null,
+  "zernio.com": "http://zernio-mock:4411",
+  // The MCP servers of Ahrefs and Semrush, where automations look up keywords.
+  "api.ahrefs.com": "http://seo-tools-mock:4421",
+  "mcp.semrush.com": "http://seo-tools-mock:4421",
+  // Not a real service. It shows what a call to a service without a mock gets.
+  "no-mock.test": null,
   // Vercel BotID, which decides whether a visitor is a bot. Nothing else of Vercel's API has a mock.
   "api.vercel.com": "http://botid-mock:4280",
   // DataForSEO, the search data behind Domains.

@@ -39,6 +39,8 @@ const displayClassNames = {
   flex: "flex",
   "inline-flex": "inline-flex",
   grid: "grid",
+  /** Takes no part in the layout, as if only its children were there. */
+  contents: "contents",
   none: "hidden",
 } as const;
 
@@ -62,6 +64,7 @@ const widthClassNames = {
 const heightClassNames = {
   auto: "h-auto",
   full: "h-full",
+  list: "h-[min(26rem,45dvh)]",
 } as const;
 
 const maxWidthClassNames = {
@@ -290,7 +293,8 @@ export type BoxProps = LayoutProps & {
    */
   pending?: boolean;
   width?: BoxSize;
-  height?: BoxSize;
+  /** `list` is for a list in a dialog that scrolls and measures itself, such as a tree of files. */
+  height?: keyof typeof heightClassNames;
   /** `info`, `positive`, `warn` and `critical` are the tints behind a status, `primary` a selection. */
   background?: BoxBackground;
   border?: BoxBorder;
@@ -304,7 +308,7 @@ export type BoxProps = LayoutProps & {
   /** Stacks a flex row vertically below this breakpoint, for a row that is also a card. */
   collapseBelow?: LayoutBreakpoint;
   /** Leaves the box out below this breakpoint. */
-  hideBelow?: LayoutBreakpoint;
+  hideBelow?: LayoutBreakpoint | "extraLarge";
   /** Leaves the box out from this breakpoint up. */
   hideAbove?: LayoutBreakpoint;
   /** Moves the box to the end of its flex row, and keeps it there when the row wraps. */

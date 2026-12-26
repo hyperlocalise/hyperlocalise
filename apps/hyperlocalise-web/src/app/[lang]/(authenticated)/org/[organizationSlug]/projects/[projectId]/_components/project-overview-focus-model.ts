@@ -15,7 +15,8 @@ import type { ProjectSourceChanges } from "@/lib/go-svc/go-svc-project-api";
 import type { JobEventRecord } from "@/lib/job-events/job-events-contract";
 
 import { getJobTargetLocaleIds, type ApiJob } from "../../../jobs/_components/job-row";
-import type { ProjectListRow } from "../../_components/project-list";
+import type { ContentSource } from "@/packages/projects/tracking-syncs/content-source";
+import type { ProjectListRow } from "@/packages/projects/tracking-projects/project-list";
 
 import {
   awaitingReviewStrings,
@@ -29,9 +30,6 @@ import {
   wordProgressTotals,
 } from "./project-overview-languages-model";
 
-/** A sync that recovered this recently still says so on the overview. */
-export const SYNC_RECOVERED_NOTICE_MS = 24 * 60 * 60 * 1000;
-
 export type QaAttention = {
   errorCount: number;
   /** Locales with QA errors, most issues first. */
@@ -42,11 +40,12 @@ export type QaAttention = {
 
 export type AttentionItem =
   | { kind: "failed"; job: ApiJob }
+  | { kind: "sync"; source: ContentSource }
   | { kind: "retry-queued"; job: ApiJob }
   | { kind: "review"; job: ApiJob }
   | { kind: "qa"; qa: QaAttention };
 
-export type TmsStatus = "connected" | "delayed" | "disconnected" | "reconnected";
+export type TmsStatus = "connected" | "disconnected";
 
 export type ProjectOverviewFocus =
   | { kind: "setup" }
@@ -67,6 +66,7 @@ export function isAgentJob(job: ApiJob) {
 export function buildAttentionItems(
   jobs: readonly OverviewJob[],
   qa: QaAttention | null,
+  syncs: readonly ContentSource[] = [],
 ): AttentionItem[] {
   const sorted = jobs.toSorted((left, right) => right.updatedAt.localeCompare(left.updatedAt));
   const items: AttentionItem[] = [];
@@ -81,26 +81,43 @@ export function buildAttentionItems(
   }
   if (qa && qa.errorCount > 0) items.push({ kind: "qa", qa });
 
-  const rank = { failed: 0, "retry-queued": 1, review: 2, qa: 3 } as const;
+  for (const source of syncs) {
+    if (source.status === "failed") items.push({ kind: "sync", source });
+  }
+
+  const rank = { sync: 0, failed: 1, "retry-queued": 2, review: 3, qa: 4 } as const;
   return items.toSorted((left, right) => rank[left.kind] - rank[right.kind]);
 }
 
-export function deriveTmsStatus(
-  project: Pick<ProjectListRow, "lastSyncedAt" | "lastSyncErrorAt">,
-  input: { needsReconnect: boolean; now?: number },
-): TmsStatus {
-  if (input.needsReconnect) return "disconnected";
-  const syncedAt = project.lastSyncedAt ? Date.parse(project.lastSyncedAt) : Number.NaN;
-  const errorAt = project.lastSyncErrorAt ? Date.parse(project.lastSyncErrorAt) : Number.NaN;
-  if (!Number.isNaN(errorAt) && (Number.isNaN(syncedAt) || errorAt >= syncedAt)) return "delayed";
-  if (
-    !Number.isNaN(errorAt) &&
-    !Number.isNaN(syncedAt) &&
-    (input.now ?? Date.now()) - syncedAt < SYNC_RECOVERED_NOTICE_MS
-  ) {
-    return "reconnected";
-  }
-  return "connected";
+/** The syncs that feed the whole project. An automation or a workflow tells about itself. */
+export function projectSyncsOf(sources: readonly ContentSource[]): ContentSource[] {
+  return sources.filter(
+    (source) => source.setUpIn === "sync" || source.setUpIn === "github_integration",
+  );
+}
+
+/** What people should know first. */
+const SYNC_URGENCY = {
+  failed: 0,
+  needs_look: 1,
+  running: 2,
+  synced: 3,
+  never: 4,
+  skipped: 5,
+  paused: 6,
+} as const satisfies Record<ContentSource["status"], number>;
+
+/** The one sync that speaks for all of them: the most urgent, and among those the latest. */
+export function mostUrgentSync(syncs: readonly ContentSource[]): ContentSource | null {
+  return (
+    syncs
+      .toSorted(
+        (left, right) =>
+          SYNC_URGENCY[left.status] - SYNC_URGENCY[right.status] ||
+          (right.lastSyncedAt ?? "").localeCompare(left.lastSyncedAt ?? ""),
+      )
+      .at(0) ?? null
+  );
 }
 
 /** A native project with no languages, or nothing imported and nothing run yet. */
@@ -144,14 +161,12 @@ export function deriveProjectOverviewFocus(input: {
   needsTmsReconnect: boolean;
   /** Null while it loads, and for TMS projects. */
   sourceChanges?: ProjectSourceChanges | null;
-  now?: number;
+  /** The syncs that feed the whole project. */
+  syncs?: readonly ContentSource[];
 }): ProjectOverviewFocus {
   const { project, jobs, locales } = input;
   if (project.source === "external_tms") {
-    return {
-      kind: "tms",
-      status: deriveTmsStatus(project, { needsReconnect: input.needsTmsReconnect, now: input.now }),
-    };
+    return { kind: "tms", status: input.needsTmsReconnect ? "disconnected" : "connected" };
   }
   if (needsProjectSetup(input)) return { kind: "setup" };
 
@@ -160,9 +175,11 @@ export function deriveProjectOverviewFocus(input: {
     // Agent proposals have their own panel unless something else also needs someone.
     jobs,
     input.qa,
+    input.syncs,
   );
   const blocking = attention.filter(
     (item) =>
+      item.kind === "sync" ||
       item.kind === "failed" ||
       item.kind === "qa" ||
       (item.kind === "review" && !isAgentJob(item.job)),

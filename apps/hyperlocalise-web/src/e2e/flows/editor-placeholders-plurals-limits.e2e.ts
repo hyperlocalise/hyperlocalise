@@ -17,25 +17,23 @@ import type { Locator, Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { contentEditorQueueFilterCategoryMessages } from "@/components/content-editor/queue/content-editor-queue-filter-categories.messages";
-import { downloadTranslationsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/download-translations-dialog.messages";
-import { projectFileTreeContextMenuMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-tree-context-menu.messages";
-import { qaSettingsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/qa/_components/qa-project-settings-dialog.messages";
+import { contentEditorQueueFilterCategoryMessages } from "@/packages/content-editor/filtering-strings/filter-categories.messages";
+import { downloadTranslationsDialogMessages } from "@/packages/files/downloading-files/download-translations-dialog.messages";
+import { projectFileTreeContextMenuMessages } from "@/packages/files/browsing-files/project-file-tree-context-menu.messages";
+import { qaSettingsDialogMessages } from "@/packages/qa/setting-checks/qa-settings-dialog.messages";
 import { qaProjectMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/qa/qa-project.messages";
 import { contentEditorQaSaveOverrideDialogMessages } from "@/components/content-editor/project-file/content-editor-qa-save-override-dialog.messages";
 import { projectFileCatWorkspaceMessages } from "@/components/content-editor/project-file/project-file-content-editor-workspace.messages";
-import {
-  contentEditorEditorPanelMessages,
-  contentEditorIntelligencePanelMessages,
-  contentEditorQueuePanelMessages,
-  contentEditorSideBySidePanelMessages,
-  contentEditorTargetEditorMessages,
-} from "@/components/content-editor/shared/content-editor.messages";
-import { contentEditorPluralFormsMessages } from "@/components/content-editor/editor/content-editor-plural-forms.messages";
-import { contentEditorViewTitleMessages } from "@/components/content-editor/workspace/views/content-editor-view-registry.messages";
-import { qaMessages } from "@/components/qa/qa.messages";
+import { translationActionsMessages } from "../../packages/content-editor/writing-translations/translation-actions.messages";
+import { filterNameMessages } from "../../packages/content-editor/filtering-strings/filter-names.messages";
+import { rowChecksMessages } from "../../packages/content-editor/showing-checks/row-checks.messages";
+import { lengthLimitMessages } from "../../packages/content-editor/changing-strings/length-limit.messages";
+import { characterMeterMessages } from "../../packages/strings/describing-strings/character-meter.messages";
+import { contentEditorPluralFormsMessages } from "@/packages/content-editor/translating-plurals/plural-forms.messages";
+import { contentEditorViewTitleMessages } from "@/packages/content-editor/arranging-panels/panels.messages";
+import { qaCheckMessages } from "@/packages/qa/setting-checks/qa-check-label.messages";
 import { db, schema } from "@/lib/database/client";
-import { DEFAULT_QA_POLICY, type QaCheckPolicy } from "@/lib/qa/qa-policy";
+import { DEFAULT_QA_POLICY, type QaCheckPolicy } from "@/packages/qa/setting-checks/qa-policy";
 
 import { e2eUrl, organizationPath } from "../constants";
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
@@ -73,6 +71,7 @@ import {
   waitForStrings,
 } from "../helpers/public-api";
 import { readRunFindings, runScan } from "../helpers/qa-findings-fixture";
+import { chooseQaLevel, qaLevelField } from "../helpers/qa-findings-fixture";
 import { uiPattern, uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 300_000;
@@ -176,7 +175,7 @@ function escapeRegExp(text: string) {
 /** The row's "checking" status, while it checks the text in it. */
 function checking(row: Locator) {
   return row.getByRole("status", {
-    name: uiText(contentEditorSideBySidePanelMessages.formatCheckLoading),
+    name: uiText(rowChecksMessages.formatCheckLoading),
   });
 }
 
@@ -224,7 +223,7 @@ async function typeFailingTranslation(page: Page, row: Locator, text: string) {
   // Save once the check of the typed text is in: a check that ends after the save replaces the
   // reason for the refusal with its own result.
   await waitForCheckToStart(row);
-  await qaBadge(row, contentEditorSideBySidePanelMessages.formatCheckFail).waitFor({
+  await qaBadge(row, rowChecksMessages.formatCheckFail).waitFor({
     timeout: EDITOR_TIMEOUT_MS,
   });
 }
@@ -238,7 +237,7 @@ function overrideDialog(page: Page) {
 
 /** Saves the open row as a draft and waits for the Save with QA errors? dialog. */
 async function saveIntoOverrideDialog(page: Page, row: Locator) {
-  await chooseStringAction(page, row, contentEditorEditorPanelMessages.draftAction);
+  await chooseStringAction(page, row, translationActionsMessages.draftAction);
   const dialog = overrideDialog(page);
   await dialog.waitFor({ state: "visible", timeout: EDITOR_TIMEOUT_MS });
   return dialog;
@@ -264,7 +263,7 @@ async function saveAnyway(dialog: Locator) {
 
 /** Saves the open row and waits for the editor to refuse it as Must fix. */
 async function expectMustFixRefusal(page: Page, row: Locator) {
-  await chooseStringAction(page, row, contentEditorEditorPanelMessages.draftAction);
+  await chooseStringAction(page, row, translationActionsMessages.draftAction);
   await page
     .getByText(uiPattern(projectFileCatWorkspaceMessages.qaMustFixSave))
     .first()
@@ -334,7 +333,7 @@ async function filterQaIssues(
   page: Page,
   check: MessageDescriptor = contentEditorQueueFilterCategoryMessages.any,
 ) {
-  await filterQueue(page, contentEditorQueuePanelMessages.filterQaIssues, uiText(check));
+  await filterQueue(page, filterNameMessages.filterQaIssues, uiText(check));
 }
 
 async function readQaPolicy(projectId: string) {
@@ -361,13 +360,9 @@ async function setQaCheckLevelInSettings(
     .first()
     .click({ timeout: EDITOR_TIMEOUT_MS });
   const dialog = page.getByRole("dialog", { name: uiText(qaSettingsDialogMessages.title) });
-  await dialog
-    .getByRole("group", {
-      name: uiText(qaSettingsDialogMessages.levelLabel, { check: uiText(check) }),
-    })
-    .getByRole("button", { name: uiText(level), exact: true })
-    .click({ timeout: EDITOR_TIMEOUT_MS });
-  await dialog.getByRole("button", { name: uiText(qaProjectMessages.saveSettings) }).click();
+  await dialog.waitFor({ state: "visible", timeout: EDITOR_TIMEOUT_MS });
+  await chooseQaLevel(qaLevelField(dialog, uiText(check)), level);
+  await dialog.getByRole("button", { name: uiText(qaSettingsDialogMessages.saveSettings) }).click();
   await dialog.waitFor({ state: "hidden", timeout: EDITOR_TIMEOUT_MS });
 }
 
@@ -375,7 +370,7 @@ async function setQaCheckLevelInSettings(
 async function setCharacterLimit(page: Page, row: Locator, maxLength: number) {
   await openRow(row);
   const edit = page.getByRole("button", {
-    name: uiText(contentEditorIntelligencePanelMessages.maxLengthEdit),
+    name: uiText(lengthLimitMessages.maxLengthEdit),
   });
   // Clicking the tab of a panel that is already open tucks it into its rail, so open Key details
   // only when it is not open yet (a second limit in the same test).
@@ -393,7 +388,7 @@ async function setCharacterLimit(page: Page, row: Locator, maxLength: number) {
   }
   await edit.click({ timeout: EDITOR_TIMEOUT_MS });
   const input = page.getByRole("textbox", {
-    name: uiText(contentEditorIntelligencePanelMessages.maxLengthTitle),
+    name: uiText(lengthLimitMessages.maxLengthTitle),
   });
   await input.fill(String(maxLength));
   await input.press("Enter");
@@ -411,7 +406,7 @@ async function readMaxLength(translationKeyId: string) {
 /** The character meter's label for this count against a limit. */
 function characterMeter(page: Page, count: number, maxLength: number) {
   return page
-    .getByLabel(uiText(contentEditorTargetEditorMessages.characterCountAria, { count, maxLength }))
+    .getByLabel(uiText(characterMeterMessages.characterCountAria, { count, maxLength }))
     .first();
 }
 
@@ -430,7 +425,7 @@ describe("placeholders and tags in the editor", () => {
 
       await typeTranslation(page, row, WELCOME_FR);
       await expectNoBlockingFinding(row);
-      await chooseStringAction(page, row, contentEditorEditorPanelMessages.draftAction);
+      await chooseStringAction(page, row, translationActionsMessages.draftAction);
       await vi.waitFor(async () => {
         expect(await readTranslations(project.projectId)).toEqual({
           welcome: { text: WELCOME_FR, status: "draft" },
@@ -479,7 +474,7 @@ describe("placeholders and tags in the editor", () => {
 
       await runQaScan(page, project, "welcome", "placeholder_mismatch");
       await openContentEditor(page, project, sourcePath);
-      await qaBadge(row, contentEditorSideBySidePanelMessages.formatCheckFail).waitFor({
+      await qaBadge(row, rowChecksMessages.formatCheckFail).waitFor({
         timeout: EDITOR_TIMEOUT_MS,
       });
       await filterQaIssues(page);
@@ -554,13 +549,11 @@ describe("whitespace and ending punctuation", () => {
       const spaced = " Bon retour";
       await typeTranslation(page, row, spaced);
       await waitForCheckToStart(row);
-      await qaBadge(row, contentEditorSideBySidePanelMessages.formatCheckWarn).waitFor({
+      await qaBadge(row, rowChecksMessages.formatCheckWarn).waitFor({
         timeout: EDITOR_TIMEOUT_MS,
       });
-      expect(await qaBadge(row, contentEditorSideBySidePanelMessages.formatCheckFail).count()).toBe(
-        0,
-      );
-      await chooseStringAction(page, row, contentEditorEditorPanelMessages.draftAction);
+      expect(await qaBadge(row, rowChecksMessages.formatCheckFail).count()).toBe(0);
+      await chooseStringAction(page, row, translationActionsMessages.draftAction);
       await vi.waitFor(async () => {
         expect(await readTranslations(project.projectId)).toEqual({
           back: { text: spaced, status: "draft" },
@@ -572,13 +565,11 @@ describe("whitespace and ending punctuation", () => {
       const trailing = "Bon retour.\n";
       await typeTranslation(page, row, trailing);
       await waitForCheckToStart(row);
-      await qaBadge(row, contentEditorSideBySidePanelMessages.formatCheckWarn).waitFor({
+      await qaBadge(row, rowChecksMessages.formatCheckWarn).waitFor({
         timeout: EDITOR_TIMEOUT_MS,
       });
-      expect(await qaBadge(row, contentEditorSideBySidePanelMessages.formatCheckFail).count()).toBe(
-        0,
-      );
-      await chooseStringAction(page, row, contentEditorEditorPanelMessages.draftAction);
+      expect(await qaBadge(row, rowChecksMessages.formatCheckFail).count()).toBe(0);
+      await chooseStringAction(page, row, translationActionsMessages.draftAction);
       await vi.waitFor(async () => {
         expect(await readTranslations(project.projectId)).toEqual({
           back: { text: trailing, status: "draft" },
@@ -677,7 +668,7 @@ describe("whitespace and ending punctuation", () => {
       expect(finding).toEqual({ severity: "warning", status: "open" });
 
       await openContentEditor(page, project, sourcePath);
-      await filterQaIssues(page, qaMessages.whitespace_mismatch);
+      await filterQaIssues(page, qaCheckMessages.whitespace_mismatch);
       // The row is there before the filter too, so wait for the other one to go.
       await vi.waitFor(async () => {
         expect(await page.locator("[data-segment-row]").count()).toBe(1);
@@ -695,7 +686,7 @@ describe("whitespace and ending punctuation", () => {
       await setQaCheckLevelInSettings(
         page,
         project,
-        qaMessages.whitespace_mismatch,
+        qaCheckMessages.whitespace_mismatch,
         qaSettingsDialogMessages.levelBlocking,
       );
       await vi.waitFor(async () => {
@@ -757,7 +748,7 @@ describe("placeholders used more or fewer times than in the source", () => {
 
       await runQaScan(page, project, "welcome", "placeholder_mismatch");
       await openContentEditor(page, project, sourcePath);
-      await qaBadge(row, contentEditorSideBySidePanelMessages.formatCheckFail).waitFor({
+      await qaBadge(row, rowChecksMessages.formatCheckFail).waitFor({
         timeout: EDITOR_TIMEOUT_MS,
       });
       await filterQaIssues(page);
@@ -802,7 +793,7 @@ describe("placeholders used more or fewer times than in the source", () => {
       await fillPluralForms(row, PLURAL_POLISH_FORMS);
       await fillPluralForms(row, { few: "{name} i {name} mają # elementy" });
       await waitForCheckToStart(row);
-      await qaBadge(row, contentEditorSideBySidePanelMessages.formatCheckFail).waitFor({
+      await qaBadge(row, rowChecksMessages.formatCheckFail).waitFor({
         timeout: EDITOR_TIMEOUT_MS,
       });
       const dialog = await saveIntoOverrideDialog(page, row);
@@ -813,7 +804,7 @@ describe("placeholders used more or fewer times than in the source", () => {
       // Polish has four forms where English has two; {name} once in each is correct.
       await fillPluralForms(row, PLURAL_POLISH_FORMS);
       await expectNoBlockingFinding(row);
-      await chooseStringAction(page, row, contentEditorEditorPanelMessages.draftAction);
+      await chooseStringAction(page, row, translationActionsMessages.draftAction);
       await vi.waitFor(async () => {
         expect(await readPolish()).toEqual({ items: { text: PLURAL_POLISH, status: "draft" } });
       }, SAVED);
@@ -894,7 +885,7 @@ describe("ICU plurals in the editor", () => {
       await fillPluralForms(row, { one: "# element", many: "# elementów", other: "# elementu" });
       expect(await pluralField(row, "few").inputValue()).toBe("");
       await waitForCheckToStart(row);
-      await qaBadge(row, contentEditorSideBySidePanelMessages.formatCheckFail).waitFor({
+      await qaBadge(row, rowChecksMessages.formatCheckFail).waitFor({
         timeout: EDITOR_TIMEOUT_MS,
       });
       await expectMustFixRefusal(page, row);
@@ -919,7 +910,7 @@ describe("ICU plurals in the editor", () => {
         other: "# elementu",
       });
       await expectNoBlockingFinding(row);
-      await chooseStringAction(page, row, contentEditorEditorPanelMessages.draftAction);
+      await chooseStringAction(page, row, translationActionsMessages.draftAction);
       await vi.waitFor(async () => {
         expect(await readPolish()).toEqual({ items: { text: POLISH, status: "draft" } });
       }, SAVED);
@@ -974,7 +965,7 @@ describe("plural forms, one field per form", () => {
       const polish =
         "{count, plural, one {# element} few {# elementy} many {# elementów} other {# elementu}}";
       await expectNoBlockingFinding(row);
-      await chooseStringAction(page, row, contentEditorEditorPanelMessages.draftAction);
+      await chooseStringAction(page, row, translationActionsMessages.draftAction);
       await vi.waitFor(async () => {
         expect(await readPolish()).toEqual({ items: { text: polish, status: "draft" } });
       }, SAVED);
@@ -1232,7 +1223,7 @@ describe("character limits in the editor", () => {
       await typeTranslation(page, subscribe, fits);
       await characterMeter(page, 20, 20).waitFor({ timeout: EDITOR_TIMEOUT_MS });
       await expectNoBlockingFinding(subscribe);
-      await chooseStringAction(page, subscribe, contentEditorEditorPanelMessages.draftAction);
+      await chooseStringAction(page, subscribe, translationActionsMessages.draftAction);
       await vi.waitFor(async () => {
         expect((await readTranslations(project.projectId))["cta.subscribe"]).toEqual({
           text: fits,
@@ -1248,7 +1239,7 @@ describe("character limits in the editor", () => {
         expect(await readMaxLength(file.keyIds["promo.shipping"]!)).toBe(15);
       }, SAVED);
       await openContentEditor(page, project, file.sourcePath);
-      await qaBadge(shipping, contentEditorSideBySidePanelMessages.formatCheckFail).waitFor({
+      await qaBadge(shipping, rowChecksMessages.formatCheckFail).waitFor({
         timeout: EDITOR_TIMEOUT_MS,
       });
       expect((await readTranslations(project.projectId))["promo.shipping"]).toEqual({

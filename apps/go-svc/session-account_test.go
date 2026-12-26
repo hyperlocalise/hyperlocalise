@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/stretchr/testify/require"
@@ -60,6 +61,7 @@ func TestSessionAccountGet(t *testing.T) {
 		require.Equal(t, false, body.NotificationPreferences["emailEnabled"])
 		require.Equal(t, "digest", body.NotificationPreferences["emailFormat"])
 		require.Nil(t, body.Preferences)
+		require.WithinDuration(t, time.Now(), body.CreatedAt, time.Hour)
 	})
 }
 
@@ -133,10 +135,11 @@ func TestSessionAccountPatchEditorPreferences(t *testing.T) {
 		require.NotNil(t, body.Preferences)
 		require.Equal(t, "compact", body.Preferences.EditorDensity)
 		require.False(t, body.Preferences.EditorOneLine)
+		require.Equal(t, 100, body.Preferences.EditorTextSize)
 	})
 
-	t.Run("saves density and one line", func(t *testing.T) {
-		rec := sessionAccountRequest(api, claims, http.MethodPatch, "/v1/me/preferences", `{"theme":"light","locale":"en","timezone":"UTC","hourCycle":"h12","editorDensity":"comfortable","editorOneLine":true}`)
+	t.Run("saves density, one line and text size", func(t *testing.T) {
+		rec := sessionAccountRequest(api, claims, http.MethodPatch, "/v1/me/preferences", `{"theme":"light","locale":"en","timezone":"UTC","hourCycle":"h12","editorDensity":"comfortable","editorOneLine":true,"editorTextSize":150}`)
 		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 
 		again := sessionAccountRequest(api, claims, http.MethodGet, "/v1/me", "")
@@ -146,6 +149,7 @@ func TestSessionAccountPatchEditorPreferences(t *testing.T) {
 		require.NotNil(t, body.Preferences)
 		require.Equal(t, "comfortable", body.Preferences.EditorDensity)
 		require.True(t, body.Preferences.EditorOneLine)
+		require.Equal(t, 150, body.Preferences.EditorTextSize)
 	})
 
 	t.Run("clients without editor fields keep the stored values", func(t *testing.T) {
@@ -157,6 +161,14 @@ func TestSessionAccountPatchEditorPreferences(t *testing.T) {
 		require.Equal(t, "dark", body.Preferences.Theme)
 		require.Equal(t, "comfortable", body.Preferences.EditorDensity)
 		require.True(t, body.Preferences.EditorOneLine)
+		require.Equal(t, 150, body.Preferences.EditorTextSize)
+	})
+
+	t.Run("rejects a text size that is not a step", func(t *testing.T) {
+		for _, size := range []string{"0", "90", "130", "400", `"large"`} {
+			rec := sessionAccountRequest(api, claims, http.MethodPatch, "/v1/me/preferences", `{"theme":"light","locale":"en","timezone":"UTC","hourCycle":"h12","editorTextSize":`+size+`}`)
+			require.Equal(t, http.StatusBadRequest, rec.Code, size)
+		}
 	})
 
 	t.Run("rejects unknown density", func(t *testing.T) {

@@ -82,7 +82,6 @@ import {
   enqueueConfigurationActivity,
 } from "@/lib/activity-log/configuration-events";
 import { sessionActivityActor } from "@/lib/activity-log/file-segment-events";
-import { workspaceHyperlabFlag } from "@/lib/flags/workspace-flags";
 import { normalizeLocaleCodeMapping } from "@/lib/i18n/locale-code-mapping";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { isErr } from "@/lib/primitives/result/results";
@@ -375,28 +374,13 @@ function historyWindow(query: { from?: string; to?: string }) {
 
 /**
  * Experiment activity comes from the workspace activity log, so it keeps that log's rule (admins
- * and localization managers), and Hyperlab must be on for the workspace.
+ * and localization managers).
  */
-async function canReadExperimentActivity(auth: AuthVariables["auth"]): Promise<boolean> {
+function canReadExperimentActivity(auth: AuthVariables["auth"]): boolean {
   const { role } = auth.membership;
-  if (
-    !roleHasCapability(role, "experiments:read") ||
-    !roleHasCapability(role, "activity_logs:read")
-  ) {
-    return false;
-  }
-  try {
-    return (
-      (await workspaceHyperlabFlag.run({
-        identify: () => ({
-          organization: { id: auth.organization.workosOrganizationId },
-          user: { id: auth.user.workosUserId },
-        }),
-      })) === true
-    );
-  } catch {
-    return false;
-  }
+  return (
+    roleHasCapability(role, "experiments:read") && roleHasCapability(role, "activity_logs:read")
+  );
 }
 
 async function requireNativeProject(c: {
@@ -1072,7 +1056,7 @@ export function createOtaDistributionRoutes() {
         if (cursor === null) {
           return badRequestResponse(c, "invalid_ota_activity_cursor");
         }
-        const includeExperiments = await canReadExperimentActivity(c.var.auth);
+        const includeExperiments = canReadExperimentActivity(c.var.auth);
         const page = await listOtaActivity({
           organizationId: resolved.project.organizationId,
           projectId: resolved.project.id,

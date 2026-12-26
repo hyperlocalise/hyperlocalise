@@ -9,7 +9,7 @@ Connect Google Drive, choose folders or files on the Integrations page, and use 
 
 ## Connect Google Drive
 
-1. Open workspace **Integrations → Guidelines** and find **Google Drive**, then choose **Connect**.
+1. Open workspace **Integrations** and find **Google Drive** under **Guidelines**, then choose **Connect**.
 2. Sign in with Google and approve access when prompted. Hyperlocalise reads files in folders you select and writes translated copies using the automation **Translation output** setting (`[vi-VN] overview.docx`, `overview [vi-VN].docx`, `overview_vi-VN.docx`, or `vi-VN/overview.docx`).
 3. After connecting, browse **My Drive** or a **Shared drive**, check folders and supported files, then choose **Add folders**. You can add or remove items anytime.
 4. Reconnect if Integrations shows that authorization expired or needs to be renewed.
@@ -150,7 +150,7 @@ Source files:                         Translations:
 - If Google Drive auto-converts an upload to a Google Doc, export returns DOCX and the original format (for example `.md`) cannot be recovered.
 - Google Apps Script, Drawings, Forms, and Sites are not translated.
 - ZIP and other archive files are skipped.
-- Scanned PDFs without a selectable text layer cannot be ingested. PDF export skips locales whose script needs complex shaping (Arabic, Hebrew, Indic, Khmer, Myanmar).
+- AI reads the text of scanned PDFs, and their translations have plain pages. See [Scanned PDFs](/platform/file-formats#scanned-pdfs). PDF export skips locales whose script needs complex shaping (Arabic, Hebrew, Indic, Khmer, Myanmar).
 - Media and other files that are not Hyperlocalise source formats are skipped.
 - Push skips keyed formats that do not yet have a format-aware writer (Markdown, HTML, CSV, PO, YAML, and similar). JSON, ARB, Lottie, Office, PDF, plain text, and subtitle files are written in the original format.
 

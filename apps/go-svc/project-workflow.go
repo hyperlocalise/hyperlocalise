@@ -83,7 +83,92 @@ func (api *projectAPI) downloadFileHandler(r *http.Request, actor projectActor) 
 	}
 	query := r.URL.Query()
 	return callProjectWorkflow(r.Context(), "download_file", workflowPayload(actor, projectID, map[string]any{
-		"sourcePath": query.Get("sourcePath"),
-		"locale":     query.Get("locale"),
+		"sourcePath":              query.Get("sourcePath"),
+		"locale":                  query.Get("locale"),
+		"branch":                  query.Get("branch"),
+		"pseudo":                  query.Get("pseudo") == "true",
+		"approvedOnly":            query.Get("approvedOnly") == "true",
+		"skipUntranslatedStrings": query.Get("skipUntranslatedStrings") == "true",
+		"skipUntranslatedFiles":   query.Get("skipUntranslatedFiles") == "true",
 	}))
+}
+
+// createTranslationBuildHandler starts a zip of several files or languages. The web app builds it
+// in the background and holds people to the languages their grants share with them.
+func (api *projectAPI) createTranslationBuildHandler(r *http.Request, actor projectActor) (any, int, error) {
+	projectID, err := api.accessibleWorkflowProject(r, actor)
+	if err != nil {
+		return nil, 0, err
+	}
+	var body map[string]any
+	if err := decodeProjectBody(r, &body); err != nil {
+		return nil, 0, err
+	}
+	return callProjectWorkflow(r.Context(), "translation_build_create", workflowPayload(actor, projectID, body))
+}
+
+func (api *projectAPI) translationBuildHandler(r *http.Request, actor projectActor) (any, int, error) {
+	return api.callTranslationBuild(r, actor, "translation_build_get")
+}
+
+// translationBuildDownloadHandler answers with a short-lived link to a finished build's zip.
+func (api *projectAPI) translationBuildDownloadHandler(r *http.Request, actor projectActor) (any, int, error) {
+	if api.storedFiles == nil {
+		return nil, 0, projectFailure(http.StatusServiceUnavailable, "object_storage_unavailable", "Object storage is unavailable")
+	}
+	result, _, err := api.callTranslationBuild(r, actor, "translation_build_archive")
+	if err != nil {
+		return nil, 0, err
+	}
+	archive, _ := result.(map[string]any)
+	record, err := api.storedFiles.Load(r.Context(), actor.organizationID, bodyString(archive, "storedFileId"))
+	if errors.Is(err, errStoredFileNotFound) {
+		return nil, 0, storedFileNotFound()
+	}
+	if err != nil {
+		return nil, 0, err
+	}
+	return api.storedFileLink(r.Context(), record, 0)
+}
+
+func (api *projectAPI) callTranslationBuild(r *http.Request, actor projectActor, action string) (any, int, error) {
+	projectID, err := api.accessibleWorkflowProject(r, actor)
+	if err != nil {
+		return nil, 0, err
+	}
+	return callProjectWorkflow(r.Context(), action, workflowPayload(actor, projectID, map[string]any{
+		"buildId": strings.TrimSpace(r.PathValue("buildId")),
+	}))
+}
+
+// deleteFileHandler deletes a file from one branch, with its strings and translations.
+func (api *projectAPI) deleteFileHandler(r *http.Request, actor projectActor) (any, int, error) {
+	if !actor.canMutateProjects() {
+		return nil, 0, projectForbidden()
+	}
+	projectID, _, err := api.managedWorkflowProject(r, actor)
+	if err != nil {
+		return nil, 0, err
+	}
+	payload := map[string]any{"sourcePath": r.URL.Query().Get("sourcePath")}
+	if branch := strings.TrimSpace(r.URL.Query().Get("branch")); branch != "" {
+		payload["branch"] = branch
+	}
+	return callProjectWorkflow(r.Context(), "delete_file", workflowPayload(actor, projectID, payload))
+}
+
+// moveFileHandler renames or moves a file, which keeps its strings, translations and jobs.
+func (api *projectAPI) moveFileHandler(r *http.Request, actor projectActor) (any, int, error) {
+	if !actor.canMutateProjects() {
+		return nil, 0, projectForbidden()
+	}
+	projectID, _, err := api.managedWorkflowProject(r, actor)
+	if err != nil {
+		return nil, 0, err
+	}
+	var body map[string]any
+	if err := decodeProjectBody(r, &body); err != nil {
+		return nil, 0, err
+	}
+	return callProjectWorkflow(r.Context(), "move_file", workflowPayload(actor, projectID, body))
 }

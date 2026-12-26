@@ -10,31 +10,37 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { isServerQueueFilter } from "@/components/content-editor/queue/content-editor-queue-filter";
-import { isContentEditorSegmentReadOnly } from "@/components/content-editor/shared/content-editor-segment-read-only";
-import type { ContentEditorSegmentCheckHandler } from "@/components/content-editor/segment/content-editor-segment-checkbox";
+import { isContentEditorQueueFiltered } from "@/packages/content-editor/filtering-strings/no-strings";
+import { isServerQueueFilter } from "@/packages/content-editor/filtering-strings/queue-filter";
+import { isContentEditorSegmentReadOnly } from "@/packages/strings/describing-strings/read-only";
+import type { ContentEditorSegmentCheckHandler } from "@/packages/content-editor/changing-strings/string-checkbox";
 import type { ContentEditorStringQueries } from "@/components/content-editor/intelligence/content-editor-details-section-views";
 import type { ContentEditorIntelligencePanelProps } from "@/components/content-editor/intelligence/content-editor-intelligence-panel";
-import { resolveCatLinkedIssueTranslationKeyId } from "@/components/content-editor/issues/content-editor-linked-issue-translation-key";
-import { isContentEditorAssetContentKind } from "@/components/content-editor/shared/content-editor-content-kind";
+import { resolveCatLinkedIssueTranslationKeyId } from "@/packages/content-editor/linking-queries/linkable-strings";
+import { isContentEditorAssetContentKind } from "@/packages/strings/describing-strings/content-kind";
 import { isNativeContentEditorProviderKind } from "@/components/content-editor/shared/content-editor-native-project";
 import type {
   ContentEditorFormatCheck,
   ContentEditorSegment,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 
 import {
   actionableFormatChecks,
   worstActionableFormatCheckStatus,
-} from "@/components/content-editor/side-by-side/content-editor-side-by-side-qa";
+} from "@/packages/content-editor/showing-checks/check-fixes";
 
 import { resolveCatFileViewCapabilities } from "../content-editor-file-view-capabilities";
 import {
   concordanceFailedCheckId,
   contextLookupFailedCheckId,
 } from "../controllers/content-editor-lookup-failure-checks";
+import {
+  hasNotRecommendedGlossaryTerm,
+  isCatGlossaryConceptVisibleForTargetLocale,
+} from "@/packages/content-editor/using-glossaries/glossary-concepts";
+import type { ContentEditorPanelCount } from "@/packages/content-editor/arranging-panels/panel-badge";
 import type { ContentEditorWorkspaceOrchestrator } from "../content-editor-workspace-orchestrator";
-import type { ContentEditorRowSelectGesture } from "../store/content-editor-queue-store";
+import type { ContentEditorRowSelectGesture } from "@/packages/content-editor/editing-side-by-side/rows-on-screen";
 import type { ContentEditorWorkspaceViewInputs } from "../store/content-editor-workspace-view-inputs-store";
 import { resolveSegmentIntelligenceForDisplay } from "../store/content-editor-workspace-store-utils";
 import type {
@@ -63,6 +69,33 @@ export function isSideBySideDesktop(store: Workspace) {
   return store.showsGrid;
 }
 
+/**
+ * True when the server counts every string its filter matches, loaded or not: the host filters on
+ * the server and the filter is one the server knows. A filter only this browser applies
+ * (Skipped, Unsaved) reaches the server as All.
+ */
+function serverCountsQueue(store: Workspace) {
+  const { filter, usesServerFilter } = store.queue;
+  return filter === "all" || (usesServerFilter && isServerQueueFilter(filter));
+}
+
+/**
+ * The source words of the strings a search or filter leaves. Undefined when nothing narrows the
+ * list, and for a list whose words are not counted, such as a connected tool's.
+ */
+export function selectFilteredWordCount(store: Workspace) {
+  const { queuePagination, queueFilter, queueSearch, queueFilterQualifier, queueAdvanced } =
+    readViewInputs(store);
+  const isFiltered = isContentEditorQueueFiltered({
+    queueFilter: queueFilter ?? "all",
+    search: queueSearch ?? "",
+    queueFilterQualifier,
+    queueAdvanced,
+    tagsShown: false,
+  });
+  return isFiltered && serverCountsQueue(store) ? queuePagination?.wordCount : undefined;
+}
+
 /** Where the selected string sits in the queue, and whether there is one before or after it. */
 export function selectEditorNavigation(store: Workspace) {
   const { shell, queueSegments, selectedSegment, queuePagination, hasMoreQueue } =
@@ -80,13 +113,9 @@ export function selectEditorNavigation(store: Workspace) {
       : selectedSegmentIndex >= 0
         ? selectedSegmentIndex + 1
         : 1);
-  // The server counts every string its filter matches, loaded or not, when the host filters on
-  // the server and the filter is one the server knows. A filter only this browser applies
-  // (Skipped, Unsaved) reaches the server as All, so it is counted from the loaded rows.
-  const { filter, usesServerFilter } = store.queue;
-  const serverCountsQueue = filter === "all" || (usesServerFilter && isServerQueueFilter(filter));
+  // What the server doesn't count is counted from the loaded rows.
   const totalSegments =
-    queuePagination && serverCountsQueue
+    queuePagination && serverCountsQueue(store)
       ? queuePagination.totalCount
       : hasMoreQueue
         ? null
@@ -306,17 +335,11 @@ export function selectCanEditSourceText(store: Workspace, canEdit: boolean): boo
   return canEdit && Boolean(segment.sourceTextEditable);
 }
 
-/** A count on a panel's tab or rail icon, and how loud it is. */
-export type ContentEditorViewBadge = {
-  count: number;
-  tone: "alert" | "warning" | "success" | "count";
-};
-
 /**
  * What a panel holds for the string the Details tools follow, shown on its tab or rail
  * icon so people see it without opening the panel. Null for panels with nothing to count.
  */
-export function selectViewBadge(store: Workspace, viewId: string): ContentEditorViewBadge | null {
+export function selectViewBadge(store: Workspace, viewId: string): ContentEditorPanelCount | null {
   // Tabs can render before the workspace view syncs its inputs; there is no string yet.
   if (!store.viewInputs.inputs) {
     return null;
@@ -325,7 +348,7 @@ export function selectViewBadge(store: Workspace, viewId: string): ContentEditor
   if (!segment) {
     return null;
   }
-  const badge = (count: number, tone: ContentEditorViewBadge["tone"]) =>
+  const badge = (count: number, tone: ContentEditorPanelCount["tone"]) =>
     count > 0 ? { count, tone } : null;
 
   switch (viewId) {
@@ -354,12 +377,18 @@ export function selectViewBadge(store: Workspace, viewId: string): ContentEditor
       const hasFullMatch = matches.some((match) => match.matchPercent >= 100);
       return badge(matches.length + fragments.length, hasFullMatch ? "success" : "count");
     }
-    case "glossary":
-      // The Glossary panel lists concepts only, so the count does too.
-      return badge(
-        selectSegmentIntelligence(store, segment.id).glossaryConcepts?.length ?? 0,
-        "count",
+    case "queries":
+      return badge(store.segments.openIssueCounts.get(segment.id) ?? 0, "count");
+    case "glossary": {
+      // The Glossary panel lists only the concepts with a term in this language, so the count does too.
+      const concepts = (selectSegmentIntelligence(store, segment.id).glossaryConcepts ?? []).filter(
+        (concept) => isCatGlossaryConceptVisibleForTargetLocale(concept, segment.targetLocale),
       );
+      return badge(
+        concepts.length,
+        concepts.some(hasNotRecommendedGlossaryTerm) ? "alert" : "count",
+      );
+    }
     case "visual":
       return badge(
         selectSegmentIntelligence(store, segment.id).visualContext?.screenshots?.length ?? 0,
@@ -456,8 +485,10 @@ export function selectDetailsPanelProps(
       ? {
           // The followed Multilingual cell: TM, Insert and reloads act on its language.
           isConcordanceLoading: selectIsConcordanceLoading(store, segment.id),
-          onUseTmMatch: (match: { targetText: string }) =>
-            writePanelLocaleText(store, segment, match.targetText),
+          onUseTmMatch: (match: { targetText: string }) => {
+            store.firstStrings.complete("memory-match");
+            writePanelLocaleText(store, segment, match.targetText);
+          },
           onInsertCharacter: isContentEditorAssetContentKind(segment.contentKind)
             ? undefined
             : (character: string) =>
@@ -479,7 +510,7 @@ function selectStringQueries(
   }
   return {
     openCount: store.segments.openIssueCounts.get(segment.id) ?? 0,
-    onOpen: () => store.viewInputs.setIssuePanelOpen(true),
+    onOpen: () => store.showTool("queries"),
     onAsk: selectWorkspacePermissions(store).canAddComment
       ? () => store.viewInputs.setNewIssueOpen(true)
       : undefined,
@@ -532,6 +563,16 @@ export function selectPreviewStringLookup(
   };
   byLocale.set(targetLocale, lookup);
   return lookup;
+}
+
+/** Whether queries are kept about the project's strings here. Undefined before the inputs sync. */
+export function selectHasQueries(store: Workspace): boolean | undefined {
+  const { inputs } = store.viewInputs;
+  return inputs
+    ? Boolean(inputs.nativeIssuesEnabled) &&
+        Boolean(inputs.organizationSlug && inputs.projectId) &&
+        selectWorkspacePermissions(store).isNativeProject
+    : undefined;
 }
 
 /** The native issue link for a string, when the project tracks issues per key. */

@@ -43,8 +43,6 @@ import {
   LIVE_FOLLOW_DELAY_MS,
   LIVE_LIST_REFRESH_DELAY_MS,
   LIVE_OPEN_TIMEOUT_MS,
-  LIVE_PROGRESS_DELAY_MS,
-  LIVE_PROGRESS_INTERVAL_MS,
   MAX_LIVE_FILES,
   MAX_LIVE_SCOPES,
   ContentEditorUnansweredSaveError,
@@ -95,6 +93,9 @@ function view(input: {
     locks: new Map(
       (input.locked ?? []).map((keyId) => [keyId, create(SegmentLockSchema, { keyId })]),
     ),
+    concepts: new Map(),
+    languageResources: new Map(),
+    lists: new Map(),
     jobs: new Map(),
     scans: new Map(),
     imports: new Map(),
@@ -231,6 +232,9 @@ describe("ContentEditorLiveSync", () => {
         setFocus,
         subscribeToStatus: () => () => {},
         subscribeToQueries: () => () => {},
+        subscribeToLanguage: () => () => {},
+        subscribeToList: () => () => {},
+        wake: () => {},
         canEditQueries: () => false,
         editQueries: async () => "",
         edit,
@@ -398,31 +402,6 @@ describe("ContentEditorLiveSync", () => {
         Array.from({ length: 20 }, (_, index) => isFollowed(index)).filter(Boolean),
       ).toHaveLength(MAX_LIVE_FILES);
     });
-  });
-
-  it("reads progress again for changes that count in it, and not too often", async () => {
-    configure();
-    const files = ["project-file-progress", "acme", "proj_1", "fr", null];
-    const locales = ["project-locale-progress", "acme", "proj_1", null];
-    const invalidated = async (wait: number) => {
-      for (const queryKey of [files, locales]) queryClient.setQueryData(queryKey, []);
-      await vi.advanceTimersByTimeAsync(wait);
-      return [files, locales].map(isStale);
-    };
-    receive(view({ rows: [translation("a", "Bonjour", 1)] }));
-    expect(await invalidated(LIVE_PROGRESS_DELAY_MS)).toEqual([false, false]);
-    // Other words with the same status leave the counts as they are.
-    receive(view({ rows: [translation("a", "Salut", 2)] }));
-    expect(await invalidated(LIVE_PROGRESS_DELAY_MS)).toEqual([false, false]);
-    receive(view({ rows: [translation("a", "Salut", 2), translation("b", "Oui", 1)] }));
-    expect(await invalidated(LIVE_PROGRESS_DELAY_MS)).toEqual([true, true]);
-    receive(view({ rows: [] }));
-    expect(await invalidated(LIVE_PROGRESS_DELAY_MS)).toEqual([false, false]);
-    expect(await invalidated(LIVE_PROGRESS_INTERVAL_MS)).toEqual([true, true]);
-    // Strings weigh as many words as their source has.
-    const [first, ...others] = defaultKeys;
-    receive(view({ rows: [], keys: [{ ...first, sourceText: "A longer source" }, ...others] }));
-    expect(await invalidated(LIVE_PROGRESS_INTERVAL_MS)).toEqual([true, true]);
   });
 
   describe("strings a list that keeps its rows in place has gained", () => {
@@ -902,7 +881,7 @@ describe("ContentEditorLiveSync", () => {
       await read("Coucou", 5);
       sync.showConflict(
         { sourcePath: "en.json", targetLocale: "fr", externalStringId: "a" },
-        false,
+        { changedBy: "", approve: false },
       );
       expect(notice()).toMatchObject({ kind: "conflict", theirs: "Coucou" });
       expect(text("a")).toMatchObject({ version: 5 });
@@ -971,6 +950,59 @@ describe("ContentEditorLiveSync", () => {
       expect(draft).toBeUndefined();
       expect(text("a")).toMatchObject({ text: "Salut" });
       expect(notice()).toBeUndefined();
+    });
+
+    it("asks about a changed source, and saves again for the new one", async () => {
+      await sync.save(save("Salut", { approve: true, baseSourceText: "Hello" }));
+      expect(sent[0]!.mutation.intent.value).toMatchObject({ baseSourceText: "Hello" });
+      answer(refusal(RejectReason.SOURCE_CHANGED));
+      expect(draft).toBe("Salut");
+      expect(notice()).toBeUndefined();
+      const { typedOver } = sync.edits.conflicts;
+      expect(typedOver.sourceText("a", "fr")).toBe("Hello");
+      const change = {
+        sourcePath: "en.json",
+        targetLocale: "fr",
+        segmentId: "a",
+        before: "Hello",
+        after: "Hello there",
+        refused: { approve: true },
+      };
+      await expect(sync.keepOverSource(change)).resolves.toBe(true);
+      expect(sent.at(-1)!.mutation.intent.value).toMatchObject({
+        text: "Salut",
+        approve: true,
+        baseSourceText: "Hello there",
+      });
+    });
+
+    it("shows another string's text when a save to identical strings is refused", async () => {
+      const group = { sourcePath: "*", baseTexts: ["Bonjour"] };
+      await sync.save(save("Salut", { group }));
+      expect(sent[0]!.mutation.intent.value).toMatchObject({
+        group: { sourcePath: "*", base: { texts: ["Bonjour"] } },
+      });
+      const rejection = create(RejectedSchema, {
+        reason: RejectReason.CONFLICT,
+        changedByName: "Grace Hopper",
+        changedCopies: 1,
+        copies: 3,
+        current: {
+          entity: { case: "translation", value: { ...translation("z", "Coucou", 4), status: 3 } },
+        },
+      });
+      answer({ rejection });
+      expect(notice()).toMatchObject({
+        theirs: "Coucou",
+        isApproved: true,
+        copies: { changed: 1, total: 3 },
+        seenTexts: ["Bonjour", "Coucou"],
+      });
+      await sync.keepMine(notice()!);
+      expect(sent.at(-1)!.mutation.intent.value).toMatchObject({
+        text: "Salut",
+        group: { sourcePath: "*", base: { texts: ["Bonjour", "Coucou"] } },
+      });
     });
 
     it("takes their text and forgets the refused one", async () => {

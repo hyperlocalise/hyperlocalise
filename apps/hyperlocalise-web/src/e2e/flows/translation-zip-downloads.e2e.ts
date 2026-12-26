@@ -16,7 +16,7 @@ import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { parse as parseYaml } from "yaml";
 
-import { downloadTranslationsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/download-translations-dialog.messages";
+import { downloadTranslationsDialogMessages } from "@/packages/files/downloading-files/download-translations-dialog.messages";
 import { db, schema } from "@/lib/database/client";
 import { ooxmlFixture } from "@/lib/translation/ooxml/ooxml.fixture";
 
@@ -146,7 +146,17 @@ async function expectLeftOut(page: Page, files: { sourcePath: string; locale: st
       hasText: uiText(downloadTranslationsDialogMessages.buildIncomplete, { count: files.length }),
     });
   await warning.waitFor({ state: "visible" });
-  expect(await warning.getByRole("listitem").allTextContents()).toEqual(
+  const lines = await warning.getByRole("listitem").evaluateAll((items) =>
+    items.map((item) => {
+      // The language shows as its flag and code. Its name is for screen readers.
+      const line = item.cloneNode(true) as Element;
+      for (const language of line.querySelectorAll('[data-slot="language"]')) {
+        language.replaceWith(language.querySelector(".font-mono")?.textContent ?? "");
+      }
+      return line.textContent;
+    }),
+  );
+  expect(lines).toEqual(
     files.map((file) => uiText(downloadTranslationsDialogMessages.buildLeftOutFile, file)),
   );
 }

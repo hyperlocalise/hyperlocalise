@@ -16,17 +16,17 @@ import { inArray } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { contentEditorAdvancedFilterMessages } from "@/components/content-editor/queue/content-editor-advanced-filter.messages";
-import { contentEditorHeaderPickersMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/content-editor-header-pickers.messages";
+import { contentEditorAdvancedFilterMessages } from "@/packages/content-editor/filtering-strings/advanced-filter.messages";
+import { languagePickerMessages } from "../../packages/content-editor/opening-files/language-picker.messages";
 import { projectFileCatWorkspaceMessages } from "@/components/content-editor/project-file/project-file-content-editor-workspace.messages";
-import { contentEditorQueueFilterCategoryMessages as categoryMessages } from "@/components/content-editor/queue/content-editor-queue-filter-categories.messages";
-import { contentEditorImportDialogMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
-import {
-  contentEditorOutsideTaskMessages,
-  contentEditorQueuePanelMessages as queueMessages,
-  contentEditorSideBySidePanelMessages,
-} from "@/components/content-editor/shared/content-editor.messages";
-import { projectFileTreeContextMenuMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-tree-context-menu.messages";
+import { contentEditorQueueFilterCategoryMessages as categoryMessages } from "@/packages/content-editor/filtering-strings/filter-categories.messages";
+import { selectionResult } from "../helpers/done-mark";
+import { contentEditorImportDialogMessages } from "../../packages/content-editor/importing-and-exporting/import-dialog.messages";
+import { stringsToolbarMessages } from "../../packages/content-editor/using-toolbar/strings-toolbar.messages";
+import { sideBySideMessages } from "../../packages/content-editor/editing-side-by-side/side-by-side.messages";
+import { filterNameMessages } from "../../packages/content-editor/filtering-strings/filter-names.messages";
+import { contentEditorOutsideTaskMessages } from "../../packages/strings/describing-strings/outside-task-badge.messages";
+import { projectFileTreeContextMenuMessages } from "@/packages/files/browsing-files/project-file-tree-context-menu.messages";
 import { db, schema } from "@/lib/database/client";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { CONTENT_EDITOR_ALL_FILES_SOURCE_PATH } from "@/lib/projects/content-editor-all-files";
@@ -39,7 +39,7 @@ import {
   type AllFilesPage,
   type FileTranslations,
 } from "../helpers/all-files-editor";
-import { editTargets, exportXliff, importXliff, toast } from "../helpers/bilingual-files";
+import { editTargets, exportXliff, importXliff } from "../helpers/bilingual-files";
 import {
   approveButton,
   approveTranslation,
@@ -127,16 +127,16 @@ async function expectTranslations(
 }
 
 async function filterNeedsReview(page: Page) {
-  await filterQueue(page, categoryMessages.status, uiText(queueMessages.filterNeedsReview));
+  await filterQueue(page, categoryMessages.status, uiText(filterNameMessages.filterNeedsReview));
 }
 
 /** Types in the list's search box, in place of what it holds. */
 async function searchStrings(page: Page, text: string) {
-  await page.getByLabel(uiText(queueMessages.searchAria)).fill(text);
+  await page.getByLabel(uiText(stringsToolbarMessages.searchAria)).fill(text);
 }
 
 async function switchLanguage(page: Page, locale: string) {
-  await page.getByLabel(uiText(contentEditorHeaderPickersMessages.targetLocaleAriaLabel)).click();
+  await page.getByLabel(uiText(languagePickerMessages.targetLocaleAriaLabel)).click();
   await page
     .getByRole("option")
     .filter({ hasText: formatLocaleDisplayName({ formatMessage: (m) => uiText(m) }, locale) })
@@ -202,10 +202,9 @@ describe("the editor on every file of a project", () => {
       expect(listed(firstPage)).toEqual(everyString.slice(0, PAGE_SIZE));
       expect(firstPage.pagination?.totalCount).toBe(total);
       await page
-        .getByText(
-          uiText(contentEditorSideBySidePanelMessages.segmentPosition, { position: 1, total }),
-          { exact: true },
-        )
+        .getByText(uiText(sideBySideMessages.segmentPosition, { position: 1, total }), {
+          exact: true,
+        })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 
       const nextRequest = await scrollUntilNextPage(page);
@@ -422,7 +421,10 @@ describe("the editor on every file of a project", () => {
 
       // The key is `title` in all three files, so only the file's path says which one is meant.
       await importXliff(page, editTargets(xliff, { "Bottes chaudes": "Bottes de neige" }));
-      await toast(page, uiPattern(contentEditorImportDialogMessages.importSuccess, { imported: 1 }))
+      await selectionResult(
+        page,
+        uiPattern(contentEditorImportDialogMessages.importSuccess, { imported: 1 }),
+      )
         .first()
         .waitFor({ state: "visible", timeout: BACKGROUND_WORK.timeout });
       await expectTranslations(
@@ -511,7 +513,7 @@ describe("the editor on every file of a project", () => {
       await filterQueue(
         page,
         contentEditorAdvancedFilterMessages.visibility,
-        uiText(queueMessages.filterNotHidden),
+        uiText(filterNameMessages.filterNotHidden),
       );
       await expectQueueRows(page, ["Basket", "Delivery"]);
 
@@ -659,7 +661,7 @@ describe("the editor on every file of a project", () => {
       const outside = editorRow(page, "Delivery");
       await openRow(outside);
       await outside
-        .getByText(uiText(contentEditorOutsideTaskMessages.banner))
+        .getByRole("img", { name: uiText(contentEditorOutsideTaskMessages.banner), exact: true })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       expect(await rowTextBox(outside).count()).toBe(0);
       expect(await approveButton(outside).count()).toBe(0);

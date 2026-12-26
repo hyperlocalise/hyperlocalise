@@ -60,6 +60,7 @@ func TestParseEditorCatAdvancedFilter(t *testing.T) {
 		"qaIssues":"with",
 		"qaIssueType":"spelling",
 		"comments":"without",
+		"commentText":" refund ",
 		"visibility":"hidden"
 	}`)
 	require.NoError(t, err)
@@ -74,8 +75,19 @@ func TestParseEditorCatAdvancedFilter(t *testing.T) {
 		QaIssues:          "with",
 		QaIssueType:       "spelling",
 		Comments:          "without",
+		CommentText:       "refund",
 		Visibility:        "hidden",
 	}, filter)
+}
+
+func TestParseEditorCatAdvancedFilterLeavesOutLongCommentText(t *testing.T) {
+	filter, err := parseEditorCatAdvancedFilter(`{"commentText":"` + strings.Repeat("ế", editorCatMaxSearchLen) + `"}`)
+	require.NoError(t, err)
+	require.Len(t, []rune(filter.CommentText), editorCatMaxSearchLen)
+
+	filter, err = parseEditorCatAdvancedFilter(`{"commentText":"` + strings.Repeat("a", editorCatMaxSearchLen+1) + `"}`)
+	require.NoError(t, err)
+	require.Nil(t, filter)
 }
 
 func TestValidEditorCatISODate(t *testing.T) {
@@ -435,10 +447,10 @@ func TestParseEditorCatAdvancedFilterErrorIsEditorCatFailure(t *testing.T) {
 }
 
 func TestEditorCatAdvancedFilterSQLBranches(t *testing.T) {
-	require.Empty(t, editorCatAdvancedFilterSQL(nil, 1, 2, 3, &[]any{}))
+	require.Empty(t, strings.Join(editorCatAdvancedFilterSQL(nil, 1, 2, 3, false, &[]any{}), ""))
 
 	args := []any{"org", "proj", "fr"}
-	sql := editorCatAdvancedFilterSQL(&editorCatAdvancedFilter{
+	sql := strings.Join(editorCatAdvancedFilterSQL(&editorCatAdvancedFilter{
 		UpdatedFrom:       "2026-02-01",
 		UpdatedTo:         "2026-02-28",
 		StringType:        "asset",
@@ -448,7 +460,7 @@ func TestEditorCatAdvancedFilterSQLBranches(t *testing.T) {
 		QaIssueType:       "spelling",
 		Comments:          "with",
 		Visibility:        "hidden",
-	}, 1, 2, 3, &args)
+	}, 1, 2, 3, false, &args), "")
 	require.Equal(t, []any{
 		"org", "proj", "fr",
 		time.Date(2026, 2, 1, 0, 0, 0, 0, time.UTC),
@@ -464,20 +476,20 @@ func TestEditorCatAdvancedFilterSQLBranches(t *testing.T) {
 	require.Contains(t, sql, "from project_translation_comments c")
 	require.Contains(t, sql, "k.is_hidden = true")
 
-	partial := editorCatAdvancedFilterSQL(&editorCatAdvancedFilter{
+	partial := strings.Join(editorCatAdvancedFilterSQL(&editorCatAdvancedFilter{
 		ApprovalStatus: "partially_approved",
-	}, 1, 2, 3, &[]any{"org", "proj", "fr"})
+	}, 1, 2, 3, false, &[]any{"org", "proj", "fr"}), "")
 	require.Contains(t, partial, "t.status = 'approved'")
 	require.Contains(t, partial, "between 1 and count(*) - 1")
 	require.Contains(t, partial, "plural_category_used(k.plural_category, l.locale)")
 	require.NotContains(t, partial, "t.target_locale=$3", "not only the open language")
 
-	notApproved := editorCatAdvancedFilterSQL(&editorCatAdvancedFilter{
+	notApproved := strings.Join(editorCatAdvancedFilterSQL(&editorCatAdvancedFilter{
 		ApprovalStatus: "not_approved",
-	}, 1, 2, 3, &[]any{"org", "proj", "fr"})
+	}, 1, 2, 3, false, &[]any{"org", "proj", "fr"}), "")
 	require.Contains(t, notApproved, "t.status != 'approved'")
 
-	withoutLabels := editorCatAdvancedFilterSQL(&editorCatAdvancedFilter{WithoutLabels: true}, 1, 2, 0, &[]any{"org", "proj"})
+	withoutLabels := strings.Join(editorCatAdvancedFilterSQL(&editorCatAdvancedFilter{WithoutLabels: true}, 1, 2, 0, false, &[]any{"org", "proj"}), "")
 	require.Contains(t, withoutLabels, "cardinality(k.tags) = 0")
 }
 
@@ -522,8 +534,7 @@ func TestEditorCatAdvancedFilterTagsAndJob(t *testing.T) {
 		JobID:            "job_1",
 	}, filter)
 
-	args := []any{"org", "proj"}
-	sql := editorCatAdvancedFilterSQL(filter, 1, 2, 0, &args)
+	sql, args := appendEditorCatQueueFilterSQL("", []any{"org", "proj"}, editorCatQueueQuery{advancedFilter: filter}, 1, 2)
 	require.Equal(t, []any{"org", "proj", []string{"checkout", "release-7"}, []string{"old"}, "job_1"}, args)
 	require.Contains(t, sql, "k.tags && $3::text[]")
 	require.Contains(t, sql, "not (k.tags @> $4::text[])")
@@ -539,10 +550,10 @@ func TestEditorCatAdvancedFilterTagsAndJob(t *testing.T) {
 	}, 1, 2)
 	require.NotContains(t, hiddenAdvanced, "k.is_hidden = false")
 
-	allOf := editorCatAdvancedFilterSQL(&editorCatAdvancedFilter{
+	allOf := strings.Join(editorCatAdvancedFilterSQL(&editorCatAdvancedFilter{
 		IncludeLabelIDs: []string{"a"}, IncludeLabelMode: "include_all",
 		ExcludeLabelIDs: []string{"b"}, ExcludeLabelMode: "exclude_any",
-	}, 1, 2, 0, &[]any{"org", "proj"})
+	}, 1, 2, 0, false, &[]any{"org", "proj"}), "")
 	require.Contains(t, allOf, "k.tags @> $3::text[]")
 	require.Contains(t, allOf, "not (k.tags && $4::text[])")
 

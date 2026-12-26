@@ -19,6 +19,7 @@ import { CaretUpDownIcon, CheckIcon, MagnifyingGlassIcon } from "@phosphor-icons
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { CONTROL_SIZES, type FieldControlSize } from "@/components/ui/control-size";
 import { useTopLayerContainer } from "@/components/ui/popout-document";
+import { useViewOnly, ViewOnlyValue } from "@/components/ui/view-only-fields";
 import { cn } from "@/lib/primitives/cn";
 
 import { type WithoutStyling, withoutLayoutOverrides } from "./layout/tokens";
@@ -119,13 +120,21 @@ function SelectTrigger({
   leading?: React.ReactNode;
   trailing?: React.ReactNode;
 }) {
+  const viewOnly = useViewOnly();
+  if (viewOnly) {
+    return (
+      <ViewOnlyValue id={props.id} label={props["aria-label"]} icon={leading} font={font}>
+        {children}
+      </ViewOnlyValue>
+    );
+  }
   const sizing = CONTROL_SIZES[size];
   return (
     <SDK.SelectTrigger
       {...withoutLayoutOverrides(props)}
       data-size={size}
       className={cn(
-        "flex items-center rounded-lg border py-2 whitespace-nowrap transition-colors outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-[3px] aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+        "relative touch-area flex items-center rounded-lg border py-2 whitespace-nowrap transition-colors outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-[3px] aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0",
         TRIGGER_WIDTHS[width],
         sizing.height,
         sizing.padding,

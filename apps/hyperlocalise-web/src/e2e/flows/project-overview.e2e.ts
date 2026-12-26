@@ -21,6 +21,7 @@ import { projectOverviewLanguagesMessages as languagesMessages } from "@/app/[la
 import { projectOverviewPanelsMessages as panelsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/project-overview-panels.messages";
 import { db, schema } from "@/lib/database/client";
 
+import { waitForDone } from "../helpers/done-mark";
 import { organizationPath } from "../constants";
 import { getE2ePage, loginAsAdmin, openPage, useE2eBrowser } from "../fixtures/browser";
 import {
@@ -34,7 +35,7 @@ import {
   provisionNativeProjectFixture,
   type NativeProjectFixture,
 } from "../helpers/issue-sheet-fixture";
-import { expectToast, jobPath, seedJobChain, uploadSources } from "../helpers/job-page-fixture";
+import { jobPath, seedJobChain, uploadSources } from "../helpers/job-page-fixture";
 import { createBranch } from "../helpers/project-branches";
 import {
   saveLocalesButton,
@@ -199,13 +200,13 @@ describe("project overview", () => {
       // 2, 6 and 3 words. Fixed numbers too, so the database reader cannot hide a mistake.
       expect(await expectRowMatchesDatabase(page, project, FRENCH)).toEqual({
         words: 11,
-        translated: 72.73,
-        approved: 18.18,
+        translated: 72,
+        approved: 18,
       });
       expect(await expectRowMatchesDatabase(page, project, GERMAN)).toEqual({
         words: 11,
-        translated: 27.27,
-        approved: 27.27,
+        translated: 27,
+        approved: 27,
       });
 
       await toggleTargetLocale(page, project, JAPANESE);
@@ -246,12 +247,12 @@ describe("project overview", () => {
       await expectNextStep(page, focusMessages.readyTitle);
       expect(await expectRowMatchesDatabase(page, project, FRENCH)).toEqual({
         words: 20_101,
-        translated: 99.99,
-        approved: 99.99,
+        translated: 99,
+        approved: 99,
       });
       await expectLanguageRow(page, FRENCH, {
-        translated: 99.99,
-        approved: 99.99,
+        translated: 99,
+        approved: 99,
         status: uiText(languagesMessages.statusWordsLeft, { count: 1 }),
       });
 
@@ -259,8 +260,8 @@ describe("project overview", () => {
       await openOverview(page, project);
       await expectNextStep(page, focusMessages.readyTitle);
       await expectLanguageRow(page, FRENCH, {
-        translated: 99.99,
-        approved: 99.99,
+        translated: 99,
+        approved: 99,
         status: uiText(languagesMessages.statusStringsLeft, { count: 1 }),
       });
 
@@ -306,7 +307,7 @@ describe("project overview", () => {
       await dialog
         .getByRole("button", { name: uiText(panelsMessages.startTranslation), exact: true })
         .click({ timeout: UI_TIMEOUT_MS });
-      await expectToast(page, uiText(panelsMessages.translationStarted, { count: 1 }));
+      await waitForDone(page, panelsMessages.translationStarted, { count: 1 });
 
       await vi.waitFor(async () => {
         expect(await readAiJobs(projectId)).toEqual([

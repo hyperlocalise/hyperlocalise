@@ -14,6 +14,7 @@
  * Contentful: connect a space, and translate its entries when an editor publishes them. The
  * translations go back as a draft. Contentful is docker/contentful-mock-e2e, at its real address.
  */
+
 import { randomUUID } from "node:crypto";
 
 import { eq } from "drizzle-orm";
@@ -21,9 +22,9 @@ import type { Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { automationsNewPageContentMessages as newPageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-new-page-content.messages";
-import { workspaceAutomationFormMessages as formMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-form.messages";
-import { contentfulConnectionPanelMessages as panelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/contentful-connection-panel.messages";
-import { integrationRowMessages as rowMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/integration-row.messages";
+import { automationEditorMessages as formMessages } from "@/packages/automations/setting-up-automations/automation-editor.messages";
+import { automationToolsMessages as toolsMessages } from "@/packages/automations/setting-up-automations/automation-tools.messages";
+import { contentfulConnectionPanelMessages as panelMessages } from "@/packages/integrations/connecting-content-systems/contentful-connection-panel.messages";
 import { integrationsPageContentMessages as pageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/integrations-page-content.messages";
 import { db, schema } from "@/lib/database/client";
 import { getLocaleLabel } from "@/lib/i18n/locales";
@@ -38,6 +39,8 @@ import {
   waitForSettledPage,
 } from "../fixtures/browser";
 import {
+  addTool,
+  chooseToolValue,
   chooseFormMenuItem,
   formButton,
   readAutomation,
@@ -68,7 +71,7 @@ import {
 import { pngWithText, textInPng } from "../helpers/image-file";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import { addTeammate, chooseOption, switchTo } from "../helpers/job-template-fixture";
-import { openIntegrations } from "../helpers/pipes-fixture";
+import { openIntegrations, serviceRow } from "../helpers/pipes-fixture";
 import { languageOptionText, uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 300_000;
@@ -121,11 +124,8 @@ async function provisionContentful(
   return { owner, project, space, connectionId, automationId };
 }
 
-/** Contentful's row on the Integrations page. */
-const contentfulRow = (page: Page) =>
-  page
-    .getByTestId("integration-row")
-    .filter({ has: page.getByText(uiText(pageMessages.contentfulName), { exact: true }) });
+/** Contentful on the Integrations page, see `serviceRow`. */
+const contentfulRow = (page: Page) => serviceRow(page, uiText(pageMessages.contentfulName));
 
 describe("Contentful", () => {
   useE2eBrowser();
@@ -141,18 +141,21 @@ describe("Contentful", () => {
 
       await openIntegrations(page, owner);
       await waitForSettledPage(page);
-      const row = contentfulRow(page);
-      await row.getByRole("button", { name: uiText(rowMessages.connect) }).click();
-      const field = (label: Parameters<typeof uiText>[0]) => row.getByLabel(uiText(label));
+      const { connect, settings } = contentfulRow(page);
+      await connect.click();
+      const field = (label: Parameters<typeof uiText>[0]) => settings.getByLabel(uiText(label));
       const token = field(panelMessages.cmaTokenLabel);
-      const save = row.getByRole("button", { name: uiText(panelMessages.saveConnection) });
-      const contentType = (name: string): Locator => row.getByRole("button", { name, exact: true });
+      const save = settings.getByRole("button", { name: uiText(panelMessages.saveConnection) });
+      const contentType = (name: string): Locator =>
+        settings.getByRole("button", { name, exact: true });
       await field(panelMessages.displayNameLabel).fill("Help articles");
       await field(panelMessages.spaceIdLabel).fill(space.spaceId);
 
       // The reason shows where the content types would be, and there is nothing to save.
       await token.fill(`CFPAT-${randomUUID()}`);
-      await row.getByText("Contentful rejected the token.").waitFor({ timeout: UI_TIMEOUT_MS });
+      await settings
+        .getByText("Contentful rejected the token.")
+        .waitFor({ timeout: UI_TIMEOUT_MS });
       expect(await save.isDisabled()).toBe(true);
       const refused = await page.request.post(connectionsUrl(project.organizationSlug), {
         data: { ...connectionPayload(space), accessToken: `CFPAT-${randomUUID()}` },
@@ -168,7 +171,7 @@ describe("Contentful", () => {
           { displayName: "Help articles", spaceId: space.spaceId, contentTypeIds: [ARTICLE] },
         ]);
       }, SAVED);
-      await row
+      await settings
         .getByText(uiText(panelMessages.updateConnection))
         .waitFor({ timeout: UI_TIMEOUT_MS });
       expect((await readSpace(space)).webhooks).toHaveLength(1);
@@ -228,18 +231,10 @@ describe("Contentful", () => {
       await page
         .getByPlaceholder(uiText(formMessages.instructionsPlaceholder))
         .fill("Translate the published entry.");
-      await chooseFormMenuItem(
-        page,
-        uiText(formMessages.addTool),
-        uiText(formMessages.contentfulTranslate),
-      );
-      await chooseOption(
-        page,
-        page.getByRole("combobox", { name: uiText(formMessages.connectionLabel) }),
-        "Help articles",
-      );
-      const locales = page.getByRole("group", { name: uiText(formMessages.targetLocalesLabel) });
-      await locales.getByRole("button", { name: languageOptionText("fr-FR") }).click();
+      await addTool(page, uiText(formMessages.contentfulTranslate));
+      await chooseToolValue(page, uiText(toolsMessages.connection), "Help articles");
+      await chooseToolValue(page, uiText(toolsMessages.languages), languageOptionText("fr-FR"));
+      await page.keyboard.press("Escape");
       await formButton(page, uiText(newPageMessages.createAutomation)).click();
       await page.waitForURL(/\/automations\/[0-9a-f-]{36}$/, { timeout: 60_000 });
       const automationId = new URL(page.url()).pathname.split("/").at(-1)!;
@@ -509,14 +504,15 @@ describe("Contentful", () => {
       await loginAsIdentity(page, owner);
       await openIntegrations(page, owner);
       await waitForSettledPage(page);
-      const row = contentfulRow(page);
-      await row.getByRole("button", { name: uiText(rowMessages.manage) }).click();
+      const { connect, manage, settings } = contentfulRow(page);
+      await manage.click();
       const disconnect = { name: uiText(panelMessages.disconnect), exact: true };
-      await row.getByRole("button", disconnect).click({ timeout: UI_TIMEOUT_MS });
-      await page.getByRole("alertdialog").getByRole("button", disconnect).click();
-      await row
-        .getByRole("button", { name: uiText(rowMessages.connect), exact: true })
-        .waitFor({ timeout: UI_TIMEOUT_MS });
+      await settings.getByRole("button", disconnect).click({ timeout: UI_TIMEOUT_MS });
+      await page
+        .getByRole("alertdialog")
+        .getByRole("button", { name: uiText(panelMessages.disconnectConfirm), exact: true })
+        .click();
+      await connect.waitFor({ timeout: UI_TIMEOUT_MS });
       expect(await readConnections(project.organizationId)).toEqual([]);
       expect((await readSpace(space)).webhooks).toEqual([]);
       expect(await readEntryIn(space, ENTRY, "fr-FR")).toEqual({ title: "[fr-FR] Harbour" });

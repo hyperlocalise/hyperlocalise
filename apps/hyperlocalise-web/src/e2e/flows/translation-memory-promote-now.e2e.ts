@@ -14,7 +14,7 @@ import { and, eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { projectTranslationMemoriesMessages as panelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-translation-memories-panel.messages";
+import { projectTranslationMemoriesMessages as panelMessages } from "@/packages/projects/using-translation-memories/project-memories-panel.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { organizationPath } from "../constants";

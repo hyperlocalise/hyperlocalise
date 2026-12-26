@@ -21,6 +21,7 @@ import { CONTROL_SIZES, type FieldControlSize } from "@/components/ui/control-si
 import { Input } from "@/components/ui/input";
 import { withoutLayoutOverrides, type WithoutStyling } from "@/components/ui/layout/tokens";
 import { Textarea } from "@/components/ui/textarea";
+import { useViewOnly } from "@/components/ui/view-only-fields";
 
 const FRAME =
   "rounded-lg border has-data-[align=block-end]:rounded-2xl has-data-[align=block-start]:rounded-2xl has-[:is([data-slot=input-group-control],[data-slot=combobox-input]):focus-visible]:border-ring has-[:is([data-slot=input-group-control],[data-slot=combobox-input]):focus-visible]:ring-[3px] has-[:is([data-slot=input-group-control],[data-slot=combobox-input]):focus-visible]:ring-ring/20 has-[[data-slot][aria-invalid=true]]:border-destructive has-[[data-slot][aria-invalid=true]:focus-visible]:ring-destructive/20 has-[textarea]:rounded-xl";
@@ -34,9 +35,11 @@ const VARIANTS = {
   plain: "",
 } as const;
 
-/** Every width but `full` applies from the `sm` breakpoint: on a phone the field takes the row. */
+/** Every width but `full` and `code` applies from the `sm` breakpoint: on a phone the field takes the row. */
 const WIDTHS = {
   full: "w-full",
+  // For a few letters or digits, so it stays short on a phone too.
+  code: "w-20",
   small: "w-full sm:w-52",
   medium: "w-full sm:w-64",
   large: "w-full sm:w-80",
@@ -72,6 +75,17 @@ function InputGroup({
     /** Fades the whole group at once, so an empty field also looks disabled. */
     disabled?: boolean;
   }) {
+  const viewOnly = useViewOnly();
+  if (viewOnly) {
+    return (
+      <div
+        {...withoutLayoutOverrides(props)}
+        data-slot="input-group"
+        role="group"
+        className="inline-flex max-w-full min-w-0 items-center gap-1.5"
+      />
+    );
+  }
   return (
     <div
       {...withoutLayoutOverrides(props)}
@@ -81,7 +95,7 @@ function InputGroup({
       className={cn(
         "group/input-group relative flex min-w-0 items-center transition-colors outline-none has-[>[data-align=block-end]]:h-auto has-[>[data-align=block-end]]:flex-col has-[>[data-align=block-start]]:h-auto has-[>[data-align=block-start]]:flex-col has-[>textarea]:h-auto has-[>[data-align=block-end]]:[&>input]:pt-3 has-[>[data-align=block-start]]:[&>input]:pb-3 has-[>[data-align=inline-end]]:[&>input]:pe-1.5 has-[>[data-align=inline-start]]:[&>input]:ps-1.5",
         CONTROL_SIZES[size].height,
-        size === "compact" && "[&>input]:px-2.5 md:[&>input]:text-xs",
+        size === "compact" && "pointer-coarse:h-8 [&>input]:px-2.5 md:[&>input]:text-xs",
         size === "lg" && "md:[&>input]:text-sm",
         VARIANTS[variant],
         WIDTHS[width],
@@ -124,6 +138,19 @@ function InputGroupAddon({
     /** `scroll` leaves room for the text and scrolls sideways, for chosen values before the text. */
     overflow?: "visible" | "scroll";
   }) {
+  const viewOnly = useViewOnly();
+  if (viewOnly) {
+    return (
+      <div
+        {...withoutLayoutOverrides(props)}
+        data-slot="input-group-addon"
+        className={cn(
+          "flex shrink-0 items-center text-sm text-muted-foreground [&_svg:not([class*=size-])]:size-3.5",
+          align === "inline-start" && "order-first",
+        )}
+      />
+    );
+  }
   return (
     // oxlint-disable-next-line jsx-a11y/click-events-have-key-events -- A larger click area for the input, which the keyboard reaches on its own.
     <div

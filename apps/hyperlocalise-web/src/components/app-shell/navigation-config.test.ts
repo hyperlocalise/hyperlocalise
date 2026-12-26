@@ -272,6 +272,7 @@ describe("path builders", () => {
     expect(items.map((item) => [item.label, item.href])).toEqual([
       ["Overview", "/org/acme/projects/proj_1"],
       ["Files", "/org/acme/projects/proj_1/files"],
+      ["Sync", "/org/acme/projects/proj_1/sync"],
       ["Content Editor", "/org/acme/projects/proj_1/strings"],
       ["Branches", "/org/acme/projects/proj_1/branches"],
       ["Releases", "/org/acme/projects/proj_1/releases"],
@@ -306,7 +307,7 @@ describe("path builders", () => {
     ]);
     expect(groups.map((group) => group.items.map((item) => item.label))).toEqual([
       ["Overview"],
-      ["Files", "Content Editor"],
+      ["Files", "Sync", "Content Editor"],
       ["Branches", "Releases", "Automations"],
       ["QA", "Screenshots", "Guideline"],
       ["Jobs", "Queries", "Reports"],
@@ -346,6 +347,12 @@ describe("path builders", () => {
       ["Prompt explorer", "/org/acme/domains/ld_1/prompts"],
       ["Search Console", "/org/acme/domains/ld_1/search-console"],
       ["Localisation audit", "/org/acme/domains/ld_1/audit"],
+    ]);
+    // These get their data from DataForSEO. The rest of Domains is on for every workspace.
+    expect(items.filter((item) => item.featureFlagKey).map((item) => item.label)).toEqual([
+      "Overview",
+      "Keyword research",
+      "Rank tracking",
     ]);
   });
 

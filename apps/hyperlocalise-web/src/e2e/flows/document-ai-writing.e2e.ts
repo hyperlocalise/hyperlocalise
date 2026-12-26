@@ -19,11 +19,11 @@ import type { MessageDescriptor } from "react-intl";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { contentEditorConflictNoticeMessages as conflictMessages } from "@/components/content-editor/conflicts/content-editor-conflict-notice.messages";
-import { contentEditorDocumentPaneMessages as paneMessages } from "@/components/content-editor/file-view/content-editor-document-pane.messages";
-import { contentEditorFileViewMessages as fileViewMessages } from "@/components/content-editor/file-view/content-editor-file-view.messages";
-import { documentEditorMessages as editorMessages } from "@/packages/editing-documents/document-editor.messages";
-import { markdownSelectionAiMessages as aiMessages } from "@/packages/rewriting-with-ai/rewriting-with-ai.messages";
+import { contentEditorConflictNoticeMessages as conflictMessages } from "@/packages/content-editor/working-together/conflict-notice.messages";
+import { contentEditorDocumentPaneMessages as paneMessages } from "@/packages/content-editor/editing-text-files/document-pane.messages";
+import { showingFilesMessages } from "../../packages/content-editor/showing-files/showing-files.messages";
+import { documentEditorMessages as editorMessages } from "@/packages/documents/editing-documents/document-editor.messages";
+import { markdownSelectionAiMessages as aiMessages } from "@/packages/ai/rewriting-with-ai/rewriting-with-ai.messages";
 
 import { useE2eBrowser } from "../fixtures/browser";
 import { aiRequestsWithText } from "../helpers/ai-provider-fixture";
@@ -137,7 +137,7 @@ const seesSuggestion = (page: Page, text: string) =>
 /** The translated side, which a person who may not edit sees too. */
 const targetRegion = (page: Page) =>
   page.getByRole("region", {
-    name: uiText(fileViewMessages.targetHeading, { locale: FRENCH }),
+    name: uiText(showingFilesMessages.targetHeading, { locale: FRENCH }),
     exact: true,
   });
 
@@ -157,6 +157,7 @@ async function translateDocument(page: Page, blocks: number) {
   const dialog = page.getByRole("dialog", { name: uiText(editorMessages.translateDocument) });
   await dialog
     .getByText(uiText(editorMessages.translateScopeUntranslated, { count: blocks }))
+    .first()
     .waitFor({ state: "visible", ...UI });
   await dialog
     .getByRole("button", { name: uiText(editorMessages.translateStart), exact: true })
@@ -200,9 +201,11 @@ describe("asking AI about a selected passage", () => {
         await clickParagraph(page, MD, THANKS_FR);
         await selectLine(page);
         await ask(page, action);
-        await popover(page)
-          .getByText(uiText(aiMessages.languages, { source: "en-US", target: FRENCH }))
-          .waitFor({ state: "visible", ...UI });
+        for (const locale of ["en-US", FRENCH]) {
+          await popover(page)
+            .getByText(locale, { exact: true })
+            .waitFor({ state: "visible", ...UI });
+        }
         await seesSuggestion(page, suggested(THANKS_FR));
         // The model was asked for this action, about this passage of this file.
         expect(
@@ -254,9 +257,7 @@ describe("asking AI about a selected passage", () => {
       await expectTranslations(uploaded, { ...SEEDED, [THANKS]: thanks });
 
       await clickParagraph(page, MD, WELCOME_FR);
-      await page.keyboard.press("Home");
-      await page.keyboard.press("Shift+ArrowDown");
-      await page.keyboard.press("Shift+End");
+      await selectLine(page, { next: true });
       await ask(page, aiMessages.rewrite);
       await popover(page)
         .getByText(suggested(TERMS_FR))
@@ -340,6 +341,8 @@ describe("asking AI about a selected passage", () => {
       expect(await popoverButton(page, aiMessages.apply).count()).toBe(0);
       await popoverButton(page, aiMessages.dismiss).click();
       expect(await documentText(page)).toContain("Never answer MOCK_AI_FAIL this one.");
+      // The toolbar of the selection covers the paragraph above it, until the selection is gone.
+      await clickParagraph(page, MD, "Never answer");
 
       // The app itself asks three times, and the third one is still turned away.
       await clickParagraph(page, MD, "Please wait");

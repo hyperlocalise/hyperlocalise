@@ -64,7 +64,7 @@ function renderDialog(onSaved = vi.fn(), onAiTranslationStarted = vi.fn()) {
   return onSaved;
 }
 
-/** Opens a property such as "Target locales", ticks or unticks these rows, and closes its list. */
+/** Opens a property such as "Target languages", ticks or unticks these rows, and closes its list. */
 async function toggle(user: UserEvent, property: string, names: string[]) {
   await user.click(screen.getByRole("button", { name: new RegExp(`^${property}:`) }));
   for (const name of names) await user.click(await screen.findByRole("option", { name }));
@@ -89,7 +89,7 @@ describe("ContentEditorKeyTaskDialog", () => {
 
     expect(screen.getByText(/The 2 ticked strings go into a task/)).toBeInTheDocument();
     await user.type(screen.getByLabelText("Title"), "Release 7");
-    await toggle(user, "Target locales", [GERMAN]);
+    await toggle(user, "Target languages", [GERMAN]);
     await user.click(screen.getByRole("button", { name: "Create task" }));
 
     await waitFor(() => expect(createJob).toHaveBeenCalledTimes(1));
@@ -108,8 +108,8 @@ describe("ContentEditorKeyTaskDialog", () => {
     expect(create).toBeDisabled();
     await user.type(screen.getByLabelText("Title"), "Release 7");
     expect(create).toBeEnabled();
-    await toggle(user, "Target locales", [FRENCH, GERMAN]);
-    expect(screen.getByText("Choose at least one target locale.")).toBeInTheDocument();
+    await toggle(user, "Target languages", [FRENCH, GERMAN]);
+    expect(screen.getByText("Choose at least one target language.")).toBeInTheDocument();
     expect(create).toBeDisabled();
   });
 
@@ -127,7 +127,7 @@ describe("ContentEditorKeyTaskDialog", () => {
     expect(screen.queryByLabelText("Title")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "No due date" })).not.toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Target locales: German (Germany)" }),
+      screen.getByRole("button", { name: "Target languages: German (Germany)" }),
     ).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Translate" }));
 
@@ -156,9 +156,9 @@ describe("ContentEditorKeyTaskDialog", () => {
 
     await chooseAiTranslation(user);
     const translate = screen.getByRole("button", { name: "Translate" });
-    await toggle(user, "Target locales", [GERMAN]);
+    await toggle(user, "Target languages", [GERMAN]);
     expect(translate).toBeDisabled();
-    await toggle(user, "Target locales", [FRENCH]);
+    await toggle(user, "Target languages", [FRENCH]);
     await user.click(screen.getByRole("combobox", { name: "Translations" }));
     await user.click(await screen.findByRole("option", { name: "Missing and not approved yet" }));
     await user.click(translate);

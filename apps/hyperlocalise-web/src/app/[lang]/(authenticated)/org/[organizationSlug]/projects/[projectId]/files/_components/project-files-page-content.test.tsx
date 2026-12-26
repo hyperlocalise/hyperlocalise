@@ -12,7 +12,7 @@
  */
 // @vitest-environment happy-dom
 
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useEffect, type ReactElement, type ReactNode } from "react";
 import { IntlProvider } from "react-intl";
@@ -98,6 +98,7 @@ vi.mock("@tanstack/react-query", async (importOriginal) => {
 });
 
 vi.mock("./project-files-tree-panel", () => ({
+  ALL_LANGUAGES: "all",
   PROJECT_FILES_PAGE_SIZE: 500,
   PROJECT_FILES_MAX_LIMIT: 1000,
   projectFilesQueryKey: () => ["project-files"],
@@ -110,7 +111,9 @@ vi.mock("./project-files-tree-panel", () => ({
     fileActions,
     uploadedMark,
     doneLabelAt,
+    locale,
   }: {
+    locale?: string | null;
     onActivateFile?: (sourcePath: string) => void;
     onLoadedFilesChange?: (files: (typeof enUsFile)[]) => void;
     contentEditorOpenHint?: string | null;
@@ -131,6 +134,7 @@ vi.mock("./project-files-tree-panel", () => ({
       <div>
         {headerActions}
         {uploadedMark}
+        <output aria-label="Language of the progress">{locale}</output>
         <output aria-label="Result on en.json">{doneLabelAt?.("en.json")}</output>
         {contentEditorOpenHint ? <p>{contentEditorOpenHint}</p> : null}
         <button type="button" onDoubleClick={() => onActivateFile?.("en-US.json")}>
@@ -209,7 +213,6 @@ vi.mock("../../_components/project-page-shell", () => ({
       {actions}
     </header>
   ),
-  ProjectSectionTitle: ({ children }: { children: React.ReactNode }) => <h3>{children}</h3>,
   useProjectPageQuery: () => ({
     isLoading: false,
     isError: false,
@@ -296,11 +299,34 @@ describe("ProjectFilesPageContent CAT entry UX", () => {
     );
   });
 
+  it("adds up all languages, and still opens a file in one of them", async () => {
+    const user = userEvent.setup();
+    renderWithIntl(<ProjectFilesPageContent organizationSlug="acme" projectId="proj_1" />);
+    expect(screen.getByLabelText("Language of the progress")).toHaveTextContent("vi");
+
+    await user.click(screen.getByRole("button", { name: /Language of the work left/ }));
+    await user.click(await screen.findByText("All languages"));
+    expect(routerReplaceMock).toHaveBeenCalledWith(
+      "/org/acme/projects/proj_1/files?sourcePath=en-US.json&locale=all",
+      { scroll: false },
+    );
+
+    cleanup();
+    renderWithIntl(<ProjectFilesPageContent organizationSlug="acme" projectId="proj_1" />);
+    expect(screen.getByLabelText("Language of the progress")).toHaveTextContent("all");
+    expect(screen.getByRole("button", { name: /All languages/ })).toBeInTheDocument();
+
+    await user.dblClick(screen.getByRole("button", { name: "en-US.json" }));
+    expect(routerPushMock).toHaveBeenCalledWith(
+      "/org/acme/projects/proj_1/files/content-editor?sourcePath=en-US.json&locale=vi&branch=main",
+    );
+  });
+
   it("shows double-click guidance when a file is selected", () => {
     renderWithIntl(<ProjectFilesPageContent organizationSlug="acme" projectId="proj_1" />);
 
     expect(
-      screen.getByText(/Double-click a file or use Open Editor to edit vi/i),
+      screen.getByText(/Double-click a file or use Open editor to edit vi/i),
     ).toBeInTheDocument();
   });
 
@@ -370,7 +396,7 @@ describe("ProjectFilesPageContent CAT entry UX", () => {
 
     expect(
       screen.getByText(
-        "ja-JP is not a target locale for this file. Double-click a file or use Open Editor to edit vi.",
+        "ja-JP is not a target language for this file. Double-click a file or use Open editor to edit vi.",
       ),
     ).toBeInTheDocument();
   });
@@ -484,7 +510,10 @@ describe("ProjectFilesPageContent for a role that cannot upload source files", (
           canUploadSources={canUploadSources}
         />,
       );
-      const names = screen.getByLabelText("File actions").textContent!.split(" ");
+      const names = screen
+        .getByLabelText("File actions")
+        .textContent!.split(" ")
+        .filter((name) => name.startsWith("on"));
       unmount();
       return names;
     };

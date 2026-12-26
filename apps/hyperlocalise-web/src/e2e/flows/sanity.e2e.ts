@@ -23,8 +23,8 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { automationsNewPageContentMessages as newPageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-new-page-content.messages";
 import { automationDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-detail-page-content.messages";
 import { connectorSettingsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-connector-settings.messages";
-import { workspaceAutomationFormMessages as formMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-form.messages";
-import { sanityConnectionPanelMessages as panelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/sanity-connection-panel.messages";
+import { automationEditorMessages as formMessages } from "@/packages/automations/setting-up-automations/automation-editor.messages";
+import { sanityConnectionPanelMessages as panelMessages } from "@/packages/integrations/connecting-content-systems/sanity-connection-panel.messages";
 import { db, schema } from "@/lib/database/client";
 import { SANITY_PIPES_SLUG } from "@/lib/sanity/constants";
 import { sanityPushUiMessages as pushMessages } from "@/lib/sanity/sanity-push-ui.messages";
@@ -38,6 +38,8 @@ import {
   waitForSettledPage,
 } from "../fixtures/browser";
 import {
+  addTool,
+  changeToolSettings,
   chooseFormMenuItem,
   formButton,
   readAutomation,
@@ -75,6 +77,7 @@ import {
   translationLinks,
 } from "../helpers/sanity-fixture";
 import { uiText } from "../helpers/ui-text";
+import { failureNotice } from "../helpers/failure-notice";
 
 const TEST_TIMEOUT_MS = 300_000;
 const UI_TIMEOUT_MS = 30_000;
@@ -153,15 +156,13 @@ describe("Sanity", () => {
 
       await openIntegrations(page, owner);
       await waitForSettledPage(page);
-      const { row, connect, manage } = integrationRow(page, SANITY_PIPES_SLUG);
+      const { settings, connect, manage } = integrationRow(page, SANITY_PIPES_SLUG);
       await connect.click();
-      await row.getByRole("combobox").first().click();
+      await settings.getByRole("combobox").first().click();
       await page.getByRole("option", { name: uiText(panelMessages.apiTokenMethodOption) }).click();
-      const input = row.getByTestId("sanity-api-token-input");
-      const save = row.getByRole("button", { name: uiText(panelMessages.saveApiToken) });
-      const refusal = page
-        .locator("[data-sonner-toast]")
-        .filter({ hasText: "Sanity refused this API token." });
+      const input = settings.getByTestId("sanity-api-token-input");
+      const save = settings.getByRole("button", { name: uiText(panelMessages.saveApiToken) });
+      const refusal = failureNotice(page, "Sanity refused this API token.");
 
       await input.fill(wrongToken);
       await save.click();
@@ -174,7 +175,9 @@ describe("Sanity", () => {
       await vi.waitFor(async () => {
         expect(await readSanityProjects(owner)).toEqual([SANITY_PROJECT.id]);
       }, SAVED);
-      await row.getByText(SANITY_PROJECT.name, { exact: true }).waitFor({ timeout: UI_TIMEOUT_MS });
+      await settings
+        .getByText(SANITY_PROJECT.name, { exact: true })
+        .waitFor({ timeout: UI_TIMEOUT_MS });
 
       const replaced = await saveSanityToken({ identity: owner }, wrongToken);
       expect(replaced.status, JSON.stringify(replaced.body)).toBe(400);
@@ -219,18 +222,16 @@ describe("Sanity", () => {
       await page
         .getByPlaceholder(uiText(formMessages.instructionsPlaceholder))
         .fill("Import the documents.");
-      await chooseFormMenuItem(
-        page,
-        uiText(formMessages.addTool),
-        uiText(formMessages.syncSanityTitle),
-      );
-      await page.locator("#sanity-dataset").click({ timeout: UI_TIMEOUT_MS });
-      await page.getByRole("option", { name: SANITY_PROJECT.dataset }).click();
-      await page
-        .getByRole("combobox", { name: uiText(connectorSettingsMessages.searchDocumentTypes) })
-        .click({ timeout: UI_TIMEOUT_MS });
-      await page.getByRole("option").filter({ hasText: "Page" }).click();
-      await page.keyboard.press("Escape");
+      await addTool(page, uiText(formMessages.syncSanityTitle));
+      await changeToolSettings(page, uiText(formMessages.syncSanityTitle), async () => {
+        await page.locator("#sanity-dataset").click({ timeout: UI_TIMEOUT_MS });
+        await page.getByRole("option", { name: SANITY_PROJECT.dataset }).click();
+        await page
+          .getByRole("combobox", { name: uiText(connectorSettingsMessages.searchDocumentTypes) })
+          .click({ timeout: UI_TIMEOUT_MS });
+        await page.getByRole("option").filter({ hasText: "Page" }).click();
+        await page.keyboard.press("Escape");
+      });
       await formButton(page, uiText(newPageMessages.createAutomation)).click();
       await page.waitForURL(/\/automations\/[0-9a-f-]{36}$/, { timeout: 60_000 });
       const automationId = new URL(page.url()).pathname.split("/").at(-1)!;
@@ -605,9 +606,9 @@ describe("Sanity", () => {
       await switchTo(page, { ...translator, identity: owner });
       await openIntegrations(page, owner);
       await waitForSettledPage(page);
-      const { row, manage } = integrationRow(page, SANITY_PIPES_SLUG);
+      const { settings, manage } = integrationRow(page, SANITY_PIPES_SLUG);
       await manage.click();
-      await row
+      await settings
         .getByRole("button", { name: uiText(panelMessages.disconnect), exact: true })
         .click({ timeout: UI_TIMEOUT_MS });
       await vi.waitFor(async () => {

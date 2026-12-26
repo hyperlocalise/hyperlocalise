@@ -20,8 +20,8 @@ import { Button } from "@/components/ui/button";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { Row } from "@/components/ui/layout/row";
 
-import { IssueBulkActionBar } from "../../_components/issue-bulk-action-bar";
-import { IssueListToolbar } from "../../_components/issue-list-toolbar";
+import { WorkspaceIssueBulkActionBar } from "../../_components/workspace-issue-bulk-action-bar";
+import { IssueListToolbar } from "@/packages/queries/tracking-queries/issue-list-toolbar";
 import type { IssueListUrlState } from "../../_components/issue-list-url-state";
 import { useIssueBulkActions } from "../../_components/use-issue-bulk-actions";
 import { useIssueListSelection } from "../../_components/use-issue-list-selection";
@@ -82,6 +82,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
+  parameters: { phone: { firstRow: "[data-slot=record-line]" } },
   play: async ({ canvas, canvasElement }) => {
     await expect(await canvas.findByRole("heading", { name: "Queries" })).toBeInTheDocument();
     await expect(
@@ -180,7 +181,7 @@ export const WithActions: Story = {
     }),
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("button", { name: "Issue" })).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Query" })).toBeInTheDocument();
     await waitFor(() => expect(canvas.getByRole("button", { name: "Import" })).toBeEnabled());
     await userEvent.click(canvas.getByRole("button", { name: "Import" }));
     const menu = within(document.body);
@@ -221,7 +222,7 @@ export const SelectedRows: Story = {
         isIssueSelected={selection.isIssueSelected}
         onIssueSelectionChange={selection.toggleIssue}
         bulkActionBar={
-          <IssueBulkActionBar
+          <WorkspaceIssueBulkActionBar
             organizationSlug={args.organizationSlug}
             selectedCount={selection.selectedCount}
             loadedCount={args.issues.length}
@@ -288,7 +289,7 @@ export const SelectedRowsPartlyUpdated: Story = {
         isIssueSelected={selection.isIssueSelected}
         onIssueSelectionChange={selection.toggleIssue}
         bulkActionBar={
-          <IssueBulkActionBar
+          <WorkspaceIssueBulkActionBar
             organizationSlug={args.organizationSlug}
             selectedCount={selection.selectedCount}
             loadedCount={args.issues.length}
@@ -337,7 +338,7 @@ export const QueryCreated: Story = {
           <Row spacing="1u" alignX="end" alignY="center">
             <Button size="compact" done={created.labelAt()} onClick={() => created.show("Created")}>
               <PlusIcon data-icon="inline-start" />
-              Issue
+              Query
             </Button>
           </Row>
         }
@@ -345,7 +346,7 @@ export const QueryCreated: Story = {
     );
   },
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(await canvas.findByRole("button", { name: "Issue" }));
+    await userEvent.click(await canvas.findByRole("button", { name: "Query" }));
     await waitFor(() => expect(canvas.getByText("Created")).toBeVisible());
   },
 };

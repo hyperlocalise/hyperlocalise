@@ -29,9 +29,10 @@ import type {
   TimeEntryUpdateBody,
 } from "@/lib/go-svc/go-svc-reports-api";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import type { ReportStep, ReportUnit } from "@/lib/reporting/report-units";
+import type { ReportStep, ReportUnit } from "@/packages/reports/measuring-work/report-units";
 
-import { reportsPageMessages as messages } from "./reports-page.messages";
+import { reportSectionMessages } from "@/packages/reports/showing-figures/report-section.messages";
+import { reportsQueriesMessages } from "./reports-queries.messages";
 import {
   activityQuery,
   aiUsageQuery,
@@ -47,13 +48,6 @@ import {
   wordCountsQuery,
   wordSeriesQuery,
 } from "./reports-section-queries";
-
-export type {
-  ReportSettings,
-  ReportTask,
-  TaskAnalysisState,
-  TaskReport,
-} from "@/lib/go-svc/go-svc-reports-api";
 
 /** Loading for every section of the Reports page, through go-svc's Reports routes. */
 
@@ -143,7 +137,7 @@ export function useReportSettings(organizationSlug: string) {
     queryKey: reportsQueryKey(organizationSlug, "settings"),
     ...reportRetry,
     queryFn: ({ signal }) =>
-      reportRequest(intl.formatMessage(messages.loadFailed), () =>
+      reportRequest(intl.formatMessage(reportSectionMessages.loadFailed), () =>
         client.reports.settings(organizationSlug, { signal }),
       ),
   });
@@ -158,7 +152,7 @@ export function useActivityReport(input: SectionInput) {
     placeholderData: keepPreviousData,
     ...reportRetry,
     queryFn: ({ signal }) =>
-      reportRequest(intl.formatMessage(messages.loadFailed), () =>
+      reportRequest(intl.formatMessage(reportSectionMessages.loadFailed), () =>
         client.reports.activity(input.organizationSlug, query, { signal }),
       ),
   });
@@ -173,7 +167,7 @@ export function useStepTimes(input: SectionInput) {
     placeholderData: keepPreviousData,
     ...reportRetry,
     queryFn: ({ signal }) =>
-      reportRequest(intl.formatMessage(messages.loadFailed), () =>
+      reportRequest(intl.formatMessage(reportSectionMessages.loadFailed), () =>
         client.reports.stepTimes(input.organizationSlug, query, { signal }),
       ),
   });
@@ -188,7 +182,7 @@ export function useAiUsage(input: SectionInput) {
     placeholderData: keepPreviousData,
     ...reportRetry,
     queryFn: ({ signal }) =>
-      reportRequest(intl.formatMessage(messages.loadFailed), () =>
+      reportRequest(intl.formatMessage(reportSectionMessages.loadFailed), () =>
         client.reports.aiUsage(input.organizationSlug, query, { signal }),
       ),
   });
@@ -204,7 +198,7 @@ export function useWordSeries(input: SectionInput) {
     placeholderData: keepPreviousData,
     ...reportRetry,
     queryFn: ({ signal }) =>
-      reportRequest(intl.formatMessage(messages.loadFailed), () =>
+      reportRequest(intl.formatMessage(reportSectionMessages.loadFailed), () =>
         client.reports.wordSeries(input.organizationSlug, query, { signal }),
       ),
   });
@@ -219,7 +213,7 @@ export function useWordCounts(input: SectionInput) {
     placeholderData: keepPreviousData,
     ...reportRetry,
     queryFn: ({ signal }) =>
-      reportRequest(intl.formatMessage(messages.loadFailed), () =>
+      reportRequest(intl.formatMessage(reportSectionMessages.loadFailed), () =>
         client.reports.words(input.organizationSlug, query, { signal }),
       ),
   });
@@ -234,7 +228,7 @@ export function useLoggedTime(input: SectionInput) {
     placeholderData: keepPreviousData,
     ...reportRetry,
     queryFn: ({ signal }) =>
-      reportRequest(intl.formatMessage(messages.loadFailed), () =>
+      reportRequest(intl.formatMessage(reportSectionMessages.loadFailed), () =>
         client.reports.time(input.organizationSlug, query, { signal }),
       ),
   });
@@ -249,7 +243,7 @@ export function useContributors(input: SectionInput) {
     placeholderData: keepPreviousData,
     ...reportRetry,
     queryFn: ({ signal }) =>
-      reportRequest(intl.formatMessage(messages.loadFailed), () =>
+      reportRequest(intl.formatMessage(reportSectionMessages.loadFailed), () =>
         client.reports.contributors(input.organizationSlug, query, { signal }),
       ),
   });
@@ -264,7 +258,7 @@ export function useCosts(input: SectionInput) {
     placeholderData: keepPreviousData,
     ...reportRetry,
     queryFn: ({ signal }) =>
-      reportRequest(intl.formatMessage(messages.loadFailed), () =>
+      reportRequest(intl.formatMessage(reportSectionMessages.loadFailed), () =>
         client.reports.costs(input.organizationSlug, query, { signal }),
       ),
   });
@@ -281,7 +275,7 @@ export function useCostEstimate(input: SectionInput) {
     // An estimate is for chosen tasks, or for the whole of one project.
     enabled: input.state.jobIds.length > 0 || Boolean(input.state.projectId),
     queryFn: ({ signal }) =>
-      reportRequest(intl.formatMessage(messages.loadFailed), () =>
+      reportRequest(intl.formatMessage(reportSectionMessages.loadFailed), () =>
         client.reports.costEstimate(input.organizationSlug, query, { signal }),
       ),
   });
@@ -296,7 +290,7 @@ export function useBudgets(organizationSlug: string, projectId: string | null) {
     placeholderData: keepPreviousData,
     ...reportRetry,
     queryFn: ({ signal }) =>
-      reportRequest(intl.formatMessage(messages.loadFailed), () =>
+      reportRequest(intl.formatMessage(reportSectionMessages.loadFailed), () =>
         client.reports.budgets(organizationSlug, query, { signal }),
       ),
   });
@@ -310,7 +304,7 @@ export function useRateCards(organizationSlug: string, enabled = true) {
     enabled,
     ...reportRetry,
     queryFn: ({ signal }) =>
-      reportRequest(intl.formatMessage(messages.loadFailed), () =>
+      reportRequest(intl.formatMessage(reportSectionMessages.loadFailed), () =>
         client.reports.rateCards(organizationSlug, { signal }),
       ),
   });
@@ -348,7 +342,7 @@ export function useTaskReport(
       state: { data?: { words: { rows: { step: string }[] } | null } };
     }) => (current.state.data && recheck?.(current.state.data) ? RECORDED_POLL_MS : false),
     queryFn: ({ signal }) =>
-      reportRequest(intl.formatMessage(messages.loadFailed), () =>
+      reportRequest(intl.formatMessage(reportSectionMessages.loadFailed), () =>
         client.reports.taskReport(organizationSlug, jobId, query, { signal }),
       ),
   });
@@ -369,7 +363,7 @@ export function useTaskAnalysis(organizationSlug: string, jobId: string, enabled
     refetchInterval: (current: { state: { data?: { status: string }[] } }) =>
       current.state.data?.some((step) => step.status === "pending") ? COUNTING_POLL_MS : false,
     queryFn: ({ signal }) =>
-      reportRequest(intl.formatMessage(messages.loadFailed), () =>
+      reportRequest(intl.formatMessage(reportSectionMessages.loadFailed), () =>
         client.reports.taskAnalysis(organizationSlug, jobId, { signal }),
       ),
   });
@@ -397,7 +391,7 @@ export function useReportTasks(input: {
     enabled: input.enabled ?? true,
     ...reportRetry,
     queryFn: ({ signal }) =>
-      reportRequest(intl.formatMessage(messages.loadFailed), () =>
+      reportRequest(intl.formatMessage(reportSectionMessages.loadFailed), () =>
         client.reports.tasks(input.organizationSlug, query, { signal }),
       ),
   });
@@ -410,7 +404,7 @@ export function useReportTasks(input: {
 export function useReportCsv(organizationSlug: string) {
   const intl = useIntl();
   const { client } = useGoSvcClient();
-  const fallback = () => intl.formatMessage(messages.downloadFailed);
+  const fallback = () => intl.formatMessage(reportSectionMessages.downloadFailed);
   return {
     section: (section: ReportCsvSection, query: ReportQuery) =>
       reportRequest(fallback(), () =>
@@ -507,7 +501,7 @@ export function useSaveRateCard(organizationSlug: string) {
   return useMutation({
     ...SAVE_OPTIONS,
     mutationFn: (body: RateCardBody) =>
-      reportSave(intl.formatMessage(messages.saveFailed), (signal) =>
+      reportSave(intl.formatMessage(reportsQueriesMessages.saveFailed), (signal) =>
         client.reports.saveRateCard(organizationSlug, body, { signal }),
       ),
     // The saved card is in the list at once, so the rate card sheet shows it even when the
@@ -536,7 +530,7 @@ export function useLogTime(organizationSlug: string) {
   return useMutation({
     ...SAVE_OPTIONS,
     mutationFn: (body: TimeEntryBody) =>
-      reportSave(intl.formatMessage(messages.saveFailed), (signal) =>
+      reportSave(intl.formatMessage(reportsQueriesMessages.saveFailed), (signal) =>
         client.reports.logTime(organizationSlug, body, { signal }),
       ),
     onSuccess: invalidate,
@@ -550,7 +544,7 @@ export function useSetBudget(organizationSlug: string) {
   return useMutation({
     ...SAVE_OPTIONS,
     mutationFn: (body: BudgetBody) =>
-      reportSave(intl.formatMessage(messages.saveFailed), (signal) =>
+      reportSave(intl.formatMessage(reportsQueriesMessages.saveFailed), (signal) =>
         client.reports.setBudget(organizationSlug, body, { signal }),
       ),
     onSuccess: invalidate,
@@ -565,7 +559,7 @@ export function useSetTaskPricing(organizationSlug: string) {
   return useMutation({
     ...SAVE_OPTIONS,
     mutationFn: (body: TaskRateBody) =>
-      reportSave(intl.formatMessage(messages.saveFailed), (signal) =>
+      reportSave(intl.formatMessage(reportsQueriesMessages.saveFailed), (signal) =>
         client.reports.setTaskPricing(organizationSlug, body, { signal }),
       ),
     onSuccess: invalidate,
@@ -579,24 +573,28 @@ export function useEditTime(organizationSlug: string) {
   return useMutation({
     ...SAVE_OPTIONS,
     mutationFn: ({ id, ...body }: TimeEntryUpdateBody & { id: string }) =>
-      reportSave(intl.formatMessage(messages.saveFailed), (signal) =>
+      reportSave(intl.formatMessage(reportsQueriesMessages.saveFailed), (signal) =>
         client.reports.editTime(organizationSlug, id, body, { signal }),
       ),
     onSuccess: invalidate,
   });
 }
 
-export function useDeleteTime(organizationSlug: string) {
+/** `onDeleted` runs before the reports load again, while the page still shows the entry. */
+export function useDeleteTime(organizationSlug: string, onDeleted: () => void) {
   const intl = useIntl();
   const { client } = useGoSvcClient();
   const invalidate = useInvalidateReports(organizationSlug);
   return useMutation({
     ...SAVE_OPTIONS,
     mutationFn: (id: string) =>
-      reportSave(intl.formatMessage(messages.saveFailed), (signal) =>
+      reportSave(intl.formatMessage(reportsQueriesMessages.saveFailed), (signal) =>
         client.reports.deleteTime(organizationSlug, id, { signal }),
       ),
-    onSuccess: invalidate,
+    onSuccess: () => {
+      onDeleted();
+      return invalidate();
+    },
   });
 }
 
@@ -608,7 +606,7 @@ export function useReportEmails(organizationSlug: string) {
     queryKey: reportsQueryKey(organizationSlug, "emails"),
     ...reportRetry,
     queryFn: ({ signal }) =>
-      reportRequest(intl.formatMessage(messages.loadFailed), () =>
+      reportRequest(intl.formatMessage(reportSectionMessages.loadFailed), () =>
         client.reports.emails(organizationSlug, { signal }),
       ),
   });
@@ -631,7 +629,7 @@ export function useSaveReportEmail(organizationSlug: string) {
   return useMutation({
     ...SAVE_OPTIONS,
     mutationFn: (body: ReportEmailBody) =>
-      reportSave(intl.formatMessage(messages.saveFailed), (signal) =>
+      reportSave(intl.formatMessage(reportsQueriesMessages.saveFailed), (signal) =>
         client.reports.saveEmail(organizationSlug, body, { signal }),
       ),
     onSuccess: (saved) => {
@@ -644,17 +642,19 @@ export function useSaveReportEmail(organizationSlug: string) {
   });
 }
 
+/** `onStopped` runs before the email leaves the list. */
 export function useStopReportEmail(organizationSlug: string) {
   const intl = useIntl();
   const { client } = useGoSvcClient();
   const changeEmails = useChangeReportEmails(organizationSlug);
   return useMutation({
     ...SAVE_OPTIONS,
-    mutationFn: (id: string) =>
-      reportSave(intl.formatMessage(messages.saveFailed), (signal) =>
+    mutationFn: ({ id }: { id: string; onStopped: () => void }) =>
+      reportSave(intl.formatMessage(reportsQueriesMessages.saveFailed), (signal) =>
         client.reports.deleteEmail(organizationSlug, id, { signal }),
       ),
-    onSuccess: (_answer, id) => {
+    onSuccess: (_answer, { id, onStopped }) => {
+      onStopped();
       changeEmails((emails) => emails.filter((email) => email.id !== id));
     },
   });

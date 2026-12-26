@@ -18,6 +18,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/background"
 	"github.com/hyperlocalise/hyperlocalise/internal/dataforseo"
 	"github.com/hyperlocalise/hyperlocalise/internal/dbtrace"
+	"github.com/hyperlocalise/hyperlocalise/internal/evals"
 	"github.com/hyperlocalise/hyperlocalise/internal/experiment"
 	"github.com/hyperlocalise/hyperlocalise/internal/guidelines"
 	"github.com/hyperlocalise/hyperlocalise/internal/guidelines/check"
@@ -27,6 +28,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/postgres"
 	"github.com/hyperlocalise/hyperlocalise/internal/publicauth"
 	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
+	"github.com/hyperlocalise/hyperlocalise/internal/workosflags"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/workos/workos-go/v11"
 )
@@ -143,6 +145,7 @@ func main() {
 	h.irisGeneration = &irisGenerationAPI{provider: irisProvider, voices: irisVoiceLibraryFrom(irisProvider), text: newIrisTextModel()}
 	if gateway := newIrisGatewayProvider(); gateway != nil {
 		h.irisGeneration.gatewayCosts = gateway
+		h.irisGeneration.dictation = gateway
 	}
 	h.apiKeys = &apiKeyAPI{activityLog: activityLogPublisher}
 	h.settings = &settingsAPI{activityLog: activityLogPublisher, webhookSecrets: newWebhookSecretMinterFromEnv()}
@@ -154,13 +157,20 @@ func main() {
 	if visualContextMatchErr != nil {
 		slog.Warn("configure visual context match publisher failed", "error", visualContextMatchErr)
 	}
+	evalQueue, evalQueueErr := evals.PublisherFromEnv(context.Background())
+	if evalQueueErr != nil {
+		slog.Warn("configure eval publisher failed", "error", evalQueueErr)
+	} else if evalQueue == nil {
+		slog.Warn("eval_publisher_disabled", "reason", "missing_queue_url", "environment_variable", evals.QueueURLEnv)
+	}
+	h.evalQueue = evalQueue
 	h.contentEditor = &editorCatAPI{matchPublisher: visualContextMatchPublisher, spellChecker: spellChecker, queries: h.issueSheets}
 	h.projects = &projectAPI{activityLog: activityLogPublisher, tms: tms}
 	h.conversations = &conversationAPI{}
 	h.automations = &automationAPI{activityLog: activityLogPublisher}
 	h.overview = &overviewAPI{}
 	h.issueSheets.checkAIAllowed = func(ctx context.Context, organizationID, projectID string) error {
-		return h.projects.ensureJobAIAllowed(ctx, organizationID, projectID, "")
+		return h.projects.ensureJobAIAllowed(ctx, organizationID, projectID, "", nil)
 	}
 	publicAuth := newPublicAPIAuthFromEnv(nil, nil)
 	h.publicJobs = &publicJobsAPI{auth: publicAuth}
@@ -177,6 +187,7 @@ func main() {
 			h.members.seats = autumnMemberSeats{client: client}
 			h.projects.autumn = client
 			h.billing.autumn = client
+			h.settings.autumn = client
 		}
 	}
 	var membershipLookup organizationMembershipLookup
@@ -184,6 +195,7 @@ func main() {
 	if key := strings.TrimSpace(os.Getenv("WORKOS_API_KEY")); key != "" {
 		workosClient = workos.NewClient(key, workos.WithBaseURL(publicauth.WorkOSAPIBaseURL()))
 		membershipLookup = publicauth.NewWorkOSMembershipLookup(key)
+		h.settings.signIn = workosSignIn{client: workosClient}
 		h.members.workos = newLiveMemberWorkos(key, publicauth.WorkOSAPIBaseURL())
 		h.teams.workosSynced = h.members.workos != nil
 		if identity := newLiveMemberWorkos(key, publicauth.WorkOSAPIBaseURL()); identity != nil {
@@ -208,8 +220,9 @@ func main() {
 	logGitLabGitAvailability()
 	h.workspaceIntegrations = &workspaceIntegrationsAPI{}
 	if workosClient != nil {
-		h.workspace.flags = workosWorkspaceFlags{client: workosClient}
+		h.workspace.flags = workosflags.Checker{Client: workosClient}
 		h.issueSheets.flags = h.workspace.flags
+		h.apiKeys.flags = h.workspace.flags
 		h.workspace.pipes = workosPipeTokens{client: workosClient}
 		h.pipes.accounts = livePipesAccounts{client: workosClient}
 	}
@@ -305,6 +318,8 @@ func main() {
 	}
 	h.contentEditor.ai = h.irisGeneration
 	h.projects.storedFiles = h.storedFiles
+	h.automations.storedFiles = h.storedFiles
+	h.automations.knowledgeText = newAutomationKnowledgeExtractor()
 	h.sampleWorkspace.objects = h.objects
 	if h.irisGeneration != nil {
 		h.irisGeneration.objects = h.objects

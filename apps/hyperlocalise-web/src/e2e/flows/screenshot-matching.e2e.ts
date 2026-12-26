@@ -17,13 +17,13 @@ import { and, eq } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { projectScreenshotEditModeMessages as editMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/screenshots/_components/project-screenshot-edit-mode.messages";
-import { projectScreenshotsPageContentMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/screenshots/_components/project-screenshots-page-content.messages";
+import { screenshotEditorMessages as editMessages } from "@/packages/screenshots/marking-screenshots/screenshot-editor.messages";
+import { screenshotsPageMessages as messages } from "@/packages/screenshots/managing-screenshots/screenshots-page.messages";
+import { failureNoticeMessages } from "@/components/ui/failure-notice.messages";
 import { db, schema } from "@/lib/database/client";
-import { VISUAL_CONTEXT_SCREENSHOT_MAX_BYTES } from "@/lib/translation/content-editor-visual-context";
+import { VISUAL_CONTEXT_SCREENSHOT_MAX_BYTES } from "@/packages/strings/describing-strings/visual-context";
 
 import { getE2ePage, loginAsAdmin, openDialog, useE2eBrowser } from "../fixtures/browser";
-import { toast } from "../helpers/bilingual-files";
 import {
   openContentEditorWithAuth,
   provisionEditorFixture,
@@ -31,6 +31,7 @@ import {
   signInMember,
   type SeededString,
 } from "../helpers/content-editor-fixture";
+import { failureNotice } from "../helpers/failure-notice";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import { createBranch, uploadSource, type Strings } from "../helpers/project-branches";
 import { BACKGROUND_WORK } from "../helpers/public-api";
@@ -197,8 +198,6 @@ describe("matching a screenshot to its strings", () => {
       const { page, project } = await provision();
       const { projectId } = project;
       await openScreenshotsPage(page, project);
-      await expectCoverage(page, 0, 4);
-
       await uploadScreenshots(page, [screenshotOf("Checkout", [CART_LINE, PAY_LINE, HELP_LINE])], {
         match: true,
       });
@@ -262,9 +261,10 @@ describe("matching a screenshot to its strings", () => {
       await uploadScreenshots(page, [screenshotOf("Checkout", lines)], { match: true });
       const said =
         status === "failed"
-          ? uiPattern(messages.matchFailed, { name: "Checkout" })
-          : uiPattern(messages.matchFinished, { count: 0, name: "Checkout" });
-      await toast(page, said).waitFor({ timeout: BACKGROUND_WORK.timeout });
+          ? uiText(messages.cardMatchFailed)
+          : uiText(messages.cardMatched, { count: 0 });
+      // On the screenshot's card.
+      await page.getByText(said, { exact: true }).waitFor({ timeout: BACKGROUND_WORK.timeout });
       await expectMatchesDone(projectId, status);
       expect(await readLinks(projectId)).toEqual([]);
 
@@ -320,7 +320,7 @@ describe("matching a screenshot to its strings", () => {
         ],
         BACKGROUND_WORK,
       );
-      await toast(page, uiPattern(editMessages.relocated, { missing: 1 })).waitFor({
+      await dialog.getByText(uiText(editMessages.relocated, { missing: 1 })).waitFor({
         timeout: UI_TIMEOUT_MS,
       });
       expect(await readImageSize(projectId)).toBe(newer.buffer.length);
@@ -362,9 +362,10 @@ describe("matching a screenshot to its strings", () => {
       ];
       for (const file of refused) {
         await replaceImage(page, dialog, file);
-        const error = page.locator('[data-sonner-toast][data-type="error"]').first();
-        await error.waitFor({ timeout: UI_TIMEOUT_MS });
-        await error.waitFor({ state: "detached", timeout: UI_TIMEOUT_MS });
+        const notice = failureNotice(page, uiText(editMessages.replaceFailed));
+        await notice.waitFor({ timeout: UI_TIMEOUT_MS });
+        await button(notice, failureNoticeMessages.dismiss).click();
+        await notice.waitFor({ state: "detached", timeout: UI_TIMEOUT_MS });
       }
       expect(await readImageSize(projectId)).toBe(original.buffer.length);
       await expectLinks(projectId, [link("checkout.cart", "auto", around(CART_LINE.at))]);
@@ -471,9 +472,9 @@ describe("matching a screenshot to its strings", () => {
       await closeEditMode(dialog);
       await expectCoverage(page, 1, 4);
 
+      // Without a screenshot, main has no coverage to show.
       await openScreenshotsPage(page, project);
       await expectListed(page, []);
-      await expectCoverage(page, 0, 4);
     },
     TEST_TIMEOUT_MS,
   );
@@ -493,7 +494,7 @@ describe("matching a screenshot to its strings", () => {
       await openScreenshotsPage(page, project);
       const dialog = await openDialog(
         page,
-        button(card(page, "Checkout"), messages.openEditMode, { name: "Checkout" }),
+        button(card(page, "Checkout"), messages.openViewer, { name: "Checkout" }),
         "Checkout",
       );
       await dialog

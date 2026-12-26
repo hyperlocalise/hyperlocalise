@@ -40,6 +40,7 @@ Change checks in **QA** → **Check settings**. You need a role that can edit pr
 | **Capitalization** | `character_case_mismatch` | Off | The first letter's case differs from the source, for Latin-script languages. |
 | **Unreachable plural case** | `unreachable_plural_case` | Warning | An ICU plural branch, such as `few`, that the target language never uses. |
 | **Custom checks** | Platform only | Warning | The translation breaks a rule you wrote yourself. See [Custom checks](#custom-checks). |
+| **Grammar** | Platform only | Off | AI finds words that break a grammar rule of the target language, such as a wrong article, case or verb form. Project QA scans only. Uses AI. |
 | **Guidelines** | `guideline` | Off | The translation breaks your [translation guidelines](/platform/knowledge/guidelines). Uses AI. |
 | **Estimated quality** | Platform only | Off | AI scores each segment from 0 to 100 for how ready it is to publish. Segments under the threshold become findings. |
 
@@ -77,7 +78,16 @@ Write your own checks for what is special to your content: a competitor's name, 
 
 ### Checks that use AI
 
-**Guidelines** and **Estimated quality** send translations to AI and use AI credit. **Guidelines** also counts toward your weekly guideline allowance. A flagged row shows a short warning; select **Explain** for the full reason, which spends AI credit. If a scan hits the allowance or a check stops, it keeps the findings it saved and notes that the check is incomplete.
+**Grammar**, **Guidelines** and **Estimated quality** send translations to AI and use AI credit. **Guidelines** also counts toward your weekly guideline allowance. A flagged row shows a short warning; select **Explain** for the full reason, which spends AI credit. If a scan hits the allowance or a check stops, it keeps the findings it saved and notes that the check is incomplete.
+
+**Grammar** marks the wrong words in each finding, says which rule they break, and suggests a fix. Open the string in the Content Editor to apply it. The check runs in project QA scans, not while you type.
+
+- A scan asks AI only about strings whose source text or translation changed since the last answer, so a daily scan stays cheap.
+- Single words, untranslated strings and very long strings are not checked.
+- Each mistake is reported once. A misspelled word stays with **Spelling**, and **Estimated quality** leaves out a mistake that **Grammar** found.
+- When AI credit runs out, or AI is [turned off](/platform/workspace/turn-off-ai), the scan finishes without the check, keeps older grammar findings open and says so.
+
+AI can be wrong, above all in short strings without context. The check starts as a warning, so a finding never blocks a translator unless you make it blocking.
 
 ## Work with findings
 

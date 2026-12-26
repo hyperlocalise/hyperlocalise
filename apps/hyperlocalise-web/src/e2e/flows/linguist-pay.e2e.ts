@@ -13,12 +13,12 @@
 import type { Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
-import { budgetsTabMessages } from "@/components/reports/budgets-tab.messages";
-import { contributorsTabMessages } from "@/components/reports/contributors-tab.messages";
-import { manageRatesSheetMessages } from "@/components/reports/manage-rates-sheet.messages";
-import { reportsPageMessages } from "@/components/reports/reports-page.messages";
-import { taskReportMessages } from "@/components/reports/task-report.messages";
-import type { ReportStep } from "@/lib/reporting/report-units";
+import { budgetsTabMessages } from "@/packages/reports/reading-reports/budgets-tab.messages";
+import { contributorsTabMessages } from "@/packages/reports/reading-reports/contributors-tab.messages";
+import { manageRatesSheetMessages } from "@/packages/reports/pricing-work/manage-rates-sheet.messages";
+import { reportsFiltersMessages } from "@/packages/reports/filtering-reports/reports-filters.messages";
+import { taskReportMessages } from "@/packages/reports/reporting-on-tasks/task-report.messages";
+import type { ReportStep } from "@/packages/reports/measuring-work/report-units";
 
 import {
   getE2ePage,
@@ -48,7 +48,7 @@ import {
   downloadPaid,
   downloadPeople,
   downloadPostEdit,
-  expectFigure,
+  expectEstimate,
   moveTodayTo,
   openReport,
   readBudget,
@@ -393,7 +393,7 @@ describe.skipIf(!REPORTS_ENABLED)("what linguists are paid", () => {
       // Before the work is done nobody knows the edit, so the estimate goes by the memory: 26 new
       // words, and four at the 50% of an 85% match.
       await openTaskReport(page, shop, postEdit);
-      await expectFigure(page, uiText(taskReportMessages.estimatedCost), dollars(28));
+      await expectEstimate(page, uiText(taskReportMessages.estimatedCost), dollars(28));
     },
     TIMEOUT,
   );
@@ -453,7 +453,7 @@ describe.skipIf(!REPORTS_ENABLED)("what linguists are paid", () => {
       });
 
       const expectCost = (cost: string) =>
-        expectFigure(page, uiText(taskReportMessages.estimatedCost), cost);
+        expectEstimate(page, uiText(taskReportMessages.estimatedCost), cost);
       await setTaskPricing(page, project, rush, { cardName: RUSH_CARD.name }, step);
       await expectCost(dollars(5));
       await setTaskPricing(page, project, fee, { fee: 40 }, step);
@@ -615,7 +615,7 @@ describe.skipIf(!REPORTS_ENABLED)("what linguists are paid", () => {
         [budgetTask, 2.25],
       ] as const) {
         await openTaskReport(page, project, taskId);
-        await expectFigure(page, uiText(taskReportMessages.estimatedCost), dollars(cost));
+        await expectEstimate(page, uiText(taskReportMessages.estimatedCost), dollars(cost));
       }
       const spent = 2.7;
       await expectBudget(page, project, { budget: 50, spent, toCome: 0, forecast: spent });
@@ -632,7 +632,7 @@ describe.skipIf(!REPORTS_ENABLED)("what linguists are paid", () => {
       await openReport(page, organizationSlug, "estimate");
       const rates = await openDialog(
         page,
-        page.getByRole("button", { name: uiText(reportsPageMessages.viewRates), exact: true }),
+        page.getByRole("button", { name: uiText(reportsFiltersMessages.viewRates), exact: true }),
         uiText(manageRatesSheetMessages.viewTitle),
       );
       await rates.getByText("$0.25").waitFor(VISIBLE);

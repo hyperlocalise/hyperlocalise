@@ -16,17 +16,15 @@ import type { Page } from "playwright";
 import { expect } from "vite-plus/test";
 
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
-import { projectSettingsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-settings-page-content.messages";
+import { projectSettingsPageContentMessages } from "@/packages/projects/editing-project-settings/project-settings.messages";
 import { db, schema } from "@/lib/database/client";
-import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
 
 import { waitForDone } from "./done-mark";
 import { organizationPath } from "../constants";
 import { openPage, waitForSettledPage } from "../fixtures/browser";
 import type { NativeProjectFixture } from "./issue-sheet-fixture";
+import { propertyField, toggleProperties } from "./property-menu";
 import { uiText } from "./ui-text";
-
-const UI_TIMEOUT_MS = 30_000;
 
 /** Opens a project's locale settings. */
 export async function openLocaleSettings(page: Page, project: NativeProjectFixture) {
@@ -42,22 +40,21 @@ export async function openLocaleSettings(page: Page, project: NativeProjectFixtu
   await waitForSettledPage(page);
 }
 
-/** A target language's button on the open locale settings. It is pressed when chosen. */
-export function targetLocaleButton(page: Page, locale: string) {
-  return page.getByRole("button", {
-    name: formatLocaleOptionLabel({ formatMessage: (message) => uiText(message) }, locale),
-    exact: true,
-  });
+const targetLocalesLabel = () => uiText(projectSettingsPageContentMessages.targetLocalesDetail);
+
+/** The field of the open locale settings that opens the list of target languages. */
+export function targetLocalesField(page: Page) {
+  return propertyField(page.getByTestId("page-project-settings"), targetLocalesLabel());
 }
 
-/** Opens a project's locale settings and clicks a target language, which adds or removes it. */
+/** Opens a project's locale settings and ticks a target language, which adds or removes it. */
 export async function toggleTargetLocale(
   page: Page,
   project: NativeProjectFixture,
   locale: string,
 ) {
   await openLocaleSettings(page, project);
-  await targetLocaleButton(page, locale).click({ timeout: UI_TIMEOUT_MS });
+  await toggleProperties(page.getByTestId("page-project-settings"), targetLocalesLabel(), [locale]);
 }
 
 /** Adds a target language in a project's locale settings, and waits until it is saved. */

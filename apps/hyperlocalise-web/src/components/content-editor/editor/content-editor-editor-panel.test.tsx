@@ -19,7 +19,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { createContentEditorWorkspaceState } from "@/components/content-editor/shared/content-editor.fixture";
 import { renderWithContentEditorProviders } from "@/components/content-editor/shared/content-editor-test-utils";
-import type { ContentEditorSegmentStatus } from "@/components/content-editor/shared/types";
+import type { ContentEditorSegmentStatus } from "@/packages/strings/describing-strings/string-types";
 import type { ContentEditorEditorPanelProps } from "@/components/content-editor/editor/content-editor-editor-panel.types";
 
 import { ContentEditorEditorPanel } from "./content-editor-editor-panel";
@@ -226,8 +226,8 @@ describe("ContentEditorEditorPanel UI", () => {
 
     renderEditorPanel({ onPrevious, onNext });
 
-    await user.click(screen.getByRole("button", { name: "Previous segment" }));
-    await user.click(screen.getByRole("button", { name: "Next segment" }));
+    await user.click(screen.getByRole("button", { name: "Previous string" }));
+    await user.click(screen.getByRole("button", { name: "Next string" }));
 
     expect(onPrevious).toHaveBeenCalled();
     expect(onNext).toHaveBeenCalled();

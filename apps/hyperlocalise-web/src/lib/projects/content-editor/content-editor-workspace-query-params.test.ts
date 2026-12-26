@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { CONTENT_EDITOR_SEARCH_MAX_LENGTH } from "@/packages/content-editor/filtering-strings/queue-filter";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
@@ -19,7 +20,6 @@ import {
   parseCatWorkspaceQueueSortParam,
   parseCatWorkspaceSearchParam,
   clampContentEditorSearch,
-  CONTENT_EDITOR_SEARCH_MAX_LENGTH,
 } from "./content-editor-workspace-query-params";
 
 describe("parseCatWorkspaceQueueFilterParam", () => {

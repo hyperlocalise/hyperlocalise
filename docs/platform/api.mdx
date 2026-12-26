@@ -41,8 +41,10 @@ Missing, invalid, or revoked keys return `401` with `error: "unauthorized"`. An 
 | `memories:read` | Export translation memory entries as TMX or CSV |
 | `memories:write` | Import translation memory entries from TMX or CSV |
 | `reports:read` | Read the Reports page's reports as JSON or CSV |
+| `evals:read` | Read evals and their results |
+| `evals:write` | Start and cancel evals |
 
-Omitting `permissions` grants every scope the key owner can hold. Admins and localization managers receive all seven. Job contributors receive every scope except `memories:write` and `reports:read`. Members receive `jobs:read`, `files:read`, and `memories:read`.
+Omitting `permissions` grants every scope the key owner can hold. Admins and localization managers receive all of them, except the `evals` permissions where evals are not on for the workspace. Job contributors receive every scope except `memories:write`, `reports:read` and the `evals` permissions. Members receive `jobs:read`, `files:read`, and `memories:read`.
 
 A key only sees projects the key's creator can access.
 
@@ -258,7 +260,7 @@ JSON body. Discriminate on `type`.
 
 `sourceFileId` must already exist in the project (upload first). Locales must match the project.
 
-Add `pretranslation` to `fileInput` to change the project's [pre-translation settings](/platform/projects/settings#choose-how-jobs-pre-translate) for this job only. Each field is optional, and fields left out come from the project: `memoryThreshold` (50 to 100), `confirmExactMatches`, `lockExactMatches` (only with confirmed matches), `aiFill` and `strictTerminology`. For example, `"pretranslation": { "memoryThreshold": 85, "aiFill": false }`. Turning on `confirmExactMatches` or `lockExactMatches` skips review, so only admins and localization managers may do it: for anyone else the request returns `403` with `pretranslation_approval_forbidden`. Anyone may turn them off. Read and change a project's own settings with the `pretranslation` field of `GET` and `PATCH /v1/projects/{projectId}` and of project templates.
+Add `pretranslation` to `fileInput` to change the project's [pre-translation settings](/platform/projects/settings#choose-how-jobs-pre-translate) for this job only. Each field is optional, and fields left out come from the project: `memoryThreshold` (50 to 100), `confirmExactMatches`, `lockExactMatches` (only with confirmed matches), `aiFill`, `strictTerminology` and `memoryExamples`. For example, `"pretranslation": { "memoryThreshold": 85, "aiFill": false }`. Turning on `confirmExactMatches` or `lockExactMatches` skips review, so only admins and localization managers may do it: for anyone else the request returns `403` with `pretranslation_approval_forbidden`. Anyone may turn them off. Read and change a project's own settings with the `pretranslation` field of `GET` and `PATCH /v1/projects/{projectId}` and of project templates.
 
 `201` response:
 
@@ -810,7 +812,7 @@ Reports that count by week (`activity`, `words`, `word-series`, `ai-usage` and t
 }
 ```
 
-- `stillUpdating: true` means recent work is still being counted. Figures can lag live work by one capture run (a few minutes); ask again for final numbers.
+- `stillUpdating: true` means recent work is still being counted. Figures can lag live work by one capture run (a few minutes), or up to about an hour while a large job is running in the project; ask again for final numbers.
 - Money is in USD, as decimal strings.
 - `429 rate_limited`: a workspace may ask for 30 reports a minute, in bursts of 10. Wait for `Retry-After` seconds.
 - `503 reports_busy` or `503 report_timed_out`: try again after `Retry-After`, or ask for fewer days.
@@ -867,6 +869,59 @@ curl --fail-with-body "https://public-api.hyperlocalise.com/v1/reports/delivery?
 `GET https://public-api.hyperlocalise.com/v1/jobs/{jobId}/report`
 
 The task's words and match bands per language and step, its post-edit bands, cost estimate, time logged and pricing, as its **Report** tab shows them. Optional query: `step`, `unit`, `rateCard`, and `format=csv` for the step's words by language.
+
+## Evals
+
+An eval compares two AI models, or two prompts, on translations that people approved in your project. It translates a sample of them with both versions, checks the answers, and has a model from another provider pick the better one without knowing which version wrote it.
+
+Evals use the same host as reports, `https://public-api.hyperlocalise.com/v1`, and must be on for your workspace. Permissions: `evals:read` and `evals:write`. Only keys created by admins and localization managers hold them.
+
+### Start an eval
+
+`POST https://public-api.hyperlocalise.com/v1/evals`
+
+```bash
+curl --fail-with-body "https://public-api.hyperlocalise.com/v1/evals" \
+  -H "x-api-key: $HYPERLOCALISE_API_KEY" -H "Content-Type: application/json" \
+  -d '{
+    "projectId": "project_123",
+    "targetLocale": "de-DE",
+    "baseline": { "model": "openai/gpt-6-luna" },
+    "candidate": { "model": "google/gemini-3.8-flash" }
+  }'
+```
+
+| Field | Meaning |
+| --- | --- |
+| `projectId`, `targetLocale` | The project and language to take approved translations from. There must be at least 30 different strings |
+| `size` | At most how many strings to compare: 30 to 1,000, by default 300 |
+| `testSetId` | The strings of an earlier eval, instead of `projectId`, `targetLocale` and `size` |
+| `baseline`, `candidate` | The version you have and the version you try. Each has a `model`, and optionally a `prompt`, `instructions`, `exampleCount` (similar approved translations sent with a string, up to 10) and `name` |
+| `judgeModel` | The model that picks the better translation. It must come from another provider than both versions' models. Optional |
+
+Without `prompt`, a version uses the prompt of file translation jobs. Change one thing at a time, the model or the prompt, so that the result says what made the difference.
+
+The answer is `202` with the `eval`. A workspace may have 3 evals at work at once; one more returns `409 too_many_evals`. If a request gets no answer, list your evals before you send it again, because each request starts a new one.
+
+### Read the result
+
+`GET https://public-api.hyperlocalise.com/v1/evals/{evalId}`
+
+Ask again every minute or so until `status` is `done`, `failed` or `cancelled`. Then `result` says how the candidate did:
+
+- `outcome`: `better`, `worse`, `no_clear_difference`, or `too_few` when too few strings had a winner.
+- `winRate`: the candidate's share of the strings with a winner. It must reach `passMark`, so that chance is an unlikely reason.
+- `baseline` and `candidate`: each version's `wins`, `broken` answers (such as a missing placeholder), `similarity` to the approved translations, and `usage` (calls, tokens and time).
+
+`judgeCheck.status` is `not_trusted` when people who compared the same strings in the app often disagreed with the judge. Don't rely on such a result.
+
+### List the strings
+
+`GET https://public-api.hyperlocalise.com/v1/evals/{evalId}/results`
+
+Each string with both translations and its `winner`, those the candidate lost first. Filter with `winner` (`baseline`, `candidate`, `tie`, or `none` for strings that could not be compared), and page with `limit` (up to 100) and `offset`.
+
+`GET /v1/evals` lists your workspace's evals, and `POST /v1/evals/{evalId}/cancel` stops one.
 
 ## Translations and images
 

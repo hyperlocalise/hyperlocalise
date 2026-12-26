@@ -190,6 +190,7 @@ describe("keyword research", () => {
         keywords: [expect.objectContaining({ keyword: firstKeyword!.keyword })],
       }),
     );
+    expect(await screen.findByText("1 keyword saved")).toBeInTheDocument();
   });
 
   it("says next to the search that it failed, and clears it on the next one", async () => {
@@ -279,26 +280,24 @@ describe("rank tracking", () => {
 });
 
 describe("prompts and brand", () => {
-  it("keeps an edited prompt until the locale changes", async () => {
-    const user = userEvent.setup();
+  it("shows the answers without a form that can't run a prompt", async () => {
     renderSurface("prompts", <DomainPromptsView linkedDomainId={linkedDomainId} />);
-    const prompt = liveCatalog().prompt;
-    const field = await screen.findByRole("textbox");
-    expect(field).toHaveValue(prompt);
-    await user.type(field, " And why?");
-    expect(field).toHaveValue(`${prompt} And why?`);
-
-    changeLocale("germany-de");
-    await waitFor(() => expect(screen.getByRole("textbox")).toHaveValue(prompt));
+    expect(await screen.findByText(liveCatalog().prompt)).toBeInTheDocument();
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Run prompt" })).not.toBeInTheDocument();
   });
 
-  it("opens and closes the add prompts dialog", async () => {
-    const user = userEvent.setup();
+  it("says that nothing is measured instead of showing 0%", async () => {
+    domains.getResearch.mockResolvedValue({
+      catalog: {
+        ...liveCatalog(),
+        competitors: [],
+        engineMentions: { chatgpt: 0, claude: 0, gemini: 0, perplexity: 0 },
+      },
+    });
     renderSurface("brand", <DomainBrandView linkedDomainId={linkedDomainId} />);
-
-    await user.click((await screen.findAllByRole("button", { name: /^Add/ }))[0]!);
-    expect(await screen.findByRole("dialog")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Cancel" }));
-    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(await screen.findByText("Brand mentions aren’t measured yet")).toBeInTheDocument();
+    expect(screen.queryByText("0%")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add competitors" })).not.toBeInTheDocument();
   });
 });

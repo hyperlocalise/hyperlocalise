@@ -24,7 +24,8 @@ import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.message
 import type { ExternalTmsProviderKind } from "@/lib/providers/credentials/organization-external-tms-provider-credentials";
 import type { TmsProviderLiveTranslationMemory } from "@/lib/providers/jobs/tms-provider-live";
 
-import type { MemoryLibraryFilters } from "../store/translation-memories-page-store";
+import type { MemoryLibraryFilters } from "@/packages/memories/browsing-memories/memory-list";
+
 import {
   addLiveMemoriesToTotals,
   filterLiveMemories,
@@ -38,7 +39,7 @@ import {
   mapMemoryToListRow,
   mapTmsAccountMemoryToListRow,
   type ApiMemory,
-} from "./memory-list";
+} from "./memory-list-rows";
 import { translationMemoriesPageContentMessages as messages } from "./translation-memories-page-content.messages";
 
 const MEMORIES_PAGE_SIZE = 100;

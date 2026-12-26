@@ -16,7 +16,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { WarningCircleIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
+import { announce } from "@ui-sdk/core";
 
 import { DueDate } from "@/components/ui/due-date";
 import { useFailureNotice } from "@/components/ui/failure-notice";
@@ -45,6 +45,7 @@ import { List, ListItem } from "@/components/ui/list";
 import { DescriptionItem, DescriptionList } from "@/components/ui/description-list";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { LanguageList } from "@/components/ui/language";
+import { percentDone } from "@/lib/primitives/percent-done";
 
 import { getJobTargetLocaleIds, type ApiJob } from "../../../jobs/_components/job-row";
 
@@ -166,7 +167,6 @@ export function FailedJobSheet({
   const progress = summarizeJobProgress([events]);
   const remaining = Math.max(0, progress.total - progress.translated);
   const localeIds = getJobTargetLocaleIds(job);
-  const locales = localeIds.map((locale) => formatLocaleDisplayName(intl, locale));
   const localesLeft = remainingJobLocales(localeIds, events);
   // With nothing finished, or nothing left, only the whole job can be retried.
   const canRetryLeft = localesLeft.length > 0 && localesLeft.length < localeIds.length;
@@ -176,7 +176,8 @@ export function FailedJobSheet({
       { jobId: job.id, scope },
       {
         onSuccess: () => {
-          toast.success(intl.formatMessage(messages.retryQueued));
+          // Its row in "Needs attention" now says that it is queued again.
+          announce(intl.formatMessage(messages.retryQueued));
           onOpenChange(false);
         },
         onError: () => retryFailure.show(intl.formatMessage(messages.retryFailed)),
@@ -199,10 +200,10 @@ export function FailedJobSheet({
         file ? (
           <FormattedMessage
             {...messages.failedSheetDescription}
-            values={{ file, locales: intl.formatList(locales) }}
+            values={{ file, locales: <LanguageList locales={localeIds} show="name" /> }}
           />
         ) : (
-          intl.formatList(locales)
+          <LanguageList locales={localeIds} show="name" />
         )
       }
       footer={
@@ -423,8 +424,7 @@ export function LanguageSheet({
   const language = formatLocaleDisplayName(intl, row.locale);
   const status = deriveLanguageStatus(row, openJobsByLocale(jobs).get(row.locale));
   const action = languageRowAction(status, row.locale, mode);
-  const percent =
-    row.words.total > 0 ? Math.floor((row.words.translated / row.words.total) * 100) : 0;
+  const percent = percentDone(row.translationProgress);
   const run = action.kind === "view-run" || action.kind === "inspect-job" ? action : null;
   const statusJob = "job" in status ? status.job : null;
 

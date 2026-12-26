@@ -18,23 +18,22 @@ import type { ReactNode } from "react";
 import { observer } from "mobx-react-lite";
 import { useIntl } from "react-intl";
 
-import {
-  ContentEditorFileTreePicker,
-  ContentEditorLocaleSelect,
-} from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/content-editor-header-pickers";
-import { resolveVisibleContentEditorFiles } from "@/components/content-editor/files/content-editor-visible-files";
+import { ContentEditorFileTreePicker } from "@/packages/content-editor/opening-files/file-picker";
+import { ContentEditorLocaleSelect } from "@/packages/content-editor/opening-files/language-picker";
+import { resolveVisibleContentEditorFiles } from "@/packages/content-editor/opening-files/visible-files";
 import { ContentEditorActivityLogButton } from "@/components/content-editor/activity-log/content-editor-activity-log-dialog";
 import {
   getCatShortcutAriaKeys,
   getCatShortcutLabel,
   type ContentEditorShortcutId,
-} from "@/components/content-editor/editor/content-editor-keyboard-shortcuts";
-import { ContentEditorPresenceHeaderAvatars } from "@/components/content-editor/presence/content-editor-presence-avatars";
+} from "@/packages/content-editor/using-shortcuts/keyboard-shortcuts";
+import { ContentEditorPresenceHeaderAvatars } from "@/packages/content-editor/working-together/presence-avatars";
 import { ContentEditorSyncStatus } from "@/components/content-editor/sync-status/content-editor-sync-status";
 import { ContentEditorQueueToolbarHost } from "@/components/content-editor/queue/content-editor-queue-toolbar-host";
 import { useContentEditorWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { contentEditorWorkspaceViewMessages } from "@/components/content-editor/workspace/content-editor-workspace.messages";
 import { Button } from "@/components/ui/button";
+import { Kbd } from "@/components/ui/kbd";
 import { Box } from "@/components/ui/layout/box";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Text, TypographyP } from "@/components/ui/typography";
@@ -176,7 +175,10 @@ export const ContentEditorPageHeader = observer(function ContentEditorPageHeader
         spacing="1u"
       >
         <ContentEditorSyncStatus />
-        <ContentEditorPresenceHeaderAvatars />
+        <ContentEditorPresenceHeaderAvatars
+          presence={workspace.presence}
+          targetLocale={workspace.page.targetLocale}
+        />
         {headerTrailing}
         {/* On phones the search field and actions occupy separate rows once the portal mounts. */}
         <ContentEditorQueueToolbarHost className="max-sm:empty:min-h-18" />
@@ -223,7 +225,7 @@ function ContentEditorPanelToggle({
         <Text tagName="span" size="inherit">
           {label}
         </Text>
-        <kbd className="font-sans text-2xs opacity-70">{getCatShortcutLabel(isMac, shortcut)}</kbd>
+        <Kbd>{getCatShortcutLabel(isMac, shortcut)}</Kbd>
       </TooltipContent>
     </Tooltip>
   );

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PersonAvatar } from "@/components/ui/person-avatar";
 import {
   AutomationsIcon,
   GlossariesIcon,
@@ -26,10 +27,9 @@ import { observer } from "mobx-react-lite";
 import { CaretRightIcon, GearIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { getRoleLabel } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/members-settings-view-model";
+import { getRoleLabel } from "@/packages/workspace/managing-members/members";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 import { Box } from "@/components/ui/layout/box";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Column } from "@/components/ui/layout/column";
 import { List, ListItem } from "@/components/ui/list";
@@ -37,7 +37,9 @@ import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text, Title } from "@/components/ui/typography";
 import { Language } from "@/components/ui/language";
-import { identityInitials } from "@/lib/primitives/identity-visuals";
+import { FileKindIcon } from "@/components/ui/file-kind-icon";
+import type { SyncProvider } from "@/packages/projects/syncing-content/content-sync";
+import { OriginIcon } from "@/packages/projects/tracking-syncs/origin-icon";
 import { cn } from "@/lib/primitives/cn";
 
 import { useWorkspaceSetupStore } from "../store/workspace-setup-store-context";
@@ -45,6 +47,11 @@ import { workspaceSetupMessages as messages } from "./workspace-setup.messages";
 
 export type WorkspaceSetupPreviewView =
   | { kind: "project"; name: string; sourceLocale: string; targetLocales: string[] }
+  | {
+      kind: "content";
+      files: { key: string; name: string }[];
+      syncs: { id: string; provider: SyncProvider; name: string }[];
+    }
   | { kind: "knowledge"; glossaryName: string | null; memoryName: string | null }
   | {
       kind: "team";
@@ -111,6 +118,32 @@ function PreviewBody({ view }: { view: WorkspaceSetupPreviewView }) {
           </div>
         </>
       );
+    case "content":
+      return (
+        <>
+          <Title tagName="p" typographyRole="page-title">
+            <FormattedMessage {...messages.previewFilesSection} />
+          </Title>
+          {view.files.length + view.syncs.length > 0 ? (
+            <List variant="divided">
+              {view.syncs.map(({ id, provider, name }) => (
+                <PreviewResource
+                  key={id}
+                  icon={<OriginIcon origin={provider} size="small" />}
+                  name={name}
+                />
+              ))}
+              {view.files.map(({ key, name }) => (
+                <PreviewResource key={key} icon={<FileKindIcon path={name} />} name={name} />
+              ))}
+            </List>
+          ) : (
+            <PreviewEmpty>
+              <FormattedMessage {...messages.previewFilesEmpty} />
+            </PreviewEmpty>
+          )}
+        </>
+      );
     case "knowledge":
       return (
         <>
@@ -135,17 +168,9 @@ function PreviewBody({ view }: { view: WorkspaceSetupPreviewView }) {
               ) : null}
             </List>
           ) : (
-            <Box
-              background="muted"
-              border="standard"
-              borderStyle="dashed"
-              borderRadius="panel"
-              padding="5u"
-            >
-              <Text size="small" tone="subtle" alignment="center">
-                <FormattedMessage {...messages.previewKnowledgeEmpty} />
-              </Text>
-            </Box>
+            <PreviewEmpty>
+              <FormattedMessage {...messages.previewKnowledgeEmpty} />
+            </PreviewEmpty>
           )}
         </>
       );
@@ -175,6 +200,22 @@ function PreviewBody({ view }: { view: WorkspaceSetupPreviewView }) {
   }
 }
 
+function PreviewEmpty({ children }: { children: ReactNode }) {
+  return (
+    <Box
+      background="muted"
+      border="standard"
+      borderStyle="dashed"
+      borderRadius="panel"
+      padding="5u"
+    >
+      <Text size="small" tone="subtle" alignment="center">
+        {children}
+      </Text>
+    </Box>
+  );
+}
+
 function PreviewResource({ icon, name }: { icon: ReactNode; name: string }) {
   return (
     <ListItem>
@@ -191,9 +232,7 @@ function PreviewResource({ icon, name }: { icon: ReactNode; name: string }) {
 function PreviewMember({ name, role, note }: { name: string; role: string; note: ReactNode }) {
   return (
     <li className="flex items-center gap-3 border-b border-border py-2.5 last:border-b-0">
-      <Avatar size="sm">
-        <AvatarFallback identity={name}>{identityInitials(name)}</AvatarFallback>
-      </Avatar>
+      <PersonAvatar name={name} />
       <Text tagName="span" size="small" lineClamp={1} minWidth="0" flexSize="grow">
         {name}
       </Text>
@@ -210,16 +249,18 @@ function PreviewMember({ name, role, note }: { name: string; role: string; note:
 /** A stylised app window showing the workspace as setup fills it. Decorative only. */
 export function WorkspaceSetupPreview({
   workspaceName,
-  initials,
+  userName,
   view,
 }: {
   workspaceName: string;
-  initials: string;
+  userName: string;
   view: WorkspaceSetupPreviewView;
 }) {
   const section =
     view.kind === "project" ? (
       view.name || <FormattedMessage {...messages.previewUntitledProject} />
+    ) : view.kind === "content" ? (
+      <FormattedMessage {...messages.previewFilesSection} />
     ) : view.kind === "knowledge" ? (
       <FormattedMessage {...messages.previewKnowledgeSection} />
     ) : (
@@ -240,9 +281,7 @@ export function WorkspaceSetupPreview({
           </Text>
         </Row>
         <Box tagName="span" flexSize="grow" />
-        <Avatar size="sm">
-          <AvatarFallback>{initials}</AvatarFallback>
-        </Avatar>
+        <PersonAvatar name={userName} />
       </div>
       <div className="flex grow pe-2 pb-2">
         <div className="flex w-11 shrink-0 flex-col items-center gap-1.5 pt-1">
@@ -285,6 +324,15 @@ export const ConnectedWorkspaceSetupPreview = observer(function ConnectedWorkspa
         targetLocales: store.targetLocales,
       };
       break;
+    case "content":
+      view = {
+        kind: "content",
+        files: store.sourceFiles
+          .filter(({ wrongLocale }) => !wrongLocale)
+          .map(({ key, file }) => ({ key, name: file.name })),
+        syncs: store.syncs.map(({ id, provider, name }) => ({ id, provider, name })),
+      };
+      break;
     case "knowledge":
       view = {
         kind: "knowledge",
@@ -302,11 +350,5 @@ export const ConnectedWorkspaceSetupPreview = observer(function ConnectedWorkspa
       break;
   }
 
-  return (
-    <WorkspaceSetupPreview
-      workspaceName={workspaceName}
-      initials={identityInitials(userName)}
-      view={view}
-    />
-  );
+  return <WorkspaceSetupPreview workspaceName={workspaceName} userName={userName} view={view} />;
 });

@@ -29,13 +29,15 @@ import { loadProjectGlossaryTerms } from "@/lib/providers/provider-job-qa/load-g
 import type { TranslationQaScanQueue } from "@/lib/workflow/types";
 
 import { emptyTranslationQaSummary } from "./qa-report-store";
+import type {
+  TranslationQaRunTrigger,
+  TranslationQaRunSource,
+  TranslationQaScanScope,
+} from "./types";
 import {
   translationQaCheckTypes,
   type TranslationQaCheckType,
-  type TranslationQaRunTrigger,
-  type TranslationQaRunSource,
-  type TranslationQaScanScope,
-} from "./types";
+} from "@/packages/qa/setting-checks/qa-check";
 import {
   QA_CHECK_VERSION,
   runCustomQaChecks,
@@ -54,16 +56,18 @@ import {
   qaCheckLevelForLocale,
   qaPolicyForAnyLocale,
   resolveQaPolicy,
-} from "./qa-policy";
+} from "@/packages/qa/setting-checks/qa-policy";
 import { notifyQaScanFailed } from "./qa-scan-notifications";
 import { loadQeVisualContext, type QeLoadVisualContext } from "./quality-visual-context";
 import {
   resolveWorkspaceQaValidateLambdaFlag,
   resolveWorkspaceQeVisualContextFlag,
 } from "@/lib/flags/workspace-flags";
-import { qaSeverityForMqm } from "./mqm";
-import { countSourceWords } from "./qa-scoring";
-import { effectiveEstimationThreshold } from "./quality-domains";
+import { qaSeverityForMqm } from "@/packages/qa/setting-checks/mqm";
+import { countSourceWords } from "@/packages/qa/setting-checks/qa-scoring";
+import { effectiveEstimationThreshold } from "@/packages/qa/setting-checks/quality-domains";
+import { repeatsGrammar, type GrammarGenerate } from "./grammar-check";
+import { checkGrammarPage } from "./grammar-page";
 import type { QeDecide, QeVisualContext } from "./quality-decision";
 import {
   estimateQualityClassifyThenExplain,
@@ -1060,8 +1064,9 @@ async function commitEstimatePage(
 }
 
 /**
- * Estimates the quality of the next page of translated segments when the run's policy enables
- * `quality_estimate`. Runs after every key page is validated. A segment whose source, translation,
+ * Runs the checks that send translations to a language model on the next page of translated
+ * segments: `grammar` (see `checkGrammarPage`) and `quality_estimate`, where the run's policy
+ * enables them. Runs after every key page is validated. A segment whose source, translation,
  * domain and estimator version are unchanged reuses its stored estimate instead of calling the
  * model, unless a raised threshold now needs its errors. Segments below the threshold become
  * findings, replacing any this run already wrote for them, so a retried step does not duplicate
@@ -1076,6 +1081,7 @@ export async function estimateTranslationQaQualityPage(input: {
   leaseId?: string | null;
   /** Tests replace the model calls and the visual context. */
   generate?: QeGenerate;
+  generateGrammar?: GrammarGenerate;
   decide?: QeDecide;
   visualContextEnabled?: (input: { organizationId: string }) => Promise<boolean>;
   loadVisualContext?: QeLoadVisualContext;
@@ -1086,10 +1092,16 @@ export async function estimateTranslationQaQualityPage(input: {
     return estimateResultFromProgress(run.progress);
   }
   const projectPolicy = resolveQaPolicy(run.checkPolicy ?? DEFAULT_QA_POLICY);
-  const setting = qaPolicyForAnyLocale(projectPolicy).quality_estimate;
-  if (!setting.enabled) return commitEstimatePage(input, { done: true });
-  // Estimates come from a model, the rest of the scan does not: without AI it finishes without them.
-  if (await readAiDisabledBy(input)) return commitEstimatePage(input, { done: true });
+  const enabledAnywhere = qaPolicyForAnyLocale(projectPolicy);
+  if (!enabledAnywhere.quality_estimate.enabled && !enabledAnywhere.grammar.enabled) {
+    return commitEstimatePage(input, { done: true });
+  }
+  // These checks need a model, the rest of the scan does not: without AI it finishes without them.
+  if (await readAiDisabledBy(input)) {
+    return commitEstimatePage(input, { done: true }, async (_tx, summary) =>
+      enabledAnywhere.grammar.enabled ? { ...summary, grammarIncomplete: true } : undefined,
+    );
+  }
 
   const project = await loadNativeQaProject(input);
   if (!project.ok) {
@@ -1104,12 +1116,14 @@ export async function estimateTranslationQaQualityPage(input: {
   const threshold = effectiveEstimationThreshold(scoringPolicy);
   const domain = scoringPolicy.domain;
   const scope = run.summary.scope;
+  const runsFor = (check: "quality_estimate" | "grammar", locale: string) =>
+    qaCheckLevelForLocale(projectPolicy[check], locale).enabled;
   const locales = scopedLocales(project.targetLocales, scope).filter(
-    (locale) => qaCheckLevelForLocale(projectPolicy.quality_estimate, locale).enabled,
+    (locale) => runsFor("quality_estimate", locale) || runsFor("grammar", locale),
   );
   if (locales.length === 0) return commitEstimatePage(input, { done: true });
 
-  const rows = await db
+  const pageRows = await db
     .select({
       translationId: schema.projectTranslations.id,
       translationKeyId: schema.projectTranslations.translationKeyId,
@@ -1145,9 +1159,20 @@ export async function estimateTranslationQaQualityPage(input: {
     )
     .orderBy(asc(schema.projectTranslations.id))
     .limit(QE_SEGMENTS_PER_STEP);
-  if (rows.length === 0) return commitEstimatePage(input, { done: true });
+  if (pageRows.length === 0) return commitEstimatePage(input, { done: true });
 
-  const translationIds = rows.map((row) => row.translationId);
+  const translationIds = pageRows.map((row) => row.translationId);
+  const grammar = await checkGrammarPage({
+    runId: input.runId,
+    organizationId: input.organizationId,
+    projectId: input.projectId,
+    sourceLocale: project.sourceLocale,
+    setting: projectPolicy.grammar,
+    rows: pageRows.filter((row) => runsFor("grammar", row.targetLocale)),
+    generate: input.generateGrammar,
+  });
+
+  const rows = pageRows.filter((row) => runsFor("quality_estimate", row.targetLocale));
   const stored = await db
     .select({
       translationId: schema.translationQualityEstimates.translationId,
@@ -1281,7 +1306,7 @@ export async function estimateTranslationQaQualityPage(input: {
   // Each MQM error the annotator marked is a finding go-svc scores on its own. A segment scored
   // below the threshold with no marked error gets one finding for the whole segment, scored by
   // the check's penalty.
-  const findings: Array<typeof schema.translationQaFindings.$inferInsert> = [];
+  const findings = [...grammar.findings];
   for (const row of rows) {
     const estimate = estimates.get(row.translationId);
     if (!estimate) continue;
@@ -1302,7 +1327,10 @@ export async function estimateTranslationQaQualityPage(input: {
       origin: "ai" as const,
     };
     if (estimate.errors.length > 0) {
+      const grammarMistakes = grammar.mistakes.get(row.translationId) ?? [];
       for (const error of estimate.errors) {
+        // The grammar check reported it already, with a fix.
+        if (repeatsGrammar(error, grammarMistakes)) continue;
         findings.push({
           ...base,
           severity: qaSeverityForMqm(error.severity),
@@ -1325,9 +1353,11 @@ export async function estimateTranslationQaQualityPage(input: {
       });
     }
   }
-  const last = rows[rows.length - 1]!.translationId;
+  const last = pageRows[pageRows.length - 1]!.translationId;
   const result: TranslationQaEstimatePageResult =
-    rows.length < QE_SEGMENTS_PER_STEP ? { done: true } : { done: false, afterTranslationId: last };
+    pageRows.length < QE_SEGMENTS_PER_STEP
+      ? { done: true }
+      : { done: false, afterTranslationId: last };
   const committed = await commitEstimatePage(input, result, async (tx, summary) => {
     if (upserts.length > 0) {
       await tx
@@ -1354,7 +1384,7 @@ export async function estimateTranslationQaQualityPage(input: {
       .where(
         and(
           eq(schema.translationQaFindings.runId, input.runId),
-          eq(schema.translationQaFindings.checkType, "quality_estimate"),
+          inArray(schema.translationQaFindings.checkType, ["quality_estimate", "grammar"]),
           inArray(schema.translationQaFindings.translationId, translationIds),
         ),
       );
@@ -1363,17 +1393,26 @@ export async function estimateTranslationQaQualityPage(input: {
         .insert(schema.translationQaFindings)
         .values(findings.slice(index, index + FINDING_INSERT_CHUNK));
     }
-    return incomplete ? { ...summary, estimationIncomplete: true } : undefined;
+    return incomplete || grammar.incomplete
+      ? {
+          ...summary,
+          ...(incomplete ? { estimationIncomplete: true } : {}),
+          ...(grammar.incomplete ? { grammarIncomplete: true } : {}),
+        }
+      : undefined;
   });
   logger.info(
     {
       runId: input.runId,
       projectId: input.projectId,
-      segmentCount: rows.length,
+      segmentCount: pageRows.length,
+      grammarCheckedCount: grammar.askedCount,
+      grammarFindingCount: grammar.findings.length,
       cachedCount: rows.length - misses.length,
       estimatedCount: fresh.size,
       findingCount: findings.length,
       incomplete,
+      grammarIncomplete: grammar.incomplete,
     },
     "translation qa scan quality estimate page completed",
   );
