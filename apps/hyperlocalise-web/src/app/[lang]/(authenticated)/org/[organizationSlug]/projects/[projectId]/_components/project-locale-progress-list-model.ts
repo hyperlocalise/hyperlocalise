@@ -71,10 +71,19 @@ export function localeProgressPercents(row: ProjectLocaleProgressRow, unit: Loca
 export function buildLocaleEditorHref(input: {
   stringsHref: string;
   locale: string;
-  queueFilter: "untranslated" | "needs_review";
+  queueFilter: "untranslated" | "needs_review" | "changed_since_sync" | "source_review";
 }) {
   const url = new URL(input.stringsHref, "https://hyperlocalise.local");
   url.searchParams.set("locale", input.locale);
   url.searchParams.set("queueFilter", input.queueFilter);
+  return `${url.pathname}${url.search}`;
+}
+
+/** Adds `?branch=` so a project page opens on that branch; the default branch needs none. */
+export function withBranchParam(href: string, branch: string | null | undefined) {
+  const trimmed = branch?.trim();
+  if (!trimmed) return href;
+  const url = new URL(href, "https://hyperlocalise.local");
+  url.searchParams.set("branch", trimmed);
   return `${url.pathname}${url.search}`;
 }

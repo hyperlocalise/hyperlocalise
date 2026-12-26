@@ -19,6 +19,7 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import {
   contentEditorImageFileIntelligenceFixture,
+  createCatDocumentFileWorkspaceState,
   createCatImageFileSegment,
   createCatImageFileWorkspaceState,
   createCatVideoFileWorkspaceState,
@@ -26,7 +27,6 @@ import {
 import { toQueueSegment } from "@/components/content-editor/workspace/store/content-editor-segment-view";
 import { ContentEditorQueueToolbarHost } from "@/components/content-editor/queue/content-editor-queue-toolbar-host";
 import {
-  contentEditorIntelligenceFixture,
   contentEditorSegmentsFixture,
   createContentEditorWorkspaceState,
   mockValidateFormat,
@@ -36,6 +36,9 @@ import { renderWithContentEditorProviders } from "@/components/content-editor/sh
 import { createContentEditorLoadingWorkspaceState } from "@/components/content-editor/project-file/project-file-content-editor-mapper";
 
 import { ContentEditorWorkspaceContainer } from "./content-editor-workspace-container";
+import { createContentEditorLayoutPreset } from "@/packages/content-editor/arranging-panels/starting-layouts";
+import { contentEditorLayoutStorageKey } from "@/packages/content-editor/arranging-panels/layout-model";
+import { markContentEditorFirstRunSeen } from "./store/content-editor-guidance-store.fixture";
 
 async function waitForTargetEditor() {
   return waitFor(() =>
@@ -52,6 +55,21 @@ function createUiCatWorkspaceState() {
   });
 }
 
+/** The docked panel that holds the heading, such as the file preview beside the editor. */
+function filePreviewPanelElement(heading: RegExp) {
+  const panel = screen
+    .getByRole("heading", { name: heading })
+    .closest<HTMLElement>('[role="tabpanel"]');
+  if (!panel) {
+    throw new Error("The heading isn't in a docked panel.");
+  }
+  return panel;
+}
+
+function filePreviewPanel(heading: RegExp) {
+  return within(filePreviewPanelElement(heading));
+}
+
 function renderCatWorkspace(ui: ReactElement) {
   return renderWithContentEditorProviders(
     <div style={{ height: "900px", width: "1280px" }} className="bg-background text-foreground">
@@ -60,58 +78,103 @@ function renderCatWorkspace(ui: ReactElement) {
   );
 }
 
+/** The string editor's Approve; the Visual layout's file preview, drawn first, has one of its own. */
+function editorApprove() {
+  const buttons = screen.getAllByRole("button", { name: /^Approve/i });
+  return buttons[buttons.length - 1]!;
+}
+
 describe("ContentEditorWorkspaceContainer UI", () => {
   beforeEach(() => {
     localStorage.clear();
+    // The first-run card is a modal; these tests are about the workspace behind it.
+    markContentEditorFirstRunSeen();
   });
 
-  it("renders queue, editor, and intelligence panels on desktop", async () => {
+  it("renders the docked editor panels on desktop", async () => {
     renderCatWorkspace(
       <ContentEditorWorkspaceContainer
         initialState={createUiCatWorkspaceState()}
-        initialViewMode="comfortable"
+        layoutPreset="visual"
         services={{ validateFormat: mockValidateFormat }}
       />,
     );
 
-    expect(screen.getByText("Queue")).toBeInTheDocument();
-    expect(screen.getByText("Translation Intelligence")).toBeInTheDocument();
-    expect(screen.getByRole("separator", { name: "Resize queue panel" })).toBeInTheDocument();
-    expect(
-      screen.getByRole("separator", { name: "Resize translation intelligence panel" }),
-    ).toBeInTheDocument();
-    await waitFor(() =>
-      expect(screen.getByRole("button", { name: /Approve/i })).toBeInTheDocument(),
-    );
+    expect(await screen.findByRole("region", { name: "Editor panels" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Edit string" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "TM" })).toBeInTheDocument();
+    await waitFor(() => expect(editorApprove()).toBeInTheDocument());
     expect(
       screen.getByText("Dashboard card showing how many reviews still need approval."),
     ).toBeInTheDocument();
   });
 
-  it("reopens a collapsed details panel from the View menu", async () => {
+  it("uses a TM match with Alt+1 while the TM panel's sidebar is collapsed", async () => {
     const user = userEvent.setup();
-
-    renderCatWorkspace(
-      <>
-        <ContentEditorQueueToolbarHost />
-        <ContentEditorWorkspaceContainer
-          initialState={createUiCatWorkspaceState()}
-          initialViewMode="side-by-side"
-          services={{ validateFormat: mockValidateFormat }}
-        />
-      </>,
+    const match = {
+      id: "tm-shortcut",
+      sourceText: "Dashboard card showing how many reviews still need approval.",
+      targetText: "Bản dịch từ bộ nhớ dịch",
+      matchPercent: 95,
+    };
+    // The Visual layout with its right sidebar, where TM docks, collapsed: the TM panel
+    // never mounts.
+    const layout = createContentEditorLayoutPreset("visual", "strings");
+    const collapseRight = (node: Record<string, unknown>): Record<string, unknown> => ({
+      ...node,
+      ...(node.tabPlacement === "right" ? { collapsed: true } : {}),
+      ...(Array.isArray(node.children)
+        ? { children: node.children.map((child) => collapseRight(child)) }
+        : {}),
+    });
+    window.localStorage.setItem(
+      contentEditorLayoutStorageKey("strings"),
+      JSON.stringify({ ...layout, root: collapseRight(layout.root as Record<string, unknown>) }),
     );
+    renderCatWorkspace(
+      <ContentEditorWorkspaceContainer
+        initialState={createUiCatWorkspaceState()}
+        services={{
+          validateFormat: mockValidateFormat,
+          lookupSegmentConcordance: async () => ({
+            glossaryTerms: [],
+            translationMemoryMatches: [match],
+          }),
+        }}
+      />,
+    );
+    expect(await screen.findByRole("region", { name: "Editor panels" })).toBeInTheDocument();
+    await waitForTargetEditor();
 
-    await user.click(await screen.findByRole("button", { name: "Hide details panel" }));
-    expect(localStorage.getItem("content-editor-details-panel-collapsed:v1")).toBe("true");
+    // The match loads; 1–3 then use it though no TM panel is on screen.
+    await waitFor(async () => {
+      await user.keyboard("{Alt>}1{/Alt}");
+      // The editor marks up the text, so read it whole.
+      expect(document.body.textContent).toContain(match.targetText);
+    });
+  });
 
-    await user.click(await screen.findByRole("button", { name: "View options" }));
-    const detailsToggle = await screen.findByRole("menuitemcheckbox", { name: "Details panel" });
-    expect(detailsToggle).toHaveAttribute("aria-checked", "false");
+  it("plays a Lottie file's animation in the Screenshots panel", async () => {
+    const user = userEvent.setup();
+    const state = createUiCatWorkspaceState();
+    const fetchSource = vi.fn(async () => new Response("{}", { status: 404 }));
+    vi.stubGlobal("fetch", fetchSource);
+    renderCatWorkspace(
+      <ContentEditorWorkspaceContainer
+        initialState={{
+          ...state,
+          fileContext: { ...state.fileContext, lottieSourceUrl: "/assets/welcome.json" },
+        }}
+        layoutPreset="visual"
+        services={{ validateFormat: mockValidateFormat }}
+      />,
+    );
+    await screen.findByRole("region", { name: "Editor panels" });
+    await user.click(screen.getByRole("tab", { name: "Screenshots" }));
 
-    await user.click(detailsToggle);
-    expect(localStorage.getItem("content-editor-details-panel-collapsed:v1")).toBe("false");
-    expect(detailsToggle).toHaveAttribute("aria-checked", "true");
+    expect(await screen.findByRole("heading", { name: "Animation preview" })).toBeInTheDocument();
+    expect(fetchSource).toHaveBeenCalledWith("/assets/welcome.json", { credentials: "include" });
+    vi.unstubAllGlobals();
   });
 
   it("lets reviewers set a character limit on native projects", async () => {
@@ -121,14 +184,15 @@ describe("ContentEditorWorkspaceContainer UI", () => {
     renderCatWorkspace(
       <ContentEditorWorkspaceContainer
         initialState={createUiCatWorkspaceState()}
-        initialViewMode="comfortable"
+        layoutPreset="visual"
         editing={{ onSetMaxLength }}
         services={{ validateFormat: mockValidateFormat }}
       />,
     );
 
+    await user.click(await screen.findByRole("tab", { name: "Key details" }));
     await user.click(await screen.findByRole("button", { name: "Set character limit" }));
-    const input = await screen.findByRole("spinbutton", { name: "Character limit" });
+    const input = await screen.findByRole("textbox", { name: "Character limit" });
     await user.clear(input);
     await user.type(input, "32");
     await user.tab();
@@ -138,30 +202,22 @@ describe("ContentEditorWorkspaceContainer UI", () => {
     });
   });
 
-  it("starts in comfortable view when initialViewMode is comfortable", async () => {
-    const user = userEvent.setup();
-    window.localStorage.setItem("content-editor-workspace-view-mode:v1", "side-by-side");
+  it("opens on the given layout without reading or changing this browser's saved layout", async () => {
+    const saved = JSON.stringify(createContentEditorLayoutPreset("review", "strings"));
+    window.localStorage.setItem(contentEditorLayoutStorageKey("strings"), saved);
 
-    try {
-      renderCatWorkspace(
-        <ContentEditorWorkspaceContainer
-          initialState={createUiCatWorkspaceState()}
-          initialViewMode="comfortable"
-          services={{ validateFormat: mockValidateFormat }}
-        />,
-      );
+    renderCatWorkspace(
+      <ContentEditorWorkspaceContainer
+        initialState={createUiCatWorkspaceState()}
+        layoutPreset="visual"
+        services={{ validateFormat: mockValidateFormat }}
+      />,
+    );
 
-      expect(screen.getByText("Translation Intelligence")).toBeInTheDocument();
-      await user.click(await screen.findByRole("button", { name: "View options" }));
-      expect(await screen.findByRole("menuitemradio", { name: "Comfortable" })).toHaveAttribute(
-        "aria-checked",
-        "true",
-      );
-      await user.keyboard("{Escape}");
-      expect(screen.queryByText("Source")).not.toBeInTheDocument();
-    } finally {
-      window.localStorage.removeItem("content-editor-workspace-view-mode:v1");
-    }
+    // Visual shows the file beside the string editor; Review would open on the grid.
+    expect(await screen.findByRole("tab", { name: "File preview" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Edit string" })).toBeInTheDocument();
+    expect(window.localStorage.getItem(contentEditorLayoutStorageKey("strings"))).toBe(saved);
   });
 
   it("shows an empty queue state when there are no segments", () => {
@@ -206,7 +262,7 @@ describe("ContentEditorWorkspaceContainer UI", () => {
     expect(screen.queryByText("No segments in queue.")).not.toBeInTheDocument();
   });
 
-  it("shows translation-view skeleton without queue skeleton while a file loads", () => {
+  it("shows the editor skeleton while a file loads on a layout without the grid", () => {
     renderCatWorkspace(
       <ContentEditorWorkspaceContainer
         initialState={createContentEditorLoadingWorkspaceState({
@@ -214,15 +270,14 @@ describe("ContentEditorWorkspaceContainer UI", () => {
           sourceLocale: "en-US",
           targetLocale: "vi",
         })}
-        initialViewMode="comfortable"
+        layoutPreset="visual"
         isTranslationViewLoading
       />,
     );
 
-    expect(screen.getByLabelText("Loading editor")).toBeInTheDocument();
+    expect(screen.getAllByLabelText("Loading editor").length).toBeGreaterThan(0);
     expect(screen.queryByLabelText("Loading queue")).not.toBeInTheDocument();
-    expect(screen.getByText("Queue")).toBeInTheDocument();
-    expect(screen.getByText("No segments in queue.")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Loading segments")).not.toBeInTheDocument();
   });
 
   it("shows the compact editor skeleton while a file loads on a narrow viewport", () => {
@@ -244,7 +299,7 @@ describe("ContentEditorWorkspaceContainer UI", () => {
             sourceLocale: "en-US",
             targetLocale: "vi",
           })}
-          initialViewMode="comfortable"
+          layoutPreset="visual"
           isTranslationViewLoading
         />,
       );
@@ -265,7 +320,7 @@ describe("ContentEditorWorkspaceContainer UI", () => {
           sourceLocale: "en-US",
           targetLocale: "vi",
         })}
-        initialViewMode="side-by-side"
+        layoutPreset="sidebars"
         isTranslationViewLoading
       />,
     );
@@ -275,7 +330,12 @@ describe("ContentEditorWorkspaceContainer UI", () => {
     expect(screen.getByText("en-US")).toBeInTheDocument();
     expect(screen.getByText("vi")).toBeInTheDocument();
     expect(screen.queryByText("Key & context")).not.toBeInTheDocument();
-    expect(screen.getByLabelText("Loading segments")).toBeInTheDocument();
+    const grid = screen.getByLabelText("Loading segments");
+    expect(grid.closest("[data-tabset-id]")).toHaveAttribute("data-tabset-id", "center");
+    const dock = grid.closest("[data-workspace]");
+    expect(dock?.querySelector('[data-tab-id="files"]')).toBeInTheDocument();
+    expect(dock?.querySelector('[data-tab-id="tm"]')).toBeInTheDocument();
+    expect(dock?.closest("[inert]")).toBeInTheDocument();
     expect(screen.queryByLabelText("Loading queue")).not.toBeInTheDocument();
     expect(screen.queryByText("No segments in queue.")).not.toBeInTheDocument();
   });
@@ -287,7 +347,7 @@ describe("ContentEditorWorkspaceContainer UI", () => {
     renderCatWorkspace(
       <ContentEditorWorkspaceContainer
         initialState={createUiCatWorkspaceState()}
-        initialViewMode="comfortable"
+        layoutPreset="visual"
         review={{ onApprove }}
         services={{ validateFormat: mockValidateFormat }}
       />,
@@ -296,7 +356,7 @@ describe("ContentEditorWorkspaceContainer UI", () => {
     const targetEditor = (await waitForTargetEditor()) as HTMLElement;
     await user.click(targetEditor);
     await user.keyboard("{Control>}a{/Control}Updated translation");
-    await user.click(screen.getByRole("button", { name: /Approve/i }));
+    await user.click(editorApprove());
 
     await waitFor(() =>
       expect(onApprove).toHaveBeenCalledWith(
@@ -314,7 +374,7 @@ describe("ContentEditorWorkspaceContainer UI", () => {
     renderCatWorkspace(
       <ContentEditorWorkspaceContainer
         initialState={createUiCatWorkspaceState()}
-        initialViewMode="comfortable"
+        layoutPreset="visual"
         review={{ onApprove }}
         services={{ validateFormat: mockValidateFormat }}
       />,
@@ -323,9 +383,7 @@ describe("ContentEditorWorkspaceContainer UI", () => {
     const targetEditor = (await waitForTargetEditor()) as HTMLElement;
     await user.click(targetEditor);
     await user.keyboard("{Control>}a{/Control}Saved via shortcut");
-    await waitFor(() =>
-      expect(screen.getByRole("button", { name: /Approve/i })).not.toBeDisabled(),
-    );
+    await waitFor(() => expect(editorApprove()).not.toBeDisabled());
     await user.keyboard("{Control>}{Enter}{/Control}");
 
     await waitFor(() =>
@@ -344,7 +402,7 @@ describe("ContentEditorWorkspaceContainer UI", () => {
     renderCatWorkspace(
       <ContentEditorWorkspaceContainer
         initialState={createUiCatWorkspaceState()}
-        initialViewMode="comfortable"
+        layoutPreset="visual"
         editing={{ onUseAiSuggestion }}
         services={{
           validateFormat: mockValidateFormat,
@@ -388,7 +446,7 @@ describe("ContentEditorWorkspaceContainer UI", () => {
       expect(screen.getByRole("tab", { name: "AI" })).toBeInTheDocument();
 
       await user.click(screen.getByRole("tab", { name: "Queue" }));
-      expect(screen.getByRole("tab", { name: "Queue" })).toHaveAttribute("data-active");
+      expect(screen.getByRole("tab", { name: "Queue" })).toHaveAttribute("aria-selected", "true");
       expect(
         screen.queryByRole("separator", { name: "Resize queue panel" }),
       ).not.toBeInTheDocument();
@@ -429,7 +487,7 @@ describe("ContentEditorWorkspaceContainer UI", () => {
             canAddComments: true,
           },
         })}
-        initialViewMode="file"
+        layoutPreset="visual"
         isImageGenerating
         generatingImageSegmentId={generating.id}
         editing={{
@@ -439,9 +497,10 @@ describe("ContentEditorWorkspaceContainer UI", () => {
       />,
     );
 
+    // The preview and the editor beside it both show the image being generated.
     expect(
-      await screen.findByRole("progressbar", { name: "Generating image" }),
-    ).toBeInTheDocument();
+      (await screen.findAllByRole("progressbar", { name: "Generating image" })).length,
+    ).toBeGreaterThan(0);
   });
 
   it("does not show generation progress for another image in the same locale", async () => {
@@ -476,7 +535,7 @@ describe("ContentEditorWorkspaceContainer UI", () => {
             canAddComments: true,
           },
         })}
-        initialViewMode="file"
+        layoutPreset="visual"
         isImageGenerating
         generatingImageSegmentId={generating.id}
         editing={{
@@ -497,7 +556,7 @@ describe("ContentEditorWorkspaceContainer UI", () => {
     renderCatWorkspace(
       <ContentEditorWorkspaceContainer
         initialState={createCatImageFileWorkspaceState()}
-        initialViewMode="file"
+        layoutPreset="visual"
         editing={{
           onRegenerateImage: vi.fn(),
           onUploadImage: vi.fn(),
@@ -508,19 +567,19 @@ describe("ContentEditorWorkspaceContainer UI", () => {
     await waitFor(() =>
       expect(screen.getByRole("heading", { name: /Localised · vi/i })).toBeInTheDocument(),
     );
-    expect(screen.getByRole("heading", { name: /Original · en-US/i })).toBeInTheDocument();
-    expect(screen.getByText("marketing/hero.png")).toBeInTheDocument();
-    expect(screen.getByAltText("Localised image")).toBeInTheDocument();
-    expect(screen.getByAltText("Original image")).toBeInTheDocument();
-    expect(screen.getByText("Upload localised image")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /^Approve$/i })).toBeEnabled();
+    const preview = filePreviewPanel(/Original · en-US/i);
+    expect(preview.getByText("marketing/hero.png")).toBeInTheDocument();
+    expect(preview.getByAltText("Localised image")).toBeInTheDocument();
+    expect(preview.getByAltText("Original image")).toBeInTheDocument();
+    expect(preview.getByText("Upload localised image")).toBeInTheDocument();
+    expect(preview.getByRole("button", { name: /^Approve$/i })).toBeEnabled();
   });
 
   it("renders File view for a video file segment", async () => {
     renderCatWorkspace(
       <ContentEditorWorkspaceContainer
         initialState={createCatVideoFileWorkspaceState()}
-        initialViewMode="file"
+        layoutPreset="visual"
         editing={{
           onRegenerateImage: vi.fn(),
           onUploadImage: vi.fn(),
@@ -531,12 +590,73 @@ describe("ContentEditorWorkspaceContainer UI", () => {
     await waitFor(() =>
       expect(screen.getByRole("heading", { name: /Translated · vi/i })).toBeInTheDocument(),
     );
-    expect(screen.getByRole("heading", { name: /Original · en-US/i })).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: "Sound" })).toBeInTheDocument();
-    expect(screen.getByText("onboarding/walkthrough.mp4")).toBeInTheDocument();
-    expect(document.querySelectorAll("video")).toHaveLength(2);
-    expect(screen.getByText("Upload translated file")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /^Approve$/i })).toBeEnabled();
+    const preview = filePreviewPanel(/Original · en-US/i);
+    expect(preview.getByRole("tab", { name: "Sound" })).toBeInTheDocument();
+    expect(preview.getByText("onboarding/walkthrough.mp4")).toBeInTheDocument();
+    expect(filePreviewPanelElement(/Original · en-US/i).querySelectorAll("video")).toHaveLength(2);
+    expect(preview.getByText("Upload translated file")).toBeInTheDocument();
+    expect(preview.getByRole("button", { name: /^Approve$/i })).toBeEnabled();
+  });
+
+  it("translates a document's blocks without the selected string's terms and memory", async () => {
+    const user = userEvent.setup();
+    const generateAiRecommendation = vi
+      .fn()
+      .mockResolvedValue({ aiSuggestion: "Bonjour", aiReasoning: "" });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("Open the workspace.\n\nInvite your team.\n")),
+    );
+    try {
+      const initialState = createCatDocumentFileWorkspaceState({
+        sourceAssetUrl: "https://files.example.test/intro.md",
+        targetAssetUrl: "https://files.example.test/intro.vi.md",
+      });
+      const matches = {
+        ...initialState.intelligence,
+        glossaryTerms: [
+          {
+            id: "term-1",
+            source: "workspace",
+            target: "không gian",
+            approved: true,
+            forbidden: false,
+          },
+        ],
+        translationMemoryMatches: [
+          { id: "tm-1", sourceText: "Open", targetText: "Mở", matchPercent: 80 },
+        ],
+      };
+      renderCatWorkspace(
+        <ContentEditorWorkspaceContainer
+          initialState={{
+            ...initialState,
+            intelligence: matches,
+            segmentIntelligence: { [initialState.selectedSegmentId]: matches },
+          }}
+          layoutPreset="visual"
+          editing={{ onUploadImage: vi.fn() }}
+          services={{
+            generateAiRecommendation,
+            lookupSegmentConcordance: async () => ({
+              glossaryTerms: matches.glossaryTerms,
+              translationMemoryMatches: matches.translationMemoryMatches,
+            }),
+          }}
+        />,
+      );
+
+      await user.click(await screen.findByRole("button", { name: "Translate document" }));
+      await user.click(await screen.findByRole("button", { name: "Translate" }));
+
+      await waitFor(() => expect(generateAiRecommendation).toHaveBeenCalledTimes(2));
+      // The service looks up each block's own when it is sent none.
+      for (const [, , intelligence] of generateAiRecommendation.mock.calls) {
+        expect(intelligence).toMatchObject({ glossaryTerms: [], translationMemoryMatches: [] });
+      }
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("hides queue toolbar controls in file view", async () => {
@@ -545,7 +665,7 @@ describe("ContentEditorWorkspaceContainer UI", () => {
         <ContentEditorQueueToolbarHost />
         <ContentEditorWorkspaceContainer
           initialState={createCatImageFileWorkspaceState()}
-          initialViewMode="file"
+          layoutPreset="visual"
           editing={{
             onRegenerateImage: vi.fn(),
             onUploadImage: vi.fn(),
@@ -558,535 +678,74 @@ describe("ContentEditorWorkspaceContainer UI", () => {
       expect(screen.getByRole("heading", { name: /Localised · vi/i })).toBeInTheDocument(),
     );
 
-    expect(screen.queryByRole("button", { name: "Filter queue" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Filter queue/ })).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Show multi-select")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "View options" })).not.toBeInTheDocument();
+    // The View menu stays: it arranges the docked panels.
+    expect(screen.getByRole("button", { name: "View options" })).toBeInTheDocument();
   });
 
-  it("omits the multilingual view when no multilingual configuration is given", async () => {
+  it("shows All languages as unavailable when no multilingual configuration is given", async () => {
+    renderCatWorkspace(
+      <ContentEditorWorkspaceContainer
+        initialState={createUiCatWorkspaceState()}
+        layoutPreset="all-languages"
+        services={{ validateFormat: mockValidateFormat }}
+      />,
+    );
+
+    expect(await screen.findByText("Not available for this file")).toBeInTheDocument();
+  });
+
+  it("shows All languages when a multilingual configuration is given", async () => {
+    renderCatWorkspace(
+      <ContentEditorWorkspaceContainer
+        initialState={createUiCatWorkspaceState()}
+        layoutPreset="all-languages"
+        multilingual={{
+          organizationSlug: "acme",
+          projectId: "proj_1",
+          sourcePath: "locales/en-US.json",
+          sourceLocale: "en-US",
+          targetLocales: ["vi", "fr-FR"],
+        }}
+        services={{ validateFormat: mockValidateFormat }}
+      />,
+    );
+
+    expect(await screen.findByRole("tab", { name: "All languages" })).toBeInTheDocument();
+    expect(screen.queryByText("Not available for this file")).not.toBeInTheDocument();
+  });
+
+  it("toggles selection mode from the queue toolbar", async () => {
     const user = userEvent.setup();
 
     renderCatWorkspace(
       <>
         <ContentEditorQueueToolbarHost />
-        <ContentEditorWorkspaceContainer
-          initialState={createUiCatWorkspaceState()}
-          initialViewMode="comfortable"
-          services={{ validateFormat: mockValidateFormat }}
-        />
+        <ContentEditorWorkspaceContainer initialState={createUiCatWorkspaceState()} />
       </>,
     );
 
-    await user.click(await waitFor(() => screen.getByRole("button", { name: "View options" })));
-
-    expect(screen.getByRole("menuitemradio", { name: "Side by side" })).toBeInTheDocument();
-    expect(screen.queryByRole("menuitemradio", { name: "Multilingual" })).not.toBeInTheDocument();
-  });
-
-  it("offers the multilingual view when a multilingual configuration is given", async () => {
-    const user = userEvent.setup();
-
-    renderCatWorkspace(
-      <>
-        <ContentEditorQueueToolbarHost />
-        <ContentEditorWorkspaceContainer
-          initialState={createUiCatWorkspaceState()}
-          initialViewMode="comfortable"
-          multilingual={{
-            organizationSlug: "acme",
-            projectId: "proj_1",
-            sourcePath: "locales/en-US.json",
-            sourceLocale: "en-US",
-            targetLocales: ["vi", "fr-FR"],
-          }}
-          services={{ validateFormat: mockValidateFormat }}
-        />
-      </>,
-    );
-
-    await user.click(await waitFor(() => screen.getByRole("button", { name: "View options" })));
-
-    expect(screen.getByRole("menuitemradio", { name: "Multilingual" })).toBeInTheDocument();
-  });
-
-  it("omits the persona options when adaptiveWorkspaceEnabled is false", async () => {
-    const user = userEvent.setup();
-
-    renderCatWorkspace(
-      <>
-        <ContentEditorQueueToolbarHost />
-        <ContentEditorWorkspaceContainer
-          initialState={createUiCatWorkspaceState()}
-          adaptiveWorkspaceEnabled={false}
-        />
-      </>,
-    );
-
-    await user.click(await screen.findByRole("button", { name: "View options" }));
-    expect(await screen.findByRole("menuitemradio", { name: "Comfortable" })).toBeInTheDocument();
-    expect(screen.queryByRole("menuitemradio", { name: "Reviewer" })).not.toBeInTheDocument();
-  });
-
-  it("renders persona switcher and adapts layout to reviewer when adaptiveWorkspaceEnabled is true", async () => {
-    const user = userEvent.setup();
-
-    renderCatWorkspace(
-      <>
-        <ContentEditorQueueToolbarHost />
-        <ContentEditorWorkspaceContainer
-          initialState={createUiCatWorkspaceState()}
-          adaptiveWorkspaceEnabled
-        />
-      </>,
-    );
-
-    const personaButton = await waitFor(() => screen.getByRole("button", { name: "View options" }));
-    expect(personaButton).toBeInTheDocument();
-
-    await user.click(personaButton);
-
-    const reviewerOption = await screen.findByRole("menuitemradio", { name: "Reviewer" });
-    expect(reviewerOption).toBeInTheDocument();
-
-    await user.click(reviewerOption);
-
-    // After selecting Reviewer, workspace adapts to side-by-side review table
-    await waitFor(() => {
-      const workspace = document.querySelector("[data-workspace-persona]");
-      expect(workspace).toHaveAttribute("data-workspace-persona", "reviewer");
-    });
-  });
-
-  it("switches compact panel to queue when reviewer persona is selected, and to edit when translator is selected", async () => {
-    const user = userEvent.setup();
-    const originalMatchMedia = window.matchMedia;
-    window.matchMedia = vi.fn().mockImplementation((query) => ({
-      matches: query === "(max-width: 1023px)",
-      media: query,
-      onchange: null,
-      addListener: vi.fn(),
-      removeListener: vi.fn(),
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-      dispatchEvent: vi.fn(),
-    }));
-
-    try {
-      renderCatWorkspace(
-        <>
-          <ContentEditorQueueToolbarHost />
-          <ContentEditorWorkspaceContainer
-            initialState={createUiCatWorkspaceState()}
-            adaptiveWorkspaceEnabled
-          />
-        </>,
-      );
-
-      // Initially in translator mode, compact tab is "Edit"
-      await waitFor(() => {
-        expect(screen.getByRole("tab", { name: "Edit" })).toHaveAttribute("data-active");
-      });
-
-      // Switch to Reviewer persona
-      const personaButton = screen.getByRole("button", { name: "View options" });
-      await user.click(personaButton);
-      const reviewerOption = await screen.findByRole("menuitemradio", { name: "Reviewer" });
-      await user.click(reviewerOption);
-
-      // Compact tab automatically switches to "Queue"
-      await waitFor(() => {
-        expect(screen.getByRole("tab", { name: "Queue" })).toHaveAttribute("data-active");
-      });
-
-      // Switch back to Translator persona (menu is still open)
-      const translatorOption = await screen.findByRole("menuitemradio", { name: "Translator" });
-      await user.click(translatorOption);
-
-      // Compact tab automatically switches to "Edit"
-      await waitFor(() => {
-        expect(screen.getByRole("tab", { name: "Edit" })).toHaveAttribute("data-active");
-      });
-    } finally {
-      window.matchMedia = originalMatchMedia;
-    }
-  });
-
-  it("synchronizes persona when selecting a view mode from the view switcher under adaptive workspace", async () => {
-    const user = userEvent.setup();
-
-    renderCatWorkspace(
-      <>
-        <ContentEditorQueueToolbarHost />
-        <ContentEditorWorkspaceContainer
-          initialState={createUiCatWorkspaceState()}
-          adaptiveWorkspaceEnabled
-        />
-      </>,
-    );
-
-    // Initial state is translator (Comfortable view)
-    await waitFor(() => {
-      const workspace = document.querySelector("[data-workspace-persona]");
-      expect(workspace).toHaveAttribute("data-workspace-persona", "translator");
-    });
-
-    // Open view switcher and select Side-by-side
-    const viewButton = await waitFor(() => screen.getByRole("button", { name: "View options" }));
-    await user.click(viewButton);
-    const sideBySideOption = await screen.findByRole("menuitemradio", { name: "Side by side" });
-    await user.click(sideBySideOption);
-
-    // Persona should synchronize to reviewer
-    await waitFor(() => {
-      const workspace = document.querySelector("[data-workspace-persona]");
-      expect(workspace).toHaveAttribute("data-workspace-persona", "reviewer");
-    });
-
-    // Select Comfortable (menu is still open)
-    const comfortableOption = await screen.findByRole("menuitemradio", { name: "Comfortable" });
-    await user.click(comfortableOption);
-
-    // Persona should synchronize back to translator
-    await waitFor(() => {
-      const workspace = document.querySelector("[data-workspace-persona]");
-      expect(workspace).toHaveAttribute("data-workspace-persona", "translator");
-    });
-  });
-
-  it("renders Designer mode badge in file view when adaptiveWorkspaceEnabled is true", async () => {
-    renderCatWorkspace(
-      <>
-        <ContentEditorQueueToolbarHost />
-        <ContentEditorWorkspaceContainer
-          initialState={createCatImageFileWorkspaceState()}
-          initialViewMode="file"
-          adaptiveWorkspaceEnabled
-        />
-      </>,
-    );
-
-    // In file view with adaptive mode, data-workspace-persona should be designer
-    await waitFor(() => {
-      const workspace = document.querySelector("[data-workspace-persona]");
-      expect(workspace).toHaveAttribute("data-workspace-persona", "designer");
-    });
-
-    // Designer badge should be visible, and persona switcher is omitted for file assets
-    expect(screen.queryByRole("button", { name: "View options" })).not.toBeInTheDocument();
-    expect(screen.getByText("Designer")).toBeInTheDocument();
-  });
-
-  it("opens the AI Context drawer in file view when the AI Context button is clicked", async () => {
-    const user = userEvent.setup();
-    const state = createCatImageFileWorkspaceState();
-    const customIntelligence = {
-      ...state.intelligence,
-      productMeaning: "Landing page hero graphic explaining localization workflows",
-      locationBreadcrumb: "Landing > Hero",
-    };
-    state.intelligence = customIntelligence;
-    state.segmentIntelligence = {
-      [state.selectedSegmentId]: customIntelligence,
-    };
-
-    renderCatWorkspace(
-      <>
-        <ContentEditorQueueToolbarHost />
-        <ContentEditorWorkspaceContainer
-          initialState={state}
-          initialViewMode="file"
-          adaptiveWorkspaceEnabled
-        />
-      </>,
-    );
-
-    // The AI Context button should be rendered in the header
-    const aiButton = await waitFor(() => screen.getByRole("button", { name: /AI asset context/i }));
-    expect(aiButton).toBeInTheDocument();
-
-    // Click the button to open the sheet
-    await user.click(aiButton);
-
-    // AI drawer title and content should appear
-    await waitFor(() => {
-      expect(screen.getByText("Asset Intelligence")).toBeInTheDocument();
-      expect(
-        screen.getByText("Landing page hero graphic explaining localization workflows"),
-      ).toBeInTheDocument();
-      expect(screen.getByText("Landing > Hero")).toBeInTheDocument();
-    });
-  });
-
-  it("does not render Designer badge or persona switcher when adaptiveWorkspaceEnabled is false", async () => {
-    renderCatWorkspace(
-      <>
-        <ContentEditorQueueToolbarHost />
-        <ContentEditorWorkspaceContainer
-          initialState={createCatImageFileWorkspaceState()}
-          initialViewMode="file"
-          adaptiveWorkspaceEnabled={false}
-        />
-      </>,
-    );
-
-    // In file view without adaptive mode, data-workspace-persona attribute should not be set
-    await waitFor(() => {
-      const workspace = document.querySelector("[data-workspace-persona]");
-      expect(workspace).toBeNull();
-    });
-
-    // Persona switcher and Designer badge should not be present
-    expect(screen.queryByRole("button", { name: "View options" })).toBeNull();
-    expect(screen.queryByText("Designer")).toBeNull();
-  });
-
-  it("renders asset format metadata and original/localized labels in Designer mode", async () => {
-    renderCatWorkspace(
-      <>
-        <ContentEditorQueueToolbarHost />
-        <ContentEditorWorkspaceContainer
-          initialState={createCatImageFileWorkspaceState()}
-          initialViewMode="file"
-          adaptiveWorkspaceEnabled
-        />
-      </>,
-    );
-
-    await waitFor(() => {
-      expect(screen.getByText("IMAGE")).toBeInTheDocument();
-      expect(screen.getByText("(Original)")).toBeInTheDocument();
-      expect(screen.getByText("(Localized)")).toBeInTheDocument();
-    });
-  });
-
-  it("does not render AI Context button or drawer when adaptiveWorkspaceEnabled is false", async () => {
-    const state = createCatImageFileWorkspaceState();
-    const customIntelligence = {
-      ...state.intelligence,
-      productMeaning: "Landing page hero graphic explaining localization workflows",
-      locationBreadcrumb: "Landing > Hero",
-    };
-    state.intelligence = customIntelligence;
-    state.segmentIntelligence = {
-      [state.selectedSegmentId]: customIntelligence,
-    };
-
-    renderCatWorkspace(
-      <>
-        <ContentEditorQueueToolbarHost />
-        <ContentEditorWorkspaceContainer
-          initialState={state}
-          initialViewMode="file"
-          adaptiveWorkspaceEnabled={false}
-        />
-      </>,
-    );
-
-    await waitFor(() => {
-      expect(screen.queryByRole("button", { name: "AI asset context" })).toBeNull();
-      expect(screen.queryByText("AI Context")).toBeNull();
-    });
-  });
-
-  it("allows toggling selection mode off in Reviewer mode", async () => {
-    const user = userEvent.setup();
-    const state = createUiCatWorkspaceState();
-
-    renderCatWorkspace(
-      <>
-        <ContentEditorQueueToolbarHost />
-        <ContentEditorWorkspaceContainer initialState={state} adaptiveWorkspaceEnabled />
-      </>,
-    );
-
-    // Open persona switcher and switch to Reviewer
-    const switcher = screen.getByRole("button", { name: "View options" });
-    await user.click(switcher);
-    const reviewerOption = await screen.findByRole("menuitemradio", { name: "Reviewer" });
-    await user.click(reviewerOption);
-    await user.keyboard("{Escape}");
-
-    await waitFor(() => {
-      const workspace = document.querySelector("[data-workspace-persona]");
-      expect(workspace).toHaveAttribute("data-workspace-persona", "reviewer");
-    });
-
-    // In Reviewer mode, selectionMode starts enabled
     const selectToggle = await screen.findByRole("button", { name: "Select" });
-    expect(selectToggle).toHaveAttribute("aria-pressed", "true");
-
-    await user.click(selectToggle);
     expect(selectToggle).toHaveAttribute("aria-pressed", "false");
 
     await user.click(selectToggle);
     expect(selectToggle).toHaveAttribute("aria-pressed", "true");
+
+    await user.click(selectToggle);
+    expect(selectToggle).toHaveAttribute("aria-pressed", "false");
   });
 
-  it("omits the persona switcher for image files even when adaptiveWorkspaceEnabled is true", async () => {
-    renderCatWorkspace(
-      <ContentEditorWorkspaceContainer
-        initialState={createCatImageFileWorkspaceState()}
-        adaptiveWorkspaceEnabled
-        editing={{
-          onRegenerateImage: vi.fn(),
-          onUploadImage: vi.fn(),
-        }}
-      />,
-    );
-
-    await waitFor(() =>
-      expect(screen.getByRole("heading", { name: /Localised · vi/i })).toBeInTheDocument(),
-    );
-
-    expect(screen.queryByRole("button", { name: "View options" })).not.toBeInTheDocument();
-  });
-
-  it("scrolls to translation memory in translator persona when adaptive workspace is enabled", async () => {
-    const originalDescriptor = Object.getOwnPropertyDescriptor(Element.prototype, "scrollIntoView");
-    const scrollIntoViewMock = vi.fn();
-    window.Element.prototype.scrollIntoView = scrollIntoViewMock;
-    Element.prototype.scrollIntoView = scrollIntoViewMock;
-
-    try {
-      renderCatWorkspace(
-        <>
-          <ContentEditorQueueToolbarHost />
-          <ContentEditorWorkspaceContainer
-            initialState={createContentEditorWorkspaceState({
-              selectedSegmentId: "seg-02",
-              segments: contentEditorSegmentsFixture.filter((segment) =>
-                ["seg-01", "seg-02", "seg-03"].includes(segment.id),
-              ),
-              segmentIntelligence: {
-                "seg-02": contentEditorIntelligenceFixture,
-              },
-            })}
-            adaptiveWorkspaceEnabled
-          />
-        </>,
-      );
-
-      await screen.findByText("Translation memory");
-
-      await waitFor(() => {
-        expect(scrollIntoViewMock).toHaveBeenCalledWith({
-          behavior: "smooth",
-          block: "nearest",
-        });
-      });
-    } finally {
-      if (originalDescriptor) {
-        Object.defineProperty(Element.prototype, "scrollIntoView", originalDescriptor);
-        Object.defineProperty(window.Element.prototype, "scrollIntoView", originalDescriptor);
-      } else {
-        delete (Element.prototype as unknown as { scrollIntoView?: unknown }).scrollIntoView;
-        delete (window.Element.prototype as unknown as { scrollIntoView?: unknown }).scrollIntoView;
-      }
-    }
-  });
-
-  it("turns off selectionMode and does not pollute queue preference when switching from Reviewer to Translator", async () => {
-    const user = userEvent.setup();
-    const setItem = vi.spyOn(Storage.prototype, "setItem");
-
-    try {
-      renderCatWorkspace(
-        <>
-          <ContentEditorQueueToolbarHost />
-          <ContentEditorWorkspaceContainer
-            initialState={createUiCatWorkspaceState()}
-            adaptiveWorkspaceEnabled
-          />
-        </>,
-      );
-
-      // Switch to Reviewer persona
-      const personaButton = await waitFor(() =>
-        screen.getByRole("button", { name: "View options" }),
-      );
-      await user.click(personaButton);
-      const reviewerOption = await screen.findByRole("menuitemradio", { name: "Reviewer" });
-      await user.click(reviewerOption);
-
-      await waitFor(() => {
-        const workspace = document.querySelector("[data-workspace-persona]");
-        expect(workspace).toHaveAttribute("data-workspace-persona", "reviewer");
-      });
-
-      // In Reviewer mode, the Select toggle is on (the View menu is still open, so the
-      // toolbar is outside the accessibility tree)
-      const selectToggle = await screen.findByRole("button", { name: "Select", hidden: true });
-      expect(selectToggle).toHaveAttribute("aria-pressed", "true");
-
-      // Entering Reviewer must NOT have saved "true" to the general queue preference
-      expect(setItem).not.toHaveBeenCalledWith("content-editor-queue:selection-mode:v1", "true");
-
-      // Switch back to Translator persona (menu is still open)
-      const translatorOption = await screen.findByRole("menuitemradio", { name: "Translator" });
-      await user.click(translatorOption);
-
-      await waitFor(() => {
-        const workspace = document.querySelector("[data-workspace-persona]");
-        expect(workspace).toHaveAttribute("data-workspace-persona", "translator");
-      });
-
-      await waitFor(() => {
-        expect(screen.getByRole("button", { name: "Select", hidden: true })).toHaveAttribute(
-          "aria-pressed",
-          "false",
-        );
-      });
-    } finally {
-      setItem.mockRestore();
-    }
-  });
-
-  it("preserves multilingual view choice in adaptive workspace when multilingual config is provided", async () => {
-    const user = userEvent.setup();
-
-    renderCatWorkspace(
-      <>
-        <ContentEditorQueueToolbarHost />
-        <ContentEditorWorkspaceContainer
-          initialState={createUiCatWorkspaceState()}
-          adaptiveWorkspaceEnabled
-          multilingual={{
-            organizationSlug: "org",
-            projectId: "proj",
-            sourcePath: "app.json",
-            sourceLocale: "en",
-            targetLocales: ["vi", "ja"],
-          }}
-        />
-      </>,
-    );
-
-    // Open view switcher and select Multilingual
-    const viewButton = await waitFor(() => screen.getByRole("button", { name: "View options" }));
-    await user.click(viewButton);
-    const multilingualOption = await screen.findByRole("menuitemradio", { name: "Multilingual" });
-    await user.click(multilingualOption);
-
-    // Multilingual table header should appear
-    await waitFor(() => {
-      expect(screen.getByRole("table")).toBeInTheDocument();
-    });
-  });
-
-  it("preserves saved selection mode preference when opening an adaptive text workspace", async () => {
+  it("keeps the saved selection mode preference when the workspace opens", async () => {
     window.localStorage.setItem("content-editor-queue:selection-mode:v1", "true");
 
     renderCatWorkspace(
       <>
         <ContentEditorQueueToolbarHost />
-        <ContentEditorWorkspaceContainer
-          initialState={createUiCatWorkspaceState()}
-          adaptiveWorkspaceEnabled
-        />
+        <ContentEditorWorkspaceContainer initialState={createUiCatWorkspaceState()} />
       </>,
     );
 
-    // Initial persona is Translator; selection mode saved as true must not be forced off on mount
     await waitFor(() => {
       expect(screen.getByRole("button", { name: "Select" })).toHaveAttribute(
         "aria-pressed",

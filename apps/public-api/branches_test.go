@@ -197,7 +197,7 @@ func TestProjectBranchStore(t *testing.T) {
 	_, err = f.store.mergeProjectBranch(ctx, f.actor, f.project, "release/2026-12", branchMerge{Strategy: "use_branch"})
 	code, ok := nativeproject.AsError(err)
 	require.True(t, ok, "%v", err)
-	require.Equal(t, "branch_not_found", code)
+	require.Equal(t, "cannot_merge_merged_branch", code)
 
 	_, err = f.store.getProjectBranch(ctx, f.actor, f.project, "missing")
 	code, _ = nativeproject.AsError(err)
@@ -207,4 +207,100 @@ func TestProjectBranchStore(t *testing.T) {
 	outsider.OrganizationID = "00000000-0000-0000-0000-000000000000"
 	_, err = f.store.listProjectBranches(ctx, outsider, f.project)
 	require.ErrorIs(t, err, errProjectNotFound)
+}
+
+func TestProjectBranchKeepsPluralFlagsAndSourceOutdated(t *testing.T) {
+	f := newDBFixture(t)
+	ctx := t.Context()
+
+	f.createString(t, "", "files.few", "{count} files", nil)
+	f.exec(t, `UPDATE project_translation_keys SET plural_category = 'few', plural_target_only = true
+		WHERE project_id = $1 AND branch_name = 'main' AND key = 'files.few'`, f.project)
+	f.exec(t, `INSERT INTO project_translations (organization_id, project_id, translation_key_id, target_locale, text, status, source_outdated)
+		SELECT organization_id, project_id, id, 'pl-PL', '{count} pliki', 'approved', true
+		FROM project_translation_keys WHERE project_id = $1 AND branch_name = 'main' AND key = 'files.few'`, f.project)
+
+	_, err := nativeproject.CreateBranch(ctx, f.pool, nativeproject.CreateBranchInput{
+		OrganizationID:  f.actor.OrganizationID,
+		ProjectID:       f.project,
+		Name:            "feature/plurals",
+		CreatedByUserID: f.actor.UserID,
+	})
+	require.NoError(t, err)
+
+	var category *string
+	var targetOnly, outdated bool
+	require.NoError(t, f.pool.QueryRow(ctx, `SELECT k.plural_category, k.plural_target_only, t.source_outdated
+		FROM project_translation_keys k JOIN project_translations t ON t.translation_key_id = k.id
+		WHERE k.project_id = $1 AND k.branch_name = 'feature/plurals' AND k.key = 'files.few'`, f.project).
+		Scan(&category, &targetOnly, &outdated))
+	require.NotNil(t, category)
+	require.Equal(t, "few", *category)
+	require.True(t, targetOnly)
+	require.True(t, outdated)
+
+	// A plural key added on the branch keeps its tags when merged into main.
+	f.exec(t, `INSERT INTO project_translation_keys (organization_id, project_id, key, branch_name, source_text,
+			normalized_source_text, plural_category, plural_target_only)
+		VALUES ($1, $2, 'files.many', 'feature/plurals', '{count} files', '{count} files', 'many', true)`,
+		f.actor.OrganizationID, f.project)
+	_, err = f.store.mergeProjectBranch(ctx, f.actor, f.project, "feature/plurals", branchMerge{Strategy: "use_branch"})
+	require.NoError(t, err)
+
+	category = nil
+	require.NoError(t, f.pool.QueryRow(ctx, `SELECT plural_category, plural_target_only FROM project_translation_keys
+		WHERE project_id = $1 AND branch_name = 'main' AND key = 'files.many'`, f.project).Scan(&category, &targetOnly))
+	require.NotNil(t, category)
+	require.Equal(t, "many", *category)
+	require.True(t, targetOnly)
+}
+
+func TestProjectBranchMergeKeepsTranslationsOutdated(t *testing.T) {
+	f := newDBFixture(t)
+	ctx := t.Context()
+
+	f.createString(t, "", "greeting", "Hello", nil)
+	f.createString(t, "", "farewell", "Bye", nil)
+	f.exec(t, `INSERT INTO project_translations (organization_id, project_id, translation_key_id, target_locale, text, status)
+		SELECT organization_id, project_id, id, 'fr-FR', CASE key WHEN 'greeting' THEN 'Bonjour' ELSE 'Salut' END, 'approved'
+		FROM project_translation_keys WHERE project_id = $1 AND branch_name = 'main'`, f.project)
+	_, err := nativeproject.CreateBranch(ctx, f.pool, nativeproject.CreateBranchInput{
+		OrganizationID:  f.actor.OrganizationID,
+		ProjectID:       f.project,
+		Name:            "feature/copy",
+		CreatedByUserID: f.actor.UserID,
+	})
+	require.NoError(t, err)
+
+	// The branch rewrites the greeting's source and leaves its translation as it was, which flags it
+	// as every source writer does.
+	f.exec(t, `UPDATE project_translation_keys SET source_text = 'Hello there'
+		WHERE project_id = $1 AND branch_name = 'feature/copy' AND key = 'greeting'`, f.project)
+	f.exec(t, `UPDATE project_translations t SET source_outdated = true
+		FROM project_translation_keys k WHERE k.id = t.translation_key_id
+			AND k.project_id = $1 AND k.branch_name = 'feature/copy' AND k.key = 'greeting'`, f.project)
+	// The farewell's translation changes on the branch and is still outdated there; main's is too.
+	f.exec(t, `UPDATE project_translations t SET text = 'Au revoir', source_outdated = true
+		FROM project_translation_keys k WHERE k.id = t.translation_key_id
+			AND k.project_id = $1 AND k.branch_name = 'feature/copy' AND k.key = 'farewell'`, f.project)
+	f.exec(t, `UPDATE project_translations t SET source_outdated = true
+		FROM project_translation_keys k WHERE k.id = t.translation_key_id
+			AND k.project_id = $1 AND k.branch_name = 'main' AND k.key = 'farewell'`, f.project)
+
+	_, err = f.store.mergeProjectBranch(ctx, f.actor, f.project, "feature/copy", branchMerge{Strategy: "use_branch"})
+	require.NoError(t, err)
+
+	outdated := func(key string) (string, bool) {
+		var text string
+		var flag bool
+		require.NoError(t, f.pool.QueryRow(ctx, `SELECT t.text, t.source_outdated FROM project_translations t
+			JOIN project_translation_keys k ON k.id = t.translation_key_id
+			WHERE k.project_id = $1 AND k.branch_name = 'main' AND k.key = $2`, f.project, key).Scan(&text, &flag))
+		return text, flag
+	}
+	_, greetingOutdated := outdated("greeting")
+	require.True(t, greetingOutdated, "main's translation was written for the old source")
+	farewell, farewellOutdated := outdated("farewell")
+	require.Equal(t, "Au revoir", farewell)
+	require.True(t, farewellOutdated, "the branch's translation was outdated")
 }

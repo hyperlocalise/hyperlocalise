@@ -2,16 +2,16 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"log/slog"
 	"strings"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/projectmemory"
 	"github.com/jackc/pgx/v5"
 )
 
 // writeEditorCatImageApprovalTM writes the approved image's text pairs into the
-// project's writable translation memory. It reads the source asset's text layers
+// project's writable translation memories. It reads the source asset's text layers
 // (only when they match the current source hash) and upserts each region whose
 // source text and target-locale text are both non-empty. A missing source file,
 // stale layers or no writable memory write nothing.
@@ -29,14 +29,14 @@ func (api *editorCatAPI) writeEditorCatImageApprovalTM(
 	var storedFileID string
 	var sourceHash string
 	var metadata []byte
-	err := api.pool.QueryRow(ctx, `
+	err := api.Pool.QueryRow(ctx, `
         select f.id, coalesce(f.sha256, ''), coalesce(f.metadata, '{}'::jsonb)
         from repository_source_file_versions v
         join stored_files f on f.id=v.stored_file_id and f.organization_id=v.organization_id
         where v.organization_id=$1 and v.project_id=$2 and v.repository_source_file_id=$3
         order by v.created_at desc, v.id desc
         limit 1`,
-		actor.organizationID, project.ID, sourceFileID,
+		actor.OrganizationID, project.ID, sourceFileID,
 	).Scan(&storedFileID, &sourceHash, &metadata)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return 0, nil
@@ -52,50 +52,27 @@ func (api *editorCatAPI) writeEditorCatImageApprovalTM(
 	if len(pairs) == 0 {
 		return 0, nil
 	}
-	var memoryID string
-	err = api.pool.QueryRow(ctx, `
-        select m.id
-        from project_memories pm
-        join memories m on m.id=pm.memory_id
-        where pm.organization_id=$1 and pm.project_id=$2 and m.organization_id=$1
-          and m.source='native' and m.status not in ('archived', 'draft')
-        order by pm.priority, pm.created_at, m.id
-        limit 1`,
-		actor.organizationID, project.ID,
-	).Scan(&memoryID)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return 0, nil
+	segmentID := binaryEditorCatStringID(sourceFileID, sourcePath)
+	entries := make([]projectmemory.Entry, 0, len(pairs))
+	for _, pair := range pairs {
+		entries = append(entries, projectmemory.Entry{
+			TargetLocale: targetLocale, SourceText: pair.sourceText, TargetText: pair.targetText,
+			ExternalKey: segmentID + ":" + pair.regionID + ":" + targetLocale,
+			SegmentKey:  sourcePath,
+			Metadata: map[string]any{
+				"projectId": project.ID, "sourcePath": sourcePath, "regionId": pair.regionID,
+				"storedFileId": storedFileID, "imageVariantId": variantID,
+			},
+		})
 	}
-	if err != nil {
-		return 0, err
-	}
-	tx, err := api.pool.Begin(ctx)
+	tx, err := api.Pool.Begin(ctx)
 	if err != nil {
 		return 0, err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
-	written := 0
-	segmentID := binaryEditorCatStringID(sourceFileID, sourcePath)
-	for _, pair := range pairs {
-		meta, err := json.Marshal(map[string]any{
-			"projectId": project.ID, "sourcePath": sourcePath, "segmentKey": sourcePath,
-			"regionId": pair.regionID, "storedFileId": storedFileID, "imageVariantId": variantID,
-		})
-		if err != nil {
-			return 0, err
-		}
-		ok, err := upsertApprovedMemoryEntry(ctx, tx, approvedMemoryEntry{
-			memoryID: memoryID, sourceLocale: sourceLocale, targetLocale: targetLocale,
-			sourceText: pair.sourceText, targetText: pair.targetText,
-			externalKey: segmentID + ":" + pair.regionID + ":" + targetLocale,
-			metadata:    meta,
-		})
-		if err != nil {
-			return 0, err
-		}
-		if ok {
-			written++
-		}
+	written, err := projectmemory.WriteEntries(ctx, tx, actor.OrganizationID, project.ID, sourceLocale, entries)
+	if err != nil {
+		return 0, err
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return 0, err

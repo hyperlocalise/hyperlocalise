@@ -56,6 +56,28 @@ describe("extractTranslationImportEntriesStep", () => {
     });
   });
 
+  it("reads the file through the source's import settings", async () => {
+    extractSandboxEntriesMock.mockResolvedValue({
+      ok: true,
+      entries: { "Strings!1:1": "Bon retour" },
+    });
+
+    await expect(
+      extractTranslationImportEntriesStep({
+        sandboxId: "sbx",
+        filePath: "strings.xlsx",
+        targetLocale: "fr-FR",
+        sourceLocale: "en-US",
+        importSettingsPath: ".hl-import-settings.json",
+      }),
+    ).resolves.toEqual({ "Strings!1:1": "Bon retour" });
+    expect(extractSandboxEntriesMock).toHaveBeenCalledWith("sbx", "strings.xlsx", {
+      sourceLocale: "en-US",
+      locale: "fr-FR",
+      importSettingsPath: ".hl-import-settings.json",
+    });
+  });
+
   it("passes only the target locale for other formats", async () => {
     extractSandboxEntriesMock.mockResolvedValue({ ok: true, entries: {} });
 

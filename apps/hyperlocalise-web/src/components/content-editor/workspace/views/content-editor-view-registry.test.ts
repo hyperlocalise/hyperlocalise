@@ -12,15 +12,20 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { CONTENT_EDITOR_DETAILS_SECTION_ORDER } from "@/components/content-editor/workspace/store/content-editor-details-sections-store";
+import { CONTENT_EDITOR_DETAILS_SECTION_ORDER } from "@/packages/content-editor/describing-keys/details-sections-store";
 
 import {
-  CONTENT_EDITOR_COMFORTABLE_LAYOUT,
+  CONTENT_EDITOR_COMPACT_LAYOUT,
   CONTENT_EDITOR_DETAILS_VIEW_IDS,
-  CONTENT_EDITOR_SIDE_BY_SIDE_LAYOUT,
-} from "./content-editor-view-layouts";
+  CONTENT_EDITOR_FILE_LAYOUT,
+  CONTENT_EDITOR_FILES_LAYOUT,
+} from "@/packages/content-editor/arranging-panels/fixed-layouts";
+import { CONTENT_EDITOR_VIEW_MODULES } from "./content-editor-view-modules";
 import { CONTENT_EDITOR_BUNDLED_VIEWS } from "./content-editor-view-outlet";
-import { CONTENT_EDITOR_VIEWS, getContentEditorView } from "./content-editor-view-registry";
+import {
+  CONTENT_EDITOR_VIEWS,
+  getContentEditorView,
+} from "@/packages/content-editor/arranging-panels/panels";
 
 describe("content editor view registry", () => {
   it("registers each view once", () => {
@@ -44,7 +49,7 @@ describe("content editor view registry", () => {
 
   it("loads each view as a component module", async () => {
     for (const view of CONTENT_EDITOR_VIEWS) {
-      const module = await view.load();
+      const module = await CONTENT_EDITOR_VIEW_MODULES[view.id]();
       // Observer views are memo objects; plain views are functions.
       expect(["function", "object"]).toContain(typeof module.default);
       expect(module.default).toBeTruthy();
@@ -53,34 +58,46 @@ describe("content editor view registry", () => {
 
   it("bundles the same components the registry loads", async () => {
     for (const [id, component] of Object.entries(CONTENT_EDITOR_BUNDLED_VIEWS)) {
-      const module = await getContentEditorView(
-        id as keyof typeof CONTENT_EDITOR_BUNDLED_VIEWS,
-      ).load();
+      const module =
+        await CONTENT_EDITOR_VIEW_MODULES[id as keyof typeof CONTENT_EDITOR_BUNDLED_VIEWS]();
       expect(module.default).toBe(component);
     }
   });
 
-  it("describes today's layouts with registered views", () => {
+  it("describes the fixed panes with registered views", () => {
     const panes = [
-      ...Object.values(CONTENT_EDITOR_COMFORTABLE_LAYOUT.panes),
-      ...Object.values(CONTENT_EDITOR_SIDE_BY_SIDE_LAYOUT.panes),
+      ...Object.values(CONTENT_EDITOR_COMPACT_LAYOUT.panes),
+      ...Object.values(CONTENT_EDITOR_FILE_LAYOUT.panes),
+      ...Object.values(CONTENT_EDITOR_FILES_LAYOUT.panes),
     ];
     for (const ids of panes) {
       for (const id of ids) {
         expect(getContentEditorView(id).id).toBe(id);
       }
     }
-    expect(CONTENT_EDITOR_COMFORTABLE_LAYOUT.panes.intelligence).toEqual(
+    expect(CONTENT_EDITOR_COMPACT_LAYOUT.panes.intelligence).toEqual(
       CONTENT_EDITOR_DETAILS_VIEW_IDS,
     );
   });
 
   it("marks text-only tools unavailable for images and videos", () => {
     for (const fileFamily of ["image", "video"] as const) {
-      expect(getContentEditorView("limit").availableFor({ fileFamily })).toBe(false);
       expect(getContentEditorView("source").availableFor({ fileFamily })).toBe(false);
+      expect(getContentEditorView("glossary").availableFor({ fileFamily })).toBe(false);
+      expect(getContentEditorView("unicode").availableFor({ fileFamily })).toBe(false);
       expect(getContentEditorView("tm").availableFor({ fileFamily })).toBe(true);
+      expect(getContentEditorView("activity").availableFor({ fileFamily })).toBe(true);
     }
-    expect(getContentEditorView("limit").availableFor({ fileFamily: "text" })).toBe(true);
+    expect(getContentEditorView("glossary").availableFor({ fileFamily: "text" })).toBe(true);
+    expect(getContentEditorView("unicode").availableFor({ fileFamily: "text" })).toBe(true);
+  });
+
+  it("offers Source text only where the source can be edited", () => {
+    const source = getContentEditorView("source");
+
+    expect(source.availableFor({ fileFamily: "text", canEditSourceText: true })).toBe(true);
+    expect(source.availableFor({ fileFamily: "text", canEditSourceText: false })).toBe(false);
+    // Before a string loads nothing is known, so nothing is hidden yet.
+    expect(source.availableFor({ fileFamily: "text" })).toBe(true);
   });
 });

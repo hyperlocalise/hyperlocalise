@@ -10,8 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { ProjectFileContentEditorQueueFilter } from "@/api/routes/project/project.schema";
-import { projectFileCatQueueFilterSchema } from "@/api/routes/project/project.schema";
+import type { ProjectFileContentEditorQueueFilter } from "@/lib/projects/content-editor/queue-filter-schema";
+import { projectFileCatQueueFilterSchema } from "@/lib/projects/content-editor/queue-filter-schema";
 import {
   canOpenNativeJobContentEditor,
   canOpenProviderJobContentEditor,
@@ -21,7 +21,7 @@ import {
   serializeAdvancedQueueFilter,
 } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 import { DEFAULT_PROJECT_BRANCH_NAME } from "@/lib/projects/branches/project-branch-name";
-import { isWaitingTask } from "@/lib/projects/jobs/person-task";
+import { isWaitingTask, readWorkflowTaskStep } from "@/lib/projects/jobs/person-task";
 import { resolveJobProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
 
 export const jobContentEditorQueueFilterParam = "queueFilter";
@@ -42,11 +42,22 @@ export type JobContentEditorTarget = {
 export type JobContentEditorQueueFilterContext = {
   kind?: JobContentEditorTarget["kind"];
   status?: JobContentEditorTarget["status"];
+  /** The job's saved input, to tell a person's translate task from other jobs. */
+  inputPayload?: unknown;
 };
 
+/**
+ * The queue a job's editor opens on. A translate task a person holds waits for review like a
+ * post-edit or proofread task, but its strings have no text yet, so it opens on the untranslated
+ * strings rather than on those waiting for review.
+ */
 export function resolveDefaultJobContentEditorQueueFilter(
   job: JobContentEditorQueueFilterContext,
 ): ProjectFileContentEditorQueueFilter {
+  if (job.kind === "translation" && readWorkflowTaskStep(job.inputPayload) === "translate") {
+    return "untranslated";
+  }
+
   if (job.kind === "review" || job.kind === "proofread" || job.status === "waiting_for_review") {
     return "needs_review";
   }

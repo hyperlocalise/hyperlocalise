@@ -46,6 +46,12 @@ func TestSerializeEditorFilteredExportAllFormats(t *testing.T) {
 			bodyContains: []string{"greet,\"\"user\"\"", "Hello\nworld"},
 		},
 		{
+			format:       "docx",
+			extension:    "docx",
+			contentType:  "wordprocessingml.document",
+			bodyContains: nil,
+		},
+		{
 			format:       "tmx",
 			extension:    "tmx",
 			contentType:  "application/x-tmx+xml",
@@ -83,7 +89,7 @@ func TestSerializeEditorFilteredExportAllFormats(t *testing.T) {
 		require.Equal(t, http.StatusOK, rec.Code, tc.format)
 		require.Equal(t, tc.extension, rec.Header().Get("X-Export-Extension"), tc.format)
 		require.Contains(t, rec.Header().Get("Content-Type"), tc.contentType, tc.format)
-		if tc.format == "xlsx" {
+		if tc.format == "xlsx" || tc.format == "docx" {
 			require.NotEmpty(t, rec.Body.Bytes())
 			require.Equal(t, byte('P'), rec.Body.Bytes()[0])
 			continue
@@ -95,12 +101,22 @@ func TestSerializeEditorFilteredExportAllFormats(t *testing.T) {
 	}
 }
 
+func TestSerializeEditorFilteredExportProtectsSpreadsheets(t *testing.T) {
+	mux := http.NewServeMux()
+	registerRoutes(mux, newHandler(), stubSessionVerifier{claims: AuthClaims{UserID: "user_123"}})
+
+	rec := postEditorFilteredExport(mux, `{"format":"csv","rows":[{"key":"total","sourceText":"Total","targetText":"=SUM(A1:A3)","sourceLocale":"en","targetLocale":"fr","sourcePath":"en.json"}]}`)
+
+	require.Equal(t, http.StatusOK, rec.Code)
+	require.Contains(t, rec.Body.String(), "total,en,fr,Total,'=SUM(A1:A3),en.json,target_text\n")
+}
+
 func TestSerializeEditorFilteredExportValidation(t *testing.T) {
 	h := newHandler()
 	mux := http.NewServeMux()
 	registerRoutes(mux, h, stubSessionVerifier{claims: AuthClaims{UserID: "user_123"}})
 
-	require.Equal(t, http.StatusBadRequest, postEditorFilteredExport(mux, `{"format":"docx","rows":[]}`).Code)
+	require.Equal(t, http.StatusBadRequest, postEditorFilteredExport(mux, `{"format":"pdf","rows":[]}`).Code)
 	require.Equal(t, http.StatusBadRequest, postEditorFilteredExport(mux, `{"format":"csv","rows":[]}`).Code)
 
 	req := httptest.NewRequest(

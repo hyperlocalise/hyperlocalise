@@ -145,7 +145,7 @@ func TestComposeSegmentValidationPropagatesContextToProvider(t *testing.T) {
 
 func TestComposeSegmentValidationAppendsSpellingWarnings(t *testing.T) {
 	fake := &fakeSpellChecker{
-		issues: []SpellingIssue{{Word: "recieve", Suggestions: []string{"receive"}}},
+		issues: []SpellingIssue{{Word: spellcheck.Word{Text: "recieve"}, Suggestions: []string{"receive"}}},
 	}
 	h := &handler{validate: segmentvalidate.ValidateSegment, spellChecker: fake}
 
@@ -168,7 +168,7 @@ func TestComposeSegmentValidationAppendsSpellingWarnings(t *testing.T) {
 
 func TestComposeSegmentValidationRepeatedMisspellingProducesOneWarning(t *testing.T) {
 	fake := &fakeSpellChecker{
-		issues: []SpellingIssue{{Word: "recieve", Suggestions: []string{"receive"}}},
+		issues: []SpellingIssue{{Word: spellcheck.Word{Text: "recieve"}, Suggestions: []string{"receive"}}},
 	}
 	h := &handler{validate: segmentvalidate.ValidateSegment, spellChecker: fake}
 
@@ -184,7 +184,7 @@ func TestComposeSegmentValidationRepeatedMisspellingProducesOneWarning(t *testin
 
 	var recieveOccurrences int
 	for _, word := range fake.receivedWords {
-		if word == "recieve" {
+		if word.Text == "recieve" {
 			recieveOccurrences++
 		}
 	}

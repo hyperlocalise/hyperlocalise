@@ -12,30 +12,22 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { ReactNode } from "react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useFailureNotice } from "@/components/ui/failure-notice";
+import { useProjectAiDisabledBy } from "@/lib/ai/use-project-ai-disabled-by";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { observer } from "mobx-react-lite";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import {
-  ArrowsLeftRightIcon,
-  FileIcon,
-  TranslateIcon,
-  UploadSimpleIcon,
-  WarningIcon,
-} from "@phosphor-icons/react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { GlobeIcon, TranslateIcon } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
-import { TmsUserConnectionErrorPanel } from "@/components/app-shell/tms-user-connection-prompt";
-import { isTmsUserConnectionRequiredError } from "@/lib/providers/credentials/tms-user-connection-shared";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Spinner } from "@/components/ui/spinner";
-import { TypographyP } from "@/components/ui/typography";
-import { readApiResponseError } from "@/lib/api-error";
-import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { Box } from "@/components/ui/layout/box";
+import { AiFeatureAction } from "@/components/billing/ai-feature-action";
+import { LocaleMenu } from "@/components/locale-menu/locale-menu";
 import { getProjectWorkspaceCapabilities } from "@/lib/projects/workspace-resource-capabilities";
 import {
   buildProjectFileContentEditorHref,
@@ -43,94 +35,41 @@ import {
   resolveProjectFileContentEditorTargetLocaleResolution,
 } from "@/lib/projects/project-file-content-editor-routing";
 import { DEFAULT_PROJECT_BRANCH_NAME } from "@/lib/projects/branches/project-branch-name";
-import {
-  inspectBilingualFile,
-  matchProjectLocale,
-  type BilingualFileSummary,
-} from "@/lib/projects/files/bilingual-file-inspection";
-import { TranslationImportStatusToggle } from "@/components/translation-import/translation-import-status-toggle";
-import {
-  defaultTranslationImportStatus,
-  type TranslationImportStatus,
-} from "@/lib/projects/files/translation-file-import-state-schema";
-import { startTranslationImport } from "@/lib/projects/files/translation-import-client";
-import { setProjectUploadFile } from "@/lib/projects/files/staged-upload-client";
 import { getSupportedSourceUploadAccept } from "@/lib/translation/file-formats";
 
 import {
   ProjectPageShell,
   ProjectSectionHeader,
-  ProjectSectionTitle,
   useProjectPageQuery,
 } from "../../_components/project-page-shell";
 import { ProjectFileActionDialogs } from "./project-file-action-dialogs";
 import { ProjectFileDeleteDialog } from "./project-file-delete-dialog";
+import { ProjectFileMoveDialog } from "./project-file-move-dialog";
 import { ImportTranslationsDialog } from "./import-translations-dialog";
-import { importTranslationsDialogMessages } from "./import-translations-dialog.messages";
-import type { StartedTranslationImport } from "./translation-import-results";
-import type { ProjectFileTreeActionsConfig } from "./project-file-tree-context-menu";
-import { ProjectFilesBranchFilter } from "./project-files-branch-filter";
-import {
-  ProjectFilesTreePanel,
-  projectFilesQueryKey,
-  sortFilesByPath,
-} from "./project-files-tree-panel";
-import { ProjectFilesTree } from "./project-files-tree";
-import { formatBytes } from "./project-files-shared";
+import type { StartedTranslationImport } from "@/packages/files/importing-translations/translation-import-results";
+import type { FileActions } from "@/packages/files/browsing-files/file-actions";
+import { ProjectFilesBranchFilter, useIsProjectBranchMissing } from "./project-files-branch-filter";
+import { AddFilesButton } from "@/packages/files/uploading-files/add-files-button";
+import { FilesToUpload } from "@/packages/files/uploading-files/files-to-upload";
+import { BranchNotFound } from "@/packages/projects/managing-branches/branch-not-found";
+import { ALL_LANGUAGES } from "@/lib/projects/project-file-progress";
+import { useProjectFileUploads } from "./use-project-file-uploads";
+import { ProjectFilesTreePanel, sortFilesByPath } from "./project-files-tree-panel";
 import { projectFilesPageContentMessages as messages } from "./project-files-page-content.messages";
-import { useProjectFileActions } from "./use-project-file-actions";
 import {
-  translationAsSourceReceiptsQueryKey,
-  translationAsSourceSendsQueryKey,
-} from "./translation-as-source-sent-mark";
+  buildProjectFileActionCapabilities,
+  useProjectFileActions,
+} from "./use-project-file-actions";
+import { sentFilesMessages } from "@/packages/files/browsing-files/sent-files.messages";
 import { UseTranslationAsSourceDialog } from "./use-translation-as-source-dialog";
-import {
-  PROJECT_FILES_MAX_UPLOAD,
-  fileKey,
-  sourcePathForFile,
-  type ProjectFileDialogAction,
-} from "../store/project-files-page-store";
+import type { ProjectFileDialogAction } from "../store/project-files-page-store";
 import {
   ProjectFilesPageStoreProvider,
   useProjectFilesPageStore,
 } from "../store/project-files-store-context";
 
 const FILE_ACCEPT = getSupportedSourceUploadAccept();
-const MAX_UPLOAD_FILES = PROJECT_FILES_MAX_UPLOAD;
 const EMPTY_LOCALES: readonly string[] = [];
-
-/**
- * A picked XLIFF file or String Catalog that already carries translations, and whether to
- * import them along with the source.
- */
-export type BilingualUploadOption = {
-  summary: BilingualFileSummary;
-  /** Project target locales the file translates, with how many units each has. */
-  locales: Array<{ locale: string; translatedUnits: number }>;
-  /** Locales the file translates that the project does not. */
-  skippedLocales: string[];
-  include: boolean;
-};
-
-/** Pairs a picked file's translated locales with the project's target locales. */
-export function bilingualUploadOption(
-  summary: BilingualFileSummary,
-  targetLocales: readonly string[],
-  include: boolean,
-): BilingualUploadOption {
-  const locales: BilingualUploadOption["locales"] = [];
-  const skippedLocales: string[] = [];
-  for (const target of summary.targets) {
-    if (target.translatedUnits === 0) continue;
-    const locale = matchProjectLocale(target.locale, targetLocales);
-    if (locale && !locales.some((entry) => entry.locale === locale)) {
-      locales.push({ locale, translatedUnits: target.translatedUnits });
-    } else if (!locale && target.locale) {
-      skippedLocales.push(target.locale);
-    }
-  }
-  return { summary, locales, skippedLocales, include: include && locales.length > 0 };
-}
 
 function ProjectFileDialogHost({
   file,
@@ -142,6 +81,8 @@ function ProjectFileDialogHost({
   sourceLocale,
   nativeSourcePaths,
   branch,
+  canApproveImports,
+  onDone,
   onClose,
 }: {
   file: ProjectFileRecord;
@@ -153,6 +94,8 @@ function ProjectFileDialogHost({
   sourceLocale: string;
   nativeSourcePaths: readonly string[];
   branch: string | null;
+  canApproveImports: boolean;
+  onDone: (label: string) => void;
   onClose: () => void;
 }) {
   const actions = useProjectFileActions({
@@ -232,104 +175,77 @@ function ProjectFileDialogHost({
     translateDialogOpen,
   ]);
 
-  return <ProjectFileActionDialogs file={file} actions={actions} />;
-}
-
-function apiPath(organizationSlug: string, projectId: string) {
-  return `/api/orgs/${encodeURIComponent(organizationSlug)}/projects/${encodeURIComponent(projectId)}/files`;
-}
-
-export type ProjectFilesTreeRenderer = (props: {
-  files: ProjectFileRecord[];
-  selectedSourcePath: string | null;
-  onSelectFile: (sourcePath: string | null) => void;
-}) => ReactNode;
-
-export type ProjectFilesErrorRenderer = (props: {
-  organizationSlug: string;
-  error: unknown;
-}) => ReactNode;
-
-function defaultRenderFilesTree({
-  files,
-  selectedSourcePath,
-  onSelectFile,
-}: Parameters<ProjectFilesTreeRenderer>[0]) {
   return (
-    <ProjectFilesTree
-      files={files}
-      selectedSourcePath={selectedSourcePath}
-      onSelectFile={onSelectFile}
+    <ProjectFileActionDialogs
+      file={file}
+      actions={actions}
+      canApproveImports={canApproveImports}
+      onDone={onDone}
     />
   );
-}
-
-function DefaultRenderFilesError({
-  organizationSlug,
-  error,
-}: Parameters<ProjectFilesErrorRenderer>[0]) {
-  const intl = useIntl();
-
-  if (isTmsUserConnectionRequiredError(error)) {
-    return (
-      <TmsUserConnectionErrorPanel
-        organizationSlug={organizationSlug}
-        resource="files"
-        error={error}
-      />
-    );
-  }
-
-  return (
-    <>
-      <TypographyP className="text-flame-100" size="small" weight="medium">
-        <FormattedMessage {...messages.filesFailedToLoad} />
-      </TypographyP>
-      <TypographyP className="mt-1" size="small" tone="subtle">
-        {error instanceof Error ? error.message : intl.formatMessage(messages.loadFailedFallback)}
-      </TypographyP>
-    </>
-  );
-}
-
-function defaultRenderFilesError(props: Parameters<ProjectFilesErrorRenderer>[0]) {
-  return <DefaultRenderFilesError {...props} />;
 }
 
 export function ProjectFilesPageContent({
   organizationSlug,
   projectId,
+  canImportTranslations = true,
+  canApproveImports = true,
+  canUploadSources = true,
 }: {
   organizationSlug: string;
   projectId: string;
+  /** Whether the person's role may import translated files. */
+  canImportTranslations?: boolean;
+  /** Whether the person's role may approve translations on import. */
+  canApproveImports?: boolean;
+  /** Whether the person's role may upload source files, and change, move or delete them. */
+  canUploadSources?: boolean;
 }) {
   return (
     <ProjectFilesPageStoreProvider organizationSlug={organizationSlug} projectId={projectId}>
-      <ProjectFilesPageContentInner />
+      <ProjectFilesPageContentInner
+        canImportTranslations={canImportTranslations}
+        canApproveImports={canApproveImports}
+        canUploadSources={canUploadSources}
+      />
     </ProjectFilesPageStoreProvider>
   );
 }
 
-const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentInner() {
+const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentInner({
+  canImportTranslations,
+  canApproveImports,
+  canUploadSources,
+}: {
+  canImportTranslations: boolean;
+  canApproveImports: boolean;
+  canUploadSources: boolean;
+}) {
   const intl = useIntl();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const queryClient = useQueryClient();
   const pageStore = useProjectFilesPageStore();
   const organizationSlug = pageStore.organizationSlug;
   const projectId = pageStore.projectId;
-  const selectedFiles = pageStore.selectedFiles;
   const loadedFiles = pageStore.loadedFiles;
 
   const selectedSourcePath = searchParams.get("sourcePath");
-  const highlightLocale = searchParams.get("locale");
+  const localeParam = searchParams.get("locale");
+  const highlightLocale = localeParam === ALL_LANGUAGES ? null : localeParam;
   const selectedBranchParam = searchParams.get("branch");
   const projectCapabilities = getProjectWorkspaceCapabilities({ projectId: pageStore.projectId });
   const isProviderProject = projectCapabilities.isProviderProject;
+  const canUploadFiles = projectCapabilities.canUploadFiles && canUploadSources;
   const selectedBranch = isProviderProject
     ? selectedBranchParam
     : selectedBranchParam || DEFAULT_PROJECT_BRANCH_NAME;
+  const isBranchMissing = useIsProjectBranchMissing({
+    organizationSlug,
+    projectId,
+    branch: selectedBranch,
+    enabled: !isProviderProject,
+  });
 
   const setSelectedSourcePath = useCallback(
     (sourcePath: string | null) => {
@@ -341,6 +257,15 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
       }
       const query = params.toString();
       router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+    },
+    [pathname, router, searchParams],
+  );
+
+  const setHighlightLocale = useCallback(
+    (locale: string) => {
+      const params = new URLSearchParams(searchParams.toString());
+      params.set("locale", locale);
+      router.replace(`${pathname}?${params.toString()}`, { scroll: false });
     },
     [pathname, router, searchParams],
   );
@@ -360,183 +285,12 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
     [pathname, router, searchParams],
   );
 
-  const { client: goSvcClient } = useGoSvcClient();
-  const [keepApprovedTranslations, setKeepApprovedTranslations] = useState(false);
-  // Shares its cache with the project settings page, which owns this setting.
-  const contentEditorBehaviorQuery = useQuery({
-    queryKey: ["project-content-editor-behavior", organizationSlug, projectId],
-    queryFn: async () =>
-      (await goSvcClient.project.contentEditorBehavior(organizationSlug, projectId))
-        .contentEditorBehavior,
-    enabled: selectedFiles.length > 0,
-    // Read again for each new selection, so a change made in settings is seen.
-    staleTime: 0,
-  });
-  if (selectedFiles.length === 0 && keepApprovedTranslations) {
-    setKeepApprovedTranslations(false);
-  }
-  const offerKeepApprovedTranslations =
-    contentEditorBehaviorQuery.data?.approvedTranslationsOnSourceChange === "needs_review";
-
-  // Picked XLIFF files that already carry translations, read once per selection.
-  const [bilingualSummaries, setBilingualSummaries] = useState<
-    ReadonlyMap<string, BilingualFileSummary>
-  >(() => new Map());
-  const [bilingualExcluded, setBilingualExcluded] = useState<ReadonlySet<string>>(() => new Set());
-  const [bilingualImportStatus, setBilingualImportStatus] = useState<TranslationImportStatus>(
-    defaultTranslationImportStatus,
-  );
+  const aiDisabledBy = useProjectAiDisabledBy({ organizationSlug, projectId });
+  // What was just done to a file, on its row. A place of "" is the title of the list.
+  const fileDone = useDoneMark();
   const [importDialog, setImportDialog] = useState<{
     initialImports?: readonly StartedTranslationImport[];
   } | null>(null);
-  const selectedFilesKey = selectedFiles.map(fileKey).join("\n");
-  useEffect(() => {
-    let cancelled = false;
-    const files = [...selectedFiles];
-    void Promise.all(
-      files.map(
-        async (file) =>
-          [fileKey(file), await inspectBilingualFile(file).catch(() => null)] as const,
-      ),
-    ).then((entries) => {
-      if (cancelled) return;
-      const summaries = new Map<string, BilingualFileSummary>();
-      for (const [key, summary] of entries) {
-        if (summary) summaries.set(key, summary);
-      }
-      setBilingualSummaries(summaries);
-    });
-    return () => {
-      cancelled = true;
-    };
-    // selectedFilesKey changes whenever the observable selection does.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedFilesKey]);
-
-  const uploadFiles = useMutation({
-    mutationFn: async ({
-      files,
-      keepApproved,
-      translationImports,
-    }: {
-      files: File[];
-      keepApproved: boolean;
-      /** Bilingual files whose translations import once their source is read. */
-      translationImports: Array<{ file: File; locale: string; status: TranslationImportStatus }>;
-    }) => {
-      // Files dropped together share one id, so a workflow set to run once per upload starts one
-      // run for the drop. A file on its own is its own batch and needs none.
-      const uploadBatchId = files.length > 1 ? `files-page-${crypto.randomUUID()}` : null;
-      for (const file of files) {
-        const formData = new FormData();
-        if (uploadBatchId) formData.set("workflowRunId", uploadBatchId);
-        await setProjectUploadFile(formData, {
-          organizationSlug,
-          projectId,
-          file,
-          fallbackMessage: intl.formatMessage(messages.uploadFileFailed, {
-            sourcePath: sourcePathForFile(file),
-          }),
-        });
-        formData.set("sourcePath", sourcePathForFile(file));
-        if (keepApproved) formData.set("keepApproved", "true");
-        if (!isProviderProject && selectedBranch) {
-          formData.set("branch", selectedBranch);
-        }
-
-        const response = await fetch(apiPath(organizationSlug, projectId), {
-          method: "POST",
-          body: formData,
-        });
-
-        if (!response.ok) {
-          throw await readApiResponseError(
-            response,
-            intl.formatMessage(messages.uploadFileFailed, {
-              sourcePath: sourcePathForFile(file),
-            }),
-          );
-        }
-      }
-
-      // The import waits for the source to be read, so it can start right away.
-      const started: StartedTranslationImport[] = [];
-      for (const { file, locale, status } of translationImports) {
-        const sourcePath = sourcePathForFile(file);
-        const key = `${fileKey(file)}:${locale}`;
-        try {
-          const { id } = await startTranslationImport({
-            organizationSlug,
-            projectId,
-            file,
-            sourcePath,
-            locale,
-            status,
-            branch: isProviderProject ? null : selectedBranch,
-            fallbackMessage: intl.formatMessage(importTranslationsDialogMessages.importFailed),
-          });
-          started.push({ key, sourcePath, locale, importId: id, startError: null });
-        } catch (error) {
-          started.push({
-            key,
-            sourcePath,
-            locale,
-            importId: null,
-            startError:
-              error instanceof Error && error.message
-                ? error.message
-                : intl.formatMessage(importTranslationsDialogMessages.importFailed),
-          });
-        }
-      }
-      return { started };
-    },
-    onSuccess: async ({ started }, { files }) => {
-      setKeepApprovedTranslations(false);
-      setBilingualExcluded(new Set());
-      setBilingualImportStatus(defaultTranslationImportStatus);
-      if (started.length > 0) {
-        setImportDialog({ initialImports: started });
-      }
-      const lastUploadedPath = files.at(-1) ? sourcePathForFile(files.at(-1) as File) : null;
-      pageStore.clearSelectedFiles();
-      await Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: projectFilesQueryKey(organizationSlug, projectId, undefined, selectedBranch),
-        }),
-        // A new upload of a sent file can change its sent mark, and one here removes its From mark.
-        queryClient.invalidateQueries({
-          queryKey: translationAsSourceSendsQueryKey(organizationSlug, projectId),
-        }),
-        queryClient.invalidateQueries({
-          queryKey: translationAsSourceReceiptsQueryKey(organizationSlug, projectId),
-        }),
-      ]);
-      if (lastUploadedPath) {
-        setSelectedSourcePath(lastUploadedPath);
-      }
-      toast.success(intl.formatMessage(messages.uploadSuccess, { count: files.length }));
-    },
-    onError: (error) => {
-      toast.error(
-        error instanceof Error ? error.message : intl.formatMessage(messages.uploadFailed),
-      );
-    },
-  });
-
-  const addSelectedFiles = useCallback(
-    (nextFiles: File[]) => {
-      pageStore.addSelectedFiles(nextFiles);
-    },
-    [pageStore],
-  );
-
-  const removeSelectedFile = useCallback(
-    (file: File) => {
-      pageStore.removeSelectedFile(file);
-    },
-    [pageStore],
-  );
 
   const setLoadedFiles = useCallback(
     (files: ProjectFileRecord[]) => {
@@ -548,8 +302,18 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
   const resolvedFiles = useMemo(() => sortFilesByPath(loadedFiles), [loadedFiles]);
   const projectQuery = useProjectPageQuery(organizationSlug, projectId);
   const projectTargetLocales = projectQuery.data?.targetLocales;
+  // A TMS project can't add its languages up: that would take a request for each language.
+  const canShowAllLanguages = !isProviderProject && (projectTargetLocales?.length ?? 0) > 1;
+  const showsAllLanguages = canShowAllLanguages && localeParam === ALL_LANGUAGES;
+  // Without a choice, the work left is that of the project's first language.
+  const progressLocale =
+    projectTargetLocales?.find((locale) => locale === highlightLocale) ??
+    projectTargetLocales?.[0] ??
+    null;
   const projectSourceLocale = projectQuery.data?.sourceLocale ?? "en";
 
+  const openFailure = useFailureNotice();
+  const { show: showOpenFailure } = openFailure;
   const openFileInCat = useCallback(
     (sourcePath: string) => {
       const file = resolvedFiles.find((entry) => entry.sourcePath === sourcePath);
@@ -564,7 +328,10 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
       );
       const targetLocale = targetLocaleResolution.targetLocale;
       if (!canOpenProjectFileContentEditor(file) || !targetLocale) {
-        toast.error(
+        showOpenFailure(
+          intl.formatMessage(messages.openFileFailed, {
+            filename: sourcePath.split("/").pop() || sourcePath,
+          }),
           targetLocale
             ? intl.formatMessage(messages.cannotOpenContentEditor)
             : intl.formatMessage(messages.noTargetLocale),
@@ -606,6 +373,7 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
       resolvedFiles,
       router,
       selectedBranch,
+      showOpenFailure,
     ],
   );
 
@@ -617,17 +385,20 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
     () => resolvedFiles.filter((entry) => !entry.provider).map((entry) => entry.sourcePath),
     [resolvedFiles],
   );
-  const bilingualUploads = useMemo(() => {
-    const uploads = new Map<string, BilingualUploadOption>();
-    if (isProviderProject) return uploads;
-    for (const [key, summary] of bilingualSummaries) {
-      uploads.set(
-        key,
-        bilingualUploadOption(summary, projectTargetLocales ?? [], !bilingualExcluded.has(key)),
-      );
-    }
-    return uploads;
-  }, [bilingualExcluded, bilingualSummaries, isProviderProject, projectTargetLocales]);
+  const { addFiles, filesToUpload } = useProjectFileUploads({
+    isProviderProject,
+    branch: selectedBranch,
+    sourceLocale: projectQuery.data?.sourceLocale,
+    targetLocales: projectTargetLocales,
+    isProjectLoading: projectQuery.isLoading,
+    canApproveImports,
+    onUploaded: (sourcePaths, label) => {
+      setSelectedSourcePath(sourcePaths.at(-1) ?? null);
+      // One file says it on its row. Several say it once, at the title of the list they are in.
+      if (label) fileDone.show(label, sourcePaths.length === 1 ? (sourcePaths[0] ?? "") : "");
+    },
+    onImportsStarted: (initialImports) => setImportDialog({ initialImports }),
+  });
   const contentEditorOpenHint = selectedFileForTree
     ? (() => {
         const targetLocaleResolution = resolveProjectFileContentEditorTargetLocaleResolution(
@@ -660,6 +431,8 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
     null,
   );
   const [fileToDelete, setFileToDelete] = useState<ProjectFileRecord | null>(null);
+  const [deletedFile, setDeletedFile] = useState<ProjectFileRecord | null>(null);
+  const [fileToMove, setFileToMove] = useState<ProjectFileRecord | null>(null);
 
   const closeFileDialog = useCallback(() => {
     pageStore.closeAll();
@@ -672,33 +445,55 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
     [pageStore],
   );
 
-  const treeFileActions = useMemo<ProjectFileTreeActionsConfig>(
+  const treeFileActions = useMemo<FileActions<ProjectFileRecord>>(
     () => ({
-      organizationSlug,
-      projectId,
-      highlightLocale,
-      projectTargetLocales,
-      sourceLocale: projectSourceLocale,
-      nativeSourcePaths,
-      branch: selectedBranch,
+      capabilitiesOf: (file) =>
+        buildProjectFileActionCapabilities({
+          organizationSlug,
+          projectId,
+          file,
+          highlightLocale,
+          projectTargetLocales,
+          branch: selectedBranch,
+          intl,
+        }),
+      renderAiAction: (action) => (
+        <AiFeatureAction
+          organizationSlug={organizationSlug}
+          projectAiDisabledBy={aiDisabledBy}
+          variant="ghost"
+          size="sm"
+          className="w-full justify-start rounded-xl"
+        >
+          {action}
+        </AiFeatureAction>
+      ),
       onViewStrings: (file) => openFileInCat(file.sourcePath),
       onTranslateFile: (file) => openFileDialog(file, "translate"),
-      onImportFile: (file) => openFileDialog(file, "import"),
+      onImportFile: canImportTranslations ? (file) => openFileDialog(file, "import") : undefined,
       onDownloadFile: (file) => openFileDialog(file, "download"),
-      onSegmentationSettings: (file) => openFileDialog(file, "segmentation"),
-      onMessageFormatSettings: (file) => openFileDialog(file, "messageFormat"),
-      onImportSettings: (file) => openFileDialog(file, "importSettings"),
-      onUseTranslationAsSource: setTranslationAsSourceFile,
-      onDeleteFile: setFileToDelete,
+      // The server refuses these from the same roles that may not upload source files.
+      ...(canUploadSources
+        ? {
+            onSegmentationSettings: (file) => openFileDialog(file, "segmentation"),
+            onMessageFormatSettings: (file) => openFileDialog(file, "messageFormat"),
+            onImportSettings: (file) => openFileDialog(file, "importSettings"),
+            onUseTranslationAsSource: setTranslationAsSourceFile,
+            onMoveFile: setFileToMove,
+            onDeleteFile: setFileToDelete,
+          }
+        : {}),
     }),
     [
+      aiDisabledBy,
+      canUploadSources,
+      canImportTranslations,
       highlightLocale,
-      nativeSourcePaths,
+      intl,
       openFileDialog,
       openFileInCat,
       organizationSlug,
       projectId,
-      projectSourceLocale,
       projectTargetLocales,
       selectedBranch,
     ],
@@ -718,6 +513,8 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
           sourceLocale={projectSourceLocale}
           nativeSourcePaths={nativeSourcePaths}
           branch={selectedBranch}
+          canApproveImports={canApproveImports}
+          onDone={(label) => fileDone.show(label, dialogRequest.file.sourcePath)}
           onClose={closeFileDialog}
         />
       ) : null}
@@ -732,6 +529,33 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
           organizationSlug={organizationSlug}
           projectId={projectId}
           sourcePath={translationAsSourceFile.sourcePath}
+          onSent={() =>
+            fileDone.show(
+              intl.formatMessage(sentFilesMessages.sent),
+              translationAsSourceFile.sourcePath,
+            )
+          }
+        />
+      ) : null}
+      {fileToMove ? (
+        <ProjectFileMoveDialog
+          open
+          onOpenChange={(open) => {
+            if (!open) {
+              setFileToMove(null);
+            }
+          }}
+          organizationSlug={organizationSlug}
+          projectId={projectId}
+          file={fileToMove}
+          otherPaths={resolvedFiles.map(({ sourcePath }) => sourcePath)}
+          branch={selectedBranch}
+          onMoved={(file, sourcePath) => {
+            if (file.sourcePath === selectedSourcePath) {
+              setSelectedSourcePath(sourcePath);
+            }
+            fileDone.show(intl.formatMessage(doneMarkMessages.moved), sourcePath);
+          }}
         />
       ) : null}
       {fileToDelete ? (
@@ -750,6 +574,8 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
             if (file.sourcePath === selectedSourcePath) {
               setSelectedSourcePath(null);
             }
+            setDeletedFile(file);
+            fileDone.show(intl.formatMessage(doneMarkMessages.deleted), file.sourcePath);
           }}
         />
       ) : null}
@@ -765,502 +591,118 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
         sourceLocale={projectSourceLocale}
         branch={selectedBranch}
         initialImports={importDialog?.initialImports}
+        canApprove={canApproveImports}
       />
-      <ProjectFilesPageContentView
-        organizationSlug={organizationSlug}
-        projectId={projectId}
-        files={[]}
-        resolvedFiles={resolvedFiles}
-        isFilesLoading={false}
-        isFilesFetching={false}
-        selectedSourcePath={selectedSourcePath}
-        highlightLocale={highlightLocale}
-        selectedBranch={selectedBranch}
-        projectTargetLocales={projectTargetLocales}
-        projectSourceLocale={projectSourceLocale}
-        isProviderProject={isProviderProject}
-        selectedFiles={selectedFiles}
-        isUploading={uploadFiles.isPending}
-        onSelectSourcePath={setSelectedSourcePath}
-        onSelectBranch={setSelectedBranch}
-        onAddSelectedFiles={addSelectedFiles}
-        onRemoveSelectedFile={removeSelectedFile}
-        offerKeepApprovedTranslations={offerKeepApprovedTranslations}
-        keepApprovedTranslations={keepApprovedTranslations}
-        onKeepApprovedTranslationsChange={setKeepApprovedTranslations}
-        bilingualUploads={bilingualUploads}
-        bilingualImportStatus={bilingualImportStatus}
-        onBilingualImportStatusChange={setBilingualImportStatus}
-        onBilingualIncludeChange={(file, include) =>
-          setBilingualExcluded((current) => {
-            const next = new Set(current);
-            if (include) next.delete(fileKey(file));
-            else next.add(fileKey(file));
-            return next;
-          })
-        }
-        onImportTranslations={isProviderProject ? undefined : () => setImportDialog({})}
-        onUploadSelectedFiles={() =>
-          uploadFiles.mutate({
-            files: selectedFiles,
-            keepApproved: offerKeepApprovedTranslations && keepApprovedTranslations,
-            translationImports: selectedFiles.flatMap((file) => {
-              const upload = bilingualUploads.get(fileKey(file));
-              if (!upload?.include) return [];
-              // A String Catalog imports once per locale it translates.
-              return upload.locales.map(({ locale }) => ({
-                file,
-                locale,
-                status: bilingualImportStatus,
-              }));
-            }),
-          })
-        }
-        filesTree={() => (
-          <ProjectFilesTreePanel
-            organizationSlug={organizationSlug}
-            projectId={projectId}
-            selectedSourcePath={selectedSourcePath}
-            onSelectSourcePath={setSelectedSourcePath}
-            onLoadedFilesChange={setLoadedFiles}
-            onActivateFile={openFileInCat}
-            contentEditorOpenHint={contentEditorOpenHint}
-            fileActions={treeFileActions}
+      <ProjectPageShell>
+        <ProjectSectionHeader
+          section={intl.formatMessage(messages.sectionTitle)}
+          actions={
+            projectCapabilities.canUploadFiles && !isBranchMissing ? (
+              <>
+                {canImportTranslations && !isProviderProject ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setImportDialog({})}
+                    disabled={filesToUpload.uploading}
+                  >
+                    <TranslateIcon />
+                    <FormattedMessage {...messages.importTranslations} />
+                  </Button>
+                ) : null}
+                {canUploadFiles ? (
+                  <AddFilesButton
+                    accept={FILE_ACCEPT}
+                    disabled={filesToUpload.uploading}
+                    onAddFiles={addFiles}
+                  />
+                ) : null}
+              </>
+            ) : null
+          }
+        />
+        {isBranchMissing ? (
+          <BranchNotFound
             branch={selectedBranch}
-            headerActions={
-              <ProjectFilesBranchFilter
-                organizationSlug={organizationSlug}
-                projectId={projectId}
-                selectedBranch={selectedBranch}
-                onSelectedBranchChange={setSelectedBranch}
-                allowAllBranches={isProviderProject}
-              />
-            }
+            defaultBranch={DEFAULT_PROJECT_BRANCH_NAME}
+            onViewDefaultBranch={() => setSelectedBranch(DEFAULT_PROJECT_BRANCH_NAME)}
           />
+        ) : (
+          <>
+            {canUploadFiles && filesToUpload.files.length > 0 ? (
+              <FilesToUpload {...filesToUpload} />
+            ) : null}
+            <Box
+              tagName="section"
+              display="flex"
+              minHeight="frame"
+              flexDirection="column"
+              overflow="hidden"
+              borderRadius="medium"
+              border="standard"
+              background="muted"
+            >
+              <Box display="flex" minHeight="0" flexSize="grow" flexDirection="column">
+                <ProjectFilesTreePanel
+                  organizationSlug={organizationSlug}
+                  projectId={projectId}
+                  selectedSourcePath={selectedSourcePath}
+                  onSelectSourcePath={(sourcePath) => {
+                    setSelectedSourcePath(sourcePath);
+                    openFailure.clear();
+                  }}
+                  onLoadedFilesChange={setLoadedFiles}
+                  onActivateFile={openFileInCat}
+                  contentEditorOpenHint={contentEditorOpenHint}
+                  fileActions={treeFileActions}
+                  branch={selectedBranch}
+                  canUploadSources={canUploadSources}
+                  uploadedMark={fileDone.markAt()}
+                  doneLabelAt={fileDone.labelAt}
+                  deletedFile={
+                    deletedFile && fileDone.labelAt(deletedFile.sourcePath) ? deletedFile : null
+                  }
+                  locale={showsAllLanguages ? ALL_LANGUAGES : progressLocale}
+                  headerActions={
+                    <>
+                      {progressLocale ? (
+                        <LocaleMenu
+                          name={intl.formatMessage(messages.progressLanguage)}
+                          value={showsAllLanguages ? null : progressLocale}
+                          locales={projectTargetLocales ?? EMPTY_LOCALES}
+                          all={
+                            canShowAllLanguages
+                              ? {
+                                  label: intl.formatMessage(messages.allLanguages),
+                                  onSelect: () => setHighlightLocale(ALL_LANGUAGES),
+                                }
+                              : undefined
+                          }
+                          icon={<GlobeIcon />}
+                          onValueChange={setHighlightLocale}
+                          showCaret
+                        />
+                      ) : null}
+                      <ProjectFilesBranchFilter
+                        organizationSlug={organizationSlug}
+                        projectId={projectId}
+                        selectedBranch={selectedBranch}
+                        onSelectedBranchChange={setSelectedBranch}
+                        allowAllBranches={isProviderProject}
+                      />
+                    </>
+                  }
+                />
+                {openFailure.notice ? (
+                  <Box flexSize="fixed" padding="1.5u">
+                    {openFailure.notice}
+                  </Box>
+                ) : null}
+              </Box>
+            </Box>
+          </>
         )}
-      />
+      </ProjectPageShell>
     </>
   );
 });
-
-export function ProjectFilesPageContentView({
-  organizationSlug,
-  projectId,
-  files,
-  resolvedFiles,
-  isFilesLoading,
-  isFilesFetching,
-  filesError,
-  selectedSourcePath,
-  highlightLocale: _highlightLocale,
-  selectedBranch: _selectedBranch = null,
-  projectTargetLocales: _projectTargetLocales,
-  projectSourceLocale: _projectSourceLocale = "en",
-  isProviderProject: isProviderProjectProp,
-  selectedFiles,
-  isUploading,
-  onSelectSourcePath,
-  onSelectBranch: _onSelectBranch,
-  onAddSelectedFiles,
-  onRemoveSelectedFile,
-  offerKeepApprovedTranslations = false,
-  keepApprovedTranslations = false,
-  onKeepApprovedTranslationsChange,
-  bilingualUploads,
-  bilingualImportStatus = defaultTranslationImportStatus,
-  onBilingualImportStatusChange,
-  onBilingualIncludeChange,
-  onImportTranslations,
-  onUploadSelectedFiles,
-  renderError = defaultRenderFilesError,
-  renderFilesTree = defaultRenderFilesTree,
-  filesTree,
-}: {
-  organizationSlug: string;
-  projectId: string;
-  files: ProjectFileRecord[];
-  resolvedFiles?: ProjectFileRecord[];
-  isFilesLoading: boolean;
-  isFilesFetching: boolean;
-  filesError?: unknown;
-  selectedSourcePath: string | null;
-  highlightLocale: string | null;
-  selectedBranch?: string | null;
-  projectTargetLocales?: readonly string[] | null;
-  projectSourceLocale?: string;
-  isProviderProject?: boolean;
-  selectedFiles: File[];
-  isUploading: boolean;
-  onSelectSourcePath: (sourcePath: string | null) => void;
-  onSelectBranch?: (branch: string | null) => void;
-  onAddSelectedFiles: (files: File[]) => void;
-  onRemoveSelectedFile: (file: File) => void;
-  /** Show the checkbox that keeps approved translations approved for this upload. */
-  offerKeepApprovedTranslations?: boolean;
-  keepApprovedTranslations?: boolean;
-  onKeepApprovedTranslationsChange?: (keep: boolean) => void;
-  /** Bilingual XLIFF files among the selection, keyed by `fileKey`. */
-  bilingualUploads?: ReadonlyMap<string, BilingualUploadOption>;
-  bilingualImportStatus?: TranslationImportStatus;
-  onBilingualImportStatusChange?: (status: TranslationImportStatus) => void;
-  onBilingualIncludeChange?: (file: File, include: boolean) => void;
-  /** Opens the import translations dialog; the toolbar button hides without it. */
-  onImportTranslations?: () => void;
-  onUploadSelectedFiles: () => void;
-  renderError?: ProjectFilesErrorRenderer;
-  renderFilesTree?: ProjectFilesTreeRenderer;
-  filesTree?: (selectedFile: ProjectFileRecord | null) => ReactNode;
-}) {
-  const intl = useIntl();
-  const inputRef = useRef<HTMLInputElement>(null);
-  const displayFiles = filesTree ? (resolvedFiles ?? files) : files;
-  const selectedFile = useMemo(
-    () => displayFiles.find((file) => file.sourcePath === selectedSourcePath) ?? null,
-    [displayFiles, selectedSourcePath],
-  );
-  const projectCapabilities = getProjectWorkspaceCapabilities({ projectId });
-  const isProviderProject = isProviderProjectProp ?? projectCapabilities.isProviderProject;
-  const canUploadFiles = projectCapabilities.canUploadFiles;
-
-  return (
-    <ProjectPageShell className="gap-4">
-      <ProjectSectionHeader
-        icon={FileIcon}
-        section={intl.formatMessage(messages.sectionTitle)}
-        actions={
-          canUploadFiles ? (
-            <div className="flex w-full flex-col gap-2 sm:w-fit sm:flex-row">
-              {onImportTranslations && !isProviderProject ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={onImportTranslations}
-                  disabled={isUploading}
-                  className="w-full sm:w-fit"
-                >
-                  <TranslateIcon />
-                  <FormattedMessage {...messages.importTranslations} />
-                </Button>
-              ) : null}
-              <Button
-                type="button"
-                onClick={() => inputRef.current?.click()}
-                disabled={isUploading}
-                className="w-full sm:w-fit"
-              >
-                <UploadSimpleIcon />
-                <FormattedMessage {...messages.addFiles} />
-              </Button>
-            </div>
-          ) : null
-        }
-      />
-
-      {canUploadFiles ? (
-        <input
-          ref={inputRef}
-          type="file"
-          multiple
-          accept={FILE_ACCEPT}
-          className="sr-only"
-          onChange={(event) => {
-            const nextFiles = Array.from(event.target.files ?? []);
-            onAddSelectedFiles(nextFiles);
-            event.currentTarget.value = "";
-          }}
-        />
-      ) : null}
-
-      {canUploadFiles && selectedFiles.length > 0 ? (
-        <section className="rounded-lg border border-border bg-muted p-4">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <ProjectSectionTitle>
-                <FormattedMessage {...messages.readyToUpload} />
-              </ProjectSectionTitle>
-              <TypographyP className="mt-1" size="small" tone="subtle">
-                <FormattedMessage
-                  {...messages.filesSelected}
-                  values={{ count: selectedFiles.length, max: MAX_UPLOAD_FILES }}
-                />
-              </TypographyP>
-            </div>
-            <Button
-              type="button"
-              disabled={isUploading}
-              onClick={onUploadSelectedFiles}
-              className="w-full sm:w-fit"
-            >
-              {isUploading ? <Spinner /> : <UploadSimpleIcon />}
-              {isUploading ? (
-                <FormattedMessage {...messages.uploading} />
-              ) : (
-                <FormattedMessage {...messages.upload} />
-              )}
-            </Button>
-          </div>
-          {offerKeepApprovedTranslations ? (
-            <div className="mt-3 flex items-start gap-2">
-              <Checkbox
-                id="keep-approved-translations"
-                aria-describedby="keep-approved-translations-help"
-                className="mt-0.5"
-                checked={keepApprovedTranslations}
-                disabled={isUploading}
-                onCheckedChange={(checked) => onKeepApprovedTranslationsChange?.(checked === true)}
-              />
-              <div className="min-w-0">
-                <label htmlFor="keep-approved-translations" className="text-sm font-medium">
-                  <FormattedMessage {...messages.keepApprovedTranslations} />
-                </label>
-                <TypographyP id="keep-approved-translations-help" size="xsmall" tone="subtle">
-                  <FormattedMessage {...messages.keepApprovedTranslationsHelp} />
-                </TypographyP>
-              </div>
-            </div>
-          ) : null}
-          <ul className="mt-3 divide-y divide-border rounded-md border border-border bg-background">
-            {selectedFiles.map((file) => {
-              const bilingual = bilingualUploads?.get(fileKey(file));
-              return (
-                <li key={fileKey(file)} className="px-3 py-2">
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <div className="flex min-w-0 flex-wrap items-center gap-2">
-                        <TypographyP
-                          className="font-mono"
-                          lineClamp={1}
-                          size="small"
-                          tone="content"
-                        >
-                          {sourcePathForFile(file)}
-                        </TypographyP>
-                        {bilingual ? (
-                          <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-primary/10 px-1.5 py-0.5 text-xs text-primary">
-                            <ArrowsLeftRightIcon className="size-3" aria-hidden="true" />
-                            {bilingual.summary.format === "xcstrings" ? (
-                              <FormattedMessage
-                                {...messages.catalogBadge}
-                                values={{
-                                  source: bilingual.summary.sourceLocale ?? "?",
-                                  count: bilingual.summary.targets.filter(
-                                    (target) => target.translatedUnits > 0,
-                                  ).length,
-                                }}
-                              />
-                            ) : (
-                              <FormattedMessage
-                                {...messages.bilingualBadge}
-                                values={{
-                                  source: bilingual.summary.sourceLocale ?? "?",
-                                  target: bilingual.summary.targets[0]?.locale ?? "?",
-                                }}
-                              />
-                            )}
-                          </span>
-                        ) : null}
-                      </div>
-                      <TypographyP size="xsmall" tone="subtle">
-                        {formatBytes(file.size, intl)}
-                      </TypographyP>
-                    </div>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      disabled={isUploading}
-                      onClick={() => onRemoveSelectedFile(file)}
-                    >
-                      <FormattedMessage {...messages.remove} />
-                    </Button>
-                  </div>
-                  {bilingual ? (
-                    <BilingualUploadControl
-                      file={file}
-                      option={bilingual}
-                      disabled={isUploading}
-                      onIncludeChange={(include) => onBilingualIncludeChange?.(file, include)}
-                    />
-                  ) : null}
-                </li>
-              );
-            })}
-          </ul>
-          {bilingualUploads && [...bilingualUploads.values()].some((option) => option.include) ? (
-            <TranslationImportStatusToggle
-              className="mt-3"
-              value={bilingualImportStatus}
-              onChange={(status) => onBilingualImportStatusChange?.(status)}
-              disabled={isUploading}
-            />
-          ) : null}
-        </section>
-      ) : null}
-
-      <section className="flex min-h-64 flex-col overflow-hidden rounded-lg border border-border bg-muted">
-        {filesTree ? (
-          <div className="flex min-h-0 flex-1 flex-col">{filesTree(selectedFile)}</div>
-        ) : (
-          <>
-            <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-4 py-3">
-              <div>
-                <ProjectSectionTitle>
-                  <FormattedMessage {...messages.projectFilesTitle} />
-                </ProjectSectionTitle>
-                <TypographyP className="mt-0.5" size="small" tone="subtle">
-                  {isFilesLoading ? (
-                    <FormattedMessage {...messages.loading} />
-                  ) : filesError ? (
-                    <FormattedMessage {...messages.couldNotLoad} />
-                  ) : (
-                    <FormattedMessage {...messages.fileCount} values={{ count: files.length }} />
-                  )}
-                </TypographyP>
-              </div>
-              {isFilesFetching && !isFilesLoading ? <Spinner /> : null}
-            </header>
-
-            <div className="flex min-h-0 flex-1 flex-col">
-              {isFilesLoading ? (
-                <TypographyP className="p-4" size="small" tone="subtle">
-                  <FormattedMessage {...messages.loadingFiles} />
-                </TypographyP>
-              ) : filesError ? (
-                <div className="p-4">{renderError({ organizationSlug, error: filesError })}</div>
-              ) : files.length === 0 ? (
-                <div className="flex flex-col gap-2 p-4">
-                  <TypographyP size="small" weight="medium" tone="content">
-                    <FormattedMessage {...messages.noFilesYet} />
-                  </TypographyP>
-                  <TypographyP size="small" tone="subtle">
-                    {isProviderProject ? (
-                      <FormattedMessage {...messages.noProviderFiles} />
-                    ) : (
-                      <FormattedMessage {...messages.noNativeFiles} />
-                    )}
-                  </TypographyP>
-                </div>
-              ) : (
-                <div className="min-h-0 flex-1 p-2">
-                  {renderFilesTree({
-                    files,
-                    selectedSourcePath,
-                    onSelectFile: onSelectSourcePath,
-                  })}
-                </div>
-              )}
-            </div>
-          </>
-        )}
-      </section>
-    </ProjectPageShell>
-  );
-}
-
-function BilingualUploadControl({
-  file,
-  option,
-  disabled,
-  onIncludeChange,
-}: {
-  file: File;
-  option: BilingualUploadOption;
-  disabled: boolean;
-  onIncludeChange: (include: boolean) => void;
-}) {
-  const intl = useIntl();
-  const checkboxId = `bilingual-import-${fileKey(file)}`;
-  const helpId = `${checkboxId}-help`;
-  const skipped =
-    option.skippedLocales.length > 0
-      ? intl.formatList(option.skippedLocales, { type: "conjunction" })
-      : null;
-
-  if (option.locales.length === 0) {
-    return (
-      <p className="mt-2 flex items-start gap-1.5 text-xs text-warning-foreground">
-        <WarningIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-        {skipped ? (
-          <FormattedMessage
-            {...messages.bilingualLocaleMissing}
-            values={{ locale: skipped, count: option.skippedLocales.length }}
-          />
-        ) : (
-          <FormattedMessage {...messages.bilingualLocaleUnknown} />
-        )}
-      </p>
-    );
-  }
-
-  const [firstLocale] = option.locales;
-  const isCatalog = option.summary.format === "xcstrings";
-  return (
-    <div className="mt-2 flex items-start gap-2">
-      <Checkbox
-        id={checkboxId}
-        aria-describedby={helpId}
-        className="mt-0.5"
-        checked={option.include}
-        disabled={disabled}
-        onCheckedChange={(checked) => onIncludeChange(checked === true)}
-      />
-      <div className="min-w-0">
-        <label htmlFor={checkboxId} className="text-sm font-medium">
-          {option.locales.length === 1 && firstLocale ? (
-            <FormattedMessage
-              {...messages.bilingualAlsoImport}
-              values={{ locale: firstLocale.locale }}
-            />
-          ) : (
-            <FormattedMessage
-              {...messages.catalogAlsoImport}
-              values={{
-                count: option.locales.length,
-                locales: intl.formatList(
-                  option.locales.map((entry) => entry.locale),
-                  { type: "conjunction" },
-                ),
-              }}
-            />
-          )}
-        </label>
-        <TypographyP id={helpId} size="xsmall" tone="subtle">
-          {isCatalog ? (
-            <FormattedMessage
-              {...messages.catalogAlsoImportHelp}
-              values={{
-                details: intl.formatList(
-                  option.locales.map((entry) =>
-                    intl.formatMessage(messages.catalogLocaleProgress, {
-                      locale: entry.locale,
-                      translated: entry.translatedUnits,
-                      total: option.summary.totalUnits,
-                    }),
-                  ),
-                  { type: "unit" },
-                ),
-              }}
-            />
-          ) : (
-            <FormattedMessage
-              {...messages.bilingualAlsoImportHelp}
-              values={{
-                translated: firstLocale?.translatedUnits ?? 0,
-                total: option.summary.totalUnits,
-              }}
-            />
-          )}
-          {skipped ? (
-            <>
-              {" "}
-              <FormattedMessage
-                {...messages.bilingualLocalesSkipped}
-                values={{ locales: skipped, count: option.skippedLocales.length }}
-              />
-            </>
-          ) : null}
-        </TypographyP>
-      </div>
-    </div>
-  );
-}

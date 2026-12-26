@@ -14,7 +14,7 @@ import type { VisualCatalogType } from "../schema/types";
 
 /**
  * What each node is, in plain English, for the assistant's prompt. The node picker shows the
- * person the same words through its localised messages (`visual-workflow-editor.messages.ts`);
+ * person the same words through its localised messages (`adding-steps.messages.ts`);
  * these are kept here because that file is client-only and the prompt is built on the server.
  */
 export const VISUAL_NODE_DESCRIPTIONS: Record<
@@ -45,10 +45,20 @@ export const VISUAL_NODE_DESCRIPTIONS: Record<
     purpose:
       "Pull source files into a project and send translations back: ready ones to GitHub, approved ones to GitLab or Bitbucket.",
   },
+  "action.create_pull_request": {
+    title: "Create pull request",
+    purpose:
+      "Open a pull or merge request for prepared repository changes, or return the existing request when the same head and base are replayed.",
+  },
   "action.notify_slack": { title: "Notify Slack", purpose: "Send a Slack message to a channel." },
   "action.notify_email": {
     title: "Send email",
     purpose: "Send a transactional email through Resend or SendGrid.",
+  },
+  "action.create_issue": {
+    title: "Create Linear or Jira issue",
+    purpose:
+      "Create an issue in a Linear team or a Jira project, with the account of the person who set up the step. Gives the issue's identifier and URL.",
   },
   "action.machine_translate": {
     title: "AI translate",
@@ -63,7 +73,7 @@ export const VISUAL_NODE_DESCRIPTIONS: Record<
   "action.create_task": {
     title: "Assign task",
     purpose:
-      "Give a person a translate, post-edit, or proofread task on a source file, with an optional due date or a number of hours until it is due, for MTPE and TEP steps. A post-edit or proofread task can come after an AI translate job or an earlier task: it is made at once, waits, and opens by itself when that job finishes, is marked done or is cancelled.",
+      "Give a person a translate, post-edit, or proofread task on a source file, with an optional due date or a number of hours until it is due, for MTPE and TEP steps. A post-edit or proofread task can come after an AI translate job or an earlier task: it is made at once, waits, and opens by itself when that job finishes or is marked done. If that job is cancelled, the task keeps waiting until a manager cancels it too.",
   },
   "action.apply_job_template": {
     title: "Apply job template",
@@ -89,6 +99,11 @@ export const VISUAL_NODE_DESCRIPTIONS: Record<
     title: "List source files",
     purpose:
       "List a project's source files, optionally under a path, so a For each can translate or assign every file.",
+  },
+  "action.promote_to_master_tm": {
+    title: "Promote to Master TM",
+    purpose:
+      "Write a project's approved translations into its Master TMs, in every language or one. Use it after a QA gate or approval so only signed-off work reaches the Master TM. A project with no Master TM promotes nothing and returns reason no_master_tm.",
   },
   "action.translation_as_source": {
     title: "Use translation as source",
@@ -136,6 +151,21 @@ export const VISUAL_NODE_DESCRIPTIONS: Record<
     title: "Crowdin progress",
     purpose:
       "Report Crowdin translation and approval progress, task statuses, and a pre-translation's status. Use it as the condition of a Wait to pause until Crowdin work is done.",
+  },
+  "action.tms_create_job": {
+    title: "TMS job",
+    purpose:
+      "Send a source file to Smartling, Phrase or Lokalise and open a translation job for it there, with languages and an optional due date. Crowdin has its own Crowdin task step.",
+  },
+  "action.tms_check_progress": {
+    title: "TMS progress",
+    purpose:
+      "Report how far Smartling, Phrase or Lokalise jobs are, or which open jobs of the project are late. Use jobsEnded as the condition of a Wait to pause until the jobs are done or cancelled.",
+  },
+  "action.tms_get_translations": {
+    title: "Get translations from TMS",
+    purpose:
+      "Bring the translated files of Smartling, Phrase or Lokalise jobs back and import them into the project's source file. Approved translations are never replaced.",
   },
   "logic.if": { title: "If", purpose: "Branch on a condition." },
   "logic.switch": { title: "Switch", purpose: "Route to one of several branches." },

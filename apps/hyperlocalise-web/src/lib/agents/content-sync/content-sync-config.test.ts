@@ -20,7 +20,7 @@ import {
   resolveContentSyncTriggerConfig,
   validateContentSyncConfig,
 } from "./content-sync-config";
-import type { ContentSyncConfig } from "./content-sync-types";
+import { PROJECT_CONTENT_SYNC_PROVIDERS, type ContentSyncConfig } from "./content-sync-types";
 
 const githubConfig: ContentSyncConfig = {
   provider: "github",
@@ -28,6 +28,7 @@ const githubConfig: ContentSyncConfig = {
   resourceKey: "acme/web",
   providerFolder: "locales",
   projectFolder: "github/acme/web",
+  pathTemplate: "{{locale}}.json",
 };
 
 describe("content sync config", () => {
@@ -66,7 +67,8 @@ describe("content sync config", () => {
       providerFolder: "",
       projectFolder: "contentful/space-1",
     });
-    expect(isOk(contentful)).toBe(true);
+    // Contentful has its own connector; a content sync naming it could never run.
+    expect(isErr(contentful) && contentful.error.code).toBe("content_sync_provider_not_ready");
   });
 
   it("requires a safe path template for GitLab and keeps its settings", () => {
@@ -130,5 +132,24 @@ describe("content sync config", () => {
     );
     expect(resolveContentSyncTriggerConfig(bitbucket)).toEqual({ mode: "manual" });
     expect(resolveContentSyncRepositoryTarget(bitbucket)).toEqual({ kind: "none" });
+  });
+
+  it("asks a Contentful sync for content types, and runs it for projects only", () => {
+    const contentful: ContentSyncConfig = {
+      provider: "contentful",
+      connectionId: "22222222-2222-4222-8222-222222222222",
+      resourceKey: "Marketing site",
+      providerFolder: "",
+      projectFolder: "contentful/marketing",
+      contentTypeIds: ["article"],
+    };
+    expect(isOk(validateContentSyncConfig(contentful, PROJECT_CONTENT_SYNC_PROVIDERS))).toBe(true);
+    const without = validateContentSyncConfig(
+      { ...contentful, contentTypeIds: [] },
+      PROJECT_CONTENT_SYNC_PROVIDERS,
+    );
+    expect(isErr(without) && without.error.code).toBe("content_sync_content_types_required");
+    const inAutomation = validateContentSyncConfig(contentful);
+    expect(isErr(inAutomation) && inAutomation.error.code).toBe("content_sync_provider_not_ready");
   });
 });

@@ -14,6 +14,7 @@ import { and, eq, inArray, isNotNull, sql } from "drizzle-orm";
 
 import { db, schema } from "@/lib/database/client";
 import { ProjectTranslationService } from "@/lib/projects/translations/project-translation-service";
+import { tagSyncChanges, type SyncChangeActor } from "@/lib/sync/sync-changes";
 
 import type { SourceFileSyncClash } from "./source-file-sync-report";
 
@@ -76,6 +77,9 @@ export async function settleUnchangedSourceFile(input: {
     if (!project) {
       return [];
     }
+    // A sync settling the file: no person is behind it.
+    const syncActor: SyncChangeActor = { actorKind: "system" };
+    await tagSyncChanges(tx, { actor: syncActor });
 
     // Keys the file has: those its last import wrote.
     const present = and(
@@ -118,6 +122,8 @@ export async function settleUnchangedSourceFile(input: {
         key: schema.projectTranslationKeys.key,
         context: schema.projectTranslationKeys.context,
         type: schema.projectTranslationKeys.type,
+        pluralCategory: schema.projectTranslationKeys.pluralCategory,
+        pluralTargetOnly: schema.projectTranslationKeys.pluralTargetOnly,
         maxLength: schema.projectTranslationKeys.maxLength,
       })
       .from(schema.projectTranslationKeys)
@@ -144,12 +150,22 @@ export async function settleUnchangedSourceFile(input: {
         sendApprovedToReviewOnSourceChange:
           project.approvedTranslationsOnSourceChange === "needs_review",
         sourceTextEditable: project.sourceTextEditable,
+        syncActor,
         entries: keys.map((row) => ({
           key: row.key,
           text: fileTextByKey.get(row.key) ?? "",
           context: row.context,
           type: row.type ?? undefined,
           ...(row.maxLength === null ? {} : { maxLength: row.maxLength }),
+          ...(row.pluralCategory
+            ? {
+                plural: {
+                  base: row.key.slice(0, row.key.length - row.pluralCategory.length),
+                  category: row.pluralCategory,
+                  targetOnly: row.pluralTargetOnly,
+                },
+              }
+            : {}),
         })),
       },
       tx,

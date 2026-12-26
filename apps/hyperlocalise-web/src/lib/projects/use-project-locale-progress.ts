@@ -12,23 +12,23 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery } from "@tanstack/react-query";
 
 import type { ProjectLocaleProgressResponse } from "@/api/routes/project/project.schema";
 import { apiClient } from "@/lib/api-client-instance";
+import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { parseProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
 
-export function useProjectLocaleProgressQuery(
+export function projectLocaleProgressQueryOptions(
+  goSvcClient: GoSvcClient,
   organizationSlug: string,
   projectId: string,
-  options?: { enabled?: boolean },
+  branch: string | null = null,
 ) {
-  const { client: goSvcClient } = useGoSvcClient();
-  return useQuery({
-    queryKey: ["project-locale-progress", organizationSlug, projectId],
-    enabled: options?.enabled ?? true,
+  return queryOptions({
+    queryKey: ["project-locale-progress", organizationSlug, projectId, branch],
     queryFn: async () => {
       if (parseProviderProjectId(projectId)) {
         const response = await apiClient.api.orgs[":organizationSlug"].projects[":projectId"][
@@ -44,7 +44,9 @@ export function useProjectLocaleProgressQuery(
       }
 
       try {
-        const body = await goSvcClient.project.localeProgress(organizationSlug, projectId);
+        const body = await goSvcClient.project.localeProgress(organizationSlug, projectId, {
+          branch,
+        });
         return body.locales;
       } catch (error) {
         throw new Error(goSvcErrorMessage(error, "Failed to load locale progress"), {
@@ -52,5 +54,22 @@ export function useProjectLocaleProgressQuery(
         });
       }
     },
+  });
+}
+
+export function useProjectLocaleProgressQuery(
+  organizationSlug: string,
+  projectId: string,
+  options?: { enabled?: boolean; branch?: string | null },
+) {
+  const { client: goSvcClient } = useGoSvcClient();
+  return useQuery({
+    ...projectLocaleProgressQueryOptions(
+      goSvcClient,
+      organizationSlug,
+      projectId,
+      options?.branch?.trim() || null,
+    ),
+    enabled: options?.enabled ?? true,
   });
 }

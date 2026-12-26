@@ -8,13 +8,14 @@ go_library(
         "templates.go",
     ],
     importpath = "github.com/hyperlocalise/hyperlocalise/internal/i18n/srx",
-    visibility = ["//visibility:public"],
+    visibility = ["//:__subpackages__"],
 )
 
 go_test(
     name = "srx_test",
     srcs = [
         "skip_test.go",
+        "srx_benchmark_test.go",
         "srx_decode_test.go",
         "srx_fuzz_test.go",
         "srx_test.go",

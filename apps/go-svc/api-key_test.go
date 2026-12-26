@@ -270,7 +270,10 @@ func TestAPIKeyListVisibility(t *testing.T) {
 
 	rec := env.request(loner, http.MethodGet, "", "")
 	require.Equal(t, http.StatusOK, rec.Code)
-	require.JSONEq(t, `{"apiKeys":[]}`, rec.Body.String())
+	require.JSONEq(t, `{
+        "apiKeys": [],
+        "grantablePermissions": ["jobs:read", "jobs:write", "files:read", "files:write", "memories:read"]
+    }`, rec.Body.String())
 }
 
 func TestAPIKeyListFormatsUsageAndLegacyOwnerlessTokens(t *testing.T) {
@@ -381,4 +384,18 @@ func TestAPIKeyLogPathHidesCustomerIdentifiers(t *testing.T) {
 		require.NotContains(t, safe, "customer-name")
 		require.NotContains(t, safe, "7f1c9d1e")
 	}
+}
+
+func TestAPIKeyOffersEvalsWhenTheyAreOn(t *testing.T) {
+	env := newAPIKeyTestEnv(t, "localization_manager")
+	require.NotContains(t, env.request(env.owner, http.MethodGet, "", "").Body.String(), "evals:")
+	require.NotContains(t, env.mustCreate(t, env.owner, `{"name":"before"}`).APIKey.Permissions, "evals:write")
+
+	env.api.flags = stubWorkspaceFlags{enabled: true}
+	require.Contains(t, env.request(env.owner, http.MethodGet, "", "").Body.String(), `"evals:read","evals:write"`)
+	require.Contains(t, env.mustCreate(t, env.owner, `{"name":"after"}`).APIKey.Permissions, "evals:write")
+
+	reviewer := env.addMember(t, "reviewer")
+	require.NotContains(t, env.request(reviewer, http.MethodGet, "", "").Body.String(), "evals:")
+	require.Equal(t, http.StatusForbidden, env.request(reviewer, http.MethodPost, "", `{"name":"no","permissions":["evals:read"]}`).Code)
 }

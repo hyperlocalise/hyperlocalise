@@ -7,18 +7,26 @@ Your workspace role controls permitted actions. Team and project access determin
 
 | Role | Intended responsibilities |
 | --- | --- |
-| Admin | Full workspace administration, including billing and organization settings. |
+| Admin | Full workspace administration, including billing and organization settings. Only admins can rename the workspace, change its slug, or archive it. |
 | Localization manager | Manage projects, connections, credentials, teams, and guidelines; approve and write back translations. |
 | Developer | Work on projects and technical jobs, sync, and repositories; no translation approval or organization administration. |
 | Reviewer | Work on jobs and AI actions; approve and write back translations; no organization administration. |
 | Translator | Work on assigned jobs and draft translations; no approval or administration. |
 | Member | Read permitted workspace, project, team, glossary, memory, and job information. |
 
-Open **Members** → **Role permissions** for the permissions shown in your workspace. An administrator can update a member’s role. Use [teams](/platform/workspace/teams) to decide which projects each person can open.
+Open **Settings** → **Members** → **Role permissions** for the permissions shown in your workspace. An administrator can update a member’s role. Use [teams](/platform/workspace/teams) to decide which projects each person can open.
 
 ## Choose roles for a translation team
 
+Translators change translations only through their tasks: in the editor they can save, replace, restore or undo only the strings and languages of an open task assigned to them. They can still open and read the rest of a project they have access to: the editor shows those strings read-only, marked **Not in your task**. A save outside their tasks is refused with "This string is not part of an open task of yours in this language" (`403 outside_assigned_task`). The same rule holds for an agent signed in as them through the [hosted MCP server](/platform/developers/mcp-tools), and for saving or deleting a string's translation with their API key.
+
+Translators cannot import translation files: not with **Import translations** on **Files**, not with **Import bilingual file…** in the editor, and not through the API or the CLI. They can still download a file to work on offline. Someone in any other role that works on translations then imports it.
+
 Use translators for drafting and reviewers for final approval. Give localization managers responsibility for project setup and shared language resources. Reserve admin access for people who manage the workspace and billing.
+
+## Who can read guidelines
+
+Only admins and localization managers can open the **Guideline** pages. Everyone else gets guidelines through guideline checks and, while they translate, through the **Guideline** panel in the Content Editor, which shows only the documents that apply to the open project. The same rule holds for the assistant and for `get_knowledge_memory` on the [hosted MCP server](/platform/developers/mcp-tools).
 
 ## Vendors
 
@@ -30,15 +38,17 @@ Their **My Jobs** lists the post-edit and proofread tasks given to them. From an
 
 - open the editor for the task's file, in the task's languages only
 - save translations, comment, read the history of a string, and see screenshots already attached to it
+- select **New query** under **Key details** to ask about a string, and read the answers there. Your team answers in a comment on the query, so the person sees every comment written on it. They see only the queries they created. While their task is open, their **Inbox** (the bell at the top) tells them of each answer and opens the string. It puts what waits for them first: overdue tasks, strings sent back with the reviewer's reason, and tasks due soon. An email tells them of answers too, if they turned on **Email me about my tasks**
 - see the translation memory and glossary matches, and ask for an AI suggestion for a string, as their role allows
 - download the file
+- download the [reference files](/platform/translation/jobs#attach-reference-files-to-a-job) of a job they have a task in
 - select **Mark done**
 
 They work on text files. Images, video, office files and documents cannot be worked on through a task yet.
 
-A task [waiting for another](/platform/translation/jobs#tasks-that-wait-for-another) is listed, and opens for work when the earlier one is finished. When a task is marked done, cancelled, or given to someone else, they can no longer open it, unless it is still open or waiting and given to a team they manage.
+A task [waiting for another](/platform/translation/jobs#tasks-that-wait-for-another) is listed, and opens for work when the earlier one is finished. When a task is marked done, cancelled, or given to someone else, they can no longer open it, unless it is still open or waiting and given to a team they manage. If a reviewer sends one of its strings back to them, the task they marked done opens again.
 
-They cannot open projects, files, other jobs, the member list, teams, glossaries, memories, dictionaries, guidelines, project templates, Reports, issues, automations, the assistant, or settings. They cannot create API keys or use the API, MCP, the Slack and email assistants, or the design and content plugins, and cannot be the reviewer of a **Human approval** step.
+They cannot open projects, files, other jobs, the member list, teams, glossaries, memories, dictionaries, guidelines, project templates, Reports, the project's queries, automations, the assistant, or settings. They cannot create API keys or use the API, MCP, the Slack and email assistants, or the design and content plugins, and cannot be the reviewer of a **Human approval** step.
 
 Only post-edit and proofread tasks on a file can be given to them. Each person in a vendor team counts as a member of the workspace on your plan.
 

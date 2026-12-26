@@ -77,4 +77,38 @@ describe("webhook signing", () => {
     expect(check(body)).toBe(true);
     expect(check(`${body} `)).toBe(false);
   });
+
+  it("signs with both secrets during a rotation's grace period", () => {
+    const secret = generateWebhookSecret();
+    const previousSecret = generateWebhookSecret();
+    const body = JSON.stringify({ id: "evt", type: "file.translated" });
+    const headers = buildWebhookHeaders({
+      secret,
+      previousSecret,
+      messageId: "msg_2",
+      timestampSeconds: 2,
+      body,
+    });
+    expect(headers["webhook-signature"]!.split(" ")).toHaveLength(2);
+    for (const candidate of [secret, previousSecret]) {
+      expect(
+        verifyWebhookSignature({
+          secret: candidate,
+          messageId: "msg_2",
+          timestampSeconds: 2,
+          body,
+          signatureHeader: headers["webhook-signature"]!,
+        }),
+      ).toBe(true);
+    }
+    expect(
+      buildWebhookHeaders({
+        secret,
+        previousSecret: null,
+        messageId: "m",
+        timestampSeconds: 1,
+        body,
+      })["webhook-signature"]!.split(" "),
+    ).toHaveLength(1);
+  });
 });

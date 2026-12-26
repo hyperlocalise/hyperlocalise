@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ContentEditorViewId } from "@/packages/content-editor/arranging-panels/panels";
+import type { ContentEditorCompactPanel } from "@/packages/content-editor/arranging-panels/visible-panels";
 import { makeAutoObservable, observable, observableRef } from "mobx";
 
 import type { ContentEditorPageActions } from "@/components/content-editor/page/content-editor-page-shell";
@@ -19,8 +21,6 @@ import type { ContentEditorWorkspaceViewProps } from "@/components/content-edito
 export type ContentEditorWorkspaceViewInputs = Omit<ContentEditorWorkspaceViewProps, "className">;
 
 /** The tab the narrow (single-column) workspace shows. */
-export type ContentEditorCompactPanel = "edit" | "queue" | "ai";
-
 /**
  * Holds what the page hands the workspace, so every view reads it from the store
  * instead of from props passed down by the layout that mounts it.
@@ -32,7 +32,10 @@ export class ContentEditorWorkspaceViewInputsStore {
   /** True when the workspace is too narrow for side-by-side panes. */
   isCompact = false;
   compactPanel: ContentEditorCompactPanel = "edit";
-  isIssuePanelOpen = false;
+  /** The panel open over the narrow workspace, which has no rail to dock it in. */
+  compactTool: ContentEditorViewId | null = null;
+  /** The New query dialog, opened from the Queries panel or from Key details. */
+  isNewIssueOpen = false;
   readonly uploadingVisualContextSegmentIds = observable.set<string>();
 
   constructor() {
@@ -62,14 +65,21 @@ export class ContentEditorWorkspaceViewInputsStore {
 
   setCompact(isCompact: boolean) {
     this.isCompact = isCompact;
+    if (!isCompact) {
+      this.compactTool = null;
+    }
   }
 
   showCompactPanel(panel: ContentEditorCompactPanel) {
     this.compactPanel = panel;
   }
 
-  setIssuePanelOpen(open: boolean) {
-    this.isIssuePanelOpen = open;
+  setNewIssueOpen(open: boolean) {
+    this.isNewIssueOpen = open;
+  }
+
+  setCompactTool(view: ContentEditorViewId | null) {
+    this.compactTool = view;
   }
 
   beginVisualContextUpload(segmentId: string) {

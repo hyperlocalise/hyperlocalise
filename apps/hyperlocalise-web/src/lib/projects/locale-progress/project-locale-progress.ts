@@ -60,12 +60,6 @@ export function remainingCount(counts: ProjectLocaleProgressCounts) {
   return Math.max(0, counts.total - counts.translated);
 }
 
-export function localeBadgeCode(locale: string) {
-  const canonical = canonicalizeLocale(locale) ?? locale.trim();
-  const language = canonical.split("-")[0] ?? canonical;
-  return language.slice(0, 3).toUpperCase();
-}
-
 export function buildLocaleProgressRow(input: {
   locale: string;
   words: ProjectLocaleProgressCounts;
@@ -98,6 +92,10 @@ function localeMatchKey(locale: string) {
   return (canonicalizeLocale(locale) ?? locale).trim().toLowerCase();
 }
 
+/**
+ * Finds the progress record for one configured locale: an exact or canonical match, else a record
+ * for the bare language. A record for a sibling region is never used.
+ */
 export function findLocaleProgressRecord<T>(
   records: Record<string, T>,
   locale: string,
@@ -114,14 +112,15 @@ export function findLocaleProgressRecord<T>(
     }
   }
 
+  // A bare language record (Crowdin's "vi") stands for its regional tags ("vi-VN"). Another
+  // region never does: pt-PT's progress must not show as pt-BR's.
   const language = wanted.split("-")[0];
-  if (!language) {
+  if (!language || language === wanted) {
     return undefined;
   }
 
   for (const [key, value] of Object.entries(records)) {
-    const candidate = localeMatchKey(key);
-    if (candidate === language || candidate.startsWith(`${language}-`)) {
+    if (localeMatchKey(key) === language) {
       return { key, value };
     }
   }

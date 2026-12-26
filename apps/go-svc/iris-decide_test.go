@@ -41,6 +41,15 @@ func TestValidateIrisDecideRequest(t *testing.T) {
 		{"duplicate levels", irisGenerateRequest{"model": "decide", "images": images, "questions": map[string]any{"q": map[string]any{"type": "score", "prompt": "x", "levels": []any{"a", "a"}}}}, "2 to 11 levels"},
 		{"url image", irisGenerateRequest{"model": "decide", "images": []any{map[string]any{"kind": "url", "url": "https://x"}}, "questions": decideQuestionsField()}, "upload"},
 	}
+	// Decide reads only image and images; the other asset fields would
+	// load past its memory cap.
+	for _, field := range irisDecideIgnoredAssetFields {
+		cases = append(cases, struct {
+			name string
+			req  irisGenerateRequest
+			want string
+		}{"refuses " + field, irisGenerateRequest{"model": "decide", "image": assetField(), field: assetField(), "questions": decideQuestionsField()}, "does not take " + field})
+	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			model, err := validateIrisGenerateRequest(tc.req)
@@ -101,6 +110,28 @@ func TestIrisDecideLoadInputsCapsBytes(t *testing.T) {
 	require.ErrorContains(t, err, "together")
 }
 
+func TestIrisDecideLoadInputsReadsOnlyImages(t *testing.T) {
+	api := newIrisGenerationFixture(t, &stubIrisProvider{})
+	small := strings.Repeat("a", 64)
+	full := strings.Repeat("c", 64)
+	require.NoError(t, api.putBytes(t.Context(), irisUploadKey("org_local", small), "image/png", []byte("hello")))
+	require.NoError(t, api.putBytes(t.Context(), irisUploadKey("org_local", full), "video/mp4", make([]byte, irisDecideMaxImageBytes)))
+	ref := func(id string) map[string]any { return map[string]any{"kind": "asset", "id": id} }
+
+	// A job queued with non-image asset fields reads only its images.
+	req := irisGenerateRequest{"model": "decide", "questions": decideQuestionsField(), "image": ref(small), "images": []any{ref(small)}}
+	for _, field := range irisDecideIgnoredAssetFields {
+		req[field] = ref(full)
+	}
+	inputs, err := api.loadInputs(t.Context(), irisJobRecord{Model: "decide", OrgID: "org_local", Request: req})
+	require.NoError(t, err)
+	require.Len(t, inputs, 2)
+	for _, input := range inputs {
+		require.Equal(t, "image", input.Role)
+		require.Equal(t, []byte("hello"), input.Bytes)
+	}
+}
+
 func TestIrisDecideModelIsGeminiDecision(t *testing.T) {
 	model, ok := irisModelByID("decide")
 	require.True(t, ok)
@@ -132,7 +163,7 @@ func newDecideTestProvider(t *testing.T, capture *decideCapture, reply string) *
 func TestIrisGatewayProviderDecide(t *testing.T) {
 	var capture decideCapture
 	provider := newDecideTestProvider(t, &capture, `{
-		"model": "google/gemini-decision-1",
+		"model": "google/gemini-decision-2",
 		"answers": {
 			"wording": {"type": "boolean", "probability": 0.92},
 			"role": {"type": "choice", "choice": "cta", "probabilities": {"headline": 0.2, "cta": 0.8}},
@@ -154,7 +185,7 @@ func TestIrisGatewayProviderDecide(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, outputs, 1)
 	require.Equal(t, "decision.json", outputs[0].Filename)
-	require.Equal(t, []irisTokenUsage{{Model: "google/gemini-decision-1", InputTokens: 560, OutputTokens: 12}}, outputs[0].Usage)
+	require.Equal(t, []irisTokenUsage{{Model: "google/gemini-decision-2", InputTokens: 560, OutputTokens: 12}}, outputs[0].Usage)
 
 	var output irisDecideOutput
 	require.NoError(t, json.Unmarshal(outputs[0].Bytes, &output))
@@ -210,7 +241,7 @@ func TestEditorCatVideoFrameTextGate(t *testing.T) {
 		api, scope := editorCatTestAPI(t, "translator")
 		meter := &stubIrisMeter{features: true, tokens: true}
 		text := &stubIrisDecidingText{stubIrisText: stubIrisText{reply: reply}, hasText: 0.03}
-		api.ai = &irisGenerationAPI{text: text, meter: meter, pool: api.pool}
+		api.ai = &irisGenerationAPI{text: text, meter: meter, pool: api.Pool}
 		fileID := mustEditorCatProjectAsset(t, api, scope, scope.ProjectID, "clip.mp4", "video/mp4", []byte("mp4"))
 
 		rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatVideoFramePath(scope, fileID), editorCatVideoFrameJSON(t, mustVisualContextPNG(t, 8, 8)))
@@ -228,7 +259,7 @@ func TestEditorCatVideoFrameTextGate(t *testing.T) {
 		api, scope := editorCatTestAPI(t, "translator")
 		meter := &stubIrisMeter{features: true, tokens: true}
 		text := &stubIrisDecidingText{stubIrisText: stubIrisText{reply: reply}, hasText: 0.97}
-		api.ai = &irisGenerationAPI{text: text, meter: meter, pool: api.pool}
+		api.ai = &irisGenerationAPI{text: text, meter: meter, pool: api.Pool}
 		fileID := mustEditorCatProjectAsset(t, api, scope, scope.ProjectID, "clip.mp4", "video/mp4", []byte("mp4"))
 
 		rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatVideoFramePath(scope, fileID), editorCatVideoFrameJSON(t, mustVisualContextPNG(t, 8, 8)))
@@ -243,7 +274,7 @@ func TestEditorCatVideoFrameTextGate(t *testing.T) {
 		api, scope := editorCatTestAPI(t, "translator")
 		meter := &stubIrisMeter{features: true, tokens: true}
 		text := &stubIrisDecidingText{stubIrisText: stubIrisText{reply: reply}, decideErr: errors.New("gateway down")}
-		api.ai = &irisGenerationAPI{text: text, meter: meter, pool: api.pool}
+		api.ai = &irisGenerationAPI{text: text, meter: meter, pool: api.Pool}
 		fileID := mustEditorCatProjectAsset(t, api, scope, scope.ProjectID, "clip.mp4", "video/mp4", []byte("mp4"))
 
 		rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatVideoFramePath(scope, fileID), editorCatVideoFrameJSON(t, mustVisualContextPNG(t, 8, 8)))
@@ -257,7 +288,7 @@ func TestEditorCatVideoFrameTextGate(t *testing.T) {
 		api, scope := editorCatTestAPI(t, "translator")
 		meter := &stubIrisMeter{features: true, tokens: true}
 		text := &stubIrisDecidingText{stubIrisText: stubIrisText{reply: reply}, hasText: 0.01}
-		api.ai = &irisGenerationAPI{text: text, meter: meter, pool: api.pool}
+		api.ai = &irisGenerationAPI{text: text, meter: meter, pool: api.Pool}
 		fileID := mustEditorCatProjectAsset(t, api, scope, scope.ProjectID, "clip.mp4", "video/mp4", []byte("mp4"))
 
 		rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatVideoFramePath(scope, fileID), editorCatVideoFrameJSON(t, mustVisualContextPNG(t, 8, 8)))

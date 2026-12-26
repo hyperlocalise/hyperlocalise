@@ -36,7 +36,7 @@ type Input struct {
 	Assertions   []string `json:"assertions,omitempty"`
 	// Judge is llm (default) or decision. With decision, EvalProvider is the
 	// decision provider (auto, gemini or gateway) and EvalModel the decision
-	// model (default google/gemini-decision-1).
+	// model (default google/gemini-decision-2).
 	Judge string `json:"judge,omitempty"`
 	// JudgeRationale adds a per-dimension rationale to decision judge results.
 	JudgeRationale bool `json:"judgeRationale,omitempty"`

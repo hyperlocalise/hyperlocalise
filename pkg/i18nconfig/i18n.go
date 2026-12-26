@@ -66,7 +66,7 @@ type AICheckConfig struct {
 	// Provider is auto (default), gemini (GEMINI_API_KEY, Google AI Studio)
 	// or gateway (AI_GATEWAY_API_KEY, Vercel AI Gateway).
 	Provider string `json:"provider,omitempty" jsonschema:"enum=auto,enum=gemini,enum=gateway"`
-	// Model is a decision model: google/gemini-decision-1 (default) or
+	// Model is a decision model: google/gemini-decision-2 (default) or
 	// typesafe-ai/jev (gateway only).
 	Model string `json:"model,omitempty"`
 	// Checks limits the checks run. Empty runs all of them.
@@ -94,6 +94,10 @@ type LocaleConfig struct {
 	// Copies maps a target locale to the locale whose catalog should be copied
 	// instead of translated. Example: en-AU copies en-GB.
 	Copies map[string]string `json:"copies,omitempty"`
+	// Mapping maps a target locale to the code written into local target paths for
+	// {{target}} and [locale]. Example: pt-BR maps to pt_BR. Native sync merges it over the
+	// project's localeCodeMapping. The locale sent to the API is never mapped.
+	Mapping map[string]string `json:"mapping,omitempty"`
 }
 
 // CopyOrigin returns the locale that locale copies, if configured.
@@ -489,6 +493,10 @@ func (c I18NConfig) validateLocales() (map[string]struct{}, error) {
 		return nil, err
 	}
 
+	if err := c.validateLocaleMapping(); err != nil {
+		return nil, err
+	}
+
 	return targetSet, nil
 }
 
@@ -531,6 +539,38 @@ func (c I18NConfig) validateFallbacks(targetSet map[string]struct{}) error {
 		return err
 	}
 
+	return nil
+}
+
+// LocaleMappingCodeMaxLength is the longest export code locales.mapping accepts, as the
+// project's localeCodeMapping does.
+const LocaleMappingCodeMaxLength = 64
+
+var localeMappingCodePattern = regexp.MustCompile(`^[A-Za-z0-9_+.-]+$`)
+
+// ValidateLocaleMappingCode reports whether code can be written for a locale in a path.
+func ValidateLocaleMappingCode(code string) error {
+	if code == "" || len(code) > LocaleMappingCodeMaxLength {
+		return fmt.Errorf("must be 1 to %d characters", LocaleMappingCodeMaxLength)
+	}
+	if !localeMappingCodePattern.MatchString(code) {
+		return fmt.Errorf("invalid code %q: use letters, digits, '_', '+', '.' or '-'", code)
+	}
+	if code == "." || strings.Contains(code, "..") {
+		return fmt.Errorf("invalid code %q: must not be '.' or contain '..'", code)
+	}
+	return nil
+}
+
+func (c I18NConfig) validateLocaleMapping() error {
+	for locale, code := range c.Locales.Mapping {
+		if strings.TrimSpace(locale) == "" {
+			return fmt.Errorf("locales.mapping: locale key must not be empty")
+		}
+		if err := ValidateLocaleMappingCode(code); err != nil {
+			return fmt.Errorf("locales.mapping.%s: %w", locale, err)
+		}
+	}
 	return nil
 }
 

@@ -12,8 +12,6 @@
  */
 import type { ReactNode } from "react";
 
-import { FeatureTeaserPage } from "@/components/feature-teaser/feature-teaser-page";
-import { getWorkspaceFeatureFlagEnabled, workspaceHyperlabFlag } from "@/lib/flags/workspace-flags";
 import { requireAppCapability } from "@/lib/workos/app-auth";
 
 export default function HyperlabLayout({
@@ -34,12 +32,7 @@ async function HyperlabLayoutLoader({
   params: Promise<{ organizationSlug: string }>;
 }) {
   const { organizationSlug } = await params;
-  const auth = await requireAppCapability("experiments:read", { organizationSlug });
-  const enabled = await getWorkspaceFeatureFlagEnabled(workspaceHyperlabFlag, auth);
-
-  if (!enabled) {
-    return <FeatureTeaserPage feature="hyperlab" scope="workspace" />;
-  }
+  await requireAppCapability("experiments:read", { organizationSlug });
 
   return children;
 }

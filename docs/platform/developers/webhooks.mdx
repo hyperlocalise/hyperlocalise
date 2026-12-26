@@ -1,12 +1,12 @@
 ---
-title: "Job webhooks"
+title: "Webhooks"
 sidebarTitle: "Webhooks"
-description: "Receive a signed HTTP POST when a job is created, changes status, is reassigned, or gets a new due date, title, or description."
+description: "Receive a signed HTTP POST when a job changes, a source file or string changes, a translation is updated or approved, someone writes a comment or a query, or a file or project reaches 100% in a language."
 ---
 
-Webhooks tell your systems about job changes, so you do not have to poll the jobs API. Hyperlocalise Platform records each change immediately and sends one signed `POST` per change to each endpoint you register, usually within a minute.
+Webhooks tell your systems about job and content changes, so you do not have to poll the API. Hyperlocalise Platform records each change immediately and sends one signed `POST` per event to each endpoint you register, usually within a minute.
 
-Every change to a job is sent, whoever made it: the Platform UI, the API, the CLI, an automation, or a connected TMS.
+Every change is sent, whoever made it: the Platform UI, the API, the CLI, an automation, a translation job, an import, or a connected TMS.
 
 ## Add an endpoint
 
@@ -14,10 +14,10 @@ Every change to a job is sent, whoever made it: the Platform UI, the API, the CL
 2. Select **Add endpoint**.
 3. Enter an HTTPS URL on a public host.
 4. Optionally limit the endpoint to one project. Leave **All projects** selected to receive every project.
-5. Tick the changes to receive. Leave them all unticked to receive every change.
-6. Copy the signing secret. It is shown once. Select **Rotate secret** to replace it.
+5. Tick the changes to receive. Leave them all unticked to receive every job change. Content changes are sent only when you tick them.
+6. Copy the signing secret. It is shown once. Select **Rotate signing secret** to replace it (see [Rotate the secret](#rotate-the-secret)).
 
-Select **Send test** to send a `webhook.test` event. Select **Recent deliveries** to see what was sent, each response status, and the next retry.
+Select **Send test** to send a `webhook.test` event. Select **Recent deliveries** to see what was sent, each response status, and the next retry. Select **Send again** on a delivery to queue it again (see [Send a delivery again](#send-a-delivery-again)).
 
 You need the API keys permission to manage webhooks.
 
@@ -32,11 +32,13 @@ curl --fail-with-body -X POST "https://public-api.hyperlocalise.com/v1/webhook-e
   -d '{"url":"https://hooks.example.com/hyperlocalise","eventTypes":["job.status_changed"]}'
 ```
 
-The JSON response includes `secret` once. Store it. Use the [API reference](/api) to rotate the secret, list endpoints (`jobs:read`), update or delete an endpoint, and read recent deliveries.
+The JSON response includes `secret` once. Store it. Use the [API reference](/api) to rotate the secret, list endpoints (`jobs:read`), update or delete an endpoint, read recent deliveries, and send a delivery again.
 
 Send a test event from **Settings** → **Webhooks**.
 
 ## Events
+
+### Job events
 
 | Type | Sent when |
 | --- | --- |
@@ -44,15 +46,42 @@ Send a test event from **Settings** → **Webhooks**.
 | `job.status_changed` | A job moves to another status. |
 | `job.assignee_changed` | A job is assigned to someone else, or to or from the agent. |
 | `job.due_date_changed` | A job's due date is set, changed, or cleared. |
+| `job.urgency_changed` | A job, or a file in it, is marked as urgent or no longer urgent. |
 | `job.details_changed` | A job's title or description changes. |
 
 Due date, title, and description changes are sent for jobs created in Hyperlocalise Platform, not for jobs synced from a connected TMS.
 
-An endpoint with no changes ticked receives every type, including types added later, so ignore types you do not handle.
+An endpoint with no changes ticked receives every job type, including job types added later, so ignore types you do not handle.
 
 Statuses are `queued`, `running`, `succeeded`, `failed`, `waiting_for_review`, and `cancelled`.
 
+### Content events
+
+Content events are sent only to endpoints that list them. They cover native projects.
+
+| Type | Sent when |
+| --- | --- |
+| `source_file.uploaded` | A source file version was uploaded or synced and its strings were read. |
+| `string.added` | Strings were added to a project. |
+| `string.updated` | Strings' source text changed, or strings were hidden or shown again. |
+| `string.deleted` | Strings were deleted. |
+| `translation.updated` | Translations' text or status changed, other than to approved. |
+| `translation.approved` | Translations were approved. |
+| `translation.deleted` | Translations were deleted. |
+| `comment.added` | Someone, or the agent, wrote a comment or a reply on a string, a file, or a query. |
+| `query.added` | Queries were created or imported. |
+| `file.translated` | Every string of a file has a translation in a language. |
+| `file.approved` | Every string of a file is approved in a language. |
+| `project.translated` | Every string of a project branch has a translation in a language. |
+| `project.approved` | Every string of a project branch is approved in a language. |
+
+String and translation events group one write: each event names one file (and one language for translations) and at most 100 strings or translations. A larger write sends several events. Comment and query events are grouped in the same way. A later edit, a resolved thread, and a new query status send nothing.
+
+Progress events count strings as the project's progress bars do: hidden strings are left out, a translation counts when it has visible text and is not rejected, and approved means approved. An event is sent each time a file or project reaches 100% again, for example after new strings are added and translated. Use `file.translated` or `project.translated` to pull translated files from CI.
+
 ## Payload
+
+### Job payload
 
 ```json
 {
@@ -76,6 +105,45 @@ For types other than `job.status_changed`, `previousStatus` is the same as `stat
 
 The payload holds IDs and statuses only. Call the [jobs API](/platform/api#read-jobs) with the job ID for details.
 
+### Content payload
+
+```json
+{
+  "id": "0d9b7c52-3a41-4f6e-8a57-91c2f4be6d10",
+  "type": "translation.approved",
+  "createdAt": "2026-11-09T08:15:30.120Z",
+  "data": {
+    "project": { "id": "proj_...", "branch": "main" },
+    "file": { "id": "..." },
+    "locale": "fr-FR",
+    "translations": [{ "id": "...", "stringId": "..." }]
+  }
+}
+```
+
+String events hold `strings`, a list of `{ "id" }`, instead of `translations`, and have no `locale`. `source_file.uploaded` also holds the file's `versionId`. Events about a whole project have no `file`.
+
+`comment.added` holds `comments`, and `query.added` holds `queries`. Each entry has an `id`, and a `stringId` when it is about a string. For comments on a query, `query` names that query:
+
+```json
+{
+  "id": "5b1f0a86-7c1d-4d0c-9a53-0c9f1d7be2a4",
+  "type": "comment.added",
+  "createdAt": "2026-12-26T08:15:30.120Z",
+  "data": {
+    "project": { "id": "proj_...", "branch": "main" },
+    "file": { "id": "..." },
+    "locale": "fr-FR",
+    "query": { "id": "..." },
+    "comments": [{ "id": "...", "stringId": "..." }]
+  }
+}
+```
+
+A comment or query that is not about a string or a file has no `file` and a `branch` of `null`. Call `GET /v1/queries/{queryId}` with a query's ID for its details.
+
+The payload holds IDs only, never text, keys, file names, or who wrote it.
+
 ## Verify signatures
 
 Signatures follow the [Standard Webhooks](https://www.standardwebhooks.com) specification. Each request carries three headers:
@@ -85,6 +153,8 @@ Signatures follow the [Standard Webhooks](https://www.standardwebhooks.com) spec
 | `webhook-id` | Delivery ID. It stays the same across retries, so use it to drop duplicates. |
 | `webhook-timestamp` | Send time in Unix seconds. |
 | `webhook-signature` | `v1,` then the base64 HMAC-SHA256 of `{webhook-id}.{webhook-timestamp}.{raw body}`, keyed with the base64-decoded secret after `whsec_`. |
+
+While a rotated-out secret is in its grace period, `webhook-signature` holds two signatures separated by a space: one with the new secret and one with the old. A receiver that knows either secret verifies the request.
 
 Any Standard Webhooks library verifies these headers. For example, in Node.js:
 
@@ -96,12 +166,27 @@ const webhook = new Webhook(process.env.HYPERLOCALISE_WEBHOOK_SECRET);
 export async function POST(request: Request) {
   const body = await request.text();
   const event = webhook.verify(body, Object.fromEntries(request.headers));
-  // Handle event.type and event.data.job here.
+  // Handle event.type and event.data here.
   return new Response(null, { status: 204 });
 }
 ```
 
 Verify the raw body before you parse it. Reject requests whose timestamp is more than five minutes old.
+
+## Rotate the secret
+
+Select **Rotate signing secret**, or call `POST /v1/webhook-endpoints/{endpointId}/rotate-secret`. The new secret is shown once. For a day, deliveries are signed with both the new and the old secret, so you can deploy the new secret to your receiver without failing deliveries. The endpoint shows until when the old secret still works.
+
+With the API, set `gracePeriodSeconds` to choose the grace period, from `0` (the old secret stops at once) to `604800` (seven days):
+
+```bash
+curl --fail-with-body -X POST "https://public-api.hyperlocalise.com/v1/webhook-endpoints/$ENDPOINT_ID/rotate-secret" \
+  -H "x-api-key: $HYPERLOCALISE_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"gracePeriodSeconds":3600}'
+```
+
+The response holds `secret` and `previousSecretExpiresAt`. Rotating again during a grace period ends it: only the secret that rotation replaces keeps working.
 
 ## Retries
 
@@ -109,10 +194,16 @@ Return any `2xx` status within 10 seconds to accept a delivery. Hyperlocalise Pl
 
 Failed deliveries are retried after 1 minute, 5 minutes, 30 minutes, 2 hours, 5 hours, 10 hours, and 10 hours, so for about 28 hours in all. Deliveries can arrive out of order; use `createdAt` to order them.
 
-After 40 failed attempts in a row, the endpoint is disabled. A disabled endpoint receives nothing, and deliveries still queued for it are dropped. Fix the receiver, then select **Enable** in **Settings** → **Webhooks**.
+After 40 failed attempts in a row, the endpoint is disabled. A disabled endpoint receives nothing, and deliveries still queued for it are dropped. Fix the receiver, then select **Enable endpoint** in **Settings** → **Webhooks**.
+
+## Send a delivery again
+
+To resend an event your receiver missed or mishandled, select **Send again** on the delivery in **Recent deliveries**, or call `POST /v1/webhook-endpoints/{endpointId}/deliveries/{deliveryId}/redeliver`. The delivery is queued and sent within about a minute, with the same `webhook-id` and body, signed with the current secret, and retried on the usual schedule if it fails. If your receiver drops duplicates by `webhook-id`, let it process a delivery it already accepted again when you resend it on purpose.
+
+A delivery still waiting for an attempt, a test event, and a delivery of a disabled endpoint cannot be sent again. Deliveries are kept for 30 days.
 
 ## Start automations on job changes
 
 To act on job changes inside Hyperlocalise Platform, use the **Job changed** trigger in a [visual automation](/platform/automations). It takes the same filters for project, job kind, change type, and new status, with one more job kind: **Post-edit**. A post-edit task's kind reads `proofread` in webhooks and the API, but on this trigger it matches **Post-edit** and not **Proofread**, so a workflow that acts on finished proofread tasks does not start when a post-edit task is marked done.
 
-Later steps get the job's ID, kind, project, and new and previous status. When the job has them, they also get its task step (`taskStep`: `edit` for post-edit, `proofread`, or `translate`), source file (`sourceFileId`), languages (`targetLocales`), owner (`assigneeId`) and due date (`dueAt`), as they are when the run starts.
+Later steps get the job's ID, kind, project, and new and previous status. When the job has them, they also get its task step (`taskStep`: `edit` for post-edit, `proofread`, or `translate`), source file (`sourceFileId`), version branch (`branchName`), languages (`targetLocales`), owner (`assigneeId`) and due date (`dueAt`), as they are when the run starts. A task that covers several files also lists them as `files`, each with its `sourceFileId`, `path` and `name`; `sourceFileId` is then the first of them.

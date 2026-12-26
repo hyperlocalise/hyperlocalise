@@ -1,5 +1,3 @@
-"use client";
-
 /*
  * Copyright (c) 2026 Hyperlocalise Pty Ltd
  *
@@ -13,28 +11,26 @@
  * Version 2.0 or later.
  */
 import { useEffect, useState } from "react";
-import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
+import { useIntl } from "react-intl";
 
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Spinner } from "@/components/ui/spinner";
+import { useOptionalUserPreferences } from "@/components/user-preferences/user-preferences-provider";
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { readApiResponseError } from "@/lib/api-error";
+import type { ProjectDeliveryRequirement } from "@/lib/go-svc/go-svc-client.types";
 import {
-  TRANSLATION_DOWNLOAD_FALLBACK_HEADER,
-  TRANSLATION_DOWNLOAD_JSON_FALLBACK,
-} from "@/lib/projects/files/translation-download-fallback";
-import { cn } from "@/lib/primitives/cn";
+  startTranslationBuild,
+  translationBuildDownloadHref,
+  waitForTranslationBuild,
+} from "@/lib/projects/files/translation-build-client";
+import {
+  DownloadTranslationsDialog as DownloadDialog,
+  type IncompleteZip,
+  type TranslationDownload,
+} from "@/packages/files/downloading-files/download-translations-dialog";
+import { downloadTranslationsDialogMessages as messages } from "@/packages/files/downloading-files/download-translations-dialog.messages";
 
-import { downloadTranslationsDialogMessages as messages } from "./download-translations-dialog.messages";
-import { DownloadSimpleIcon } from "@phosphor-icons/react";
+import { getStartedDownloadedMark } from "@/packages/workspace/viewing-overview/get-started-marks";
+import { DeliveryNeeds } from "@/packages/projects/setting-editor-behavior/delivery-needs";
 
 type DownloadTranslationsDialogProps = {
   open: boolean;
@@ -43,7 +39,27 @@ type DownloadTranslationsDialogProps = {
   projectId: string;
   sourcePaths: readonly string[];
   initialSourcePath: string;
+  sourceLocale: string;
   targetLocales: readonly string[];
+  /** The files page's branch; the default branch when left out. */
+  branch?: string | null;
+  /**
+   * The project's delivery requirement, once loaded, or `unknown` when it could not be. Above
+   * `any` the server leaves out what is not ready whatever is asked, so the dialog says so
+   * instead of offering the choice.
+   */
+  deliveryRequirement?: ProjectDeliveryRequirement | "unknown";
+  /** Called once everything downloaded, with the words to show where people started it. */
+  onDownloaded?: (label: string) => void;
+};
+
+type DownloadTranslationsOptions = {
+  branch?: string | null;
+  approvedOnly: boolean;
+  skipUntranslatedStrings: boolean;
+  skipUntranslatedFiles: boolean;
+  /** The locale is a pseudo-locale. */
+  pseudo?: boolean;
 };
 
 function buildDownloadHref(
@@ -51,8 +67,14 @@ function buildDownloadHref(
   projectId: string,
   sourcePath: string,
   locale: string,
+  options: DownloadTranslationsOptions,
 ) {
   const params = new URLSearchParams({ sourcePath, locale });
+  if (options.branch) params.set("branch", options.branch);
+  if (options.pseudo) params.set("pseudo", "true");
+  if (options.approvedOnly) params.set("approvedOnly", "true");
+  if (options.skipUntranslatedStrings) params.set("skipUntranslatedStrings", "true");
+  if (options.skipUntranslatedFiles) params.set("skipUntranslatedFiles", "true");
   return `/api/orgs/${encodeURIComponent(organizationSlug)}/projects/${encodeURIComponent(projectId)}/files/translations/download?${params.toString()}`;
 }
 
@@ -78,15 +100,8 @@ function parseDownloadFilename(contentDisposition: string | null, fallback: stri
   return fallback;
 }
 
-/** Downloads one file; resolves to whether it came out as JSON instead of its own format. */
-async function downloadTranslationFile(
-  organizationSlug: string,
-  projectId: string,
-  sourcePath: string,
-  locale: string,
-  failedMessage: string,
-): Promise<boolean> {
-  const href = buildDownloadHref(organizationSlug, projectId, sourcePath, locale);
+/** Saves the file at a same-origin URL under the name its response gives. */
+async function saveDownload(href: string, fallbackName: string, failedMessage: string) {
   const response = await fetch(href);
 
   if (!response.ok) {
@@ -94,10 +109,7 @@ async function downloadTranslationFile(
   }
 
   const blob = await response.blob();
-  const filename = parseDownloadFilename(
-    response.headers.get("Content-Disposition"),
-    `${sourcePath}-${locale}`,
-  );
+  const filename = parseDownloadFilename(response.headers.get("Content-Disposition"), fallbackName);
   const objectUrl = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = objectUrl;
@@ -109,9 +121,21 @@ async function downloadTranslationFile(
     anchor.remove();
     setTimeout(() => URL.revokeObjectURL(objectUrl), 0);
   }
-  return (
-    response.headers.get(TRANSLATION_DOWNLOAD_FALLBACK_HEADER) ===
-    TRANSLATION_DOWNLOAD_JSON_FALLBACK
+}
+
+/** Downloads one file in its own format. */
+async function downloadTranslationFile(
+  organizationSlug: string,
+  projectId: string,
+  sourcePath: string,
+  locale: string,
+  failedMessage: string,
+  options: DownloadTranslationsOptions,
+): Promise<void> {
+  await saveDownload(
+    buildDownloadHref(organizationSlug, projectId, sourcePath, locale, options),
+    `${sourcePath}-${locale}`,
+    failedMessage,
   );
 }
 
@@ -122,174 +146,117 @@ export function DownloadTranslationsDialog({
   projectId,
   sourcePaths,
   initialSourcePath,
+  sourceLocale,
   targetLocales,
+  branch,
+  deliveryRequirement = "any",
+  onDownloaded,
 }: DownloadTranslationsDialogProps) {
   const intl = useIntl();
-  const [locale, setLocale] = useState<string>(targetLocales[0] ?? "");
-  const [selectedSourcePaths, setSelectedSourcePaths] = useState<string[]>([]);
-  const [isDownloading, setIsDownloading] = useState(false);
+  const failure = useFailureNotice();
+  const account = useOptionalUserPreferences();
+  const clearFailure = failure.clear;
+  const [downloading, setDownloading] = useState(false);
+  const [incompleteZip, setIncompleteZip] = useState<IncompleteZip | null>(null);
 
   useEffect(() => {
-    if (!open) {
-      return;
+    if (open) {
+      setIncompleteZip(null);
+      clearFailure();
     }
+  }, [clearFailure, initialSourcePath, open]);
 
-    setLocale(targetLocales[0] ?? "");
-    setSelectedSourcePaths(
-      sourcePaths.includes(initialSourcePath) ? [initialSourcePath] : sourcePaths.slice(0, 1),
-    );
-  }, [initialSourcePath, open, sourcePaths, targetLocales]);
-
-  const toggleSourcePath = (sourcePath: string) => {
-    setSelectedSourcePaths((current) =>
-      current.includes(sourcePath)
-        ? current.filter((path) => path !== sourcePath)
-        : [...current, sourcePath],
-    );
+  // The service records a zip of several files, but not a single one.
+  const rememberDownload = () => {
+    const mark = getStartedDownloadedMark(organizationSlug);
+    if (!account || account.isLoading || account.preferences.editorTipsSeen.includes(mark)) return;
+    void account
+      .update({ editorTipsSeen: [...account.preferences.editorTipsSeen, mark] })
+      .catch(() => undefined);
   };
 
-  const handleDownload = async () => {
-    if (!locale) {
-      toast.error(intl.formatMessage(messages.selectLocale));
-      return;
-    }
-
-    if (selectedSourcePaths.length === 0) {
-      toast.error(intl.formatMessage(messages.selectSourceFile));
-      return;
-    }
-
-    setIsDownloading(true);
+  const download = async ({ sourcePaths: chosenPaths, locale, ...chosen }: TranslationDownload) => {
+    clearFailure();
+    setDownloading(true);
+    const options: DownloadTranslationsOptions = { ...chosen, branch };
 
     try {
-      const cameAsJsonPaths: string[] = [];
-      for (const sourcePath of selectedSourcePaths) {
-        const cameAsJson = await downloadTranslationFile(
+      const [sourcePath] = chosenPaths;
+      if (chosenPaths.length === 1 && sourcePath !== undefined && locale !== null) {
+        await downloadTranslationFile(
           organizationSlug,
           projectId,
           sourcePath,
           locale,
           intl.formatMessage(messages.downloadFileFailed, { sourcePath }),
+          options,
         );
-        if (cameAsJson) {
-          cameAsJsonPaths.push(sourcePath);
-        }
+        if (!options.pseudo) rememberDownload();
+        onOpenChange(false);
+        onDownloaded?.(intl.formatMessage(messages.buildSuccess, { count: 1 }));
+        return;
       }
 
-      if (cameAsJsonPaths.length > 0) {
-        toast.warning(
-          intl.formatMessage(messages.downloadedAsJson, {
-            count: cameAsJsonPaths.length,
-            files: intl.formatList(cameAsJsonPaths, { type: "conjunction" }),
-          }),
-        );
-      } else {
-        toast.success(
-          intl.formatMessage(messages.downloadSuccess, { count: selectedSourcePaths.length }),
-        );
+      // Several files, or every locale, are built in the background into one zip.
+      const failedMessage = intl.formatMessage(messages.buildFailed);
+      const started = await startTranslationBuild({
+        organizationSlug,
+        projectId,
+        locales: locale === null ? undefined : [locale],
+        sourcePaths: [...chosenPaths],
+        ...options,
+        fallbackMessage: failedMessage,
+      });
+      const build = await waitForTranslationBuild({
+        organizationSlug,
+        projectId,
+        buildId: started.id,
+        fallbackMessage: failedMessage,
+      });
+      if (build.status === "failed") {
+        throw new Error(failedMessage);
+      }
+      if (build.fileCount === 0) {
+        failure.show(intl.formatMessage(messages.buildEmpty));
+        return;
+      }
+      await saveDownload(
+        translationBuildDownloadHref({ organizationSlug, projectId, buildId: build.id }),
+        "translations.zip",
+        failedMessage,
+      );
+      const leftOut = [...build.skipped, ...build.failures];
+      if (leftOut.length > 0) {
+        setIncompleteZip({ fileCount: build.fileCount, leftOut });
+        return;
       }
       onOpenChange(false);
+      onDownloaded?.(intl.formatMessage(messages.buildSuccess, { count: build.fileCount }));
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : intl.formatMessage(messages.downloadFailed),
-      );
+      failure.show(intl.formatMessage(messages.downloadFailed), error);
     } finally {
-      setIsDownloading(false);
+      setDownloading(false);
     }
   };
 
-  const hasSourcePaths = sourcePaths.length > 0;
-  const canDownload = hasSourcePaths && targetLocales.length > 0 && selectedSourcePaths.length > 0;
-
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>
-            <FormattedMessage {...messages.title} />
-          </DialogTitle>
-          <DialogDescription>
-            <FormattedMessage {...messages.description} />
-          </DialogDescription>
-        </DialogHeader>
-
-        {!hasSourcePaths ? (
-          <p className="text-sm text-muted-foreground">
-            <FormattedMessage {...messages.noSourceFiles} />
-          </p>
-        ) : targetLocales.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            <FormattedMessage {...messages.noTargetLocales} />
-          </p>
-        ) : (
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <p className="text-sm font-medium text-foreground">
-                <FormattedMessage {...messages.sourceFilesLabel} />
-              </p>
-              <div className="max-h-48 space-y-2 overflow-y-auto pr-1">
-                {sourcePaths.map((sourcePath) => {
-                  const checked = selectedSourcePaths.includes(sourcePath);
-                  return (
-                    <label
-                      key={sourcePath}
-                      className={cn(
-                        "flex cursor-pointer items-start gap-2 rounded-md border border-border px-3 py-2 text-sm",
-                        checked && "border-primary bg-muted/40",
-                      )}
-                    >
-                      <input
-                        type="checkbox"
-                        className="mt-0.5 size-4 shrink-0 border border-input accent-primary"
-                        checked={checked}
-                        onChange={() => toggleSourcePath(sourcePath)}
-                      />
-                      <span className="min-w-0 font-mono text-xs break-all">{sourcePath}</span>
-                    </label>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <p className="text-sm font-medium text-foreground">
-                <FormattedMessage {...messages.targetLocaleLabel} />
-              </p>
-              <div className="space-y-2">
-                {targetLocales.map((targetLocale) => (
-                  <label
-                    key={targetLocale}
-                    className="flex cursor-pointer items-center gap-2 rounded-md border border-border px-3 py-2 text-sm"
-                  >
-                    <input
-                      type="radio"
-                      name="download-target-locale"
-                      className="size-4 border border-input accent-primary"
-                      checked={locale === targetLocale}
-                      onChange={() => setLocale(targetLocale)}
-                    />
-                    <span>{targetLocale}</span>
-                  </label>
-                ))}
-              </div>
-            </div>
-          </div>
-        )}
-
-        <DialogFooter>
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-            <FormattedMessage {...messages.cancel} />
-          </Button>
-          <Button type="button" disabled={!canDownload || isDownloading} onClick={handleDownload}>
-            {isDownloading ? (
-              <Spinner className="size-4" data-icon="inline-start" />
-            ) : (
-              <DownloadSimpleIcon data-icon="inline-start" />
-            )}
-            <FormattedMessage {...messages.download} />
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <DownloadDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      sourcePaths={sourcePaths}
+      initialSourcePath={initialSourcePath}
+      sourceLocale={sourceLocale}
+      targetLocales={targetLocales}
+      deliveryNeeds={
+        deliveryRequirement === "any" || deliveryRequirement === "unknown" ? null : (
+          <DeliveryNeeds requirement={deliveryRequirement} />
+        )
+      }
+      deliveryUnknown={deliveryRequirement === "unknown"}
+      downloading={downloading}
+      failure={failure.notice}
+      incompleteZip={incompleteZip}
+      onDownload={(chosen) => void download(chosen)}
+    />
   );
 }

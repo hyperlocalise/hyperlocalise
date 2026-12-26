@@ -14,7 +14,7 @@ Custom fields belong to projects, not jobs. Creating a job with a `customFields`
 https://api.hyperlocalise.com/v1
 ```
 
-Send a [personal access token](/platform/settings#personal-access-tokens) in the `x-api-key` header.
+Send a [personal access token](/platform/settings#api-keys) in the `x-api-key` header.
 
 | Task | Effective permission |
 | --- | --- |
@@ -78,7 +78,7 @@ Deleting a field removes every project's value for it.
 
 ```bash
 curl --fail-with-body \
-  -X PUT "https://api.hyperlocalise.com/v1/projects/$PROJECT_ID/custom-fields" \
+  -X PUT "https://public-api.hyperlocalise.com/v1/projects/$PROJECT_ID/custom-fields" \
   -H "x-api-key: $HYPERLOCALISE_API_KEY" \
   -H "content-type: application/json" \
   -d '{
@@ -114,7 +114,7 @@ A request with any invalid value changes nothing and returns `400` with `invalid
 
 ```bash
 curl --fail-with-body \
-  -X POST "https://api.hyperlocalise.com/v1/projects" \
+  -X POST "https://public-api.hyperlocalise.com/v1/projects" \
   -H "x-api-key: $HYPERLOCALISE_API_KEY" \
   -H "content-type: application/json" \
   -d '{

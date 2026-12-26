@@ -145,11 +145,11 @@ func collectPackLocaleFilesFromConfig(options packOptions) ([]string, error) {
 				return nil, fmt.Errorf("resolve source paths for %q: %w", sourcePattern, err)
 			}
 			for _, sourcePath := range sourcePaths {
-				if shouldIgnoreSourcePathForStatus(sourcePath, configRoot, cfg.Locales.Targets) {
+				if shouldIgnoreSourcePathForStatus(sourcePath, configRoot, targetLocaleDirNames(cfg.Locales.Targets, cfg.Locales.Mapping)) {
 					continue
 				}
 				for _, locale := range locales {
-					targetPattern := pathresolver.ResolveTargetPath(file.To, cfg.Locales.Source, locale)
+					targetPattern := pathresolver.ResolveTargetPathMapped(file.To, cfg.Locales.Source, locale, cfg.Locales.Mapping)
 					targetPath, err := resolveTargetPathForStatus(configRoot, sourcePattern, targetPattern, sourcePath)
 					if err != nil {
 						return nil, fmt.Errorf("resolve target path for source %q: %w", sourcePath, err)
@@ -460,7 +460,7 @@ func collectPackPrefixIndex() packPrefixIndex {
 	}
 	_ = filepath.WalkDir(".", func(path string, entry fs.DirEntry, walkErr error) error {
 		if walkErr != nil {
-			return nil
+			return nil //nolint:nilerr // files that cannot be read or parsed have no message IDs to index
 		}
 		if entry.IsDir() {
 			if path != "." && shouldSkipExtractDir(entry.Name()) {
@@ -473,11 +473,11 @@ func collectPackPrefixIndex() packPrefixIndex {
 			index.prefixes[prefix] = struct{}{}
 			content, err := os.ReadFile(path)
 			if err != nil {
-				return nil
+				return nil //nolint:nilerr // files that cannot be read or parsed have no message IDs to index
 			}
 			messages, err := extractMessagesFromReactIntlSource(string(content), path)
 			if err != nil {
-				return nil
+				return nil //nolint:nilerr // files that cannot be read or parsed have no message IDs to index
 			}
 			for _, message := range messages {
 				index.originalIDs[prefix+"."+message.ID] = message.ID

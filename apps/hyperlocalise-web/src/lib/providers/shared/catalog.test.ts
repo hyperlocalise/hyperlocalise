@@ -12,7 +12,10 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { llmProviderContentEditoralog } from "@/lib/providers/shared/catalog";
+import {
+  llmProviderContentEditoralog,
+  providerModelAcceptsImages,
+} from "@/lib/providers/shared/catalog";
 import { buildCuratedOpenAiNativeModelsForTest } from "@/lib/providers/shared/vercel-ai-gateway-openai-models";
 
 describe("llmProviderContentEditoralog", () => {
@@ -60,5 +63,15 @@ describe("llmProviderContentEditoralog", () => {
     ]);
 
     expect(llmProviderContentEditoralog.gemini.models).not.toContain("google/gemini-3.8-flash");
+  });
+
+  it("sends images only to BYOK models that take them", () => {
+    expect(providerModelAcceptsImages("anthropic", "claude-sonnet-4-6")).toBe(true);
+    expect(providerModelAcceptsImages("gemini", "gemini-2.5-flash")).toBe(true);
+    expect(providerModelAcceptsImages("groq", "llama-3.3-70b-versatile")).toBe(false);
+    expect(providerModelAcceptsImages("groq", "llama-3.1-8b-instant")).toBe(false);
+    expect(providerModelAcceptsImages("mistral", "mistral-large-latest")).toBe(false);
+    // A model outside the catalog is not assumed to take images.
+    expect(providerModelAcceptsImages("anthropic", "claude-unknown")).toBe(false);
   });
 });

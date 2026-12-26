@@ -244,6 +244,8 @@ type Failure struct {
 	Code            string `json:"code,omitempty"`
 	// resultCode is the --output-entries error code (see EntryError*).
 	resultCode string
+	// resultReason is why within resultCode (see failureResultReason).
+	resultReason string
 }
 
 type TokenUsage struct {
@@ -390,6 +392,9 @@ type Service struct {
 	results *runResults
 
 	importOptions map[string]translationfileparser.ImportOptions
+
+	// pseudo is set in a pseudo-translation run (RunPseudo).
+	pseudo *pseudoRun
 }
 
 type compiledSRX struct {
@@ -546,7 +551,7 @@ func (s *Service) planTasks(cfg *config.I18NConfig, onlyBucket, onlyGroup string
 					if len(filteredSourceOriginals) > 0 && !sourcePathMatchesAnyFilter(s.projectRoot, filteredSourceOriginals, sourcePath) {
 						continue
 					}
-					if shouldIgnoreSourcePath(sourcePath, s.projectRoot, cfg.Locales.Targets) {
+					if shouldIgnoreSourcePath(sourcePath, s.projectRoot, pathresolver.LocaleDirNames(cfg.Locales.Targets, cfg.Locales.Mapping)) {
 						continue
 					}
 					if len(filteredSourceOriginals) > 0 {
@@ -560,6 +565,10 @@ func (s *Service) planTasks(cfg *config.I18NConfig, onlyBucket, onlyGroup string
 						return nil, nil, fmt.Errorf("planning tasks: source path %q: %w", sourcePath, err)
 					}
 					if isSupportedImagePath(sourcePath) {
+						if s.pseudo != nil {
+							s.pseudo.skipImage(sourcePath)
+							continue
+						}
 						sourceContent, err := s.readProjectFile(sourcePath)
 						if err != nil {
 							if os.IsNotExist(err) {
@@ -572,7 +581,7 @@ func (s *Service) planTasks(cfg *config.I18NConfig, onlyBucket, onlyGroup string
 							tasks = slices.Grow(tasks, len(targets))
 						}
 						for _, target := range targets {
-							resolvedTargetPattern := pathresolver.ResolveTargetPath(file.To, cfg.Locales.Source, target)
+							resolvedTargetPattern := pathresolver.ResolveTargetPathMapped(file.To, cfg.Locales.Source, target, cfg.Locales.Mapping)
 							targetPath, err := s.resolveProjectTargetPath(sourcePattern, resolvedTargetPattern, sourcePath)
 							if err != nil {
 								return nil, nil, fmt.Errorf("planning tasks: resolve target path for source %q: %w", sourcePath, err)
@@ -655,7 +664,7 @@ func (s *Service) planTasks(cfg *config.I18NConfig, onlyBucket, onlyGroup string
 						}
 						var srxWarnings []string
 						var applyErr error
-						sourceEntries, sourceContextByKey, srxWarnings, applyErr = applySRXToEntries(doc, sourcePath, parserMode, cfg.Locales.Source, sourceEntries, sourceContextByKey)
+						sourceEntries, sourceContextByKey, srxWarnings, applyErr = applySRXToEntries(doc, sourcePath, parserMode, cfg.Locales.Source, sourceEntries, sourceContextByKey, snapshot.markdownLiterals)
 						if applyErr != nil {
 							return nil, nil, fmt.Errorf("planning tasks: %w", applyErr)
 						}
@@ -674,13 +683,18 @@ func (s *Service) planTasks(cfg *config.I18NConfig, onlyBucket, onlyGroup string
 					}
 
 					for _, target := range targets {
-						resolvedTargetPattern := pathresolver.ResolveTargetPath(file.To, cfg.Locales.Source, target)
+						resolvedTargetPattern := pathresolver.ResolveTargetPathMapped(file.To, cfg.Locales.Source, target, cfg.Locales.Mapping)
 						targetPath, err := s.resolveProjectTargetPath(sourcePattern, resolvedTargetPattern, sourcePath)
 						if err != nil {
 							return nil, nil, fmt.Errorf("planning tasks: resolve target path for source %q: %w", sourcePath, err)
 						}
 						if err := s.validateProjectPath(targetPath); err != nil {
 							return nil, nil, fmt.Errorf("planning tasks: target path %q: %w", targetPath, err)
+						}
+						if s.pseudo != nil {
+							if err := s.checkPseudoTarget(cfg, file, sourcePattern, sourcePath, targetPath); err != nil {
+								return nil, nil, err
+							}
 						}
 						for _, key := range keys {
 							sourceText := sourceEntries[key]

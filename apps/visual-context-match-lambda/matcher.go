@@ -21,6 +21,7 @@ const (
 	lineGapFactor          = 1.2
 	markerPaddingPercent   = 0.5
 	minMarkerPercent       = 0.1
+	rivalScoreMargin       = 0.05
 	// uncertainMatchScore is the lowest fuzzy score worth asking the decider
 	// about. Below it a string is never bound.
 	uncertainMatchScore = 0.75
@@ -87,6 +88,20 @@ type scoredMatch struct {
 	score   float64
 }
 
+// groupMatch is the place in the image where a group's text was found.
+type groupMatch struct {
+	group int
+	score float64
+	box   ocrBox
+	// rivals are the groups that fit the same text almost as well. An exact match has none.
+	rivals []groupRival
+}
+
+type groupRival struct {
+	group int
+	score float64
+}
+
 // matchStrings binds candidate source strings to OCR text regions with the
 // edit-distance rules alone. Each key is bound at most once and each OCR line
 // is claimed by at most one string.
@@ -97,11 +112,23 @@ func matchStrings(lines []ocrLine, candidates []matchCandidate) []stringMatch {
 // planMatches scores every candidate against every OCR region and splits the
 // scores into matches to bind directly and regions the scores cannot settle.
 func planMatches(lines []ocrLine, candidates []matchCandidate) *matchPlan {
-	groups := groupCandidates(candidates)
+	plan := &matchPlan{groups: groupCandidates(candidates), segments: buildSegments(lines)}
+	plan.classify(scoreGroups(plan.groups, plan.segments, func(int) float64 { return uncertainMatchScore }))
+	return plan
+}
+
+// matchGroups places candidates that are already grouped with the edit-distance
+// rules alone, so many images can be matched against the same strings.
+func matchGroups(lines []ocrLine, groups []candidateGroup) []groupMatch {
 	segments := buildSegments(lines)
-	plan := &matchPlan{groups: groups, segments: segments}
+	return assignMatches(scoreGroups(groups, segments, fuzzyThreshold), groups, segments)
+}
+
+// scoreGroups scores every group against every OCR region. minScore gives the
+// lowest fuzzy score to keep for a string of that many runes.
+func scoreGroups(groups []candidateGroup, segments []ocrSegment, minScore func(runes int) float64) []scoredMatch {
 	if len(groups) == 0 || len(segments) == 0 {
-		return plan
+		return nil
 	}
 	exact := make(map[string][]int, len(segments))
 	index := make(map[uint64][]bigramPosting)
@@ -136,7 +163,7 @@ func planMatches(lines []ocrLine, candidates []matchCandidate) *matchPlan {
 				shared[posting.segment] += min(count, posting.count)
 			}
 		}
-		threshold := uncertainMatchScore
+		threshold := minScore(len(group.compact))
 		for s, common := range shared {
 			segment := segments[s]
 			longest := max(len(group.compact), len(segment.compact))
@@ -159,8 +186,7 @@ func planMatches(lines []ocrLine, candidates []matchCandidate) *matchPlan {
 			}
 		}
 	}
-	plan.classify(scored)
-	return plan
+	return scored
 }
 
 type bigramPosting struct {
@@ -361,6 +387,64 @@ func (a *matchAssigner) assign(matches []scoredMatch) {
 			Score:  match.score,
 		})
 	}
+}
+
+func assignMatches(scored []scoredMatch, groups []candidateGroup, segments []ocrSegment) []groupMatch {
+	sort.SliceStable(scored, func(i, j int) bool {
+		if scored[i].score != scored[j].score {
+			return scored[i].score > scored[j].score
+		}
+		li, lj := groups[scored[i].group].literalRunes, groups[scored[j].group].literalRunes
+		if li != lj {
+			return li > lj
+		}
+		return len(segments[scored[i].segment].lines) < len(segments[scored[j].segment].lines)
+	})
+	usedGroups := make(map[int]bool)
+	usedLines := make(map[int]bool)
+	out := make([]groupMatch, 0)
+	for _, match := range scored {
+		if usedGroups[match.group] {
+			continue
+		}
+		segment := segments[match.segment]
+		claimed := false
+		for _, line := range segment.lines {
+			if usedLines[line] {
+				claimed = true
+				break
+			}
+		}
+		if claimed {
+			continue
+		}
+		usedGroups[match.group] = true
+		for _, line := range segment.lines {
+			usedLines[line] = true
+		}
+		out = append(out, groupMatch{
+			group:  match.group,
+			score:  match.score,
+			box:    segment.box,
+			rivals: rivalsOf(match, scored, usedGroups),
+		})
+	}
+	return out
+}
+
+// rivalsOf lists the other groups that match the same segment nearly as well, best first.
+// Groups already placed on other text are not rivals.
+func rivalsOf(winner scoredMatch, scored []scoredMatch, placed map[int]bool) []groupRival {
+	if winner.score >= 1 {
+		return nil
+	}
+	var rivals []groupRival
+	for _, match := range scored {
+		if match.segment == winner.segment && !placed[match.group] && match.score >= winner.score-rivalScoreMargin {
+			rivals = append(rivals, groupRival{group: match.group, score: match.score})
+		}
+	}
+	return rivals
 }
 
 func groupCandidates(candidates []matchCandidate) []candidateGroup {

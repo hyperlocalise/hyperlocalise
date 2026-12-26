@@ -10,35 +10,21 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { hasCapability } from "@/api/auth/policy";
-import { requireAppCapability } from "@/lib/workos/app-auth";
-import { generateAuthenticatedPageMetadata } from "@/lib/seo/authenticated-page-metadata";
+import { redirect } from "next/navigation";
 
-import { HyperlabKeysPage } from "../_components/hyperlab-keys-page";
+import { buildHyperlabKeysPath } from "@/components/app-shell/navigation-config";
+import { generateAuthenticatedPageMetadata } from "@/lib/seo/authenticated-page-metadata";
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
   return generateAuthenticatedPageMetadata(params, "hyperlabKeys");
 }
 
-export default function HyperlabKeysRoute({
-  params,
-}: {
-  params: Promise<{ organizationSlug: string }>;
-}) {
-  return <HyperlabKeysRouteLoader params={params} />;
-}
-
-async function HyperlabKeysRouteLoader({
+/** Hyperlab keys are managed with the other API keys. Old links and bookmarks still open here. */
+export default async function HyperlabKeysRoute({
   params,
 }: {
   params: Promise<{ organizationSlug: string }>;
 }) {
   const { organizationSlug } = await params;
-  const auth = await requireAppCapability("experiments:read", { organizationSlug });
-  return (
-    <HyperlabKeysPage
-      organizationSlug={organizationSlug}
-      canWrite={hasCapability(auth.membership.role, "experiments:write")}
-    />
-  );
+  redirect(buildHyperlabKeysPath(organizationSlug));
 }

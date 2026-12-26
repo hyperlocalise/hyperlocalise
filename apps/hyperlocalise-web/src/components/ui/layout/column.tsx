@@ -10,15 +10,22 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import * as React from "react";
+
 import { cn } from "@/lib/primitives/cn";
 import {
   COLUMNS_GAP_CUSTOM_PROPERTY,
-  type LayoutDivProps,
+  type LayoutProps,
   alignSelfClassNames,
+  layoutTextClassNames,
   withoutLayoutOverrides,
 } from "@/components/ui/layout/tokens";
 
+/** A length in rem, so it follows the reader's text size. */
+export type ColumnLength = `${number}rem`;
+
 export type ColumnWidth =
+  | ColumnLength
   | "fluid"
   | "content"
   | "containedContent"
@@ -51,8 +58,17 @@ export type ColumnWidth =
 
 export type ColumnAlignY = keyof typeof alignSelfClassNames;
 
-export type ColumnProps = LayoutDivProps & {
+export type ColumnProps = LayoutProps & {
+  /**
+   * `fluid` takes the free space and can shrink below its content, `content` keeps the content's
+   * size, a fraction is a share of the row, and a length such as `"4rem"` lines up across rows.
+   */
   width?: ColumnWidth;
+  /**
+   * The narrowest a fluid Column gets. In a Row or Box that wraps, the items after it move to the
+   * next line instead of squeezing it.
+   */
+  minWidth?: ColumnLength;
   alignY?: ColumnAlignY;
 };
 
@@ -70,6 +86,9 @@ function fractionalFlexBasis(width: ColumnWidth): string | undefined {
   if (isNamedWidth(width)) {
     return undefined;
   }
+  if (width.endsWith("rem")) {
+    return width;
+  }
 
   const [numerator, denominator] = width.split("/").map(Number);
   const fraction = numerator / denominator;
@@ -77,21 +96,36 @@ function fractionalFlexBasis(width: ColumnWidth): string | undefined {
   return `calc(${fraction * 100}% - var(${COLUMNS_GAP_CUSTOM_PROPERTY}) * ${1 - fraction})`;
 }
 
-function Column({ width = "fluid", alignY = "stretch", ...props }: ColumnProps) {
+/** One part of `Columns`, or a part of a `Row` that needs a set width. */
+function Column({
+  width = "fluid",
+  minWidth,
+  alignY = "stretch",
+  tagName = "div",
+  ...props
+}: ColumnProps) {
   const flexBasis = fractionalFlexBasis(width);
 
-  return (
-    <div
-      {...withoutLayoutOverrides(props)}
-      data-slot="column"
-      data-width={width}
-      className={cn(
-        isNamedWidth(width) ? namedWidthClassNames[width] : "min-w-0 shrink-0 grow-0",
-        alignSelfClassNames[alignY],
-      )}
-      style={flexBasis ? { flexBasis } : undefined}
-    />
-  );
+  return React.createElement(tagName, {
+    ...withoutLayoutOverrides(props),
+    "data-slot": "column",
+    "data-width": width,
+    className: cn(
+      isNamedWidth(width)
+        ? namedWidthClassNames[width]
+        : "min-w-0 shrink-0 grow-0 basis-(--layout-column-basis)",
+      minWidth && "min-w-(--layout-column-min-width)",
+      alignSelfClassNames[alignY],
+      layoutTextClassNames(props),
+    ),
+    style:
+      flexBasis || minWidth
+        ? ({
+            "--layout-column-basis": flexBasis,
+            "--layout-column-min-width": minWidth,
+          } as React.CSSProperties)
+        : undefined,
+  });
 }
 
 export { Column };

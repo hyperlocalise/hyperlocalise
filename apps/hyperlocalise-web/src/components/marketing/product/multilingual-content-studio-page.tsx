@@ -38,6 +38,10 @@ import type { AppLocale } from "@/lib/app-i18n/locales";
 import { rewriteAppLocalePath } from "@/lib/app-i18n/rewrite-app-locale-path";
 import { useAppLocale } from "@/lib/app-i18n/use-app-locale";
 import { cn } from "@/lib/primitives/cn";
+import { Rows } from "@/components/ui/layout/rows";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text, Title } from "@/components/ui/typography";
 
 import { multilingualContentStudioPageMessages as messages } from "./multilingual-content-studio-page.messages";
 import { ProductHowItWorksNarrativeSection } from "./product-how-it-works-narrative-section";
@@ -76,7 +80,11 @@ const formatCopyKeys = {
 } as const;
 
 function Eyebrow({ children }: { children: React.ReactNode }) {
-  return <p className="text-xs font-medium text-muted-foreground">{children}</p>;
+  return (
+    <Text size="xsmall" weight="medium" tone="subtle">
+      {children}
+    </Text>
+  );
 }
 
 const PUBLISHED_PAGE_COPY = {
@@ -173,34 +181,68 @@ function WebPublishingSection() {
   return (
     <section className="px-5 py-20 sm:px-8 lg:px-10 lg:py-24">
       <div className="mx-auto flex max-w-7xl flex-col gap-10 sm:gap-12">
-        <div className="mx-auto max-w-3xl text-center">
-          <Eyebrow>
-            <FormattedMessage {...messages.publishEyebrow} />
-          </Eyebrow>
-          <h2 className="mt-5 text-balance font-heading text-4xl leading-tight sm:text-5xl">
-            <FormattedMessage {...messages.publishHeadline} />
-          </h2>
-          <p className="mt-6 text-pretty text-lg leading-8 text-muted-foreground">
+        <Box
+          display="flex"
+          flexDirection="column"
+          spacing="3u"
+          centered
+          maxWidth="article"
+          textAlign="center"
+        >
+          <Rows spacing="2.5u">
+            <Eyebrow>
+              <FormattedMessage {...messages.publishEyebrow} />
+            </Eyebrow>
+            <h2 className="text-balance font-heading text-4xl leading-tight sm:text-5xl">
+              <FormattedMessage {...messages.publishHeadline} />
+            </h2>
+          </Rows>
+          <Text lineHeight="loose" wrapStyle="pretty" size="large" tone="subtle">
             <FormattedMessage {...messages.publishBody} />
-          </p>
-        </div>
+          </Text>
+        </Box>
         <figure className="relative isolate min-w-0 overflow-hidden rounded-xl p-4 sm:p-8 lg:p-12">
           <SectionMeshBackground src={SEAFOAM_MESH_GRADIENT_SRC} className="opacity-80" />
           <figcaption className="relative mb-3 text-center text-xs text-foreground">
             <FormattedMessage {...messages.publishedPreviewCaption} />
           </figcaption>
           <div className="relative mx-auto max-w-5xl overflow-hidden rounded-xl border border-border bg-card text-card-foreground">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-muted/50 px-5 py-4 text-xs">
-              <span className="min-w-0 break-all text-muted-foreground">
+            <Box
+              display="flex"
+              flexWrap="wrap"
+              alignY="center"
+              alignX="spaceBetween"
+              spacing="1.5u"
+              border="bottom"
+              background="faint"
+              paddingX="2.5u"
+              paddingY="2u"
+              textSize="xsmall"
+            >
+              <Text
+                tagName="span"
+                minWidth="0"
+                breakBehavior="anywhere"
+                tone="subtle"
+                size="inherit"
+              >
                 daylight.example.com/{language}/journal/a-different-light
-              </span>
+              </Text>
               <span className="inline-flex items-center gap-2 font-medium text-primary">
                 <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
                 <FormattedMessage {...messages.publishedStatus} />
               </span>
-            </div>
+            </Box>
             <div className="p-5 sm:p-8 lg:px-12">
-              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-5">
+              <Box
+                display="flex"
+                flexWrap="wrap"
+                alignY="center"
+                alignX="spaceBetween"
+                spacing="2u"
+                border="bottom"
+                paddingBottom="2.5u"
+              >
                 <span className="font-heading text-xl">Daylight</span>
                 <label className="flex items-center gap-2 text-xs text-muted-foreground">
                   <FormattedMessage {...messages.languageLabel} />
@@ -223,40 +265,52 @@ function WebPublishingSection() {
                     ))}
                   </select>
                 </label>
-              </div>
+              </Box>
               <article
                 lang={language}
-                className="mx-auto max-w-3xl py-8 sm:py-12"
+                className="flex flex-col gap-8 mx-auto max-w-3xl py-8 sm:py-12"
                 aria-live="polite"
               >
-                <p className="text-xs font-medium text-primary">{article.category}</p>
-                <h3 className="mt-4 max-w-2xl text-balance font-heading text-3xl leading-tight sm:text-5xl">
-                  {article.title}
-                </h3>
-                <p className="mt-5 text-pretty text-sm leading-7 text-muted-foreground">
-                  {article.introduction}
-                </p>
-                <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                  <span className="font-medium text-foreground">Alex Morgan</span>
-                  <span>{article.meta}</span>
-                </div>
-                <figure className="mt-6">
-                  <Image
-                    src="/images/nasa-Q1p7bh3SHj8-unsplash.jpg"
-                    alt={article.imageAlt}
-                    width={4256}
-                    height={2832}
-                    sizes="(min-width: 1024px) 768px, (min-width: 640px) 80vw, 90vw"
-                    className="aspect-[2/1] w-full rounded-lg object-cover"
-                  />
-                  <figcaption className="mt-2 text-xs text-muted-foreground">
-                    NASA / Unsplash
-                  </figcaption>
-                </figure>
-                <h4 className="mt-8 text-base font-medium">{article.heading}</h4>
-                <p className="mt-3 text-pretty text-sm leading-7 text-muted-foreground">
-                  {article.body}
-                </p>
+                <Rows spacing="3u">
+                  <Rows spacing="2.5u">
+                    <Rows spacing="2u">
+                      <p className="text-xs font-medium text-primary">{article.category}</p>
+                      <h3 className="max-w-2xl text-balance font-heading text-3xl leading-tight sm:text-5xl">
+                        {article.title}
+                      </h3>
+                    </Rows>
+                    <p className="text-pretty text-sm leading-7 text-muted-foreground">
+                      {article.introduction}
+                    </p>
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                      <Text tagName="span" weight="medium" tone="content" size="inherit">
+                        Alex Morgan
+                      </Text>
+                      <span>{article.meta}</span>
+                    </div>
+                  </Rows>
+                  <figure>
+                    <Image
+                      src="/images/nasa-Q1p7bh3SHj8-unsplash.jpg"
+                      alt={article.imageAlt}
+                      width={4256}
+                      height={2832}
+                      sizes="(min-width: 1024px) 768px, (min-width: 640px) 80vw, 90vw"
+                      className="aspect-[2/1] w-full rounded-lg object-cover"
+                    />
+                    <figcaption className="mt-2 text-xs text-muted-foreground">
+                      NASA / Unsplash
+                    </figcaption>
+                  </figure>
+                </Rows>
+                <Rows spacing="1.5u">
+                  <Title tagName="h4" typographyRole="card-title" weight="medium">
+                    {article.heading}
+                  </Title>
+                  <p className="text-pretty text-sm leading-7 text-muted-foreground">
+                    {article.body}
+                  </p>
+                </Rows>
               </article>
             </div>
           </div>
@@ -287,7 +341,7 @@ function FloatingWelcome({
     <div
       aria-hidden
       className={cn(
-        "absolute flex flex-col gap-2.5 text-left",
+        "absolute flex flex-col gap-2.5 text-start",
         colorClassName,
         positionClassName,
         hiddenOnMobile && "hidden sm:flex",
@@ -386,7 +440,7 @@ function StudioPreview() {
         <ContentOpsMockAppShell
           activeTab="editor"
           size="viewport"
-          className="rounded-t-xl rounded-b-none border-0 shadow-2xl shadow-[#172541]/20"
+          className="rounded-t-xl rounded-b-none border-0 shadow-floating"
         >
           <ContentOpsEditorPanel pauseAutoplay />
         </ContentOpsMockAppShell>
@@ -399,7 +453,7 @@ function FormatPreview({ format }: { format: FormatId }) {
   if (format === "video") {
     return (
       <div className="grid min-h-80 flex-1 bg-[#dfe7f2] p-4 lg:grid-cols-[1.15fr_.85fr] lg:p-6">
-        <div className="overflow-hidden rounded-md">
+        <Box overflow="hidden" borderRadius="standard">
           <CampaignArtwork />
           <div className="flex items-center gap-3 bg-white p-3 text-xs text-[#43556c]">
             <PlayIcon className="size-4 text-[#172541]" />
@@ -409,9 +463,9 @@ function FormatPreview({ format }: { format: FormatId }) {
             </div>
             <span className="text-[#006bff]">CC · FR</span>
           </div>
-        </div>
+        </Box>
         <div className="flex flex-col gap-4 rounded-md bg-white p-5 text-[#0b121b]">
-          <div className="flex justify-between text-xs">
+          <Row spacing="0" alignX="spaceBetween" textSize="xsmall">
             <b>
               <FormattedMessage {...messages.previewSubtitles} />
             </b>
@@ -421,24 +475,26 @@ function FormatPreview({ format }: { format: FormatId }) {
                 values={{ selected: "02", total: "08" }}
               />
             </span>
-          </div>
-          <div>
+          </Row>
+          <Rows spacing="1u">
             <p className="font-mono text-[11px] text-[#5f7188]">00:06.400 → 00:11.200</p>
-            <p className="mt-2 text-[10px] tracking-wider text-[#5f7188]">
-              <FormattedMessage {...messages.previewEnglishSource} />
-            </p>
-            <p className="mt-1 text-sm">A little further. A little closer to you.</p>
-          </div>
-          <div className="rounded-sm border border-[#94ccff] bg-[#f0f7ff] p-3">
+            <Rows spacing="0.5u">
+              <p className="text-[10px] tracking-wider text-[#5f7188]">
+                <FormattedMessage {...messages.previewEnglishSource} />
+              </p>
+              <Text size="small">A little further. A little closer to you.</Text>
+            </Rows>
+          </Rows>
+          <div className="flex flex-col gap-2 rounded-sm border border-[#94ccff] bg-[#f0f7ff] p-3">
             <p className="text-[10px] tracking-wider text-[#002359]">
               <FormattedMessage {...messages.previewFrenchTranslation} />
             </p>
-            <p className="mt-2 text-sm">Un peu plus loin. Un peu plus près.</p>
+            <Text size="small">Un peu plus loin. Un peu plus près.</Text>
           </div>
           <div className="mt-auto flex justify-between text-xs">
-            <span className="text-green-700">
+            <Text tagName="span" tone="positive" size="inherit">
               ✓ <FormattedMessage {...messages.previewTimingPreserved} />
-            </span>
+            </Text>
             <span className="text-[#006bff]">
               <FormattedMessage {...messages.previewExportSubtitles} /> ↗
             </span>
@@ -461,25 +517,29 @@ function FormatPreview({ format }: { format: FormatId }) {
           </p>
           <div className="absolute inset-x-0 bottom-0 h-24 rounded-[50%_50%_0_0] bg-[#2458b4]" />
         </div>
-        <div className="rounded-md bg-white p-5 text-[#0b121b]">
-          <div className="flex justify-between text-xs">
+        <div className="flex flex-col gap-6 rounded-md bg-white p-5 text-[#0b121b]">
+          <Row spacing="0" alignX="spaceBetween" textSize="xsmall">
             <b>
               <FormattedMessage {...messages.previewTextLayers} />
             </b>
             <span className="text-[#006bff]">
               <FormattedMessage {...messages.previewHeadlineSelected} values={{ index: "02" }} />
             </span>
-          </div>
-          <p className="mt-6 text-[10px] tracking-wider text-[#5f7188]">
-            <FormattedMessage {...messages.previewSourceEnglish} />
-          </p>
-          <p className="mt-1 text-sm">A little further. A little closer to you.</p>
-          <div className="mt-5 rounded-sm border border-[#94ccff] bg-[#f0f7ff] p-3">
-            <p className="text-[10px] tracking-wider text-[#002359]">
-              <FormattedMessage {...messages.previewVietnameseAdapted} />
-            </p>
-            <p className="mt-2">Đi xa hơn. Gần nhau hơn.</p>
-          </div>
+          </Row>
+          <Rows spacing="2.5u">
+            <Rows spacing="0.5u">
+              <p className="text-[10px] tracking-wider text-[#5f7188]">
+                <FormattedMessage {...messages.previewSourceEnglish} />
+              </p>
+              <Text size="small">A little further. A little closer to you.</Text>
+            </Rows>
+            <div className="flex flex-col gap-2 rounded-sm border border-[#94ccff] bg-[#f0f7ff] p-3">
+              <p className="text-[10px] tracking-wider text-[#002359]">
+                <FormattedMessage {...messages.previewVietnameseAdapted} />
+              </p>
+              <p>Đi xa hơn. Gần nhau hơn.</p>
+            </div>
+          </Rows>
         </div>
       </div>
     );
@@ -488,7 +548,7 @@ function FormatPreview({ format }: { format: FormatId }) {
   if (format === "slides") {
     return (
       <div className="grid min-h-80 flex-1 bg-[#ddd9ec] p-5 sm:grid-cols-[5rem_1fr]">
-        <div className="hidden flex-col gap-3 pr-4 sm:flex">
+        <div className="hidden flex-col gap-3 pe-4 sm:flex">
           {["01 / Bonjour", "02 / Explorer", "03 / Ensemble"].map((slide, index) => (
             <div
               key={slide}
@@ -518,30 +578,30 @@ function FormatPreview({ format }: { format: FormatId }) {
   return (
     <div className="relative isolate grid min-h-80 flex-1 gap-5 overflow-hidden p-5 sm:grid-cols-2">
       <SectionMeshBackground src={BLUSH_MESH_GRADIENT_SRC} className="opacity-80" />
-      <article className="relative rounded-t-md bg-white p-6 text-[#0b121b]">
+      <article className="flex flex-col gap-5 relative rounded-t-md bg-white p-6 text-[#0b121b]">
         <p className="text-[10px] tracking-wider text-[#5f7188]">
           <FormattedMessage {...messages.previewEnglishSource} />
         </p>
-        <h3 className="mt-5 font-heading text-3xl">
+        <h3 className="font-heading text-3xl">
           A guide to
           <br />
           slowing down.
         </h3>
-        <p className="mt-5 text-sm leading-6 text-[#5f7188]">
+        <p className="text-sm leading-6 text-[#5f7188]">
           Make room for the moments that matter. Start with a little less, and discover a little
           more.
         </p>
       </article>
-      <article className="relative rounded-t-md border border-[#94ccff] bg-white p-6 text-[#0b121b]">
+      <article className="flex flex-col gap-5 relative rounded-t-md border border-[#94ccff] bg-white p-6 text-[#0b121b]">
         <p className="text-[10px] tracking-wider text-[#006bff]">
           <FormattedMessage {...messages.previewFrenchTranslation} />
         </p>
-        <h3 className="mt-5 font-heading text-3xl">
+        <h3 className="font-heading text-3xl">
           L’art de
           <br />
           ralentir.
         </h3>
-        <p className="mt-5 text-sm leading-6 text-[#5f7188]">
+        <p className="text-sm leading-6 text-[#5f7188]">
           Faites place aux instants qui comptent. Commencez avec un peu moins, découvrez un peu
           plus.
         </p>
@@ -557,16 +617,16 @@ function ContentFormats() {
 
   return (
     <section className="px-5 py-20 sm:px-8 lg:px-10 lg:py-24">
-      <div className="mx-auto max-w-7xl">
+      <Box centered maxWidth="page">
         <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
-          <div>
+          <Rows spacing="2.5u">
             <Eyebrow>
               <FormattedMessage {...messages.formatsEyebrow} />
             </Eyebrow>
-            <h2 className="mt-5 whitespace-pre-line font-heading text-4xl leading-tight tracking-tight sm:text-5xl">
+            <h2 className="whitespace-pre-line font-heading text-4xl leading-tight tracking-tight sm:text-5xl">
               <FormattedMessage {...messages.formatsHeadline} />
             </h2>
-          </div>
+          </Rows>
           <p className="max-w-md text-lg leading-8 text-muted-foreground">
             <FormattedMessage {...messages.formatsBody} />
           </p>
@@ -607,7 +667,7 @@ function ContentFormats() {
           </div>
           <FormatPreview format={format} />
         </div>
-      </div>
+      </Box>
     </section>
   );
 }
@@ -629,7 +689,7 @@ const reviewRows = [
     language: "languageFrench",
     reviewer: "Alex",
     status: "statusApproved",
-    tone: "bg-green-100 text-green-800",
+    tone: "bg-success-muted text-success",
   },
   {
     code: "DE",
@@ -643,7 +703,7 @@ const reviewRows = [
     language: "languageJapanese",
     reviewer: "Minh",
     status: "statusNeedsReview",
-    tone: "bg-amber-100 text-amber-800",
+    tone: "bg-warning-muted text-warning",
   },
 ] as const;
 
@@ -662,13 +722,20 @@ export function MultilingualContentStudioPage() {
   }));
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <Box minHeight="screen" background="canvas" textColor="foreground">
       <div>
         <section className="relative bg-background px-5 py-20 text-center text-foreground sm:px-8 sm:py-24 lg:px-10">
           {floatingWelcomes.map((welcome) => (
             <FloatingWelcome key={welcome.code} {...welcome} />
           ))}
-          <div className="relative mx-auto flex max-w-3xl flex-col items-center">
+          <Box
+            position="relative"
+            centered
+            display="flex"
+            maxWidth="article"
+            flexDirection="column"
+            alignY="center"
+          >
             <Eyebrow>
               <FormattedMessage {...messages.heroEyebrow} />
             </Eyebrow>
@@ -681,21 +748,15 @@ export function MultilingualContentStudioPage() {
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Button
                 size="lg"
-                nativeButton={false}
                 render={<a href={REQUEST_DEMO_URL} target="_blank" rel="noopener noreferrer" />}
               >
                 <FormattedMessage {...messages.requestDemo} /> <ArrowRightIcon className="size-4" />
               </Button>
-              <Button
-                size="lg"
-                variant="outline"
-                nativeButton={false}
-                render={<a href="#studio" />}
-              >
+              <Button size="lg" variant="outline" render={<a href="#studio" />}>
                 <FormattedMessage {...messages.exploreStudio} /> ↓
               </Button>
             </div>
-          </div>
+          </Box>
         </section>
 
         <section className="px-3 pb-0 sm:px-6 lg:px-8">
@@ -747,19 +808,26 @@ export function MultilingualContentStudioPage() {
             <div className="relative isolate overflow-hidden rounded-xl p-4 sm:p-5">
               <SectionMeshBackground src={LAVENDER_MESH_GRADIENT_SRC} className="opacity-80" />
               <div className="relative rounded-xl border border-border bg-card p-6 text-card-foreground sm:p-8">
-                <div className="flex justify-between gap-3 border-b border-border pb-6 text-sm">
+                <Box
+                  display="flex"
+                  alignX="spaceBetween"
+                  spacing="1.5u"
+                  border="bottom"
+                  paddingBottom="3u"
+                  textSize="small"
+                >
                   <b>
                     <FormattedMessage {...messages.campaignContext} />
                   </b>
                   <span className="text-primary">
                     <FormattedMessage {...messages.appliedToDraft} /> ✓
                   </span>
-                </div>
+                </Box>
                 {contextRows.map(([label, value]) => (
                   <div key={label} className="grid gap-2 pt-5 text-sm sm:grid-cols-[8rem_1fr]">
-                    <span className="text-muted-foreground">
+                    <Text tagName="span" tone="subtle" size="inherit">
                       <FormattedMessage {...messages[label]} />
-                    </span>
+                    </Text>
                     <span>
                       <FormattedMessage {...messages[value]} />
                     </span>
@@ -784,21 +852,35 @@ export function MultilingualContentStudioPage() {
           <div className="mx-auto grid max-w-7xl gap-12 lg:grid-cols-[1.05fr_.95fr] lg:items-center">
             <div className="relative isolate overflow-hidden rounded-xl p-4 sm:p-5">
               <SectionMeshBackground src={ROSE_MESH_GRADIENT_SRC} className="opacity-75" />
-              <div className="relative overflow-hidden rounded-lg border border-border bg-card">
-                <div className="flex justify-between bg-muted/60 p-5 text-sm">
+              <Box
+                position="relative"
+                overflow="hidden"
+                borderRadius="medium"
+                border="standard"
+                background="surface"
+              >
+                <Box
+                  display="flex"
+                  alignX="spaceBetween"
+                  background="faint"
+                  padding="2.5u"
+                  textSize="small"
+                >
                   <b>
                     <FormattedMessage {...messages.summerCampaign} />
                   </b>
-                  <span className="text-muted-foreground">
+                  <Text tagName="span" tone="subtle" size="inherit">
                     <FormattedMessage {...messages.languageReview} />
-                  </span>
-                </div>
+                  </Text>
+                </Box>
                 {reviewRows.map((row) => (
                   <div
                     key={row.code}
                     className="grid grid-cols-[2rem_1fr_auto] items-center gap-4 border-t border-border p-5 text-sm sm:grid-cols-[2rem_1fr_7rem_8rem_auto]"
                   >
-                    <span className="text-xs text-muted-foreground">{row.code}</span>
+                    <Text tagName="span" size="xsmall" tone="subtle">
+                      {row.code}
+                    </Text>
                     <b>
                       <FormattedMessage {...messages[row.language]} />
                     </b>
@@ -809,24 +891,28 @@ export function MultilingualContentStudioPage() {
                     <span>↗</span>
                   </div>
                 ))}
-              </div>
+              </Box>
             </div>
-            <div>
-              <Eyebrow>
-                <FormattedMessage {...messages.reviewEyebrow} />
-              </Eyebrow>
-              <h2 className="mt-5 font-heading text-4xl leading-tight tracking-tight sm:text-5xl">
-                <FormattedMessage {...messages.reviewHeadline} />
-              </h2>
-              <p className="mt-6 text-lg leading-8 text-muted-foreground">
-                <FormattedMessage {...messages.reviewBody} />
-              </p>
-              <p className="mt-5 text-sm leading-7 text-muted-foreground">
-                <FormattedMessage {...messages.reviewCompare} />
-                <br />
-                <FormattedMessage {...messages.reviewLoop} />
-              </p>
-            </div>
+            <Rows spacing="3u">
+              <Rows spacing="2.5u">
+                <Eyebrow>
+                  <FormattedMessage {...messages.reviewEyebrow} />
+                </Eyebrow>
+                <h2 className="font-heading text-4xl leading-tight tracking-tight sm:text-5xl">
+                  <FormattedMessage {...messages.reviewHeadline} />
+                </h2>
+              </Rows>
+              <Rows spacing="2.5u">
+                <Text lineHeight="loose" size="large" tone="subtle">
+                  <FormattedMessage {...messages.reviewBody} />
+                </Text>
+                <p className="text-sm leading-7 text-muted-foreground">
+                  <FormattedMessage {...messages.reviewCompare} />
+                  <br />
+                  <FormattedMessage {...messages.reviewLoop} />
+                </p>
+              </Rows>
+            </Rows>
           </div>
         </section>
 
@@ -834,15 +920,15 @@ export function MultilingualContentStudioPage() {
 
         <section className="mx-auto max-w-7xl border-y border-border px-5 py-10 sm:px-8 lg:px-10">
           <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
-            <div>
+            <Rows spacing="1u">
               <h2 className="text-2xl font-medium tracking-tight">
                 <FormattedMessage {...messages.connectedHeadline} />
               </h2>
-              <p className="mt-2 text-base text-muted-foreground">
+              <p className="text-base text-muted-foreground">
                 <FormattedMessage {...messages.connectedBody} />
               </p>
-            </div>
-            <div className="flex flex-wrap gap-6">
+            </Rows>
+            <Row spacing="3u" wrap="wrap" constrainChildren={false} width="auto">
               <Link
                 href={rewriteAppLocalePath("/product/agents-automation", locale)}
                 className="text-sm font-medium text-foreground underline-offset-4 hover:underline"
@@ -867,7 +953,7 @@ export function MultilingualContentStudioPage() {
               >
                 <FormattedMessage {...messages.hyperlab} /> ↗
               </Link>
-            </div>
+            </Row>
           </div>
         </section>
 
@@ -891,19 +977,18 @@ export function MultilingualContentStudioPage() {
             mixSrc={ROSE_MESH_GRADIENT_SRC}
           >
             <div className="flex flex-col justify-between gap-10 bg-[#172541]/45 p-8 text-[#f8f0f5] sm:p-12 lg:flex-row lg:items-center lg:p-16">
-              <div>
+              <Rows spacing="2.5u">
                 <h2 className="whitespace-pre-line font-heading text-4xl leading-tight tracking-tight sm:text-5xl">
                   <FormattedMessage {...messages.ctaHeadline} />
                 </h2>
-                <p className="mt-5 text-lg text-[#e5edf9]">
+                <p className="text-lg text-[#e5edf9]">
                   <FormattedMessage {...messages.ctaBody} />
                 </p>
-              </div>
+              </Rows>
               <div className="flex flex-col items-start gap-3 lg:items-center">
                 <Button
                   size="lg"
-                  className="bg-[#ebc36a] text-[#172541] hover:bg-[#f2db9b]"
-                  nativeButton={false}
+                  variant="gold"
                   render={<a href={REQUEST_DEMO_URL} target="_blank" rel="noopener noreferrer" />}
                 >
                   <FormattedMessage {...messages.requestDemo} />{" "}
@@ -921,6 +1006,6 @@ export function MultilingualContentStudioPage() {
           <MarketingFooter columns={footerColumns} />
         </section>
       </div>
-    </div>
+    </Box>
   );
 }

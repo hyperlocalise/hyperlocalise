@@ -13,9 +13,12 @@
 import type { JobEventRecord } from "@/lib/job-events/job-events-contract";
 
 import type { GoSvcRequestOptions } from "./go-svc-client.types";
+import type { GoSvcStoredFileDownload } from "./go-svc-stored-file-api";
 import { orgPath, type GoSvcRequest } from "./go-svc-request";
 
 export type GoSvcJobListQuery = {
+  /** Every word must be in the job's name, file or id. Jobs that live in a TMS ignore it. */
+  search?: string;
   kind?: string;
   type?: string;
   status?: string;
@@ -33,6 +36,7 @@ export type GoSvcBulkJobActionBody =
         ownerWorkosUserId?: string | null;
         ownerTeamId?: string;
         dueAt?: string | null;
+        urgent?: boolean;
       };
     }
   | { action: "cancel"; jobIds: string[]; cascade?: boolean }
@@ -42,6 +46,8 @@ export type GoSvcBulkJobActionResult = {
   id: string;
   outcome: "updated" | "cancelled" | "deleted" | "failed";
   error?: string;
+  /** With a cascading cancel: the later jobs cancelled with this one. */
+  cancelledLaterJobIds?: string[];
 };
 
 /** A task after it was claimed, given back, handed out or given to an audience. */
@@ -64,14 +70,55 @@ export type GoSvcTaskAudienceBody = {
   claimWithinHours?: number | null;
 };
 
-export type GoSvcAgentRunReviewBody = {
-  updates?: Array<{ itemId: string; reviewState: "accepted" | "rejected" }>;
-  bulk?: {
-    reviewState: "accepted" | "rejected";
-    itemIds?: string[];
-    scope?: "pending" | "all" | "filtered";
-    itemIdsFilter?: string[];
-  };
+/** A task after a manager set, or cleared, the task it comes after. */
+export type GoSvcTaskAfter = {
+  id: string;
+  afterJobId: string | null;
+  /** `queued` while it waits for an unfinished task, `waiting_for_review` once open. */
+  status: "queued" | "waiting_for_review";
+};
+
+/** An open job of the task's project the task may come after. */
+export type GoSvcTaskAfterCandidate = {
+  id: string;
+  kind: string;
+  status: string;
+  title: string | null;
+  taskStep: string | null;
+  targetLocales: string[];
+};
+
+/** Files of a native project whose strings are split between several people by words. */
+export type GoSvcSplitJobsBody = {
+  kind: "translation" | "proofread";
+  title: string;
+  description?: string;
+  /** Stored file ids. */
+  fileIds: string[];
+  targetLocales: string[];
+  scope: "all" | "untranslated" | "unapproved";
+  /** Two or more people, by user id. Each gets one part, in this order. */
+  assigneeUserIds: string[];
+  /** Adds a proofread task after each part of a translation. */
+  reviewStep: boolean;
+  reviewerUserId?: string;
+  dueAt?: string;
+  branch?: string;
+};
+
+/** One job of a split: a person's part, or the review after it. */
+export type GoSvcSplitJob = { id: string; title: string; stringCount: number; wordCount: number };
+
+/** A file for the people who do a job to read. It is not translated. */
+export type GoSvcJobReferenceFile = {
+  id: string;
+  filename: string;
+  contentType: string;
+  byteSize: number;
+  addedAt: string;
+  /** Null for a vendor, and when the person has left. */
+  addedBy: { userId: string; name: string; avatarUrl: string | null } | null;
+  canRemove: boolean;
 };
 
 export class GoSvcJobApi {
@@ -100,8 +147,128 @@ export class GoSvcJobApi {
     );
   }
 
+  /** Makes one task for each person, on their part of the files' strings. All or none are made. */
+  createSplit(
+    organizationSlug: string,
+    projectId: string,
+    body: GoSvcSplitJobsBody,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ jobs: GoSvcSplitJob[]; skippedStringCount: number }>(
+      orgPath(organizationSlug, "projects", projectId, "jobs"),
+      { method: "POST", body: { ...body, splitByWords: true }, ...options },
+    );
+  }
+
   get<T>(organizationSlug: string, jobId: string, options: GoSvcRequestOptions = {}) {
     return this.request.json<{ job: T }>(orgPath(organizationSlug, "jobs", jobId), options);
+  }
+
+  /**
+   * Puts a failed or stuck translation job back in the queue. With `scope: "remaining"` only the
+   * languages that did not finish run, refused with `job_languages_finished` when all did.
+   */
+  retry<T>(
+    organizationSlug: string,
+    jobId: string,
+    query: { scope?: "remaining" } = {},
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ job: T; retriedLocales?: string[] }>(
+      orgPath(organizationSlug, "jobs", jobId, "retry"),
+      { method: "POST", query: query.scope ? { scope: query.scope } : {}, ...options },
+    );
+  }
+
+  markFailed<T>(organizationSlug: string, jobId: string, options: GoSvcRequestOptions = {}) {
+    return this.request.json<{ job: T }>(orgPath(organizationSlug, "jobs", jobId, "mark-failed"), {
+      method: "POST",
+      ...options,
+    });
+  }
+
+  /** Cancels a job. `cascade` also cancels every unfinished job that comes after it. */
+  cancel<T>(
+    organizationSlug: string,
+    jobId: string,
+    query: { cascade?: boolean } = {},
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ job: T; cancelledLaterJobIds?: string[] }>(
+      orgPath(organizationSlug, "jobs", jobId, "cancel"),
+      { method: "POST", query: query.cascade ? { cascade: "true" } : {}, ...options },
+    );
+  }
+
+  /**
+   * Marks a task for people done. Refused with `open_queries` until the person acknowledges the
+   * open queries on its languages, with `qa_must_fix_findings` while must-fix findings are open,
+   * and with `untranslated_strings` while some of its strings have no translation. A reviewer or
+   * manager finishes it anyway with `completeWithUntranslated`, which anyone else is refused
+   * (`untranslated_override_forbidden`).
+   */
+  markDone<T>(
+    organizationSlug: string,
+    jobId: string,
+    query: { acknowledgeOpenQueries?: boolean; completeWithUntranslated?: boolean } = {},
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ job: T }>(orgPath(organizationSlug, "jobs", jobId, "mark-done"), {
+      method: "POST",
+      query: {
+        ...(query.acknowledgeOpenQueries ? { acknowledgeOpenQueries: "true" } : {}),
+        ...(query.completeWithUntranslated ? { completeWithUntranslated: "true" } : {}),
+      },
+      ...options,
+    });
+  }
+
+  /**
+   * Puts a task that was marked done back to open, for a manager or the job's creator. An opened
+   * step after it waits again (`requeuedLaterJobIds`); one that is finished or cancelled refuses
+   * the reopen with `later_step_finished`.
+   */
+  reopen<T>(organizationSlug: string, jobId: string, options: GoSvcRequestOptions = {}) {
+    return this.request.json<{ job: T; requeuedLaterJobIds?: string[] }>(
+      orgPath(organizationSlug, "jobs", jobId, "reopen"),
+      { method: "POST", ...options },
+    );
+  }
+
+  /** A job's reference files, for anyone who may open its page. */
+  listReferenceFiles(organizationSlug: string, jobId: string, options: GoSvcRequestOptions = {}) {
+    return this.request.json<{ files: GoSvcJobReferenceFile[] }>(
+      orgPath(organizationSlug, "jobs", jobId, "reference-files"),
+      options,
+    );
+  }
+
+  /** A short-lived link to one of a job's reference files. */
+  referenceFileDownloadUrl(organizationSlug: string, jobId: string, fileId: string) {
+    return this.request.json<GoSvcStoredFileDownload>(
+      orgPath(organizationSlug, "jobs", jobId, "reference-files", fileId, "download-url"),
+    );
+  }
+
+  /** Puts one uploaded file on jobs of a native project, and on the steps linked to them. */
+  addReferenceFile(
+    organizationSlug: string,
+    projectId: string,
+    body: { uploadId: string; jobIds: readonly string[] },
+  ) {
+    return this.request.json<{
+      file: Pick<GoSvcJobReferenceFile, "id" | "filename" | "contentType" | "byteSize">;
+    }>(orgPath(organizationSlug, "projects", projectId, "job-reference-files"), {
+      method: "POST",
+      body,
+    });
+  }
+
+  /** Takes a reference file off a job and the steps linked to it. */
+  async removeReferenceFile(organizationSlug: string, jobId: string, fileId: string) {
+    await this.request.empty(orgPath(organizationSlug, "jobs", jobId, "reference-files", fileId), {
+      method: "DELETE",
+    });
   }
 
   /** Who the job can be given to: any active member for a task on a file (`job-owner.ts`). */
@@ -112,10 +279,16 @@ export class GoSvcJobApi {
     );
   }
 
-  listEvents(organizationSlug: string, jobId: string, options: GoSvcRequestOptions = {}) {
+  /** A job's progress log. `includeDetails` adds the changes people made to its fields. */
+  listEvents(
+    organizationSlug: string,
+    jobId: string,
+    options: GoSvcRequestOptions & { includeDetails?: boolean } = {},
+  ) {
+    const { includeDetails, ...requestOptions } = options;
     return this.request.json<{ events: JobEventRecord[] }>(
       orgPath(organizationSlug, "jobs", jobId, "events"),
-      options,
+      { ...(includeDetails ? { query: { include: "details" } } : {}), ...requestOptions },
     );
   }
 
@@ -164,6 +337,54 @@ export class GoSvcJobApi {
     );
   }
 
+  /**
+   * Sets the task a task comes after, or clears it with null. The task waits while that task is
+   * unfinished and is open otherwise. Refused with `after_job_cycle` when that task already comes
+   * after this one, `after_job_not_open` when it is failed or cancelled, and
+   * `after_job_unsupported` for a task that cannot wait (only proofread and edit tasks can).
+   */
+  setAfter(
+    organizationSlug: string,
+    jobId: string,
+    body: { afterJobId: string | null },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ job: GoSvcTaskAfter }>(
+      orgPath(organizationSlug, "jobs", jobId, "after"),
+      { method: "PUT", body, ...options },
+    );
+  }
+
+  /**
+   * Marks an unfinished job as urgent or not, for a manager or its creator. With `sourceFileId`,
+   * only that file of a job on chosen strings.
+   */
+  setUrgent<T>(
+    organizationSlug: string,
+    jobId: string,
+    body: { urgent: boolean; sourceFileId?: string },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ job: T }>(orgPath(organizationSlug, "jobs", jobId, "urgent"), {
+      method: "PUT",
+      body,
+      ...options,
+    });
+  }
+
+  /** The open jobs of the task's project it may come after, without loops. */
+  afterCandidates(
+    organizationSlug: string,
+    jobId: string,
+    query: { q?: string; limit?: number } = {},
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ jobs: GoSvcTaskAfterCandidate[] }>(
+      orgPath(organizationSlug, "jobs", jobId, "after-candidates"),
+      { query, ...options },
+    );
+  }
+
   /** A vendor team's manager hands a task of the team to a person in it, or back to the team. */
   handOut(
     organizationSlug: string,
@@ -191,35 +412,24 @@ export class GoSvcJobApi {
     );
   }
 
-  listAgentRuns<T>(organizationSlug: string, jobId: string, options: GoSvcRequestOptions = {}) {
-    return this.request.json<{ agentRuns: T[] }>(
-      orgPath(organizationSlug, "jobs", jobId, "agent-runs"),
-      options,
+  /** The owner of a task says they will do it. */
+  accept(organizationSlug: string, jobId: string, options: GoSvcRequestOptions = {}) {
+    return this.request.json<{ job: GoSvcTaskOwner }>(
+      orgPath(organizationSlug, "jobs", jobId, "accept"),
+      { method: "POST", ...options },
     );
   }
 
-  createAgentRun<T>(
+  /** Someone says no to a task given to them, or to one they could claim. */
+  decline(
     organizationSlug: string,
     jobId: string,
-    body: { action: string; selectedFindings?: unknown[] },
+    body: { reason?: string } = {},
     options: GoSvcRequestOptions = {},
   ) {
-    return this.request.json<{ agentRun: T }>(
-      orgPath(organizationSlug, "jobs", jobId, "agent-runs"),
+    return this.request.json<{ job: GoSvcTaskOwner }>(
+      orgPath(organizationSlug, "jobs", jobId, "decline"),
       { method: "POST", body, ...options },
-    );
-  }
-
-  reviewAgentRun<T>(
-    organizationSlug: string,
-    jobId: string,
-    agentRunId: string,
-    body: GoSvcAgentRunReviewBody,
-    options: GoSvcRequestOptions = {},
-  ) {
-    return this.request.json<{ agentRun: T }>(
-      orgPath(organizationSlug, "jobs", jobId, "agent-runs", agentRunId, "review"),
-      { method: "PATCH", body, ...options },
     );
   }
 

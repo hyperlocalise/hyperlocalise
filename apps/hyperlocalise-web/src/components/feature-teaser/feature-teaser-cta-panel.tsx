@@ -18,7 +18,9 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { REQUEST_DEMO_URL } from "@/components/marketing/request-demo";
 import { Button } from "@/components/ui/button";
-import { TypographyH2, TypographyP } from "@/components/ui/typography";
+import { Rows } from "@/components/ui/layout/rows";
+import { Row } from "@/components/ui/layout/row";
+import { Title, TypographyP } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
 import { SUPPORT_EMAIL } from "@/lib/support-contact";
 
@@ -45,29 +47,26 @@ export function FeatureTeaserCtaPanel({
 
   return (
     <div className={cn("flex flex-col gap-6", className)}>
-      <div className="space-y-3">
-        <TypographyH2 className="md:text-2xl" size="xlarge" weight="medium" tone="content">
+      <Rows spacing="0.5u">
+        <Title tagName="h2" typographyRole="page-title">
           <FormattedMessage {...title} />
-        </TypographyH2>
-        <TypographyP className="leading-6 sm:text-base" size="small" tone="subtle">
+        </Title>
+        <TypographyP size="small" tone="subtle">
           <FormattedMessage {...description} />
         </TypographyP>
-      </div>
+      </Rows>
 
       <FeatureTeaserBenefits benefits={benefits} />
 
-      <div className="flex flex-wrap gap-2">
-        <Button
-          nativeButton={false}
-          render={<a href={REQUEST_DEMO_URL} target="_blank" rel="noopener noreferrer" />}
-        >
+      <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
+        <Button render={<a href={REQUEST_DEMO_URL} target="_blank" rel="noopener noreferrer" />}>
           <FormattedMessage {...featureTeaserMessages.requestDemo} />
           <ArrowRightIcon data-icon="inline-end" className="size-4" />
         </Button>
-        <Button variant="outline" nativeButton={false} render={<a href={mailtoHref} />}>
+        <Button variant="outline" render={<a href={mailtoHref} />}>
           <FormattedMessage {...featureTeaserMessages.contactSupport} />
         </Button>
-      </div>
+      </Row>
     </div>
   );
 }

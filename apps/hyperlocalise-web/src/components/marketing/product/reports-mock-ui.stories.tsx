@@ -37,15 +37,15 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
   play: async ({ canvas }) => {
     await expect(
-      canvas.getByRole("heading", {
+      await canvas.findByRole("heading", {
         name: "Word counts, time, and cost in one workspace view",
       }),
     ).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Word counts" })).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Spend" })).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Time" })).toBeInTheDocument();
-    await expect(canvas.getByText("Q3 localisation volume")).toBeInTheDocument();
-    await expect(canvas.getByRole("link", { name: "Request a Demo" })).toBeInTheDocument();
+    await expect(await canvas.findByRole("button", { name: /^Word counts/ })).toBeInTheDocument();
+    await expect(await canvas.findByRole("button", { name: /^Spend/ })).toBeInTheDocument();
+    await expect(await canvas.findByRole("button", { name: /^Time/ })).toBeInTheDocument();
+    await expect(await canvas.findByText("Q3 localisation volume")).toBeInTheDocument();
+    await expect(await canvas.findByRole("link", { name: "Request a Demo" })).toBeInTheDocument();
   },
 };
 

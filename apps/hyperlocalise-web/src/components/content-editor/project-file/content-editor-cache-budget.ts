@@ -14,16 +14,29 @@
  */
 import type { QueryClient } from "@tanstack/react-query";
 
-export const CAT_TARGET_CACHE_BYTES = 8 * 1024 * 1024;
-export const CAT_TARGET_CACHE_CELLS = 600;
-export const CAT_QUEUE_CACHE_BYTES = 4 * 1024 * 1024;
-export const CAT_QUEUE_MAX_PAGES = 3;
-export const CAT_CACHE_GC_TIME = 30_000;
+/*
+ * Budgets for queries nothing on screen reads any more. A translator scrolls back
+ * through rows they already saw, so a loaded row's translation must stay cached for
+ * the whole session: dropping it means a refetch and a skeleton on every revisit.
+ * Queries a mounted row or the open queue still observe are never evicted.
+ */
+export const CAT_TARGET_CACHE_BYTES = 32 * 1024 * 1024;
+export const CAT_TARGET_CACHE_CELLS = 10_000;
+export const CAT_QUEUE_CACHE_BYTES = 16 * 1024 * 1024;
+export const CAT_QUEUE_CACHE_ENTRIES = 6;
+/** A row's translation outlives its row: the row unmounts as soon as it scrolls away. */
+export const CAT_TARGET_GC_TIME = 30 * 60_000;
+export const CAT_QUEUE_GC_TIME = 10 * 60_000;
 const installed = new WeakSet<QueryClient>();
 const payloadSizes = new WeakMap<object, number>();
 
 /** UTF-16 payload estimate. Entry count separately bounds observer/query overhead. */
 export function retainedBytes(value: unknown): number {
+  // Infinite queries get a new data object on every page while the pages already
+  // loaded keep their identity: size each page once instead of the whole list again.
+  if (isInfiniteData(value)) {
+    return value.pages.reduce<number>((sum, page) => sum + retainedBytes(page), 0);
+  }
   if (typeof value !== "object" || value === null) return JSON.stringify(value)?.length * 2 || 0;
   const cached = payloadSizes.get(value);
   if (cached !== undefined) return cached;
@@ -32,14 +45,25 @@ export function retainedBytes(value: unknown): number {
   return size;
 }
 
+function isInfiniteData(value: unknown): value is { pages: unknown[]; pageParams: unknown[] } {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    Array.isArray((value as { pages?: unknown }).pages) &&
+    Array.isArray((value as { pageParams?: unknown }).pageParams)
+  );
+}
+
 export function enforceEditorCacheBudget(client: QueryClient) {
   for (const [prefix, budget, maxEntries] of [
     ["project-file-content-editor-segment-target", CAT_TARGET_CACHE_BYTES, CAT_TARGET_CACHE_CELLS],
-    ["project-file-content-editor-queue", CAT_QUEUE_CACHE_BYTES, 6],
+    ["project-file-content-editor-queue", CAT_QUEUE_CACHE_BYTES, CAT_QUEUE_CACHE_ENTRIES],
   ] as const) {
     const queries = client.getQueryCache().findAll({ queryKey: [prefix] });
-    let bytes = queries.reduce((sum, query) => sum + retainedBytes(query.state.data), 0);
     let count = queries.length;
+    let bytes = queries.reduce((sum, query) => sum + retainedBytes(query.state.data), 0);
+    // Sizes are cached per payload, so this is cheap; skip the sort when within budget.
+    if (bytes <= budget && count <= maxEntries) continue;
     const candidates = queries
       .filter((query) => query.getObserversCount() === 0 && query.state.fetchStatus === "idle")
       .sort((a, b) => a.state.dataUpdatedAt - b.state.dataUpdatedAt);

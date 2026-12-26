@@ -14,6 +14,7 @@
 
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { observable, runInAction } from "mobx";
 import { act } from "react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -21,7 +22,8 @@ import { contentEditorSegmentsFixture } from "@/components/content-editor/shared
 import { renderWithContentEditorProviders } from "@/components/content-editor/shared/content-editor-test-utils";
 import { ContentEditorQueueStore } from "@/components/content-editor/workspace/store/content-editor-queue-store";
 
-import { ContentEditorSideBySideVirtualList } from "./content-editor-side-by-side-virtual-list";
+import { ContentEditorSideBySideVirtualList } from "@/packages/content-editor/editing-side-by-side/row-list";
+import { rowChecksMessages } from "@/packages/content-editor/showing-checks/row-checks.messages";
 
 const ROW_HEIGHT = 72;
 
@@ -122,7 +124,7 @@ describe("ContentEditorSideBySideVirtualList viewport range", () => {
     });
   });
 
-  it("does not keep loading while the viewport stays at the same end after a page appends", () => {
+  it("keeps loading while the viewport is still at the end after a page appends", () => {
     const onNearEnd = vi.fn();
     const firstPage = contentEditorSegmentsFixture.slice(0, 12);
     const nextPage = Array.from({ length: 12 }, (_, index) => ({
@@ -164,7 +166,45 @@ describe("ContentEditorSideBySideVirtualList viewport range", () => {
       />,
     );
 
-    expect(onNearEnd).toHaveBeenCalledTimes(1);
+    expect(onNearEnd).toHaveBeenCalledTimes(2);
+
+    // No new rows since that request: checking again does not ask twice.
+    act(() => {
+      onVirtualizerChange?.(virtualizer);
+    });
+    expect(onNearEnd).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("ContentEditorSideBySideVirtualList plural rows", () => {
+  it("selects the form whose field is clicked, and does not go back to the first one", async () => {
+    const user = userEvent.setup();
+    const onFocusSegment = vi.fn();
+    const forms = ["few", "one"].map((category) => ({
+      ...contentEditorSegmentsFixture[0]!,
+      id: `files-${category}`,
+      key: `files.${category}`,
+      sourceText: "%d files",
+      targetText: "",
+      pluralBase: "files",
+      pluralCategory: category,
+    }));
+    virtualItems = makeVirtualItems([0]);
+
+    renderWithContentEditorProviders(
+      <ContentEditorSideBySideVirtualList
+        segments={forms}
+        focusedSegmentId="files-few"
+        canEdit
+        onFocusSegment={onFocusSegment}
+        onVisibleRangeChange={vi.fn()}
+        onTargetChange={vi.fn()}
+      />,
+    );
+    onFocusSegment.mockClear();
+    await user.click(screen.getByRole("textbox", { name: "Translation for the one form" }));
+
+    expect(onFocusSegment.mock.calls).toEqual([["files-one"]]);
   });
 });
 
@@ -270,5 +310,33 @@ describe("ContentEditorSideBySideVirtualList with the queue store", () => {
 
     expect(store.checkedSegmentIds.has(segments[1]!.id)).toBe(false);
     expect(checkbox).not.toBeChecked();
+  });
+});
+
+describe("ContentEditorSideBySideVirtualList checks", () => {
+  it("stops the spinner of a row that is not open once its check ends", () => {
+    const segments = contentEditorSegmentsFixture.slice(0, 2);
+    const checking = observable.set<string>([segments[1]!.id]);
+    virtualItems = makeVirtualItems([0, 1]);
+
+    renderWithContentEditorProviders(
+      <ContentEditorSideBySideVirtualList
+        segments={segments}
+        focusedSegmentId={segments[0]!.id}
+        formatCheckLoadingSegmentIds={checking}
+        canEdit
+        onFocusSegment={vi.fn()}
+        onVisibleRangeChange={vi.fn()}
+        onTargetChange={vi.fn()}
+      />,
+    );
+    const spinner = { name: rowChecksMessages.formatCheckLoading.defaultMessage };
+    expect(screen.getAllByRole("status", spinner)).toHaveLength(1);
+
+    act(() => {
+      runInAction(() => checking.delete(segments[1]!.id));
+    });
+
+    expect(screen.queryByRole("status", spinner)).toBeNull();
   });
 });

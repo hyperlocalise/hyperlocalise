@@ -1,0 +1,40 @@
+---
+title: "Review a change for localisation bugs"
+sidebarTitle: "review-i18n"
+description: "Use review-i18n to find regressions in a pull request, working diff or selected files."
+---
+
+```bash
+npx skills add hyperlocalise/hyperlocalise --skill review-i18n
+```
+
+## When to use it
+
+Use this skill before merging a change. Point the agent at a diff or give it a snippet. With no target, it checks your working changes. It follows affected keys into callers and resources and reports issues introduced by the change.
+
+## Example — a receipt changes currency
+
+Suppose a pull request changes the receipt formatter to infer currency from the display locale.
+
+```js
+const currency = locale === "en-US" ? "USD" : "EUR"
+```
+
+A useful review gives you a failing input and a way to prove the fix.
+
+> High impact · `receipt.js:42`
+> A customer using en-US opens a EUR 49 order and sees $49.00. The new formatter changes the currency label without converting the amount. Read the currency from the order and use the locale for display conventions.
+
+The regression test can render the same order in `en-US` and `de-DE`. Both displays must preserve EUR and the amount. Spacing and decimal separators can differ.
+
+For broader issues that predate the change, run [audit-i18n](/skills/audit-i18n).
+
+## Prompts to try
+
+```text
+Use review-i18n to review my staged changes. For each finding, show the smallest input that reproduces it.
+```
+
+```text
+Use review-i18n to check the changed ICU messages against their callers. Flag missing arguments and broken rich text tags.
+```

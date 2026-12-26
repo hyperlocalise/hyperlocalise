@@ -14,7 +14,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/google/uuid"
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/autumn"
+	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -195,7 +195,7 @@ func (api *irisGenerationAPI) localiseTranslate(w http.ResponseWriter, r *http.R
 		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "service_unavailable", "message": "The workspace database is not configured"})
 		return
 	}
-	if status, code, message, ok := api.ensureAIAllowed(r.Context(), scope.OrganizationID); !ok {
+	if status, code, message, ok := api.ensureAIAllowed(r.Context(), scope.OrganizationID, ""); !ok {
 		writeJSON(w, status, map[string]string{"error": code, "message": message})
 		return
 	}
@@ -290,7 +290,7 @@ func (api *irisGenerationAPI) localiseRemember(w http.ResponseWriter, r *http.Re
 		}
 		tag, err := tx.Exec(r.Context(), `insert into memory_entries (memory_id, source_locale, target_locale, source_text, normalized_source_text, target_text, match_score, provenance, created_by_user_id)
 select $1,$2,$3,$4,$5,$6,100,'manual',$7
-where not exists (select 1 from memory_entries where memory_id=$1 and source_locale=$2 and target_locale=$3 and normalized_source_text=$5)`,
+where not exists (select 1 from memory_entries where memory_id=$1 and source_locale=$2 and target_locale=$3 and normalized_source_text=$5 and context_key='')`,
 			memoryID, source, target, sourceText, normalizeMemorySourceText(sourceText), targetText, actor.userID)
 		if err != nil {
 			logRequestFailure(r, "iris_localise_memory_insert_failed", "remember", err)
@@ -358,14 +358,16 @@ join glossary_concepts c on c.id = st.concept_id and c.archived_at is null
 join glossaries g on g.id = st.glossary_id
 left join lateral (
     select t.term, t.forbidden, t.note, t.pronunciation from glossary_terms t
-    where t.concept_id = st.concept_id and t.archived_at is null
+    where t.concept_id = st.concept_id and t.archived_at is null and `+glossaryUsableTermSQL("t")+`
+      and `+glossaryTermReadPredicate("g", "t", 1, 2, 3)+`
       and lower(replace(t.locale, '_', '-')) in (lower($6), lower($7))
     order by (lower(replace(t.locale, '_', '-')) = lower($6)) desc, coalesce(t.forbidden, false) asc
     limit 1
 ) tt on true
 where `+glossaryAccessPredicate("g", 1, 2, 3)+`
   and g.source = 'native' and g.status <> 'archived'
-  and st.archived_at is null and coalesce(st.forbidden, false) = false
+  and st.archived_at is null and coalesce(st.forbidden, false) = false and `+glossaryUsableTermSQL("st")+`
+  and `+glossaryTermReadPredicate("g", "st", 1, 2, 3)+`
   and lower(replace(st.locale, '_', '-')) in (lower($4), lower($5))
   and char_length(st.term) >= 2
   and (case when coalesce(st.case_sensitive, false) then strpos($8, st.term) else strpos(lower($8), lower(st.term)) end) > 0
@@ -411,6 +413,7 @@ func (api *irisGenerationAPI) memoryMatches(ctx context.Context, scope irisOrgSc
 from memory_entries e
 join memories m on m.id = e.memory_id
 where `+memoryAccessPredicate("m", 1, 2, 3)+`
+  and `+memoryEntryReadPredicate("m", "e", 1, 2, 3)+`
   and m.status <> 'archived'
   and lower(e.source_locale) in (lower($4), lower($5))
   and lower(e.target_locale) in (lower($6), lower($7))
@@ -600,7 +603,7 @@ func irisImageLocalisePrompt(locale string, translations []irisTranslationPair, 
 	var b strings.Builder
 	fmt.Fprintf(&b, "Localise this image for the %s market. Replace every piece of visible text with its translation into %s. ", locale, locale)
 	b.WriteString("Keep everything else exactly as it is: composition, people, products, colours, lighting, and each text block's position, size, alignment, colour, weight and font style. ")
-	b.WriteString("Fit each translation inside the area of the text it replaces, wrapping or tightening it if it is longer. Do not add, remove or reorder text, and leave logos and brand names untranslated. ")
+	b.WriteString("Fit each translation inside the area of the text it replaces, wrapping or tightening it if it is longer. Keep all amounts, dates, and figures exact, formatted according to the target locale's number and date conventions. Do not add, remove or reorder text, and leave logos and brand names untranslated. ")
 	if prompt := irisImageRegionPrompt(regions); prompt != "" {
 		b.WriteString(prompt)
 		b.WriteByte('\n')
@@ -806,7 +809,8 @@ func (p *irisGatewayProvider) Complete(ctx context.Context, req irisChatRequest)
 	}
 	var parsed struct {
 		Choices []struct {
-			Message struct {
+			FinishReason string `json:"finish_reason"`
+			Message      struct {
 				Content json.RawMessage `json:"content"`
 			} `json:"message"`
 		} `json:"choices"`
@@ -821,6 +825,10 @@ func (p *irisGatewayProvider) Complete(ctx context.Context, req irisChatRequest)
 	reply := irisChatReply{Model: req.Model, InputTokens: parsed.Usage.PromptTokens, OutputTokens: parsed.Usage.CompletionTokens}
 	if len(parsed.Choices) == 0 {
 		return reply, fmt.Errorf("gateway chat returned no reply")
+	}
+	// The model stopped partway, and the text it had so far comes with a 200.
+	if reason := parsed.Choices[0].FinishReason; reason == "error" || reason == "content_filter" || reason == "length" {
+		return reply, fmt.Errorf("gateway chat reply is not complete (finish_reason=%s)", reason)
 	}
 	reply.Text = irisChatContentText(parsed.Choices[0].Message.Content)
 	if reply.Text == "" {

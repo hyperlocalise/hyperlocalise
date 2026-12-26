@@ -11,7 +11,7 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/autumn"
+	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
 )
 
 const (
@@ -85,7 +85,7 @@ func (api *knowledgeMemoryAPI) handleWith(mutation bool, bodyLimit int64, timeou
 		}
 		actor, err := api.workspace.actor(ctx, claims, r.PathValue("organizationSlug"))
 		if err != nil {
-			writeKnowledgeMemoryError(w, r, mapOrganizationAccessError(err, knowledgeMemoryFailure))
+			writeKnowledgeMemoryError(w, r, knowledgeMemoryAccessError(err))
 			return
 		}
 		if api.autumn == nil || !api.autumn.BooleanFeatureEnabled(ctx, actor.organizationID, autumn.Guidelines) {
@@ -104,6 +104,16 @@ func (api *knowledgeMemoryAPI) handleWith(mutation bool, bodyLimit int64, timeou
 		}
 		writeKnowledgeMemoryJSON(w, status, value)
 	})
+}
+
+// knowledgeMemoryAccessError keeps the status and code of a refusal by the workspace actor lookup,
+// which answers with a workspaceError. Without this it would be an internal error.
+func knowledgeMemoryAccessError(err error) error {
+	var access *workspaceError
+	if errors.As(err, &access) {
+		return knowledgeMemoryFailure(access.status, access.code, access.message)
+	}
+	return mapOrganizationAccessError(err, knowledgeMemoryFailure)
 }
 
 func writeKnowledgeMemoryJSON(w http.ResponseWriter, status int, value any) {

@@ -12,103 +12,151 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { Post } from "@/lib/blog/blog-post";
-import { FinalCtaSection } from "@/components/marketing/final-cta-section";
-import { MarketingFooter } from "@/components/marketing/marketing-footer";
-import { footerColumns } from "@/components/marketing/marketing-page-content";
-import { BlogPostGrid } from "@/components/marketing/blog/blog-post-grid";
-import { BlogPostCover } from "@/components/marketing/blog/blog-post-cover";
-import { blogMessages } from "@/components/marketing/blog/blog.messages";
-import { formatBlogPostDate } from "@/components/marketing/blog/format-blog-post-date";
+import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
-import { Rows } from "@/components/ui/layout/rows";
-import { Separator } from "@/components/ui/separator";
-import {
-  TypographyH1,
-  TypographyH2,
-  TypographyMuted,
-  TypographyP,
-} from "@/components/ui/typography";
+import { Title, TypographyLead } from "@/components/ui/typography";
+import Link from "next/link";
+import { useState } from "react";
 import { useIntl } from "react-intl";
 
-import markdownStyles from "@/app/[lang]/(marketing)/blog/[slug]/markdown.module.css";
+import markdownStyles from "./blog-post-markdown.module.css";
+import { MarketingFooter } from "@/components/marketing/marketing-footer";
+import { footerColumns } from "@/components/marketing/marketing-page-content";
+import type { PostSummary } from "@/lib/blog/blog-post";
+import type { BlogHeading } from "@/lib/blog/markdown-to-html";
+
+import { ArticleMeta, BlogArticles } from "./blog-articles";
+import { BlogPostCover } from "./blog-post-cover";
+import { blogMessages } from "./blog.messages";
 
 type BlogPostPageProps = {
-  post: Post;
+  post: PostSummary;
   lang: string;
   htmlContent: string;
-  relatedPosts: Post[];
+  headings: BlogHeading[];
+  relatedPosts: PostSummary[];
 };
 
-export function BlogPostPage({ post, lang, htmlContent, relatedPosts }: BlogPostPageProps) {
+function CopyArticleLink() {
   const intl = useIntl();
-
+  const [status, setStatus] = useState<"copy" | "copied" | "copyError">("copy");
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(window.location.href.split("#")[0]);
+      setStatus("copied");
+    } catch {
+      setStatus("copyError");
+    }
+  }
   return (
-    <Box background="canvas" width="full">
-      <main className="mx-auto min-h-screen w-full min-w-0 max-w-7xl text-foreground">
-        <Rows spacing="0">
-          <Box paddingX="3u" paddingTop="6u" paddingBottom="8u">
-            <article className="mx-auto w-full min-w-0 max-w-3xl">
-              <Rows spacing="4u">
-                <Rows spacing="2u" align="center">
-                  <TypographyH1 className="text-center text-3xl sm:text-4xl lg:text-5xl">
-                    {post.title}
-                  </TypographyH1>
-                  <TypographyP className="text-center sm:text-lg" tone="subtle">
-                    {post.excerpt}
-                  </TypographyP>
-                  <TypographyMuted className="text-center">
-                    {formatBlogPostDate(intl, post.date)}
-                  </TypographyMuted>
-                </Rows>
+    <button
+      type="button"
+      onClick={copy}
+      aria-live="polite"
+      className="cursor-pointer text-start font-medium text-primary hover:underline"
+    >
+      {intl.formatMessage(blogMessages[status])} <span aria-hidden>↗</span>
+    </button>
+  );
+}
 
-                <Box borderRadius="large" width="full">
-                  <div className="overflow-hidden rounded-2xl">
-                    <BlogPostCover
-                      alt={post.title}
-                      className="aspect-[16/10] w-full object-cover"
-                      lang={lang}
-                      post={post}
-                      priority
-                    />
-                  </div>
+export function BlogPostPage({
+  post,
+  lang,
+  htmlContent,
+  headings,
+  relatedPosts,
+}: BlogPostPageProps) {
+  const intl = useIntl();
+  const indexHref = `/${lang}/blog`;
+  return (
+    <div className="mx-auto max-w-7xl px-5 text-foreground [overflow-wrap:anywhere] sm:px-8 lg:px-10">
+      <article>
+        <header className="flex flex-col gap-6 py-10 lg:pt-[62px] lg:pb-[54px]">
+          <Row
+            spacing="2u"
+            alignX="spaceBetween"
+            alignY="center"
+            wrap="wrap"
+            constrainChildren={false}
+          >
+            <Link className="font-medium text-primary hover:underline" href={indexHref}>
+              <span aria-hidden className="inline-block rtl:rotate-180">
+                ←
+              </span>{" "}
+              {intl.formatMessage(blogMessages.allArticles)}
+            </Link>
+            <ArticleMeta post={post} />
+          </Row>
+          <div className="max-w-[1100px]">
+            <Title weight="medium" tagName="h1" typographyRole="marketing-page">
+              {post.title}
+            </Title>
+          </div>
+          <TypographyLead maxWidth="54rem" tone="subtlest">
+            {post.excerpt}
+          </TypographyLead>
+        </header>
+        <BlogPostCover
+          alt=""
+          priority
+          lang={lang}
+          post={post}
+          sizes="(min-width: 1280px) 1200px, 96vw"
+          className="aspect-video w-full rounded-[14px] object-cover lg:aspect-[1200/492]"
+        />
+        <div className="mx-auto my-10 grid max-w-[744px] items-start gap-6 lg:my-[78px] lg:max-w-none lg:grid-cols-[minmax(180px,245px)_minmax(0,744px)] lg:gap-x-10 xl:grid-cols-[245px_744px_101px] xl:gap-x-[55px]">
+          <aside className="flex flex-col items-start gap-5 lg:sticky lg:top-28 lg:col-start-1 lg:row-start-1 lg:max-h-[calc(100dvh-9rem)] lg:overflow-y-auto xl:contents">
+            {headings.length > 0 && (
+              <nav
+                className="xl:sticky xl:top-28 xl:col-start-1 xl:row-start-1 xl:max-h-[calc(100dvh-9rem)] xl:overflow-y-auto"
+                aria-label={intl.formatMessage(blogMessages.contents)}
+              >
+                <Box paddingBottom="2u">
+                  <Title tagName="h2" typographyRole="section-title">
+                    {intl.formatMessage(blogMessages.contents)}
+                  </Title>
                 </Box>
-
-                <div
-                  className={markdownStyles.markdown}
-                  dangerouslySetInnerHTML={{ __html: htmlContent }}
-                />
-              </Rows>
-            </article>
-          </Box>
-
-          {relatedPosts.length > 0 ? (
-            <>
-              <Separator />
-              <Box paddingX="3u" paddingY="6u">
-                <div className="mx-auto max-w-3xl">
-                  <Rows spacing="4u">
-                    <TypographyH2 className="text-2xl tracking-tight">
-                      {intl.formatMessage(blogMessages.relatedPostsTitle)}
-                    </TypographyH2>
-                    <BlogPostGrid lang={lang} posts={relatedPosts} />
-                  </Rows>
-                </div>
-              </Box>
-            </>
-          ) : null}
-
-          <Separator />
-          <Box paddingX="3u" paddingY="8u">
-            <FinalCtaSection />
-          </Box>
-
-          <Separator />
-          <Box paddingX="3u" paddingTop="6u">
-            <MarketingFooter columns={footerColumns} />
-          </Box>
-        </Rows>
-      </main>
-    </Box>
+                <ul className="space-y-3 text-subtle-foreground lg:space-y-4">
+                  {headings.map(({ id, title }) => (
+                    <li key={id}>
+                      <a href={`#${id}`} className="hover:text-primary focus-visible:text-primary">
+                        {title}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            )}
+            <div className="xl:sticky xl:top-28 xl:col-start-3 xl:row-start-1">
+              <CopyArticleLink />
+            </div>
+          </aside>
+          <div
+            className={`${markdownStyles.markdown} text-lg text-muted-foreground sm:text-xl sm:leading-8 lg:col-start-2 lg:row-start-1`}
+            dangerouslySetInnerHTML={{ __html: htmlContent }}
+          />
+        </div>
+      </article>
+      {relatedPosts.length > 0 && (
+        <section className="mt-14 border-t pt-12 lg:mt-[100px] lg:pt-[60px]">
+          <div className="mb-10 flex flex-wrap items-center justify-between gap-4">
+            <Title weight="medium" tagName="h2" typographyRole="marketing-subsection">
+              {intl.formatMessage(blogMessages.relatedPostsTitle)}
+            </Title>
+            <Link href={indexHref} className="font-medium text-primary hover:underline">
+              {intl.formatMessage(blogMessages.allArticles)}{" "}
+              <span aria-hidden className="inline-block rtl:rotate-180">
+                →
+              </span>
+            </Link>
+          </div>
+          <BlogArticles posts={relatedPosts} lang={lang} />
+        </section>
+      )}
+      <div className="mt-14 border-t pt-10">
+        <MarketingFooter columns={footerColumns} />
+      </div>
+    </div>
   );
 }

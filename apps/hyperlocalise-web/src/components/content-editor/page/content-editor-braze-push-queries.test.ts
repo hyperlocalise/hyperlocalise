@@ -18,57 +18,7 @@ import {
   isBrazeTemplateSourcePath,
 } from "@/lib/braze/source-paths";
 
-import {
-  brazeItemTitleFromSourcePath,
-  defaultSelectedBrazePushSourcePaths,
-  type ContentEditorBrazePushItem,
-} from "./content-editor-braze-push-queries";
-
-const items: ContentEditorBrazePushItem[] = [
-  {
-    sourceId: "1",
-    sourcePath: "braze/templates/welcome-email.html",
-    resourceKind: "email_template",
-    status: "active",
-    eligibleLocaleCount: 1,
-    targetLocaleCount: 2,
-    eligibleLocales: ["fr"],
-    locales: [
-      { locale: "fr", translationProgress: 100, approvalProgress: 100 },
-      { locale: "de", translationProgress: 100, approvalProgress: 0 },
-    ],
-    lastPushedAt: null,
-    lastError: null,
-  },
-  {
-    sourceId: "2",
-    sourcePath: "braze/content-blocks/hero-promo.html",
-    resourceKind: "content_block",
-    status: "active",
-    eligibleLocaleCount: 0,
-    targetLocaleCount: 2,
-    eligibleLocales: [],
-    locales: [
-      { locale: "fr", translationProgress: 50, approvalProgress: 0 },
-      { locale: "de", translationProgress: 50, approvalProgress: 0 },
-    ],
-    lastPushedAt: null,
-    lastError: null,
-  },
-];
-
-describe("defaultSelectedBrazePushSourcePaths", () => {
-  it("checks the open file when it is mapped", () => {
-    expect(
-      defaultSelectedBrazePushSourcePaths(items, "braze/templates/welcome-email.html"),
-    ).toEqual(["braze/templates/welcome-email.html"]);
-  });
-
-  it("selects nothing when the open path is missing", () => {
-    expect(defaultSelectedBrazePushSourcePaths(items, null)).toEqual([]);
-    expect(defaultSelectedBrazePushSourcePaths(items, "braze/templates/missing.html")).toEqual([]);
-  });
-});
+import { brazeItemTitleFromSourcePath } from "./content-editor-braze-push-queries";
 
 describe("brazeItemTitleFromSourcePath", () => {
   it("uses the HTML filename", () => {

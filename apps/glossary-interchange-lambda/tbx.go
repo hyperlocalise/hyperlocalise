@@ -53,6 +53,7 @@ type tbxEntry struct {
 	ID          string          `xml:"id,attr"`
 	Descrips    []tbxDescrip    `xml:"descrip"`
 	DescripGrps []tbxDescripGrp `xml:"descripGrp"`
+	Note        string          `xml:"note"`
 	LangSecs    []tbxLang       `xml:"langSec"`
 	LangSets    []tbxLang       `xml:"langSet"`
 }
@@ -86,6 +87,10 @@ func decodeTBX(data []byte) ([]interchangeConcept, []string, error) {
 func decodeTBXEntry(e tbxEntry) interchangeConcept {
 	c := interchangeConcept{ID: strings.TrimPrefix(strings.TrimSpace(e.ID), "c-")}
 	applyTBXConceptDescrips(&c, e.Descrips)
+	if note := strings.TrimSpace(e.Note); note != "" && c.Note == "" {
+		c.Note = note
+		c.Present.Note = true
+	}
 	for _, group := range e.DescripGrps {
 		applyTBXConceptDescrips(&c, []tbxDescrip{group.Descrip})
 		if note := strings.TrimSpace(group.Note); note != "" && c.Note == "" {
@@ -163,6 +168,22 @@ func applyTBXTermLabels(term *interchangeTerm) {
 	}
 	if labels.CaseSensitive != nil {
 		term.CaseSensitive = *labels.CaseSensitive
+		term.CaseSensitiveSet = true
+	}
+	// Labels hold exact values the TBX-Basic termNotes could only approximate, so they win.
+	for _, field := range []struct {
+		label  *string
+		target *string
+	}{
+		{labels.PartOfSpeech, &term.PartOfSpeech},
+		{labels.Gender, &term.Gender},
+		{labels.TermType, &term.TermType},
+		{labels.URL, &term.URL},
+		{labels.Lemma, &term.Lemma},
+	} {
+		if field.label != nil {
+			*field.target = *field.label
+		}
 	}
 }
 
@@ -219,6 +240,7 @@ func applyTBXTermDescrips(term *interchangeTerm, descrips []tbxDescrip) {
 			applyTBXTermStatus(term, value)
 		case "casesensitive", "case":
 			term.CaseSensitive = isTBXTrue(value)
+			term.CaseSensitiveSet = true
 		case "forbidden":
 			term.Forbidden = isTBXTrue(value)
 		case "preferred":
@@ -253,6 +275,7 @@ func applyTBXTermNote(term *interchangeTerm, note tbxTermNote) {
 		}
 	case "casesensitive", "case":
 		term.CaseSensitive = isTBXTrue(value)
+		term.CaseSensitiveSet = true
 	case "administrativestatus", "normativeauthorization":
 		applyTBXAdministrativeStatus(term, value)
 	case "status":
@@ -302,6 +325,9 @@ func applyTBXTermStatus(term *interchangeTerm, value string) {
 			term.ReviewStatus = "approved"
 		}
 	case "new", "draft":
+		// Phrase's counterpart to "Approved". "Draft" is our own usage status and says nothing
+		// about review.
+		term.Unreviewed = strings.EqualFold(strings.TrimSpace(value), "new")
 		if term.Status == "" || term.Status == "draft" {
 			term.Status = "draft"
 		}

@@ -81,7 +81,7 @@ func TestResponseWriteFailureLogsCarryRequestSpan(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			var buf bytes.Buffer
 			previous := slog.Default()
-			slog.SetDefault(slog.New(newTestDatadogHandler(&buf, slog.String("dd.service", "go-svc"))))
+			slog.SetDefault(slog.New(newTestDatadogHandler(&buf)))
 			t.Cleanup(func() { slog.SetDefault(previous) })
 
 			tc.write(ctx, &failingResponseWriter{})

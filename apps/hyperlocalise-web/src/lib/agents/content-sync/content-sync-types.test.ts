@@ -10,31 +10,26 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
 import { describe, expect, it } from "vite-plus/test";
+import { parse } from "yaml";
 
 import {
-  GITLAB_CONTENT_SYNC_UPLOAD_SURFACE,
   buildDefaultContentSyncTriggerMode,
+  contentSyncProviderSchema,
   contentSyncNeedsPathTemplate,
   contentSyncNeedsProviderFolder,
   defaultContentSyncName,
   defaultContentSyncProjectFolder,
-  uploadSurfaceKeepsMissingKeys,
 } from "./content-sync-types";
 
-describe("uploadSurfaceKeepsMissingKeys", () => {
-  it("keeps keys only for a GitLab content sync upload", () => {
-    expect(uploadSurfaceKeepsMissingKeys(GITLAB_CONTENT_SYNC_UPLOAD_SURFACE)).toBe(true);
-    expect(uploadSurfaceKeepsMissingKeys("github")).toBe(false);
-    expect(uploadSurfaceKeepsMissingKeys("")).toBe(false);
-    expect(uploadSurfaceKeepsMissingKeys(null)).toBe(false);
-  });
-});
-
 describe("content sync defaults", () => {
-  it("asks GitLab for a language path template and git providers for a folder", () => {
+  it("asks git providers for a language path template and a folder", () => {
     expect(contentSyncNeedsPathTemplate("gitlab")).toBe(true);
-    expect(contentSyncNeedsPathTemplate("github")).toBe(false);
+    expect(contentSyncNeedsPathTemplate("github")).toBe(true);
+    expect(contentSyncNeedsPathTemplate("contentful")).toBe(false);
     expect(contentSyncNeedsProviderFolder("gitlab")).toBe(true);
     expect(contentSyncNeedsProviderFolder("github")).toBe(true);
     expect(contentSyncNeedsProviderFolder("contentful")).toBe(false);
@@ -58,5 +53,18 @@ describe("content sync defaults", () => {
     );
     expect(buildDefaultContentSyncTriggerMode("gitlab")).toBe("manual");
     expect(buildDefaultContentSyncTriggerMode("github")).toBe("github");
+  });
+});
+
+describe("the public API", () => {
+  it("lists every provider in its description of a content sync", () => {
+    const spec = parse(
+      readFileSync(
+        path.resolve(import.meta.dirname, "../../../../../public-api/openapi.yaml"),
+        "utf8",
+      ),
+    );
+    const { provider } = spec.components.schemas.ContentSync.properties.sync.properties;
+    expect(new Set(provider.enum)).toEqual(new Set([...contentSyncProviderSchema.options, null]));
   });
 });

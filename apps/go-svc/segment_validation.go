@@ -28,6 +28,7 @@ func (h *handler) composeSegmentValidation(
 		Modes:         req.Modes,
 
 		PlaceholderPatterns: req.PlaceholderPatterns,
+		CustomChecks:        segmentvalidate.CompileCustomChecks(req.CustomChecks),
 	})
 
 	if !spellingRequested {
@@ -35,7 +36,7 @@ func (h *handler) composeSegmentValidation(
 	}
 
 	startedAt := time.Now()
-	issues, err := h.checkSpelling(ctx, targetLocale, req.TargetText, req.AcceptedWords)
+	issues, err := h.checkSpelling(ctx, targetLocale, req.TargetText, req.SourceText, spellcheck.NewAcceptedWordsWithCase(req.AcceptedWords, req.CaseSensitiveWords))
 	duration := time.Since(startedAt)
 
 	switch {
@@ -49,7 +50,7 @@ func (h *handler) composeSegmentValidation(
 		logSpellingObservability(ctx, duration, false, 1, 0)
 		return checks, []string{QA_MODE_SPELLING}, nil
 	default:
-		logSpellingObservability(ctx, duration, false, 0, len(issues))
+		logSpellingObservability(ctx, duration, false, 0, min(len(issues), maxSpellingIssues))
 		return append(checks, spellingWarningChecks(issues)...), nil, nil
 	}
 }

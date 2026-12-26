@@ -48,13 +48,21 @@ var implementedEventTypes = map[string]string{
 	"translation_memory_deleted":             "translation_memory",
 	"translation_memory_imported":            "translation_memory",
 	"translation_memory_exported":            "translation_memory",
+	"translation_memory_entries_deleted":     "translation_memory",
 	"translation_memory_project_attached":    "project",
 	"translation_memory_project_detached":    "project",
+	"translation_memory_promoted":            "translation_memory",
 	"translation_memory_action_rejected":     "translation_memory",
 	"dictionary_created":                     "dictionary",
 	"dictionary_deleted":                     "dictionary",
 	"dictionary_imported":                    "dictionary",
 	"dictionary_project_attached":            "project",
+	"dictionary_words_added":                 "dictionary",
+	"dictionary_words_removed":               "dictionary",
+	"dictionary_words_moved":                 "dictionary",
+	"dictionary_word_match_case_changed":     "dictionary",
+	"dictionary_updated":                     "dictionary",
+	"dictionary_status_changed":              "dictionary",
 	"linked_domain_created":                  "linked_domain",
 	"linked_domain_verified":                 "linked_domain",
 	"linked_domain_cancelled":                "linked_domain",
@@ -67,8 +75,11 @@ var implementedEventTypes = map[string]string{
 	"job_retried":                            "job",
 	"job_completed":                          "job",
 	"job_opened":                             "job",
+	"job_reopened":                           "job",
 	"job_claimed":                            "job",
 	"job_released":                           "job",
+	"job_accepted":                           "job",
+	"job_declined":                           "job",
 	"project_strings_updated":                "project",
 	"automation_created":                     "automation",
 	"automation_deleted":                     "automation",
@@ -93,6 +104,8 @@ var implementedEventTypes = map[string]string{
 	"string_segment_status_changed":          "string_segment",
 	"string_segment_hidden":                  "string_segment",
 	"string_segment_unhidden":                "string_segment",
+	"string_segment_source_approved":         "string_segment",
+	"string_segment_source_review_requested": "string_segment",
 	"string_segment_locked":                  "string_segment",
 	"string_segment_unlocked":                "string_segment",
 	"string_segment_commented":               "string_segment",
@@ -112,7 +125,12 @@ var implementedEventTypes = map[string]string{
 	"ota_distribution_updated":               "ota_distribution",
 	"ota_distribution_released":              "ota_distribution",
 	"ota_distribution_rotated":               "ota_distribution",
+	"ota_distribution_moved":                 "ota_distribution",
 	"ota_distribution_revoked":               "ota_distribution",
+	"hyperlab_experiment_created":            "hyperlab_experiment",
+	"hyperlab_experiment_updated":            "hyperlab_experiment",
+	"hyperlab_experiment_status_changed":     "hyperlab_experiment",
+	"hyperlab_experiment_deleted":            "hyperlab_experiment",
 	"tms_agent_automation_updated":           "organization",
 	"tms_agent_automation_removed":           "organization",
 	"team_created":                           "team",
@@ -120,10 +138,17 @@ var implementedEventTypes = map[string]string{
 	"team_deleted":                           "team",
 	"team_member_added":                      "team",
 	"team_member_removed":                    "team",
+	"project_access_granted":                 "project",
+	"project_access_updated":                 "project",
+	"project_access_revoked":                 "project",
 	"dictionary_project_detached":            "project",
 	"guideline_document_uploaded":            "guideline_document",
 	"guideline_document_updated":             "guideline_document",
 	"guideline_document_deleted":             "guideline_document",
+	"guideline_document_linked":              "guideline_document",
+	"guideline_document_unlinked":            "guideline_document",
+	"guideline_document_source_changed":      "guideline_document",
+	"guideline_document_source_failed":       "guideline_document",
 	"guideline_document_project_attached":    "project",
 	"guideline_document_project_detached":    "project",
 	"project_branch_created":                 "project",
@@ -248,4 +273,14 @@ func DecodeMessage(body []byte) (Message, error) {
 func IsImplementedEventType(eventType string) bool {
 	_, ok := implementedEventTypes[strings.TrimSpace(eventType)]
 	return ok
+}
+
+// IsTargetKind reports whether some implemented event type targets kind.
+func IsTargetKind(kind string) bool {
+	for _, targetKind := range implementedEventTypes {
+		if targetKind == kind {
+			return true
+		}
+	}
+	return false
 }

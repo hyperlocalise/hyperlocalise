@@ -12,9 +12,20 @@
  */
 import type { ReactNode } from "react";
 
+import { requireAppAuthContext } from "@/lib/workos/app-auth";
+
 import { InboxLayoutContent } from "./_components/inbox-layout-content";
 
-export default function InboxLayout({ children }: { children: ReactNode }) {
+export default async function InboxLayout({
+  children,
+  params,
+}: {
+  children: ReactNode;
+  params: Promise<{ organizationSlug: string }>;
+}) {
+  const { organizationSlug } = await params;
+  await requireAppAuthContext({ organizationSlug });
+
   return (
     <>
       <InboxLayoutContent />

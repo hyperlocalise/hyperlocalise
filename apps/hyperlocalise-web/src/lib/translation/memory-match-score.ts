@@ -16,3 +16,29 @@
  * score at most 99 (`memoryMatchScore` in `lib/reporting/memory-match-index.ts`).
  */
 export const EXACT_MEMORY_MATCH_SCORE = 100;
+
+/**
+ * The score of an in-context memory match: an exact match whose unit was translated under the same
+ * string key and context note (`memory_entries.context_key`), so a homograph's other sense cannot
+ * reach it.
+ */
+export const IN_CONTEXT_MEMORY_MATCH_SCORE = 101;
+
+/**
+ * Whether a memory match is one pre-translation may confirm without a person: an exact or
+ * in-context match, never a fuzzy one.
+ */
+export function isConfirmableMemoryMatchScore(score: number): boolean {
+  return score === EXACT_MEMORY_MATCH_SCORE || score === IN_CONTEXT_MEMORY_MATCH_SCORE;
+}
+
+/**
+ * The score of a match from a memory with a match penalty (`project_memories.match_penalty`), in
+ * percentage points. The penalty comes off an exact score at most, so a match with any penalty is
+ * never exact or in context, and so never confirmed without a person. Keep it in step with
+ * PenalizedMatchScore in internal/i18n/memoryinterchange/match_score.go.
+ */
+export function penalizedMemoryMatchScore(score: number, penalty: number): number {
+  if (penalty <= 0) return score;
+  return Math.max(0, Math.min(score, EXACT_MEMORY_MATCH_SCORE) - penalty);
+}

@@ -195,6 +195,7 @@ describe("github repository automation dispatch", () => {
         resourceKey: `${repository.owner}/${repository.name}`,
         providerFolder: "locales",
         projectFolder: `github/${repository.owner}/${repository.name}`,
+        pathTemplate: "{{locale}}.json",
       },
     });
     expect(isOk(automation)).toBe(true);

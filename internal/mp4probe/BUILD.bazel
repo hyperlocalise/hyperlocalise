@@ -1,0 +1,15 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "mp4probe",
+    srcs = ["mp4probe.go"],
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/mp4probe",
+    visibility = ["//:__subpackages__"],
+)
+
+go_test(
+    name = "mp4probe_test",
+    srcs = ["mp4probe_test.go"],
+    embed = [":mp4probe"],
+    deps = ["@com_github_stretchr_testify//require"],
+)

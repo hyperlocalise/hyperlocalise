@@ -13,10 +13,12 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import {
+  resolveAiCreditMeter,
   buildAvailablePlansHref,
   buildPlanUsageHref,
   formatCompactUsageValue,
   formatPrimaryUsageSummary,
+  formatRenewalDate,
   getUsageProgressPercent,
   hasPlanUsageMeter,
   isPlanUsageBillingPath,
@@ -61,13 +63,19 @@ describe("plan usage helpers", () => {
   });
 
   it("formats compact usage values", () => {
-    expect(formatCompactUsageValue(1_200_000)).toMatch(/1\.2M|1,2M/);
-    expect(formatCompactUsageValue(2_000_000)).toMatch(/2M/);
+    expect(formatCompactUsageValue(1_200_000, "en")).toBe("1.2M");
+    expect(formatCompactUsageValue(2_000_000, "en")).toBe("2M");
+  });
+
+  it("writes amounts and dates in the given language", () => {
+    const usage = formatPrimaryUsageSummary({ usage: 12.5, granted: 20, locale: "de" });
+    expect(usage).toContain("12,50");
+    expect(formatRenewalDate(Date.UTC(2027, 7, 24, 12), "de")).toBe("24.08.2027");
   });
 
   it("computes usage progress and summary copy", () => {
     expect(getUsageProgressPercent({ usage: 12, granted: 20 })).toBe(60);
-    expect(formatPrimaryUsageSummary({ usage: 12, granted: 20 })).toMatch(
+    expect(formatPrimaryUsageSummary({ usage: 12, granted: 20, locale: "en" })).toMatch(
       /\$12\.00.*\$20\.00.*AI credit used/,
     );
   });
@@ -89,6 +97,7 @@ describe("plan usage helpers", () => {
         },
       },
       plans: [{ id: "enterprise", name: "Enterprise" }],
+      locale: "en",
     });
 
     expect(summary.activePlanName).toBe("Enterprise");
@@ -114,6 +123,7 @@ describe("plan usage helpers", () => {
         },
       },
       plans: [{ id: "enterprise", name: "Enterprise" }],
+      locale: "en",
     });
 
     expect(cancelingSummary.renewalCopy).toMatch(/^Access until /);
@@ -181,6 +191,48 @@ describe("plan usage helpers", () => {
       usage: 0,
       remaining: 1,
       granted: 1,
+    });
+  });
+});
+
+describe("resolveAiCreditMeter", () => {
+  it("returns null when the workspace has no AI credit balance", () => {
+    expect(resolveAiCreditMeter(undefined)).toBeNull();
+    expect(resolveAiCreditMeter({})).toBeNull();
+  });
+
+  it("reports usage, remaining credit and the reset date", () => {
+    expect(
+      resolveAiCreditMeter({
+        ai_tokens: { usage: 42.1, granted: 100, remaining: 57.9, nextResetAt: 1_798_416_000_000 },
+      }),
+    ).toEqual({
+      usage: 42.1,
+      granted: 100,
+      remaining: 57.9,
+      unlimited: false,
+      percent: 42.1,
+      tone: "default",
+      resetAt: 1_798_416_000_000,
+    });
+  });
+
+  it("warns near the allowance and turns critical once it is used up", () => {
+    expect(resolveAiCreditMeter({ ai_tokens: { usage: 96.4, granted: 100 } })?.tone).toBe(
+      "warning",
+    );
+    expect(resolveAiCreditMeter({ ai_tokens: { usage: 120, granted: 100 } })).toMatchObject({
+      percent: 100,
+      remaining: 0,
+      tone: "critical",
+    });
+  });
+
+  it("has no percent when the allowance is unlimited", () => {
+    expect(resolveAiCreditMeter({ ai_tokens: { usage: 12, unlimited: true } })).toMatchObject({
+      unlimited: true,
+      percent: null,
+      tone: "default",
     });
   });
 });

@@ -17,7 +17,7 @@ import { defineAgentTool } from "@/agents/_runtime/define-agent-tool";
 import type { ToolContext } from "@/lib/agent-contracts/tool-context";
 import * as schema from "@/lib/database/schema";
 import { searchGlossaryConcordance } from "@/lib/glossary/glossary-concordance";
-import { toolCanAccessProject, toolProjectLinkedGlossaryWhere } from "@/lib/tools/tool-access";
+import { toolCanAccessProject, toolReadableGlossaryWhere } from "@/lib/tools/tool-access";
 
 const searchNativeGlossaryInputSchema = z.object({
   sourceText: z
@@ -60,13 +60,19 @@ export type SearchNativeGlossaryToolOutput = z.infer<typeof searchNativeGlossary
 
 async function resolveNativeGlossaryIds(
   ctx: ToolContext,
-  input: { projectId?: string; sourceLocale: string },
+  input: { projectId?: string; sourceLocale: string; targetLocale: string },
 ): Promise<string[] | { error: string }> {
   if (input.projectId) {
     const accessibleProject = await toolCanAccessProject(ctx, input.projectId);
     if (!accessibleProject) {
       return { error: "Project not found or not accessible." };
     }
+    // Someone who reads the project in this language reads its glossaries in it. Others keep only
+    // the glossaries that something else opens to them.
+    const readsProjectLocale = await toolCanAccessProject(
+      { ...ctx, includeProjectGrants: true, projectGrantLocale: input.targetLocale },
+      input.projectId,
+    );
 
     const attached = await ctx.db
       .select({ glossaryId: schema.projectGlossaries.glossaryId })
@@ -79,13 +85,14 @@ async function resolveNativeGlossaryIds(
           eq(schema.glossaries.source, "native"),
           eq(schema.glossaries.sourceLocale, input.sourceLocale),
           eq(schema.glossaries.status, "active"),
+          readsProjectLocale ? undefined : await toolReadableGlossaryWhere(ctx, input.targetLocale),
         ),
       );
 
     return attached.map((row) => row.glossaryId);
   }
 
-  const linkedGlossaryWhere = await toolProjectLinkedGlossaryWhere(ctx);
+  const linkedGlossaryWhere = await toolReadableGlossaryWhere(ctx, input.targetLocale);
   const glossaries = await ctx.db
     .select({ id: schema.glossaries.id })
     .from(schema.glossaries)
@@ -119,6 +126,7 @@ export function createSearchNativeGlossaryTool(ctx: ToolContext) {
       const glossaryIdsResult = await resolveNativeGlossaryIds(ctx, {
         projectId,
         sourceLocale: input.sourceLocale,
+        targetLocale: input.targetLocale,
       });
       if ("error" in glossaryIdsResult) {
         return {

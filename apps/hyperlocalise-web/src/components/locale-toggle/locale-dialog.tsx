@@ -56,11 +56,15 @@ export function LocaleDialog({ open, onOpenChange }: LocaleDialogProps) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
+      {/* A list to pick from. Choosing a language closes it, so it has no buttons. */}
+      {/* oxlint-disable-next-line hyperlocalise/dialog-shape */}
       <DialogContent
-        initialFocus={searchInputRef}
-        className="max-h-[min(40rem,calc(100svh-2rem))] grid-rows-[auto_auto_minmax(0,1fr)] gap-5 sm:max-w-3xl"
+        initialFocus={() => searchInputRef.current}
+        size="3xl"
+        spacing="3u"
+        scroll="body"
       >
-        <DialogHeader className="pe-10">
+        <DialogHeader>
           <DialogTitle>
             <FormattedMessage {...localeDialogMessages.title} />
           </DialogTitle>

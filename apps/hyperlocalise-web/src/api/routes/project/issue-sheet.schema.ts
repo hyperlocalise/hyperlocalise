@@ -12,16 +12,9 @@
  */
 import { z } from "zod";
 
-import { issueIdSchema } from "@/lib/projects/issue-identifier/project-issue-identifier";
-import { translationQaScanCheckTypes } from "@/lib/qa/types";
+import { translationQaScanCheckTypes } from "@/packages/qa/setting-checks/qa-check";
+import { issueSheetTemplateKeys } from "@/packages/queries/creating-queries/issue-sheet-template-keys";
 import { ISSUE_SHEET_COLUMN_ICON_IDS } from "@/lib/projects/issue-sheet/issue-sheet-column-icons";
-import { issueSheetImportContentExceedsByteLimit } from "@/lib/projects/issue-sheet/issue-sheet-csv-import";
-
-import {
-  issueRelationshipKindSchema,
-  issueRelationshipPresentedKindSchema,
-} from "./issue-relationships.schema";
-import { projectIdParamsSchema } from "./project.schema";
 
 export const issueSheetIssueStatusSchema = z.enum(["open", "in_progress", "resolved", "wont_fix"]);
 export const issueSheetIssueTypeSchema = z.enum([
@@ -34,19 +27,8 @@ export const issueSheetIssueTypeSchema = z.enum([
 ]);
 export type IssueSheetIssueType = z.infer<typeof issueSheetIssueTypeSchema>;
 
-// Issue template keys, deliberately distinct strings from IssueSheetIssueType values so the two
-// literal unions are disjoint and a mix-up is a type error. Provenance only: `template_key` on an
-// issue records which template created it, independent of the issue's own (mutable) issueType.
-// Definitions (label, linked type, default priority, description skeleton) are static code in
-// lib/projects/issue-sheet/issue-sheet-templates.ts, not stored here or in the database.
-export const issueSheetTemplateKeySchema = z.enum([
-  "tpl_translation_mistake",
-  "tpl_source_mistake",
-  "tpl_context_request",
-  "tpl_glossary_violation",
-  "tpl_qa_failure",
-]);
-export type IssueSheetTemplateKey = z.infer<typeof issueSheetTemplateKeySchema>;
+// The templates themselves are static code, not stored here or in the database.
+export const issueSheetTemplateKeySchema = z.enum(issueSheetTemplateKeys);
 export const issueSheetLinkKindSchema = z.enum([
   "content_editor_segment",
   "native_issue",
@@ -63,16 +45,7 @@ export const issueSheetColumnTypeSchema = z.enum([
   "user",
   "enrichment",
 ]);
-export const issueSheetColumnLayerSchema = z.enum(["system", "generated", "custom", "enrichment"]);
 export const issueSheetColumnIconIdSchema = z.enum(ISSUE_SHEET_COLUMN_ICON_IDS);
-
-export const issueSheetParamsSchema = projectIdParamsSchema;
-export const issueSheetIssueParamsSchema = projectIdParamsSchema.extend({
-  issueId: issueIdSchema,
-});
-export const issueSheetColumnParamsSchema = projectIdParamsSchema.extend({
-  columnId: z.string().uuid(),
-});
 
 export const issueSheetSortSchema = z.enum(["updated_at", "created_at", "priority", "status"]);
 export const issueSheetSortDirSchema = z.enum(["asc", "desc"]);
@@ -189,10 +162,6 @@ export const issueSheetUpdateColumnBodySchema = z
     message: "at least one field must be provided",
   });
 
-export const issueSheetReorderColumnsBodySchema = z.object({
-  columnIds: z.array(z.string().uuid()).min(1).max(200),
-});
-
 export const issueSheetSetValueBodySchema = z.object({
   columnKey: z.string().trim().min(1).max(64),
   value: z.unknown(),
@@ -264,153 +233,8 @@ export const issueSheetFeedQuerySchema = z
     }
   });
 
-export const issueSheetAssignableMemberSchema = z.object({
-  userId: z.string().uuid(),
-  email: z.string(),
-  firstName: z.string().nullable(),
-  lastName: z.string().nullable(),
-  displayName: z.string(),
-  avatarUrl: z.string().nullable(),
-  isCurrentUser: z.boolean(),
-});
-
-export const issueSheetActivityUserSchema = z.object({
-  userId: z.string().uuid(),
-  displayName: z.string(),
-  email: z.string().nullable(),
-  avatarUrl: z.string().nullable(),
-});
-
-const issueSheetActivityBaseSchema = {
-  id: z.string().uuid(),
-  actor: issueSheetActivityUserSchema.nullable(),
-  createdAt: z.string(),
-};
-
-export const issueSheetActivitySchema = z.discriminatedUnion("type", [
-  z.object({
-    ...issueSheetActivityBaseSchema,
-    type: z.literal("assignee_changed"),
-    previousAssignee: issueSheetActivityUserSchema.nullable(),
-    nextAssignee: issueSheetActivityUserSchema.nullable(),
-  }),
-  z.object({
-    ...issueSheetActivityBaseSchema,
-    type: z.literal("issue_created"),
-  }),
-  z.object({
-    ...issueSheetActivityBaseSchema,
-    type: z.literal("status_changed"),
-    previousStatus: z.string(),
-    nextStatus: z.string(),
-  }),
-  z.object({
-    ...issueSheetActivityBaseSchema,
-    type: z.literal("relationship_added"),
-    relationshipKind: issueRelationshipKindSchema,
-    relatedIssue: z.object({ issueId: z.string().uuid(), title: z.string().nullable() }),
-  }),
-  z.object({
-    ...issueSheetActivityBaseSchema,
-    type: z.literal("relationship_removed"),
-    // Removal can be actioned from either side of the relationship, so the
-    // presented kind can also be "duplicate" (see presentRelationshipKind).
-    relationshipKind: issueRelationshipPresentedKindSchema,
-    relatedIssue: z.object({ issueId: z.string().uuid(), title: z.string().nullable() }),
-  }),
-]);
-
-export type IssueSheetFeedQuery = z.infer<typeof issueSheetFeedQuerySchema>;
-
-export const issueSheetSystemFieldSchema = z.enum([
-  "title",
-  "description",
-  "status",
-  "issue_type",
-  "target_locale",
-  "source_path",
-  "segment_id",
-  "external_ref",
-  "link_url",
-  "assignee",
-]);
-
-export const issueSheetImportColumnMappingSchema = z.discriminatedUnion("kind", [
-  z.object({
-    kind: z.literal("system"),
-    field: issueSheetSystemFieldSchema,
-  }),
-  z.object({
-    kind: z.literal("column"),
-    columnId: z.string().uuid(),
-  }),
-  z.object({
-    kind: z.literal("create"),
-    key: z
-      .string()
-      .trim()
-      .min(1)
-      .max(64)
-      .regex(/^[a-z][a-z0-9_]*$/, "Use lowercase letters, numbers, and underscores"),
-    label: z.string().trim().min(1).max(120),
-    type: issueSheetColumnTypeSchema.exclude(["enrichment", "user"]),
-  }),
-  z.object({
-    kind: z.literal("skip"),
-  }),
-]);
-
-export const issueSheetImportBodySchema = z.object({
-  content: z
-    .string()
-    .min(1)
-    .superRefine((value, ctx) => {
-      if (issueSheetImportContentExceedsByteLimit(value)) {
-        ctx.addIssue({
-          code: "custom",
-          message: "CSV file is too large",
-        });
-      }
-    }),
-  dryRun: z.boolean(),
-  mapping: z
-    .array(
-      z.object({
-        csvHeader: z.string().trim().min(1).max(256),
-        target: issueSheetImportColumnMappingSchema,
-      }),
-    )
-    .min(1)
-    .max(200)
-    .superRefine((mapping, ctx) => {
-      const seenSystemFields = new Set<string>();
-      for (const [index, entry] of mapping.entries()) {
-        if (entry.target.kind !== "system") {
-          continue;
-        }
-        if (seenSystemFields.has(entry.target.field)) {
-          ctx.addIssue({
-            code: "custom",
-            message: `System field "${entry.target.field}" is mapped more than once`,
-            path: [index, "target", "field"],
-          });
-          continue;
-        }
-        seenSystemFields.add(entry.target.field);
-      }
-    }),
-  options: z
-    .object({
-      skipInvalidRows: z.boolean().optional(),
-    })
-    .optional(),
-});
-
 export type IssueSheetQuery = z.infer<typeof issueSheetQuerySchema>;
 export type IssueSheetCreateIssueBody = z.infer<typeof issueSheetCreateIssueBodySchema>;
 export type IssueSheetUpdateIssueBody = z.infer<typeof issueSheetUpdateIssueBodySchema>;
 export type IssueSheetCreateColumnBody = z.infer<typeof issueSheetCreateColumnBodySchema>;
-export type IssueSheetUpdateColumnBody = z.infer<typeof issueSheetUpdateColumnBodySchema>;
-export type IssueSheetReorderColumnsBody = z.infer<typeof issueSheetReorderColumnsBodySchema>;
 export type IssueSheetSetValueBody = z.infer<typeof issueSheetSetValueBodySchema>;
-export type IssueSheetImportBody = z.infer<typeof issueSheetImportBodySchema>;

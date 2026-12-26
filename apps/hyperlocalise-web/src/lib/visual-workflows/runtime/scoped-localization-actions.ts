@@ -21,7 +21,8 @@ import {
   normalizeDifferentReviewer,
   type DifferentReviewer,
 } from "@/lib/projects/jobs/different-reviewer";
-import type { TranslationQaCheckType, TranslationQaScanScope } from "@/lib/qa/types";
+import type { TranslationQaScanScope } from "@/lib/qa/types";
+import type { TranslationQaCheckType } from "@/packages/qa/setting-checks/qa-check";
 import { translationModelMetadata } from "@/lib/translation/translation-model-choice";
 
 import type {
@@ -50,11 +51,11 @@ import {
   type WorkUnit,
   type WorkUnitPart,
 } from "./work-plan";
+import { SOURCE_REVIEW_PENDING_CODE } from "@/lib/projects/source-review/source-review";
 import {
   resolveWorkScope,
   resolveWorkStrings,
   workOutput,
-  workScopeNarrowsStrings,
   type ResolvedWork,
   type ResolvedWorkFile,
   type ResolveWorkScopeInput,
@@ -651,7 +652,11 @@ export async function runScopedMachineTranslateAction(
           branchName: branchOf(work),
           jobQueue,
         });
-        if (!result.ok) return failure(result.code, result.message);
+        if (!result.ok) {
+          // Nothing to translate until a person approves the source text.
+          if (result.code === SOURCE_REVIEW_PENDING_CODE) continue;
+          return failure(result.code, result.message);
+        }
         jobs.push({ jobId: result.jobId, languages: unit.languages, fileCount });
         continue;
       }
@@ -672,7 +677,11 @@ export async function runScopedMachineTranslateAction(
         },
         jobQueue,
       });
-      if (isErr(result)) return failure(result.error.code, result.error.message);
+      if (isErr(result)) {
+        // Nothing to translate until a person approves the source text.
+        if (result.error.code === SOURCE_REVIEW_PENDING_CODE) continue;
+        return failure(result.error.code, result.error.message);
+      }
       jobs.push({ jobId: result.value.jobId, languages: unit.languages, fileCount });
     }
   }
@@ -1147,9 +1156,9 @@ export async function runScopedCheckProgressAction(
 }
 
 /**
- * Run QA on a scope. A scan takes one file or the whole project, and no list of strings: one
- * resolved file is scanned alone, several files scan the project in the scope's languages, and
- * a choice of strings is not applied.
+ * Run QA on a scope. The scan checks only the resolved files, languages and, when the scope
+ * narrows them, strings; findings elsewhere in the project neither count toward the result nor
+ * get resolved by it.
  */
 export async function runScopedQaChecksAction(
   input: ScopedActionInput & {
@@ -1164,18 +1173,30 @@ export async function runScopedQaChecksAction(
   const resolved = await resolveStepWork(input);
   if (!resolved.ok) return resolved.result;
   const { work } = resolved;
-  if (work.files.length === 0 || work.languages.length === 0) {
+  // The whole project, strings not narrowed: every string, those with no file too (made by the
+  // API or key jobs), as the project's own scan checks them. A file filter would leave them out.
+  const wholeProject = input.scope.files.mode === "project" && !work.stringIds;
+  const noFiles = work.files.length === 0 && !wholeProject;
+  if (noFiles || work.languages.length === 0) {
     return failure(
       "qa_scope_empty",
-      work.files.length === 0
+      noFiles
         ? "No file matches what this step checks."
         : "No project language matches what this step checks.",
     );
   }
+  if (work.stringIds && work.stringIds.length === 0) {
+    return failure("qa_scope_empty", "No string matches what this step checks.");
+  }
+  const fileIds = work.files.map((file) => file.repositorySourceFileId);
   const scope: TranslationQaScanScope = {
-    ...(work.files.length === 1
-      ? { repositorySourceFileId: work.files[0]!.repositorySourceFileId }
-      : {}),
+    ...(wholeProject
+      ? {}
+      : // One file keeps the shape older scans have, which every reader of a scan's scope knows.
+        fileIds.length === 1
+        ? { repositorySourceFileId: fileIds[0]! }
+        : { repositorySourceFileIds: fileIds }),
+    ...(work.stringIds ? { translationKeyIds: work.stringIds } : {}),
     targetLocales: work.languages,
   };
   const result = await runQaChecksAction({
@@ -1193,8 +1214,8 @@ export async function runScopedQaChecksAction(
     output: {
       ...result.output,
       work: workOutput(work),
-      // Whether the scan covered exactly the scope, or more than it.
-      scanCoversScopeOnly: work.files.length === 1 && !workScopeNarrowsStrings(input.scope.strings),
+      // The scan covers exactly the scope. Kept for workflows that read it.
+      scanCoversScopeOnly: true,
     },
   };
 }

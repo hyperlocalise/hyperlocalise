@@ -28,9 +28,5 @@ export type GoogleDriveFileSummary = {
   md5Checksum: string | null;
   parents: string[];
   driveId: string | null;
-};
-
-export type GoogleDriveSharedDriveSummary = {
-  id: string;
-  name: string;
+  trashed: boolean;
 };

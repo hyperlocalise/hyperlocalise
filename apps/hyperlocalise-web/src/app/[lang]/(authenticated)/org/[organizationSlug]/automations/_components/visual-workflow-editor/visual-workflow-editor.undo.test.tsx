@@ -30,8 +30,8 @@ const toastMocks = vi.hoisted(() => ({
 
 vi.mock("sonner", () => ({ toast: toastMocks }));
 
-vi.mock("./visual-workflow-canvas", () => ({
-  VisualWorkflowCanvas: ({
+vi.mock("@/packages/workflows/arranging-steps/canvas", () => ({
+  WorkflowCanvas: ({
     onSelectionChange,
     onLoadSample,
   }: {
@@ -167,11 +167,11 @@ describe("VisualWorkflowEditor undo notice", () => {
 
     await user.click(screen.getByRole("button", { name: "Select notify" }));
     expect(toastMocks.dismiss).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "Redo" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Redo" })).not.toHaveAttribute("aria-disabled");
 
     await user.type(screen.getByRole("textbox", { name: "Workflow name" }), "!");
     expect(toastMocks.dismiss).toHaveBeenCalledWith("visual-workflow-undo");
-    expect(screen.getByRole("button", { name: "Redo" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Redo" })).toHaveAttribute("aria-disabled", "true");
   });
 
   it("dismisses the notice when the history is reset", async () => {
@@ -180,7 +180,7 @@ describe("VisualWorkflowEditor undo notice", () => {
 
     await user.click(screen.getByRole("button", { name: "Load sample" }));
     expect(toastMocks.dismiss).toHaveBeenCalledWith("visual-workflow-undo");
-    expect(screen.getByRole("button", { name: "Undo" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Redo" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Undo" })).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("button", { name: "Redo" })).toHaveAttribute("aria-disabled", "true");
   });
 });

@@ -24,9 +24,9 @@ export function HeroFrameLoadingShell() {
   return (
     <div
       aria-hidden
-      className="overflow-hidden rounded-2xl border border-border bg-background shadow-2xl"
+      className="overflow-hidden rounded-2xl border border-border bg-background shadow-floating"
     >
-      <div className="flex h-[min(42rem,78svh)] min-h-136 flex-col bg-muted/20" />
+      <div className="flex h-[min(42rem,78svh)] min-h-136 flex-col bg-muted-faint" />
     </div>
   );
 }
@@ -124,7 +124,7 @@ export function MeshStage({
         className,
       )}
     >
-      <div className="relative overflow-hidden rounded-[1.5rem] shadow-[0_20px_48px_rgba(0,0,0,0.18)] sm:rounded-[2rem] sm:shadow-[0_32px_80px_rgba(0,0,0,0.22)]">
+      <div className="relative overflow-hidden rounded-[1.5rem] shadow-floating sm:rounded-[2rem] sm:shadow-floating">
         <div aria-hidden className="absolute inset-0 isolate">
           <Image
             src={meshSrc}
@@ -160,7 +160,7 @@ type HeroFrameMeshStageProps = {
 export function HeroFrameMeshStage({ className, priority = false }: HeroFrameMeshStageProps) {
   return (
     <MeshStage layout="breakout" className={className} priority={priority}>
-      <ClientOnlyHeroFrame layout="contained" className="shadow-[0_24px_64px_rgba(0,0,0,0.28)]" />
+      <ClientOnlyHeroFrame layout="contained" className="shadow-floating" />
     </MeshStage>
   );
 }

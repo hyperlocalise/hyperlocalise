@@ -10,7 +10,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/hyperlocalise/hyperlocalise/internal/i18n/srx"
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentedit"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translationfileparser"
 )
 
@@ -36,6 +36,11 @@ type translationFileRenderRequest struct {
 	Values map[string]string `json:"values"`
 	// SourceSpans maps every SRX span key of the file to its source text.
 	SourceSpans map[string]string `json:"sourceSpans"`
+	// SkipUntranslated leaves keys with no (complete) translation out of the file instead
+	// of keeping their source text. JSON, JSONC and YAML only.
+	SkipUntranslated bool `json:"skipUntranslated"`
+	// ApprovedKeys names the approved values. Trados and memoQ files record it on the segment.
+	ApprovedKeys []string `json:"approvedKeys"`
 }
 
 var (
@@ -67,8 +72,21 @@ func (h *handler) renderTranslationFile(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	values := srx.JoinSpanValues(req.Values, req.SourceSpans)
-	content, unmatched, err := translationfileparser.MarshalTargetFromSourceCountingUnmatched(req.SourcePath, source, values, req.SourceLocale, req.TargetLocale)
+	values := segmentedit.ExpandValues(req.Values, req.SourceSpans)
+	// Joined segments are cut back into their paragraphs and spans are joined first, so a key with any untranslated span counts as untranslated.
+	content, unmatched, err := translationfileparser.MarshalTargetFromSourceWithOptions(
+		req.SourcePath, source, values, req.SourceLocale, req.TargetLocale,
+		translationfileparser.TargetFromSourceOptions{SkipUntranslated: req.SkipUntranslated, ApprovedKeys: req.ApprovedKeys},
+	)
+	if errors.Is(err, translationfileparser.ErrSkipUntranslatedUnsupported) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusUnprocessableEntity)
+		_ = json.NewEncoder(w).Encode(map[string]string{
+			"error":   "skip_untranslated_unsupported",
+			"message": "untranslated strings can only be left out of JSON, JSONC and YAML files",
+		})
+		return
+	}
 	if errors.Is(err, translationfileparser.ErrTargetFormatUnsupported) {
 		writeBadRequest(w, r, "unsupported file type")
 		return

@@ -11,6 +11,17 @@ import (
 // compiled for one validation. Extra patterns are ignored.
 const MaxCustomPlaceholderPatterns = 20
 
+// EffectivePlaceholderPatternsSQL is a SQL expression for a file's effective
+// custom placeholder patterns (a jsonb array): the file's own
+// placeholder_patterns, or its project's when the file's are null. A key with
+// no file gets the project's. filePatterns names the file's column, such as
+// "f.placeholder_patterns", and projectID the project ID column of the row
+// being read, such as "k.project_id". The web app resolves the same way in
+// effectivePlaceholderPatternsSql.
+func EffectivePlaceholderPatternsSQL(filePatterns, projectID string) string {
+	return "coalesce(" + filePatterns + ", (select project_defaults.placeholder_patterns from projects project_defaults where project_defaults.id = " + projectID + "), '[]'::jsonb)"
+}
+
 // CompileCustomPlaceholderPatterns compiles per-file placeholder regular
 // expressions. Empty and invalid patterns, and patterns that match the empty
 // string, are skipped so one bad pattern cannot break validation.

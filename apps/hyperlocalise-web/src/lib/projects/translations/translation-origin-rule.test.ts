@@ -58,6 +58,16 @@ describe("nextTranslationOrigin", () => {
       "Salut",
       "unknown",
     ],
+    ["memory into empty", null, "memory", "Fermer", "memory"],
+    ["memory over machine", { origin: "machine", text: "Bonjour" }, "memory", "Salut", "memory"],
+    [
+      "person keeps memory text",
+      { origin: "memory", text: "Fermer" },
+      "person",
+      "Fermer",
+      "memory",
+    ],
+    ["person edits memory text", { origin: "memory", text: "Fermer" }, "person", "Clore", "human"],
     ["import into empty", null, "import", "Salut", "unknown"],
     [
       "import changes machine text",

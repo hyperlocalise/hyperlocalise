@@ -22,6 +22,7 @@ export type UseCasePersona = "localisation-manager" | "international-growth" | "
  */
 export type UseCasePageContent = {
   slug: string;
+  scene: `/images/scenes/${string}.webp`;
   persona: UseCasePersona;
   labelKey: UseCaseMessageKey;
   /** Search terms with buying intent, used for page metadata and JSON-LD. */
@@ -33,6 +34,7 @@ export type UseCasePageContent = {
 export const useCasePages: UseCasePageContent[] = [
   {
     slug: "localisation-operations",
+    scene: "/images/scenes/knotwork-ireland.webp",
     persona: "localisation-manager",
     labelKey: "localisationOperationsLabel",
     keywords: [
@@ -44,6 +46,7 @@ export const useCasePages: UseCasePageContent[] = [
   },
   {
     slug: "localisation-quality-monitoring",
+    scene: "/images/scenes/azulejo-portugal.webp",
     persona: "localisation-manager",
     labelKey: "qualityAndGuidelinesLabel",
     keywords: [
@@ -56,6 +59,7 @@ export const useCasePages: UseCasePageContent[] = [
   },
   {
     slug: "help-center-localisation",
+    scene: "/images/scenes/delftware-netherlands.webp",
     persona: "localisation-manager",
     labelKey: "helpCenterLocalisationLabel",
     keywords: [
@@ -67,17 +71,19 @@ export const useCasePages: UseCasePageContent[] = [
   },
   {
     slug: "market-entry",
+    scene: "/images/scenes/nile-painting-egypt.webp",
     persona: "international-growth",
     labelKey: "marketEntryLabel",
     keywords: [
       "international market entry",
       "multilingual SEO",
       "international keyword research",
-      "AI search visibility by market",
+      "rank tracking by market",
     ],
   },
   {
     slug: "marketing-localisation",
+    scene: "/images/scenes/art-nouveau-france.webp",
     persona: "international-growth",
     labelKey: "globalCampaignsLabel",
     keywords: [
@@ -94,6 +100,7 @@ export const useCasePages: UseCasePageContent[] = [
   },
   {
     slug: "video-localisation",
+    scene: "/images/scenes/lacquer-vietnam.webp",
     persona: "international-growth",
     labelKey: "videoLocalisationLabel",
     keywords: [
@@ -114,6 +121,7 @@ export const useCasePages: UseCasePageContent[] = [
   },
   {
     slug: "ad-creative-localisation",
+    scene: "/images/scenes/folk-embroidery-mexico.webp",
     persona: "international-growth",
     labelKey: "adCreativeLocalisationLabel",
     keywords: [
@@ -132,6 +140,7 @@ export const useCasePages: UseCasePageContent[] = [
   },
   {
     slug: "market-experimentation",
+    scene: "/images/scenes/woodblock-japan.webp",
     persona: "international-growth",
     labelKey: "marketExperimentsLabel",
     keywords: [
@@ -143,6 +152,7 @@ export const useCasePages: UseCasePageContent[] = [
   },
   {
     slug: "github-release-localisation",
+    scene: "/images/scenes/tidal-sphere.webp",
     persona: "developer",
     labelKey: "pullRequestLocalisationLabel",
     keywords: [
@@ -155,6 +165,7 @@ export const useCasePages: UseCasePageContent[] = [
   },
   {
     slug: "localisation-cli-and-api",
+    scene: "/images/scenes/ink-wash-china.webp",
     persona: "developer",
     labelKey: "cliAndApiLabel",
     keywords: ["localisation CLI", "translation API", "i18n file sync", "localisation for CI/CD"],
@@ -162,6 +173,7 @@ export const useCasePages: UseCasePageContent[] = [
   },
   {
     slug: "localisation-for-ai-coding-agents",
+    scene: "/images/scenes/minhwa-korea.webp",
     persona: "developer",
     labelKey: "aiCodingAgentsLabel",
     keywords: [

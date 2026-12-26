@@ -1,0 +1,86 @@
+[
+  {
+    "name": "only the from side changed",
+    "base": { "known": true, "value": { "text": "Bonjour", "status": "approved" } },
+    "from": { "value": { "text": "Salut", "status": "draft" }, "updatedAfterCut": true },
+    "to": { "value": { "text": "Bonjour", "status": "approved" }, "updatedAfterCut": false },
+    "expect": "apply"
+  },
+  {
+    "name": "only the to side changed: its newer work stays",
+    "base": { "known": true, "value": { "text": "Bonjour", "status": "draft" } },
+    "from": { "value": { "text": "Bonjour", "status": "draft" }, "updatedAfterCut": false },
+    "to": { "value": { "text": "Bonjour !", "status": "approved" }, "updatedAfterCut": true },
+    "expect": "skip"
+  },
+  {
+    "name": "an approval on the to side is not reverted",
+    "base": { "known": true, "value": { "text": "Bonjour", "status": "needs_review" } },
+    "from": { "value": { "text": "Bonjour", "status": "needs_review" }, "updatedAfterCut": false },
+    "to": { "value": { "text": "Bonjour", "status": "approved" }, "updatedAfterCut": true },
+    "expect": "skip"
+  },
+  {
+    "name": "both sides changed to different values",
+    "base": { "known": true, "value": { "text": "Bonjour", "status": "draft" } },
+    "from": { "value": { "text": "Salut", "status": "draft" }, "updatedAfterCut": true },
+    "to": { "value": { "text": "Coucou", "status": "draft" }, "updatedAfterCut": true },
+    "expect": "conflict"
+  },
+  {
+    "name": "both sides made the same change",
+    "base": { "known": true, "value": { "text": "Bonjour", "status": "draft" } },
+    "from": { "value": { "text": "Salut", "status": "approved" }, "updatedAfterCut": true },
+    "to": { "value": { "text": "Salut", "status": "approved" }, "updatedAfterCut": true },
+    "expect": "skip"
+  },
+  {
+    "name": "added on the from side only",
+    "base": { "known": true, "value": null },
+    "from": { "value": { "text": "Hallo", "status": "draft" }, "updatedAfterCut": true },
+    "to": { "value": null, "updatedAfterCut": false },
+    "expect": "apply"
+  },
+  {
+    "name": "added on both sides differently",
+    "base": { "known": true, "value": null },
+    "from": { "value": { "text": "Hallo", "status": "draft" }, "updatedAfterCut": true },
+    "to": { "value": { "text": "Servus", "status": "draft" }, "updatedAfterCut": true },
+    "expect": "conflict"
+  },
+  {
+    "name": "removed on the from side is not removed on the to side",
+    "base": { "known": true, "value": { "text": "Bonjour", "status": "draft" } },
+    "from": { "value": null, "updatedAfterCut": true },
+    "to": { "value": { "text": "Bonjour", "status": "draft" }, "updatedAfterCut": false },
+    "expect": "skip"
+  },
+  {
+    "name": "no base: written after the branch point on the from side only",
+    "base": { "known": false, "value": null },
+    "from": { "value": { "text": "Salut", "status": "draft" }, "updatedAfterCut": true },
+    "to": { "value": { "text": "Bonjour", "status": "approved" }, "updatedAfterCut": false },
+    "expect": "apply"
+  },
+  {
+    "name": "no base: written after the branch point on both sides",
+    "base": { "known": false, "value": null },
+    "from": { "value": { "text": "Salut", "status": "draft" }, "updatedAfterCut": true },
+    "to": { "value": { "text": "Bonjour", "status": "approved" }, "updatedAfterCut": true },
+    "expect": "conflict"
+  },
+  {
+    "name": "no base: the from side was not touched since the branch point",
+    "base": { "known": false, "value": null },
+    "from": { "value": { "text": "Salut", "status": "draft" }, "updatedAfterCut": false },
+    "to": { "value": { "text": "Bonjour", "status": "approved" }, "updatedAfterCut": true },
+    "expect": "skip"
+  },
+  {
+    "name": "no base: the to side has no value",
+    "base": { "known": false, "value": null },
+    "from": { "value": { "text": "Hallo", "status": "draft" }, "updatedAfterCut": false },
+    "to": { "value": null, "updatedAfterCut": false },
+    "expect": "skip"
+  }
+]

@@ -17,10 +17,12 @@ import { type ErrorInfo, type ReactNode } from "react";
 import { ErrorBoundary, type FallbackProps } from "react-error-boundary";
 import { FormattedMessage } from "react-intl";
 
+import { Box } from "@/components/ui/layout/box";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { capturePostHogClientException } from "@/lib/analytics/posthog-client";
 import { cn } from "@/lib/primitives/cn";
+import { Text } from "@/components/ui/typography";
 
 import { inboxPanelErrorBoundaryMessages } from "./inbox-panel-error-boundary.messages";
 
@@ -65,23 +67,27 @@ function InboxPanelErrorFallback({
       role="alert"
       data-inbox-panel-error={scope}
     >
-      <Alert variant="destructive" className="max-w-md">
-        <WarningCircleIcon />
-        <AlertTitle>
-          <FormattedMessage {...panelTitleMessageByScope[scope]} />
-        </AlertTitle>
-        <AlertDescription className="space-y-3">
-          <p>
-            <FormattedMessage {...inboxPanelErrorBoundaryMessages.description} />
-          </p>
-          {process.env.NODE_ENV !== "production" && errorMessage ? (
-            <p className="font-mono text-xs break-words">{errorMessage}</p>
-          ) : null}
-          <Button type="button" variant="outline" size="sm" onClick={resetErrorBoundary}>
-            <FormattedMessage {...inboxPanelErrorBoundaryMessages.retry} />
-          </Button>
-        </AlertDescription>
-      </Alert>
+      <Box width="full" maxWidth="form">
+        <Alert variant="destructive">
+          <WarningCircleIcon />
+          <AlertTitle>
+            <FormattedMessage {...panelTitleMessageByScope[scope]} />
+          </AlertTitle>
+          <AlertDescription spacing="1.5u">
+            <Text size="inherit">
+              <FormattedMessage {...inboxPanelErrorBoundaryMessages.description} />
+            </Text>
+            {process.env.NODE_ENV !== "production" && errorMessage ? (
+              <Text font="mono" size="xsmall" breakBehavior="word">
+                {errorMessage}
+              </Text>
+            ) : null}
+            <Button type="button" variant="outline" size="sm" onClick={resetErrorBoundary}>
+              <FormattedMessage {...inboxPanelErrorBoundaryMessages.retry} />
+            </Button>
+          </AlertDescription>
+        </Alert>
+      </Box>
     </div>
   );
 }

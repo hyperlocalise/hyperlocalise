@@ -1,16 +1,21 @@
-load("@rules_go//go:def.bzl", "go_library", "go_test")
+load("@rules_go//go:def.bzl", "go_library")
+load("//tools/bazel:go_race_test.bzl", "go_race_test")
 
 go_library(
     name = "aiqa",
-    srcs = glob(["*.go"], exclude = ["*_test.go"]),
+    srcs = [
+        "check.go",
+        "provider.go",
+        "rubric.go",
+    ],
     importpath = "github.com/hyperlocalise/hyperlocalise/apps/cli/internal/i18n/aiqa",
-    visibility = ["//visibility:public"],
+    visibility = ["//apps/cli:__subpackages__"],
     deps = ["//internal/aisdk"],
 )
 
-go_test(
+go_race_test(
     name = "aiqa_test",
-    srcs = glob(["*_test.go"]),
+    srcs = ["aiqa_test.go"],
     data = glob(["testdata/**"]),
     embed = [":aiqa"],
     deps = ["//internal/aisdk"],

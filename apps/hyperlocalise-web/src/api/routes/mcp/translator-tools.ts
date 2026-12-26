@@ -18,7 +18,7 @@ import {
   isWriteBackApproveAllowed,
   isWriteBackTranslationAllowed,
 } from "@/api/auth/capability-guards";
-import { ownedProjectWhere } from "@/api/auth/team-access";
+import { ownedProjectWhere, resolveCallerProjectAccessLevel } from "@/api/auth/team-access";
 import type { ApiAuthContext } from "@/api/auth/workos";
 import {
   MCP_CREATE_TOOL,
@@ -40,6 +40,12 @@ import {
 import { PRODUCT_USAGE_ANALYTICS_EVENTS } from "@/lib/analytics/events";
 import { serverAnalytics } from "@/lib/analytics/server";
 import { db, schema } from "@/lib/database/client";
+import {
+  mcpLocaleForbidden as localeForbidden,
+  mcpOutsideAssignedTask,
+  projectAllowsLocale,
+} from "@/api/routes/mcp/mcp-locale-access";
+import type { ProjectAccessLevel } from "@/lib/projects/access/project-grant-scope";
 import { projectIdSchema } from "@/lib/projects/identity/project-id";
 import { trackNativeCatCommentProductUsage } from "@/lib/projects/content-editor/native-cat-product-analytics";
 import {
@@ -102,6 +108,8 @@ const mcpUpdateTranslationsInputSchema = z.object({
 type NativeMcpProject = {
   id: string;
   targetLocales: string[];
+  /** Full, or limited to some languages by project access grants or the owning team's languages. */
+  access: ProjectAccessLevel;
 };
 
 async function resolveNativeMcpProject(
@@ -128,7 +136,7 @@ async function resolveNativeMcpProject(
       targetLocales: schema.projects.targetLocales,
     })
     .from(schema.projects)
-    .where(await ownedProjectWhere(apiAuth, target.projectId))
+    .where(await ownedProjectWhere(apiAuth, target.projectId, { includeGrants: true }))
     .limit(1);
 
   if (!project) {
@@ -138,7 +146,10 @@ async function resolveNativeMcpProject(
     };
   }
 
-  return { ok: true, project };
+  return {
+    ok: true,
+    project: { ...project, access: await resolveCallerProjectAccessLevel(apiAuth, project.id) },
+  };
 }
 
 function translationNotFound() {
@@ -148,10 +159,12 @@ function translationNotFound() {
 export function registerTranslatorMcpTools(server: McpServer, apiAuth: ApiAuthContext) {
   const organizationId = apiAuth.organization.localOrganizationId;
   const actorUserId = apiAuth.user.localUserId;
+  const actorRole = apiAuth.membership.role;
 
   server.registerTool(
     "list_translation_comments",
     {
+      title: "List translation comments",
       annotations: MCP_READ_ONLY_TOOL,
       description:
         "List Content Editor comments left on one translation by translators, reviewers, or agents. Read these before editing a string so earlier feedback is not lost.",
@@ -164,7 +177,7 @@ export function registerTranslatorMcpTools(server: McpServer, apiAuth: ApiAuthCo
       }
 
       const { project } = resolved;
-      if (!project.targetLocales.includes(targetLocale)) {
+      if (!projectAllowsLocale(project, "read", targetLocale)) {
         return translationNotFound();
       }
 
@@ -202,6 +215,7 @@ export function registerTranslatorMcpTools(server: McpServer, apiAuth: ApiAuthCo
   server.registerTool(
     "add_translation_comment",
     {
+      title: "Comment on translation",
       annotations: MCP_CREATE_TOOL,
       description:
         "Add a Content Editor comment to one translation, for example to explain a wording choice or ask the reviewer a question.",
@@ -220,6 +234,9 @@ export function registerTranslatorMcpTools(server: McpServer, apiAuth: ApiAuthCo
       const { project } = resolved;
       if (!project.targetLocales.includes(targetLocale)) {
         return translationNotFound();
+      }
+      if (!projectAllowsLocale(project, "edit", targetLocale)) {
+        return localeForbidden();
       }
 
       const detail = await getNativeProjectContentEditorSegmentDetail({
@@ -270,9 +287,10 @@ export function registerTranslatorMcpTools(server: McpServer, apiAuth: ApiAuthCo
   server.registerTool(
     "set_translation_status",
     {
+      title: "Set translation status",
       annotations: {
         readOnlyHint: false,
-        destructiveHint: false,
+        destructiveHint: true,
         idempotentHint: false,
         openWorldHint: false,
       },
@@ -301,6 +319,12 @@ export function registerTranslatorMcpTools(server: McpServer, apiAuth: ApiAuthCo
       if (!project.targetLocales.includes(targetLocale)) {
         return translationNotFound();
       }
+      // Sending back to review is an edit; approving or rejecting is a review decision.
+      if (
+        !projectAllowsLocale(project, status === "needs_review" ? "edit" : "approve", targetLocale)
+      ) {
+        return localeForbidden();
+      }
 
       const result = await setMcpTranslationStatus({
         organizationId,
@@ -309,6 +333,7 @@ export function registerTranslatorMcpTools(server: McpServer, apiAuth: ApiAuthCo
         targetLocale,
         status,
         actorUserId,
+        actorRole,
       });
       if (!result.ok) {
         switch (result.error) {
@@ -316,12 +341,18 @@ export function registerTranslatorMcpTools(server: McpServer, apiAuth: ApiAuthCo
             return translationNotFound();
           case "translation_locked":
             return mcpToolError("translation_locked", "This translation is locked");
+          case "outside_assigned_task":
+            return mcpOutsideAssignedTask();
           case "invalid_translation":
             return mcpToolError(
               "invalid_translation",
               "Translation has invalid placeholders or ICU syntax",
               { issues: result.issues },
             );
+          case "qa_must_fix_failed":
+          case "qa_check_unavailable":
+          case "source_review_pending":
+            return mcpToolError(result.error, result.message);
         }
       }
 
@@ -356,6 +387,7 @@ export function registerTranslatorMcpTools(server: McpServer, apiAuth: ApiAuthCo
   server.registerTool(
     "update_translations",
     {
+      title: "Update translations in bulk",
       annotations: {
         readOnlyHint: false,
         destructiveHint: true,
@@ -396,6 +428,18 @@ export function registerTranslatorMcpTools(server: McpServer, apiAuth: ApiAuthCo
           });
           continue;
         }
+        if (
+          !projectAllowsLocale(project, "edit", update.targetLocale) ||
+          (update.approve && !projectAllowsLocale(project, "approve", update.targetLocale))
+        ) {
+          results.push({
+            translationKeyId: update.translationKeyId,
+            targetLocale: update.targetLocale,
+            ok: false as const,
+            error: "locale_forbidden",
+          });
+          continue;
+        }
 
         const result = await updateMcpTranslation({
           organizationId,
@@ -405,6 +449,7 @@ export function registerTranslatorMcpTools(server: McpServer, apiAuth: ApiAuthCo
           targetText: update.targetText,
           approve: update.approve,
           actorUserId,
+          actorRole,
         });
 
         if (!result.ok) {
@@ -414,6 +459,7 @@ export function registerTranslatorMcpTools(server: McpServer, apiAuth: ApiAuthCo
             ok: false as const,
             error: result.error,
             ...(result.error === "invalid_translation" ? { issues: result.issues } : {}),
+            ...("message" in result ? { message: result.message } : {}),
           });
           continue;
         }

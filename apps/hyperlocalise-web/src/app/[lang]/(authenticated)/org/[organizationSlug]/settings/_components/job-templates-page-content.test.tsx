@@ -18,6 +18,8 @@ import userEvent from "@testing-library/user-event";
 import { IntlProvider } from "react-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
+
 import { JobTemplatesPageContent } from "./job-templates-page-content";
 
 const mocks = vi.hoisted(() => ({
@@ -29,48 +31,25 @@ const mocks = vi.hoisted(() => ({
   restore: vi.fn(),
   members: vi.fn(),
   teams: vi.fn(),
-  toastSuccess: vi.fn(),
-  toastError: vi.fn(),
-}));
-
-vi.mock("@/lib/api-client-instance", () => ({
-  apiClient: {
-    api: {
-      orgs: {
-        ":organizationSlug": {
-          "job-templates": {
-            $get: mocks.list,
-            $post: mocks.create,
-            ":templateId": {
-              $get: mocks.get,
-              $patch: mocks.patch,
-              archive: { $post: mocks.archive },
-              restore: { $post: mocks.restore },
-            },
-          },
-        },
-      },
-    },
-  },
 }));
 
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
   useGoSvcClient: () => ({
-    client: { member: { list: mocks.members }, team: { list: mocks.teams } },
+    client: {
+      member: { list: mocks.members },
+      team: { list: mocks.teams },
+      jobTemplate: {
+        list: mocks.list,
+        create: mocks.create,
+        get: mocks.get,
+        update: mocks.patch,
+        archive: mocks.archive,
+        restore: mocks.restore,
+      },
+    },
     loading: false,
   }),
 }));
-
-vi.mock("sonner", () => ({
-  toast: { success: mocks.toastSuccess, error: mocks.toastError },
-}));
-
-function jsonResponse(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { "Content-Type": "application/json" },
-  });
-}
 
 const mtpe = {
   id: "8c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
@@ -108,7 +87,7 @@ function renderPage(canManage: boolean) {
 
 describe("JobTemplatesPageContent", () => {
   beforeEach(() => {
-    mocks.list.mockImplementation(async () => jsonResponse({ jobTemplates: [mtpe] }));
+    mocks.list.mockResolvedValue({ jobTemplates: [mtpe] });
     mocks.members.mockResolvedValue({
       members: [
         {
@@ -147,62 +126,114 @@ describe("JobTemplatesPageContent", () => {
   });
 
   it("makes a template from the TEP starting point", async () => {
-    mocks.create.mockImplementation(async () =>
-      jsonResponse({ jobTemplate: { ...mtpe, id: "new" } }, 201),
-    );
+    mocks.create.mockResolvedValue({ jobTemplate: { ...mtpe, id: "new" } });
     const user = userEvent.setup();
     renderPage(true);
 
     await user.click(await screen.findByRole("button", { name: "New template" }));
     const dialog = await screen.findByRole("dialog", { name: "New job template" });
     expect(within(dialog).getByLabelText("Name")).toHaveValue("MTPE (post-edit, proofread)");
-    await user.click(within(dialog).getByRole("button", { name: /TEP/ }));
+    await user.click(within(dialog).getByRole("combobox", { name: "Start from" }));
+    await user.click(await screen.findByRole("option", { name: /^TEP/ }));
     expect(within(dialog).getByLabelText("Name")).toHaveValue("TEP (edit, proofread)");
     expect(
-      within(dialog).getByRole("switch", { name: "Start with AI translation" }),
+      within(dialog).getByRole("checkbox", { name: "Start with AI translation" }),
     ).not.toBeChecked();
+    mocks.list.mockResolvedValue({ jobTemplates: [mtpe, { ...mtpe, id: "new", name: "TEP" }] });
     await user.click(within(dialog).getByRole("button", { name: "Save template" }));
 
     await waitFor(() => expect(mocks.create).toHaveBeenCalledTimes(1));
-    expect(mocks.create.mock.calls[0]?.[0]).toEqual({
-      param: { organizationSlug: "acme" },
-      json: {
-        name: "TEP (edit, proofread)",
-        description: "",
-        head: "none",
-        steps: [
-          {
-            id: "pe",
-            step: "post_edit",
-            assignment: { mode: "at_apply" },
-            differentReviewer: "none",
-          },
-          {
-            id: "pr",
-            step: "proofread",
-            assignment: { mode: "at_apply" },
-            differentReviewer: "all_earlier",
-          },
-        ],
-      },
+    expect(mocks.create.mock.calls[0]?.[0]).toBe("acme");
+    expect(mocks.create.mock.calls[0]?.[1]).toEqual({
+      name: "TEP (edit, proofread)",
+      description: "",
+      head: "none",
+      steps: [
+        {
+          id: "pe",
+          step: "post_edit",
+          assignment: { mode: "at_apply" },
+          differentReviewer: "none",
+        },
+        {
+          id: "pr",
+          step: "proofread",
+          assignment: { mode: "at_apply" },
+          differentReviewer: "all_earlier",
+        },
+      ],
     });
-    await waitFor(() => expect(mocks.toastSuccess).toHaveBeenCalledWith("Job template saved"));
+    expect(await screen.findByText("Added")).toBeInTheDocument();
+  });
+
+  it("makes a template from the two-step review starting point", async () => {
+    mocks.create.mockResolvedValue({ jobTemplate: { ...mtpe, id: "new" } });
+    const user = userEvent.setup();
+    renderPage(true);
+
+    await user.click(await screen.findByRole("button", { name: "New template" }));
+    const dialog = await screen.findByRole("dialog", { name: "New job template" });
+    await user.click(within(dialog).getByRole("combobox", { name: "Start from" }));
+    await user.click(await screen.findByRole("option", { name: /^Two-step review/ }));
+    expect(
+      within(dialog).getByRole("checkbox", { name: "Start with AI translation" }),
+    ).toBeChecked();
+    await user.click(within(dialog).getByRole("button", { name: "Save template" }));
+
+    await waitFor(() => expect(mocks.create).toHaveBeenCalledTimes(1));
+    expect(mocks.create.mock.calls[0]?.[1]).toMatchObject({
+      name: "Two-step review",
+      head: "ai_translate",
+      steps: [
+        { step: "proofread", title: "First review", differentReviewer: "none" },
+        { step: "proofread", title: "Second review", differentReviewer: "all_earlier" },
+      ],
+    });
+  });
+
+  it("says under the name that another template has it", async () => {
+    mocks.create.mockRejectedValue(
+      new GoSvcClientError({
+        code: "job_template_name_taken",
+        message: "The name is taken.",
+        status: 409,
+      }),
+    );
+    const user = userEvent.setup();
+    renderPage(true);
+
+    await user.click(await screen.findByRole("button", { name: "New template" }));
+    const dialog = await screen.findByRole("dialog", { name: "New job template" });
+    await user.click(within(dialog).getByRole("button", { name: "Save template" }));
+    const error = await within(dialog).findByText("Another job template already has this name.");
+    await user.type(within(dialog).getByLabelText("Name"), " 2");
+    expect(error).not.toBeInTheDocument();
+  });
+
+  it("says in the dialog that saving failed, and keeps what was filled in", async () => {
+    mocks.create.mockRejectedValue(new Error("offline"));
+    const user = userEvent.setup();
+    renderPage(true);
+
+    await user.click(await screen.findByRole("button", { name: "New template" }));
+    const dialog = await screen.findByRole("dialog", { name: "New job template" });
+    await user.clear(within(dialog).getByLabelText("Name"));
+    await user.type(within(dialog).getByLabelText("Name"), "House steps");
+    await user.click(within(dialog).getByRole("button", { name: "Save template" }));
+    expect(await within(dialog).findByText("Couldn't save the job template")).toBeInTheDocument();
+    expect(within(dialog).getByLabelText("Name")).toHaveValue("House steps");
   });
 
   it("reorders steps and reloads the template after a revision conflict", async () => {
-    mocks.patch.mockImplementation(async () =>
-      jsonResponse(
-        {
-          error: "job_template_revision_conflict",
-          message: "The job template changed.",
-          details: { revision: 4 },
-        },
-        409,
-      ),
+    mocks.patch.mockRejectedValue(
+      new GoSvcClientError({
+        code: "job_template_revision_conflict",
+        message: "The job template changed.",
+        status: 409,
+        details: { revision: 4 },
+      }),
     );
-    mocks.get.mockImplementation(async () =>
-      jsonResponse({ jobTemplate: { ...mtpe, name: "MTPE v4", revision: 4 } }),
-    );
+    mocks.get.mockResolvedValue({ jobTemplate: { ...mtpe, name: "MTPE v4", revision: 4 } });
     const user = userEvent.setup();
     renderPage(true);
 
@@ -212,31 +243,38 @@ describe("JobTemplatesPageContent", () => {
     await user.click(within(dialog).getByRole("button", { name: "Save template" }));
 
     await waitFor(() => expect(mocks.patch).toHaveBeenCalledTimes(1));
-    const body = mocks.patch.mock.calls[0]?.[0].json;
+    expect(mocks.patch.mock.calls[0]?.slice(0, 2)).toEqual(["acme", mtpe.id]);
+    const body = mocks.patch.mock.calls[0]?.[2];
     expect(body.expectedRevision).toBe(3);
     expect(body.steps.map((step: { id: string }) => step.id)).toEqual(["pr", "pe"]);
     expect(body.steps[0].differentReviewer).toBe("none");
 
-    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
-      "Someone else saved this template",
-    );
+    expect(
+      await within(dialog).findByText(/^Someone else saved this template/),
+    ).toBeInTheDocument();
     await waitFor(() => expect(within(dialog).getByLabelText("Name")).toHaveValue("MTPE v4"));
-    expect(mocks.toastError).not.toHaveBeenCalled();
   });
 
   it("archives a template", async () => {
-    mocks.archive.mockImplementation(async () =>
-      jsonResponse({ jobTemplate: { ...mtpe, archivedAt: "2026-12-07T00:00:00.000Z" } }),
-    );
+    mocks.archive.mockResolvedValue({
+      jobTemplate: { ...mtpe, archivedAt: "2026-12-07T00:00:00.000Z" },
+    });
     const user = userEvent.setup();
     renderPage(true);
 
-    await user.click(await screen.findByRole("button", { name: "Archive" }));
-    await waitFor(() =>
-      expect(mocks.archive).toHaveBeenCalledWith({
-        param: { organizationSlug: "acme", templateId: mtpe.id },
-      }),
-    );
-    await waitFor(() => expect(mocks.toastSuccess).toHaveBeenCalledWith("Job template archived"));
+    const archive = await screen.findByRole("button", { name: "Archive" });
+    mocks.list.mockResolvedValue({ jobTemplates: [] });
+    await user.click(archive);
+    await waitFor(() => expect(mocks.archive).toHaveBeenCalledWith("acme", mtpe.id));
+    await waitFor(() => expect(mocks.archive).toHaveBeenCalledTimes(1));
+    // It stays where it was, although the list no longer has it, until people undo it or leave.
+    const row = (await screen.findByText(mtpe.name)).closest("li")!;
+    expect(within(row).getByText("Archived")).toBeInTheDocument();
+    mocks.restore.mockResolvedValue({ jobTemplate: mtpe });
+    mocks.list.mockResolvedValue({ jobTemplates: [mtpe] });
+    await user.click(await within(row).findByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(mocks.restore).toHaveBeenCalledWith("acme", mtpe.id));
+    expect(await within(row).findByText("Restored")).toBeInTheDocument();
+    expect(within(row).getByRole("button", { name: "Archive" })).toBeInTheDocument();
   });
 });

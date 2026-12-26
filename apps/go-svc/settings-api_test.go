@@ -10,9 +10,10 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/hyperlocalise/hyperlocalise/internal/webhookendpoint"
 	"github.com/stretchr/testify/require"
 )
@@ -181,6 +182,37 @@ func TestSettingsJobTemplateValidation(t *testing.T) {
 	}
 }
 
+// A translate step goes first, in a template that does not start with AI translation. An edit
+// that changes only the head or only the steps is checked against what is saved.
+func TestSettingsJobTemplateTranslateStep(t *testing.T) {
+	testenv.Require(t)
+	scope := testenv.Seed(t, testenv.Options{Role: "admin"})
+	api, _ := newSettingsTestAPI(scope, "admin")
+	path := scope.OrgPath("/job-templates")
+	translate := map[string]any{"id": "tr", "step": "translate", "assignment": map[string]any{"mode": "unassigned"}}
+	proofread := map[string]any{"id": "pr", "step": "proofread", "assignment": map[string]any{"mode": "unassigned"}}
+
+	rec := settingsRequest(api, scope, http.MethodPost, path, map[string]any{"name": "TP", "steps": []any{translate, proofread}})
+	require.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
+	id := settingsBody(t, rec)["jobTemplate"].(map[string]any)["id"].(string)
+
+	for name, body := range map[string]map[string]any{
+		"translate not first":        {"name": "PT", "steps": []any{proofread, translate}},
+		"translate after AI on save": {"name": "AT", "head": "ai_translate", "steps": []any{translate}},
+	} {
+		rec = settingsRequest(api, scope, http.MethodPost, path, body)
+		require.Equal(t, http.StatusBadRequest, rec.Code, name+": "+rec.Body.String())
+		require.Equal(t, jobTemplateStepOrderCode, settingsBody(t, rec)["error"], name)
+	}
+
+	// Only the head changes, but the saved steps start with a translate step.
+	rec = settingsRequest(api, scope, http.MethodPatch, path+"/"+id, map[string]any{"expectedRevision": 1, "head": "ai_translate"})
+	require.Equal(t, http.StatusBadRequest, rec.Code, rec.Body.String())
+	require.Equal(t, jobTemplateStepOrderCode, settingsBody(t, rec)["error"])
+	rec = settingsRequest(api, scope, http.MethodPatch, path+"/"+id, map[string]any{"expectedRevision": 1, "head": "ai_translate", "steps": []any{proofread}})
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+}
+
 func TestSettingsJobTemplatesNeedWorkspaceUpdate(t *testing.T) {
 	testenv.Require(t)
 	scope := testenv.Seed(t, testenv.Options{Role: "translator"})
@@ -232,11 +264,66 @@ func TestSettingsWebhookEndpointLifecycle(t *testing.T) {
 
 	rec = settingsRequest(api, scope, http.MethodPost, path+"/"+id+"/rotate-secret", nil)
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
-	require.Equal(t, "whsec_stub2", settingsBody(t, rec)["secret"])
+	rotated := settingsBody(t, rec)
+	require.Equal(t, "whsec_stub2", rotated["secret"])
+	require.NotNil(t, rotated["previousSecretExpiresAt"], "the old secret keeps signing for the default grace period")
+
+	// An empty body sent with Content-Type: application/json still uses the default grace period.
+	emptyReq := httptest.NewRequest(http.MethodPost, path+"/"+id+"/rotate-secret", strings.NewReader(""))
+	emptyReq.Header.Set("Content-Type", "application/json")
+	emptyReq.ContentLength = -1
+	emptyReq.AddCookie(&http.Cookie{Name: workOSSessionCookieName, Value: "session"})
+	emptyMux := http.NewServeMux()
+	api.register(emptyMux, stubSessionVerifier{claims: AuthClaims{UserID: scope.WorkOSUserID}})
+	rec = httptest.NewRecorder()
+	emptyMux.ServeHTTP(rec, emptyReq)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.NotNil(t, settingsBody(t, rec)["previousSecretExpiresAt"])
+
+	rec = settingsRequest(api, scope, http.MethodPost, path+"/"+id+"/rotate-secret", map[string]any{"gracePeriodSeconds": 0})
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.Nil(t, settingsBody(t, rec)["previousSecretExpiresAt"])
+
+	rec = settingsRequest(api, scope, http.MethodPost, path+"/"+id+"/rotate-secret", map[string]any{"gracePeriodSeconds": 604801})
+	require.Equal(t, http.StatusBadRequest, rec.Code, rec.Body.String())
+
+	// Redelivery: the endpoint is off, so a finished delivery cannot be sent again until it is on.
+	var deliveryID string
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `INSERT INTO webhook_deliveries
+		(organization_id, endpoint_id, event_id, event_type, payload, status, attempt_count, completed_at)
+		VALUES ($1, $2, gen_random_uuid(), 'file.translated', '{}'::jsonb, 'failed', 8, now())
+		RETURNING id`, scope.OrganizationID, id).Scan(&deliveryID))
+	redeliver := path + "/" + id + "/deliveries/" + deliveryID + "/redeliver"
+	rec = settingsRequest(api, scope, http.MethodPost, redeliver, nil)
+	require.Equal(t, http.StatusConflict, rec.Code, rec.Body.String())
+	require.Equal(t, "webhook_endpoint_disabled", settingsBody(t, rec)["error"])
+	rec = settingsRequest(api, scope, http.MethodPatch, path+"/"+id, map[string]any{"enabled": true})
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	rec = settingsRequest(api, scope, http.MethodPost, redeliver, nil)
+	require.Equal(t, http.StatusAccepted, rec.Code, rec.Body.String())
+	delivery := settingsBody(t, rec)["webhookDelivery"].(map[string]any)
+	require.Equal(t, "pending", delivery["status"])
+	require.EqualValues(t, 0, delivery["attemptCount"])
+	rec = settingsRequest(api, scope, http.MethodPost, redeliver, nil)
+	require.Equal(t, http.StatusConflict, rec.Code, rec.Body.String())
+	require.Equal(t, "webhook_delivery_pending", settingsBody(t, rec)["error"])
+	rec = settingsRequest(api, scope, http.MethodPost, path+"/"+id+"/deliveries/not-a-uuid/redeliver", nil)
+	require.Equal(t, http.StatusNotFound, rec.Code, rec.Body.String())
+	require.Equal(t, "webhook_delivery_not_found", settingsBody(t, rec)["error"])
+	_, err := scope.Pool.Exec(t.Context(), `DELETE FROM webhook_deliveries WHERE id = $1`, deliveryID)
+	require.NoError(t, err)
 
 	rec = settingsRequest(api, scope, http.MethodGet, path+"/"+id+"/deliveries?limit=10", nil)
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 	require.Empty(t, settingsBody(t, rec)["webhookDeliveries"])
+
+	rec = settingsRequest(api, scope, http.MethodPost, path, map[string]any{
+		"url": "https://hooks.example.com/content", "eventTypes": []string{"file.translated", "translation.approved"},
+	})
+	require.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
+	contentID := settingsBody(t, rec)["webhookEndpoint"].(map[string]any)["id"].(string)
+	rec = settingsRequest(api, scope, http.MethodDelete, path+"/"+contentID, nil)
+	require.Equal(t, http.StatusNoContent, rec.Code, rec.Body.String())
 
 	rec = settingsRequest(api, scope, http.MethodGet, path, nil)
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
@@ -252,10 +339,15 @@ func TestSettingsWebhookEndpointLifecycle(t *testing.T) {
 	var types []string
 	for _, event := range publisher.recorded() {
 		require.Equal(t, "webhook_endpoint", event.TargetKind)
-		require.Equal(t, id, event.TargetID)
+		if event.TargetID != id {
+			continue
+		}
 		types = append(types, event.EventType)
 	}
-	require.Equal(t, []string{"webhook_endpoint_created", "webhook_endpoint_updated", "webhook_endpoint_secret_rotated", "webhook_endpoint_deleted"}, types)
+	require.Equal(t, []string{
+		"webhook_endpoint_created", "webhook_endpoint_updated", "webhook_endpoint_secret_rotated",
+		"webhook_endpoint_secret_rotated", "webhook_endpoint_secret_rotated", "webhook_endpoint_updated", "webhook_endpoint_deleted",
+	}, types)
 	require.Equal(t, []string{"description", "enabled"}, publisher.recorded()[1].Payload["changedFields"])
 }
 
@@ -354,4 +446,135 @@ func TestSettingsCDNDestinationsNeedProjectAccess(t *testing.T) {
 	api, _ := newSettingsTestAPI(scope, "translator")
 	rec := settingsRequest(api, scope, http.MethodDelete, scope.OrgPath("/cdn-destinations/"+uuid.NewString()), nil)
 	require.Equal(t, http.StatusForbidden, rec.Code, rec.Body.String())
+}
+
+func TestSettingsCDNDestinationRemoval(t *testing.T) {
+	testenv.Require(t)
+	scope := testenv.Seed(t, testenv.Options{Role: "developer", WithProject: true})
+	api, _ := newSettingsTestAPI(scope, "developer")
+	path := scope.OrgPath("/cdn-destinations")
+
+	insertDistribution := func(destinationID, name string, revoked, released bool) (id, hash string) {
+		t.Helper()
+		hash = strings.ReplaceAll(uuid.NewString(), "-", "")
+		require.NoError(t, scope.Pool.QueryRow(t.Context(), `insert into ota_distributions
+			(organization_id, project_id, destination_id, name, public_hash, format, revoked_at)
+			values ($1, $2, $3, $4, $5, 'json', case when $6 then now() end) returning id::text`,
+			scope.OrganizationID, scope.ProjectID, destinationID, name, hash, revoked).Scan(&id))
+		if released {
+			_, err := scope.Pool.Exec(t.Context(), `insert into ota_releases
+				(organization_id, distribution_id, sequence, manifest, contents)
+				values ($1, $2, 3, '{"languages":["fr-FR"]}', '{"fr-FR":{"messages.json":"{}"}}')`,
+				scope.OrganizationID, id)
+			require.NoError(t, err)
+		}
+		return id, hash
+	}
+	remove := func(id string) *httptest.ResponseRecorder {
+		t.Helper()
+		return settingsRequest(api, scope, http.MethodDelete, path+"/"+id, nil)
+	}
+
+	t.Run("active only", func(t *testing.T) {
+		id := insertCDNDestination(t, scope, "Active only")
+		insertDistribution(id, "Live", false, true)
+		rec := remove(id)
+		require.Equal(t, http.StatusConflict, rec.Code, rec.Body.String())
+		body := settingsBody(t, rec)
+		require.Equal(t, "destination_in_use", body["error"])
+		require.EqualValues(t, 1, body["details"].(map[string]any)["activeDistributionCount"])
+	})
+
+	t.Run("mixed reports both kinds and stays", func(t *testing.T) {
+		id := insertCDNDestination(t, scope, "Mixed")
+		liveID, liveHash := insertDistribution(id, "Mixed live", false, true)
+		// Two variants of one experiment count once; an archived experiment does not count.
+		for _, experiment := range []struct{ name, status, key string }{
+			{"Checkout copy", "active", "control"}, {"Old test", "archived", "control"},
+		} {
+			var experimentID string
+			require.NoError(t, scope.Pool.QueryRow(t.Context(), `insert into experiments
+				(organization_id, name, kind, status, seed, start_at, end_at)
+				values ($1, $2, 'ab', $3::experiment_status, 1, now(), now() + interval '1 day')
+				returning id::text`, scope.OrganizationID, experiment.name, experiment.status).Scan(&experimentID))
+			for _, key := range []string{experiment.key, "b"} {
+				_, err := scope.Pool.Exec(t.Context(), `with v as (insert into experiment_variants
+					(experiment_id, key) values ($2, $3) returning id)
+					insert into ota_experiment_bindings (organization_id, distribution_id, variant_id)
+					select $1, $4, id from v`, scope.OrganizationID, experimentID, key, liveID)
+				require.NoError(t, err)
+			}
+		}
+		revokedID, _ := insertDistribution(id, "Mixed revoked", true, true)
+
+		rec := settingsRequest(api, scope, http.MethodGet, path, nil)
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		for _, raw := range settingsBody(t, rec)["destinations"].([]any) {
+			if item := raw.(map[string]any); item["id"] == id {
+				require.EqualValues(t, 1, item["activeDistributionCount"])
+				require.EqualValues(t, 1, item["revokedDistributionCount"])
+			}
+		}
+		rec = settingsRequest(api, scope, http.MethodGet, path+"/"+id+"/usage", nil)
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		used := settingsBody(t, rec)["usage"].(map[string]any)["distributions"].([]any)
+		require.Len(t, used, 2)
+		require.Equal(t, "Mixed live", used[0].(map[string]any)["name"])
+		require.EqualValues(t, 3, used[0].(map[string]any)["lastReleaseSequence"])
+		require.Equal(t, liveHash, used[0].(map[string]any)["publicHash"])
+		require.Equal(t, []any{"Checkout copy"}, used[0].(map[string]any)["experimentNames"])
+		require.Equal(t, []any{}, used[1].(map[string]any)["experimentNames"])
+		require.NotNil(t, used[1].(map[string]any)["revokedAt"])
+
+		require.Equal(t, http.StatusConflict, remove(id).Code)
+		var destinationID *string
+		require.NoError(t, scope.Pool.QueryRow(t.Context(),
+			`select destination_id::text from ota_distributions where id=$1`, revokedID).Scan(&destinationID))
+		require.Equal(t, id, *destinationID, "a refused removal detaches nothing")
+	})
+
+	t.Run("revoked only detaches and keeps history", func(t *testing.T) {
+		id := insertCDNDestination(t, scope, "Revoked only")
+		revokedID, hash := insertDistribution(id, "Gone", true, true)
+		rec := remove(id)
+		require.Equal(t, http.StatusNoContent, rec.Code, rec.Body.String())
+
+		var destinationID *string
+		var releases int
+		require.NoError(t, scope.Pool.QueryRow(t.Context(), `select destination_id::text,
+			(select count(*) from ota_releases where distribution_id = d.id and contents <> '{}')
+			from ota_distributions d where id=$1`, revokedID).Scan(&destinationID, &releases))
+		require.Nil(t, destinationID)
+		require.Equal(t, 1, releases)
+		var name, bucket, keptHash string
+		require.NoError(t, scope.Pool.QueryRow(t.Context(), `select destination_name, bucket, public_hash
+			from ota_retired_locations where distribution_id=$1 and destination_id is null`, revokedID).
+			Scan(&name, &bucket, &keptHash))
+		require.Equal(t, []string{"Revoked only", "my-bucket", hash}, []string{name, bucket, keptHash})
+	})
+
+	t.Run("unreferenced", func(t *testing.T) {
+		require.Equal(t, http.StatusNoContent, remove(insertCDNDestination(t, scope, "Unused")).Code)
+	})
+
+	t.Run("a distribution saved at the same time blocks it", func(t *testing.T) {
+		id := insertCDNDestination(t, scope, "Raced")
+		tx, err := scope.Pool.Begin(t.Context())
+		require.NoError(t, err)
+		defer func() { _ = tx.Rollback(context.Background()) }()
+		_, err = tx.Exec(t.Context(), `insert into ota_distributions
+			(organization_id, project_id, destination_id, name, public_hash, format)
+			values ($1, $2, $3, 'Racing', $4, 'json')`,
+			scope.OrganizationID, scope.ProjectID, id, strings.ReplaceAll(uuid.NewString(), "-", ""))
+		require.NoError(t, err)
+		done := make(chan int, 1)
+		go func() { done <- remove(id).Code }()
+		select {
+		case code := <-done:
+			t.Fatalf("removal answered %d without waiting for the open insert", code)
+		case <-time.After(200 * time.Millisecond):
+		}
+		require.NoError(t, tx.Commit(t.Context()))
+		require.Equal(t, http.StatusConflict, <-done)
+	})
 }

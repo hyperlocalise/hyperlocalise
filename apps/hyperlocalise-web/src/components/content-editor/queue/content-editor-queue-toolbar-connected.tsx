@@ -17,19 +17,33 @@ import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 
-import type { CatBilingualImportHandler } from "@/lib/projects/content-editor/content-editor-bilingual-import";
+import { Box } from "@/components/ui/layout/box";
+import {
+  ViewToolbarExtensionActiveFilters,
+  ViewToolbarExtensionViews,
+  ViewToolbarExtensionControls,
+} from "@/components/ui/view-toolbar-connected";
+
+import type { CatBilingualImportHandler } from "@/packages/content-editor/importing-and-exporting/bilingual-import";
+import type { ContentEditorFindReplaceHandlers } from "@/packages/content-editor/replacing-text/find-replace";
 import type { ContentEditorFilteredExportFormat } from "@/lib/projects/content-editor/content-editor-filtered-export";
 
 import {
   contentEditorQueueFilterValues,
   type ContentEditorQueueFilter,
   type ContentEditorQueueSort,
-} from "./content-editor-queue-filter";
+} from "@/packages/content-editor/filtering-strings/queue-filter";
 import { ContentEditorQueueToolbar } from "./content-editor-queue-toolbar";
 import { CAT_QUEUE_TOOLBAR_HOST_ID } from "./content-editor-queue-toolbar-host";
+import type { ContentEditorQueueViewState } from "@/packages/content-editor/filtering-strings/saved-view-format";
 import { ContentEditorViewMenu } from "./content-editor-view-menu";
+import { ContentEditorSavedViews } from "./content-editor-saved-views";
 import { useContentEditorGrouping } from "@/components/content-editor/groups/content-editor-grouping-context";
-import { useContentEditorWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
+import {
+  useContentEditorBulkActionStore,
+  useContentEditorQueueStore,
+  useContentEditorWorkspace,
+} from "@/components/content-editor/workspace/content-editor-workspace-context";
 import {
   contentEditorNewTaskParam,
   type ContentEditorAdvancedQueueFilter,
@@ -60,13 +74,14 @@ export const ContentEditorQueueToolbarConnected = observer(
     onBulkUnhide,
     onBulkLock,
     onBulkUnlock,
+    onBulkApproveSource,
     onBulkCreateTask,
     onBulkEditTags,
     onDownloadFilteredView,
     isDownloadingFilteredView = false,
     onImportBilingualFile,
     isImportingBilingualFile = false,
-    adaptiveWorkspaceEnabled = false,
+    findReplace,
   }: {
     onQueueSearchChange?: (value: string) => void;
     onQueueFilterChange?: (filter: ContentEditorQueueFilter) => void;
@@ -91,16 +106,18 @@ export const ContentEditorQueueToolbarConnected = observer(
     onBulkUnhide?: () => void;
     onBulkLock?: () => void;
     onBulkUnlock?: () => void;
+    onBulkApproveSource?: () => void;
     onBulkCreateTask?: () => void;
     onBulkEditTags?: () => void;
     onDownloadFilteredView?: (format: ContentEditorFilteredExportFormat) => void;
     isDownloadingFilteredView?: boolean;
     onImportBilingualFile?: CatBilingualImportHandler;
     isImportingBilingualFile?: boolean;
-    /** Gate for the adaptive workspace persona options in the View menu. Off by default. */
-    adaptiveWorkspaceEnabled?: boolean;
+    findReplace?: ContentEditorFindReplaceHandlers;
   }) {
     const store = useContentEditorWorkspace();
+    const queue = useContentEditorQueueStore();
+    const bulk = useContentEditorBulkActionStore();
     const [host, setHost] = useState<HTMLElement | null | undefined>(undefined);
     const grouping = useContentEditorGrouping();
 
@@ -124,15 +141,16 @@ export const ContentEditorQueueToolbarConnected = observer(
       window.history.replaceState(null, "", url);
     }, []);
 
+    const fileViewOnly = store.showsFileViewOnly;
     useEffect(() => {
-      if (!store.ui.isFileView) {
+      if (!fileViewOnly) {
         return;
       }
 
-      // When the workspace switches into file view, clear selection mode so
-      // stale checkboxes do not carry over to a context without a queue list.
+      // When only the file preview is on screen, clear selection mode so stale
+      // checkboxes do not carry over to a context without a queue list.
       store.setSelectionMode(false);
-    }, [store, store.ui.isFileView]);
+    }, [store, fileViewOnly]);
 
     const handleSearchChange = useCallback(
       (value: string) => {
@@ -163,19 +181,42 @@ export const ContentEditorQueueToolbarConnected = observer(
       [onQueueSortChange, store],
     );
 
-    if (store.ui.isFileView) {
+    const openSavedView = ({
+      filter,
+      qualifier,
+      advanced,
+      search,
+      sort,
+    }: ContentEditorQueueViewState) => {
+      handleFilterChange(filter);
+      onQueueFilterQualifierChange?.(qualifier);
+      // The editor stays on the task it was opened for.
+      const jobId = queueAdvanced?.jobId;
+      onQueueAdvancedChange?.(jobId ? { ...advanced, jobId } : advanced);
+      handleSearchChange(search);
+      handleSortChange(sort);
+    };
+
+    if (fileViewOnly) {
       // File view lists the queue's strings beside the document, so merging identical strings
       // still applies there. Keep the View menu, which holds that choice, without the queue tools.
-      return grouping && host ? createPortal(<ContentEditorViewMenu />, host) : null;
+      // The docked workspace's View menu also arranges its panels, so it always shows.
+      return (grouping || store.layout.hostMounted) && host
+        ? createPortal(<ContentEditorViewMenu />, host)
+        : null;
     }
 
     const toolbar = (
       <ContentEditorQueueToolbar
-        search={store.queueSearch}
+        savedViews={
+          <ViewToolbarExtensionViews store={store.viewToolbar} maxVisibleSavedViews={2} />
+        }
+        extensionControls={<ViewToolbarExtensionControls store={store.viewToolbar} />}
+        search={queue.search}
         onSearchChange={onQueueSearchChange ? handleSearchChange : undefined}
         isSearching={isSearching}
         isQueueLoading={isQueueLoading}
-        queueFilter={store.queueFilter}
+        queueFilter={store.queue.filter}
         onQueueFilterChange={handleFilterChange}
         availableQueueFilters={availableQueueFilters}
         queueSort={queueSort}
@@ -188,9 +229,9 @@ export const ContentEditorQueueToolbarConnected = observer(
         providerKind={providerKind}
         organizationSlug={organizationSlug}
         projectId={projectId}
-        selectionMode={store.selectionMode}
+        selectionMode={queue.selectionMode}
         onSelectionModeChange={(enabled) => store.setSelectionMode(enabled)}
-        selectedCount={store.checkedSegmentIds.size}
+        selectedCount={store.queue.checkedSegmentIds.size}
         visibleCount={visibleCount}
         onSelectAllVisible={onSelectAllVisible}
         onClearChecked={() => store.clearChecked()}
@@ -200,23 +241,25 @@ export const ContentEditorQueueToolbarConnected = observer(
         onBulkUnhide={onBulkUnhide}
         onBulkLock={onBulkLock}
         onBulkUnlock={onBulkUnlock}
+        onBulkApproveSource={onBulkApproveSource}
         onBulkCreateTask={onBulkCreateTask}
         onDismissNewTaskHint={showNewTaskHint ? dismissNewTaskHint : undefined}
         onBulkEditTags={onBulkEditTags}
-        isBulkActionPending={store.isBulkActionPending}
-        bulkActionLocale={
-          store.ui.viewMode === "multilingual" ? store.fileContext.targetLocale : undefined
-        }
+        isBulkActionPending={bulk.isPending}
+        bulkAction={bulk.isPending ? bulk.action : null}
+        bulkActionLocale={store.showsMultilingual ? store.fileContext.targetLocale : undefined}
         bulkProgress={
-          store.isBulkActionPending && store.bulkTotalCount > 0
-            ? `${store.bulkCompletedCount}/${store.bulkTotalCount}`
+          bulk.isPending && bulk.totalCount > 0
+            ? { completed: bulk.completedCount, total: bulk.totalCount }
             : undefined
         }
+        onStopBulkAction={bulk.isPending && bulk.canStop ? () => bulk.stop() : undefined}
+        isBulkActionStopping={bulk.isStopping}
         onDownloadFilteredView={onDownloadFilteredView}
         isDownloadingFilteredView={isDownloadingFilteredView}
         onImportBilingualFile={onImportBilingualFile}
         isImportingBilingualFile={isImportingBilingualFile}
-        adaptiveWorkspaceEnabled={adaptiveWorkspaceEnabled}
+        findReplace={findReplace}
       />
     );
 
@@ -224,14 +267,52 @@ export const ContentEditorQueueToolbarConnected = observer(
       return null;
     }
 
+    const activeFilters = (
+      <>
+        {organizationSlug && projectId && onQueueAdvancedChange && onQueueSearchChange ? (
+          <ContentEditorSavedViews
+            toolbar={store.viewToolbar}
+            organizationSlug={organizationSlug}
+            projectId={projectId}
+            state={{
+              filter: store.queue.filter,
+              qualifier: queueFilterQualifier,
+              advanced: queueAdvanced,
+              search: queue.search,
+              sort: queueSort,
+            }}
+            onOpen={openSavedView}
+          />
+        ) : null}
+        <ViewToolbarExtensionActiveFilters store={store.viewToolbar} />
+      </>
+    );
+
     if (!host) {
       return (
-        <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border px-4 py-2">
-          {toolbar}
-        </div>
+        <>
+          <Box
+            display="flex"
+            flexSize="fixed"
+            flexWrap="wrap"
+            alignY="center"
+            spacing="1u"
+            border="bottom"
+            paddingX="2u"
+            paddingY="1u"
+          >
+            {toolbar}
+          </Box>
+          {activeFilters}
+        </>
       );
     }
 
-    return createPortal(toolbar, host);
+    return (
+      <>
+        {createPortal(toolbar, host)}
+        {activeFilters}
+      </>
+    );
   },
 );

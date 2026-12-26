@@ -10,30 +10,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { requireAppAuthContext } from "@/lib/workos/app-auth";
-import { generateAuthenticatedPageMetadata } from "@/lib/seo/authenticated-page-metadata";
+import { redirect } from "next/navigation";
 
-import { RolePermissionsPageView } from "../../settings/_components/role-permissions-page-view";
-
-export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
-  return generateAuthenticatedPageMetadata(params, "membersPermissions");
-}
-
-export default function RolePermissionsPage({
-  params,
-}: {
-  params: Promise<{ organizationSlug: string }>;
-}) {
-  return <RolePermissionsPageLoader params={params} />;
-}
-
-async function RolePermissionsPageLoader({
+/** Role permissions moved into Settings; this keeps old links working. */
+export default async function RolePermissionsPage({
   params,
 }: {
   params: Promise<{ organizationSlug: string }>;
 }) {
   const { organizationSlug } = await params;
-  await requireAppAuthContext({ organizationSlug });
-
-  return <RolePermissionsPageView organizationSlug={organizationSlug} />;
+  redirect(`/org/${organizationSlug}/settings/members/permissions`);
 }

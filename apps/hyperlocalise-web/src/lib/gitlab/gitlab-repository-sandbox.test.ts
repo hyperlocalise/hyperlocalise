@@ -76,6 +76,7 @@ describe("createGitlabRepositorySandbox", () => {
       revision: "HEAD",
       archive: Buffer.from("fake-tar-gz"),
       fileCount: 1,
+      depth: 1,
     });
     extractTarGzFilesMock.mockReturnValue([
       { path: "README.md", content: Buffer.from("# web"), mode: 0o644 },

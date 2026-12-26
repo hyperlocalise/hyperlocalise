@@ -20,7 +20,9 @@ import {
   ShieldIcon,
   CheckIcon,
 } from "@phosphor-icons/react/ssr";
-import { TypographyH2, TypographyH3, TypographyP } from "@/components/ui/typography";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Title, Text, TypographyP } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
 
 import type {
@@ -44,23 +46,23 @@ type PricingComparisonMatrixProps = {
 const sectionIcons: Record<string, { icon: Icon; className: string }> = {
   workspace: {
     icon: StackIcon,
-    className: "bg-primary/10 text-primary",
+    className: "bg-primary-muted text-primary",
   },
   usage: {
     icon: GaugeIcon,
-    className: "bg-primary/10 text-primary",
+    className: "bg-primary-muted text-primary",
   },
   guidelines: {
     icon: BookOpenTextIcon,
-    className: "bg-primary/10 text-primary",
+    className: "bg-primary-muted text-primary",
   },
   "queries-automation": {
     icon: LightningIcon,
-    className: "bg-primary/10 text-primary",
+    className: "bg-primary-muted text-primary",
   },
   enterprise: {
     icon: ShieldIcon,
-    className: "bg-primary/10 text-primary",
+    className: "bg-primary-muted text-primary",
   },
 };
 
@@ -78,7 +80,7 @@ function MatrixCellValue({
       <span
         role="img"
         aria-label={includedAriaLabel}
-        className="inline-flex size-5 items-center justify-center rounded-full bg-primary/10 text-primary"
+        className="inline-flex size-5 items-center justify-center rounded-full bg-primary-muted text-primary"
       >
         <CheckIcon className="size-3" weight="bold" aria-hidden />
       </span>
@@ -87,13 +89,17 @@ function MatrixCellValue({
 
   if (cell.kind === "dash") {
     return (
-      <span className="text-muted-foreground/60" aria-label={notIncludedAriaLabel}>
+      <span role="img" className="text-muted-foreground/60" aria-label={notIncludedAriaLabel}>
         —
       </span>
     );
   }
 
-  return <span className="text-sm font-medium text-foreground">{cell.value}</span>;
+  return (
+    <Text tagName="span" size="small" weight="medium" tone="content">
+      {cell.value}
+    </Text>
+  );
 }
 
 export function PricingComparisonMatrix({
@@ -111,14 +117,11 @@ export function PricingComparisonMatrix({
 
   return (
     <section aria-labelledby="pricing-compare-heading" className="space-y-10">
-      <div className="max-w-2xl">
-        <TypographyH2
-          id="pricing-compare-heading"
-          className="pb-0 text-3xl leading-tight tracking-[-0.03em] sm:text-4xl md:text-4xl"
-        >
+      <div className="flex flex-col gap-3 max-w-2xl">
+        <Title id="pricing-compare-heading" tagName="h2" typographyRole="marketing-subsection">
           {heading}
-        </TypographyH2>
-        <TypographyP className="mt-3 sm:text-lg" tone="subtle">
+        </Title>
+        <TypographyP size="large" tone="subtle">
           {subcopy}
         </TypographyP>
       </div>
@@ -126,7 +129,7 @@ export function PricingComparisonMatrix({
       <div className="max-xl:overflow-x-auto">
         <div className="min-w-[48rem] xl:min-w-0">
           <div className="sticky top-16 z-30 grid grid-cols-[minmax(12rem,1.4fr)_repeat(4,minmax(6.5rem,1fr))] items-stretch gap-x-3 border-b border-border bg-background">
-            <div aria-hidden className="min-w-0" />
+            <Box aria-hidden minWidth="0" />
             {pricingPlanOrder.map((planId) => {
               const plan = planById[planId];
               return (
@@ -134,7 +137,7 @@ export function PricingComparisonMatrix({
                   key={planId}
                   className={cn(
                     "min-w-0 rounded-t-xl px-2 pt-5 pb-4 text-center",
-                    plan.popular && "border-t-2 border-primary bg-primary/[0.05]",
+                    plan.popular && "border-t-2 border-primary bg-primary-solid/[0.05]",
                   )}
                 >
                   <p
@@ -160,9 +163,15 @@ export function PricingComparisonMatrix({
               const Icon = sectionIcon?.icon;
 
               return (
-                <div key={section.id} className="py-8">
-                  <div className="mb-5 max-w-xl">
-                    <div className="flex items-center gap-3">
+                <Box
+                  display="flex"
+                  flexDirection="column"
+                  spacing="2.5u"
+                  key={section.id}
+                  paddingY="4u"
+                >
+                  <Box display="flex" flexDirection="column" spacing="1u" maxWidth="form">
+                    <Row spacing="1.5u" alignY="center">
                       {Icon ? (
                         <span
                           aria-hidden
@@ -174,14 +183,14 @@ export function PricingComparisonMatrix({
                           {createElement(Icon, { className: "size-4" })}
                         </span>
                       ) : null}
-                      <TypographyH3 className="md:text-lg" size="large">
+                      <Title tagName="h3" typographyRole="section-title">
                         {section.title}
-                      </TypographyH3>
-                    </div>
-                    <TypographyP className="mt-2" size="small" tone="subtle">
+                      </Title>
+                    </Row>
+                    <TypographyP size="small" tone="subtle">
                       {section.description}
                     </TypographyP>
-                  </div>
+                  </Box>
 
                   <div className="divide-y divide-border border-t border-border">
                     {section.rows.map((row) => (
@@ -189,20 +198,28 @@ export function PricingComparisonMatrix({
                         key={row.id}
                         className="grid grid-cols-[minmax(12rem,1.4fr)_repeat(4,minmax(6.5rem,1fr))] items-stretch gap-x-3"
                       >
-                        <div className="min-w-0 py-4">
-                          <p className="text-sm text-foreground">{row.label}</p>
+                        <Box
+                          display="flex"
+                          flexDirection="column"
+                          spacing="0.5u"
+                          minWidth="0"
+                          paddingY="2u"
+                        >
+                          <Text size="small" tone="content">
+                            {row.label}
+                          </Text>
                           {row.detail ? (
-                            <p className="mt-1 text-xs leading-snug text-muted-foreground">
+                            <Text size="xsmall" lineHeight="snug" tone="subtle">
                               {row.detail}
-                            </p>
+                            </Text>
                           ) : null}
-                        </div>
+                        </Box>
                         {pricingPlanOrder.map((planId) => (
                           <div
                             key={planId}
                             className={cn(
                               "flex items-center justify-center py-4 text-center",
-                              planById[planId].popular && "bg-primary/[0.05]",
+                              planById[planId].popular && "bg-primary-solid/[0.05]",
                             )}
                           >
                             <MatrixCellValue
@@ -215,7 +232,7 @@ export function PricingComparisonMatrix({
                       </div>
                     ))}
                   </div>
-                </div>
+                </Box>
               );
             })}
           </div>

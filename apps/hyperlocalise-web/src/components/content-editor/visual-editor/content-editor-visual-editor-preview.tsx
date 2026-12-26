@@ -12,11 +12,16 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+/* oxlint-disable hyperlocalise/no-raw-html -- this draws a sample customer page, not our own interface */
 import type { ReactNode } from "react";
 import { FormattedMessage } from "react-intl";
 
-import { QueueStatusDot } from "@/components/content-editor/segment/content-editor-segment-status";
+import { SegmentStatusMark } from "@/packages/strings/describing-strings/string-status";
 import { cn } from "@/lib/primitives/cn";
+import { Rows } from "@/components/ui/layout/rows";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 
 import { contentEditorVisualEditorMessages } from "./content-editor-visual-editor.messages";
 import type {
@@ -57,18 +62,18 @@ function TranslatableNode({
       data-status={segment.status}
       onClick={() => onSelect(segment.id)}
       className={cn(
-        "group/node relative rounded-sm text-left transition-[box-shadow,background-color,outline-color]",
-        "hover:bg-grove-500/5",
+        "group/node relative rounded-sm text-start transition-[box-shadow,background-color,outline-color]",
+        "hover:bg-success/5",
         highlightTranslatable &&
           !isSelected &&
-          "outline outline-1 outline-dashed outline-grove-300/25",
-        isSelected && "bg-grove-500/10 outline outline-2 outline-grove-400/70",
+          "outline outline-1 outline-dashed outline-success/25",
+        isSelected && "bg-success-solid/10 outline outline-2 outline-success/70",
         className,
       )}
     >
       {needsAttention || isSelected ? (
-        <span className="pointer-events-none absolute -top-1 -right-1 z-10 opacity-90">
-          <QueueStatusDot status={segment.status} />
+        <span className="pointer-events-none absolute -top-1 -end-1 z-10 rounded-full bg-background">
+          <SegmentStatusMark status={segment.status} />
         </span>
       ) : null}
       {children}
@@ -120,19 +125,19 @@ function HomePageChrome({ renderNode }: { renderNode: RenderNode }) {
     <>
       <section
         data-node="trust"
-        className="border-t border-neutral-200 bg-neutral-50/80 px-6 py-10 sm:px-10"
+        className="flex flex-col gap-6 border-t border-gray-200 bg-gray-50/80 px-6 py-10 sm:px-10"
       >
-        <div className="flex justify-center">
+        <Row spacing="0" alignX="center">
           {renderNode(
             "ve-seg-trust-eyebrow",
             "Trusted by teams shipping worldwide",
             "inline-block px-1",
-            "block text-center text-[11px] font-medium tracking-[0.18em] text-neutral-400 uppercase",
+            "block text-center text-2xs font-medium tracking-[0.18em] text-gray-400 uppercase",
           )}
-        </div>
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-x-8 gap-y-3">
+        </Row>
+        <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-3">
           {HOME_LOGOS.map((logo) => (
-            <span key={logo} className="text-sm font-semibold tracking-tight text-neutral-300">
+            <span key={logo} className="text-sm font-semibold tracking-tight text-gray-300">
               {logo}
             </span>
           ))}
@@ -141,23 +146,31 @@ function HomePageChrome({ renderNode }: { renderNode: RenderNode }) {
 
       <section
         data-node="features"
-        className="border-t border-neutral-200 px-6 py-12 sm:px-10 sm:py-14"
+        className="border-t border-gray-200 px-6 py-12 sm:px-10 sm:py-14"
       >
-        <div className="mx-auto max-w-5xl">
-          <div className="mx-auto flex max-w-xl flex-col items-center gap-2 text-center">
+        <Box centered maxWidth="wide">
+          <Box
+            centered
+            display="flex"
+            maxWidth="form"
+            flexDirection="column"
+            alignY="center"
+            spacing="1u"
+            textAlign="center"
+          >
             {renderNode(
               "ve-seg-features-eyebrow",
               "Why teams switch",
               "inline-block px-1",
-              "block text-xs font-medium tracking-[0.14em] text-grove-700 uppercase",
+              "block text-xs font-medium tracking-[0.14em] text-success uppercase",
             )}
             {renderNode(
               "ve-seg-features-title",
               "Everything you need to localize with confidence",
               "inline-block px-1.5 py-0.5",
-              "block text-2xl font-semibold tracking-tight text-neutral-900 text-balance sm:text-3xl",
+              "block text-2xl font-semibold tracking-tight text-gray-1000 text-balance sm:text-3xl",
             )}
-          </div>
+          </Box>
           <div className="mt-10 grid gap-4 sm:grid-cols-3">
             {(
               [
@@ -192,17 +205,17 @@ function HomePageChrome({ renderNode }: { renderNode: RenderNode }) {
               <article
                 key={feature.node}
                 data-node={feature.node}
-                className="rounded-xl border border-neutral-200 bg-neutral-50/60 p-5"
+                className="rounded-xl border border-gray-200 bg-gray-50/60 p-5"
               >
-                <span className="font-mono text-[11px] font-medium text-grove-700">
+                <Text tagName="span" font="mono" size="xxsmall" weight="medium" tone="positive">
                   {feature.mark}
-                </span>
+                </Text>
                 <div className="mt-3">
                   {renderNode(
                     feature.titleId,
                     feature.titleFallback,
                     "inline-block px-0.5",
-                    "block text-sm font-semibold text-neutral-900",
+                    "block text-sm font-semibold text-gray-1000",
                   )}
                 </div>
                 <div className="mt-2">
@@ -210,114 +223,114 @@ function HomePageChrome({ renderNode }: { renderNode: RenderNode }) {
                     feature.bodyId,
                     feature.bodyFallback,
                     "inline-block px-0.5",
-                    "block text-sm leading-relaxed text-neutral-500",
+                    "block text-sm leading-relaxed text-gray-600",
                   )}
                 </div>
               </article>
             ))}
           </div>
-        </div>
+        </Box>
       </section>
 
       <section
         data-node="product"
-        className="border-t border-neutral-200 bg-[linear-gradient(180deg,#fafafa_0%,#ffffff_55%)] px-6 py-12 sm:px-10 sm:py-14"
+        className="border-t border-gray-200 bg-[linear-gradient(180deg,#fafafa_0%,#ffffff_55%)] px-6 py-12 sm:px-10 sm:py-14"
       >
-        <div className="mx-auto max-w-5xl">
+        <Box centered maxWidth="wide">
           <div className="mb-8 flex max-w-lg flex-col gap-2">
             {renderNode(
               "ve-seg-product-title",
               "Review every string in the real layout",
               "inline-block px-1.5 py-0.5",
-              "block text-2xl font-semibold tracking-tight text-neutral-900 text-balance sm:text-3xl",
+              "block text-2xl font-semibold tracking-tight text-gray-1000 text-balance sm:text-3xl",
             )}
             {renderNode(
               "ve-seg-product-body",
               "Spot truncation, wrapping, and tone issues before they reach production.",
               "inline-block px-1.5 py-0.5",
-              "block text-sm leading-relaxed text-neutral-500",
+              "block text-sm leading-relaxed text-gray-600",
             )}
           </div>
 
           <div
             aria-hidden="true"
-            className="pointer-events-none overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-[0_24px_60px_-36px_rgba(15,23,42,0.35)]"
+            className="pointer-events-none overflow-hidden rounded-xl border border-gray-200 bg-white shadow-[0_24px_60px_-36px_rgba(15,23,42,0.35)]"
           >
-            <div className="flex items-center gap-2 border-b border-neutral-200 bg-neutral-50 px-4 py-2.5">
-              <span className="size-2.5 rounded-full bg-neutral-300" />
-              <span className="size-2.5 rounded-full bg-neutral-300" />
-              <span className="size-2.5 rounded-full bg-neutral-300" />
-              <div className="ml-3 flex-1 rounded-md border border-neutral-200 bg-white px-3 py-1 text-[11px] text-neutral-400">
+            <div className="flex items-center gap-2 border-b border-gray-200 bg-gray-50 px-4 py-2.5">
+              <span className="size-2.5 rounded-full bg-gray-300" />
+              <span className="size-2.5 rounded-full bg-gray-300" />
+              <span className="size-2.5 rounded-full bg-gray-300" />
+              <div className="ms-3 flex-1 rounded-md border border-gray-200 bg-white px-3 py-1 text-2xs text-gray-400">
                 app.acme.com/projects/northwind
               </div>
             </div>
             <div className="grid min-h-56 grid-cols-[7.5rem_minmax(0,1fr)] sm:grid-cols-[9rem_minmax(0,1fr)]">
-              <aside className="space-y-2 border-r border-neutral-200 bg-neutral-50/90 p-3">
-                <div className="h-2 w-14 rounded bg-neutral-200" />
+              <div className="space-y-2 border-e border-gray-200 bg-gray-50/90 p-3">
+                <div className="h-2 w-14 rounded-sm bg-gray-200" />
                 <div className="mt-4 space-y-1.5">
-                  <div className="h-7 rounded-md bg-grove-700/10 ring-1 ring-grove-700/15" />
-                  <div className="h-7 rounded-md bg-neutral-200/70" />
-                  <div className="h-7 rounded-md bg-neutral-200/70" />
-                  <div className="h-7 rounded-md bg-neutral-200/70" />
+                  <div className="h-7 rounded-md bg-success-muted ring-1 ring-success/15" />
+                  <div className="h-7 rounded-md bg-gray-200/70" />
+                  <div className="h-7 rounded-md bg-gray-200/70" />
+                  <div className="h-7 rounded-md bg-gray-200/70" />
                 </div>
-              </aside>
+              </div>
               <div className="space-y-4 p-4 sm:p-5">
-                <div className="flex items-center justify-between gap-3">
-                  <div className="space-y-1.5">
-                    <div className="h-3 w-28 rounded bg-neutral-900/80" />
-                    <div className="h-2 w-40 rounded bg-neutral-200" />
-                  </div>
-                  <div className="h-7 w-20 rounded-md bg-grove-700" />
-                </div>
-                <div className="overflow-hidden rounded-lg border border-neutral-200">
-                  <div className="grid grid-cols-[1.2fr_1fr_0.7fr] gap-3 border-b border-neutral-200 bg-neutral-50 px-3 py-2">
-                    <div className="h-2 rounded bg-neutral-300" />
-                    <div className="h-2 rounded bg-neutral-300" />
-                    <div className="h-2 rounded bg-neutral-300" />
+                <Row spacing="1.5u" alignX="spaceBetween" alignY="center">
+                  <Rows spacing="1u">
+                    <div className="h-3 w-28 rounded-sm bg-gray-1000/80" />
+                    <div className="h-2 w-40 rounded-sm bg-gray-200" />
+                  </Rows>
+                  <div className="h-7 w-20 rounded-md bg-success-solid" />
+                </Row>
+                <div className="overflow-hidden rounded-lg border border-gray-200">
+                  <div className="grid grid-cols-[1.2fr_1fr_0.7fr] gap-3 border-b border-gray-200 bg-gray-50 px-3 py-2">
+                    <div className="h-2 rounded-sm bg-gray-300" />
+                    <div className="h-2 rounded-sm bg-gray-300" />
+                    <div className="h-2 rounded-sm bg-gray-300" />
                   </div>
                   {[78, 54, 91, 36].map((progress) => (
                     <div
                       key={progress}
-                      className="grid grid-cols-[1.2fr_1fr_0.7fr] items-center gap-3 border-b border-neutral-100 px-3 py-2.5 last:border-b-0"
+                      className="grid grid-cols-[1.2fr_1fr_0.7fr] items-center gap-3 border-b border-gray-100 px-3 py-2.5 last:border-b-0"
                     >
-                      <div className="h-2 rounded bg-neutral-200" />
-                      <div className="h-1.5 overflow-hidden rounded-full bg-neutral-100">
+                      <div className="h-2 rounded-sm bg-gray-200" />
+                      <div className="h-1.5 overflow-hidden rounded-full bg-gray-100">
                         <div
-                          className="h-full rounded-full bg-grove-700/80"
+                          className="h-full rounded-full bg-success-solid/80"
                           style={{ width: `${progress}%` }}
                         />
                       </div>
-                      <div className="h-2 w-10 justify-self-end rounded bg-neutral-200" />
+                      <div className="h-2 w-10 justify-self-end rounded-sm bg-gray-200" />
                     </div>
                   ))}
                 </div>
               </div>
             </div>
           </div>
-        </div>
+        </Box>
       </section>
 
-      <footer className="border-t border-neutral-200 bg-neutral-950 px-6 py-10 text-neutral-300 sm:px-10">
+      <footer className="border-t border-gray-200 bg-gray-1000 px-6 py-10 text-gray-300 sm:px-10">
         <div className="mx-auto grid max-w-5xl gap-8 sm:grid-cols-[1.2fr_repeat(3,minmax(0,1fr))]">
-          <div>
+          <Rows spacing="1u">
             <div className="text-base font-semibold tracking-tight text-white">Acme</div>
-            <div className="mt-2 max-w-xs">
+            <div className="max-w-xs">
               {renderNode(
                 "ve-seg-footer-tagline",
                 "The operating system for modern localization teams.",
                 "inline-block px-0.5",
-                "block text-sm leading-relaxed text-neutral-500",
+                "block text-sm leading-relaxed text-gray-600",
               )}
             </div>
-          </div>
+          </Rows>
           <div data-col="product">
             {renderNode(
               "ve-seg-footer-col-product",
               "Product",
               "inline-block px-0.5",
-              "block text-xs font-medium tracking-[0.12em] text-neutral-500 uppercase",
+              "block text-xs font-medium tracking-[0.12em] text-gray-600 uppercase",
             )}
-            <ul className="mt-3 space-y-2 text-sm text-neutral-400">
+            <ul className="mt-3 space-y-2 text-sm text-gray-400">
               <li>
                 {renderNode("ve-seg-footer-link-overview", "Overview", "inline-block px-0.5")}
               </li>
@@ -338,9 +351,9 @@ function HomePageChrome({ renderNode }: { renderNode: RenderNode }) {
               "ve-seg-footer-col-company",
               "Company",
               "inline-block px-0.5",
-              "block text-xs font-medium tracking-[0.12em] text-neutral-500 uppercase",
+              "block text-xs font-medium tracking-[0.12em] text-gray-600 uppercase",
             )}
-            <ul className="mt-3 space-y-2 text-sm text-neutral-400">
+            <ul className="mt-3 space-y-2 text-sm text-gray-400">
               <li>{renderNode("ve-seg-footer-link-about", "About", "inline-block px-0.5")}</li>
               <li>{renderNode("ve-seg-footer-link-careers", "Careers", "inline-block px-0.5")}</li>
               <li>{renderNode("ve-seg-footer-link-contact", "Contact", "inline-block px-0.5")}</li>
@@ -351,9 +364,9 @@ function HomePageChrome({ renderNode }: { renderNode: RenderNode }) {
               "ve-seg-footer-col-resources",
               "Resources",
               "inline-block px-0.5",
-              "block text-xs font-medium tracking-[0.12em] text-neutral-500 uppercase",
+              "block text-xs font-medium tracking-[0.12em] text-gray-600 uppercase",
             )}
-            <ul className="mt-3 space-y-2 text-sm text-neutral-400">
+            <ul className="mt-3 space-y-2 text-sm text-gray-400">
               <li>{renderNode("ve-seg-footer-link-docs", "Docs", "inline-block px-0.5")}</li>
               <li>{renderNode("ve-seg-footer-link-guides", "Guides", "inline-block px-0.5")}</li>
               <li>{renderNode("ve-seg-footer-link-support", "Support", "inline-block px-0.5")}</li>
@@ -365,7 +378,7 @@ function HomePageChrome({ renderNode }: { renderNode: RenderNode }) {
             "ve-seg-footer-copyright",
             "© 2026 Acme Inc. All rights reserved.",
             "inline-block px-0.5",
-            "block text-xs text-neutral-600",
+            "block text-xs text-gray-700",
           )}
         </div>
       </footer>
@@ -393,9 +406,9 @@ function HomePreview({
 
   return (
     <>
-      <header className="flex items-center justify-between gap-4 border-b border-neutral-200 px-6 py-4">
+      <header className="flex items-center justify-between gap-4 border-b border-gray-200 px-6 py-4">
         <div className="text-lg font-semibold tracking-tight">Acme</div>
-        <nav className="flex flex-wrap items-center gap-4 text-sm text-neutral-600">
+        <nav className="flex flex-wrap items-center gap-4 text-sm text-gray-700">
           {renderNode("ve-seg-nav-product", "Product", "px-0.5")}
           {renderNode("ve-seg-nav-solutions", "Solutions", "px-0.5")}
           {renderNode("ve-seg-nav-resources", "Resources", "px-0.5")}
@@ -404,12 +417,12 @@ function HomePreview({
         {renderNode(
           "ve-seg-nav-cta",
           "Get started",
-          "rounded-md bg-neutral-900 px-3 py-1.5 text-sm font-medium text-white",
+          "rounded-md bg-gray-1000 px-3 py-1.5 text-sm font-medium text-white",
         )}
       </header>
 
-      <main>
-        <section className="relative overflow-hidden border-b border-neutral-200 bg-[radial-gradient(120%_80%_at_50%_-10%,#ecfdf3_0%,#ffffff_55%)] px-8 py-14 sm:px-12 sm:py-16">
+      <div>
+        <section className="relative overflow-hidden border-b border-gray-200 bg-[radial-gradient(120%_80%_at_50%_-10%,#ecfdf3_0%,#ffffff_55%)] px-8 py-14 sm:px-12 sm:py-16">
           <div className="mx-auto flex max-w-2xl flex-col items-center gap-6 text-center">
             {renderNode(
               "ve-seg-hero-title",
@@ -421,23 +434,30 @@ function HomePreview({
               "ve-seg-hero-body",
               "Coordinate launches, keep terminology consistent, and ship every locale with confidence.",
               "inline-block px-1.5 py-0.5",
-              "block text-base leading-relaxed text-neutral-600 text-pretty sm:text-lg",
+              "block text-base leading-relaxed text-gray-700 text-pretty sm:text-lg",
             )}
-            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+            <Box
+              display="flex"
+              flexWrap="wrap"
+              alignY="center"
+              alignX="center"
+              spacing="1.5u"
+              paddingTop="1u"
+            >
               {renderNode(
                 "ve-seg-hero-cta",
                 "Start free trial",
-                "rounded-md bg-grove-700 px-4 py-2 text-sm font-medium text-white",
+                "rounded-md bg-success-solid px-4 py-2 text-sm font-medium text-white",
               )}
               {renderNode(
                 "ve-seg-hero-secondary",
                 "Book a demo",
-                "rounded-md border border-neutral-300 bg-white px-4 py-2 text-sm font-medium text-neutral-800",
+                "rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-900",
               )}
-            </div>
+            </Box>
           </div>
         </section>
-      </main>
+      </div>
 
       <HomePageChrome renderNode={renderNode} />
     </>
@@ -463,7 +483,7 @@ function PricingPreview({
   );
 
   return (
-    <main className="px-8 py-14 sm:px-12 sm:py-16">
+    <div className="px-8 py-14 sm:px-12 sm:py-16">
       <div className="mx-auto flex max-w-2xl flex-col items-center gap-6 text-center">
         {renderNode(
           "ve-seg-pricing-title",
@@ -475,15 +495,15 @@ function PricingPreview({
           "ve-seg-pricing-body",
           "Start free, then scale seats and locales as you grow.",
           "inline-block px-1.5 py-0.5",
-          "block text-base leading-relaxed text-neutral-600 text-pretty sm:text-lg",
+          "block text-base leading-relaxed text-gray-700 text-pretty sm:text-lg",
         )}
         {renderNode(
           "ve-seg-pricing-cta",
           "Compare plans",
-          "rounded-md bg-grove-700 px-4 py-2 text-sm font-medium text-white",
+          "rounded-md bg-success-solid px-4 py-2 text-sm font-medium text-white",
         )}
       </div>
-    </main>
+    </div>
   );
 }
 
@@ -500,7 +520,7 @@ function GenericPreview({
 }) {
   if (segments.length === 0) {
     return (
-      <div className="flex min-h-64 items-center justify-center px-6 text-center text-sm text-neutral-500">
+      <div className="flex min-h-64 items-center justify-center px-6 text-center text-sm text-gray-600">
         <FormattedMessage {...contentEditorVisualEditorMessages.previewEmptyFile} />
       </div>
     );
@@ -509,7 +529,7 @@ function GenericPreview({
   const [title, ...rest] = segments;
 
   return (
-    <main className="space-y-5 px-8 py-14 sm:px-12 sm:py-16">
+    <div className="space-y-5 px-8 py-14 sm:px-12 sm:py-16">
       {title ? (
         <TranslatableNode
           segment={title}
@@ -533,13 +553,13 @@ function GenericPreview({
             className="block w-full px-1.5 py-0.5"
             onSelect={onSelectSegment}
           >
-            <span className="block text-base leading-relaxed text-neutral-600 text-pretty">
+            <span className="block text-base leading-relaxed text-gray-700 text-pretty">
               {textForSegment(segment, segment.sourceText)}
             </span>
           </TranslatableNode>
         ))}
       </div>
-    </main>
+    </div>
   );
 }
 
@@ -561,7 +581,7 @@ export function ContentEditorVisualEditorPreview({
   return (
     <div
       className={cn(
-        "relative overflow-hidden rounded-xl border border-border bg-white text-neutral-900 shadow-sm",
+        "light relative overflow-hidden rounded-xl border border-border bg-white text-gray-1000 shadow-resting",
         className,
       )}
       data-slot="visual-editor-preview"

@@ -23,11 +23,6 @@ const BRAZE_ENDPOINT_MISSING: BrazeSettingsError = {
   message: "Save a Braze REST cluster in Integrations before using it.",
 };
 
-const BRAZE_ENDPOINT_INVALID: BrazeSettingsError = {
-  code: "braze_endpoint_invalid",
-  message: "Choose a Braze REST cluster from the allowlisted instances.",
-};
-
 function settingsWhere(input: { localOrganizationId: string; workosUserId: string }) {
   return and(
     eq(schema.brazeConnectionSettings.organizationId, input.localOrganizationId),
@@ -61,41 +56,4 @@ export async function loadBrazeRestEndpoint(input: {
     return err(BRAZE_ENDPOINT_MISSING);
   }
   return ok(settings.restEndpoint);
-}
-
-export async function upsertBrazeConnectionSettings(input: {
-  localOrganizationId: string;
-  workosUserId: string;
-  restEndpoint: string;
-}): Promise<Result<BrazeConnectionSettings, BrazeSettingsError>> {
-  if (!isBrazeRestEndpoint(input.restEndpoint)) {
-    return err(BRAZE_ENDPOINT_INVALID);
-  }
-
-  await db
-    .insert(schema.brazeConnectionSettings)
-    .values({
-      organizationId: input.localOrganizationId,
-      workosUserId: input.workosUserId,
-      restEndpoint: input.restEndpoint,
-    })
-    .onConflictDoUpdate({
-      target: [
-        schema.brazeConnectionSettings.organizationId,
-        schema.brazeConnectionSettings.workosUserId,
-      ],
-      set: {
-        restEndpoint: input.restEndpoint,
-        updatedAt: new Date(),
-      },
-    });
-
-  return ok({ restEndpoint: input.restEndpoint });
-}
-
-export async function deleteBrazeConnectionSettings(input: {
-  localOrganizationId: string;
-  workosUserId: string;
-}): Promise<void> {
-  await db.delete(schema.brazeConnectionSettings).where(settingsWhere(input));
 }

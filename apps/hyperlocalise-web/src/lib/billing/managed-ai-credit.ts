@@ -15,6 +15,7 @@ import "server-only";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { Autumn } from "autumn-js";
 
+import { getAutumnApiUrl } from "@/lib/billing/autumn-config";
 import { usageFeatureIds } from "@/lib/billing/autumn-ids";
 import type { DatabaseClient } from "@/lib/database/client";
 import { db, schema } from "@/lib/database/client";
@@ -40,8 +41,25 @@ export type ManagedAiCreditError = {
 };
 
 export type AutumnTrackTokensResult = {
+  /** Full USD price of the call, even when the balance covered only part of it. */
   value: number;
+  /** What each balance gave. Missing when Autumn queued the call. */
+  deductions?: { featureId: string; value: number }[];
+  balance?: { unlimited: boolean } | null;
 };
+
+/**
+ * The AI credit Autumn took, which is less than `value` when the balance ran out. A queued call
+ * has no deductions yet, and an unlimited balance may report none, so both count as the full
+ * price. Keep in step with ChargedUSD in internal/autumn/track.go.
+ */
+export function chargedAiCreditUsd(result: AutumnTrackTokensResult): number {
+  if (!result.deductions || result.balance?.unlimited) return result.value;
+
+  return result.deductions
+    .filter((deduction) => deduction.featureId === usageFeatureIds.aiTokens)
+    .reduce((total, deduction) => total + deduction.value, 0);
+}
 
 export type AutumnTrackTokensInput = {
   customerId: string;
@@ -89,6 +107,7 @@ export function billableAutumnTokenUsage(
 function createAutumnClient(apiKey: string) {
   return new Autumn({
     secretKey: apiKey,
+    serverURL: getAutumnApiUrl(),
     xApiVersion: AUTUMN_API_VERSION,
     failOpen: false,
   });

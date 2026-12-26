@@ -1,6 +1,6 @@
 {
   "name": "sanity-plugin-hyperlocalise",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "Hyperlocalise translation view and bulk tool for Sanity Studio (upload, translate, write)",
   "keywords": [
     "sanity",
@@ -56,25 +56,25 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@sanity/document-internationalization": "^7.0.0",
-    "@sanity/pkg-utils": "^14.0.0",
-    "@sanity/plugin-kit": "^11.0.0",
+    "@sanity/document-internationalization": "^7.0.3",
+    "@sanity/pkg-utils": "^14.3.5",
+    "@sanity/plugin-kit": "^12.1.0",
     "@types/react": "^19.3.0",
-    "oxfmt": "^0.81.0",
-    "oxlint": "^1.88.0",
+    "oxfmt": "^0.83.0",
+    "oxlint": "^1.97.0",
     "oxlint-tsgolint": "^7.0.2004",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "sanity": "^6.27.0",
-    "sanity-plugin-internationalized-array": "^6.0.0",
-    "styled-components": "^6.6.0",
+    "sanity": "^7.0.0",
+    "sanity-plugin-internationalized-array": "^6.0.3",
+    "styled-components": "^6.7.0",
     "typescript": "^6.0.3"
   },
   "peerDependencies": {
-    "react": "^18 || ^19",
-    "react-dom": "^18 || ^19",
-    "sanity": "^3 || ^4 || ^5 || ^6.0.0-0",
-    "styled-components": "^6.1"
+    "react": "^19.2.2",
+    "react-dom": "^19.2.2",
+    "sanity": "^6.27.0 || ^7.0.0-0",
+    "styled-components": "^6.1.15"
   },
   "browserslist": "extends @sanity/browserslist-config",
   "engines": {

@@ -12,7 +12,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { CaretDownIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
+import { FormattedMessage } from "react-intl";
+import { Box } from "@/components/ui/layout/box";
+import { Title, TypographyP } from "@/components/ui/typography";
 
 import type { HomepageFaqItem } from "@/components/marketing/homepage-faq-content";
 import { HomepageFaqSection } from "@/components/marketing/homepage-faq-section";
@@ -21,17 +25,16 @@ import { footerColumns } from "@/components/marketing/marketing-page-content";
 import type { PostSummary } from "@/lib/blog/blog-post";
 import { cn } from "@/lib/primitives/cn";
 
-import { DotGrid } from "./use-case-backdrops";
+import { useCasePageMessages as shared } from "./use-case-page-content.messages";
 import type { UseCasePageContent } from "./use-case-page-content";
-import { UseCasePersonaSection } from "./use-case-persona-section";
+import { UseCaseCtaSection } from "./use-case-cta-section";
+import { UseCasePersonaSection, UseCasePersonaTag } from "./use-case-persona-section";
 import {
   UseCaseCapabilitiesSection,
-  UseCaseCtaSection,
   UseCaseGuideSection,
   UseCaseHero,
   UseCaseIntegrationsRow,
   UseCaseRelatedPostsSection,
-  UseCaseScenarioSection,
   UseCaseShiftSection,
   UseCaseVideoSection,
 } from "./use-case-sections";
@@ -48,29 +51,30 @@ type UseCasePageProps = {
 
 const SECTION_INNER_CLASS = "mx-auto max-w-7xl px-5 sm:px-8 lg:px-10";
 
-/** Full-bleed band with an optional dot grid; content stays in the 7xl column. */
-function UseCaseBand({
+function MoreInfo({
+  label,
+  title,
   children,
-  dots = false,
-  bordered = true,
-  className,
 }: {
+  label: ReactNode;
+  title: ReactNode;
   children: ReactNode;
-  dots?: boolean;
-  bordered?: boolean;
-  className?: string;
 }) {
   return (
-    <section
-      className={cn(
-        "relative isolate overflow-hidden py-20 lg:py-28",
-        bordered && "border-t border-border",
-        className,
-      )}
-    >
-      {dots ? <DotGrid fade="radial" /> : null}
-      <div className={SECTION_INNER_CLASS}>{children}</div>
-    </section>
+    <details className="group border-t">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-6 py-6 marker:hidden sm:py-8 [&::-webkit-details-marker]:hidden">
+        <span className="grid grow gap-x-6 gap-y-2 lg:grid-cols-[1fr_2fr]">
+          <TypographyP tagName="span" tone="subtlest">
+            {label}
+          </TypographyP>
+          <Title weight="medium" tagName="span" typographyRole="marketing-item">
+            <span className="group-hover:text-primary">{title}</span>
+          </Title>
+        </span>
+        <CaretDownIcon aria-hidden className="size-5 text-primary group-open:rotate-180" />
+      </summary>
+      <Box paddingBottom="6u">{children}</Box>
+    </details>
   );
 }
 
@@ -89,58 +93,60 @@ export function UseCasePage({
   }
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="min-h-screen bg-background text-foreground [overflow-wrap:anywhere]">
       <UseCaseHero page={page} story={story} />
-
-      <main>
-        <UseCaseBand bordered={false} className="pt-6 lg:pt-10">
+      <UseCaseGuideSection key={page.slug} story={story} />
+      <div className={SECTION_INNER_CLASS}>
+        <MoreInfo
+          label={<FormattedMessage {...shared.shiftSectionLabel} />}
+          title={<FormattedMessage {...story.shift.title} />}
+        >
           <UseCaseShiftSection story={story} />
-        </UseCaseBand>
-
-        <UseCaseBand dots className="bg-muted/30">
-          <UseCaseGuideSection page={page} story={story} />
-        </UseCaseBand>
-
-        <UseCaseBand>
-          <UseCaseVideoSection slug={page.slug} />
-        </UseCaseBand>
-
-        <UseCaseBand dots className="py-16 lg:py-20">
-          <UseCaseIntegrationsRow story={story} />
-        </UseCaseBand>
-
-        <UseCaseBand>
+        </MoreInfo>
+        <MoreInfo
+          label={<FormattedMessage {...shared.capabilitiesSectionLabel} />}
+          title={<FormattedMessage {...story.capabilities.title} />}
+        >
           <UseCaseCapabilitiesSection page={page} story={story} />
-        </UseCaseBand>
-
-        <UseCaseBand className="bg-muted/30">
-          <UseCaseScenarioSection story={story} />
-        </UseCaseBand>
-
-        <UseCaseBand dots>
-          <UseCasePersonaSection page={page} />
-        </UseCaseBand>
-
-        <UseCaseBand>
-          <HomepageFaqSection items={faqItems} heading={faqHeading} subheading={faqSubheading} />
-        </UseCaseBand>
-
-        {relatedPosts.length > 0 ? (
-          <UseCaseBand>
+        </MoreInfo>
+        <MoreInfo
+          label={<FormattedMessage {...shared.integrationsSectionLabel} />}
+          title={<FormattedMessage {...story.integrations.title} />}
+        >
+          <UseCaseIntegrationsRow story={story} />
+        </MoreInfo>
+        <MoreInfo
+          label={<FormattedMessage {...shared.videoSectionLabel} />}
+          title={<FormattedMessage {...shared.videoFrameTitle} />}
+        >
+          <UseCaseVideoSection slug={page.slug} />
+        </MoreInfo>
+        <div id="use-cases" className="scroll-mt-24">
+          <MoreInfo
+            label={<FormattedMessage {...shared.personaSectionLabel} />}
+            title={<UseCasePersonaTag persona={page.persona} />}
+          >
+            <UseCasePersonaSection page={page} />
+          </MoreInfo>
+        </div>
+        <div className="border-t py-16 lg:pt-[78px] lg:pb-[100px]">
+          <HomepageFaqSection
+            variant="use-case"
+            items={faqItems}
+            heading={faqHeading}
+            subheading={faqSubheading}
+          />
+        </div>
+        {relatedPosts.length > 0 && (
+          <Box tagName="section" border="top" paddingY="8u">
             <UseCaseRelatedPostsSection lang={lang} posts={relatedPosts} />
-          </UseCaseBand>
-        ) : null}
-
-        <UseCaseBand bordered={false} className="pb-20 pt-4 lg:pt-4">
-          <UseCaseCtaSection slug={page.slug} story={story} />
-        </UseCaseBand>
-
-        <section className="border-t border-border">
-          <div className={cn(SECTION_INNER_CLASS, "pt-16")}>
-            <MarketingFooter columns={footerColumns} />
-          </div>
-        </section>
-      </main>
+          </Box>
+        )}
+      </div>
+      <UseCaseCtaSection {...story.cta} />
+      <div className={cn(SECTION_INNER_CLASS, "pt-12")}>
+        <MarketingFooter columns={footerColumns} />
+      </div>
     </div>
   );
 }

@@ -20,6 +20,8 @@ import { useAppLocale } from "@/lib/app-i18n/use-app-locale";
 import { getIntegrationCatalogEntry } from "@/lib/integrations/integration-catalog";
 import { getIntegrationPath } from "@/lib/integrations/integration-path";
 import { resolveIntegrationBySlug } from "@/lib/integrations/resolve-integration-catalog";
+import { Text } from "@/components/ui/typography";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { productPageMessages } from "./product-page-content.messages";
 
@@ -72,9 +74,12 @@ export function AutomationHowItWorksIntegrations() {
                 {mark}
               </Link>
             ) : (
-              <span className="block" title={name}>
-                {mark}
-              </span>
+              <Tooltip>
+                <TooltipTrigger render={<Text tagName="span" display="block" size="inherit" />}>
+                  {mark}
+                </TooltipTrigger>
+                <TooltipContent>{name}</TooltipContent>
+              </Tooltip>
             )}
           </li>
         );

@@ -17,8 +17,13 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 const useCustomerMock = vi.hoisted(() => vi.fn());
 
+const appShellStoreMock = vi.hoisted(() => vi.fn());
+
 vi.mock("autumn-js/react", () => ({
   useCustomer: useCustomerMock,
+}));
+vi.mock("@/components/app-shell/store/app-shell-store-context", () => ({
+  useOptionalAppShellStore: appShellStoreMock,
 }));
 
 import { useAiFeaturesAccess } from "./use-ai-features-access";
@@ -26,6 +31,24 @@ import { useAiFeaturesAccess } from "./use-ai-features-access";
 describe("useAiFeaturesAccess", () => {
   afterEach(() => {
     useCustomerMock.mockReset();
+    appShellStoreMock.mockReset();
+  });
+
+  it("is switched off by the workspace, then by the project, whatever the plan", () => {
+    useCustomerMock.mockReturnValue({
+      isLoading: false,
+      error: null,
+      data: { id: "cus_1" },
+      check: () => ({ allowed: true }),
+    });
+    const { result, rerender } = renderHook(() => useAiFeaturesAccess("team"));
+    expect(result.current).toEqual({ status: "switched_off", disabledBy: "team" });
+
+    appShellStoreMock.mockReturnValue({
+      workspaceFeatureFlags: { aiFeatures: true, aiDisabled: true },
+    });
+    rerender();
+    expect(result.current).toEqual({ status: "switched_off", disabledBy: "workspace" });
   });
 
   it("is loading while the Autumn customer is loading", () => {
@@ -74,6 +97,40 @@ describe("useAiFeaturesAccess", () => {
       data: null,
       check: vi.fn(),
     });
+
+    const { result } = renderHook(() => useAiFeaturesAccess());
+
+    expect(result.current.status).toBe("denied");
+  });
+
+  it.each([
+    { aiFeatures: true, status: "allowed" },
+    { aiFeatures: false, status: "denied" },
+  ])(
+    "is $status when billing is refused and the server says $aiFeatures",
+    ({ aiFeatures, status }) => {
+      useCustomerMock.mockReturnValue({
+        isLoading: false,
+        error: new Error("billing_read_forbidden"),
+        data: null,
+        check: vi.fn(),
+      });
+      appShellStoreMock.mockReturnValue({ workspaceFeatureFlags: { aiFeatures } });
+
+      const { result } = renderHook(() => useAiFeaturesAccess());
+
+      expect(result.current.status).toBe(status);
+    },
+  );
+
+  it("follows Autumn, not the server's earlier answer, for people who can read billing", () => {
+    useCustomerMock.mockReturnValue({
+      isLoading: false,
+      error: null,
+      data: { id: "cus_1" },
+      check: () => ({ allowed: false }),
+    });
+    appShellStoreMock.mockReturnValue({ workspaceFeatureFlags: { aiFeatures: true } });
 
     const { result } = renderHook(() => useAiFeaturesAccess());
 

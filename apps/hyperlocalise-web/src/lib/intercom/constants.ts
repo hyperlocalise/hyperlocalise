@@ -19,15 +19,19 @@ export const INTERCOM_REST_ENDPOINTS = ["us", "eu", "au"] as const;
 
 export type IntercomRestEndpoint = (typeof INTERCOM_REST_ENDPOINTS)[number];
 
-/** Bound Intercom /me identity check before saving a connection. */
-export const INTERCOM_VALIDATE_TIMEOUT_MS = 30_000;
-
 /**
  * REST API version required for Article `body_markdown`.
  * intercom-client 7.0.3 defaults to 2.14 and has no typed 2.16 option.
  * @see https://developers.intercom.com/docs/references/rest-api/api.intercom.io/articles/article
  */
 export const INTERCOM_API_VERSION = "2.16";
+
+/**
+ * The only API version that can keep a draft next to a published article. In the numbered versions, a
+ * draft takes the place of the published text.
+ * @see https://developers.intercom.com/docs/references/preview/rest-api/api.intercom.io/articles/stagearticledraft
+ */
+export const INTERCOM_DRAFTS_API_VERSION = "Preview";
 
 const INTERCOM_REST_ENDPOINT_BASE_URLS: Record<IntercomRestEndpoint, string> = {
   us: "https://api.intercom.io",

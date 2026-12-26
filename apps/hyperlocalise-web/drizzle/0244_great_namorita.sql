@@ -1,0 +1,1 @@
+ALTER TABLE "repository_source_file_versions" ADD COLUMN "delete_missing_keys" boolean DEFAULT false NOT NULL;

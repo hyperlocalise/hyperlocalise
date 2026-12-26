@@ -12,39 +12,41 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import Link from "next/link";
+import { useCallback, type ReactNode } from "react";
 import { useIntl } from "react-intl";
 
+import { Box } from "@/components/ui/layout/box";
+import { PageHeaderTitle } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
-
-import type { ChatTurnControls } from "./chat-turn-controls";
-import { ConversationPanel } from "./conversation-panel";
-import { inboxChatSplitPaneClassName } from "./inbox-chat-split-pane";
-import type { ChatComposerSendOptions } from "./inbox-api";
-import { InboxIssuePanel } from "./inbox-issue-panel";
-import {
-  InboxList,
-  notificationPreviewText,
-  type InboxItemHref,
-  type InboxListItemSelection,
-  type InboxSelection,
-} from "./inbox-list";
-import type { InboxListFilters } from "./inbox-list-filters";
-import { InboxPanelErrorBoundary } from "./inbox-panel-error-boundary";
-import { InboxQaNotificationPanel } from "./inbox-qa-notification-panel";
-import {
-  InboxJobNotificationPanel,
-  InboxStringCommentNotificationPanel,
-} from "./inbox-subject-notification-panels";
-import type { InboxIssueNotification } from "./inbox-notifications-api";
-import { relatedJobNotifications } from "./inbox-list-grouping";
-import { inboxNotificationsMessages } from "./inbox-notifications.messages";
+import { InboxList } from "@/packages/inbox/browsing-inbox/inbox-list";
+import type { InboxListFilters } from "@/packages/inbox/browsing-inbox/inbox-list-filters";
+import { inboxListMessages } from "@/packages/inbox/browsing-inbox/inbox-list.messages";
+import type { InboxIssueNotification } from "@/packages/inbox/browsing-inbox/inbox-notification";
+import { inboxNotificationsMessages } from "@/packages/inbox/browsing-inbox/inbox-notifications.messages";
+import type {
+  InboxListItemSelection,
+  InboxSelection,
+  RenderInboxItemLink,
+} from "@/packages/inbox/browsing-inbox/inbox-selection";
+import type { ChatTurnControls } from "@/packages/inbox/following-conversations/chat-turn-controls";
 import type {
   Conversation,
   ConversationMessage,
   InboxCurrentUser,
   LinkedJob,
+  SendMessageOptions,
   StreamedAssistantMessage,
-} from "./inbox-types";
+} from "@/packages/inbox/following-conversations/conversation";
+import { NotificationUnavailablePanel } from "@/packages/inbox/reading-updates/notification-unavailable-panel";
+
+import { inboxChatSplitPaneClassName } from "./inbox-chat-split-pane";
+import { InboxIssuePanel } from "./inbox-issue-panel";
+import { InboxNotificationPanel } from "./inbox-notification-panel";
+import { InboxPanelErrorBoundary } from "./inbox-panel-error-boundary";
+import { WorkspaceConversationPanel } from "./workspace-conversation-panel";
+
+export type InboxItemHref = (item: InboxListItemSelection) => string;
 
 export function InboxPageView({
   conversations,
@@ -64,6 +66,8 @@ export function InboxPageView({
   jobsIsLoading,
   messages,
   messagesIsLoading,
+  selectedConversationNotFound = false,
+  onRetrySelectedConversation,
   itemHref,
   notifications,
   notificationsIsError,
@@ -74,6 +78,7 @@ export function InboxPageView({
   onFiltersChange,
   onLoadMoreNotifications,
   onMarkAllRead,
+  onMarkRead,
   onSelectItem,
   onDeletedQuery,
   canDeleteQueries = false,
@@ -82,7 +87,10 @@ export function InboxPageView({
   selectedConversation,
   selectedNotification,
   selectedNotificationIsLoading,
+  onRetrySelectedNotification,
+  savedViews,
   selection,
+  chatFailure,
   streamedAssistant,
   turnControls,
   unreadNotificationCount,
@@ -104,6 +112,10 @@ export function InboxPageView({
   jobsIsLoading: boolean;
   messages: ConversationMessage[];
   messagesIsLoading: boolean;
+  /** The conversation in the URL does not exist or the reader cannot open it. */
+  selectedConversationNotFound?: boolean;
+  /** Set when loading the conversation in the URL failed: retries the load. */
+  onRetrySelectedConversation?: () => void;
   itemHref?: InboxItemHref;
   notifications: InboxIssueNotification[];
   notificationsIsError: boolean;
@@ -114,24 +126,36 @@ export function InboxPageView({
   onFiltersChange?: (filters: InboxListFilters) => void;
   onLoadMoreNotifications: () => void;
   onMarkAllRead: () => void;
+  onMarkRead?: (notificationIds: string[]) => void;
   onSelectItem: (selection: InboxListItemSelection) => void;
   onDeletedQuery?: () => void;
   canDeleteQueries?: boolean;
   onSendMessage: (
     text: string,
     files: File[],
-    options?: ChatComposerSendOptions,
+    options?: SendMessageOptions,
   ) => void | Promise<void>;
   organizationSlug: string;
   selectedConversation: Conversation | undefined;
   selectedNotification: InboxIssueNotification | undefined;
   selectedNotificationIsLoading: boolean;
+  /** Set when loading the notification in the URL failed: retries the load. */
+  onRetrySelectedNotification?: () => void;
   turnControls?: ChatTurnControls;
+  /** The person's saved views of the list. */
+  savedViews?: ReactNode;
   selection: InboxSelection;
+  /** Says that a message was not sent, above the message box. */
+  chatFailure?: ReactNode;
   streamedAssistant: StreamedAssistantMessage | null;
   unreadNotificationCount: number;
 }) {
   const intl = useIntl();
+  // Kept between renders, because the list renders again only when its props change.
+  const renderItemLink: RenderInboxItemLink = useCallback(
+    (item, props) => <Link {...props} href={itemHref?.(item) ?? ""} />,
+    [itemHref],
+  );
   const listIsLoading = conversationsIsLoading || notificationsIsLoading;
   const listIsError = conversationsIsError || notificationsIsError;
   const selectionKey =
@@ -148,6 +172,9 @@ export function InboxPageView({
       data-organization={organizationSlug}
       className="-mx-4 -my-5 flex h-[var(--app-shell-content-height)] min-h-0 flex-col overflow-hidden bg-background text-foreground sm:-mx-6 lg:-mx-8"
     >
+      <PageHeaderTitle visibility="shell">
+        {intl.formatMessage(inboxListMessages.pageTitle)}
+      </PageHeaderTitle>
       <div className={inboxChatSplitPaneClassName(isSparseInbox)}>
         <InboxPanelErrorBoundary
           scope="list"
@@ -166,8 +193,10 @@ export function InboxPageView({
             onFiltersChange={onFiltersChange}
             onLoadMoreNotifications={onLoadMoreNotifications}
             onMarkAllRead={onMarkAllRead}
+            onMarkRead={onMarkRead}
             onSelectItem={onSelectItem}
-            itemHref={itemHref}
+            renderItemLink={itemHref ? renderItemLink : undefined}
+            savedViews={savedViews}
             selection={selection}
             unreadNotificationCount={unreadNotificationCount}
           />
@@ -178,7 +207,13 @@ export function InboxPageView({
           className="min-h-0 min-w-0 flex-1"
           resetKeys={[selectionKey]}
         >
-          <div key={selectionKey} className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
+          <Box
+            key={selectionKey}
+            flexSize="fill"
+            display="flex"
+            height="full"
+            flexDirection="column"
+          >
             {selection?.kind === "notification" ? (
               selectedNotification ? (
                 selectedNotification.issueId ? (
@@ -189,41 +224,35 @@ export function InboxPageView({
                     canDelete={canDeleteQueries}
                     onDeleted={onDeletedQuery}
                   />
-                ) : selectedNotification.jobId ? (
-                  <InboxJobNotificationPanel
-                    notification={selectedNotification}
-                    related={relatedJobNotifications(notifications, selectedNotification)}
-                    organizationSlug={organizationSlug}
-                  />
-                ) : selectedNotification.translationCommentId ? (
-                  <InboxStringCommentNotificationPanel
-                    notification={selectedNotification}
-                    organizationSlug={organizationSlug}
-                    summary={notificationPreviewText(
-                      selectedNotification,
-                      selectedNotification.actor?.displayName ||
-                        intl.formatMessage(inboxNotificationsMessages.someone),
-                      intl,
-                    )}
-                  />
                 ) : (
-                  <InboxQaNotificationPanel
+                  <InboxNotificationPanel
                     notification={selectedNotification}
+                    notifications={notifications}
                     organizationSlug={organizationSlug}
                   />
                 )
               ) : selectedNotificationIsLoading ? (
-                <section
-                  className="flex h-full min-h-0 flex-1 flex-col overflow-hidden"
+                <Box
+                  tagName="section"
+                  display="flex"
+                  height="full"
+                  minHeight="0"
+                  flexSize="grow"
+                  flexDirection="column"
+                  overflow="hidden"
                   aria-busy="true"
                   aria-label={intl.formatMessage(inboxNotificationsMessages.issuePanelLoading)}
                 >
                   <InboxIssuePanelSkeleton />
-                </section>
-              ) : null
+                </Box>
+              ) : (
+                <NotificationUnavailablePanel onRetry={onRetrySelectedNotification} />
+              )
             ) : (
-              <ConversationPanel
+              <WorkspaceConversationPanel
                 conversation={selectedConversation}
+                conversationNotFound={selectedConversationNotFound}
+                onRetryConversationLoad={onRetrySelectedConversation}
                 currentUser={currentUser}
                 draft={draft}
                 draftProjectId={draftProjectId}
@@ -240,11 +269,12 @@ export function InboxPageView({
                 onDraftRepositoryChange={onDraftRepositoryChange}
                 onSendMessage={onSendMessage}
                 organizationSlug={organizationSlug}
+                failure={chatFailure}
                 streamedAssistant={streamedAssistant}
                 turnControls={turnControls}
               />
             )}
-          </div>
+          </Box>
         </InboxPanelErrorBoundary>
       </div>
     </main>
@@ -254,16 +284,24 @@ export function InboxPageView({
 function InboxIssuePanelSkeleton() {
   return (
     <div className="grid h-full min-h-0 flex-1 grid-rows-[minmax(0,1fr)_auto] overflow-hidden md:grid-cols-[minmax(0,1fr)_22rem] md:grid-rows-none">
-      <div className="flex min-h-0 flex-col gap-4 overflow-y-auto px-6 py-5">
-        <Skeleton className="h-8 w-2/3" />
-        <Skeleton className="h-40 w-full" />
-        <Skeleton className="h-24 w-full" />
-      </div>
-      <aside className="flex min-h-0 flex-col gap-3 overflow-y-auto border-t border-border bg-muted/20 px-4 py-5 md:border-t-0 md:border-s">
-        <Skeleton className="h-8 w-full" />
-        <Skeleton className="ml-auto h-7 w-24" />
-        <Skeleton className="ml-auto h-7 w-20" />
-        <Skeleton className="ml-auto h-7 w-28" />
+      <Box
+        display="flex"
+        minHeight="0"
+        flexDirection="column"
+        spacing="2u"
+        overflow="scrollY"
+        paddingX="3u"
+        paddingY="2u"
+      >
+        <Skeleton height={8} width="2/3" />
+        <Skeleton height={40} width="full" />
+        <Skeleton height={24} width="full" />
+      </Box>
+      <aside className="flex min-h-0 flex-col gap-3 overflow-y-auto border-t border-border bg-muted-faint px-4 py-5 md:border-t-0 md:border-s">
+        <Skeleton height={8} width="full" />
+        <Skeleton height={7} width={24} align="end" />
+        <Skeleton height={7} width={20} align="end" />
+        <Skeleton height={7} width={28} align="end" />
       </aside>
     </div>
   );

@@ -26,6 +26,12 @@ const {
   withPublicHttpFetchMock: vi.fn(),
 }));
 
+vi.mock("@/lib/ai/ai-policy", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/ai/ai-policy")>()),
+  readAiDisabledBy: vi.fn(async () => null),
+  assertAiSwitchedOn: vi.fn(async () => undefined),
+}));
+
 vi.mock("ai", () => ({
   generateText: (...args: unknown[]) => generateTextMock(...args),
   Output: { object: (input: unknown) => input },
@@ -186,9 +192,12 @@ describe("visual workflow live third-party scenarios", () => {
     expect(generateTextMock).toHaveBeenCalledTimes(2);
     expect(generateTextMock.mock.calls[0]?.[0]).toMatchObject({
       prompt: "Draft a landing page from the uploaded campaign brief.",
-      maxRetries: 0,
+      maxRetries: 2,
     });
-    expect(resolveLanguageModelMock).toHaveBeenCalledWith({ organizationId: ORGANIZATION_ID });
+    expect(resolveLanguageModelMock).toHaveBeenCalledWith({
+      organizationId: ORGANIZATION_ID,
+      projectId: null,
+    });
     expect(withPublicHttpFetchMock).toHaveBeenCalledWith(
       "https://api.contentful.com/spaces/demo/entries",
       expect.objectContaining({ method: "POST" }),

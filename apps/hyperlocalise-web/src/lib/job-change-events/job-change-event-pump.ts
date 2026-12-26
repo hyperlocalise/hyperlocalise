@@ -12,6 +12,12 @@
  */
 import { and, eq, inArray, isNotNull, lt, sql } from "drizzle-orm";
 
+import {
+  dispatchContentChangeEvents,
+  pruneContentChangeEvents,
+  type DispatchContentChangeEventsResult,
+} from "@/lib/content-change-events/content-change-event-pump";
+import { postJobResultToSlackThread } from "@/lib/agents/slack/job-result-post";
 import { db, schema } from "@/lib/database/client";
 import { createLogger } from "@/lib/log";
 import {
@@ -135,6 +141,7 @@ export async function dispatchJobChangeEvents(input?: {
   organizationId?: string;
   enqueueWebhooks?: typeof enqueueWebhookDeliveriesForEvent;
   notifyPeople?: typeof notifyForJobChangeEvent;
+  postToSlack?: typeof postJobResultToSlackThread;
 }): Promise<DispatchJobChangeEventsResult> {
   const now = input?.now ?? new Date();
   const rows = await claimJobChangeEvents(input?.limit ?? 200, now, input?.organizationId);
@@ -198,6 +205,9 @@ export async function dispatchJobChangeEvents(input?: {
           "job change notification failed",
         );
       }
+      // Last, because Slack can be busy: this throws then, and the event comes back. The steps
+      // above are safe to repeat.
+      await (input?.postToSlack ?? postJobResultToSlackThread)(event);
       await markDispatched(event.id, now);
       result.dispatched += 1;
     } catch (error) {
@@ -269,14 +279,19 @@ export async function pruneJobChangeEvents(now = new Date()): Promise<{
 }
 
 export type JobChangeEventPumpResult = {
-  /** Waiting tasks opened because the job they come after was marked done or cancelled. */
+  /** Waiting tasks opened because the job they come after was marked done. */
   openedTasks: number;
   events: DispatchJobChangeEventsResult;
+  /** Source file, string, translation and progress changes (HL-1165). */
+  contentEvents: DispatchContentChangeEventsResult;
   webhooks: DeliverDueWebhooksResult;
-  pruned: { events: number; deliveries: number };
+  pruned: { events: number; deliveries: number; contentEvents: number };
 };
 
-/** One tick: open waiting tasks, fan out new job changes, send due webhooks, prune old rows. */
+/**
+ * One tick: open waiting tasks, fan out new job and content changes, send due webhooks, prune old
+ * rows.
+ */
 export async function runJobChangeEventPump(input?: {
   eventLimit?: number;
   deliveryLimit?: number;
@@ -305,14 +320,25 @@ export async function runJobChangeEventPump(input?: {
     queue: input?.queue,
     organizationId,
   });
+  const contentEvents = await dispatchContentChangeEvents({
+    limit: input?.eventLimit,
+    now,
+    organizationId,
+  });
   const webhooks = await deliverDueWebhooks({
     limit: input?.deliveryLimit,
     now,
     sender: input?.sender,
     organizationId,
   });
-  const pruned = await pruneJobChangeEvents(now);
+  const pruned = {
+    ...(await pruneJobChangeEvents(now)),
+    contentEvents: await pruneContentChangeEvents(now),
+  };
 
-  logger.info({ openedTasks, events, webhooks, pruned }, "job change event pump tick completed");
-  return { openedTasks, events, webhooks, pruned };
+  logger.info(
+    { openedTasks, events, contentEvents, webhooks, pruned },
+    "job change event pump tick completed",
+  );
+  return { openedTasks, events, contentEvents, webhooks, pruned };
 }

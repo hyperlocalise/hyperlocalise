@@ -1,0 +1,852 @@
+[
+  {
+    "name": "with priority",
+    "concepts": [
+      {
+        "conceptId": "c1",
+        "glossaryId": "g2",
+        "glossaryName": "Zeta",
+        "translatable": true,
+        "terms": [
+          {
+            "id": "t1",
+            "locale": "en",
+            "term": "cart",
+            "status": "preferred",
+            "description": "desc t1",
+            "partOfSpeech": "noun",
+            "caseSensitive": false,
+            "provenance": "manual",
+            "reviewStatus": "approved",
+            "forbidden": false
+          },
+          {
+            "id": "t2",
+            "locale": "de-DE",
+            "term": "Warenkorb",
+            "status": "admitted",
+            "description": "desc t2",
+            "partOfSpeech": "noun",
+            "caseSensitive": false,
+            "provenance": "manual",
+            "reviewStatus": "approved",
+            "forbidden": false
+          },
+          {
+            "id": "t3",
+            "locale": "de-DE",
+            "term": "Korb",
+            "status": "Preferred",
+            "description": "desc t3",
+            "partOfSpeech": "noun",
+            "caseSensitive": false,
+            "provenance": "manual",
+            "reviewStatus": "approved",
+            "forbidden": false
+          },
+          {
+            "id": "t4",
+            "locale": "de-DE",
+            "term": "Einkaufswagen",
+            "status": "not_recommended",
+            "description": "desc t4",
+            "partOfSpeech": "noun",
+            "caseSensitive": false,
+            "provenance": "manual",
+            "reviewStatus": "approved",
+            "forbidden": false
+          },
+          {
+            "id": "t5",
+            "locale": "de",
+            "term": "Wagen",
+            "status": "preferred",
+            "description": "desc t5",
+            "partOfSpeech": "noun",
+            "caseSensitive": false,
+            "provenance": "manual",
+            "reviewStatus": "approved",
+            "forbidden": false
+          },
+          {
+            "id": "t6",
+            "locale": "fr",
+            "term": "panier",
+            "status": "deprecated",
+            "description": "desc t6",
+            "partOfSpeech": "noun",
+            "caseSensitive": false,
+            "provenance": "manual",
+            "reviewStatus": "approved",
+            "forbidden": true
+          },
+          {
+            "id": "t6b",
+            "locale": "fr",
+            "term": "chariot",
+            "status": "obsolete",
+            "description": "desc t6b",
+            "partOfSpeech": "noun",
+            "caseSensitive": false,
+            "provenance": "manual",
+            "reviewStatus": "approved",
+            "forbidden": false
+          }
+        ]
+      },
+      {
+        "conceptId": "c2",
+        "glossaryId": "g1",
+        "glossaryName": "Alpha",
+        "translatable": false,
+        "terms": [
+          {
+            "id": "t7",
+            "locale": "en",
+            "term": "Hyperlocalise",
+            "status": "forbidden",
+            "description": "desc t7",
+            "partOfSpeech": "noun",
+            "caseSensitive": false,
+            "provenance": "manual",
+            "reviewStatus": "approved",
+            "forbidden": false
+          },
+          {
+            "id": "t8",
+            "locale": "en",
+            "term": "HL",
+            "status": "preferred",
+            "description": "desc t8",
+            "partOfSpeech": "noun",
+            "caseSensitive": false,
+            "provenance": "manual",
+            "reviewStatus": "approved",
+            "forbidden": false
+          }
+        ]
+      },
+      {
+        "conceptId": "c3",
+        "glossaryId": "g1",
+        "glossaryName": "Alpha",
+        "translatable": true,
+        "terms": [
+          {
+            "id": "t9",
+            "locale": "en",
+            "term": "Éclair",
+            "status": "preferred",
+            "description": "desc t9",
+            "partOfSpeech": "noun",
+            "caseSensitive": false,
+            "provenance": "manual",
+            "reviewStatus": "approved",
+            "forbidden": false
+          },
+          {
+            "id": "t10",
+            "locale": "de-DE",
+            "term": "Eclair",
+            "status": "admitted",
+            "description": "desc t10",
+            "partOfSpeech": "noun",
+            "caseSensitive": false,
+            "provenance": "manual",
+            "reviewStatus": "approved",
+            "forbidden": true
+          },
+          {
+            "id": "t11",
+            "locale": "de-DE",
+            "term": "Liebesknochen",
+            "status": "admitted",
+            "description": "desc t11",
+            "partOfSpeech": "noun",
+            "caseSensitive": false,
+            "provenance": "manual",
+            "reviewStatus": "approved",
+            "forbidden": false
+          }
+        ]
+      },
+      {
+        "conceptId": "c4",
+        "glossaryId": "g3",
+        "glossaryName": "alpha",
+        "translatable": true,
+        "terms": [
+          {
+            "id": "t12",
+            "locale": "en",
+            "term": "apple",
+            "status": "preferred",
+            "description": "desc t12",
+            "partOfSpeech": "noun",
+            "caseSensitive": false,
+            "provenance": "manual",
+            "reviewStatus": "approved",
+            "forbidden": false
+          },
+          {
+            "id": "t13",
+            "locale": "fr",
+            "term": "pomme",
+            "status": "custom",
+            "description": "desc t13",
+            "partOfSpeech": "noun",
+            "caseSensitive": false,
+            "provenance": "manual",
+            "reviewStatus": "approved",
+            "forbidden": false
+          }
+        ]
+      },
+      {
+        "conceptId": "c5",
+        "glossaryId": "g1",
+        "glossaryName": "Alpha",
+        "translatable": true,
+        "terms": [
+          {
+            "id": "t14",
+            "locale": "de-DE",
+            "term": "orphan",
+            "status": "preferred",
+            "description": "desc t14",
+            "partOfSpeech": "noun",
+            "caseSensitive": false,
+            "provenance": "manual",
+            "reviewStatus": "approved",
+            "forbidden": false
+          }
+        ]
+      }
+    ],
+    "sourceLocale": "en",
+    "targetLocales": [
+      "de-DE",
+      "fr-FR"
+    ],
+    "glossaryPriority": {
+      "g2": 0,
+      "g1": 1,
+      "g3": 1
+    },
+    "expected": [
+      {
+        "id": "t3",
+        "conceptId": "c1",
+        "glossaryId": "g2",
+        "glossaryName": "Zeta",
+        "sourceTerm": "cart",
+        "targetTerm": "Korb",
+        "targetLocale": "de-DE",
+        "description": "desc t1",
+        "partOfSpeech": "noun",
+        "status": "Preferred",
+        "forbidden": false,
+        "caseSensitive": false,
+        "provenance": "manual",
+        "externalKey": null,
+        "reviewStatus": "approved",
+        "acceptedTargetTerms": [
+          "Warenkorb"
+        ]
+      },
+      {
+        "id": "t4",
+        "conceptId": "c1",
+        "glossaryId": "g2",
+        "glossaryName": "Zeta",
+        "sourceTerm": "cart",
+        "targetTerm": "Einkaufswagen",
+        "targetLocale": "de-DE",
+        "description": "desc t1",
+        "partOfSpeech": "noun",
+        "status": "not_recommended",
+        "forbidden": true,
+        "caseSensitive": false,
+        "provenance": "manual",
+        "externalKey": null,
+        "reviewStatus": "approved"
+      },
+      {
+        "id": "t6b",
+        "conceptId": "c1",
+        "glossaryId": "g2",
+        "glossaryName": "Zeta",
+        "sourceTerm": "cart",
+        "targetTerm": "chariot",
+        "targetLocale": "fr-FR",
+        "description": "desc t1",
+        "partOfSpeech": "noun",
+        "status": "obsolete",
+        "forbidden": true,
+        "caseSensitive": false,
+        "provenance": "manual",
+        "externalKey": null,
+        "reviewStatus": "approved"
+      },
+      {
+        "id": "t6",
+        "conceptId": "c1",
+        "glossaryId": "g2",
+        "glossaryName": "Zeta",
+        "sourceTerm": "cart",
+        "targetTerm": "panier",
+        "targetLocale": "fr-FR",
+        "description": "desc t1",
+        "partOfSpeech": "noun",
+        "status": "deprecated",
+        "forbidden": true,
+        "caseSensitive": false,
+        "provenance": "manual",
+        "externalKey": null,
+        "reviewStatus": "approved"
+      },
+      {
+        "id": "t13",
+        "conceptId": "c4",
+        "glossaryId": "g3",
+        "glossaryName": "alpha",
+        "sourceTerm": "apple",
+        "targetTerm": "pomme",
+        "targetLocale": "fr-FR",
+        "description": "desc t12",
+        "partOfSpeech": "noun",
+        "status": "custom",
+        "forbidden": false,
+        "caseSensitive": false,
+        "provenance": "manual",
+        "externalKey": null,
+        "reviewStatus": "approved"
+      },
+      {
+        "id": "t11",
+        "conceptId": "c3",
+        "glossaryId": "g1",
+        "glossaryName": "Alpha",
+        "sourceTerm": "Éclair",
+        "targetTerm": "Liebesknochen",
+        "targetLocale": "de-DE",
+        "description": "desc t9",
+        "partOfSpeech": "noun",
+        "status": "admitted",
+        "forbidden": false,
+        "caseSensitive": false,
+        "provenance": "manual",
+        "externalKey": null,
+        "reviewStatus": "approved"
+      },
+      {
+        "id": "t10",
+        "conceptId": "c3",
+        "glossaryId": "g1",
+        "glossaryName": "Alpha",
+        "sourceTerm": "Éclair",
+        "targetTerm": "Eclair",
+        "targetLocale": "de-DE",
+        "description": "desc t9",
+        "partOfSpeech": "noun",
+        "status": "admitted",
+        "forbidden": true,
+        "caseSensitive": false,
+        "provenance": "manual",
+        "externalKey": null,
+        "reviewStatus": "approved"
+      },
+      {
+        "id": "t8",
+        "conceptId": "c2",
+        "glossaryId": "g1",
+        "glossaryName": "Alpha",
+        "sourceTerm": "HL",
+        "targetTerm": "HL",
+        "targetLocale": "de-DE",
+        "description": "desc t8",
+        "partOfSpeech": "noun",
+        "status": "preferred",
+        "forbidden": false,
+        "caseSensitive": false,
+        "provenance": "manual",
+        "externalKey": null,
+        "reviewStatus": "approved"
+      },
+      {
+        "id": "t8",
+        "conceptId": "c2",
+        "glossaryId": "g1",
+        "glossaryName": "Alpha",
+        "sourceTerm": "HL",
+        "targetTerm": "HL",
+        "targetLocale": "fr-FR",
+        "description": "desc t8",
+        "partOfSpeech": "noun",
+        "status": "preferred",
+        "forbidden": false,
+        "caseSensitive": false,
+        "provenance": "manual",
+        "externalKey": null,
+        "reviewStatus": "approved"
+      },
+      {
+        "id": "t7",
+        "conceptId": "c2",
+        "glossaryId": "g1",
+        "glossaryName": "Alpha",
+        "sourceTerm": "Hyperlocalise",
+        "targetTerm": "Hyperlocalise",
+        "targetLocale": "de-DE",
+        "description": "desc t7",
+        "partOfSpeech": "noun",
+        "status": "forbidden",
+        "forbidden": true,
+        "caseSensitive": false,
+        "provenance": "manual",
+        "externalKey": null,
+        "reviewStatus": "approved"
+      },
+      {
+        "id": "t7",
+        "conceptId": "c2",
+        "glossaryId": "g1",
+        "glossaryName": "Alpha",
+        "sourceTerm": "Hyperlocalise",
+        "targetTerm": "Hyperlocalise",
+        "targetLocale": "fr-FR",
+        "description": "desc t7",
+        "partOfSpeech": "noun",
+        "status": "forbidden",
+        "forbidden": true,
+        "caseSensitive": false,
+        "provenance": "manual",
+        "externalKey": null,
+        "reviewStatus": "approved"
+      }
+    ]
+  },
+  {
+    "name": "no priority",
+    "concepts": [
+      {
+        "conceptId": "c1",
+        "glossaryId": "g2",
+        "glossaryName": "Zeta",
+        "translatable": true,
+        "terms": [
+          {
+            "id": "t1",
+            "locale": "en",
+            "term": "cart",
+            "status": "preferred",
+            "description": "desc t1",
+            "partOfSpeech": "noun",
+            "caseSensitive": false,
+            "provenance": "manual",
+            "reviewStatus": "approved",
+            "forbidden": false
+          },
+          {
+            "id": "t2",
+            "locale": "de-DE",
+            "term": "Warenkorb",
+            "status": "admitted",
+            "description": "desc t2",
+            "partOfSpeech": "noun",
+            "caseSensitive": false,
+            "provenance": "manual",
+            "reviewStatus": "approved",
+            "forbidden": false
+          },
+          {
+            "id": "t3",
+            "locale": "de-DE",
+            "term": "Korb",
+            "status": "Preferred",
+            "description": "desc t3",
+            "partOfSpeech": "noun",
+            "caseSensitive": false,
+            "provenance": "manual",
+            "reviewStatus": "approved",
+            "forbidden": false
+          },
+          {
+            "id": "t4",
+            "locale": "de-DE",
+            "term": "Einkaufswagen",
+            "status": "not_recommended",
+            "description": "desc t4",
+            "partOfSpeech": "noun",
+            "caseSensitive": false,
+            "provenance": "manual",
+            "reviewStatus": "approved",
+            "forbidden": false
+          },
+          {
+            "id": "t5",
+            "locale": "de",
+            "term": "Wagen",
+            "status": "preferred",
+            "description": "desc t5",
+            "partOfSpeech": "noun",
+            "caseSensitive": false,
+            "provenance": "manual",
+            "reviewStatus": "approved",
+            "forbidden": false
+          },
+          {
+            "id": "t6",
+            "locale": "fr",
+            "term": "panier",
+            "status": "deprecated",
+            "description": "desc t6",
+            "partOfSpeech": "noun",
+            "caseSensitive": false,
+            "provenance": "manual",
+            "reviewStatus": "approved",
+            "forbidden": true
+          },
+          {
+            "id": "t6b",
+            "locale": "fr",
+            "term": "chariot",
+            "status": "obsolete",
+            "description": "desc t6b",
+            "partOfSpeech": "noun",
+            "caseSensitive": false,
+            "provenance": "manual",
+            "reviewStatus": "approved",
+            "forbidden": false
+          }
+        ]
+      },
+      {
+        "conceptId": "c2",
+        "glossaryId": "g1",
+        "glossaryName": "Alpha",
+        "translatable": false,
+        "terms": [
+          {
+            "id": "t7",
+            "locale": "en",
+            "term": "Hyperlocalise",
+            "status": "forbidden",
+            "description": "desc t7",
+            "partOfSpeech": "noun",
+            "caseSensitive": false,
+            "provenance": "manual",
+            "reviewStatus": "approved",
+            "forbidden": false
+          },
+          {
+            "id": "t8",
+            "locale": "en",
+            "term": "HL",
+            "status": "preferred",
+            "description": "desc t8",
+            "partOfSpeech": "noun",
+            "caseSensitive": false,
+            "provenance": "manual",
+            "reviewStatus": "approved",
+            "forbidden": false
+          }
+        ]
+      },
+      {
+        "conceptId": "c3",
+        "glossaryId": "g1",
+        "glossaryName": "Alpha",
+        "translatable": true,
+        "terms": [
+          {
+            "id": "t9",
+            "locale": "en",
+            "term": "Éclair",
+            "status": "preferred",
+            "description": "desc t9",
+            "partOfSpeech": "noun",
+            "caseSensitive": false,
+            "provenance": "manual",
+            "reviewStatus": "approved",
+            "forbidden": false
+          },
+          {
+            "id": "t10",
+            "locale": "de-DE",
+            "term": "Eclair",
+            "status": "admitted",
+            "description": "desc t10",
+            "partOfSpeech": "noun",
+            "caseSensitive": false,
+            "provenance": "manual",
+            "reviewStatus": "approved",
+            "forbidden": true
+          },
+          {
+            "id": "t11",
+            "locale": "de-DE",
+            "term": "Liebesknochen",
+            "status": "admitted",
+            "description": "desc t11",
+            "partOfSpeech": "noun",
+            "caseSensitive": false,
+            "provenance": "manual",
+            "reviewStatus": "approved",
+            "forbidden": false
+          }
+        ]
+      },
+      {
+        "conceptId": "c4",
+        "glossaryId": "g3",
+        "glossaryName": "alpha",
+        "translatable": true,
+        "terms": [
+          {
+            "id": "t12",
+            "locale": "en",
+            "term": "apple",
+            "status": "preferred",
+            "description": "desc t12",
+            "partOfSpeech": "noun",
+            "caseSensitive": false,
+            "provenance": "manual",
+            "reviewStatus": "approved",
+            "forbidden": false
+          },
+          {
+            "id": "t13",
+            "locale": "fr",
+            "term": "pomme",
+            "status": "custom",
+            "description": "desc t13",
+            "partOfSpeech": "noun",
+            "caseSensitive": false,
+            "provenance": "manual",
+            "reviewStatus": "approved",
+            "forbidden": false
+          }
+        ]
+      },
+      {
+        "conceptId": "c5",
+        "glossaryId": "g1",
+        "glossaryName": "Alpha",
+        "translatable": true,
+        "terms": [
+          {
+            "id": "t14",
+            "locale": "de-DE",
+            "term": "orphan",
+            "status": "preferred",
+            "description": "desc t14",
+            "partOfSpeech": "noun",
+            "caseSensitive": false,
+            "provenance": "manual",
+            "reviewStatus": "approved",
+            "forbidden": false
+          }
+        ]
+      }
+    ],
+    "sourceLocale": "en",
+    "targetLocales": [
+      "de-DE",
+      "fr-FR"
+    ],
+    "glossaryPriority": null,
+    "expected": [
+      {
+        "id": "t13",
+        "conceptId": "c4",
+        "glossaryId": "g3",
+        "glossaryName": "alpha",
+        "sourceTerm": "apple",
+        "targetTerm": "pomme",
+        "targetLocale": "fr-FR",
+        "description": "desc t12",
+        "partOfSpeech": "noun",
+        "status": "custom",
+        "forbidden": false,
+        "caseSensitive": false,
+        "provenance": "manual",
+        "externalKey": null,
+        "reviewStatus": "approved"
+      },
+      {
+        "id": "t11",
+        "conceptId": "c3",
+        "glossaryId": "g1",
+        "glossaryName": "Alpha",
+        "sourceTerm": "Éclair",
+        "targetTerm": "Liebesknochen",
+        "targetLocale": "de-DE",
+        "description": "desc t9",
+        "partOfSpeech": "noun",
+        "status": "admitted",
+        "forbidden": false,
+        "caseSensitive": false,
+        "provenance": "manual",
+        "externalKey": null,
+        "reviewStatus": "approved"
+      },
+      {
+        "id": "t10",
+        "conceptId": "c3",
+        "glossaryId": "g1",
+        "glossaryName": "Alpha",
+        "sourceTerm": "Éclair",
+        "targetTerm": "Eclair",
+        "targetLocale": "de-DE",
+        "description": "desc t9",
+        "partOfSpeech": "noun",
+        "status": "admitted",
+        "forbidden": true,
+        "caseSensitive": false,
+        "provenance": "manual",
+        "externalKey": null,
+        "reviewStatus": "approved"
+      },
+      {
+        "id": "t8",
+        "conceptId": "c2",
+        "glossaryId": "g1",
+        "glossaryName": "Alpha",
+        "sourceTerm": "HL",
+        "targetTerm": "HL",
+        "targetLocale": "de-DE",
+        "description": "desc t8",
+        "partOfSpeech": "noun",
+        "status": "preferred",
+        "forbidden": false,
+        "caseSensitive": false,
+        "provenance": "manual",
+        "externalKey": null,
+        "reviewStatus": "approved"
+      },
+      {
+        "id": "t8",
+        "conceptId": "c2",
+        "glossaryId": "g1",
+        "glossaryName": "Alpha",
+        "sourceTerm": "HL",
+        "targetTerm": "HL",
+        "targetLocale": "fr-FR",
+        "description": "desc t8",
+        "partOfSpeech": "noun",
+        "status": "preferred",
+        "forbidden": false,
+        "caseSensitive": false,
+        "provenance": "manual",
+        "externalKey": null,
+        "reviewStatus": "approved"
+      },
+      {
+        "id": "t7",
+        "conceptId": "c2",
+        "glossaryId": "g1",
+        "glossaryName": "Alpha",
+        "sourceTerm": "Hyperlocalise",
+        "targetTerm": "Hyperlocalise",
+        "targetLocale": "de-DE",
+        "description": "desc t7",
+        "partOfSpeech": "noun",
+        "status": "forbidden",
+        "forbidden": true,
+        "caseSensitive": false,
+        "provenance": "manual",
+        "externalKey": null,
+        "reviewStatus": "approved"
+      },
+      {
+        "id": "t7",
+        "conceptId": "c2",
+        "glossaryId": "g1",
+        "glossaryName": "Alpha",
+        "sourceTerm": "Hyperlocalise",
+        "targetTerm": "Hyperlocalise",
+        "targetLocale": "fr-FR",
+        "description": "desc t7",
+        "partOfSpeech": "noun",
+        "status": "forbidden",
+        "forbidden": true,
+        "caseSensitive": false,
+        "provenance": "manual",
+        "externalKey": null,
+        "reviewStatus": "approved"
+      },
+      {
+        "id": "t3",
+        "conceptId": "c1",
+        "glossaryId": "g2",
+        "glossaryName": "Zeta",
+        "sourceTerm": "cart",
+        "targetTerm": "Korb",
+        "targetLocale": "de-DE",
+        "description": "desc t1",
+        "partOfSpeech": "noun",
+        "status": "Preferred",
+        "forbidden": false,
+        "caseSensitive": false,
+        "provenance": "manual",
+        "externalKey": null,
+        "reviewStatus": "approved",
+        "acceptedTargetTerms": [
+          "Warenkorb"
+        ]
+      },
+      {
+        "id": "t4",
+        "conceptId": "c1",
+        "glossaryId": "g2",
+        "glossaryName": "Zeta",
+        "sourceTerm": "cart",
+        "targetTerm": "Einkaufswagen",
+        "targetLocale": "de-DE",
+        "description": "desc t1",
+        "partOfSpeech": "noun",
+        "status": "not_recommended",
+        "forbidden": true,
+        "caseSensitive": false,
+        "provenance": "manual",
+        "externalKey": null,
+        "reviewStatus": "approved"
+      },
+      {
+        "id": "t6b",
+        "conceptId": "c1",
+        "glossaryId": "g2",
+        "glossaryName": "Zeta",
+        "sourceTerm": "cart",
+        "targetTerm": "chariot",
+        "targetLocale": "fr-FR",
+        "description": "desc t1",
+        "partOfSpeech": "noun",
+        "status": "obsolete",
+        "forbidden": true,
+        "caseSensitive": false,
+        "provenance": "manual",
+        "externalKey": null,
+        "reviewStatus": "approved"
+      },
+      {
+        "id": "t6",
+        "conceptId": "c1",
+        "glossaryId": "g2",
+        "glossaryName": "Zeta",
+        "sourceTerm": "cart",
+        "targetTerm": "panier",
+        "targetLocale": "fr-FR",
+        "description": "desc t1",
+        "partOfSpeech": "noun",
+        "status": "deprecated",
+        "forbidden": true,
+        "caseSensitive": false,
+        "provenance": "manual",
+        "externalKey": null,
+        "reviewStatus": "approved"
+      }
+    ]
+  }
+]

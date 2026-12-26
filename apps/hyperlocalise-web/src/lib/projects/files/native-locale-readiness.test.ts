@@ -13,62 +13,46 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import {
-  buildJobsByLocaleFromRecords,
   buildNativeFileLocaleReadiness,
   fileNeedsAttentionFromReadiness,
-  mapJobStatusToLocaleReadiness,
-  parseJobTargetLocales,
+  nativeFileLocaleReadinessFromCounts,
 } from "./native-locale-readiness";
 
 describe("native-locale-readiness", () => {
-  it("parses target locales from job payloads", () => {
-    expect(parseJobTargetLocales({ targetLocales: ["fr-FR", "de-DE"] })).toEqual([
-      "fr-FR",
-      "de-DE",
-    ]);
-    expect(parseJobTargetLocales({})).toEqual([]);
+  it("derives readiness from translated and approved string counts", () => {
+    expect(nativeFileLocaleReadinessFromCounts(undefined)).toBe("missing");
+    expect(nativeFileLocaleReadinessFromCounts({ total: 0, translated: 0, approved: 0 })).toBe(
+      "missing",
+    );
+    expect(nativeFileLocaleReadinessFromCounts({ total: 4, translated: 0, approved: 0 })).toBe(
+      "missing",
+    );
+    expect(nativeFileLocaleReadinessFromCounts({ total: 4, translated: 3, approved: 3 })).toBe(
+      "in_progress",
+    );
+    expect(nativeFileLocaleReadinessFromCounts({ total: 4, translated: 4, approved: 3 })).toBe(
+      "needs_review",
+    );
+    expect(nativeFileLocaleReadinessFromCounts({ total: 4, translated: 4, approved: 4 })).toBe(
+      "ready",
+    );
   });
 
-  it("maps job statuses to locale readiness", () => {
-    expect(mapJobStatusToLocaleReadiness("succeeded")).toBe("ready");
-    expect(mapJobStatusToLocaleReadiness("waiting_for_review")).toBe("needs_review");
-    expect(mapJobStatusToLocaleReadiness("failed")).toBe("stale");
-    expect(mapJobStatusToLocaleReadiness("running")).toBe("in_progress");
-  });
-
-  it("builds latest job status per locale", () => {
-    const jobsByLocale = buildJobsByLocaleFromRecords([
-      {
-        status: "failed",
-        createdAt: new Date("2026-01-01T00:00:00.000Z"),
-        inputPayload: { targetLocales: ["fr-FR"] },
-      },
-      {
-        status: "succeeded",
-        createdAt: new Date("2026-01-02T00:00:00.000Z"),
-        inputPayload: { targetLocales: ["fr-FR", "de-DE"] },
-      },
-    ]);
-
-    expect(jobsByLocale.get("fr-FR")?.status).toBe("succeeded");
-    expect(jobsByLocale.get("de-DE")?.status).toBe("succeeded");
-  });
-
-  it("marks missing locales and attention states", () => {
+  it("builds readiness for every target locale, marking locales with no strings missing", () => {
     const readiness = buildNativeFileLocaleReadiness({
-      targetLocales: ["fr-FR", "de-DE"],
-      jobsByLocale: buildJobsByLocaleFromRecords([
-        {
-          status: "succeeded",
-          createdAt: new Date("2026-01-02T00:00:00.000Z"),
-          inputPayload: { targetLocales: ["fr-FR"] },
-        },
+      targetLocales: ["fr-FR", "de-DE", "ja-JP"],
+      total: 2,
+      countsByLocale: new Map([
+        ["fr-FR", { translated: 2, approved: 2 }],
+        ["de-DE", { translated: 2, approved: 0 }],
+        ["it-IT", { translated: 2, approved: 2 }],
       ]),
     });
 
     expect(readiness).toEqual({
       "fr-FR": "ready",
-      "de-DE": "missing",
+      "de-DE": "needs_review",
+      "ja-JP": "missing",
     });
     expect(fileNeedsAttentionFromReadiness(readiness)).toBe(true);
   });

@@ -12,13 +12,15 @@
  */
 import { randomUUID } from "node:crypto";
 
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 
 import { db, schema } from "@/lib/database/client";
-import { insertJobs } from "@/lib/job-change-events/job-writes";
+import { updateJobs } from "@/lib/job-change-events/job-writes";
 import { ensureDefaultWorkspaceTeam } from "@/lib/teams/default-workspace-team";
 
+import { seedPostEditTask, seedSourceFile } from "./content-editor-fixture";
 import type { EmulatorIdentity } from "./emulator-identity";
+import { localIds } from "./library-fixture";
 
 export type VendorTaskFixture = {
   organizationSlug: string;
@@ -102,99 +104,27 @@ export async function provisionVendorTaskFixture(
     targetLocales: ["fr-FR", "de-DE"],
   });
 
-  async function addFile(sourcePath: string, strings: Array<[key: string, text: string]>) {
-    const storedFileId = `file_${randomUUID()}`;
-    const filename = sourcePath.split("/").at(-1) ?? sourcePath;
-    await db.insert(schema.storedFiles).values({
-      id: storedFileId,
-      organizationId: organization!.id,
-      projectId,
-      role: "source",
-      sourceKind: "repository_file",
-      storageProvider: "vercel_blob",
-      storageKey: `e2e/${storedFileId}/${filename}`,
-      storageUrl: `https://example.test/${storedFileId}/${filename}`,
-      filename,
-      contentType: "application/json",
-      byteSize: 2,
-      sha256: "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
-      metadata: { sourcePath },
-    });
-    const [sourceFile] = await db
-      .insert(schema.repositorySourceFiles)
-      .values({ organizationId: organization!.id, projectId, sourcePath })
-      .returning({ id: schema.repositorySourceFiles.id });
-    const [version] = await db
-      .insert(schema.repositorySourceFileVersions)
-      .values({
-        repositorySourceFileId: sourceFile!.id,
-        organizationId: organization!.id,
-        projectId,
-        sourcePath,
-        storedFileId,
-        ingestState: "ingested",
-      })
-      .returning({ id: schema.repositorySourceFileVersions.id });
-    for (const [key, text] of strings) {
-      const [translationKey] = await db
-        .insert(schema.projectTranslationKeys)
-        .values({
-          organizationId: organization!.id,
-          projectId,
-          repositorySourceFileId: sourceFile!.id,
-          key,
-          sourceText: text,
-          normalizedSourceText: text.toLowerCase(),
-        })
-        .returning({ id: schema.projectTranslationKeys.id });
-      // A machine translation waiting for a person, as a post-edit task has: the editor opens
-      // on the strings that need review.
-      await db.insert(schema.projectTranslations).values({
-        organizationId: organization!.id,
-        projectId,
-        translationKeyId: translationKey!.id,
-        targetLocale: "fr-FR",
-        text: `MT ${text}`,
-        status: "needs_review",
-      });
-    }
-    return { storedFileId, versionId: version!.id };
-  }
-
   const sourcePath = `locales/vendor-${suffix}.json`;
   const otherSourcePath = `locales/other-${suffix}.json`;
   const sourceTexts: [string, string] = [`Welcome back ${suffix}`, `Sign out ${suffix}`];
-  const { storedFileId, versionId } = await addFile(sourcePath, [
-    ["home.welcome", sourceTexts[0]],
-    ["home.signOut", sourceTexts[1]],
+  const project = { organizationId: organization.id, projectId };
+  // A machine translation waiting for a person, as a post-edit task has: the editor opens on the
+  // strings that need review.
+  const machineTranslated = (key: string, sourceText: string) => ({
+    key,
+    sourceText,
+    text: `MT ${sourceText}`,
+  });
+  const file = await seedSourceFile(project, sourcePath, [
+    machineTranslated("home.welcome", sourceTexts[0]),
+    machineTranslated("home.signOut", sourceTexts[1]),
   ]);
-  await addFile(otherSourcePath, [["secret.plan", `Not for the vendor ${suffix}`]]);
+  await seedSourceFile(project, otherSourcePath, [
+    machineTranslated("secret.plan", `Not for the vendor ${suffix}`),
+  ]);
 
-  const taskId = `job_${randomUUID()}`;
   const taskTitle = `Post-edit: vendor-${suffix}.json`;
-  await insertJobs(db, {
-    values: {
-      id: taskId,
-      organizationId: organization.id,
-      projectId,
-      ownerUserId: user.id,
-      assigneeType: "user",
-      kind: "proofread",
-      status: "waiting_for_review",
-      inputPayload: {
-        sourceFileId: storedFileId,
-        sourceLocale: "en-US",
-        targetLocales: ["fr-FR"],
-        metadata: { title: taskTitle, workflowTaskStep: "edit", sourcePath },
-      },
-    },
-  });
-  // The upload the task was made for: what gives its owner the file.
-  await db.insert(schema.translationJobDetails).values({
-    jobId: taskId,
-    type: "file",
-    sourceFileVersionId: versionId,
-  });
+  const taskId = await seedPostEditTask(project, { ownerUserId: user.id, file, title: taskTitle });
 
   return {
     organizationSlug: organization.slug,
@@ -206,4 +136,90 @@ export async function provisionVendorTaskFixture(
     sourceTexts,
     otherSourcePath,
   };
+}
+
+/**
+ * Makes the person the manager of a new vendor team of their workspace, and puts them in no other
+ * team, as an admin does on the team's page. The person must exist locally: provisioned as a member,
+ * or signed in once.
+ */
+export async function makeVendorTeamManager(identity: EmulatorIdentity) {
+  const { organizationId, userId } = await localIds(identity);
+  const name = `Vendor E2E ${randomUUID().slice(0, 8)}`;
+  const [team] = await db
+    .insert(schema.teams)
+    .values({ organizationId, slug: `vendor-${randomUUID().slice(0, 8)}`, name, isVendor: true })
+    .returning({ id: schema.teams.id });
+  await db.delete(schema.teamMemberships).where(eq(schema.teamMemberships.userId, userId));
+  await db.insert(schema.teamMemberships).values({ teamId: team!.id, userId, role: "manager" });
+  return { teamId: team!.id, name };
+}
+
+/** Moves people to a vendor team, out of every other team. They must have signed in once. */
+export async function moveToVendorTeam(teamId: string, userIds: readonly string[]) {
+  await db
+    .delete(schema.teamMemberships)
+    .where(inArray(schema.teamMemberships.userId, [...userIds]));
+  await db
+    .insert(schema.teamMemberships)
+    .values(userIds.map((userId) => ({ teamId, userId, role: "member" as const })));
+}
+
+export type TeamTaskFixture = {
+  projectId: string;
+  taskId: string;
+  taskTitle: string;
+  sourcePath: string;
+  sourceText: string;
+};
+
+/**
+ * Seeds a project in the workspace's default team with one file, and an open post-edit task on
+ * it, in French, given to a vendor team and handed to no one yet. The admin must have signed in.
+ */
+export async function provisionTeamTaskFixture(
+  admin: EmulatorIdentity,
+  teamId: string,
+): Promise<TeamTaskFixture> {
+  const { organizationId, userId } = await localIds(admin);
+  const team = await ensureDefaultWorkspaceTeam(organizationId);
+  const suffix = randomUUID().slice(0, 8);
+  const projectId = `project_${randomUUID()}`;
+  await db.insert(schema.projects).values({
+    id: projectId,
+    organizationId,
+    teamId: team.id,
+    name: `Team task E2E ${suffix}`,
+    description: "",
+    translationContext: "",
+    sourceLocale: "en-US",
+    targetLocales: ["fr-FR"],
+  });
+
+  const project = { organizationId, projectId };
+  const sourcePath = `locales/team-${suffix}.json`;
+  const sourceText = `Checkout ${suffix}`;
+  const file = await seedSourceFile(project, sourcePath, [
+    { key: "cart.checkout", sourceText, text: `MT ${sourceText}` },
+  ]);
+  const taskTitle = `Post-edit: team-${suffix}.json`;
+  // Seeded with an owner, then given to the team with none, as the team's tasks start out.
+  const taskId = await seedPostEditTask(project, { ownerUserId: userId, file, title: taskTitle });
+  await updateJobs(db, {
+    set: { ownerUserId: null, assigneeType: null },
+    where: eq(schema.jobs.id, taskId),
+  });
+  await db
+    .insert(schema.jobAudienceEntries)
+    .values({ organizationId, jobId: taskId, kind: "team", teamId, position: 0 });
+  return { projectId, taskId, taskTitle, sourcePath, sourceText };
+}
+
+/** Who owns a task now, by local user id, or null when nobody does. */
+export async function readTaskOwner(taskId: string) {
+  const [job] = await db
+    .select({ ownerUserId: schema.jobs.ownerUserId })
+    .from(schema.jobs)
+    .where(eq(schema.jobs.id, taskId));
+  return job?.ownerUserId ?? null;
 }

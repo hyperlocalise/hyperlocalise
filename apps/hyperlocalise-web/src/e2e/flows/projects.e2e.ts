@@ -12,23 +12,37 @@
  */
 import { describe, it } from "vite-plus/test";
 
+import { projectDialogMessages } from "@/packages/projects/editing-projects/project-dialog.messages";
+import { projectsPageViewMessages } from "@/packages/projects/tracking-projects/projects-page-view.messages";
+
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
+import { uiText } from "../helpers/ui-text";
 
 describe("projects", () => {
   useE2eBrowser();
 
+  // @journey project.create
   it("creates a native localization project from the projects page", async () => {
     const page = getE2ePage();
     const projectName = `E2E Project ${Date.now()}`;
 
     await loginAsAdmin(page);
-    await page.getByRole("link", { name: "Projects", exact: true }).click();
+    await page.locator('[data-slot="sidebar"] a[href$="/projects"]').click();
 
-    await page.getByRole("button", { name: "Create project" }).click();
-    await page.getByRole("heading", { name: "Create project" }).waitFor({ state: "visible" });
+    await page
+      .getByRole("button", { name: uiText(projectsPageViewMessages.createProject) })
+      .click();
+    await page
+      .getByRole("heading", { name: uiText(projectsPageViewMessages.createProjectTitle) })
+      .waitFor({ state: "visible" });
 
-    await page.getByRole("textbox", { name: "Name" }).fill(projectName);
-    await page.getByRole("button", { name: "Save project" }).click();
+    await page
+      .getByRole("textbox", { name: uiText(projectDialogMessages.nameLabel) })
+      .fill(projectName);
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: uiText(projectDialogMessages.createProject) })
+      .click();
 
     await page.getByText(projectName).waitFor({ state: "visible" });
   });

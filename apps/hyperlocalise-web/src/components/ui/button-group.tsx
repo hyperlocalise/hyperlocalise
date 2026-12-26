@@ -10,15 +10,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { mergeProps } from "@base-ui/react/merge-props";
-import { useRender } from "@base-ui/react/use-render";
+import { renderElement, type RenderProp } from "@ui-sdk/react/primitive";
+import * as SDK from "@ui-sdk/react/separator";
 import { cva, type VariantProps } from "class-variance-authority";
 
-import { cn } from "@/lib/primitives/cn";
-import { Separator } from "@/components/ui/separator";
+import { withoutLayoutOverrides, type WithoutStyling } from "@/components/ui/layout/tokens";
 
 const buttonGroupVariants = cva(
-  "flex w-fit items-stretch *:focus-visible:relative *:focus-visible:z-10 has-[>[data-slot=button-group]]:gap-2 has-[select[aria-hidden=true]:last-child]:[&>[data-slot=select-trigger]:last-of-type]:rounded-e-lg [&>[data-slot=select-trigger]:not([class*='w-'])]:w-fit [&>input]:flex-1",
+  "flex w-fit items-stretch *:focus-visible:relative *:focus-visible:z-10 *:active:scale-none! has-[>[data-slot=button-group]]:gap-2 has-[select[aria-hidden=true]:last-child]:[&>[data-slot=select-trigger]:last-of-type]:rounded-e-lg [&>[data-slot=select-trigger]:not([class*='w-'])]:w-fit [&>input]:flex-1",
   {
     variants: {
       orientation: {
@@ -34,57 +33,53 @@ const buttonGroupVariants = cva(
   },
 );
 
+/**
+ * Buttons that belong together, joined into one shape. To choose one of a few values, use
+ * `SegmentedControl`. For buttons that only stand next to each other, use `Row`.
+ */
 function ButtonGroup({
-  className,
   orientation,
   ...props
-}: React.ComponentProps<"div"> & VariantProps<typeof buttonGroupVariants>) {
+}: WithoutStyling<React.ComponentProps<"div">> & VariantProps<typeof buttonGroupVariants>) {
   return (
     <div
       role="group"
+      {...withoutLayoutOverrides(props)}
       data-slot="button-group"
       data-orientation={orientation}
-      className={cn(buttonGroupVariants({ orientation }), className)}
-      {...props}
+      className={buttonGroupVariants({ orientation })}
     />
   );
 }
 
-function ButtonGroupText({ className, render, ...props }: useRender.ComponentProps<"div">) {
-  return useRender({
-    defaultTagName: "div",
-    props: mergeProps<"div">(
-      {
-        className: cn(
-          "flex items-center gap-2 rounded-lg border bg-muted px-2.5 text-sm font-medium [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4",
-          className,
-        ),
-      },
-      props,
-    ),
-    render,
-    state: {
-      slot: "button-group-text",
+function ButtonGroupText({
+  render,
+  ...props
+}: WithoutStyling<React.ComponentProps<"div">> & { render?: RenderProp }) {
+  return renderElement(
+    "div",
+    {
+      ...withoutLayoutOverrides(props),
+      "data-slot": "button-group-text",
+      className:
+        "flex items-center gap-2 rounded-lg border bg-muted px-2.5 text-sm font-medium [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4",
     },
-  });
+    render,
+  );
 }
 
 function ButtonGroupSeparator({
-  className,
   orientation = "vertical",
   ...props
-}: React.ComponentProps<typeof Separator>) {
+}: WithoutStyling<Omit<React.ComponentProps<typeof SDK.Separator>, "children">>) {
   return (
-    <Separator
+    <SDK.Separator
+      {...withoutLayoutOverrides(props)}
       data-slot="button-group-separator"
       orientation={orientation}
-      className={cn(
-        "relative self-stretch bg-input data-horizontal:mx-px data-horizontal:w-auto data-vertical:my-px data-vertical:h-auto",
-        className,
-      )}
-      {...props}
+      className="relative shrink-0 self-stretch bg-input data-horizontal:mx-px data-horizontal:h-px data-vertical:my-px data-vertical:w-px"
     />
   );
 }
 
-export { ButtonGroup, ButtonGroupSeparator, ButtonGroupText, buttonGroupVariants };
+export { ButtonGroup, ButtonGroupSeparator, ButtonGroupText };

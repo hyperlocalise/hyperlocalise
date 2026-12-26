@@ -17,10 +17,11 @@ import { KeyIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import type { FailureNoticeState } from "@/components/ui/failure-notice";
 import { CrowdinUserPatConnectDialog } from "@/components/app-shell/crowdin-user-pat-connect-dialog";
+import { crowdinUserPatConnectDialogMessages } from "@/components/app-shell/crowdin-user-pat-connect-dialog.messages";
 import { Button } from "@/components/ui/button";
 import { apiClient } from "@/lib/api-client-instance";
-import { cn } from "@/lib/primitives/cn";
 import {
   formatTmsUserConnectProviderLabel,
   type TmsUserConnectProviderKind,
@@ -28,18 +29,54 @@ import {
 
 import { tmsUserConnectButtonMessages } from "./tms-user-connect-button.messages";
 
+/** Starts a person's OAuth sign-in to their TMS and returns the page to send them to. */
+export async function startTmsUserOAuth({
+  organizationSlug,
+  providerKind,
+  fallbackMessage,
+}: {
+  organizationSlug: string;
+  providerKind: TmsUserConnectProviderKind;
+  fallbackMessage: string;
+}): Promise<string> {
+  const returnTo = `${window.location.pathname}${window.location.search}`;
+  const route =
+    providerKind === "phrase"
+      ? apiClient.api.orgs[":organizationSlug"]["external-tms-provider-credential"].phrase.user
+          .oauth.start
+      : providerKind === "lokalise"
+        ? apiClient.api.orgs[":organizationSlug"]["external-tms-provider-credential"].lokalise.user
+            .oauth.start
+        : apiClient.api.orgs[":organizationSlug"]["external-tms-provider-credential"].crowdin.user
+            .oauth.start;
+  const response = await route.$post({ param: { organizationSlug }, json: { returnTo } });
+  if (!response.ok) {
+    const body = (await response.json().catch(() => null)) as {
+      error?: string;
+      message?: string;
+    } | null;
+    throw new Error(body?.message ?? body?.error ?? fallbackMessage);
+  }
+  const body = (await response.json()) as { authorizationUrl: string };
+  return body.authorizationUrl;
+}
+
 export function TmsUserConnectButton({
   organizationSlug,
   providerKind,
   providerDisplayName,
   connectMethod = "oauth",
-  className,
+  failure,
 }: {
   organizationSlug: string;
   providerKind: TmsUserConnectProviderKind;
   providerDisplayName?: string;
   connectMethod?: "oauth" | "pat";
-  className?: string;
+  /**
+   * Where the page has room under the button, its `useFailureNotice`. The app bar has none, so there
+   * a toast says that the sign-in did not start.
+   */
+  failure?: FailureNoticeState;
 }) {
   const intl = useIntl();
   const label = providerDisplayName ?? formatTmsUserConnectProviderLabel(providerKind);
@@ -50,43 +87,27 @@ export function TmsUserConnectButton({
     if (isPending) return;
 
     setIsPending(true);
+    failure?.clear();
     try {
-      const returnTo = `${window.location.pathname}${window.location.search}`;
-      const route =
-        providerKind === "phrase"
-          ? apiClient.api.orgs[":organizationSlug"]["external-tms-provider-credential"].phrase.user
-              .oauth.start
-          : providerKind === "lokalise"
-            ? apiClient.api.orgs[":organizationSlug"]["external-tms-provider-credential"].lokalise
-                .user.oauth.start
-            : apiClient.api.orgs[":organizationSlug"]["external-tms-provider-credential"].crowdin
-                .user.oauth.start;
-      const response = await route.$post({
-        param: { organizationSlug },
-        json: { returnTo },
-      });
-
-      if (!response.ok) {
-        const body = (await response.json().catch(() => null)) as {
-          error?: string;
-          message?: string;
-        } | null;
-        throw new Error(
-          body?.message ??
-            body?.error ??
-            intl.formatMessage(tmsUserConnectButtonMessages.startFailed, { provider: label }),
-        );
-      }
-
-      const body = (await response.json()) as { authorizationUrl: string };
-      window.location.assign(body.authorizationUrl);
+      window.location.assign(
+        await startTmsUserOAuth({
+          organizationSlug,
+          providerKind,
+          fallbackMessage: intl.formatMessage(tmsUserConnectButtonMessages.startFailed, {
+            provider: label,
+          }),
+        }),
+      );
     } catch (error) {
       setIsPending(false);
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : intl.formatMessage(tmsUserConnectButtonMessages.startFailed, { provider: label }),
-      );
+      const title = intl.formatMessage(tmsUserConnectButtonMessages.startFailed, {
+        provider: label,
+      });
+      if (failure) {
+        failure.show(title, error);
+      } else {
+        toast.error(error instanceof Error ? error.message : title);
+      }
     }
   }
 
@@ -105,19 +126,12 @@ export function TmsUserConnectButton({
         type="button"
         size="sm"
         variant="outline"
-        className={cn("hidden sm:inline-flex", className)}
-        disabled={isPending}
+        pending={isPending}
+        pendingLabel={<FormattedMessage {...tmsUserConnectButtonMessages.connecting} />}
         onClick={handleClick}
       >
-        <KeyIcon className="size-4" />
-        {isPending ? (
-          <FormattedMessage {...tmsUserConnectButtonMessages.connecting} />
-        ) : (
-          <FormattedMessage
-            {...tmsUserConnectButtonMessages.connect}
-            values={{ provider: label }}
-          />
-        )}
+        <KeyIcon className="size-4" data-icon="inline-start" />
+        <FormattedMessage {...tmsUserConnectButtonMessages.connect} values={{ provider: label }} />
       </Button>
 
       {providerKind === "crowdin" && connectMethod === "pat" ? (
@@ -126,6 +140,17 @@ export function TmsUserConnectButton({
           providerDisplayName={label}
           open={patDialogOpen}
           onOpenChange={setPatDialogOpen}
+          onConnected={() => {
+            // On a page, what the connection was needed for shows in place of the button. In the app
+            // bar the button just goes away.
+            if (failure) return;
+            // oxlint-disable-next-line hyperlocalise/no-success-toast -- The button is gone.
+            toast.success(
+              intl.formatMessage(crowdinUserPatConnectDialogMessages.connected, {
+                provider: label,
+              }),
+            );
+          }}
         />
       ) : null}
     </>

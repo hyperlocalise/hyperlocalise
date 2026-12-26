@@ -7,9 +7,9 @@ import (
 	"unicode/utf16"
 
 	"github.com/google/uuid"
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
 	"github.com/hyperlocalise/hyperlocalise/internal/guidelines"
 	"github.com/hyperlocalise/hyperlocalise/internal/guidelines/check"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/stretchr/testify/require"
 )
 
@@ -64,7 +64,7 @@ func TestQaFindingExplainReplacesClassifierCopy(t *testing.T) {
 		Message:    "Use vous.",
 		Suggestion: "vous",
 		PassageID:  "p1",
-	}}, Model: "openai/gpt-6-luna"}}
+	}}, Passages: []check.Passage{{ID: "p1", Text: "Address the reader as vous.\n"}}, Model: "openai/gpt-6-luna"}}
 	api.guidelines = &guidelineCheckAPI{checker: checker}
 
 	rec := qaReportRequest(api, scope, http.MethodPost, scope.OrgPath("/qa-reports/findings/"+findingID+"/explain"), "")
@@ -84,6 +84,12 @@ func TestQaFindingExplainReplacesClassifierCopy(t *testing.T) {
 	require.Equal(t, "Use vous. Suggestion: vous", message)
 	require.False(t, reasoning)
 	require.JSONEq(t, `["tu","vous"]`, string(tokens))
+
+	for _, path := range []string{"/qa-reports/findings", "/projects/" + scope.ProjectID + "/qa-reports/latest-findings?locale=fr-FR"} {
+		list := qaReportRequest(api, scope, http.MethodGet, scope.OrgPath(path), "")
+		require.Equal(t, http.StatusOK, list.Code, list.Body.String())
+		require.Contains(t, list.Body.String(), `"passageText":"Address the reader as vous."`)
+	}
 }
 
 func TestQaFindingExplainLeavesRowWhenLunaMissesOrCreditIsExhausted(t *testing.T) {

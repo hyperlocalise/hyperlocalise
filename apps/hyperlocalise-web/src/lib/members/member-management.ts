@@ -52,7 +52,7 @@ export function getRoleBadgeVariant(_role: OrganizationMembershipRole): "outline
 export function getRoleBadgeClassName(role: OrganizationMembershipRole): string {
   switch (role) {
     case "admin":
-      return "border-grove-500/35 bg-grove-100 text-grove-900 dark:border-grove-300/20 dark:bg-grove-300/10 dark:text-grove-300";
+      return "border-success-border bg-success-muted text-success";
     case "localization_manager":
     case "developer":
       return "border-border bg-muted text-foreground";

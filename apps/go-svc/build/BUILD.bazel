@@ -1,0 +1,5 @@
+# The spellcheck test checks apps/sandbox-image's copy against this script.
+exports_files(
+    ["fetch-dictionaries.sh"],
+    visibility = ["//internal/i18n/spellcheck:__pkg__"],
+)

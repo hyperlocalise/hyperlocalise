@@ -12,7 +12,11 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { jobTemplateBodySchema, jobTemplateUpdateSchema } from "./job-template-types";
+import {
+  jobTemplateBodySchema,
+  jobTemplateStepOrderError,
+  jobTemplateUpdateSchema,
+} from "./job-template-types";
 
 const steps = [{ id: "pe", step: "post_edit", assignment: { mode: "unassigned" } }];
 
@@ -22,6 +26,24 @@ describe("job template schemas", () => {
       description: "",
       head: "none",
     });
+  });
+
+  it("takes a translate step only first, in a template that does not start with AI", () => {
+    const translate = { id: "tr", step: "translate", assignment: { mode: "unassigned" } };
+    expect(
+      jobTemplateBodySchema.safeParse({ name: "TEP", steps: [translate, ...steps] }).success,
+    ).toBe(true);
+    expect(
+      jobTemplateBodySchema.safeParse({ name: "TEP", steps: [...steps, translate] }).success,
+    ).toBe(false);
+    expect(
+      jobTemplateBodySchema.safeParse({ name: "TEP", head: "ai_translate", steps: [translate] })
+        .success,
+    ).toBe(false);
+    expect(jobTemplateStepOrderError("none", [{ step: "translate" }, { step: "translate" }])).toBe(
+      "A translate step can only be the first step.",
+    );
+    expect(jobTemplateStepOrderError("ai_translate", [{ step: "post_edit" }])).toBeNull();
   });
 
   it("leaves out of an update the fields the body left out", () => {

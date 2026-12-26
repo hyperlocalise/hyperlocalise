@@ -22,7 +22,6 @@ import {
   type IssueSheetTemplateConfigBody,
   type IssueSheetUpdateIssueBody,
 } from "@/api/routes/project/issue-sheet.schema";
-import type { IssueSheetImportBody } from "@/api/routes/project/issue-sheet.schema";
 import { PRODUCT_USAGE_ANALYTICS_EVENTS } from "@/lib/analytics/events";
 import { serverAnalytics } from "@/lib/analytics/server";
 import { db, schema, type DatabaseClient } from "@/lib/database/client";
@@ -32,6 +31,7 @@ import { allocateNextIssueIdentifier } from "@/lib/projects/issue-identifier/all
 import { isLegacyIssueUuid } from "@/lib/projects/issue-identifier/project-issue-identifier";
 
 import { isErr } from "@/lib/primitives/result/results";
+import { recordQueryChanges, recordQueryReset } from "@/lib/sync/query-changes";
 
 function issueIdOrIdentifierMatch(issueId: string) {
   return isLegacyIssueUuid(issueId)
@@ -50,10 +50,6 @@ import {
   mapIssueSheetCommentRow,
   type IssueSheetComment,
 } from "./issue-sheet-comment-service";
-import {
-  runIssueSheetCsvImport,
-  type IssueSheetImportResult,
-} from "./issue-sheet-csv-import-runner";
 import {
   buildIssueListFilterConditions,
   buildIssueListOrderBy,
@@ -78,8 +74,8 @@ export {
   ISSUE_SHEET_PROTECTED_COLUMN_KEYS,
 };
 
-export const ISSUE_SHEET_ACTIVITY_ASSIGNEE_CHANGED = "assignee_changed" as const;
-export const ISSUE_SHEET_ACTIVITY_ISSUE_CREATED = "issue_created" as const;
+const ISSUE_SHEET_ACTIVITY_ASSIGNEE_CHANGED = "assignee_changed" as const;
+const ISSUE_SHEET_ACTIVITY_ISSUE_CREATED = "issue_created" as const;
 export const ISSUE_SHEET_ACTIVITY_STATUS_CHANGED = "status_changed" as const;
 export const ISSUE_SHEET_ACTIVITY_ISSUE_TYPE_CHANGED = "issue_type_changed" as const;
 export const ISSUE_SHEET_ACTIVITY_PRIORITY_CHANGED = "priority_changed" as const;
@@ -683,9 +679,15 @@ export class IssueSheetService {
       throw new Error("issue_sheet_column_not_deletable");
     }
 
-    await this.database
-      .delete(schema.issueSheetColumns)
-      .where(eq(schema.issueSheetColumns.id, existing.id));
+    await this.database.transaction(async (tx) => {
+      await tx.delete(schema.issueSheetColumns).where(eq(schema.issueSheetColumns.id, existing.id));
+      // Every query loses its value in the column.
+      await recordQueryReset(tx, {
+        organizationId: input.organizationId,
+        projectId: input.projectId,
+        actor: { actorKind: "system" },
+      });
+    });
 
     return { deleted: true };
   }
@@ -1434,6 +1436,14 @@ export class IssueSheetService {
         }
       }
 
+      await recordQueryChanges(tx, {
+        organizationId: input.organizationId,
+        projectId: input.projectId,
+        actor: { actorKind: "user", actorUserId: input.actorUserId },
+        kind: "query",
+        ids: [issue.id],
+      });
+
       return issue;
     });
 
@@ -1481,6 +1491,11 @@ export class IssueSheetService {
     body: IssueSheetUpdateIssueBody;
     priority?: "P0" | "P1" | "P2";
     returnOutcome?: boolean;
+    /**
+     * Whether the caller may change issues in a language. It is checked against the locked row and
+     * the language the issue moves to, and a refusal throws `issue_locale_forbidden`.
+     */
+    allowsLocale?: (locale: string | null) => boolean;
   }): Promise<IssueSheetIssue | IssueSheetUpdateIssueOutcome | null> {
     const nextStatus = input.body.status;
     const resolvedAt =
@@ -1552,6 +1567,15 @@ export class IssueSheetService {
 
       if (!current) {
         return null;
+      }
+
+      if (
+        input.allowsLocale &&
+        (!input.allowsLocale(current.targetLocale) ||
+          (Object.hasOwn(input.body, "targetLocale") &&
+            !input.allowsLocale(input.body.targetLocale ?? null)))
+      ) {
+        throw new Error("issue_locale_forbidden");
       }
 
       const nextAssigneeUserId = assigneeChanging
@@ -1729,6 +1753,16 @@ export class IssueSheetService {
         }
       }
 
+      if (coreActuallyChanged || priorityActuallyChanged) {
+        await recordQueryChanges(tx, {
+          organizationId: input.organizationId,
+          projectId: input.projectId,
+          actor: { actorKind: "user", actorUserId: input.actorUserId },
+          kind: "query",
+          ids: [current.id],
+        });
+      }
+
       return {
         issueId: current.id,
         coreActuallyChanged,
@@ -1796,15 +1830,6 @@ export class IssueSheetService {
     }
 
     return issue;
-  }
-
-  async importFromCsv(input: {
-    organizationId: string;
-    projectId: string;
-    actorUserId: string;
-    body: IssueSheetImportBody;
-  }): Promise<IssueSheetImportResult> {
-    return runIssueSheetCsvImport(this, input);
   }
 
   async getIssueForActor(input: {
@@ -2123,6 +2148,13 @@ export class IssueSheetService {
         actorUserId: input.actorUserId,
         previousPriority,
         nextPriority: input.priority,
+      });
+      await recordQueryChanges(tx, {
+        organizationId: input.organizationId,
+        projectId: input.projectId,
+        actor: { actorKind: "user", actorUserId: input.actorUserId },
+        kind: "query",
+        ids: [current.id],
       });
 
       return { outcome: "updated" as const };

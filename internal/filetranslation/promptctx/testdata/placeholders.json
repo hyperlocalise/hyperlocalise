@@ -1,0 +1,214 @@
+{
+  "mismatch": [
+    {
+      "sourceText": "Pay ⟦A⟧ and ⟦B⟧",
+      "translatedText": "Zahle ⟦B⟧ und ⟦A⟧",
+      "patterns": [
+        "⟦[A-Z]+\\d*⟧",
+        "%\\w+%",
+        "(?<=x)bad",
+        ""
+      ],
+      "approvedText": null,
+      "expected": null,
+      "feedback": null
+    },
+    {
+      "sourceText": "Pay ⟦A⟧ and ⟦B⟧ ⟦B⟧",
+      "translatedText": "Zahle ⟦B⟧ ⟦C⟧",
+      "patterns": [
+        "⟦[A-Z]+\\d*⟧",
+        "%\\w+%",
+        "(?<=x)bad",
+        ""
+      ],
+      "approvedText": null,
+      "expected": {
+        "missing": [
+          "⟦A⟧",
+          "⟦B⟧"
+        ],
+        "extra": [
+          "⟦C⟧"
+        ]
+      },
+      "feedback": "Placeholders: keep these placeholders exactly as written: ⟦A⟧, ⟦B⟧; do not add placeholders the source does not have: ⟦C⟧."
+    },
+    {
+      "sourceText": "Hi %name%",
+      "translatedText": "Hallo %name% %extra%",
+      "patterns": [
+        "⟦[A-Z]+\\d*⟧",
+        "%\\w+%",
+        "(?<=x)bad",
+        ""
+      ],
+      "approvedText": null,
+      "expected": {
+        "missing": [],
+        "extra": [
+          "%extra%"
+        ]
+      },
+      "feedback": "Placeholders: do not add placeholders the source does not have: %extra%."
+    },
+    {
+      "sourceText": "Hi %name%",
+      "translatedText": "Hallo",
+      "patterns": [
+        "⟦[A-Z]+\\d*⟧",
+        "%\\w+%",
+        "(?<=x)bad",
+        ""
+      ],
+      "approvedText": "Hallo",
+      "expected": null,
+      "feedback": null
+    },
+    {
+      "sourceText": "Hi %name%",
+      "translatedText": "Hallo",
+      "patterns": [],
+      "approvedText": null,
+      "expected": null,
+      "feedback": null
+    },
+    {
+      "sourceText": "no tokens",
+      "translatedText": "keine",
+      "patterns": [
+        "⟦[A-Z]+\\d*⟧",
+        "%\\w+%",
+        "(?<=x)bad",
+        ""
+      ],
+      "approvedText": null,
+      "expected": null,
+      "feedback": null
+    },
+    {
+      "sourceText": "\u001eHLHTPH_x_1\u001f{a}",
+      "translatedText": "{a}{b}",
+      "patterns": [
+        "\\{\\w\\}",
+        "\u001e\\w+"
+      ],
+      "approvedText": null,
+      "expected": {
+        "missing": [],
+        "extra": [
+          "{b}"
+        ]
+      },
+      "feedback": "Placeholders: do not add placeholders the source does not have: {b}."
+    },
+    {
+      "sourceText": "ab abc",
+      "translatedText": "abc ab",
+      "patterns": [
+        "ab",
+        "abc"
+      ],
+      "approvedText": null,
+      "expected": null,
+      "feedback": null
+    }
+  ],
+  "partition": {
+    "patterns": [
+      "⟦[A-Z]+\\d*⟧",
+      "%\\w+%",
+      "(?<=x)bad",
+      ""
+    ],
+    "kept": {
+      "a": "Hallo %n%",
+      "c": "y",
+      "d": "z"
+    },
+    "rejectedKeys": [
+      "b"
+    ]
+  },
+  "joins": [
+    {
+      "parts": [
+        null,
+        "  a ",
+        null,
+        "",
+        " b"
+      ],
+      "expected": "a\n\nb"
+    },
+    {
+      "parts": [
+        null,
+        "  "
+      ],
+      "expected": null
+    },
+    {
+      "parts": [
+        "x"
+      ],
+      "expected": "x"
+    }
+  ],
+  "capFeedback": {
+    "input": [
+      "line 0",
+      "line 1",
+      "line 2",
+      "line 3",
+      "line 4",
+      "line 5",
+      "line 6",
+      "line 7",
+      "line 8",
+      "line 9",
+      "line 10",
+      "line 11",
+      "line 12",
+      "line 13",
+      "line 14",
+      "line 15",
+      "line 16",
+      "line 17",
+      "line 18",
+      "line 19",
+      "line 20",
+      "line 21",
+      "line 22",
+      "line 23",
+      "line 24",
+      "line 0",
+      "line 1",
+      "line 2",
+      "line 3",
+      "line 4"
+    ],
+    "expected": [
+      "line 0",
+      "line 1",
+      "line 2",
+      "line 3",
+      "line 4",
+      "line 5",
+      "line 6",
+      "line 7",
+      "line 8",
+      "line 9",
+      "line 10",
+      "line 11",
+      "line 12",
+      "line 13",
+      "line 14",
+      "line 15",
+      "line 16",
+      "line 17",
+      "line 18",
+      "line 19"
+    ]
+  }
+}

@@ -12,97 +12,125 @@
  */
 import { makeAutoObservable } from "mobx";
 
+import type { MemoryCleanupKind } from "@/packages/memories/deleting-entries/memory-cleanup-submenu";
+import type { NewMemoryEntry } from "@/packages/memories/editing-entries/memory-entry-details";
+
 import {
   readTmEntryCursorStack,
   writeTmEntryCursorStack,
-} from "../_components/tm-entry-list-state";
+  type TmEntryBulkFilters,
+} from "./tm-entry-list-state";
 
-export type TmEntryForm = {
-  sourceLocale: string;
-  targetLocale: string;
-  sourceText: string;
-  targetText: string;
+/** A Clean up action waiting for the user to confirm it. */
+export type TmEntryCleanupRequest = {
+  kind: MemoryCleanupKind;
+  filters: TmEntryBulkFilters;
+  count: number;
 };
 
-export function emptyTmEntryForm(): TmEntryForm {
+export function emptyTmEntryForm(): NewMemoryEntry {
   return {
     sourceLocale: "en-US",
-    targetLocale: "fr-FR",
+    targetLocale: "",
     sourceText: "",
     targetText: "",
+    key: "",
+    reviewStatus: "approved",
   };
 }
 
+/** Where the preselected source language of a new entry comes from. */
+export type TmEntrySourceLocaleOrigin = "memory" | "project";
+
+/**
+ * The languages a new entry starts with: the source language most entries of the memory have, or
+ * that of a project that uses it, and the memory's other language when it has only one.
+ */
+export function newTmEntryLocales(input: {
+  sourceLocale?: string | null;
+  localeCoverage: string[];
+  projects: { sourceLocale: string | null; targetLocales: string[] }[];
+}): { sourceLocale?: string; targetLocale?: string; origin: TmEntrySourceLocaleOrigin | null } {
+  const project = input.projects.find((item) => item.sourceLocale);
+  const sourceLocale = input.sourceLocale ?? project?.sourceLocale ?? undefined;
+  const covered = input.localeCoverage.filter((locale) => locale !== sourceLocale);
+  const targets = covered.length > 0 ? covered : (project?.targetLocales ?? []);
+  return {
+    ...(sourceLocale ? { sourceLocale } : {}),
+    ...(targets.length === 1 ? { targetLocale: targets[0] } : {}),
+    origin: input.sourceLocale ? "memory" : sourceLocale ? "project" : null,
+  };
+}
+
+/** The dialogs of the memory's page. Only one is open at a time. */
+export type TranslationMemoryDialog =
+  | "add-entry"
+  | "projects"
+  | "import"
+  | "import-history"
+  | "export"
+  | "find-replace"
+  | "details"
+  | "delete";
+
 export class TranslationMemoryDetailStore {
-  readonly organizationSlug: string;
-  readonly memoryId: string;
-  entryForm: TmEntryForm = emptyTmEntryForm();
-  selectedProjectId = "";
-  addEntryOpen = false;
-  projectsOpen = false;
-  importHistoryOpen = false;
+  entryForm: NewMemoryEntry = emptyTmEntryForm();
+  sourceLocaleOrigin: TmEntrySourceLocaleOrigin | null = null;
+  dialog: TranslationMemoryDialog | null = null;
   selectedEntryIds: string[] = [];
+  // True when the user chose every entry matching the filters, not only this page.
+  allMatchingSelected = false;
   confirmBulkDeleteOpen = false;
+  cleanupRequest: TmEntryCleanupRequest | null = null;
   cursorNotice: string | null = null;
   startInEditMode = false;
   cursorStack: string[] = [];
 
-  constructor(organizationSlug: string, memoryId: string) {
-    this.organizationSlug = organizationSlug;
-    this.memoryId = memoryId;
+  constructor() {
     makeAutoObservable(this, {}, { autoBind: true });
   }
 
-  get canSubmitEntry() {
-    return (
-      this.entryForm.sourceText.trim().length > 0 &&
-      this.entryForm.targetText.trim().length > 0 &&
-      this.entryForm.sourceLocale.trim().length > 0 &&
-      this.entryForm.targetLocale.trim().length > 0
-    );
-  }
-
-  setEntryForm(entryForm: TmEntryForm) {
+  setEntryForm(entryForm: NewMemoryEntry) {
     this.entryForm = entryForm;
   }
 
-  patchEntryForm(patch: Partial<TmEntryForm>) {
+  patchEntryForm(patch: Partial<NewMemoryEntry>) {
     this.entryForm = { ...this.entryForm, ...patch };
+    if (patch.sourceLocale !== undefined) {
+      this.sourceLocaleOrigin = null;
+    }
   }
 
   resetEntryForm() {
     this.entryForm = emptyTmEntryForm();
   }
 
-  setAddEntryOpen(open: boolean) {
-    this.addEntryOpen = open;
-    if (!open) {
+  openDialog(dialog: TranslationMemoryDialog) {
+    this.dialog = dialog;
+  }
+
+  /** Closes this dialog. Another one that has opened since stays open. */
+  closeDialog(dialog: TranslationMemoryDialog) {
+    if (this.dialog === dialog) {
+      this.dialog = null;
+    }
+    if (dialog === "add-entry") {
       this.entryForm = emptyTmEntryForm();
     }
   }
 
-  openAddEntry() {
-    this.addEntryOpen = true;
-  }
-
-  setSelectedProjectId(selectedProjectId: string) {
-    this.selectedProjectId = selectedProjectId;
-  }
-
-  clearSelectedProject() {
-    this.selectedProjectId = "";
-  }
-
-  setProjectsOpen(open: boolean) {
-    this.projectsOpen = open;
-  }
-
-  setImportHistoryOpen(open: boolean) {
-    this.importHistoryOpen = open;
+  openAddEntry(locales?: ReturnType<typeof newTmEntryLocales>) {
+    if (locales) {
+      const { origin, ...values } = locales;
+      this.entryForm = { ...this.entryForm, ...values };
+      this.sourceLocaleOrigin = origin;
+    }
+    this.dialog = "add-entry";
   }
 
   setSelectedEntryIds(selectedEntryIds: string[]) {
     this.selectedEntryIds = selectedEntryIds;
+    this.allMatchingSelected = false;
   }
 
   toggleEntryId(entryId: string, selected: boolean) {
@@ -114,14 +142,29 @@ export class TranslationMemoryDetailStore {
       return;
     }
     this.selectedEntryIds = this.selectedEntryIds.filter((id) => id !== entryId);
+    this.allMatchingSelected = false;
   }
 
   setVisibleSelection(visibleEntryIds: string[], selected: boolean) {
     this.selectedEntryIds = selected ? visibleEntryIds : [];
+    this.allMatchingSelected = false;
+  }
+
+  selectAllMatching() {
+    this.allMatchingSelected = true;
   }
 
   clearSelection() {
     this.selectedEntryIds = [];
+    this.allMatchingSelected = false;
+  }
+
+  requestCleanup(cleanupRequest: TmEntryCleanupRequest) {
+    this.cleanupRequest = cleanupRequest;
+  }
+
+  clearCleanupRequest() {
+    this.cleanupRequest = null;
   }
 
   setConfirmBulkDeleteOpen(open: boolean) {

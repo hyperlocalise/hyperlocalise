@@ -19,7 +19,7 @@ import { workosAuthMiddleware } from "@/api/auth/workos";
 import { createRequestBodyLimitMiddleware } from "@/api/middleware/request-body-limit";
 import { badRequestResponse, payloadTooLargeResponse } from "@/api/response.schema";
 import { db, schema } from "@/lib/database/client";
-import { getFileStorageAdapter } from "@/lib/file-storage/get-file-storage-adapter";
+import { getStoredFileStore } from "@/lib/file-storage/stored-file-store";
 import type { FileStorageAdapter } from "@/lib/file-storage/types";
 import { createStoredFile } from "@/lib/file-storage/records";
 import { isEncodedProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
@@ -102,7 +102,7 @@ export function createFileRoutes(options: CreateFileRoutesOptions = {}) {
         projectId = project.id;
       }
 
-      const adapter = options.fileStorageAdapter ?? getFileStorageAdapter();
+      const adapter = options.fileStorageAdapter;
       const storedFile = await createStoredFile({
         organizationId: orgId,
         projectId,
@@ -146,9 +146,9 @@ export function createFileRoutes(options: CreateFileRoutesOptions = {}) {
           organizationId: schema.storedFiles.organizationId,
           projectId: schema.storedFiles.projectId,
           createdByUserId: schema.storedFiles.createdByUserId,
+          sourceInteractionId: schema.storedFiles.sourceInteractionId,
           storageProvider: schema.storedFiles.storageProvider,
           storageKey: schema.storedFiles.storageKey,
-          storageUrl: schema.storedFiles.storageUrl,
           filename: schema.storedFiles.filename,
           contentType: schema.storedFiles.contentType,
         })
@@ -156,19 +156,11 @@ export function createFileRoutes(options: CreateFileRoutesOptions = {}) {
         .where(and(eq(schema.storedFiles.id, fileId), eq(schema.storedFiles.organizationId, orgId)))
         .limit(1);
 
-      if (
-        !file ||
-        !(await canAccessStoredFile(c.var.auth, {
-          organizationId: file.organizationId,
-          projectId: file.projectId,
-          createdByUserId: file.createdByUserId,
-        }))
-      ) {
+      if (!file || !(await canAccessStoredFile(c.var.auth, file))) {
         return fileNotFoundResponse(c);
       }
 
-      const adapter = options.fileStorageAdapter ?? getFileStorageAdapter();
-      const storedObject = await adapter.get({ keyOrUrl: file.storageKey });
+      const storedObject = await getStoredFileStore(options.fileStorageAdapter).read(file);
 
       if (!storedObject) {
         return fileNotFoundResponse(c);

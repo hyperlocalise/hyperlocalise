@@ -13,85 +13,12 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import {
-  applyLoopsSegmentTranslations,
   buildLoopsEmailSourcePath,
-  extractLoopsTextSegments,
   isLoopsLanguageCodeMismatch,
   isLoopsLocaleCopyName,
   loopsEmailCopyName,
-  parseLoopsEmailEnvelope,
-  serializeLoopsEmailEnvelope,
   toLoopsLanguageCode,
 } from "./html-envelope";
-
-const LMX = [
-  "<Document>",
-  "<Paragraph>Hi {data.name},</Paragraph>",
-  "<Paragraph>Your order is ready.</Paragraph>",
-  "<Paragraph>   </Paragraph>",
-  "</Document>",
-].join("");
-
-describe("extractLoopsTextSegments", () => {
-  it("extracts text runs between LMX tags and skips whitespace", () => {
-    expect(extractLoopsTextSegments(LMX)).toEqual(["Hi {data.name},", "Your order is ready."]);
-  });
-
-  it("ignores markup-only content", () => {
-    expect(extractLoopsTextSegments('<Document><Image src="x" /></Document>')).toEqual([]);
-  });
-});
-
-describe("loops HTML envelope", () => {
-  it("round-trips subject, preview text, and segments", () => {
-    const { html } = serializeLoopsEmailEnvelope({
-      subject: "Welcome {data.name}",
-      previewText: "A quick preview",
-      lmx: LMX,
-    });
-
-    const parsed = parseLoopsEmailEnvelope(html);
-
-    expect(parsed.subject).toBe("Welcome <!--HL_LOOPS_VAR_0-->");
-    expect(parsed.previewText).toBe("A quick preview");
-    expect(parsed.segments).toEqual(["Hi <!--HL_LOOPS_VAR_0-->,", "Your order is ready."]);
-  });
-
-  it("keeps variable placeholders intact through the envelope", () => {
-    const { html, tokensBySegment } = serializeLoopsEmailEnvelope({
-      subject: "Hi",
-      lmx: LMX,
-    });
-
-    expect(tokensBySegment[0]).toEqual(["{data.name}"]);
-    // Placeholders are entity-escaped so they survive as visible text in HTML editors.
-    expect(html).toContain("&lt;!--HL_LOOPS_VAR_0--&gt;");
-    expect(html).not.toContain("{data.name}");
-  });
-});
-
-describe("applyLoopsSegmentTranslations", () => {
-  it("splices translated segments back into the source LMX", () => {
-    const out = applyLoopsSegmentTranslations({
-      lmx: LMX,
-      translatedSegments: ["Bonjour <!--HL_LOOPS_VAR_0-->,", "Votre commande est prête."],
-      tokensBySegment: [["{data.name}"], []],
-    });
-
-    expect(out).toContain("<Paragraph>Bonjour {data.name},</Paragraph>");
-    expect(out).toContain("<Paragraph>Votre commande est prête.</Paragraph>");
-  });
-
-  it("leaves missing translations on the source text", () => {
-    const out = applyLoopsSegmentTranslations({
-      lmx: LMX,
-      translatedSegments: [],
-      tokensBySegment: [],
-    });
-
-    expect(out).toBe(LMX);
-  });
-});
 
 describe("loops paths and locale copies", () => {
   it("builds stable source paths per resource kind", () => {
@@ -125,7 +52,12 @@ describe("loops paths and locale copies", () => {
   it("names locale copies like the Loops dashboard convention", () => {
     expect(loopsEmailCopyName("Welcome", "fr")).toBe("Welcome [fr]");
     expect(isLoopsLocaleCopyName("Welcome [fr]")).toBe(true);
+    expect(isLoopsLocaleCopyName("Welcome [es-419]")).toBe(true);
+    expect(isLoopsLocaleCopyName("Welcome [fil-PH]")).toBe(true);
     expect(isLoopsLocaleCopyName("Welcome")).toBe(false);
+    expect(isLoopsLocaleCopyName("Promo [Q4]")).toBe(false);
+    expect(isLoopsLocaleCopyName("Promo [VIP]")).toBe(false);
+    expect(isLoopsLocaleCopyName("Promo [draft]")).toBe(false);
   });
 
   it("maps project locales to ISO 639-1 language codes", () => {
@@ -136,7 +68,9 @@ describe("loops paths and locale copies", () => {
     expect(toLoopsLanguageCode("zh-CN")).toBe("zh");
     expect(toLoopsLanguageCode("zh-TW")).toBe("zh");
     expect(toLoopsLanguageCode("zh_Hant")).toBe("zh");
-    expect(toLoopsLanguageCode("")).toBe("en");
+    // Filipino is not Finnish.
+    expect(toLoopsLanguageCode("fil-PH")).toBeNull();
+    expect(toLoopsLanguageCode("")).toBeNull();
   });
 
   it("detects a missing or mismatched stored language label", () => {

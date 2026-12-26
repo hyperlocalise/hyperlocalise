@@ -20,6 +20,8 @@ type ImportOptions struct {
 type HTMLImportOptions struct {
 	// Extra tag names to skip in addition to head, script, style, and pre.
 	ExcludedElements []string `json:"excludedElements,omitempty"`
+	// Attribute names to skip translating (for example "alt" or "title").
+	ExcludedAttributes []string `json:"excludedAttributes,omitempty"`
 	// When true, entries that look like ICU MessageFormat are marked format=icu.
 	ICUSubfilter bool `json:"icuSubfilter,omitempty"`
 	// Extra <meta name|property> values whose content is translated, in addition
@@ -63,7 +65,9 @@ type ExcelColumnScheme struct {
 }
 
 func (o HTMLImportOptions) active() bool {
-	return len(normalizeNameList(o.ExcludedElements)) > 0 || o.ICUSubfilter ||
+	return len(normalizeNameList(o.ExcludedElements)) > 0 ||
+		len(normalizeNameList(o.ExcludedAttributes)) > 0 ||
+		o.ICUSubfilter ||
 		len(normalizeNameList(o.MetaNames)) > 0
 }
 
@@ -120,6 +124,26 @@ func (c ExcelColumnScheme) target(locale string) int {
 		}
 	}
 	return best
+}
+
+// LocalesWithoutTargetColumn returns the target locales a workbook read through o has no
+// column to write to. Without a header row there is no first-row header to match and no row
+// to name an appended column in, so each target locale needs a mapped column; writing the
+// workbook fails for one that has none. It is nil when the workbook has a header row.
+func (o ExcelImportOptions) LocalesWithoutTargetColumn(sourceLocale string, targetLocales []string) []string {
+	if !o.active() || o.headerRow() {
+		return nil
+	}
+	var missing []string
+	for _, locale := range targetLocales {
+		if xlsxHeaderSlug(locale) == xlsxHeaderSlug(sourceLocale) {
+			continue
+		}
+		if o.Columns.target(locale) < 0 {
+			missing = append(missing, locale)
+		}
+	}
+	return missing
 }
 
 func optionalColumnIndex(value *int) int {

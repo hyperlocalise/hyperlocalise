@@ -1,0 +1,61 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { isDatePeriod } from "@/lib/time-zone/date-periods";
+
+import type { ViewToolbarActiveFilter, ViewToolbarFilterCategory } from "./view-toolbar";
+
+/** The row of active filters a menu's selection gives: one entry per field that has a value. */
+export function activeFiltersOf<TField extends string>(
+  categories: readonly ViewToolbarFilterCategory<TField>[],
+  selectedValues: Readonly<Partial<Record<TField, readonly string[]>>>,
+): ViewToolbarActiveFilter<TField>[] {
+  return categories.flatMap((category) => {
+    const values = selectedValues[category.id];
+    if (!values?.length) return [];
+    const options = values.map((value) =>
+      category.options.find((option) => option.value === value),
+    );
+    return [
+      {
+        id: category.id,
+        field: category.id,
+        fieldLabel: category.label,
+        valueLabel: values.map((value, index) => options[index]?.label ?? value).join(", "),
+        // An icon belongs to one value, so several are told by their names.
+        valueIcon: options.length === 1 ? options[0]?.icon : undefined,
+      },
+    ];
+  });
+}
+
+/**
+ * Days as `YYYY-MM-DD`. Both ends count, and a missing end is open. `from` can also be a period,
+ * which is kept as a period, so a link or a saved view that holds it stays current. Turn it into
+ * a day with `firstDayOf` when asking the server.
+ */
+export type DateFilterRange = { from?: string; to?: string };
+
+/** Stands for days someone picked that are none of the periods. */
+export const CUSTOM_DATES_VALUE = "custom";
+
+/** The selected value of a date field: a period, `CUSTOM_DATES_VALUE`, or none. */
+export function selectedDatePeriod({ from, to }: DateFilterRange): string[] {
+  if (!from && !to) return [];
+  return [!to && isDatePeriod(from) ? from : CUSTOM_DATES_VALUE];
+}
+
+/** The days after someone picks a value of a date field. Picking the one that is on clears it. */
+export function toggleDatePeriod(range: DateFilterRange, value: string): DateFilterRange {
+  if (selectedDatePeriod(range)[0] === value) return {};
+  return isDatePeriod(value) ? { from: value } : range;
+}

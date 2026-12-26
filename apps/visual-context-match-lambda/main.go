@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log"
 	"log/slog"
 	"os"
 	"strings"
@@ -20,6 +19,8 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore/s3compat"
 	secretstore "github.com/hyperlocalise/hyperlocalise/internal/secretsmanager"
+	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
+	"github.com/hyperlocalise/hyperlocalise/internal/servicelog/lambdalog"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -65,22 +66,28 @@ func (h *visualContextMatchHandler) Handle(ctx context.Context, event events.SQS
 	}
 	pool, err := h.database.currentPool(ctx)
 	if err != nil {
+		lambdalog.BatchFailed(ctx, h.logger, "visual_context_match_batch_failed", "connect_database", err, len(event.Records))
 		return batchResponse{}, err
 	}
-	worker := &matchWorker{logger: h.logger, repo: pgMatchRepository{pool: pool}, objects: h.objects, detector: h.detector, decider: h.decider}
+	worker := &matchWorker{repo: pgMatchRepository{pool: pool}, objects: h.objects, detector: h.detector, decider: h.decider}
+	videoWorker := &videoScanWorker{repo: pgVideoScanRepository{pool: pool}, objects: h.objects, detector: h.detector}
 	failed := make([]batchItemFailure, 0)
 	for _, record := range event.Records {
-		message, err := decodeVisualContextMatchMessage(record.Body)
-		if err != nil {
-			h.logger.ErrorContext(ctx, "visual_context_match_message_rejected", "message_id", record.MessageId, "error", err)
-			failed = append(failed, batchItemFailure{ItemIdentifier: record.MessageId})
-			continue
-		}
-		runCtx, cancel := context.WithTimeout(ctx, matchTimeout)
-		err = worker.Process(runCtx, message.ProcessID)
-		cancel()
-		if err != nil {
-			h.logger.ErrorContext(ctx, "visual_context_match_failed", "process_id", message.ProcessID, "error", err)
+		retry := lambdalog.Message(ctx, h.logger, record, func(ctx context.Context) lambdalog.Result {
+			message, err := decodeVisualContextMatchMessage(record.Body)
+			if err != nil {
+				return lambdalog.Rejected("visual_context_match_message_rejected", "invalid_message", "error", err.Error()).Again()
+			}
+			servicelog.Identify(ctx, "process_id", message.ProcessID)
+			runCtx, cancel := context.WithTimeout(ctx, matchTimeout)
+			defer cancel()
+			if message.Kind == messageKindVideoScan {
+				return videoWorker.Process(runCtx, message.ProcessID)
+			}
+			result, _ := worker.Process(runCtx, message.ProcessID)
+			return result
+		})
+		if retry {
 			failed = append(failed, batchItemFailure{ItemIdentifier: record.MessageId})
 		}
 	}
@@ -173,33 +180,33 @@ func newDecider(ctx context.Context, secrets secretstore.API, logger *slog.Logge
 }
 
 func main() {
-	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
+	logger := lambdalog.Setup("visual-context-match-lambda")
 	secretConfig, err := secretstore.ConfigFromEnv()
 	if err != nil {
-		log.Fatal(err)
+		lambdalog.Fatal("load_secret_configuration", err)
 	}
 	awsConfig, err := config.LoadDefaultConfig(context.Background())
 	if err != nil {
-		log.Fatal(err)
+		lambdalog.Fatal("load_aws_configuration", err)
 	}
 	secrets := awssecretsmanager.NewFromConfig(awsConfig)
 	loader, err := secretstore.NewLoader(secrets, secretConfig)
 	if err != nil {
-		log.Fatal(err)
+		lambdalog.Fatal("configure_secret_loader", err)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), databaseInitializationTimeout)
 	defer cancel()
 	database := &databaseConnection{provider: loader}
 	if _, err := database.currentPool(ctx); err != nil {
-		log.Fatalf("configure visual context match database: %v", err)
+		lambdalog.Fatal("connect_database", err)
 	}
 	objects, err := newRegistry(ctx)
 	if err != nil {
-		log.Fatalf("configure visual context match object storage: %v", err)
+		lambdalog.Fatal("configure_object_storage", err)
 	}
 	decider, err := newDecider(ctx, secrets, logger)
 	if err != nil {
-		log.Fatalf("configure visual context match decisions: %v", err)
+		lambdalog.Fatal("configure_decisions", err)
 	}
 	textractClient := textract.NewFromConfig(awsConfig, func(o *textract.Options) {
 		if region := strings.TrimSpace(os.Getenv("TEXTRACT_REGION")); region != "" {

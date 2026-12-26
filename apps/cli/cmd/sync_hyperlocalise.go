@@ -26,6 +26,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/pathguard"
 	"github.com/hyperlocalise/hyperlocalise/pkg/hyperlocaliseapi"
 	config "github.com/hyperlocalise/hyperlocalise/pkg/i18nconfig"
+	"golang.org/x/sync/errgroup"
 )
 
 var (
@@ -41,6 +42,12 @@ type hyperlocaliseSyncRuntime struct {
 	apiBaseURL string
 	apiKey     string
 	client     *hyperlocaliseAPIClient
+	// fetchProjectLocaleMapping loads the project's localeCodeMapping from the public API
+	// before planning target paths. Runtimes built from config set it, except for a dry run,
+	// which plans with locales.mapping alone.
+	fetchProjectLocaleMapping bool
+	// mergedLocaleMapping caches the project mapping merged with locales.mapping.
+	mergedLocaleMapping map[string]string
 }
 
 type hyperlocaliseFilePlan struct {
@@ -64,6 +71,8 @@ type hyperlocalisePushReport struct {
 	UploadedFiles int    `json:"uploadedFiles"`
 	FailedItems   int    `json:"failedItems"`
 	DryRun        bool   `json:"dryRun"`
+	// Translations lists the local translation files uploaded with --translations.
+	Translations []hyperlocaliseTranslationImportItem `json:"translations,omitempty"`
 }
 
 type hyperlocalisePullReport struct {
@@ -72,7 +81,16 @@ type hyperlocalisePullReport struct {
 	PlannedFiles int    `json:"plannedFiles"`
 	Downloaded   int    `json:"downloaded"`
 	Skipped      int    `json:"skipped"`
-	DryRun       bool   `json:"dryRun"`
+	// Missing counts the skipped files the platform has nothing for (404). They fail the run
+	// unless --allow-missing is set.
+	Missing int `json:"missing"`
+	// Untranslated lists the files left out because none of their strings is translated
+	// (--skip-untranslated-files). They are counted in Skipped and do not fail the run.
+	Untranslated []string `json:"untranslated,omitempty"`
+	// Failed counts the files the platform could not export, listed in Failures.
+	Failed   int      `json:"failed"`
+	Failures []string `json:"failures,omitempty"`
+	DryRun   bool     `json:"dryRun"`
 }
 
 type hyperlocaliseAPIClient struct {
@@ -92,9 +110,37 @@ func (e *hyperlocaliseAPIError) Error() string {
 	return fmt.Sprintf("hyperlocalise api returned %d: %s", e.StatusCode, strings.TrimSpace(e.Body))
 }
 
+// hyperlocaliseAPIErrorCode returns the `error` code of an API error response body, or "".
+func hyperlocaliseAPIErrorCode(err error) string {
+	var apiErr *hyperlocaliseAPIError
+	if !errors.As(err, &apiErr) {
+		return ""
+	}
+	var body struct {
+		Error string `json:"error"`
+	}
+	if json.Unmarshal([]byte(apiErr.Body), &body) != nil {
+		return ""
+	}
+	return body.Error
+}
+
 func isHyperlocaliseNotFound(err error) bool {
 	var apiErr *hyperlocaliseAPIError
 	return errors.As(err, &apiErr) && apiErr.StatusCode == http.StatusNotFound
+}
+
+// isHyperlocaliseLocaleNotInProject reports the download's refusal of a locale that is not one of
+// the project's target locales (HL-1150). A pull counts it as missing, like a 404.
+func isHyperlocaliseLocaleNotInProject(err error) bool {
+	var apiErr *hyperlocaliseAPIError
+	if !errors.As(err, &apiErr) || apiErr.StatusCode != http.StatusBadRequest {
+		return false
+	}
+	var body struct {
+		Error string `json:"error"`
+	}
+	return json.Unmarshal([]byte(apiErr.Body), &body) == nil && body.Error == "locale_not_in_project"
 }
 
 // isHyperlocaliseProjectNotNative reports the public API's refusal of an upload to a project
@@ -116,7 +162,9 @@ type hyperlocaliseUploadFileResponse struct {
 	} `json:"file"`
 }
 
-func newHyperlocaliseSyncRuntime(configPath string) (*hyperlocaliseSyncRuntime, error) {
+// newHyperlocaliseSyncRuntime reads the sync settings from the config. A dry run is offline, so it
+// needs no API key.
+func newHyperlocaliseSyncRuntime(configPath string, dryRun bool) (*hyperlocaliseSyncRuntime, error) {
 	cfg, err := config.LoadForCLI(configPath)
 	if err != nil {
 		return nil, err
@@ -135,7 +183,7 @@ func newHyperlocaliseSyncRuntime(configPath string) (*hyperlocaliseSyncRuntime, 
 
 	apiKeyEnv := strings.TrimSpace(cfg.Hyperlocalise.APIKeyEnv)
 	apiKey := strings.TrimSpace(os.Getenv(apiKeyEnv))
-	if apiKey == "" {
+	if apiKey == "" && !dryRun {
 		return nil, fmt.Errorf("hyperlocalise api key is required: set %s", apiKeyEnv)
 	}
 
@@ -160,12 +208,13 @@ func newHyperlocaliseSyncRuntime(configPath string) (*hyperlocaliseSyncRuntime, 
 		return nil, fmt.Errorf("resolve hyperlocalise config directory: %w", err)
 	}
 	return &hyperlocaliseSyncRuntime{
-		cfg:        cfg,
-		configPath: configPath,
-		configRoot: configRoot,
-		projectID:  projectID,
-		apiBaseURL: apiBaseURL,
-		apiKey:     apiKey,
+		cfg:                       cfg,
+		configPath:                configPath,
+		configRoot:                configRoot,
+		projectID:                 projectID,
+		apiBaseURL:                apiBaseURL,
+		apiKey:                    apiKey,
+		fetchProjectLocaleMapping: !dryRun,
 		client: &hyperlocaliseAPIClient{
 			baseURL:       apiBaseURL,
 			uploadBaseURL: uploadBaseURL,
@@ -176,7 +225,17 @@ func newHyperlocaliseSyncRuntime(configPath string) (*hyperlocaliseSyncRuntime, 
 }
 
 func runHyperlocalisePush(ctx context.Context, rt *hyperlocaliseSyncRuntime, o syncCommonOptions) (hyperlocalisePushReport, error) {
-	plans, err := planHyperlocaliseFiles(rt.cfg, o.locales, rt.configRoot)
+	var mapping map[string]string
+	if o.translations.enabled {
+		// Target paths are only needed to find local translations to upload.
+		var err error
+		if mapping, err = rt.localeMapping(ctx); err != nil {
+			return hyperlocalisePushReport{}, err
+		}
+	} else {
+		mapping = rt.cfg.Locales.Mapping
+	}
+	plans, err := planHyperlocaliseFilesMapped(rt.cfg, o.locales, true, rt.configRoot, mapping)
 	if err != nil {
 		return hyperlocalisePushReport{}, err
 	}
@@ -189,16 +248,41 @@ func runHyperlocalisePush(ctx context.Context, rt *hyperlocaliseSyncRuntime, o s
 	if o.dryRun {
 		report.Complete = true
 		report.UploadedFiles = len(plans)
+		if o.translations.enabled {
+			report.Translations = rt.planTranslationImports(plans)
+		}
 		return report, nil
 	}
 
 	var failedItems []string
+	uploaded := make(map[string]bool, len(plans))
 	for _, plan := range plans {
-		if _, uploadErr := rt.client.uploadFile(ctx, rt.projectID, rt.configRoot, plan); uploadErr != nil {
+		if _, uploadErr := rt.client.uploadFileOnBranch(ctx, rt.projectID, rt.configRoot, plan, strings.TrimSpace(o.branch)); uploadErr != nil {
 			failedItems = append(failedItems, fmt.Sprintf("%s: %v", plan.SourcePath, uploadErr))
 			continue
 		}
+		uploaded[plan.CloudPath] = true
 		report.UploadedFiles++
+	}
+
+	if o.translations.enabled {
+		uploadedPlans := make([]hyperlocaliseFilePlan, 0, len(plans))
+		for _, plan := range plans {
+			if uploaded[plan.CloudPath] {
+				uploadedPlans = append(uploadedPlans, plan)
+			}
+		}
+		items, importErr := rt.importTranslations(ctx, uploadedPlans, strings.TrimSpace(o.branch), o.translations)
+		report.Translations = items
+		if importErr != nil {
+			report.FailedItems = len(failedItems)
+			return report, importErr
+		}
+		for _, item := range items {
+			if item.Error != "" {
+				failedItems = append(failedItems, fmt.Sprintf("%s (%s): %s", item.SourcePath, item.Locale, item.Error))
+			}
+		}
 	}
 
 	report.FailedItems = len(failedItems)
@@ -211,7 +295,11 @@ func runHyperlocalisePush(ctx context.Context, rt *hyperlocaliseSyncRuntime, o s
 }
 
 func runHyperlocalisePull(ctx context.Context, rt *hyperlocaliseSyncRuntime, o syncCommonOptions) (hyperlocalisePullReport, error) {
-	plans, err := planHyperlocaliseFilesWithOptions(rt.cfg, o.locales, false, rt.configRoot)
+	mapping, err := rt.localeMapping(ctx)
+	if err != nil {
+		return hyperlocalisePullReport{}, err
+	}
+	plans, err := planHyperlocaliseFilesMapped(rt.cfg, o.locales, false, rt.configRoot, mapping)
 	if err != nil {
 		return hyperlocalisePullReport{}, err
 	}
@@ -222,6 +310,7 @@ func runHyperlocalisePull(ctx context.Context, rt *hyperlocaliseSyncRuntime, o s
 		DryRun:       o.dryRun,
 	}
 
+	var jobs []hyperlocalisePullJob
 	for _, plan := range plans {
 		for _, locale := range plan.TargetLocales {
 			targetPath := strings.TrimSpace(plan.TargetPaths[locale])
@@ -238,55 +327,157 @@ func runHyperlocalisePull(ctx context.Context, rt *hyperlocaliseSyncRuntime, o s
 				report.Downloaded++
 				continue
 			}
-
-			var content []byte
-			if isHyperlocaliseWholeFileFormat(plan.FileFormat) {
-				content, err = rt.client.downloadFileVariant(ctx, rt.projectID, plan.CloudPath, locale)
-				switch {
-				case err == nil:
-					if err := writeFileAtomic(resolvedTargetPath, content); err != nil {
-						report.Complete = false
-						return report, fmt.Errorf("write target file %q: %w", resolvedTargetPath, err)
-					}
-					report.Downloaded++
-					continue
-				case isHyperlocaliseNotFound(err):
-					report.Skipped++
-					continue
-				default:
-					report.Complete = false
-					return report, fmt.Errorf("download file variant for source %q locale %q: %w", plan.SourcePath, locale, err)
-				}
-			}
-
-			content, err = rt.client.downloadTranslationExport(ctx, rt.projectID, plan.CloudPath, locale)
-			if err != nil {
-				if isHyperlocaliseNotFound(err) {
-					report.Skipped++
-					continue
-				}
-				report.Complete = false
-				return report, fmt.Errorf("download translation for source %q locale %q: %w", plan.SourcePath, locale, err)
-			}
-			exported, err := rt.reconstructPullFile(plan, locale, targetPath, content)
-			if errors.Is(err, errPullReconstructionSkipped) {
-				report.Skipped++
-				continue
-			}
-			if err != nil {
-				report.Complete = false
-				return report, fmt.Errorf("reconstruct translation for source %q locale %q: %w", plan.SourcePath, locale, err)
-			}
-			if err := writeFileAtomic(resolvedTargetPath, exported); err != nil {
-				report.Complete = false
-				return report, fmt.Errorf("write target file %q: %w", resolvedTargetPath, err)
-			}
-			report.Downloaded++
+			jobs = append(jobs, hyperlocalisePullJob{
+				plan:               plan,
+				locale:             locale,
+				targetPath:         targetPath,
+				resolvedTargetPath: resolvedTargetPath,
+			})
 		}
 	}
 
+	download := hyperlocaliseDownloadOptions{
+		Branch:                  strings.TrimSpace(o.branch),
+		ApprovedOnly:            o.export.approvedOnly,
+		SkipUntranslatedStrings: o.export.skipUntranslatedStrings,
+		SkipUntranslatedFiles:   o.export.skipUntranslatedFiles,
+	}
+	outcomes := make([]hyperlocalisePullOutcome, len(jobs))
+	group, groupCtx := errgroup.WithContext(ctx)
+	group.SetLimit(max(1, o.concurrency))
+	for i := range jobs {
+		group.Go(func() error {
+			if groupCtx.Err() != nil {
+				return nil //nolint:nilerr // another pull failed, and its error is the one reported
+			}
+			outcome, err := rt.pullOne(groupCtx, jobs[i], download)
+			outcomes[i] = outcome
+			return err
+		})
+	}
+	fatalErr := group.Wait()
+
+	var missing, failures []string
+	for _, outcome := range outcomes {
+		switch {
+		case outcome.downloaded:
+			report.Downloaded++
+		case outcome.missing != "":
+			report.Skipped++
+			missing = append(missing, outcome.missing)
+		case outcome.untranslated != "":
+			report.Skipped++
+			report.Untranslated = append(report.Untranslated, outcome.untranslated)
+		case outcome.failure != "":
+			failures = append(failures, outcome.failure)
+		case outcome.skipped:
+			report.Skipped++
+		}
+	}
+	report.Missing = len(missing)
+	report.Failed = len(failures)
+	report.Failures = failures
+	if fatalErr != nil {
+		report.Complete = false
+		return report, fatalErr
+	}
+
+	var problems []string
+	if len(failures) > 0 {
+		problems = append(problems, fmt.Sprintf("hyperlocalise pull failed for %d file(s): %s", len(failures), strings.Join(failures, "; ")))
+	}
+	if len(missing) > 0 && !o.allowMissing {
+		// The platform has no file for this source and locale: not uploaded (404), or the locale
+		// is not one of the project's (400 locale_not_in_project). Passing would leave stale or no
+		// targets in CI.
+		problems = append(problems, fmt.Sprintf("hyperlocalise pull found no translation for %d file(s): %s (pass --allow-missing to skip them)",
+			len(missing), strings.Join(missing, "; ")))
+	}
+	if len(problems) > 0 {
+		return report, errors.New(strings.Join(problems, "; "))
+	}
 	report.Complete = true
 	return report, nil
+}
+
+type hyperlocalisePullJob struct {
+	plan               hyperlocaliseFilePlan
+	locale             string
+	targetPath         string
+	resolvedTargetPath string
+}
+
+// hyperlocalisePullOutcome is the result of one file and locale of a pull. At most one of its
+// fields is set; a fatal error stops the pull instead.
+type hyperlocalisePullOutcome struct {
+	downloaded bool
+	skipped    bool
+	// missing names a file the platform has nothing for.
+	missing string
+	// untranslated names a file left out because none of its strings is translated
+	// (--skip-untranslated-files).
+	untranslated string
+	// failure describes a file that could not be exported, for example a format that cannot
+	// leave out untranslated strings. The pull goes on with the other files and fails at the end.
+	failure string
+}
+
+func (rt *hyperlocaliseSyncRuntime) pullOne(ctx context.Context, job hyperlocalisePullJob, download hyperlocaliseDownloadOptions) (hyperlocalisePullOutcome, error) {
+	plan, locale := job.plan, job.locale
+	label := plan.SourcePath + " (" + locale + ")"
+
+	if isHyperlocaliseWholeFileFormat(plan.FileFormat) {
+		content, err := rt.client.downloadFileVariant(ctx, rt.projectID, plan.CloudPath, locale, download)
+		switch {
+		case err == nil:
+			if err := writeFileAtomic(job.resolvedTargetPath, content); err != nil {
+				return hyperlocalisePullOutcome{}, fmt.Errorf("write target file %q: %w", job.resolvedTargetPath, err)
+			}
+			return hyperlocalisePullOutcome{downloaded: true}, nil
+		case hyperlocaliseAPIErrorCode(err) == "branch_not_found":
+			return hyperlocalisePullOutcome{}, fmt.Errorf("branch %q not found in the project: %w", download.Branch, err)
+		case hyperlocaliseAPIErrorCode(err) == "file_untranslated":
+			return hyperlocalisePullOutcome{untranslated: label}, nil
+		case isHyperlocaliseNotFound(err):
+			return hyperlocalisePullOutcome{missing: label}, nil
+		default:
+			return hyperlocalisePullOutcome{}, fmt.Errorf("download file variant for source %q locale %q: %w", plan.SourcePath, locale, err)
+		}
+	}
+
+	// The server writes the translations into the source file, keeping its format,
+	// nesting and key order, so the file is written as it comes.
+	content, err := rt.client.downloadTranslationExportWithOptions(ctx, rt.projectID, plan.CloudPath, locale, download)
+	if err != nil {
+		switch code := hyperlocaliseAPIErrorCode(err); {
+		case code == "branch_not_found":
+			return hyperlocalisePullOutcome{}, fmt.Errorf("branch %q not found in the project: %w", download.Branch, err)
+		case code == "file_untranslated":
+			return hyperlocalisePullOutcome{untranslated: label}, nil
+		case code == "skip_untranslated_strings_unsupported":
+			return hyperlocalisePullOutcome{failure: label + ": --skip-untranslated-strings is not supported for this file format (JSON, JSONC and YAML only)"}, nil
+		case isHyperlocaliseNotFound(err):
+			return hyperlocalisePullOutcome{missing: label}, nil
+		case isHyperlocaliseLocaleNotInProject(err):
+			return hyperlocalisePullOutcome{missing: plan.SourcePath + " (" + locale + ": not a project language)"}, nil
+		default:
+			return hyperlocalisePullOutcome{}, fmt.Errorf("download translation for source %q locale %q: %w", plan.SourcePath, locale, err)
+		}
+	}
+	exported := content
+	if pullNeedsReconstruction(job.targetPath, content) {
+		exported, err = rt.reconstructPullFile(plan, locale, job.targetPath, content)
+	}
+	if errors.Is(err, errPullReconstructionSkipped) {
+		return hyperlocalisePullOutcome{skipped: true}, nil
+	}
+	if err != nil {
+		return hyperlocalisePullOutcome{}, fmt.Errorf("reconstruct translation for source %q locale %q: %w", plan.SourcePath, locale, err)
+	}
+	if err := writeFileAtomic(job.resolvedTargetPath, exported); err != nil {
+		return hyperlocalisePullOutcome{}, fmt.Errorf("write target file %q: %w", job.resolvedTargetPath, err)
+	}
+	return hyperlocalisePullOutcome{downloaded: true}, nil
 }
 
 func (rt *hyperlocaliseSyncRuntime) resolveTargetPath(targetPath string) (string, error) {
@@ -306,6 +497,17 @@ func (rt *hyperlocaliseSyncRuntime) resolveTargetPath(targetPath string) (string
 		return "", err
 	}
 	return candidate, nil
+}
+
+// pullNeedsReconstruction reports whether a download is flat key/value JSON for a file that
+// is not JSON, as servers older than the source-format download send: the file is then
+// rebuilt from the local source. A JSON target is always the server's file.
+func pullNeedsReconstruction(targetPath string, content []byte) bool {
+	if pullAcceptsRawPrefilledExport(targetPath) {
+		return false
+	}
+	var entries map[string]string
+	return json.Unmarshal(content, &entries) == nil
 }
 
 func pullAcceptsRawPrefilledExport(targetPath string) bool {
@@ -372,6 +574,12 @@ func planHyperlocaliseFiles(cfg *config.I18NConfig, localeFilter []string, confi
 }
 
 func planHyperlocaliseFilesWithOptions(cfg *config.I18NConfig, localeFilter []string, hashSources bool, configRoot string) ([]hyperlocaliseFilePlan, error) {
+	return planHyperlocaliseFilesMapped(cfg, localeFilter, hashSources, configRoot, cfg.Locales.Mapping)
+}
+
+// planHyperlocaliseFilesMapped plans the files of a sync, writing the mapped code of each target
+// locale into its local target path. Target locales stay the project's locales.
+func planHyperlocaliseFilesMapped(cfg *config.I18NConfig, localeFilter []string, hashSources bool, configRoot string, mapping map[string]string) ([]hyperlocaliseFilePlan, error) {
 	targetLocales, err := resolveHyperlocaliseTargetLocales(cfg.Locales.Targets, localeFilter)
 	if err != nil {
 		return nil, err
@@ -383,21 +591,25 @@ func planHyperlocaliseFilesWithOptions(cfg *config.I18NConfig, localeFilter []st
 	}
 	sort.Strings(bucketNames)
 
+	// Sources under a target locale's directory are translations, not sources, whether the
+	// directory is named for the locale or its mapped code.
+	ignoredLocaleDirs := targetLocaleDirNames(cfg.Locales.Targets, mapping)
+
 	plans := make([]hyperlocaliseFilePlan, 0)
 	cloudSources := make(map[string]string)
 	for _, bucketName := range bucketNames {
 		bucket := cfg.Buckets[bucketName]
-		for _, mapping := range bucket.Files {
-			if err := config.ValidateCloudPathMapping(mapping); err != nil {
+		for _, fileMapping := range bucket.Files {
+			if err := config.ValidateCloudPathMapping(fileMapping); err != nil {
 				return nil, fmt.Errorf("bucket %q cloud_path: %w", bucketName, err)
 			}
-			sourcePattern := pathresolver.ResolveSourcePath(mapping.From, cfg.Locales.Source)
+			sourcePattern := pathresolver.ResolveSourcePath(fileMapping.From, cfg.Locales.Source)
 			sourcePaths, err := resolveSourcePathsForStatus(configRoot, sourcePattern)
 			if err != nil {
 				return nil, fmt.Errorf("resolve source paths for %q: %w", sourcePattern, err)
 			}
 			for _, resolvedSourcePath := range sourcePaths {
-				if shouldIgnoreSourcePathForStatus(resolvedSourcePath, configRoot, cfg.Locales.Targets) {
+				if shouldIgnoreSourcePathForStatus(resolvedSourcePath, configRoot, ignoredLocaleDirs) {
 					continue
 				}
 				fileFormat := inferHyperlocaliseFileFormat(resolvedSourcePath)
@@ -409,8 +621,8 @@ func planHyperlocaliseFilesWithOptions(cfg *config.I18NConfig, localeFilter []st
 					return nil, fmt.Errorf("relativize source path %q: %w", resolvedSourcePath, err)
 				}
 				cloudPath := sourcePath
-				if mapping.CloudPath != "" {
-					cloudPath = pathresolver.ResolveSourcePath(mapping.CloudPath, cfg.Locales.Source)
+				if fileMapping.CloudPath != "" {
+					cloudPath = pathresolver.ResolveSourcePath(fileMapping.CloudPath, cfg.Locales.Source)
 					if strings.ContainsAny(sourcePattern, "*?[") {
 						resolvedPattern, err := resolveConfigRelativePath(configRoot, sourcePattern)
 						if err != nil {
@@ -439,7 +651,7 @@ func planHyperlocaliseFilesWithOptions(cfg *config.I18NConfig, localeFilter []st
 				}
 				targetPaths := make(map[string]string, len(targetLocales))
 				for _, locale := range targetLocales {
-					targetPattern := pathresolver.ResolveTargetPath(mapping.To, cfg.Locales.Source, locale)
+					targetPattern := pathresolver.ResolveTargetPathMapped(fileMapping.To, cfg.Locales.Source, locale, mapping)
 					resolvedTargetPath, err := resolveTargetPathForStatus(configRoot, sourcePattern, targetPattern, resolvedSourcePath)
 					if err != nil {
 						return nil, fmt.Errorf("resolve target path for source %q: %w", resolvedSourcePath, err)
@@ -459,7 +671,7 @@ func planHyperlocaliseFilesWithOptions(cfg *config.I18NConfig, localeFilter []st
 					SourceLocale:   cfg.Locales.Source,
 					TargetLocales:  append([]string(nil), targetLocales...),
 					TargetPaths:    targetPaths,
-					ImportSettings: strings.TrimSpace(mapping.ImportSettings),
+					ImportSettings: strings.TrimSpace(fileMapping.ImportSettings),
 				})
 			}
 		}
@@ -618,7 +830,8 @@ func sha256File(path string) (string, error) {
 	return hex.EncodeToString(hash.Sum(nil)), nil
 }
 
-func (c *hyperlocaliseAPIClient) uploadFile(ctx context.Context, projectID, configRoot string, plan hyperlocaliseFilePlan) (string, error) {
+// uploadFileOnBranch uploads a source file to a native version branch; empty is main.
+func (c *hyperlocaliseAPIClient) uploadFileOnBranch(ctx context.Context, projectID, configRoot string, plan hyperlocaliseFilePlan, branch string) (string, error) {
 	resolvedSourcePath, err := runsvc.ResolveExportPath(configRoot, plan.SourcePath)
 	if err != nil {
 		return "", fmt.Errorf("resolve source path %q: %w", plan.SourcePath, err)
@@ -635,6 +848,9 @@ func (c *hyperlocaliseAPIClient) uploadFile(ctx context.Context, projectID, conf
 	}
 	_ = writer.WriteField("sourcePath", plan.CloudPath)
 	_ = writer.WriteField("sourceHash", plan.SourceHash)
+	if branch != "" {
+		_ = writer.WriteField("branch", branch)
+	}
 	_ = writer.WriteField("commitSha", os.Getenv("GITHUB_SHA"))
 	_ = writer.WriteField("workflowRunId", os.Getenv("GITHUB_RUN_ID"))
 
@@ -672,10 +888,19 @@ func (c *hyperlocaliseAPIClient) uploadFile(ctx context.Context, projectID, conf
 	return response.File.ID, nil
 }
 
+// downloadTranslationExport downloads a file's translations for a locale, written into the
+// stored source file in its own format.
 func (c *hyperlocaliseAPIClient) downloadTranslationExport(ctx context.Context, projectID, sourcePath, locale string) ([]byte, error) {
+	return c.downloadTranslationExportWithOptions(ctx, projectID, sourcePath, locale, hyperlocaliseDownloadOptions{})
+}
+
+// downloadTranslationExportWithOptions downloads a file's translations for a locale with the
+// export options: branch, approved-only, and leaving out untranslated strings or files.
+func (c *hyperlocaliseAPIClient) downloadTranslationExportWithOptions(ctx context.Context, projectID, sourcePath, locale string, options hyperlocaliseDownloadOptions) ([]byte, error) {
 	query := url.Values{}
 	query.Set("sourcePath", sourcePath)
 	query.Set("locale", locale)
+	options.apply(query)
 
 	req, err := http.NewRequestWithContext(
 		ctx,
@@ -709,10 +934,14 @@ func (c *hyperlocaliseAPIClient) downloadTranslationExport(ctx context.Context, 
 	return content, nil
 }
 
-func (c *hyperlocaliseAPIClient) downloadFileVariant(ctx context.Context, projectID, sourcePath, locale string) ([]byte, error) {
+// downloadFileVariant downloads a document or an image in one language. Its text cannot be left out,
+// so SkipUntranslatedStrings is not sent; the platform ignores the other options for images.
+func (c *hyperlocaliseAPIClient) downloadFileVariant(ctx context.Context, projectID, sourcePath, locale string, options hyperlocaliseDownloadOptions) ([]byte, error) {
 	query := url.Values{}
 	query.Set("sourcePath", sourcePath)
 	query.Set("locale", locale)
+	options.SkipUntranslatedStrings = false
+	options.apply(query)
 
 	req, err := http.NewRequestWithContext(
 		ctx,
@@ -797,7 +1026,10 @@ func writeHyperlocalisePushReport(w io.Writer, report hyperlocalisePushReport, o
 			report.FailedItems,
 			report.DryRun,
 		)
-		return err
+		if err != nil {
+			return err
+		}
+		return writeHyperlocaliseTranslationImportLines(w, report.Translations)
 	case "json":
 		enc := json.NewEncoder(w)
 		enc.SetIndent("", "  ")
@@ -822,15 +1054,29 @@ func writeHyperlocalisePullReport(w io.Writer, report hyperlocalisePullReport, o
 	case "", "text":
 		_, err := fmt.Fprintf(
 			w,
-			"action=%s complete=%t planned_files=%d downloaded=%d skipped=%d dry_run=%t\n",
+			"action=%s complete=%t planned_files=%d downloaded=%d skipped=%d missing=%d dry_run=%t\n",
 			report.Action,
 			report.Complete,
 			report.PlannedFiles,
 			report.Downloaded,
 			report.Skipped,
+			report.Missing,
 			report.DryRun,
 		)
-		return err
+		if err != nil {
+			return err
+		}
+		for _, item := range report.Untranslated {
+			if _, err := fmt.Fprintf(w, "untranslated: %s\n", item); err != nil {
+				return err
+			}
+		}
+		for _, item := range report.Failures {
+			if _, err := fmt.Fprintf(w, "failed: %s\n", item); err != nil {
+				return err
+			}
+		}
+		return nil
 	case "json":
 		enc := json.NewEncoder(w)
 		enc.SetIndent("", "  ")
@@ -838,13 +1084,24 @@ func writeHyperlocalisePullReport(w io.Writer, report hyperlocalisePullReport, o
 	case "md", "markdown":
 		_, err := fmt.Fprintf(
 			w,
-			"## Hyperlocalise Pull\n\n- Complete: `%t`\n- Planned files: `%d`\n- Downloaded: `%d`\n- Skipped: `%d`\n",
+			"## Hyperlocalise Pull\n\n- Complete: `%t`\n- Planned files: `%d`\n- Downloaded: `%d`\n- Skipped: `%d`\n- Missing: `%d`\n- Untranslated: `%d`\n- Failed: `%d`\n",
 			report.Complete,
 			report.PlannedFiles,
 			report.Downloaded,
 			report.Skipped,
+			report.Missing,
+			len(report.Untranslated),
+			report.Failed,
 		)
-		return err
+		if err != nil {
+			return err
+		}
+		for _, item := range report.Failures {
+			if _, err := fmt.Fprintf(w, "  - Failed: `%s`\n", item); err != nil {
+				return err
+			}
+		}
+		return nil
 	default:
 		return fmt.Errorf("unsupported output format %q", output)
 	}

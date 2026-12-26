@@ -12,7 +12,7 @@
  */
 import "dotenv/config";
 
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { afterEach, beforeAll, describe, expect, it } from "vite-plus/test";
 
 import { createProjectTestFixture } from "@/api/routes/project/project.fixture";
@@ -34,6 +34,7 @@ afterEach(async () => {
 
 async function insertEvent(input: {
   organizationId: string;
+  actorKind?: "user" | "api_key";
   actorUserId: string | null;
   segmentId: string;
   eventType?:
@@ -51,7 +52,7 @@ async function insertEvent(input: {
     .insert(schema.organizationActivityEvents)
     .values({
       organizationId: input.organizationId,
-      actorKind: input.actorUserId ? "user" : "system",
+      actorKind: input.actorKind ?? (input.actorUserId ? "user" : "system"),
       actorUserId: input.actorUserId,
       eventType: input.eventType ?? "string_segment_translation_updated",
       targetKind: "string_segment",
@@ -118,6 +119,48 @@ describe("listContentEditorActivityLogs", () => {
       target: { kind: "string_segment", id: "1001", displayName: "home.json" },
     });
     expect(result.nextCursor).toBeNull();
+  });
+
+  it("names a person without a name by their email address, and only a deleted one as deleted", async () => {
+    const { organization, user } = await projectFixture.createStoredProjectFixture();
+    await db
+      .update(schema.users)
+      .set({ firstName: null, lastName: "  " })
+      .where(eq(schema.users.id, user.id));
+    await insertEvent({
+      organizationId: organization.id,
+      actorUserId: user.id,
+      segmentId: "1001",
+      createdAt: "2026-10-03T00:00:00Z",
+    });
+    await insertEvent({
+      organizationId: organization.id,
+      actorKind: "api_key",
+      actorUserId: user.id,
+      segmentId: "1001",
+      createdAt: "2026-10-02T00:00:00Z",
+    });
+    // Deleting an account clears the actor.
+    await insertEvent({
+      organizationId: organization.id,
+      actorKind: "user",
+      actorUserId: null,
+      segmentId: "1001",
+      createdAt: "2026-10-01T00:00:00Z",
+    });
+
+    const result = await listContentEditorActivityLogs({
+      organizationId: organization.id,
+      projectId: PROJECT_ID,
+      sourcePath: SOURCE_PATH,
+      limit: 50,
+    });
+
+    expect(result.ok && result.activityLogs.map((item) => item.actor.displayName)).toEqual([
+      user.email,
+      user.email,
+      "Deleted user",
+    ]);
   });
 
   it("returns a bulk hide or lock to every segment it affected", async () => {

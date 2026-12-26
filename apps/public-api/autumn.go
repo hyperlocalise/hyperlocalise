@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"os"
 	"strings"
 	"sync"
 	"time"
@@ -173,13 +174,17 @@ func (c *autumnClient) queriesEnabledForPermissions(ctx context.Context, organiz
 	}
 	enabled, err := c.queriesEnabled(ctx, organizationID)
 	if err != nil {
-		return entitlements{QueriesUnknown: true}
+		return entitlements{QueriesUnknown: true, QueriesErr: err}
 	}
 	return entitlements{Queries: enabled}
 }
 
 func autumnClientFromEnv(apiKey string) *autumnClient {
-	return newAutumnClient(apiKey)
+	client := newAutumnClient(apiKey)
+	if baseURL := strings.TrimRight(strings.TrimSpace(os.Getenv("AUTUMN_API_URL")), "/"); client != nil && baseURL != "" {
+		client.baseURL = baseURL
+	}
+	return client
 }
 
 // errUsageCheckFailed means Autumn could not say whether the workspace has room.

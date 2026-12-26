@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import { createMiddleware } from "hono/factory";
+import { matchedRoutes } from "hono/route";
 import type { EvlogVariables } from "evlog/hono";
 
 import { apiErrorResponse, forbiddenResponse, unauthorizedResponse } from "@/api/response.schema";
@@ -109,6 +110,11 @@ export type ApiAuthContext = {
     role: TeamMembershipRole;
   } | null;
   capabilities: OrganizationCapability[];
+  /**
+   * What this context reads goes to a model: an agent of ours, or an MCP client. The access rules
+   * then leave out projects with AI off (`team-access.ts`), whoever the person is.
+   */
+  readsForAi?: true;
 };
 
 export { enrichAuthContextWithCapabilities } from "@/api/auth/policy";
@@ -142,10 +148,7 @@ export function createWorkosAuthMiddleware() {
       // The routes that can handle the request: every match that is not a middleware. Hono runs
       // them in the order they were registered, so a vendor is let in only when all of them are
       // vendor routes; a closed route that also matched the path could otherwise answer first.
-      // Read from the request itself. The `hono/route` helper finds the same list through a
-      // symbol, which is a different one whenever Hono is loaded twice (as the test runner
-      // does), and then every request here would fail.
-      const handlerRoutes = c.req.matchedRoutes.filter((route) => route.method !== "ALL");
+      const handlerRoutes = matchedRoutes(c).filter((route) => route.method !== "ALL");
       const allowVendor =
         handlerRoutes.length > 0 &&
         handlerRoutes.every((route) => isVendorApiRoute(route.method, route.path));
@@ -175,11 +178,17 @@ export function createWorkosAuthMiddleware() {
       });
     } catch (error) {
       if (error instanceof StaleOrganizationSlugError) {
-        return apiErrorResponse(c, 403, "stale_organization_slug", "Organization slug changed", {
-          requestedSlug: error.requestedSlug,
-          currentSlug: error.currentSlug,
-          redirectTo: workspaceHomePath(error.currentSlug, error.inVendorTeam),
-        });
+        return apiErrorResponse(
+          c,
+          403,
+          "stale_organization_slug",
+          "Workspace is archived; use another workspace",
+          {
+            requestedSlug: error.requestedSlug,
+            currentSlug: error.currentSlug,
+            redirectTo: workspaceHomePath(error.currentSlug, error.inVendorTeam),
+          },
+        );
       }
 
       if (error instanceof OrganizationSlugUnresolvableError) {

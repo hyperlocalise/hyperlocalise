@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { handle as honoHandle } from "hono/vercel";
+import { handle as honoHandle } from "@hono/vercel";
 
 import { toPlainRequest } from "./to-plain-request";
 

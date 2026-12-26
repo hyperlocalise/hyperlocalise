@@ -10,73 +10,66 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, sql } from "drizzle-orm";
 
 import { db, schema } from "@/lib/database/client";
-import { getFileStorageAdapter } from "@/lib/file-storage/get-file-storage-adapter";
 import { resolveSourcePath, resolveTargetPath } from "@/lib/i18n/i18n-pathresolver";
 import { isSafeRepositoryRelativePath } from "@/lib/i18n/safe-repository-path";
-import { bufferFromStream } from "@/lib/primitives/streams";
+import { createLogger } from "@/lib/log";
 import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
+import { isErr } from "@/lib/primitives/result/results";
+import { loadProjectHtmlTranslationDownload } from "@/lib/projects/files/html-translation-download";
+import { loadProjectLottieTranslationDownload } from "@/lib/projects/files/lottie-translation-download";
+import { loadProjectOfficeTranslationDownload } from "@/lib/projects/files/office-translation-download";
+import { loadProjectPdfTranslationDownload } from "@/lib/projects/files/pdf-translation-download";
+import { loadProjectSourceFormatTranslationDownload } from "@/lib/projects/files/source-format-translation-download";
+import { loadProjectSubtitleTranslationDownload } from "@/lib/projects/files/subtitle-translation-download";
+import { loadProjectTxtTranslationDownload } from "@/lib/projects/files/txt-translation-download";
+import { loadProjectTranslationsAsPrefilledEntries } from "@/lib/projects/translations/project-translation-service";
+import {
+  inferSupportedOfficeTranslationFileFormat,
+  inferSupportedPdfTranslationFileFormat,
+  inferSupportedTranslationFileFormat,
+} from "@/lib/translation/file-formats";
 
 import {
   extractI18nBucketFilePatternsFromConfigJson,
   pathMatchesPattern,
 } from "./github-repository-automation-localisation-paths";
+import {
+  findDeliverableTranslationIds,
+  loadProjectDeliveryRequirement,
+} from "@/lib/projects/delivery/delivery-requirement";
 
+const logger = createLogger("github-repo-automation-pull-translations-export");
+
+/** Files written at once; each one reads the source and its translations. */
+const EXPORT_CONCURRENCY = 5;
+
+/** Branch whose strings a repository automation exports; repository files live on it. */
+const DEFAULT_PROJECT_BRANCH = "main";
+
+/** One locale file to write: the project's approved translations in the source file's format. */
 export type PullTranslationExportCandidate = {
   sourcePath: string;
   targetPath: string;
   locale: string;
-  translationJobId: string;
-  outputFileId: string;
   content: Buffer;
 };
 
-type FileJobOutputFile = {
-  fileId: string;
-  locale: string;
-  filename: string;
-};
+export type PullTranslationExportSkipReason =
+  | "no_approved_translations"
+  | "unsupported_format"
+  | "unsupported_script"
+  | "export_unavailable"
+  | "export_failed";
+
+export type ApprovedTranslationFileContent =
+  | { status: "ready"; content: Buffer }
+  | { status: "skipped"; reason: PullTranslationExportSkipReason };
 
 function hasValue(value: unknown): value is string {
   return typeof value === "string" && value.trim().length > 0;
-}
-
-function parseFileJobOutputFiles(input: {
-  outcomeKind: string | null;
-  outcomePayload: unknown;
-}): FileJobOutputFile[] {
-  if (input.outcomeKind !== "file_result") {
-    return [];
-  }
-
-  if (!input.outcomePayload || typeof input.outcomePayload !== "object") {
-    return [];
-  }
-
-  const outputFiles = (input.outcomePayload as Record<string, unknown>).outputFiles;
-  if (!Array.isArray(outputFiles)) {
-    return [];
-  }
-
-  const parsed: FileJobOutputFile[] = [];
-  for (const item of outputFiles) {
-    if (!item || typeof item !== "object") {
-      continue;
-    }
-    const record = item as Record<string, unknown>;
-    if (!hasValue(record.fileId) || !hasValue(record.locale) || !hasValue(record.filename)) {
-      continue;
-    }
-    parsed.push({
-      fileId: record.fileId,
-      locale: record.locale,
-      filename: record.filename,
-    });
-  }
-
-  return parsed;
 }
 
 function parseI18nLocales(config: Record<string, unknown>): {
@@ -165,6 +158,239 @@ function findBucketMappingForSourcePath(
   return null;
 }
 
+/** Paths of the project's files that came from the repository. */
+async function listRepositorySourcePaths(input: {
+  organizationId: string;
+  projectId: string;
+}): Promise<string[]> {
+  const rows = await db
+    .selectDistinct({ sourcePath: schema.repositorySourceFileVersions.sourcePath })
+    .from(schema.repositorySourceFileVersions)
+    .innerJoin(
+      schema.storedFiles,
+      eq(schema.storedFiles.id, schema.repositorySourceFileVersions.storedFileId),
+    )
+    .where(
+      and(
+        eq(schema.repositorySourceFileVersions.organizationId, input.organizationId),
+        eq(schema.repositorySourceFileVersions.projectId, input.projectId),
+        eq(schema.storedFiles.role, "source"),
+        eq(schema.storedFiles.sourceKind, "repository_file"),
+      ),
+    );
+  return rows.map((row) => row.sourcePath);
+}
+
+async function loadProjectTargetLocales(input: {
+  organizationId: string;
+  projectId: string;
+}): Promise<string[]> {
+  const [project] = await db
+    .select({ targetLocales: schema.projects.targetLocales })
+    .from(schema.projects)
+    .where(
+      and(
+        eq(schema.projects.id, input.projectId),
+        eq(schema.projects.organizationId, input.organizationId),
+      ),
+    )
+    .limit(1);
+  return project?.targetLocales ?? [];
+}
+
+function approvedCountKey(sourcePath: string, locale: string): string {
+  return `${sourcePath}\u0000${locale}`;
+}
+
+/**
+ * Approved, non-empty translations per file and locale on the default branch that the project's
+ * delivery requirement lets out: the same rows the file writers read with
+ * `approvedTranslationsOnly`. A pair left out has none.
+ */
+async function countApprovedTranslations(input: {
+  organizationId: string;
+  projectId: string;
+  sourcePaths: string[];
+  locales: string[];
+}): Promise<Map<string, number>> {
+  const requirement = await loadProjectDeliveryRequirement(input);
+  const asksForReviews = requirement === "one_review" || requirement === "two_reviews";
+  const rows = await db
+    .select({
+      sourcePath: schema.repositorySourceFiles.sourcePath,
+      locale: schema.projectTranslations.targetLocale,
+      approvedCount: sql<number>`count(*)::int`,
+      ids: asksForReviews
+        ? sql<string[]>`array_agg(${schema.projectTranslations.id}::text)`
+        : sql<string[]>`array[]::text[]`,
+    })
+    .from(schema.projectTranslations)
+    .innerJoin(
+      schema.projectTranslationKeys,
+      eq(schema.projectTranslationKeys.id, schema.projectTranslations.translationKeyId),
+    )
+    .innerJoin(
+      schema.repositorySourceFiles,
+      eq(schema.repositorySourceFiles.id, schema.projectTranslationKeys.repositorySourceFileId),
+    )
+    .where(
+      and(
+        eq(schema.projectTranslations.organizationId, input.organizationId),
+        eq(schema.projectTranslations.projectId, input.projectId),
+        eq(schema.projectTranslations.status, "approved"),
+        inArray(schema.projectTranslations.targetLocale, input.locales),
+        gt(sql`length(btrim(${schema.projectTranslations.text}))`, 0),
+        eq(schema.repositorySourceFiles.organizationId, input.organizationId),
+        eq(schema.repositorySourceFiles.projectId, input.projectId),
+        eq(schema.repositorySourceFiles.branchName, DEFAULT_PROJECT_BRANCH),
+        inArray(schema.repositorySourceFiles.sourcePath, input.sourcePaths),
+      ),
+    )
+    .groupBy(schema.repositorySourceFiles.sourcePath, schema.projectTranslations.targetLocale);
+
+  if (!asksForReviews) {
+    return new Map(
+      rows.map((row) => [approvedCountKey(row.sourcePath, row.locale), Number(row.approvedCount)]),
+    );
+  }
+  const deliverable = await findDeliverableTranslationIds({
+    ...input,
+    requirement,
+    translations: rows.flatMap((row) => row.ids.map((id) => ({ id, status: "approved" }))),
+  });
+  return new Map(
+    rows.map((row) => [
+      approvedCountKey(row.sourcePath, row.locale),
+      row.ids.filter((id) => deliverable.has(id)).length,
+    ]),
+  );
+}
+
+function fileExtension(path: string): string {
+  const name = path.split("/").pop() ?? path;
+  const dot = name.lastIndexOf(".");
+  return dot === -1 ? "" : name.slice(dot).toLowerCase();
+}
+
+/**
+ * A file's approved translations for one locale, written in the source file's own format.
+ * Strings without an approved translation keep their source text. Whole-file formats use
+ * their own writers; a file nothing can write is skipped with the reason.
+ */
+export async function loadApprovedTranslationFileContent(input: {
+  organizationId: string;
+  projectId: string;
+  sourcePath: string;
+  targetLocale: string;
+}): Promise<ApprovedTranslationFileContent> {
+  const fileInput = {
+    organizationId: input.organizationId,
+    projectId: input.projectId,
+    sourcePath: input.sourcePath,
+    targetLocale: input.targetLocale,
+    approvedTranslationsOnly: true,
+  };
+
+  const sourceFormat = await loadProjectSourceFormatTranslationDownload(fileInput);
+  if (sourceFormat) {
+    // A file that could not be written in its own format is left as the repository has it:
+    // a key/value JSON fallback would replace the file's layout.
+    return sourceFormat.kind === "file"
+      ? { status: "ready", content: Buffer.from(sourceFormat.content) }
+      : { status: "skipped", reason: "export_unavailable" };
+  }
+
+  if (inferSupportedOfficeTranslationFileFormat(input.sourcePath)) {
+    const office = await loadProjectOfficeTranslationDownload(fileInput);
+    if (isErr(office)) {
+      return { status: "skipped", reason: "export_failed" };
+    }
+    if (!office.value?.translatedKeyCount) {
+      return { status: "skipped", reason: "no_approved_translations" };
+    }
+    // `.xls` sources are written as `.xlsx`, which the source's path cannot hold.
+    if (office.value.extension !== fileExtension(input.sourcePath)) {
+      return { status: "skipped", reason: "unsupported_format" };
+    }
+    return { status: "ready", content: office.value.content };
+  }
+
+  if (inferSupportedPdfTranslationFileFormat(input.sourcePath)) {
+    const pdf = await loadProjectPdfTranslationDownload(fileInput);
+    if (isErr(pdf)) {
+      return {
+        status: "skipped",
+        reason:
+          pdf.error.code === "pdf_script_unsupported" ? "unsupported_script" : "export_failed",
+      };
+    }
+    if (!pdf.value?.translatedKeyCount) {
+      return { status: "skipped", reason: "no_approved_translations" };
+    }
+    return { status: "ready", content: pdf.value.content };
+  }
+
+  const format = inferSupportedTranslationFileFormat(input.sourcePath);
+  if (format === "txt") {
+    const txt = await loadProjectTxtTranslationDownload(fileInput);
+    if (isErr(txt)) {
+      return { status: "skipped", reason: "export_failed" };
+    }
+    if (!txt.value?.translatedKeyCount) {
+      return { status: "skipped", reason: "no_approved_translations" };
+    }
+    return { status: "ready", content: txt.value.content };
+  }
+
+  if (format === "html") {
+    const html = await loadProjectHtmlTranslationDownload(fileInput);
+    if (isErr(html)) {
+      return { status: "skipped", reason: "export_failed" };
+    }
+    if (!html.value?.translatedKeyCount) {
+      return { status: "skipped", reason: "no_approved_translations" };
+    }
+    return { status: "ready", content: html.value.content };
+  }
+
+  const translations = await loadProjectTranslationsAsPrefilledEntries({
+    ...fileInput,
+    readyTranslationsOnly: true,
+  });
+  if (translations.translatedKeyCount === 0) {
+    return { status: "skipped", reason: "no_approved_translations" };
+  }
+
+  const prefilledInput = {
+    organizationId: input.organizationId,
+    projectId: input.projectId,
+    sourcePath: input.sourcePath,
+    prefilled: translations.prefilled,
+  };
+  const lottie = await loadProjectLottieTranslationDownload(prefilledInput);
+  if (isErr(lottie)) {
+    return { status: "skipped", reason: "export_failed" };
+  }
+  if (lottie.value) {
+    return { status: "ready", content: Buffer.from(lottie.value.content) };
+  }
+
+  const subtitle = await loadProjectSubtitleTranslationDownload(prefilledInput);
+  if (isErr(subtitle)) {
+    return { status: "skipped", reason: "export_failed" };
+  }
+  if (subtitle.value) {
+    return { status: "ready", content: Buffer.from(subtitle.value.content) };
+  }
+
+  return { status: "skipped", reason: "unsupported_format" };
+}
+
+/**
+ * The locale files a pull translations run writes: for each repository file the i18n config
+ * maps and each of its target locales the project translates, the project's current approved
+ * translations in the file's own format. A locale with nothing approved is left out.
+ */
 export async function listPullTranslationExportCandidates(input: {
   organizationId: string;
   projectId: string;
@@ -185,125 +411,29 @@ export async function listPullTranslationExportCandidates(input: {
     return [];
   }
 
-  const versionsSubquery = db
-    .select({
-      versionId: schema.repositorySourceFileVersions.id,
-      sourcePath: schema.repositorySourceFileVersions.sourcePath,
-      rowNumber:
-        sql<number>`ROW_NUMBER() OVER (PARTITION BY ${schema.repositorySourceFileVersions.sourcePath} ORDER BY ${schema.repositorySourceFileVersions.createdAt} DESC)`.as(
-          "rn",
-        ),
-    })
-    .from(schema.repositorySourceFileVersions)
-    .innerJoin(
-      schema.storedFiles,
-      eq(schema.storedFiles.id, schema.repositorySourceFileVersions.storedFileId),
-    )
-    .where(
-      and(
-        eq(schema.repositorySourceFileVersions.organizationId, input.organizationId),
-        eq(schema.repositorySourceFileVersions.projectId, input.projectId),
-        eq(schema.storedFiles.role, "source"),
-        eq(schema.storedFiles.sourceKind, "repository_file"),
-      ),
-    )
-    .as("versions_sq");
-
-  const versions = await db
-    .select({
-      versionId: versionsSubquery.versionId,
-      sourcePath: versionsSubquery.sourcePath,
-    })
-    .from(versionsSubquery)
-    .where(eq(versionsSubquery.rowNumber, 1));
-
-  if (versions.length === 0) {
+  const [sourcePaths, projectTargetLocales] = await Promise.all([
+    listRepositorySourcePaths(input),
+    loadProjectTargetLocales(input),
+  ]);
+  const projectLocales = new Set(projectTargetLocales);
+  // The config lists the locales the repository holds; the project, the ones it translates.
+  const targetLocales = locales.targetLocales.filter((locale) => projectLocales.has(locale));
+  if (sourcePaths.length === 0 || targetLocales.length === 0) {
     return [];
   }
 
-  const versionIds = versions.map((version) => version.versionId);
-  const jobsSubquery = db
-    .select({
-      versionId: schema.translationJobDetails.sourceFileVersionId,
-      jobId: schema.jobs.id,
-      jobStatus: schema.jobs.status,
-      outcomeKind: schema.translationJobDetails.outcomeKind,
-      outcomePayload: schema.jobs.outcomePayload,
-      rowNumber:
-        sql<number>`ROW_NUMBER() OVER (PARTITION BY ${schema.translationJobDetails.sourceFileVersionId} ORDER BY ${schema.jobs.createdAt} DESC)`.as(
-          "rn",
-        ),
-    })
-    .from(schema.jobs)
-    .innerJoin(schema.translationJobDetails, eq(schema.translationJobDetails.jobId, schema.jobs.id))
-    .where(
-      and(
-        eq(schema.jobs.projectId, input.projectId),
-        eq(schema.jobs.organizationId, input.organizationId),
-        eq(schema.translationJobDetails.type, "file"),
-        eq(schema.jobs.status, "succeeded"),
-        // Only jobs that produced files; a task for people marked done has none.
-        eq(schema.translationJobDetails.outcomeKind, "file_result"),
-        inArray(schema.translationJobDetails.sourceFileVersionId, versionIds),
-      ),
-    )
-    .as("jobs_sq");
-
-  const jobRows = await db
-    .select({
-      versionId: jobsSubquery.versionId,
-      jobId: jobsSubquery.jobId,
-      outcomeKind: jobsSubquery.outcomeKind,
-      outcomePayload: jobsSubquery.outcomePayload,
-    })
-    .from(jobsSubquery)
-    .where(eq(jobsSubquery.rowNumber, 1));
-
-  const versionById = new Map(versions.map((version) => [version.versionId, version.sourcePath]));
-  const planned: Array<{
-    sourcePath: string;
-    targetPath: string;
-    locale: string;
-    translationJobId: string;
-    outputFileId: string;
-  }> = [];
-
-  for (const job of jobRows) {
-    if (!job.versionId) {
-      continue;
-    }
-
-    const sourcePath = versionById.get(job.versionId);
-    if (!sourcePath) {
-      continue;
-    }
-
+  const planned: Array<{ sourcePath: string; targetPath: string; locale: string }> = [];
+  for (const sourcePath of sourcePaths) {
     const mapping = findBucketMappingForSourcePath(sourcePath, mappings, locales.sourceLocale);
     if (!mapping) {
       continue;
     }
-
-    const outputs = parseFileJobOutputFiles({
-      outcomeKind: job.outcomeKind,
-      outcomePayload: job.outcomePayload,
-    });
-    for (const output of outputs) {
-      if (!locales.targetLocales.includes(output.locale)) {
-        continue;
-      }
-
-      const targetPath = resolveTargetPath(mapping.toPattern, locales.sourceLocale, output.locale);
+    for (const locale of targetLocales) {
+      const targetPath = resolveTargetPath(mapping.toPattern, locales.sourceLocale, locale);
       if (!isSafeRepositoryRelativePath(targetPath)) {
         continue;
       }
-
-      planned.push({
-        sourcePath,
-        targetPath,
-        locale: output.locale,
-        translationJobId: job.jobId,
-        outputFileId: output.fileId,
-      });
+      planned.push({ sourcePath, targetPath, locale });
     }
   }
 
@@ -311,42 +441,48 @@ export async function listPullTranslationExportCandidates(input: {
     return [];
   }
 
-  const outputFileIds = [...new Set(planned.map((item) => item.outputFileId))];
-  const storedFiles = await db
-    .select({
-      id: schema.storedFiles.id,
-      storageKey: schema.storedFiles.storageKey,
-    })
-    .from(schema.storedFiles)
-    .where(
-      and(
-        eq(schema.storedFiles.organizationId, input.organizationId),
-        eq(schema.storedFiles.projectId, input.projectId),
-        eq(schema.storedFiles.role, "output"),
-        inArray(schema.storedFiles.id, outputFileIds),
-      ),
-    );
-
-  const storageKeyById = new Map(storedFiles.map((file) => [file.id, file.storageKey]));
-  const adapter = getFileStorageAdapter();
-
-  const candidates = await mapWithConcurrency(planned, 5, async (item) => {
-    const storageKey = storageKeyById.get(item.outputFileId);
-    if (!storageKey) {
-      return null;
-    }
-
-    const object = await adapter.get({ keyOrUrl: storageKey });
-    if (!object) {
-      return null;
-    }
-
-    const content = await bufferFromStream(object.body);
-    return {
-      ...item,
-      content,
-    } satisfies PullTranslationExportCandidate;
+  const approvedCounts = await countApprovedTranslations({
+    organizationId: input.organizationId,
+    projectId: input.projectId,
+    sourcePaths: [...new Set(planned.map((item) => item.sourcePath))],
+    locales: targetLocales,
   });
+
+  const skipped = new Map<PullTranslationExportSkipReason, number>();
+  const countSkip = (reason: PullTranslationExportSkipReason) =>
+    skipped.set(reason, (skipped.get(reason) ?? 0) + 1);
+
+  const candidates = await mapWithConcurrency(planned, EXPORT_CONCURRENCY, async (item) => {
+    if (!approvedCounts.get(approvedCountKey(item.sourcePath, item.locale))) {
+      countSkip("no_approved_translations");
+      return null;
+    }
+
+    const file = await loadApprovedTranslationFileContent({
+      organizationId: input.organizationId,
+      projectId: input.projectId,
+      sourcePath: item.sourcePath,
+      targetLocale: item.locale,
+    });
+    if (file.status === "skipped") {
+      countSkip(file.reason);
+      return null;
+    }
+
+    return { ...item, content: file.content } satisfies PullTranslationExportCandidate;
+  });
+
+  if (skipped.size > 0) {
+    logger.info(
+      {
+        organizationId: input.organizationId,
+        projectId: input.projectId,
+        plannedCount: planned.length,
+        skippedByReason: Object.fromEntries(skipped),
+      },
+      "pull translations left out locale files",
+    );
+  }
 
   return candidates.filter(
     (candidate): candidate is PullTranslationExportCandidate => candidate !== null,

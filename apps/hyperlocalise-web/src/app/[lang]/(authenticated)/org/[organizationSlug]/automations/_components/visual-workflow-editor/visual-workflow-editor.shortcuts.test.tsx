@@ -17,12 +17,13 @@ import userEvent from "@testing-library/user-event";
 import { IntlProvider } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { ShortcutHost } from "@/components/ui/shortcuts/shortcut-host";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
 import { VisualWorkflowEditor } from "./visual-workflow-editor";
 
-vi.mock("./visual-workflow-canvas", () => ({
-  VisualWorkflowCanvas: ({
+vi.mock("@/packages/workflows/arranging-steps/canvas", () => ({
+  WorkflowCanvas: ({
     onSelectionChange,
     onTestWorkflow,
   }: {
@@ -99,6 +100,7 @@ function renderEditor(onSave = vi.fn()) {
   return render(
     <IntlProvider locale="en" messages={{}}>
       <TooltipProvider>
+        <ShortcutHost />
         <VisualWorkflowEditor
           initialName={draft.name}
           initialNodes={draft.nodes}

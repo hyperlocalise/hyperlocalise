@@ -1,12 +1,22 @@
-load("@rules_go//go:def.bzl", "go_library")
+load("@rules_go//go:def.bzl", "go_library", "go_test")
 
 go_library(
     name = "glossaryexport",
     srcs = ["glossaryexport.go"],
     importpath = "github.com/hyperlocalise/hyperlocalise/internal/i18n/glossaryexport",
-    visibility = ["//visibility:public"],
+    visibility = ["//:__subpackages__"],
     deps = [
         "//internal/csvsafe",
         "@com_github_xuri_excelize_v2//:excelize",
     ],
+)
+
+go_test(
+    name = "glossaryexport_test",
+    srcs = [
+        "glossaryexport_benchmark_test.go",
+        "glossaryexport_test.go",
+    ],
+    embed = [":glossaryexport"],
+    deps = ["@com_github_xuri_excelize_v2//:excelize"],
 )

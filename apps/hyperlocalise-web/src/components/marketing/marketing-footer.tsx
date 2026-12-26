@@ -32,6 +32,7 @@ import type { AppLocale } from "@/lib/app-i18n/locales";
 import { brandLogotypoDarkModeSvgSrc } from "@/lib/brand/brand-assets";
 import { rewriteAppLocalePath } from "@/lib/app-i18n/rewrite-app-locale-path";
 import { useAppLocale } from "@/lib/app-i18n/use-app-locale";
+import { Text } from "@/components/ui/typography";
 
 const FOOTER_IMAGE_SRC = "/images/nasa-yZygONrUBe8-unsplash.jpg";
 
@@ -85,7 +86,7 @@ function FooterLinkContent({ link }: { link: MarketingFooterLink }) {
         useCaseLabelKey={link.useCaseLabelKey}
       />
       {link.isNew ? (
-        <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[0.7rem] font-semibold text-primary">
+        <span className="rounded-full bg-primary-muted px-2 py-0.5 text-[0.7rem] font-semibold text-primary">
           <FormattedMessage {...marketingPageMessages.footerNewBadge} />
         </span>
       ) : null}
@@ -149,15 +150,19 @@ export function MarketingFooter({ columns }: MarketingFooterProps) {
       >
         {columns.map((column) => (
           <div key={column.titleKey ?? column.title}>
-            <p className="text-sm font-semibold text-foreground">
-              {column.titleKey ? (
-                <FormattedMessage
-                  {...marketingPageMessages[column.titleKey as MarketingPageMessageKey]}
-                />
+            <Text size="small" weight="semibold" tone="content">
+              {column.titleHref ? (
+                <Link
+                  href={rewriteAppLocalePath(column.titleHref, locale)}
+                  className={FOOTER_LINK_CLASS + " hover:underline"}
+                >
+                  <FooterLinkLabel labelKey={column.titleKey} label={column.title} />
+                  <span aria-hidden>↗</span>
+                </Link>
               ) : (
-                column.title
+                <FooterLinkLabel labelKey={column.titleKey} label={column.title} />
               )}
-            </p>
+            </Text>
             <FooterLinkList links={column.links} isExternalHref={isExternalHref} locale={locale} />
           </div>
         ))}

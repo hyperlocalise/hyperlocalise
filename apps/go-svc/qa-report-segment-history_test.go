@@ -21,15 +21,28 @@ func TestQaRunCoverage(t *testing.T) {
 		return *r
 	}
 
-	coverage, r := qaRunCoverage(true, before, start, nil, &file, nil, "fr", true)
+	key, otherKey := "key-a", "key-b"
+	whole := qaRunScope{}
+	coverage, r := qaRunCoverage(true, before, start, whole, key, &file, "fr", true)
 	require.Equal(t, "issues", coverage)
 	require.Nil(t, r)
-	coverage, _ = qaRunCoverage(false, before, start, nil, &file, nil, "fr", false)
+	coverage, _ = qaRunCoverage(false, before, start, whole, key, &file, "fr", false)
 	require.Equal(t, "passed", coverage)
-	require.Equal(t, "not_created", reason(qaRunCoverage(false, start.Add(time.Minute), start, nil, &file, nil, "fr", false)))
-	require.Equal(t, "out_of_scope", reason(qaRunCoverage(false, before, start, &other, &file, nil, "fr", false)))
-	require.Equal(t, "out_of_scope", reason(qaRunCoverage(false, before, start, nil, &file, []string{"de"}, "fr", false)))
-	require.Equal(t, "could_not_check", reason(qaRunCoverage(false, before, start, &file, &file, []string{"fr"}, "fr", true)))
+	require.Equal(t, "not_created", reason(qaRunCoverage(false, start.Add(time.Minute), start, whole, key, &file, "fr", false)))
+	require.Equal(t, "out_of_scope", reason(qaRunCoverage(false, before, start, qaRunScope{RepositorySourceFileID: other}, key, &file, "fr", false)))
+	require.Equal(t, "out_of_scope", reason(qaRunCoverage(false, before, start, qaRunScope{TargetLocales: []string{"de"}}, key, &file, "fr", false)))
+	require.Equal(t, "could_not_check", reason(qaRunCoverage(false, before, start, qaRunScope{RepositorySourceFileID: file, TargetLocales: []string{"fr"}}, key, &file, "fr", true)))
+
+	// A workflow scan of several files, or of chosen strings, checks only those.
+	files := qaRunScope{RepositorySourceFileIDs: []string{file, "file-c"}}
+	coverage, _ = qaRunCoverage(false, before, start, files, key, &file, "fr", false)
+	require.Equal(t, "passed", coverage)
+	require.Equal(t, "out_of_scope", reason(qaRunCoverage(false, before, start, files, key, &other, "fr", false)))
+	require.Equal(t, "out_of_scope", reason(qaRunCoverage(false, before, start, files, key, nil, "fr", false)))
+	chosen := qaRunScope{RepositorySourceFileIDs: []string{file}, TranslationKeyIDs: []string{key}}
+	coverage, _ = qaRunCoverage(false, before, start, chosen, key, &file, "fr", false)
+	require.Equal(t, "passed", coverage)
+	require.Equal(t, "out_of_scope", reason(qaRunCoverage(false, before, start, chosen, otherKey, &file, "fr", false)))
 }
 
 func TestQaSegmentHistoryCursorRoundTrip(t *testing.T) {

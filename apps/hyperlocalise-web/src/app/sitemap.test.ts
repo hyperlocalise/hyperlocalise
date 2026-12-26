@@ -66,7 +66,7 @@ describe("sitemap", () => {
     expect(install?.alternates).toBeUndefined();
   });
 
-  it.each(["company", "contact", "startups", "iris", "localisation-audit"])(
+  it.each(["company", "contact", "startups", "use-cases", "iris", "localisation-audit"])(
     "includes the %s page for each locale",
     (page) => {
       for (const locale of SUPPORTED_APP_LOCALES) {

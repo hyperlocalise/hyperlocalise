@@ -12,17 +12,20 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
+import { firstDayOf } from "@/lib/time-zone/date-periods";
+
 import {
+  advancedQueueFilterRequestParam,
   advancedQueueFilterSupportsLabels,
-  includedTagsOnly,
+  advancedQueueFilterSupportsPartialStatuses,
+  advancedQueueTimeZoneParam,
+  advancedQueueFilterSupportsScreenshots,
+  advancedQueueFilterSupportsUnreviewedScreenshots,
   withIncludedTag,
   withoutShownScope,
-  withoutIncludedTag,
   compactAdvancedQueueFilter,
-  croqlDateRangePredicate,
-  croqlLabelPredicates,
+  countAdvancedQueueFilterFields,
   isAdvancedQueueFilterSupportedForProvider,
-  nextAdvancedQueueFilterLabelIds,
   parseAdvancedQueueFilter,
   parseQueueFilterQualifier,
   serializeAdvancedQueueFilter,
@@ -48,11 +51,44 @@ describe("parseAdvancedQueueFilter", () => {
     expect(serializeAdvancedQueueFilter(parsed)).toBe(JSON.stringify(parsed));
   });
 
-  it("rejects invalid JSON and unknown fields", () => {
+  it("rejects invalid JSON and filters with no valid field", () => {
     expect(parseAdvancedQueueFilter("{")).toBeUndefined();
+    expect(parseAdvancedQueueFilter("[]")).toBeUndefined();
     expect(parseAdvancedQueueFilter(JSON.stringify({ stringType: "unknown" }))).toBeUndefined();
     expect(parseAdvancedQueueFilter(JSON.stringify({ extra: true }))).toBeUndefined();
     expect(parseAdvancedQueueFilter(JSON.stringify({}))).toBeUndefined();
+  });
+
+  it("drops only the fields that are unknown or invalid", () => {
+    expect(
+      parseAdvancedQueueFilter(
+        JSON.stringify({
+          extra: true,
+          stringType: "unknown",
+          approvalStatus: "approved",
+          updatedFrom: "not-a-date",
+          updatedTo: "2026-11-10",
+          includeLabelIds: ["cart", "bad tag", 7],
+        }),
+      ),
+    ).toEqual({
+      approvalStatus: "approved",
+      updatedTo: "2026-11-10",
+      includeLabelMode: "include_all",
+      includeLabelIds: ["cart"],
+    });
+  });
+
+  it("keeps a period in a link and sends the day it starts on", () => {
+    const link = JSON.stringify({ addedFrom: "last_7_days", updatedTo: "2026-11-10" });
+    const filter = parseAdvancedQueueFilter(link);
+    expect(serializeAdvancedQueueFilter(filter)).toBe(link);
+    expect(advancedQueueFilterRequestParam(filter)).toBe(
+      JSON.stringify({ addedFrom: firstDayOf("last_7_days"), updatedTo: "2026-11-10" }),
+    );
+    // A period ends today, so it can't be the last day.
+    expect(parseAdvancedQueueFilter(JSON.stringify({ addedTo: "today" }))).toBeUndefined();
+    expect(advancedQueueFilterRequestParam(undefined)).toBeUndefined();
   });
 
   it("rejects impossible calendar dates and keeps real ones", () => {
@@ -62,7 +98,7 @@ describe("parseAdvancedQueueFilter", () => {
     expect(parseAdvancedQueueFilter(JSON.stringify({ updatedTo: "2026-13-01" }))).toBeUndefined();
     expect(
       parseAdvancedQueueFilter(JSON.stringify({ addedFrom: "2026-02-31", stringType: "plain" })),
-    ).toBeUndefined();
+    ).toEqual({ stringType: "plain" });
     expect(parseAdvancedQueueFilter(JSON.stringify({ addedFrom: "2024-02-29" }))).toEqual({
       addedFrom: "2024-02-29",
     });
@@ -103,38 +139,13 @@ describe("isAdvancedQueueFilterSupportedForProvider", () => {
   });
 });
 
-describe("croql helpers", () => {
-  it("builds date range predicates", () => {
-    expect(croqlDateRangePredicate("added", "2026-01-01", "2026-01-31")).toBe(
-      "added between '2026-01-01 00:00:00' and '2026-01-31 23:59:59'",
-    );
-    expect(croqlDateRangePredicate("updated", "2026-02-01", undefined)).toBe(
-      "updated >= '2026-02-01 00:00:00'",
-    );
-  });
-
-  it("builds include-all and exclude-any label predicates", () => {
-    expect(
-      croqlLabelPredicates({
-        includeLabelMode: "include_all",
-        includeLabelIds: ["3", "7"],
-        excludeLabelMode: "exclude_any",
-        excludeLabelIds: ["9"],
-      }),
-    ).toEqual([
-      "count of labels where (id = 3) > 0",
-      "count of labels where (id = 7) > 0",
-      "count of labels where (id = 9) = 0",
-    ]);
-  });
-
+describe("label selections", () => {
   it("keeps label selections within the parser limit", () => {
     const ids = Array.from({ length: 51 }, (_, index) => `label_${index}`);
-    expect(nextAdvancedQueueFilterLabelIds(ids.slice(0, 50), "label_50", true)).toEqual(
-      ids.slice(0, 50),
-    );
     expect(compactAdvancedQueueFilter({ includeLabelIds: ids }).includeLabelIds).toHaveLength(50);
-    expect(parseAdvancedQueueFilter(JSON.stringify({ includeLabelIds: ids }))).toBeUndefined();
+    expect(
+      parseAdvancedQueueFilter(JSON.stringify({ includeLabelIds: ids }))?.includeLabelIds,
+    ).toEqual(ids.slice(0, 50));
   });
 });
 
@@ -152,8 +163,28 @@ describe("key job and tag filters", () => {
   });
 });
 
+describe("screenshot coverage filter", () => {
+  it("round-trips each coverage state and rejects unknown ones", () => {
+    for (const screenshots of ["with", "without", "auto_only"] as const) {
+      expect(parseAdvancedQueueFilter(serializeAdvancedQueueFilter({ screenshots }))).toEqual({
+        screenshots,
+      });
+    }
+    expect(parseAdvancedQueueFilter(JSON.stringify({ screenshots: "some" }))).toBeUndefined();
+  });
+
+  it("offers screenshots on native and Crowdin projects, and unreviewed matches on native only", () => {
+    expect(advancedQueueFilterSupportsScreenshots(null)).toBe(true);
+    expect(advancedQueueFilterSupportsScreenshots("native")).toBe(true);
+    expect(advancedQueueFilterSupportsScreenshots("crowdin")).toBe(true);
+    expect(advancedQueueFilterSupportsScreenshots("phrase")).toBe(false);
+    expect(advancedQueueFilterSupportsUnreviewedScreenshots("native")).toBe(true);
+    expect(advancedQueueFilterSupportsUnreviewedScreenshots("crowdin")).toBe(false);
+  });
+});
+
 describe("tag filter helpers", () => {
-  it("adds and removes included tags and keeps the rest of the filter", () => {
+  it("adds included tags and keeps the rest of the filter", () => {
     const withTag = withIncludedTag({ jobId: "job_1" }, "release-7");
     expect(withTag).toEqual({
       jobId: "job_1",
@@ -161,19 +192,6 @@ describe("tag filter helpers", () => {
       includeLabelMode: "include_all",
     });
     expect(withIncludedTag(withTag, "release-7")).toEqual(withTag);
-    expect(withoutIncludedTag(withTag, "release-7")).toEqual({ jobId: "job_1" });
-    expect(withoutIncludedTag({ includeLabelIds: ["a"] }, "a")).toBeUndefined();
-  });
-
-  it("keeps only the included tags for a quick filter", () => {
-    expect(
-      includedTagsOnly({
-        includeLabelIds: ["a"],
-        includeLabelMode: "include_any",
-        stringType: "plain",
-      }),
-    ).toEqual({ includeLabelIds: ["a"], includeLabelMode: "include_any" });
-    expect(includedTagsOnly({ stringType: "plain" })).toBeUndefined();
   });
 
   it("leaves out the task scope and, where shown as chips, the searched tags", () => {
@@ -182,6 +200,78 @@ describe("tag filter helpers", () => {
     expect(withoutShownScope(filter, false)).toEqual({
       includeLabelIds: ["a"],
       stringType: "plain",
+    });
+  });
+});
+
+describe("countAdvancedQueueFilterFields", () => {
+  it("counts each field once", () => {
+    expect(countAdvancedQueueFilterFields(undefined)).toBe(0);
+    expect(countAdvancedQueueFilterFields({})).toBe(0);
+    expect(
+      countAdvancedQueueFilterFields({
+        addedFrom: "2026-11-01",
+        addedTo: "2026-11-20",
+        updatedTo: "2026-11-10",
+        includeLabelMode: "include_any",
+        includeLabelIds: ["cart", "checkout"],
+        stringType: "plural",
+        approvalStatus: "not_approved",
+        qaIssues: "with",
+      }),
+    ).toBe(6);
+  });
+
+  it("leaves out an empty label list", () => {
+    expect(countAdvancedQueueFilterFields({ includeLabelIds: [], visibility: "hidden" })).toBe(1);
+  });
+});
+
+describe("quick filters held beside a status", () => {
+  it("keeps any value and the ones each filter knows, and counts them", () => {
+    const filter = {
+      queries: "context_request",
+      translatedBy: "agent",
+      origin: "any",
+      machineTranslated: "mt",
+    };
+    expect(parseAdvancedQueueFilter(JSON.stringify(filter))).toEqual(filter);
+    expect(countAdvancedQueueFilterFields(filter)).toBe(4);
+    expect(
+      parseAdvancedQueueFilter(
+        JSON.stringify({
+          queries: "spelling",
+          translatedBy: "x",
+          origin: "agent",
+          comments: "with",
+        }),
+      ),
+    ).toEqual({ comments: "with" });
+  });
+});
+
+describe("strings with no labels", () => {
+  it("keeps the field only when it is on, and counts it", () => {
+    expect(compactAdvancedQueueFilter({ withoutLabels: false })).toEqual({});
+    expect(parseAdvancedQueueFilter(JSON.stringify({ withoutLabels: true }))).toEqual({
+      withoutLabels: true,
+    });
+    expect(countAdvancedQueueFilterFields({ withoutLabels: true, stringType: "icu" })).toBe(2);
+  });
+});
+
+describe("partial statuses and time zones", () => {
+  it("offers partial statuses on native and Crowdin projects", () => {
+    expect(advancedQueueFilterSupportsPartialStatuses(null)).toBe(true);
+    expect(advancedQueueFilterSupportsPartialStatuses("native")).toBe(true);
+    expect(advancedQueueFilterSupportsPartialStatuses("crowdin")).toBe(true);
+    expect(advancedQueueFilterSupportsPartialStatuses("phrase")).toBe(false);
+  });
+
+  it("sends the person's time zone only with a filter", () => {
+    expect(advancedQueueTimeZoneParam(undefined)).toEqual({});
+    expect(advancedQueueTimeZoneParam('{"addedFrom":"2026-11-10"}')).toEqual({
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     });
   });
 });

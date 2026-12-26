@@ -1,0 +1,34 @@
+node_modules
+.next
+.cache
+.git
+.swc
+.vercel
+.vitest
+.workflow-data
+artifacts
+coverage
+storybook-static
+*.tsbuildinfo
+# What a test run or a local tool writes here. An e2e run fills test-results with traces, so without
+# this every run changed the build context and made the next build run next build again.
+test-results
+playwright-report
+*.log
+# Never copy local credentials into the image.
+.env*
+# Files the built app never imports. Leaving them out means editing a test or a story reuses the
+# cached image instead of running next build again. The image still needs src/e2e/ai and
+# src/e2e/sandbox, which the running app loads.
+src/e2e/flows
+src/e2e/helpers
+src/e2e/fixtures
+src/e2e/constants.ts
+**/*.test.ts
+**/*.test.tsx
+**/*.stories.ts
+**/*.stories.tsx
+**/*.story-view.ts
+**/*.story-view.tsx
+.storybook
+vite.storybook.config.ts

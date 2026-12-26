@@ -27,6 +27,7 @@ import {
   ensureDefaultNativeProjectMemory,
   ensureDefaultNativeProjectMemoryForProject,
   listAttachedProjectMemoryIds,
+  listWritableProjectMemoryIds,
 } from "./ensure-default-native-project-memory";
 
 const fixture = createProjectTestFixture();
@@ -60,6 +61,8 @@ describe("ensureDefaultNativeProjectMemory", () => {
 
     expect(memoryIds).toHaveLength(1);
     expect(await listAttachedProjectMemoryIds(project.id)).toEqual(memoryIds);
+    // The project's own memory takes its approved translations and job drafts.
+    expect(await listWritableProjectMemoryIds(project.id)).toEqual(memoryIds);
 
     const [memory] = await db
       .select({ name: schema.memories.name, source: schema.memories.source })
@@ -123,18 +126,28 @@ describe("ensureDefaultNativeProjectMemory", () => {
     expect(await listAttachedProjectMemoryIds(project.id)).toEqual([]);
   });
 
-  it("recreates a default memory when attachments point at deleted memories", async () => {
+  it("recreates a default memory after the only attached memory is deleted", async () => {
     const { organization, user, project } = await fixture.createStoredProjectFixture();
-    const danglingMemoryId = randomUUID();
-
+    const [deletedMemory] = await db
+      .insert(schema.memories)
+      .values({ organizationId: organization.id, name: "Old memory", source: "native" })
+      .returning({ id: schema.memories.id });
     await db.insert(schema.projectMemories).values({
       organizationId: organization.id,
       projectId: project.id,
-      memoryId: danglingMemoryId,
+      memoryId: deletedMemory!.id,
       priority: 0,
     });
 
-    expect(await listAttachedProjectMemoryIds(project.id)).toEqual([]);
+    await db.delete(schema.memories).where(eq(schema.memories.id, deletedMemory!.id));
+
+    // The attachment goes with the memory (HL-1738).
+    expect(
+      await db
+        .select({ id: schema.projectMemories.id })
+        .from(schema.projectMemories)
+        .where(eq(schema.projectMemories.projectId, project.id)),
+    ).toEqual([]);
 
     const memoryIds = await ensureDefaultNativeProjectMemory({
       organizationId: organization.id,
@@ -144,7 +157,7 @@ describe("ensureDefaultNativeProjectMemory", () => {
     });
 
     expect(memoryIds).toHaveLength(1);
-    expect(memoryIds[0]).not.toBe(danglingMemoryId);
+    expect(memoryIds[0]).not.toBe(deletedMemory!.id);
     expect(await listAttachedProjectMemoryIds(project.id)).toEqual(memoryIds);
   });
 });

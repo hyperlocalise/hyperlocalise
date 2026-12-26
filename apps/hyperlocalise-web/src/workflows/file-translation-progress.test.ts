@@ -37,6 +37,24 @@ describe("collectCompletedTranslationPageEntries", () => {
     ).toEqual({ brand: "App Store" });
   });
 
+  it("throws when written row keys are missing from a default Excel extract", () => {
+    expect(() =>
+      collectCompletedTranslationPageEntries({
+        keys: ["Strings!1:1"],
+        extracted: { "Strings!A1": "Bon retour", "Strings!K1": "Ancien accueil" },
+      }),
+    ).toThrow("completed translation is missing from output");
+  });
+
+  it("keeps a page whose every value is the source text (brand names, en to en-GB)", () => {
+    expect(
+      collectCompletedTranslationPageEntries({
+        keys: ["a", "b", "c"],
+        extracted: { a: "iPhone 15", b: "AirPods Pro", c: "MacBook Air" },
+      }),
+    ).toEqual({ a: "iPhone 15", b: "AirPods Pro", c: "MacBook Air" });
+  });
+
   it.each([
     ["missing", {}],
     ["blank", { greeting: "  " }],

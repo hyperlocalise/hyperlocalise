@@ -72,7 +72,8 @@ export function createContentEditorBrazePushMswHandlers(input?: {
   pushRunInProgress?: boolean;
   extraAutomations?: WorkspaceAutomationRecord[];
   items?: ContentEditorBrazePushItem[];
-  onQueue?: (body: { inputSnapshot?: Record<string, unknown> }) => void;
+  /** Return a response to make the push fail. */
+  onQueue?: (body: { inputSnapshot?: Record<string, unknown> }) => Response | void;
 }) {
   const projectId = input?.projectId ?? "story";
   const primary = {
@@ -106,7 +107,8 @@ export function createContentEditorBrazePushMswHandlers(input?: {
     }),
     http.post("/api/orgs/:organizationSlug/automations/:automationId/runs", async ({ request }) => {
       const body = (await request.json()) as { inputSnapshot?: Record<string, unknown> };
-      input?.onQueue?.(body);
+      const failure = input?.onQueue?.(body);
+      if (failure) return failure;
       return HttpResponse.json(
         {
           automationRun: {

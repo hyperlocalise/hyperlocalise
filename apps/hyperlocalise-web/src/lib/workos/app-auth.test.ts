@@ -21,7 +21,6 @@ const {
   getStoredActiveOrganizationSlugMock,
   setStoredActiveOrganizationSlugMock,
   redirectForMissingOrganizationAccessMock,
-  hasPendingInvitationToOrganizationMock,
 } = vi.hoisted(() => ({
   redirectMock: vi.fn((location: string) => {
     throw new Error(`redirect:${location}`);
@@ -33,7 +32,6 @@ const {
   redirectForMissingOrganizationAccessMock: vi.fn(async () => {
     throw new Error("redirect:/auth/onboarding");
   }),
-  hasPendingInvitationToOrganizationMock: vi.fn(async () => false),
 }));
 
 vi.mock("next/navigation", () => ({
@@ -59,10 +57,6 @@ vi.mock("@/lib/workos/active-organization", () => ({
 
 vi.mock("@/lib/workos/missing-organization-access", () => ({
   redirectForMissingOrganizationAccess: redirectForMissingOrganizationAccessMock,
-}));
-
-vi.mock("@/lib/workos/pending-invitations", () => ({
-  hasPendingInvitationToOrganization: hasPendingInvitationToOrganizationMock,
 }));
 
 describe("getAppAuthContextAllowingNoWorkspace", () => {
@@ -118,6 +112,8 @@ describe("requireAppAuthContext", () => {
       "redirect:/auth/select-organization",
     );
     expect(redirectMock).toHaveBeenCalledWith("/auth/select-organization");
+    expect(resolveApiAuthContextFromSessionMock).toHaveBeenCalledOnce();
+    expect(setStoredActiveOrganizationSlugMock).not.toHaveBeenCalled();
   });
 
   it("routes missing organization access through the shared redirect helper", async () => {
@@ -225,6 +221,27 @@ describe("requireAppAuthContext", () => {
     expect(redirectMock).toHaveBeenCalledWith("/org/new-slug/dashboard?error=oauth_callback");
   });
 
+  it("redirects from a stale slug when a page cannot set the cookie", async () => {
+    const { StaleOrganizationSlugError } = await import("@/api/auth/workos-session");
+
+    withAuthMock.mockResolvedValue({
+      user: { id: "user_123", email: "person@example.com" },
+      organizationId: null,
+    });
+    setStoredActiveOrganizationSlugMock.mockRejectedValueOnce(
+      new Error("Cookies can only be modified in a Server Action or Route Handler"),
+    );
+    resolveApiAuthContextFromSessionMock.mockRejectedValue(
+      new StaleOrganizationSlugError("other-workspace", "my-workspace"),
+    );
+
+    const { requireAppAuthContext } = await import("./app-auth");
+
+    await expect(requireAppAuthContext({ organizationSlug: "other-workspace" })).rejects.toThrow(
+      "redirect:/org/my-workspace/dashboard",
+    );
+  });
+
   it("sends a vendor to My jobs when the workspace slug changed", async () => {
     const session = {
       user: { id: "user_123", email: "person@example.com" },
@@ -246,49 +263,49 @@ describe("requireAppAuthContext", () => {
     expect(setStoredActiveOrganizationSlugMock).toHaveBeenCalledWith("new-slug");
   });
 
-  it("offers the invitation instead of another workspace for an invited, unjoined workspace", async () => {
-    const session = {
-      user: { id: "user_123", email: "person@example.com", emailVerified: true },
-      organizationId: "org_home",
-    };
-    const { StaleOrganizationSlugError } = await import("@/api/auth/workos-session");
+  describe("when the slug in the cookie is not a workspace any more", () => {
+    const user = { id: "user_123", email: "person@example.com" };
+    const workspace = (id: string) => ({ workosOrganizationId: id, slug: `${id}-slug` });
 
-    withAuthMock.mockResolvedValue(session);
-    hasPendingInvitationToOrganizationMock.mockResolvedValueOnce(true);
-    resolveApiAuthContextFromSessionMock.mockRejectedValue(
-      new StaleOrganizationSlugError("invited-workspace", "home-workspace"),
-    );
+    async function openDashboard(input: {
+      sessionOrganizationId: string | null;
+      organizations: string[];
+      active: string;
+    }) {
+      const { OrganizationSlugUnresolvableError } = await import("@/api/auth/workos-session");
+      withAuthMock.mockResolvedValue({ user, organizationId: input.sessionOrganizationId });
+      getStoredActiveOrganizationSlugMock.mockResolvedValue("old-slug");
+      resolveApiAuthContextFromSessionMock.mockImplementation(
+        async ({ organizationSlug }: { organizationSlug?: string }) => {
+          if (organizationSlug) {
+            throw new OrganizationSlugUnresolvableError(organizationSlug);
+          }
+          return {
+            activeOrganization: workspace(input.active),
+            organizations: input.organizations.map(workspace),
+          };
+        },
+      );
+      const { getDefaultOrganizationDashboardPath } = await import("./app-auth");
+      return getDefaultOrganizationDashboardPath();
+    }
 
-    const { requireAppAuthContext } = await import("./app-auth");
+    it("opens the session's workspace", async () => {
+      await expect(
+        openDashboard({ sessionOrganizationId: "b", organizations: ["a", "b"], active: "b" }),
+      ).resolves.toBe("/org/b-slug/dashboard");
+    });
 
-    await expect(requireAppAuthContext({ organizationSlug: "invited-workspace" })).rejects.toThrow(
-      "redirect:/auth/select-organization",
-    );
-    expect(hasPendingInvitationToOrganizationMock).toHaveBeenCalledWith(
-      "user_123",
-      "invited-workspace",
-    );
-    expect(setStoredActiveOrganizationSlugMock).not.toHaveBeenCalled();
-  });
+    it("opens the only workspace", async () => {
+      await expect(
+        openDashboard({ sessionOrganizationId: null, organizations: ["a"], active: "a" }),
+      ).resolves.toBe("/org/a-slug/dashboard");
+    });
 
-  it("does not reveal invitations to a session whose email is not verified", async () => {
-    const session = {
-      user: { id: "user_123", email: "person@example.com", emailVerified: false },
-      organizationId: "org_home",
-    };
-    const { StaleOrganizationSlugError } = await import("@/api/auth/workos-session");
-
-    withAuthMock.mockResolvedValue(session);
-    hasPendingInvitationToOrganizationMock.mockResolvedValue(true);
-    resolveApiAuthContextFromSessionMock.mockRejectedValue(
-      new StaleOrganizationSlugError("invited-workspace", "home-workspace"),
-    );
-
-    const { requireAppAuthContext } = await import("./app-auth");
-
-    await expect(requireAppAuthContext({ organizationSlug: "invited-workspace" })).rejects.toThrow(
-      "redirect:/org/home-workspace/dashboard",
-    );
-    expect(hasPendingInvitationToOrganizationMock).not.toHaveBeenCalled();
+    it("asks which workspace to open when it cannot tell", async () => {
+      await expect(
+        openDashboard({ sessionOrganizationId: null, organizations: ["a", "b"], active: "a" }),
+      ).rejects.toThrow("redirect:/auth/select-organization");
+    });
   });
 });

@@ -1,0 +1,37 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "textextract",
+    srcs = [
+        "docx.go",
+        "extract.go",
+        "pdf.go",
+        "vision.go",
+    ],
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/textextract",
+    visibility = ["//:__subpackages__"],
+    deps = [
+        "//internal/wasmcache",
+        "@com_github_klippa_app_go_pdfium//:go-pdfium",
+        "@com_github_klippa_app_go_pdfium//errors",
+        "@com_github_klippa_app_go_pdfium//requests",
+        "@com_github_klippa_app_go_pdfium//webassembly",
+        "@com_github_openai_openai_go_v4//:openai-go",
+        "@com_github_openai_openai_go_v4//option",
+        "@com_github_tetratelabs_wazero//:wazero",
+        "@com_github_tetratelabs_wazero//api",
+        "@com_github_tetratelabs_wazero//experimental",
+    ],
+)
+
+go_test(
+    name = "textextract_test",
+    srcs = [
+        "extract_benchmark_test.go",
+        "extract_fuzz_test.go",
+        "extract_test.go",
+        "vision_test.go",
+    ],
+    embed = [":textextract"],
+    deps = ["@com_github_stretchr_testify//require"],
+)

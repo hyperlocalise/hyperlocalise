@@ -258,6 +258,12 @@ export const contentfulTranslationRunItems = pgTable(
     sourceHash: text("source_hash"),
     sourcePreview: text("source_preview"),
     translationPreview: text("translation_preview"),
+    /**
+     * SHA-256 of the plain text of the value produced for this field and locale. When the
+     * run wrote drafts, a later run compares it with the live value to tell our own stale
+     * translation (safe to refresh) from a human edit (left alone).
+     */
+    translatedValueHash: text("translated_value_hash"),
     qaFindings: jsonb("qa_findings")
       .$type<Record<string, unknown>[]>()
       .notNull()

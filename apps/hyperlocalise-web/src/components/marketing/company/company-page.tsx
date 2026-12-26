@@ -17,7 +17,9 @@ import { MarketingFooter } from "@/components/marketing/marketing-footer";
 import { footerColumns } from "@/components/marketing/marketing-page-content";
 import { REQUEST_DEMO_URL } from "@/components/marketing/request-demo";
 import { Button } from "@/components/ui/button";
-import { TypographyH1, TypographyH2, TypographyP } from "@/components/ui/typography";
+import { Rows } from "@/components/ui/layout/rows";
+import { Box } from "@/components/ui/layout/box";
+import { Title, Text, TypographyH1, TypographyP } from "@/components/ui/typography";
 
 import {
   companyHeroImageSrc,
@@ -35,23 +37,22 @@ export function CompanyPage({ locale }: CompanyPageProps) {
   const copy = getCompanyPageCopy(locale);
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <div className="mx-auto max-w-7xl">
+    <Box minHeight="screen" background="canvas" textColor="foreground" data-testid="page-company">
+      <Box centered maxWidth="page">
         <section className="px-5 pt-16 pb-16 sm:px-8 sm:pt-20 sm:pb-20 lg:px-10">
           <div className="max-w-4xl space-y-6">
             <TypographyH1>{copy.headline}</TypographyH1>
-            <TypographyP className="max-w-2xl" size="large" tone="subtle">
+            <TypographyP maxWidth="42rem" size="large" tone="subtle">
               {copy.subcopy}
             </TypographyP>
-            <div className="pt-2">
+            <Box paddingTop="1u">
               <Button
                 size="lg"
-                nativeButton={false}
                 render={<a href={REQUEST_DEMO_URL} target="_blank" rel="noopener noreferrer" />}
               >
                 {copy.requestDemo}
               </Button>
-            </div>
+            </Box>
           </div>
           <div className="relative mt-12 aspect-[4/3] overflow-hidden rounded-xl border border-border bg-muted sm:mt-14 sm:aspect-[16/7] sm:rounded-2xl">
             <Image
@@ -66,16 +67,17 @@ export function CompanyPage({ locale }: CompanyPageProps) {
           </div>
         </section>
 
-        <section className="border-t border-border" aria-labelledby="company-backed-by-heading">
-          <div className="px-5 py-16 sm:px-8 sm:py-20 lg:px-10">
-            <TypographyH2
+        <Box tagName="section" border="top" aria-labelledby="company-backed-by-heading">
+          <div className="flex flex-col gap-8 px-5 py-16 sm:px-8 sm:py-20 lg:px-10">
+            <Title
               id="company-backed-by-heading"
-              className="pb-0 text-3xl leading-tight tracking-[-0.03em] sm:text-4xl md:text-5xl"
               tone="subtle"
+              tagName="h2"
+              typographyRole="marketing-section"
             >
               {copy.backedByHeading}
-            </TypographyH2>
-            <div className="mt-8 border-t border-border pt-8">
+            </Title>
+            <Box border="top" paddingTop="4u">
               <a
                 href={startmateUrl}
                 target="_blank"
@@ -90,23 +92,28 @@ export function CompanyPage({ locale }: CompanyPageProps) {
                   unoptimized
                   className="h-9 w-auto opacity-60 brightness-0 dark:invert sm:h-10"
                 />
-                <span className="text-sm text-muted-foreground">{copy.startmateDescription}</span>
+                <Text tagName="span" size="small" tone="subtle">
+                  {copy.startmateDescription}
+                </Text>
               </a>
-            </div>
+            </Box>
           </div>
-        </section>
+        </Box>
 
-        <section className="border-t border-border" aria-labelledby="company-founders-note-heading">
+        <Box tagName="section" border="top" aria-labelledby="company-founders-note-heading">
           <div className="grid gap-10 px-5 py-16 sm:px-8 sm:py-20 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-start lg:gap-16 lg:px-10">
-            <TypographyH2
-              id="company-founders-note-heading"
-              className="pb-0 text-3xl leading-tight tracking-[-0.03em] sm:text-4xl md:text-5xl lg:sticky lg:top-24"
-            >
-              {copy.foundersNoteHeading}
-            </TypographyH2>
-            <div className="space-y-5">
+            <div className="lg:sticky lg:top-24">
+              <Title
+                id="company-founders-note-heading"
+                tagName="h2"
+                typographyRole="marketing-section"
+              >
+                {copy.foundersNoteHeading}
+              </Title>
+            </div>
+            <Rows spacing="2.5u">
               {copy.foundersNoteParagraphs.map((paragraph) => (
-                <TypographyP key={paragraph} className="sm:text-lg" tone="subtle">
+                <TypographyP size="large" key={paragraph} tone="subtle">
                   {paragraph}
                 </TypographyP>
               ))}
@@ -120,30 +127,27 @@ export function CompanyPage({ locale }: CompanyPageProps) {
                   </span>
                 ))}
               </div>
-            </div>
+            </Rows>
           </div>
-        </section>
+        </Box>
 
-        <section className="border-t border-border" aria-labelledby="company-team-heading">
+        <Box tagName="section" border="top" aria-labelledby="company-team-heading">
           <div className="px-5 py-16 sm:px-8 sm:py-20 lg:px-10">
-            <TypographyH2
-              id="company-team-heading"
-              className="pb-0 text-3xl leading-tight tracking-[-0.03em] sm:text-4xl md:text-4xl"
-            >
+            <Title id="company-team-heading" tagName="h2" typographyRole="marketing-subsection">
               {copy.teamHeading}
-            </TypographyH2>
+            </Title>
             <ul className="mt-10 grid gap-5 sm:grid-cols-2 sm:gap-6">
               {founders.map((founder) => (
                 <li
                   key={founder.id}
-                  className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm"
+                  className="overflow-hidden rounded-2xl border border-border bg-card shadow-resting"
                 >
                   <div className="relative aspect-[4/5] overflow-hidden bg-foreground text-background">
-                    <div className="absolute inset-x-0 top-0 z-10 px-6 pt-8 text-center">
+                    <div className="flex flex-col gap-2 absolute inset-x-0 top-0 z-10 px-6 pt-8 text-center">
                       <p className="font-heading text-2xl font-semibold tracking-tight sm:text-3xl">
                         {founder.name}
                       </p>
-                      <p className="mt-2 text-sm font-medium text-background/85 sm:text-base">
+                      <p className="text-sm font-medium text-background/85 sm:text-base">
                         {copy.cofounderRole}
                       </p>
                     </div>
@@ -161,7 +165,7 @@ export function CompanyPage({ locale }: CompanyPageProps) {
                       />
                     </div>
                   </div>
-                  <div className="border-t border-border px-5 py-4">
+                  <Box border="top" paddingX="2.5u" paddingY="2u">
                     <a
                       href={founder.linkedInUrl}
                       target="_blank"
@@ -171,19 +175,19 @@ export function CompanyPage({ locale }: CompanyPageProps) {
                       {copy.linkedInLabel}
                       <ArrowUpRightIcon className="size-3.5" />
                     </a>
-                  </div>
+                  </Box>
                 </li>
               ))}
             </ul>
           </div>
-        </section>
+        </Box>
 
-        <section className="border-t border-border">
+        <Box tagName="section" border="top">
           <div className="px-5 pt-20 sm:px-8 sm:pt-24 lg:px-10">
             <MarketingFooter columns={footerColumns} />
           </div>
-        </section>
-      </div>
-    </div>
+        </Box>
+      </Box>
+    </Box>
   );
 }

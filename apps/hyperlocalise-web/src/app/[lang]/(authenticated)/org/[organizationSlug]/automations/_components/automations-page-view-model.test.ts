@@ -13,21 +13,19 @@
 import { createIntl } from "react-intl";
 import { describe, expect, it } from "vite-plus/test";
 
+import { toAutomationTemplate } from "./automation-template-icons";
 import {
   automationTemplatesFixture,
   createAutomationSummary,
   createVisualWorkflowSummary,
 } from "./automations.fixture";
 import {
-  filterAutomationListItems,
   resolveAgentAutomationSummary,
-  resolveAutomationListCounts,
   resolveAutomationListItems,
   resolveAutomationTools,
   resolveUsableAutomationTemplates,
   resolveVisualWorkflowSummary,
   resolveSortedAutomationTemplates,
-  resolveTemplateCategoryTabs,
   resolveVisibleAutomations,
 } from "./automations-page-view-model";
 
@@ -90,18 +88,13 @@ describe("resolveAutomationListItems", () => {
     expect(items.map((item) => item.id)).toEqual(["agent"]);
   });
 
-  it("counts and filters by status, type and name", () => {
-    const paused = createAutomationSummary({ id: "paused", name: "Paused sync", status: "paused" });
-    const items = resolveAutomationListItems([agent, paused], [workflow]);
+  it("carries each automation's project", () => {
+    const items = resolveAutomationListItems([agent], [workflow]);
 
-    expect(resolveAutomationListCounts(items)).toEqual({ all: 3, active: 1, paused: 1, draft: 1 });
-    const filter = (filters: Partial<Parameters<typeof filterAutomationListItems>[1]>) =>
-      filterAutomationListItems(items, { status: "all", type: "all", query: "", ...filters }).map(
-        (item) => item.id,
-      );
-    expect(filter({ status: "draft" })).toEqual(["workflow"]);
-    expect(filter({ type: "agent" }).toSorted()).toEqual(["agent", "paused"]);
-    expect(filter({ query: "  RELEASE " })).toEqual(["workflow"]);
+    expect(items.map((item) => [item.id, item.projectId])).toEqual([
+      ["workflow", null],
+      ["agent", "project-1"],
+    ]);
   });
 });
 
@@ -270,7 +263,7 @@ describe("resolveAutomationTools", () => {
   });
 });
 
-describe("resolveTemplateCategoryTabs", () => {
+describe("toAutomationTemplate", () => {
   it("shows extra categories for dual-listed templates", () => {
     const emailTemplates = automationTemplatesFixture.find(
       (template) => template.id === "translate-braze-email-templates",
@@ -281,11 +274,11 @@ describe("resolveTemplateCategoryTabs", () => {
     expect(emailTemplates).toBeDefined();
     expect(campaigns).toBeDefined();
 
-    expect(resolveTemplateCategoryTabs([emailTemplates!]).map((tab) => tab.id)).toEqual([
+    expect(toAutomationTemplate(emailTemplates!, "/automations").categories).toEqual([
       "popular",
       "marketing",
     ]);
-    expect(resolveTemplateCategoryTabs([campaigns!]).map((tab) => tab.id)).toEqual([
+    expect(toAutomationTemplate(campaigns!, "/automations").categories).toEqual([
       "popular",
       "marketing",
     ]);

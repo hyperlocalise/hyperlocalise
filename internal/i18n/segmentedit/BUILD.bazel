@@ -1,0 +1,15 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "segmentedit",
+    srcs = ["segmentedit.go"],
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentedit",
+    visibility = ["//:__subpackages__"],
+    deps = ["//internal/i18n/srx"],
+)
+
+go_test(
+    name = "segmentedit_test",
+    srcs = ["segmentedit_test.go"],
+    embed = [":segmentedit"],
+)

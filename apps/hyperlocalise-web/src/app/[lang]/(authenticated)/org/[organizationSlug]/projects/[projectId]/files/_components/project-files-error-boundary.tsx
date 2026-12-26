@@ -19,6 +19,8 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { TmsUserConnectionErrorPanel } from "@/components/app-shell/tms-user-connection-prompt";
 import { Button } from "@/components/ui/button";
+import { Rows } from "@/components/ui/layout/rows";
+import { Row } from "@/components/ui/layout/row";
 import { TypographyP } from "@/components/ui/typography";
 import { capturePostHogClientException } from "@/lib/analytics/posthog-client";
 import { cn } from "@/lib/primitives/cn";
@@ -26,8 +28,8 @@ import { isTmsUserConnectionRequiredError } from "@/lib/providers/credentials/tm
 
 import { projectFilesErrorBoundaryMessages as messages } from "./project-files-error-boundary.messages";
 
-function logProjectFilesPanelError(scope: "tree" | "detail", error: Error, info: ErrorInfo) {
-  console.error(`[project-files:${scope}]`, {
+function logProjectFilesPanelError(error: Error, info: ErrorInfo) {
+  console.error("[project-files:tree]", {
     name: error.name,
     message: error.message,
     stack: error.stack,
@@ -39,11 +41,9 @@ function ProjectFilesPanelFallback({
   error,
   resetErrorBoundary,
   organizationSlug,
-  scope,
   className,
 }: FallbackProps & {
   organizationSlug: string;
-  scope: "tree" | "detail";
   className?: string;
 }) {
   const intl = useIntl();
@@ -65,26 +65,22 @@ function ProjectFilesPanelFallback({
 
   return (
     <div className={cn("flex min-h-48 flex-col justify-center gap-3 p-4", className)} role="alert">
-      <div className="flex items-start gap-2">
-        <WarningCircleIcon className="mt-0.5 size-4 shrink-0 text-flame-100" aria-hidden />
-        <div className="space-y-1">
-          <TypographyP className="text-flame-100" size="small" weight="medium">
-            {scope === "tree" ? (
-              <FormattedMessage {...messages.treeFailed} />
-            ) : (
-              <FormattedMessage {...messages.detailFailed} />
-            )}
+      <Row spacing="1u" alignY="start" width="auto">
+        <WarningCircleIcon className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden />
+        <Rows spacing="0.5u">
+          <TypographyP tone="critical" size="small" weight="medium">
+            <FormattedMessage {...messages.treeFailed} />
           </TypographyP>
           <TypographyP size="small" tone="subtle">
             {errorMessage}
           </TypographyP>
-        </div>
-      </div>
+        </Rows>
+      </Row>
       <Button
         type="button"
         variant="outline"
         size="sm"
-        className="w-fit"
+        width="content"
         onClick={resetErrorBoundary}
       >
         <FormattedMessage {...messages.tryAgain} />
@@ -96,14 +92,12 @@ function ProjectFilesPanelFallback({
 export function ProjectFilesErrorBoundary({
   children,
   organizationSlug,
-  scope,
   className,
   resetKeys,
   onReset,
 }: {
   children: ReactNode;
   organizationSlug: string;
-  scope: "tree" | "detail";
   className?: string;
   resetKeys?: readonly unknown[];
   onReset?: () => void;
@@ -114,13 +108,12 @@ export function ProjectFilesErrorBoundary({
         <ProjectFilesPanelFallback
           {...fallbackProps}
           organizationSlug={organizationSlug}
-          scope={scope}
           className={className}
         />
       )}
       onError={(error, info) => {
         if (error instanceof Error) {
-          logProjectFilesPanelError(scope, error, info);
+          logProjectFilesPanelError(error, info);
         }
         if (isTmsUserConnectionRequiredError(error)) {
           return;

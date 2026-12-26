@@ -14,18 +14,17 @@ import type { Metadata } from "next";
 
 import { JsonLd } from "@/components/seo/json-ld";
 import { buildOrganizationJsonLd } from "@/components/seo/organization-json-ld";
-import { BrandThemeProvider } from "@/components/ui/brand-theme";
-import { SUPPORTED_APP_LOCALES } from "@/lib/app-i18n/locales";
 import { INDEXABLE_ROBOTS } from "@/lib/seo/robots-metadata";
 
 import Navbar from "./_components/navbar";
+import { marketingPrerenderLocales } from "./prerender-locales";
 
 export const metadata: Metadata = {
   robots: INDEXABLE_ROBOTS,
 };
 
 export function generateStaticParams() {
-  return SUPPORTED_APP_LOCALES.map((lang) => ({ lang }));
+  return marketingPrerenderLocales().map((lang) => ({ lang }));
 }
 
 type MarketingLayoutProps = {
@@ -36,10 +35,10 @@ export default function MarketingLayout({ children }: MarketingLayoutProps) {
   const organizationJsonLd = buildOrganizationJsonLd();
 
   return (
-    <BrandThemeProvider theme="marketing">
+    <>
       <JsonLd data={organizationJsonLd} />
       <Navbar />
       <main>{children}</main>
-    </BrandThemeProvider>
+    </>
   );
 }

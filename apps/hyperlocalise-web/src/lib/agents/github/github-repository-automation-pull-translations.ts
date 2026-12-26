@@ -28,12 +28,11 @@ import {
   listPullTranslationExportCandidates,
   type PullTranslationExportCandidate,
 } from "./github-repository-automation-pull-translations-export";
+import type { GithubRepositoryAutomationPullTranslationsError } from "./github-repository-automation-pull-translations.errors";
 import {
-  type GithubRepositoryAutomationPullTranslationsError,
-  persistPullTranslationsFailedJob,
-  persistPullTranslationsSkippedJob,
-} from "./github-repository-automation-pull-translations.errors";
-import { buildPullTranslationsBranchName } from "./github-repository-automation-pull-translations-branch";
+  buildPullTranslationsAutomationBranchKey,
+  buildPullTranslationsBranchName,
+} from "./github-repository-automation-pull-translations-branch";
 import {
   commitPushAndCreatePullTranslationsPullRequest,
   hasDiffAgainstBase,
@@ -57,6 +56,19 @@ function parseInstallationId(installationId: string): number {
   return Number.parseInt(installationId, 10);
 }
 
+/** One branch per repository and base branch, so every run updates the same pull request. */
+function pullTranslationsBranchName(
+  job: GithubRepositoryAutomationJobWithRepository,
+  baseBranch: string,
+) {
+  return buildPullTranslationsBranchName(
+    buildPullTranslationsAutomationBranchKey({
+      githubInstallationRepositoryId: job.githubInstallationRepositoryId,
+      baseBranch,
+    }),
+  );
+}
+
 function buildPullTranslationsSummary(input: {
   baseSha: string;
   baseBranch: string;
@@ -67,10 +79,6 @@ function buildPullTranslationsSummary(input: {
   pullRequestUrl?: string;
   pullRequestNumber?: number;
 }): GithubRepositoryAutomationPullTranslationsSummary {
-  const linkedTranslationJobIds = [
-    ...new Set(input.candidates.map((candidate) => candidate.translationJobId)),
-  ];
-
   return {
     baseSha: input.baseSha,
     baseBranch: input.baseBranch,
@@ -83,27 +91,12 @@ function buildPullTranslationsSummary(input: {
       skipped: input.skipped,
       failed: 0,
     },
-    linkedTranslationJobIds,
+    // The export is the project's approved translations, not one job's output.
+    linkedTranslationJobIds: [],
   };
 }
 
-async function returnPullTranslationsSkipped(
-  jobId: string,
-  error: GithubRepositoryAutomationPullTranslationsError,
-): Promise<Result<never, GithubRepositoryAutomationPullTranslationsError>> {
-  await persistPullTranslationsSkippedJob({ jobId, error });
-  return err(error);
-}
-
-async function returnPullTranslationsFailed(
-  jobId: string,
-  error: GithubRepositoryAutomationPullTranslationsError,
-  lastError?: string | null,
-): Promise<Result<never, GithubRepositoryAutomationPullTranslationsError>> {
-  await persistPullTranslationsFailedJob({ jobId, error, lastError });
-  return err(error);
-}
-
+/** Returns how the pull ended. The caller saves it, together with the job's other workflows. */
 export async function runGithubRepositoryAutomationPullTranslations(input: {
   job: GithubRepositoryAutomationJobWithRepository;
   commitRange?: GithubRepositoryAutomationCommitRange;
@@ -116,7 +109,7 @@ export async function runGithubRepositoryAutomationPullTranslations(input: {
   const job = input.job;
 
   if (!job.workflows.pullTranslations) {
-    return returnPullTranslationsSkipped(job.id, { code: "pull_translations_workflow_disabled" });
+    return err({ code: "pull_translations_workflow_disabled" });
   }
 
   const settingsRecord = await getGithubRepositoryAutomationSettings({
@@ -131,7 +124,7 @@ export async function runGithubRepositoryAutomationPullTranslations(input: {
   });
 
   if (!projectId) {
-    return returnPullTranslationsSkipped(job.id, { code: "project_not_linked" });
+    return err({ code: "project_not_linked" });
   }
 
   const installationId = parseInstallationId(job.githubInstallationId);
@@ -141,7 +134,7 @@ export async function runGithubRepositoryAutomationPullTranslations(input: {
     repositoryFullName: job.repositoryFullName,
   });
   if (!repositoryPush.canPush) {
-    return returnPullTranslationsFailed(job.id, {
+    return err({
       code: "cannot_push_to_repository",
       reason: repositoryPush.reason ?? "Cannot push to repository.",
     });
@@ -153,13 +146,13 @@ export async function runGithubRepositoryAutomationPullTranslations(input: {
   > = input.commitRange ? ok(input.commitRange) : await resolveCommitRangeForPullTranslations(job);
 
   if (isErr(commitRangeResult)) {
-    return returnPullTranslationsFailed(job.id, commitRangeResult.error);
+    return err(commitRangeResult.error);
   }
 
   const { commitAfter } = commitRangeResult.value;
   const baseBranch = job.triggerBranch ?? job.defaultBranch;
   if (!baseBranch) {
-    return returnPullTranslationsFailed(job.id, {
+    return err({
       code: "infrastructure",
       message: "github_repository_automation_branch_not_resolved",
     });
@@ -172,7 +165,7 @@ export async function runGithubRepositoryAutomationPullTranslations(input: {
     expectedBaseSha: commitAfter,
   });
   if (!baseHead.ok) {
-    return returnPullTranslationsFailed(job.id, {
+    return err({
       code: "base_branch_advanced",
       expectedBaseSha: commitAfter,
       actualBaseSha: baseHead.actualBaseSha,
@@ -200,16 +193,16 @@ export async function runGithubRepositoryAutomationPullTranslations(input: {
 
     const i18nConfig = await discoverI18nConfigInSandbox(sandboxId);
     if (!i18nConfig) {
-      return returnPullTranslationsSkipped(job.id, { code: "i18n_config_not_found" });
+      return err({ code: "i18n_config_not_found" });
     }
 
     if (i18nConfig.patterns.targetPatterns.length === 0) {
-      return returnPullTranslationsSkipped(job.id, { code: "target_patterns_not_configured" });
+      return err({ code: "target_patterns_not_configured" });
     }
 
     const configJson = await loadI18nConfigJsonFromSandbox(sandboxId, i18nConfig.configPath);
     if (!configJson) {
-      return returnPullTranslationsSkipped(job.id, { code: "i18n_config_not_found" });
+      return err({ code: "i18n_config_not_found" });
     }
 
     const candidates = await listPullTranslationExportCandidates({
@@ -218,7 +211,7 @@ export async function runGithubRepositoryAutomationPullTranslations(input: {
       configJson,
     });
 
-    const branchNameForSummary = buildPullTranslationsBranchName(job.id);
+    const branchNameForSummary = pullTranslationsBranchName(job, baseBranch);
 
     if (candidates.length === 0) {
       const summary = buildPullTranslationsSummary({
@@ -230,7 +223,7 @@ export async function runGithubRepositoryAutomationPullTranslations(input: {
         skipped: 0,
       });
 
-      return returnPullTranslationsSkipped(job.id, {
+      return err({
         code: "no_translation_exports_available",
         summary,
       });
@@ -254,7 +247,7 @@ export async function runGithubRepositoryAutomationPullTranslations(input: {
         skipped: candidates.length,
       });
 
-      return returnPullTranslationsSkipped(job.id, {
+      return err({
         code: "no_repository_changes",
         summary,
       });
@@ -272,9 +265,8 @@ export async function runGithubRepositoryAutomationPullTranslations(input: {
       branchName: branchNameForSummary,
       paths: targetPaths,
       candidates,
-      linkedTranslationJobIds: [
-        ...new Set(candidates.map((candidate) => candidate.translationJobId)),
-      ],
+      linkedTranslationJobIds: [],
+      reuseBranch: true,
     });
 
     const summary = buildPullTranslationsSummary({
@@ -282,17 +274,11 @@ export async function runGithubRepositoryAutomationPullTranslations(input: {
       baseBranch,
       branchName: branchNameForSummary,
       candidates,
-      written: candidates.length,
-      skipped: 0,
+      // An open pull request that already has these files is left alone.
+      written: pullRequest.pushed ? candidates.length : 0,
+      skipped: pullRequest.pushed ? 0 : candidates.length,
       pullRequestUrl: pullRequest.pullRequestUrl,
       pullRequestNumber: pullRequest.pullRequestNumber,
-    });
-
-    await updateGithubRepositoryAutomationJobStatus({
-      jobId: job.id,
-      status: "succeeded",
-      resultSummary: summary,
-      lastError: null,
     });
 
     logger.info(
@@ -319,17 +305,13 @@ export async function runGithubRepositoryAutomationPullTranslations(input: {
     const partialSummary = buildPullTranslationsSummary({
       baseSha: commitAfter,
       baseBranch,
-      branchName: buildPullTranslationsBranchName(job.id),
+      branchName: pullTranslationsBranchName(job, baseBranch),
       candidates: [],
       written: 0,
       skipped: 0,
     });
 
-    return returnPullTranslationsFailed(
-      job.id,
-      { code: "pull_translations_failed", summary: partialSummary },
-      message,
-    );
+    return err({ code: "pull_translations_failed", message, summary: partialSummary });
   } finally {
     if (sandboxId) {
       await disposeGithubRepositoryAutomationSandbox(sandboxId).catch(() => undefined);

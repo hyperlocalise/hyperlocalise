@@ -20,7 +20,8 @@ export const SPELLCHECK_WORD_INSERT_CHUNK_SIZE = 1_000;
 
 const utf8Encoder = new TextEncoder();
 
-const WORD_CHAR_PATTERN = /^[\p{L}\p{M}\p{Nd}'’ʼʻ\-\u2010\u2011]+$/u;
+const WORD_CHAR_PATTERN = /^[\p{L}\p{M}\p{Nd}'’ʼʻ\-\u2010\u2011 .&]+$/u;
+const LETTER_OR_DIGIT_PATTERN = /[\p{L}\p{Nd}]/u;
 
 export type NormalizedSpellcheckWord = {
   word: string;
@@ -31,20 +32,28 @@ export function foldSpellcheckWord(word: string): string {
   return word.trim().toLocaleLowerCase("en");
 }
 
+/** The entry as go-svc stores it: trimmed, NFC, and with each run of spaces made one space. */
+export function spellcheckEntryText(raw: string): string {
+  return raw.trim().normalize("NFC").replace(/\s+/g, " ");
+}
+
+/** Accepts one word or phrase by the rules of go-svc's normalizeDictionaryWord. */
 export function normalizeSpellcheckWord(raw: string): NormalizedSpellcheckWord | null {
-  const trimmed = raw.trim().normalize("NFC");
-  if (!trimmed || Array.from(trimmed).length > SPELLCHECK_MAX_WORD_LENGTH) {
+  const word = spellcheckEntryText(raw);
+  if (
+    Array.from(word).length > SPELLCHECK_MAX_WORD_LENGTH ||
+    !WORD_CHAR_PATTERN.test(word) ||
+    !LETTER_OR_DIGIT_PATTERN.test(word)
+  ) {
     return null;
   }
 
-  if (/\s/.test(trimmed) || !WORD_CHAR_PATTERN.test(trimmed)) {
-    return null;
-  }
+  return { word, wordNormalized: foldSpellcheckWord(word) };
+}
 
-  return {
-    word: trimmed,
-    wordNormalized: foldSpellcheckWord(trimmed),
-  };
+/** Whether an accepted entry is several words, such as "Hyper Localise". */
+export function isSpellcheckPhrase(word: string): boolean {
+  return word.includes(" ");
 }
 
 export function parseSpellcheckWordFile(content: string): NormalizedSpellcheckWord[] {
@@ -97,10 +106,19 @@ export function selectSpellcheckWordsToImport(input: {
   return novel.slice(0, Math.max(input.remainingCapacity, 0));
 }
 
-function encodedAcceptedWordsBytes(words: readonly string[]): number {
+/** What a word adds to a request. A case-sensitive word is sent in two lists. */
+function acceptedWordBytes(word: string, caseSensitive: ReadonlySet<string>): number {
+  const bytes = utf8ByteLength(JSON.stringify(word));
+  return caseSensitive.has(word) ? bytes * 2 + 1 : bytes;
+}
+
+function encodedAcceptedWordsBytes(
+  words: readonly string[],
+  caseSensitive: ReadonlySet<string>,
+): number {
   let bytes = 2;
   for (const [index, word] of words.entries()) {
-    bytes += utf8ByteLength(JSON.stringify(word));
+    bytes += acceptedWordBytes(word, caseSensitive);
     if (index > 0) {
       bytes += 1;
     }
@@ -108,9 +126,15 @@ function encodedAcceptedWordsBytes(words: readonly string[]): number {
   return bytes;
 }
 
-export function capResolvedSpellcheckWords(words: readonly string[]): string[] {
+export function capResolvedSpellcheckWords(
+  words: readonly string[],
+  caseSensitive: ReadonlySet<string> = new Set(),
+): string[] {
   const withinCount = words.length <= SPELLCHECK_MAX_RESOLVED_WORDS;
-  if (withinCount && encodedAcceptedWordsBytes(words) <= SPELLCHECK_MAX_ACCEPTED_WORDS_BYTES) {
+  if (
+    withinCount &&
+    encodedAcceptedWordsBytes(words, caseSensitive) <= SPELLCHECK_MAX_ACCEPTED_WORDS_BYTES
+  ) {
     return [...words];
   }
 
@@ -124,7 +148,7 @@ export function capResolvedSpellcheckWords(words: readonly string[]): string[] {
     if (word === undefined) {
       break;
     }
-    const wordBytes = utf8ByteLength(JSON.stringify(word));
+    const wordBytes = acceptedWordBytes(word, caseSensitive);
     const extra = capped.length === 0 ? wordBytes : wordBytes + 1;
     if (bytes + extra > SPELLCHECK_MAX_ACCEPTED_WORDS_BYTES) {
       break;

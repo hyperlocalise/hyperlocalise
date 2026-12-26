@@ -10,26 +10,21 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useEffect, useId, useState } from "react";
+import { useEffect, useState } from "react";
+import { FloppyDiskIcon, MinusIcon, PlusIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { parseTagInput } from "@/components/content-editor/intelligence/content-editor-key-details";
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Spinner } from "@/components/ui/spinner";
-import { isValidLabelId } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
+import type { ContentEditorBulkProgressListener } from "@/components/content-editor/shared/dependencies";
+import { Badge } from "@/components/ui/badge";
+import { useFailureNotice } from "@/components/ui/failure-notice";
+import { FormDialog } from "@/components/ui/form-dialog";
+import { Box } from "@/components/ui/layout/box";
+import { OperationProgress } from "@/components/ui/operation-progress";
+import { OptionInput, OptionRow } from "@/components/ui/option-row";
+import { isValidLabelId } from "@/lib/projects/content-editor/label-id";
+import { parseTagInput } from "@/packages/content-editor/describing-keys/key-details";
 
 import { contentEditorKeyTagsDialogMessages as messages } from "./content-editor-key-tags-dialog.messages";
-import { FloppyDiskIcon } from "@phosphor-icons/react";
 
 /** The most tags one change adds or removes, as internal/keymeta allows. */
 const maxTagsPerChange = 20;
@@ -44,131 +39,138 @@ export function ContentEditorKeyTagsDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   stringCount: number;
-  onSave: (input: { addTags: string[]; removeTags: string[] }) => Promise<void>;
+  onSave: (
+    input: { addTags: string[]; removeTags: string[] },
+    onProgress: ContentEditorBulkProgressListener,
+  ) => Promise<void>;
 }) {
   const intl = useIntl();
-  const addId = useId();
-  const removeId = useId();
+  const failure = useFailureNotice();
+  const { clear: clearFailure } = failure;
   const [add, setAdd] = useState("");
   const [remove, setRemove] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  /** Tags are checked on save, not while people are still typing one. */
+  const [isChecked, setIsChecked] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  /** Set while the strings take more than one request. */
+  const [progress, setProgress] = useState<{ completed: number; total: number } | null>(null);
 
   useEffect(() => {
     if (open) {
       setAdd("");
       setRemove("");
-      setError(null);
+      setIsChecked(false);
+      clearFailure();
     }
-  }, [open]);
+  }, [open, clearFailure]);
 
   const addTags = parseTagInput(add);
   const removeTags = parseTagInput(remove);
 
+  function problemOf(tags: string[]) {
+    if (!tags.every(isValidLabelId)) return intl.formatMessage(messages.invalidTag);
+    if (tags.length > maxTagsPerChange) {
+      return intl.formatMessage(messages.tooManyTags, { limit: maxTagsPerChange });
+    }
+    return undefined;
+  }
+
+  const addProblem = problemOf(addTags);
+  const removeProblem = problemOf(removeTags);
+
   async function save() {
-    const all = [...addTags, ...removeTags];
-    if (!all.every(isValidLabelId)) {
-      setError(intl.formatMessage(messages.invalidTag));
+    failure.clear();
+    if (addProblem || removeProblem) {
+      setIsChecked(true);
       return;
     }
-    if (addTags.length > maxTagsPerChange || removeTags.length > maxTagsPerChange) {
-      setError(intl.formatMessage(messages.tooManyTags, { limit: maxTagsPerChange }));
-      return;
-    }
-    setError(null);
     setIsSaving(true);
     try {
-      await onSave({ addTags, removeTags });
+      await onSave({ addTags, removeTags }, (completed, total) =>
+        setProgress({ completed, total }),
+      );
       onOpenChange(false);
     } catch (saveError) {
-      setError(
-        saveError instanceof Error && saveError.message
-          ? saveError.message
-          : intl.formatMessage(messages.saveFailed),
-      );
+      failure.show(intl.formatMessage(messages.saveFailed), saveError);
     } finally {
       setIsSaving(false);
+      setProgress(null);
     }
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>
-            <FormattedMessage {...messages.title} values={{ count: stringCount }} />
-          </DialogTitle>
-          <DialogDescription>
-            <FormattedMessage {...messages.description} />
-          </DialogDescription>
-        </DialogHeader>
-        <form
-          id={`${addId}-form`}
-          className="space-y-4"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void save();
+    <FormDialog
+      open={open}
+      onOpenChange={(next) => {
+        if (next || !isSaving) onOpenChange(next);
+      }}
+      title={<FormattedMessage {...messages.title} values={{ count: stringCount }} />}
+      description={<FormattedMessage {...messages.description} />}
+      showDescription
+      failure={failure.notice}
+      progress={
+        progress ? (
+          <OperationProgress label={<FormattedMessage {...messages.saving} />} {...progress} />
+        ) : null
+      }
+      submitIcon={<FloppyDiskIcon data-icon="inline-start" />}
+      submitLabel={<FormattedMessage {...messages.save} />}
+      submitDisabled={addTags.length + removeTags.length === 0}
+      pending={isSaving}
+      onSubmit={() => void save()}
+    >
+      <OptionRow
+        label={<FormattedMessage {...messages.addLabel} />}
+        error={isChecked ? addProblem : undefined}
+      >
+        <OptionInput
+          label={intl.formatMessage(messages.addLabel)}
+          icon={<PlusIcon aria-hidden className="text-success" />}
+          width="full"
+          value={add}
+          autoFocus
+          placeholder="release-7, checkout"
+          disabled={isSaving}
+          invalid={isChecked && addProblem !== undefined}
+          onValueChange={(value) => {
+            setAdd(value);
+            setIsChecked(false);
           }}
-        >
-          <div className="space-y-1.5">
-            <Label htmlFor={addId}>
-              <FormattedMessage {...messages.addLabel} />
-            </Label>
-            <Input
-              id={addId}
-              value={add}
-              autoFocus
-              placeholder="release-7, checkout"
-              disabled={isSaving}
-              onChange={(event) => {
-                setAdd(event.target.value);
-                setError(null);
-              }}
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor={removeId}>
-              <FormattedMessage {...messages.removeLabel} />
-            </Label>
-            <Input
-              id={removeId}
-              value={remove}
-              disabled={isSaving}
-              onChange={(event) => {
-                setRemove(event.target.value);
-                setError(null);
-              }}
-            />
-          </div>
-          {error ? (
-            <p className="text-sm text-destructive" role="alert">
-              {error}
-            </p>
-          ) : null}
-        </form>
-        <DialogFooter>
-          <Button
-            type="button"
-            variant="ghost"
-            disabled={isSaving}
-            onClick={() => onOpenChange(false)}
-          >
-            <FormattedMessage {...messages.cancel} />
-          </Button>
-          <Button
-            type="submit"
-            form={`${addId}-form`}
-            disabled={isSaving || addTags.length + removeTags.length === 0}
-          >
-            {isSaving ? (
-              <Spinner data-icon="inline-start" />
-            ) : (
-              <FloppyDiskIcon data-icon="inline-start" />
-            )}
-            <FormattedMessage {...messages.save} />
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        />
+        <TypedTags tags={addTags} isChecked={isChecked} />
+      </OptionRow>
+      <OptionRow
+        label={<FormattedMessage {...messages.removeLabel} />}
+        error={isChecked ? removeProblem : undefined}
+      >
+        <OptionInput
+          label={intl.formatMessage(messages.removeLabel)}
+          icon={<MinusIcon aria-hidden className="text-destructive" />}
+          width="full"
+          value={remove}
+          disabled={isSaving}
+          invalid={isChecked && removeProblem !== undefined}
+          onValueChange={(value) => {
+            setRemove(value);
+            setIsChecked(false);
+          }}
+        />
+        <TypedTags tags={removeTags} isChecked={isChecked} />
+      </OptionRow>
+    </FormDialog>
+  );
+}
+
+/** Shows where one tag ends and the next starts, as commas and spaces both split them, and which one is wrong. */
+function TypedTags({ tags, isChecked }: { tags: string[]; isChecked: boolean }) {
+  if (tags.length === 0) return null;
+  return (
+    <Box dir="ltr" display="flex" flexWrap="wrap" gap="0.5u" paddingY="0.5u" paddingStart="1u">
+      {tags.map((tag) => (
+        <Badge key={tag} variant={isChecked && !isValidLabelId(tag) ? "destructive" : "outline"}>
+          {tag}
+        </Badge>
+      ))}
+    </Box>
   );
 }

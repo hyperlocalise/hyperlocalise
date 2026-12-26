@@ -10,20 +10,23 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { eq } from "drizzle-orm";
+
 import { enqueueFileUploadedActivity } from "@/lib/activity-log/file-segment-events";
-import { db } from "@/lib/database/client";
-import { getFileStorageAdapter } from "./get-file-storage-adapter";
+import { db, schema } from "@/lib/database/client";
 import type { FileStorageAdapter } from "./types";
 import { createLogger } from "@/lib/log";
 import { enqueueSourceFileIngestAfterUpload } from "@/lib/projects/files/source-file-ingest";
 import {
   createRepositorySourceFileVersion,
   createStoredFile,
+  discardStoredFile,
   getLatestRepositorySourceFileVersion,
   normalizeSourcePath,
   sha256Hex,
 } from "@/lib/file-storage/records";
 import { sourceContentType, sourceFilename } from "@/lib/file-storage/source-file-metadata";
+import { readStoredFileBytes } from "@/lib/file-storage/stored-file-store";
 import { readTranslatedFile } from "@/lib/translation/sandbox";
 import { inferSupportedSourceUploadFormat } from "@/lib/translation/file-formats";
 
@@ -61,7 +64,6 @@ export async function uploadRepositorySourceFilesFromSandbox(input: {
   skipUnchanged?: "commit" | "content";
   rewriteSourcePath?: (sandboxPath: string) => string | null;
 }): Promise<UploadRepositorySourceFileResult[]> {
-  const adapter = getFileStorageAdapter();
   const results: UploadRepositorySourceFileResult[] = [];
 
   for (const path of input.paths) {
@@ -110,7 +112,6 @@ export async function uploadRepositorySourceFilesFromSandbox(input: {
         workflowRunId: input.workflowRunId ?? null,
         uploadSurface: input.uploadSurface ?? "github_automation",
         skipUnchanged: input.skipUnchanged,
-        adapter,
       }),
     );
   }
@@ -120,6 +121,89 @@ export async function uploadRepositorySourceFilesFromSandbox(input: {
 
 /** An ingest still running this long after its upload is taken as dead. */
 const STALE_INGEST_MS = 60 * 60 * 1000;
+
+type LatestRepositorySourceFileVersion = NonNullable<
+  Awaited<ReturnType<typeof getLatestRepositorySourceFileVersion>>
+>;
+
+/**
+ * Whether a content sync may keep the latest version for the same bytes: it is the caller's
+ * own, and its ingest isn't still running from a recent upload (an ingest still running an hour
+ * on would otherwise block the file for good).
+ */
+function isReusableForContentSync(
+  version: LatestRepositorySourceFileVersion,
+  uploadSurface: string,
+): boolean {
+  return (
+    version.uploadSurface === uploadSurface &&
+    (version.ingestState !== "ingesting" ||
+      Date.now() - version.createdAt.getTime() < STALE_INGEST_MS)
+  );
+}
+
+/**
+ * The latest version of a repository file, when the provider's id for the file's bytes at this
+ * commit (`contentId`, git's blob id) is the one that version recorded, so the file needn't be
+ * read from the provider again. Same rules as `storeRepositorySourceFile` with `content`.
+ * `withContent` also reads the stored bytes; null when they are gone, so the caller reads the
+ * provider instead.
+ */
+export async function findUnchangedRepositorySourceFile(input: {
+  organizationId: string;
+  projectId: string;
+  /** The project path, already normalized. */
+  sourcePath: string;
+  contentId: string;
+  uploadSurface: string;
+  withContent: boolean;
+}): Promise<{
+  result: Extract<UploadRepositorySourceFileResult, { outcome: "skipped" }>;
+  content: Buffer | null;
+} | null> {
+  const latestVersion = await getLatestRepositorySourceFileVersion({
+    organizationId: input.organizationId,
+    projectId: input.projectId,
+    sourcePath: input.sourcePath,
+  });
+  if (
+    !latestVersion ||
+    latestVersion.contentId !== input.contentId ||
+    !isReusableForContentSync(latestVersion, input.uploadSurface)
+  ) {
+    return null;
+  }
+  let content: Buffer | null = null;
+  if (input.withContent) {
+    const [storedFile] = await db
+      .select({
+        id: schema.storedFiles.id,
+        organizationId: schema.storedFiles.organizationId,
+        storageKey: schema.storedFiles.storageKey,
+      })
+      .from(schema.storedFiles)
+      .where(eq(schema.storedFiles.id, latestVersion.storedFileId))
+      .limit(1);
+    content = storedFile ? await readStoredFileBytes(storedFile).catch(() => null) : null;
+    // Bytes that no longer hash to the version's are not the file; the provider is asked.
+    if (
+      !content ||
+      (latestVersion.sourceHash && (await sha256Hex(content)) !== latestVersion.sourceHash)
+    ) {
+      return null;
+    }
+  }
+  return {
+    result: {
+      path: input.sourcePath,
+      outcome: "skipped",
+      reason: "unchanged",
+      sourceFileVersionId: latestVersion.id,
+      storedFileId: latestVersion.storedFileId,
+    },
+    content,
+  };
+}
 
 /**
  * Stores one repository file as a new source file version and queues its ingest, unless
@@ -142,9 +226,14 @@ export async function storeRepositorySourceFile(input: {
    * hour on would otherwise block the file for good).
    */
   skipUnchanged?: "commit" | "content";
+  /**
+   * The repository's id for the bytes (git's blob id), recorded on the version so a later sync
+   * can skip reading an unchanged file; also recorded on an unchanged version that lacks it.
+   */
+  contentId?: string | null;
   adapter?: FileStorageAdapter;
 }): Promise<UploadRepositorySourceFileResult> {
-  const adapter = input.adapter ?? getFileStorageAdapter();
+  const adapter = input.adapter;
   const normalizedPath = input.sourcePath;
   const content = input.content;
   const sourceHash = await sha256Hex(content);
@@ -160,11 +249,16 @@ export async function storeRepositorySourceFile(input: {
       latestVersion !== null &&
       latestVersion.sourceHash === sourceHash &&
       (input.skipUnchanged === "content"
-        ? latestVersion.uploadSurface === input.uploadSurface &&
-          (latestVersion.ingestState !== "ingesting" ||
-            Date.now() - latestVersion.createdAt.getTime() < STALE_INGEST_MS)
+        ? isReusableForContentSync(latestVersion, input.uploadSurface)
         : latestVersion.commitSha === input.commitSha);
     if (latestVersion && unchanged) {
+      if (input.contentId && latestVersion.contentId !== input.contentId) {
+        // The same bytes, so the id names them too: the next sync needn't read the file.
+        await db
+          .update(schema.repositorySourceFileVersions)
+          .set({ contentId: input.contentId })
+          .where(eq(schema.repositorySourceFileVersions.id, latestVersion.id));
+      }
       return {
         path: normalizedPath,
         outcome: "skipped",
@@ -175,7 +269,7 @@ export async function storeRepositorySourceFile(input: {
     }
   }
 
-  let uploadedStorageKey: string | null = null;
+  let uploadedFile: Awaited<ReturnType<typeof createStoredFile>> | null = null;
 
   try {
     const { storedFile, version } = await db.transaction(async (tx) => {
@@ -197,12 +291,13 @@ export async function storeRepositorySourceFile(input: {
         adapter,
         db: tx,
       });
-      uploadedStorageKey = storedFile.storageKey;
+      uploadedFile = storedFile;
 
       const version = await createRepositorySourceFileVersion({
         storedFile,
         sourcePath: normalizedPath,
         sourceHash,
+        contentId: input.contentId ?? null,
         commitSha: input.commitSha,
         workflowRunId: input.workflowRunId,
         uploadSurface: input.uploadSurface,
@@ -249,8 +344,8 @@ export async function storeRepositorySourceFile(input: {
       sourceFileVersionId: version.id,
     };
   } catch (error) {
-    if (uploadedStorageKey) {
-      await adapter.delete({ keyOrUrl: uploadedStorageKey }).catch(() => undefined);
+    if (uploadedFile) {
+      await discardStoredFile(uploadedFile, { adapter });
     }
 
     logger.error(

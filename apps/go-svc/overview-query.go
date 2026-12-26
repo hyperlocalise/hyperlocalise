@@ -56,6 +56,8 @@ type overviewActivityItem struct {
 type overviewProjectItem struct {
 	ID             string                 `json:"id"`
 	Name           string                 `json:"name"`
+	Description    *string                `json:"description"`
+	Icon           json.RawMessage        `json:"icon"`
 	Source         string                 `json:"source"`
 	ProviderKind   *string                `json:"providerKind"`
 	Domain         *string                `json:"domain"`
@@ -64,7 +66,13 @@ type overviewProjectItem struct {
 	LatestJobAt    *string                `json:"latestJobAt"`
 	OpenCount      int                    `json:"openCount"`
 	FailedCount    int                    `json:"failedCount"`
-	Href           string                 `json:"href"`
+	// The soonest due date still ahead among the project's open jobs.
+	NextDueAt *string `json:"nextDueAt"`
+	// When the whole project is due, also once that has passed.
+	DueAt *string `json:"dueAt"`
+	// The latest content sync or release of the project failed.
+	DeliveryFailed bool   `json:"deliveryFailed"`
+	Href           string `json:"href"`
 }
 
 type overviewBoardItem struct {

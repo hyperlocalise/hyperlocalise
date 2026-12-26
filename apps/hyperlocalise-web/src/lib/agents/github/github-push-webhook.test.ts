@@ -15,11 +15,13 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 const {
   dispatchGithubRepositoryAutomationForPushMock,
   dispatchWorkspaceAutomationsForGithubPushMock,
+  startGithubPushContentSyncsMock,
   loggerErrorMock,
   loggerInfoMock,
 } = vi.hoisted(() => ({
   dispatchGithubRepositoryAutomationForPushMock: vi.fn(),
   dispatchWorkspaceAutomationsForGithubPushMock: vi.fn(),
+  startGithubPushContentSyncsMock: vi.fn(),
   loggerErrorMock: vi.fn(),
   loggerInfoMock: vi.fn(),
 }));
@@ -44,6 +46,12 @@ vi.mock("./github-repository-automation-dispatcher", () => ({
 vi.mock("../workspace-automation-dispatcher", () => ({
   dispatchWorkspaceAutomationsForGithubPush: dispatchWorkspaceAutomationsForGithubPushMock,
 }));
+
+vi.mock("@/lib/projects/content-sync/project-content-sync", () => ({
+  startGithubPushContentSyncs: startGithubPushContentSyncsMock,
+}));
+
+vi.mock("@/workflows/adapters", () => ({ createProjectContentSyncQueue: vi.fn() }));
 
 import { handleGithubPushWebhook } from "./github-push-webhook";
 

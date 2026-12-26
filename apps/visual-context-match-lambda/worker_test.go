@@ -4,10 +4,9 @@ import (
 	"bytes"
 	"context"
 	"errors"
-	"io"
-	"log/slog"
 	"testing"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/aipolicy"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore/memory"
 	"github.com/stretchr/testify/require"
@@ -76,16 +75,20 @@ func (d *fakeDetector) DetectLines(context.Context, []byte) ([]ocrLine, error) {
 func testWorker(t *testing.T, repo *fakeMatchRepo, detector textDetector, objects *objectstore.Registry) *matchWorker {
 	t.Helper()
 	return &matchWorker{
-		logger:   slog.New(slog.NewTextHandler(io.Discard, nil)),
 		repo:     repo,
 		objects:  objects,
 		detector: detector,
 	}
 }
 
+func processError(worker *matchWorker, processID string) error {
+	_, err := worker.Process(context.Background(), processID)
+	return err
+}
+
 func TestProcessSkipsWhenClaimFindsNoQueuedRow(t *testing.T) {
 	repo := &fakeMatchRepo{}
-	err := testWorker(t, repo, &fakeDetector{}, nil).Process(context.Background(), "proc-1")
+	err := processError(testWorker(t, repo, &fakeDetector{}, nil), "proc-1")
 	require.NoError(t, err)
 	require.Equal(t, 1, repo.claimCalls)
 	require.Zero(t, repo.completeCalls)
@@ -97,7 +100,7 @@ func TestProcessFailsImmediatelyAfterTooManyAttempts(t *testing.T) {
 		ok:      true,
 		process: claimedProcess{ID: "proc-1", Attempts: maxMatchAttempts + 1},
 	}
-	err := testWorker(t, repo, &fakeDetector{}, nil).Process(context.Background(), "proc-1")
+	err := processError(testWorker(t, repo, &fakeDetector{}, nil), "proc-1")
 	require.NoError(t, err)
 	require.Equal(t, 1, repo.failCalls)
 	require.Equal(t, errorCodeProcessingFailed, repo.failCode)
@@ -113,7 +116,7 @@ func TestProcessFailsPermanentlyWhenScreenshotIsNotReady(t *testing.T) {
 			ScreenshotStatus: "uploading",
 		},
 	}
-	err := testWorker(t, repo, &fakeDetector{}, nil).Process(context.Background(), "proc-1")
+	err := processError(testWorker(t, repo, &fakeDetector{}, nil), "proc-1")
 	require.NoError(t, err)
 	require.Equal(t, errorCodeScreenshotNotReady, repo.failCode)
 }
@@ -132,7 +135,7 @@ func TestProcessFailsPermanentlyWhenTooManyCandidates(t *testing.T) {
 		},
 		candidates: candidates,
 	}
-	err := testWorker(t, repo, &fakeDetector{}, nil).Process(context.Background(), "proc-1")
+	err := processError(testWorker(t, repo, &fakeDetector{}, nil), "proc-1")
 	require.NoError(t, err)
 	require.Equal(t, errorCodeTooManyStrings, repo.failCode)
 }
@@ -146,7 +149,7 @@ func TestProcessCompletesWithNoCandidates(t *testing.T) {
 			ScreenshotStatus: "ready",
 		},
 	}
-	err := testWorker(t, repo, &fakeDetector{}, nil).Process(context.Background(), "proc-1")
+	err := processError(testWorker(t, repo, &fakeDetector{}, nil), "proc-1")
 	require.NoError(t, err)
 	require.Equal(t, 1, repo.completeCalls)
 	require.Zero(t, repo.checked)
@@ -180,13 +183,13 @@ func TestProcessReturnsRetryableDetectorErrorUntilAttemptsAreExhausted(t *testin
 	require.NoError(t, err)
 	detector := &fakeDetector{err: errors.New("textract timeout")}
 
-	err = testWorker(t, repo, detector, registry).Process(context.Background(), "proc-1")
+	err = processError(testWorker(t, repo, detector, registry), "proc-1")
 	require.EqualError(t, err, "textract timeout")
 	require.Equal(t, 1, detector.calls)
 	require.Zero(t, repo.failCalls)
 
 	repo.process.Attempts = maxMatchAttempts
-	err = testWorker(t, repo, detector, registry).Process(context.Background(), "proc-1")
+	err = processError(testWorker(t, repo, detector, registry), "proc-1")
 	require.NoError(t, err)
 	require.Equal(t, errorCodeProcessingFailed, repo.failCode)
 }
@@ -207,7 +210,7 @@ func TestProcessFailsPermanentlyWhenScreenshotIsMissing(t *testing.T) {
 	registry, err := objectstore.NewRegistry("local", map[string]objectstore.Store{"local": memory.New()})
 	require.NoError(t, err)
 
-	err = testWorker(t, repo, &fakeDetector{}, registry).Process(context.Background(), "proc-1")
+	err = processError(testWorker(t, repo, &fakeDetector{}, registry), "proc-1")
 	require.NoError(t, err)
 	require.Equal(t, errorCodeUnsupportedImage, repo.failCode)
 }
@@ -238,8 +241,7 @@ func TestProcessCompletesMatchesFromDetectedLines(t *testing.T) {
 	registry, err := objectstore.NewRegistry("local", map[string]objectstore.Store{"local": store})
 	require.NoError(t, err)
 
-	err = testWorker(t, repo, &fakeDetector{lines: []ocrLine{confidentLine("Hello", 0.1, 0.1, 0.2, 0.05)}}, registry).
-		Process(context.Background(), "proc-1")
+	err = processError(testWorker(t, repo, &fakeDetector{lines: []ocrLine{confidentLine("Hello", 0.1, 0.1, 0.2, 0.05)}}, registry), "proc-1")
 	require.NoError(t, err)
 	require.Equal(t, 1, repo.completeCalls)
 	require.Equal(t, 1, repo.checked)
@@ -273,7 +275,19 @@ func TestProcessFailsPermanentlyForUnsupportedImageBytes(t *testing.T) {
 	registry, err := objectstore.NewRegistry("local", map[string]objectstore.Store{"local": store})
 	require.NoError(t, err)
 
-	err = testWorker(t, repo, &fakeDetector{}, registry).Process(context.Background(), "proc-1")
+	err = processError(testWorker(t, repo, &fakeDetector{}, registry), "proc-1")
 	require.NoError(t, err)
 	require.Equal(t, errorCodeUnsupportedImage, repo.failCode)
+}
+
+func TestProcessReadsNoImageWhenAIIsSwitchedOff(t *testing.T) {
+	repo := &fakeMatchRepo{
+		ok:         true,
+		process:    claimedProcess{ID: "proc-1", Attempts: 1, ScreenshotStatus: "ready", AIDisabledBy: aipolicy.Project},
+		candidates: []matchCandidate{{}},
+	}
+	detector := &fakeDetector{}
+	require.NoError(t, processError(testWorker(t, repo, detector, nil), "proc-1"))
+	require.Zero(t, detector.calls)
+	require.Equal(t, aipolicy.CodeDisabled, repo.failCode)
 }

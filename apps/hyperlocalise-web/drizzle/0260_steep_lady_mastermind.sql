@@ -1,0 +1,1 @@
+ALTER TABLE "repository_source_file_versions" ADD COLUMN "reingest_requested_at" timestamp with time zone;

@@ -25,7 +25,9 @@ import { upsertProjectTranslationKeysFromEntries } from "@/lib/projects/translat
 
 import { refreshPendingSummary } from "./summary";
 import {
+  keyTaskSpansForStrings,
   personTasksForString,
+  withKeyTasks,
   analyseTaskLanguage,
   analyseTaskStrings,
   openPersonTaskForString,
@@ -149,8 +151,7 @@ describe("analyseTaskStrings", () => {
       targetLocales: ["fr-FR", "de-DE"],
       repositorySourceFileId: sourceFile.id,
     };
-    const today = new Date().toISOString().slice(0, 10);
-    expect(await analyseTaskStrings(input)).toEqual({ strings: 2, days: [today] });
+    expect(await analyseTaskStrings(input)).toEqual({ strings: 2 });
     // Running again, as a retried step would, adds nothing.
     expect((await analyseTaskStrings(input)).strings).toBe(2);
 
@@ -168,10 +169,10 @@ describe("analyseTaskStrings", () => {
     ]);
   });
 
-  it("marks the task's days, so the scheduled run shows its strings in its report", async () => {
+  it("marks the task's strings, so the scheduled run shows its strings in its report", async () => {
     const { organization, project, sourceFile, createPersonTask } = await createFileWithStrings();
     const task = await createPersonTask({ kind: "proofread" });
-    const { days } = await analyseTaskStrings({
+    const { strings } = await analyseTaskStrings({
       organizationId: organization.id,
       projectId: project.id,
       jobId: task.id,
@@ -183,10 +184,10 @@ describe("analyseTaskStrings", () => {
     // Recorded, but the summary the report reads does not have it until the scheduled run.
     expect(await summaryWords(task.id)).toBe(0);
     const marks = await db
-      .select({ day: schema.reportingSummaryQueue.day })
-      .from(schema.reportingSummaryQueue)
-      .where(eq(schema.reportingSummaryQueue.projectId, project.id));
-    expect(marks.map((mark) => mark.day)).toEqual(days);
+      .selectDistinct({ segmentId: schema.reportingSummaryStrings.segmentId })
+      .from(schema.reportingSummaryStrings)
+      .where(eq(schema.reportingSummaryStrings.projectId, project.id));
+    expect(marks).toHaveLength(strings);
 
     await refreshPendingSummary({ organizationIds: [organization.id] });
     expect(await summaryWords(task.id)).toBe(5);
@@ -270,6 +271,99 @@ describe("personTasksForString with a task made of chosen strings", () => {
       (await personTasksForString({ ...lookup, step: "review" })).map((task) => task.id),
     ).toEqual([proofread.id]);
     expect(await personTasksForString({ ...lookup, step: "translation" })).toEqual([]);
+  });
+
+  it("covers a string's translations by a translate task for people holding it", async () => {
+    const { organization, project, sourceFile, createPersonTask } = await createFileWithStrings();
+    const [key] = await db
+      .select({ id: schema.projectTranslationKeys.id })
+      .from(schema.projectTranslationKeys)
+      .where(
+        and(
+          eq(schema.projectTranslationKeys.repositorySourceFileId, sourceFile.id),
+          eq(schema.projectTranslationKeys.key, "greeting"),
+        ),
+      );
+    const translateTask = await createPersonTask({ kind: "translation" });
+    const aiRun = await createPersonTask({ kind: "translation" });
+    await db
+      .update(schema.jobs)
+      .set({
+        inputPayload: {
+          sourceLocale: "en-US",
+          targetLocales: ["fr-FR"],
+          metadata: { workflowTaskStep: "translate" },
+        },
+      })
+      .where(eq(schema.jobs.id, translateTask.id));
+    for (const job of [translateTask, aiRun]) {
+      await db
+        .update(schema.translationJobDetails)
+        .set({ type: "keys", sourceFileVersionId: null })
+        .where(eq(schema.translationJobDetails.jobId, job.id));
+      await db
+        .insert(schema.translationJobKeys)
+        .values({ jobId: job.id, translationKeyId: key!.id });
+    }
+    const lookup = {
+      organizationId: organization.id,
+      projectId: project.id,
+      repositorySourceFileId: sourceFile.id,
+      translationKeyId: key!.id,
+      targetLocale: "fr-FR",
+    };
+
+    expect(
+      (await personTasksForString({ ...lookup, step: "translation" })).map((task) => task.id),
+    ).toEqual([translateTask.id]);
+    expect(await personTasksForString({ ...lookup, step: "review" })).toEqual([]);
+
+    // The batch read used by editor saves finds the same task, at the translation step only.
+    const spans = await keyTaskSpansForStrings(organization.id, [key!.id]);
+    expect(spans.get(key!.id)?.map((span) => [span.id, span.step])).toEqual([
+      [translateTask.id, "translation"],
+    ]);
+    const base = { projectId: project.id, targetLocale: "fr-FR" };
+    expect(
+      withKeyTasks([], spans.get(key!.id), { ...base, step: "translation" }).map((t) => t.id),
+    ).toEqual([translateTask.id]);
+    expect(withKeyTasks([], spans.get(key!.id), { ...base, step: "review" })).toEqual([]);
+    // A string in no file is still covered by the key task.
+    expect(
+      (
+        await personTasksForString({ ...lookup, repositorySourceFileId: null, step: "translation" })
+      ).map((task) => task.id),
+    ).toEqual([translateTask.id]);
+  });
+});
+
+describe("keyTaskSpansForStrings", () => {
+  it("leaves out a task waiting on an earlier job, as personTasksForString does", async () => {
+    const { organization, sourceFile, createPersonTask } = await createFileWithStrings();
+    const [key] = await db
+      .select({ id: schema.projectTranslationKeys.id })
+      .from(schema.projectTranslationKeys)
+      .where(eq(schema.projectTranslationKeys.repositorySourceFileId, sourceFile.id))
+      .limit(1);
+    const earlier = await createPersonTask({ kind: "translation" });
+    const waiting = await createPersonTask({ kind: "proofread" });
+    const open = await createPersonTask({ kind: "proofread" });
+    await db
+      .update(schema.jobs)
+      .set({ afterJobId: earlier.id, status: "queued" })
+      .where(eq(schema.jobs.id, waiting.id));
+    for (const job of [waiting, open]) {
+      await db
+        .update(schema.translationJobDetails)
+        .set({ type: "keys", sourceFileVersionId: null })
+        .where(eq(schema.translationJobDetails.jobId, job.id));
+      await db
+        .insert(schema.translationJobKeys)
+        .values({ jobId: job.id, translationKeyId: key!.id });
+    }
+
+    const spans = await keyTaskSpansForStrings(organization.id, [key!.id]);
+    expect(spans.get(key!.id)?.map((span) => span.id)).toEqual([open.id]);
   });
 });
 
@@ -486,11 +580,27 @@ describe("personTaskAt", () => {
   it("counts a task created in the same millisecond as a save as covering it", () => {
     const at = new Date("2026-10-26T10:00:00.123Z");
     const tasks = [
-      { id: "newer", createdAt: new Date(at.getTime() + 1), endedAt: null },
-      { id: "same", createdAt: at, endedAt: null },
+      { id: "newer", createdAt: new Date(at.getTime() + 1), endedAt: null, ownerUserId: null },
+      { id: "same", createdAt: at, endedAt: null, ownerUserId: null },
     ];
     expect(personTaskAt(tasks, at)).toBe("same");
     // A save made now belongs to the newest open task.
     expect(personTaskAt(tasks)).toBe("newer");
+  });
+
+  it("prefers a task held by the person who saved, of those that cover the save", () => {
+    const at = new Date("2026-10-26T10:00:00.000Z");
+    const before = new Date(at.getTime() - 60_000);
+    const tasks = [
+      { id: "proofread", createdAt: before, endedAt: null, ownerUserId: "proofreader" },
+      { id: "post-edit", createdAt: before, endedAt: null, ownerUserId: "post-editor" },
+      { id: "ended", createdAt: before, endedAt: before, ownerUserId: "someone" },
+    ];
+    expect(personTaskAt(tasks, at, "post-editor")).toBe("post-edit");
+    expect(personTaskAt(tasks, at, "proofreader")).toBe("proofread");
+    expect(personTaskAt(tasks, undefined, "post-editor")).toBe("post-edit");
+    // Someone who holds none of the open ones works on the newest.
+    expect(personTaskAt(tasks, at, "someone")).toBe("proofread");
+    expect(personTaskAt(tasks, at)).toBe("proofread");
   });
 });

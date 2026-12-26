@@ -14,7 +14,7 @@
  */
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 
-import { IssueDetailDraftStore } from "./issue-detail-draft-store";
+import { IssueDetailDraftStore } from "@/packages/queries/answering-queries/issue-detail-draft-store";
 
 const IssueDetailDraftStoreContext = createContext<IssueDetailDraftStore | null>(null);
 
@@ -25,6 +25,7 @@ export function IssueDetailDraftStoreProvider({
   issueId: string;
   children: ReactNode;
 }) {
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- each issue gets its own store
   const store = useMemo(() => new IssueDetailDraftStore(), [issueId]);
   return (
     <IssueDetailDraftStoreContext.Provider value={store}>

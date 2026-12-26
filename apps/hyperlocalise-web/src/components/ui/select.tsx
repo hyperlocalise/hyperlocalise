@@ -13,199 +13,333 @@
  * Version 2.0 or later.
  */
 import * as React from "react";
-import { Select as SelectPrimitive } from "@base-ui/react/select";
+import * as SDK from "@ui-sdk/react/select";
+import { CaretUpDownIcon, CheckIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { CONTROL_SIZES, type FieldControlSize } from "@/components/ui/control-size";
+import { useTopLayerContainer } from "@/components/ui/popout-document";
+import { useViewOnly, ViewOnlyValue } from "@/components/ui/view-only-fields";
 import { cn } from "@/lib/primitives/cn";
-import { CaretUpDownIcon, CheckIcon, CaretUpIcon, CaretDownIcon } from "@phosphor-icons/react";
-import { usePopoutPortalContainer } from "@/components/ui/popout-document";
 
-const Select = SelectPrimitive.Root;
+import { type WithoutStyling, withoutLayoutOverrides } from "./layout/tokens";
 
-function SelectGroup({ className, ...props }: SelectPrimitive.Group.Props) {
-  return (
-    <SelectPrimitive.Group
-      data-slot="select-group"
-      className={cn("scroll-my-1 p-1", className)}
-      {...props}
-    />
+type SlotProps<T extends React.ElementType> = Omit<
+  WithoutStyling<React.ComponentProps<T>>,
+  "children"
+> & {
+  children?: React.ReactNode;
+};
+
+const TRIGGER_WIDTHS = {
+  fit: "w-fit max-w-full",
+  full: "w-full min-w-0",
+  fill: "min-w-0 flex-1",
+  "2xs": "w-32 shrink-0",
+  xs: "w-40 shrink-0",
+  sm: "w-full min-w-0 sm:w-48 sm:shrink-0",
+  md: "w-full min-w-0 sm:w-64 sm:shrink-0",
+  lg: "w-full min-w-0 sm:w-72 sm:shrink-0",
+  xl: "w-full min-w-0 sm:w-80 sm:shrink-0",
+} as const;
+
+const TRIGGER_VARIANTS = {
+  outline: "justify-between border-input bg-input/30 dark:hover:bg-input/50",
+  ghost:
+    "justify-start border-transparent bg-transparent px-2 hover:bg-accent focus-visible:bg-accent aria-expanded:bg-accent",
+  pill: "justify-start gap-2 rounded-full border-transparent bg-transparent px-2 hover:bg-accent focus-visible:bg-accent aria-expanded:bg-accent",
+} as const;
+
+const CONTENT_WIDTHS = {
+  trigger: "w-(--anchor-width) min-w-36",
+  content: "w-max min-w-68 max-w-[min(22rem,calc(100vw-2rem))]",
+  wide: "w-88 max-w-(--available-width)",
+} as const;
+
+/**
+ * Picks one value from a longer list. For two to five short options use `SegmentedControl`, and for
+ * a list people type to search and pick several from, use `Combobox`.
+ *
+ * Without an option for it, an empty string means nothing is chosen, so the placeholder shows.
+ */
+function Select<T = string, Multiple extends boolean | undefined = false>(
+  props: SDK.SelectProps<T, Multiple>,
+) {
+  const hasEmptyOption = props.items?.some(
+    (item) => typeof item === "object" && "value" in item && item.value === "",
   );
+  if (props.value !== "" || hasEmptyOption) return <SDK.Select<T, Multiple> {...props} />;
+  return <SDK.Select<T, Multiple> {...props} value={null as typeof props.value} />;
 }
 
-function SelectValue({ className, ...props }: SelectPrimitive.Value.Props) {
+function SelectGroup(props: SlotProps<typeof SDK.SelectGroup>) {
+  return <SDK.SelectGroup {...withoutLayoutOverrides(props)} />;
+}
+
+function SelectValue(props: WithoutStyling<React.ComponentProps<typeof SDK.SelectValue>>) {
   return (
-    <SelectPrimitive.Value
-      data-slot="select-value"
-      className={cn("flex flex-1 text-start", className)}
-      {...props}
+    <SDK.SelectValue
+      {...withoutLayoutOverrides(props)}
+      className="flex min-w-0 flex-1 text-start"
     />
   );
 }
 
 function SelectTrigger({
-  className,
   size = "default",
+  width = "fit",
+  variant = "outline",
+  tone = "default",
+  textSize = size === "compact" ? "xsmall" : "small",
+  font = "sans",
+  active = false,
   showIcon = true,
+  leading,
+  trailing,
   children,
   ...props
-}: SelectPrimitive.Trigger.Props & {
-  size?: "sm" | "default";
+}: SlotProps<typeof SDK.SelectTrigger> & {
+  size?: FieldControlSize;
+  /**
+   * `full` takes the whole line; `fill` takes the space left in a row. From `sm` up, a fixed width
+   * fills the line on phones.
+   */
+  width?: keyof typeof TRIGGER_WIDTHS;
+  /**
+   * `ghost` reads as text until it is hovered, for a value that is edited in place. `pill` is one
+   * that stands between `PropertyPill`s.
+   */
+  variant?: keyof typeof TRIGGER_VARIANTS;
+  tone?: "default" | "subtle";
+  textSize?: "small" | "xsmall";
+  /** `mono` suits an identifier, such as a locale code. */
+  font?: "sans" | "mono";
+  /** Tints the trigger, for a filter that is on. */
+  active?: boolean;
   showIcon?: boolean;
+  leading?: React.ReactNode;
+  trailing?: React.ReactNode;
 }) {
+  const viewOnly = useViewOnly();
+  if (viewOnly) {
+    return (
+      <ViewOnlyValue id={props.id} label={props["aria-label"]} icon={leading} font={font}>
+        {children}
+      </ViewOnlyValue>
+    );
+  }
+  const sizing = CONTROL_SIZES[size];
   return (
-    <SelectPrimitive.Trigger
-      data-slot="select-trigger"
+    <SDK.SelectTrigger
+      {...withoutLayoutOverrides(props)}
       data-size={size}
       className={cn(
-        "flex w-fit items-center justify-between gap-1.5 rounded-lg border border-input bg-input/30 px-3 py-2 text-sm whitespace-nowrap transition-colors outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-[3px] aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground data-[size=default]:h-9 data-[size=sm]:h-8 *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 dark:hover:bg-input/50 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
-        className,
+        "relative touch-area flex items-center rounded-lg border py-2 whitespace-nowrap transition-colors outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-[3px] aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+        TRIGGER_WIDTHS[width],
+        sizing.height,
+        sizing.padding,
+        sizing.icon,
+        size === "sm" ? CONTROL_SIZES.default.gap : sizing.gap,
+        size === "compact" && "py-1 *:data-[slot=select-value]:gap-1",
+        TRIGGER_VARIANTS[variant],
+        variant === "ghost" && "gap-2",
+        textSize === "xsmall" ? "text-xs" : "text-sm",
+        tone === "subtle" && "text-muted-foreground hover:text-foreground",
+        font === "mono" && "font-mono",
+        active && "border-primary-border bg-primary-muted dark:hover:bg-primary-muted",
       )}
-      {...props}
     >
-      {children}
-      {showIcon ? (
-        <SelectPrimitive.Icon
-          render={<CaretUpDownIcon className="pointer-events-none size-4 text-muted-foreground" />}
-        />
-      ) : null}
-    </SelectPrimitive.Trigger>
+      {leading}
+      {typeof children === "string" ? (
+        <span className="min-w-0 flex-1 truncate text-start">{children}</span>
+      ) : (
+        children
+      )}
+      {trailing && <SelectDetail>{trailing}</SelectDetail>}
+      {showIcon ? <CaretUpDownIcon aria-hidden className="text-muted-foreground" /> : null}
+    </SDK.SelectTrigger>
   );
 }
 
 function SelectContent({
-  className,
   children,
+  width = "trigger",
+  maxHeight,
+  searchPlaceholder,
+  empty,
+  footer,
   side = "bottom",
   sideOffset = 4,
   align = "center",
   alignOffset = 0,
-  alignItemWithTrigger = true,
+  alignItemWithTrigger,
   ...props
-}: SelectPrimitive.Popup.Props &
-  Pick<
-    SelectPrimitive.Positioner.Props,
-    "align" | "alignOffset" | "side" | "sideOffset" | "alignItemWithTrigger"
-  >) {
-  const popoutContainer = usePopoutPortalContainer();
+}: SlotProps<typeof SDK.SelectContent> & {
+  /** `trigger` matches the trigger, `content` fits the options, `wide` suits a searchable list. */
+  width?: keyof typeof CONTENT_WIDTHS;
+  /** Shortens a long list that would otherwise fill the height of the screen. */
+  maxHeight?: "medium" | "large";
+  /** Adds a search field above the options. Pass `empty` with it. */
+  searchPlaceholder?: string;
+  empty?: React.ReactNode;
+  /** Actions below the options, such as a button that adds one. */
+  footer?: React.ReactNode;
+}) {
+  const container = useTopLayerContainer();
+  const searchable = Boolean(searchPlaceholder);
   return (
-    <SelectPrimitive.Portal container={popoutContainer}>
-      <SelectPrimitive.Positioner
-        side={side}
-        sideOffset={sideOffset}
-        align={align}
-        alignOffset={alignOffset}
-        alignItemWithTrigger={alignItemWithTrigger}
-        className="isolate z-50"
-      >
-        <SelectPrimitive.Popup
-          data-slot="select-content"
-          data-align-trigger={alignItemWithTrigger}
-          className={cn(
-            "isolate z-50 flex max-h-(--available-height) w-(--anchor-width) min-w-36 origin-(--transform-origin) flex-col overflow-hidden rounded-2xl text-popover-foreground shadow-2xl ring-1 ring-border duration-100 data-[align-trigger=true]:animate-none data-[side=bottom]:slide-in-from-top-2 data-[side=inline-end]:slide-in-from-start-2 data-[side=inline-start]:slide-in-from-end-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 animate-none! relative bg-popover/70 before:pointer-events-none before:absolute before:inset-0 before:-z-1 before:rounded-[inherit] before:backdrop-blur-2xl before:backdrop-saturate-150 **:data-[slot$=-item]:focus:bg-accent **:data-[slot$=-item]:data-highlighted:bg-accent **:data-[slot$=-separator]:bg-muted **:data-[slot$=-trigger]:focus:bg-accent **:data-[slot$=-trigger]:aria-expanded:bg-accent! **:data-[variant=destructive]:focus:bg-accent! **:data-[variant=destructive]:text-accent-foreground! **:data-[variant=destructive]:**:text-accent-foreground!",
-            className,
-          )}
-          {...props}
+    <SDK.SelectContent
+      {...withoutLayoutOverrides(props)}
+      container={container}
+      side={side}
+      sideOffset={sideOffset}
+      align={align}
+      alignOffset={alignOffset}
+      alignItemWithTrigger={alignItemWithTrigger ?? !searchable}
+      className={cn(
+        // In a modal the popup renders next to its trigger, so it resets the text styles it would inherit.
+        "pointer-events-auto isolate flex max-h-(--available-height) cursor-default flex-col overflow-hidden rounded-2xl border-0 bg-popover/70 p-0 text-start font-sans text-sm font-normal tracking-normal whitespace-normal text-popover-foreground normal-case shadow-floating ring-1 ring-border outline-none before:pointer-events-none before:absolute before:inset-0 before:-z-1 before:rounded-[inherit] before:backdrop-blur-2xl before:backdrop-saturate-150",
+        CONTENT_WIDTHS[width],
+      )}
+    >
+      {searchable && (
+        <div className="flex h-10 shrink-0 items-center gap-2.5 border-b border-border px-3 text-muted-foreground">
+          <MagnifyingGlassIcon aria-hidden className="size-4 shrink-0" />
+          <SDK.SelectInput
+            // Let the browser tab to a footer action before the SDK dismisses the list.
+            onKeyDownCapture={(event) => {
+              if (footer && event.key === "Tab" && !event.shiftKey) event.stopPropagation();
+            }}
+            aria-label={searchPlaceholder}
+            placeholder={searchPlaceholder}
+            className="min-w-0 flex-1 bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground md:text-sm"
+          />
+        </div>
+      )}
+      {empty && (
+        <SDK.SelectEmpty className="py-6 text-center text-muted-foreground empty:hidden">
+          {empty}
+        </SDK.SelectEmpty>
+      )}
+      {/* The list scrolls, not the popup, so the popup's blur layer stays behind the items. */}
+      <ScrollArea
+        overscroll="contain"
+        maxHeight={maxHeight ?? (searchable ? "large" : "none")}
+        list={<SDK.SelectList className="p-1">{children}</SDK.SelectList>}
+      />
+      {footer && (
+        <div
+          data-slot="select-footer"
+          onKeyDownCapture={(event) => {
+            // Footer buttons own activation. Escape and forward Tab still dismiss the popup.
+            if (
+              event.key === "Enter" ||
+              event.key === " " ||
+              (event.key === "Tab" && event.shiftKey)
+            )
+              event.stopPropagation();
+          }}
+          className="shrink-0 border-t border-border p-1 text-primary"
         >
-          <SelectScrollUpButton />
-          {/* The list scrolls, not the popup, so the popup's blur layer stays behind the items. */}
-          <SelectPrimitive.List className="relative min-h-0 overflow-x-hidden overflow-y-auto">
-            {children}
-          </SelectPrimitive.List>
-          <SelectScrollDownButton />
-        </SelectPrimitive.Popup>
-      </SelectPrimitive.Positioner>
-    </SelectPrimitive.Portal>
+          {footer}
+        </div>
+      )}
+    </SDK.SelectContent>
   );
 }
 
-function SelectLabel({ className, ...props }: SelectPrimitive.GroupLabel.Props) {
+function SelectLabel(props: SlotProps<typeof SDK.SelectGroupLabel>) {
   return (
-    <SelectPrimitive.GroupLabel
-      data-slot="select-label"
-      className={cn("px-3 py-2.5 text-xs text-muted-foreground", className)}
-      {...props}
+    <SDK.SelectGroupLabel
+      {...withoutLayoutOverrides(props)}
+      className="px-3 py-2.5 text-xs text-muted-foreground"
     />
   );
 }
 
-function SelectItem({ className, children, label, ...props }: SelectPrimitive.Item.Props) {
+function SelectDetail({ children, ...props }: WithoutStyling<React.ComponentProps<"span">>) {
   return (
-    <SelectPrimitive.Item
-      data-slot="select-item"
-      label={label}
-      className={cn(
-        "relative flex w-full cursor-default items-center gap-2.5 rounded-xl py-2 pe-8 ps-3 text-sm outline-hidden select-none focus:bg-accent focus:text-accent-foreground not-data-[variant=destructive]:focus:**:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2",
-        className,
-      )}
-      {...props}
+    <span
+      data-slot="select-detail"
+      {...withoutLayoutOverrides(props)}
+      className="ms-auto truncate text-xs text-muted-foreground"
     >
-      <SelectPrimitive.ItemText className="flex flex-1 shrink-0 gap-2 whitespace-nowrap">
+      {children}
+    </span>
+  );
+}
+
+function SelectItem<T = string>({
+  children,
+  label,
+  description,
+  leading,
+  trailing,
+  ...props
+}: Omit<WithoutStyling<React.ComponentProps<typeof SDK.SelectItem<T>>>, "children"> & {
+  children?: React.ReactNode;
+  /** A line below the option that explains it. It wraps, so give the list `width="content"`. */
+  description?: React.ReactNode;
+  leading?: React.ReactNode;
+  trailing?: React.ReactNode;
+}) {
+  const text =
+    typeof children === "string" ? (
+      <SDK.SelectItemText className="truncate [&_mark]:bg-transparent [&_mark]:font-semibold [&_mark]:text-inherit">
         {children}
-      </SelectPrimitive.ItemText>
-      <SelectPrimitive.ItemIndicator
-        render={
-          <span className="pointer-events-none absolute end-2 flex size-4 items-center justify-center" />
-        }
+      </SDK.SelectItemText>
+    ) : (
+      children
+    );
+  return (
+    <SDK.SelectItem<T>
+      {...withoutLayoutOverrides(props)}
+      // Without a label, the trigger would show the trailing text as part of the option.
+      label={label ?? (typeof children === "string" ? children : undefined)}
+      className="relative flex w-full cursor-default items-center gap-2.5 rounded-xl py-2 pe-8 ps-3 text-sm outline-hidden select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:**:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+    >
+      <span
+        className={cn(
+          "flex flex-1 gap-2 whitespace-nowrap",
+          typeof children === "string" || description ? "min-w-0" : "shrink-0",
+        )}
       >
-        <CheckIcon className="pointer-events-none" />
-      </SelectPrimitive.ItemIndicator>
-    </SelectPrimitive.Item>
+        {leading}
+        {description ? (
+          <span className="flex min-w-0 flex-col gap-0.5">
+            {text}
+            <span className="text-xs leading-relaxed text-pretty wrap-break-word whitespace-normal text-muted-foreground">
+              {description}
+            </span>
+          </span>
+        ) : (
+          text
+        )}
+      </span>
+      {trailing && <SelectDetail>{trailing}</SelectDetail>}
+      <SDK.SelectItemIndicator className="pointer-events-none absolute end-2 flex size-4 items-center justify-center">
+        <CheckIcon aria-hidden />
+      </SDK.SelectItemIndicator>
+    </SDK.SelectItem>
   );
 }
 
-function SelectSeparator({ className, ...props }: SelectPrimitive.Separator.Props) {
+function SelectSeparator(props: SlotProps<typeof SDK.SelectSeparator>) {
   return (
-    <SelectPrimitive.Separator
-      data-slot="select-separator"
-      className={cn("pointer-events-none -mx-1 my-1 h-px bg-border/50", className)}
-      {...props}
+    <SDK.SelectSeparator
+      {...withoutLayoutOverrides(props)}
+      className="pointer-events-none -mx-1 my-1 h-px bg-border-faint"
     />
-  );
-}
-
-function SelectScrollUpButton({
-  className,
-  ...props
-}: React.ComponentProps<typeof SelectPrimitive.ScrollUpArrow>) {
-  return (
-    <SelectPrimitive.ScrollUpArrow
-      data-slot="select-scroll-up-button"
-      className={cn(
-        "top-0 z-10 flex w-full cursor-default items-center justify-center bg-popover py-1 [&_svg:not([class*='size-'])]:size-4",
-        className,
-      )}
-      {...props}
-    >
-      <CaretUpIcon />
-    </SelectPrimitive.ScrollUpArrow>
-  );
-}
-
-function SelectScrollDownButton({
-  className,
-  ...props
-}: React.ComponentProps<typeof SelectPrimitive.ScrollDownArrow>) {
-  return (
-    <SelectPrimitive.ScrollDownArrow
-      data-slot="select-scroll-down-button"
-      className={cn(
-        "bottom-0 z-10 flex w-full cursor-default items-center justify-center bg-popover py-1 [&_svg:not([class*='size-'])]:size-4",
-        className,
-      )}
-      {...props}
-    >
-      <CaretDownIcon />
-    </SelectPrimitive.ScrollDownArrow>
   );
 }
 
 export {
   Select,
   SelectContent,
+  SelectDetail,
   SelectGroup,
   SelectItem,
   SelectLabel,
-  SelectScrollDownButton,
-  SelectScrollUpButton,
   SelectSeparator,
   SelectTrigger,
   SelectValue,

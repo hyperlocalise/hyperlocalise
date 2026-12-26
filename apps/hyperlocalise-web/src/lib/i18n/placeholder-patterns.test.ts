@@ -17,6 +17,7 @@ import {
   extractCustomPlaceholderSpans,
   MAX_PLACEHOLDER_PATTERNS,
   normalizePlaceholderPatterns,
+  resolvePlaceholderPatterns,
   placeholderPatternsSchema,
   validatePlaceholderPattern,
 } from "./placeholder-patterns";
@@ -69,6 +70,23 @@ describe("normalizePlaceholderPatterns", () => {
   it("keeps strings only", () => {
     expect(normalizePlaceholderPatterns(null)).toEqual([]);
     expect(normalizePlaceholderPatterns([":\\w+", 3, "", ":\\w+"])).toEqual([":\\w+"]);
+  });
+});
+
+describe("resolvePlaceholderPatterns", () => {
+  it("uses the project's patterns until the file has its own", () => {
+    expect(resolvePlaceholderPatterns(null, [":\\w+"])).toEqual([":\\w+"]);
+    expect(resolvePlaceholderPatterns(undefined, [":\\w+"])).toEqual([":\\w+"]);
+    expect(resolvePlaceholderPatterns(["%\\d+"], [":\\w+"])).toEqual(["%\\d+"]);
+  });
+
+  it("keeps a file's empty list, which turns the project's patterns off", () => {
+    expect(resolvePlaceholderPatterns([], [":\\w+"])).toEqual([]);
+  });
+
+  it("normalizes whichever list it uses", () => {
+    expect(resolvePlaceholderPatterns(null, [":\\w+", 3, ":\\w+"])).toEqual([":\\w+"]);
+    expect(resolvePlaceholderPatterns(null, null)).toEqual([]);
   });
 });
 

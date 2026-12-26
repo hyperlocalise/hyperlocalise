@@ -32,23 +32,3 @@ export const publicJobTemplateApplyBodySchema = jobTemplateApplyBodySchema
       .optional(),
   })
   .strict();
-
-/** The HTTP status for each error the job template services return. */
-export function jobTemplateErrorStatus(code: string): 400 | 404 | 409 | 429 {
-  switch (code) {
-    case "job_template_not_found":
-    case "project_not_found":
-    case "source_file_not_found":
-    case "after_job_not_found":
-      return 404;
-    case "job_template_name_taken":
-    case "job_template_revision_conflict":
-    case "job_template_archived":
-    case "idempotency_key_conflict":
-      return 409;
-    case "organization_job_budget_exceeded":
-      return 429;
-    default:
-      return 400;
-  }
-}

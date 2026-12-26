@@ -14,7 +14,10 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { isErr, isOk } from "@/lib/primitives/result/results";
 
-import { validateJobLocalesAgainstProject } from "./project-job-locales";
+import {
+  resolveProjectTargetLocale,
+  validateJobLocalesAgainstProject,
+} from "./project-job-locales";
 
 describe("validateJobLocalesAgainstProject", () => {
   it("accepts canonical native job locales within project scope", () => {
@@ -68,5 +71,40 @@ describe("validateJobLocalesAgainstProject", () => {
     );
 
     expect(isErr(mismatch)).toBe(true);
+  });
+});
+
+describe("resolveProjectTargetLocale", () => {
+  const native = { source: "native" as const, sourceLocale: "en", targetLocales: ["pt-BR", "fr"] };
+
+  it("returns the project's spelling for case and separator variants", () => {
+    expect(resolveProjectTargetLocale(native, "pt-BR")).toBe("pt-BR");
+    expect(resolveProjectTargetLocale(native, "pt-br")).toBe("pt-BR");
+    expect(resolveProjectTargetLocale(native, "pt_BR")).toBe("pt-BR");
+    expect(resolveProjectTargetLocale(native, " FR ")).toBe("fr");
+  });
+
+  it("refuses locales that are not project targets", () => {
+    expect(resolveProjectTargetLocale(native, "de")).toBeNull();
+    expect(resolveProjectTargetLocale(native, "en")).toBeNull();
+    expect(resolveProjectTargetLocale(native, "pt")).toBeNull();
+    expect(resolveProjectTargetLocale(native, "not a locale")).toBeNull();
+    expect(resolveProjectTargetLocale(native, "")).toBeNull();
+  });
+
+  it("accepts any valid locale when a native project has no targets", () => {
+    const open = { source: "native" as const, sourceLocale: "en", targetLocales: [] };
+    expect(resolveProjectTargetLocale(open, "pt_br")).toBe("pt-BR");
+    expect(resolveProjectTargetLocale(open, "not a locale")).toBeNull();
+  });
+
+  it("matches external TMS provider locales without inventing new ones", () => {
+    const external = {
+      source: "external_tms" as const,
+      sourceLocale: "en",
+      targetLocales: ["es-ES"],
+    };
+    expect(resolveProjectTargetLocale(external, "es-es")).toBe("es-ES");
+    expect(resolveProjectTargetLocale({ ...external, targetLocales: [] }, "es-ES")).toBeNull();
   });
 });

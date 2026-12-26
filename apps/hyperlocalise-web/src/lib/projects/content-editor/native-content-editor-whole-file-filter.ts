@@ -40,6 +40,10 @@ function wholeFileTranslationMatches(hasTarget: boolean, translationStatus: stri
   if (translationStatus === "untranslated") {
     return !hasTarget;
   }
+  // The editor shows a whole file in one language, so it cannot tell how far other languages are.
+  if (translationStatus === "partially_translated") {
+    return false;
+  }
   return hasTarget;
 }
 
@@ -53,6 +57,9 @@ function wholeFileApprovalMatches(
   }
   if (filterStatus === "approved") {
     return approvalStatus === "approved";
+  }
+  if (filterStatus === "partially_approved") {
+    return false;
   }
   return hasTarget && approvalStatus !== "approved";
 }
@@ -97,7 +104,16 @@ export function wholeFileMatchesAdvancedQueueFilter(
   if (filter.qaIssues === "with" || filter.qaIssueType) {
     return false;
   }
-  if (filter.comments === "with" || filter.screenshots === "with") {
+  // Queries, authors and origins are kept for strings.
+  if (filter.queries || filter.translatedBy || filter.origin || filter.machineTranslated) {
+    return false;
+  }
+  // A whole file has no strings to bind to a screenshot.
+  if (
+    filter.comments === "with" ||
+    filter.screenshots === "with" ||
+    filter.screenshots === "auto_only"
+  ) {
     return false;
   }
   if ((filter.includeLabelIds?.length ?? 0) > 0 || (filter.excludeLabelIds?.length ?? 0) > 0) {

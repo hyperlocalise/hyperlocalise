@@ -76,12 +76,8 @@ export async function extractWorkspaceAutomationKnowledgeText(input: {
   }
 
   if (DOCX_EXTENSIONS.has(extension) || contentType.includes("wordprocessingml")) {
-    const extracted = await mammoth.extractRawText({
-      arrayBuffer: input.content.buffer.slice(
-        input.content.byteOffset,
-        input.content.byteOffset + input.content.byteLength,
-      ) as ArrayBuffer,
-    });
+    // On a server mammoth reads a `buffer`; `arrayBuffer` is for its browser build only.
+    const extracted = await mammoth.extractRawText({ buffer: Buffer.from(input.content) });
     const { text, truncated } = truncateExtractedText(extracted.value);
     return { text, truncated, format: "docx" };
   }

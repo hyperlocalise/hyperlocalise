@@ -24,20 +24,68 @@ const (
 // localeFilePattern matches BCP 47-like tags used as dictionary filenames.
 var localeFilePattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]*$`)
 
+// AcceptedWords is a set of dictionary entries. An entry is one word, or a
+// phrase: anything Tokenize would split or never return whole, such as
+// "Hyper Localise", "Node.js", "AT&T" and "Windows 11".
+//
+// Entries match in any casing, except the case-sensitive ones, which match only
+// as written: "iPhone" does not accept "iphone".
 type AcceptedWords struct {
-	folded map[string]struct{}
+	folded entrySet
+	exact  entrySet
+	// exactFolded holds the entries of exact in lower case.
+	exactFolded entrySet
+}
+
+// entrySet holds entries in the form text is compared in.
+type entrySet struct {
+	words map[string]struct{}
+	// phrases holds the entries that are phrases by their phraseKey.
+	phrases map[string][]string
 }
 
 func NewAcceptedWords(words []string) AcceptedWords {
-	unique := make(map[string]struct{}, len(words))
+	return NewAcceptedWordsWithCase(words, nil)
+}
+
+// NewAcceptedWordsWithCase accepts words in any casing, and caseSensitive only
+// as written. An entry in both lists is case-sensitive, so callers can keep
+// sending every entry in words to a reader that knows only that list.
+func NewAcceptedWordsWithCase(words, caseSensitive []string) AcceptedWords {
+	normalize := func(word string) string {
+		normalized, _ := NormalizeWord(word)
+		return normalized
+	}
+	folded, exact := splitByCase(words, caseSensitive, normalize)
+	return newAcceptedWords(capEntries(folded), capEntries(exact))
+}
+
+// splitByCase returns the folded entries of words that are not also in
+// caseSensitive, and the exact entries of caseSensitive. normalize returns ""
+// for an entry to leave out.
+func splitByCase(words, caseSensitive []string, normalize func(string) string) (folded, exact map[string]struct{}) {
+	exact = make(map[string]struct{}, len(caseSensitive))
+	for _, word := range caseSensitive {
+		if normalized := normalize(word); normalized != "" {
+			exact[exactWord(normalized)] = struct{}{}
+		}
+	}
+	folded = make(map[string]struct{}, len(words))
 	for _, word := range words {
-		normalized, ok := NormalizeWord(word)
-		if !ok {
+		normalized := normalize(word)
+		if normalized == "" {
 			continue
 		}
-		unique[FoldWord(normalized)] = struct{}{}
+		if _, ok := exact[exactWord(normalized)]; ok {
+			continue
+		}
+		folded[FoldWord(normalized)] = struct{}{}
 	}
+	return folded, exact
+}
 
+// capEntries keeps the first MaxResolvedWords entries in sort order.
+func capEntries(unique map[string]struct{}) map[string]struct{} {
 	if len(unique) > MaxResolvedWords {
 		keys := make([]string, 0, len(unique))
 		for key := range unique {
@@ -50,43 +98,80 @@ func NewAcceptedWords(words []string) AcceptedWords {
 		}
 		unique = capped
 	}
+	return unique
+}
 
-	return AcceptedWords{folded: unique}
+// NewPolicyWords accepts every entry of a hand-written policy, with no length
+// or count limit. It keeps entries NormalizeWord refuses, such as Persian and
+// Indic words with a zero-width joiner, which Tokenize returns whole.
+// caseSensitive entries are accepted only as written, as in
+// NewAcceptedWordsWithCase.
+func NewPolicyWords(words, caseSensitive []string) AcceptedWords {
+	folded, exact := splitByCase(words, caseSensitive, func(word string) string {
+		return strings.Join(strings.Fields(word), " ")
+	})
+	return newAcceptedWords(folded, exact)
+}
+
+func newAcceptedWords(folded, exact map[string]struct{}) AcceptedWords {
+	exactFolded := make(map[string]struct{}, len(exact))
+	for entry := range exact {
+		exactFolded[FoldWord(entry)] = struct{}{}
+	}
+	return AcceptedWords{folded: indexEntries(folded), exact: indexEntries(exact), exactFolded: indexEntries(exactFolded)}
+}
+
+func indexEntries(unique map[string]struct{}) entrySet {
+	var phrases map[string][]string
+	for entry := range unique {
+		if !isPhrase(entry) {
+			continue
+		}
+		if phrases == nil {
+			phrases = make(map[string][]string)
+		}
+		key := phraseKey(entry)
+		phrases[key] = append(phrases[key], entry)
+	}
+
+	return entrySet{words: unique, phrases: phrases}
 }
 
 func (a AcceptedWords) Empty() bool {
-	return len(a.folded) == 0
+	return a.Len() == 0
 }
 
 func (a AcceptedWords) Len() int {
-	return len(a.folded)
+	return len(a.folded.words) + len(a.exact.words)
 }
 
 func (a AcceptedWords) Accept(word string) bool {
-	if len(a.folded) == 0 {
+	if len(a.exact.words) > 0 {
+		if _, ok := a.exact.words[exactWord(word)]; ok {
+			return true
+		}
+	}
+	if len(a.folded.words) == 0 {
 		return false
 	}
-	_, ok := a.folded[FoldWord(word)]
+	_, ok := a.folded.words[FoldWord(word)]
 	return ok
+}
+
+// requiresOtherCase reports whether a case-sensitive entry spells word with
+// other capitals, so only that spelling is right: "iPhone", not "iphone".
+func (a AcceptedWords) requiresOtherCase(word string) bool {
+	if len(a.exactFolded.words) == 0 {
+		return false
+	}
+	if _, ok := a.exactFolded.words[FoldWord(word)]; !ok {
+		return false
+	}
+	return !a.Accept(word)
 }
 
 func Accept(word string, accepted AcceptedWords) bool {
 	return accepted.Accept(word)
-}
-
-func RejectedWords(words []string, accepted AcceptedWords) []string {
-	if accepted.Empty() {
-		return words
-	}
-
-	out := make([]string, 0, len(words))
-	for _, word := range words {
-		if accepted.Accept(word) {
-			continue
-		}
-		out = append(out, word)
-	}
-	return out
 }
 
 // apostropheFolder maps typographic apostrophes and hyphens to ASCII so a
@@ -101,48 +186,51 @@ var apostropheFolder = strings.NewReplacer(
 // FoldWord returns the case-, normalization- and apostrophe-insensitive key
 // used to compare words against accepted dictionary entries.
 func FoldWord(word string) string {
-	folded := strings.TrimSpace(word)
-	if !norm.NFC.IsNormalString(folded) {
-		folded = norm.NFC.String(folded)
-	}
-	folded = strings.ToLower(folded)
-	if strings.ContainsAny(folded, "\u2019\u02BC\u2010\u2011") {
-		folded = apostropheFolder.Replace(folded)
-	}
-	return folded
+	return foldText(strings.TrimSpace(word))
 }
 
-func NormalizeWord(word string) (string, bool) {
-	trimmed := strings.TrimSpace(word)
-	if trimmed == "" {
-		return "", false
-	}
+// exactWord is FoldWord without the case folding.
+func exactWord(word string) string {
+	return exactText(strings.TrimSpace(word))
+}
 
-	normalized := norm.NFC.String(trimmed)
-	if normalized == "" || utf8.RuneCountInString(normalized) > MaxWordLength {
+func foldText(text string) string {
+	return strings.ToLower(exactText(text))
+}
+
+func exactText(text string) string {
+	if !norm.NFC.IsNormalString(text) {
+		text = norm.NFC.String(text)
+	}
+	if strings.ContainsAny(text, "\u2019\u02BC\u2010\u2011") {
+		text = apostropheFolder.Replace(text)
+	}
+	return text
+}
+
+// NormalizeWord returns a dictionary entry as it is stored: trimmed, NFC, and
+// with each run of spaces made one space. It reports false for an entry that is
+// too long, has no letter or digit, or has a character other than letters,
+// marks, digits, spaces, apostrophes, hyphens, '.', '&' and the Catalan '·'.
+func NormalizeWord(word string) (string, bool) {
+	normalized := norm.NFC.String(strings.Join(strings.Fields(word), " "))
+	if utf8.RuneCountInString(normalized) > MaxWordLength {
 		return "", false
 	}
 
 	hasWordChar := false
 	for _, r := range normalized {
-		if unicode.IsSpace(r) {
+		switch {
+		case unicode.IsLetter(r) || unicode.IsDigit(r):
+			hasWordChar = true
+		case unicode.IsMark(r) || isApostrophe(r) || isHyphen(r) || r == ' ' || r == '.' || r == '&' || r == middleDot:
+		default:
 			return "", false
 		}
-		if isWordChar(r) || isApostrophe(r) || isHyphen(r) {
-			hasWordChar = true
-			continue
-		}
-		if unicode.IsLetter(r) || unicode.IsMark(r) || unicode.IsDigit(r) {
-			hasWordChar = true
-			continue
-		}
-		return "", false
 	}
-
 	if !hasWordChar {
 		return "", false
 	}
-
 	return normalized, true
 }
 

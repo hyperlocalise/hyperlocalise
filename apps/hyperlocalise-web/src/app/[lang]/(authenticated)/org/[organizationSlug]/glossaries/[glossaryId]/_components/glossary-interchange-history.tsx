@@ -12,83 +12,27 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useMemo } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { FormattedMessage, useIntl } from "react-intl";
 
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
-import { TypographyH1, TypographyP } from "@/components/ui/typography";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import type { GlossaryInterchangeRun } from "@/lib/go-svc/go-svc-client.types";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import { OrgNavLink } from "@/components/app-shell/org-nav-link";
-
-import { glossaryInterchangeHistoryMessages as messages } from "./glossary-interchange-history.messages";
-import { formatGlossaryInterchangeRunName } from "./glossary-interchange-run-name";
+import { GlossaryRunHistory } from "@/packages/glossaries/exchanging-terms/glossary-run-history";
 
 const PAGE_SIZE = 20;
 
-function StatusBadge({ status }: { status: string }) {
-  const message =
-    status === "completed"
-      ? messages.completed
-      : status === "failed"
-        ? messages.failed
-        : messages.running;
-  const variant =
-    status === "completed" ? "success" : status === "failed" ? "destructive" : "secondary";
+/** How long a run may wait for its file before the history stops checking on it. */
+const UPLOAD_WAIT_MS = 15 * 60 * 1000;
+
+/** A run that waits for a file longer than this was left on the import page. */
+function isAbandonedUpload(run: GlossaryInterchangeRun) {
   return (
-    <Badge variant={variant}>
-      <FormattedMessage {...message} />
-    </Badge>
+    run.status === "upload_pending" &&
+    Date.now() - new Date(run.createdAt).getTime() > UPLOAD_WAIT_MS
   );
 }
 
-function RunCard({
-  organizationSlug,
-  glossaryId,
-  run,
-}: {
-  organizationSlug: string;
-  glossaryId: string;
-  run: GlossaryInterchangeRun;
-}) {
-  const intl = useIntl();
-  const runName = formatGlossaryInterchangeRunName(run, intl);
-  return (
-    <div className="flex flex-col gap-3 rounded-xl border border-border p-4 sm:flex-row sm:items-center sm:justify-between">
-      <div className="min-w-0 space-y-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <TypographyP weight="medium">{runName}</TypographyP>
-          <Badge variant="outline">{run.format.toUpperCase()}</Badge>
-          <StatusBadge status={run.status} />
-        </div>
-        <TypographyP size="xsmall" tone="subtle">
-          {intl.formatDate(new Date(run.createdAt), { dateStyle: "medium", timeStyle: "short" })}
-        </TypographyP>
-        {run.errorMessage ? (
-          <TypographyP size="xsmall" tone="critical">
-            {run.errorMessage}
-          </TypographyP>
-        ) : null}
-      </div>
-      <Button
-        size="sm"
-        variant="outline"
-        render={
-          <OrgNavLink
-            href={`/org/${organizationSlug}/glossaries/${glossaryId}/imports/${run.id}`}
-          />
-        }
-      >
-        <FormattedMessage {...messages.viewReport} />
-      </Button>
-    </div>
-  );
-}
-
+/** `GlossaryRunHistory` with the imports and exports of one glossary. */
 export function GlossaryInterchangeHistory({
   organizationSlug,
   glossaryId,
@@ -96,7 +40,6 @@ export function GlossaryInterchangeHistory({
   organizationSlug: string;
   glossaryId: string;
 }) {
-  const intl = useIntl();
   const { client, loading } = useGoSvcClient();
   const glossaryQuery = useQuery({
     queryKey: ["glossary", organizationSlug, glossaryId],
@@ -117,92 +60,26 @@ export function GlossaryInterchangeHistory({
     getNextPageParam: (page) => page.nextCursor ?? undefined,
     refetchInterval: (current) =>
       current.state.data?.pages.some((page) =>
-        page.runs.some((run) => !["completed", "failed"].includes(run.status)),
+        page.runs.some(
+          (run) => !["completed", "failed"].includes(run.status) && !isAbandonedUpload(run),
+        ),
       )
         ? 3000
         : false,
   });
-  const runs = useMemo(
-    () => query.data?.pages.flatMap((page) => page.runs) ?? [],
-    [query.data?.pages],
-  );
+  const glossaryHref = `/org/${organizationSlug}/glossaries/${glossaryId}`;
 
   return (
-    <main className="mx-auto grid w-full max-w-5xl gap-6 py-8">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <TypographyH1>
-            <FormattedMessage {...messages.title} />
-          </TypographyH1>
-          <TypographyP tone="subtle">
-            <FormattedMessage {...messages.description} />
-          </TypographyP>
-          {glossaryQuery.data?.glossary.name ? (
-            <TypographyP size="xsmall" tone="subtle">
-              <FormattedMessage
-                {...messages.glossary}
-                values={{ name: glossaryQuery.data.glossary.name }}
-              />
-            </TypographyP>
-          ) : null}
-        </div>
-        <Button
-          variant="outline"
-          render={<OrgNavLink href={`/org/${organizationSlug}/glossaries/${glossaryId}`} />}
-        >
-          <FormattedMessage {...messages.back} />
-        </Button>
-      </div>
-      {loading || query.isPending ? (
-        <div className="grid gap-3" aria-label={intl.formatMessage(messages.loading)}>
-          {[1, 2, 3].map((item) => (
-            <Skeleton key={item} className="h-24 w-full" />
-          ))}
-        </div>
-      ) : null}
-      {query.isError ? (
-        <Alert variant="destructive">
-          <AlertTitle>
-            <FormattedMessage {...messages.error} />
-          </AlertTitle>
-          <AlertDescription>
-            <Button type="button" variant="outline" onClick={() => query.refetch()}>
-              <FormattedMessage {...messages.retry} />
-            </Button>
-          </AlertDescription>
-        </Alert>
-      ) : null}
-      {!loading && !query.isPending && !query.isError && runs.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-border px-5 py-10 text-center">
-          <TypographyP>
-            <FormattedMessage {...messages.empty} />
-          </TypographyP>
-        </div>
-      ) : null}
-      {runs.length > 0 ? (
-        <div className="grid gap-3">
-          {runs.map((run) => (
-            <RunCard
-              key={run.id}
-              organizationSlug={organizationSlug}
-              glossaryId={glossaryId}
-              run={run}
-            />
-          ))}
-          {query.hasNextPage ? (
-            <div className="flex justify-center">
-              <Button
-                type="button"
-                variant="outline"
-                disabled={query.isFetchingNextPage}
-                onClick={() => query.fetchNextPage()}
-              >
-                <FormattedMessage {...messages.loadMore} />
-              </Button>
-            </div>
-          ) : null}
-        </div>
-      ) : null}
-    </main>
+    <GlossaryRunHistory
+      runs={query.data?.pages.flatMap((page) => page.runs) ?? []}
+      status={loading || query.isPending ? "loading" : query.isError ? "failed" : "ready"}
+      onRetry={() => void query.refetch()}
+      glossaryName={glossaryQuery.data?.glossary.name}
+      backLink={<OrgNavLink href={glossaryHref} />}
+      reportLink={(runId) => <OrgNavLink href={`${glossaryHref}/imports/${runId}`} />}
+      hasMore={query.hasNextPage}
+      loadingMore={query.isFetchingNextPage}
+      onLoadMore={() => void query.fetchNextPage()}
+    />
   );
 }

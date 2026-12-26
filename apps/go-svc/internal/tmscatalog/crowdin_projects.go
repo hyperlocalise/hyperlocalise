@@ -59,31 +59,6 @@ type crowdinFile struct {
 	Status      string  `json:"status"`
 }
 
-func crowdinList[T any](ctx context.Context, c *crowdin, path string) ([]T, error) {
-	items := []T{}
-	separator := "?"
-	if strings.Contains(path, "?") {
-		separator = "&"
-	}
-	for offset := 0; ; offset += crowdinPageLimit {
-		var page struct {
-			Data []struct {
-				Data T `json:"data"`
-			} `json:"data"`
-		}
-		query := separator + "limit=" + strconv.Itoa(crowdinPageLimit) + "&offset=" + strconv.Itoa(offset)
-		if err := c.doJSON(ctx, http.MethodGet, path+query, nil, &page); err != nil {
-			return nil, err
-		}
-		for _, item := range page.Data {
-			items = append(items, item.Data)
-		}
-		if len(page.Data) < crowdinPageLimit {
-			return items, nil
-		}
-	}
-}
-
 func (c *crowdin) ListProjects(ctx context.Context) ([]Project, error) {
 	projects, err := crowdinList[crowdinProject](ctx, c, "/projects?orderBy="+url.QueryEscape(crowdinProjectsOrderBy))
 	if err != nil {

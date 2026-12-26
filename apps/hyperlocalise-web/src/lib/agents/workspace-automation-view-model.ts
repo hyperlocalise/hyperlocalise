@@ -24,6 +24,7 @@ import {
   resolveWorkspaceAutomationGithubEvents,
   resolveWorkspaceAutomationKind,
   resolveWorkspaceAutomationModel,
+  type NotionSource,
   type WorkspaceAutomationGithubToolMode,
   type WorkspaceAutomationGithubTriggerEvent,
   type WorkspaceAutomationKind,
@@ -161,6 +162,19 @@ export type WorkspaceAutomationFormState = {
   storyblokTargetLocales: string[];
   storyblokExistingTranslationPolicy: "seed_empty" | "refresh_imported" | "overwrite_all";
   storyblokRunQa: boolean;
+  zendeskEnabled: boolean;
+  zendeskConnectionId: string;
+  zendeskSectionIds: string[];
+  zendeskTargetLocales: string[];
+  zendeskIncludeDrafts: boolean;
+  zendeskExistingTranslationPolicy: "seed_empty" | "refresh_imported" | "overwrite_all";
+  zendeskPublishTranslations: boolean;
+  zendeskOverwriteRemoteChanges: boolean;
+  notionEnabled: boolean;
+  notionSources: NotionSource[];
+  notionIncludeSubpages: boolean;
+  notionTargetLocales: string[];
+  notionOverwriteRemoteChanges: boolean;
   brazeEnabled: boolean;
   brazeCampaignsEnabled: boolean;
   customerIoEnabled: boolean;
@@ -232,6 +246,8 @@ function workspaceAutomationFormNeedsProject(form: WorkspaceAutomationFormState)
     form.sanityEnabled ||
     form.webflowEnabled ||
     form.storyblokEnabled ||
+    form.zendeskEnabled ||
+    form.notionEnabled ||
     form.brazeEnabled ||
     form.brazeCampaignsEnabled ||
     form.customerIoEnabled ||
@@ -290,6 +306,10 @@ export type WorkspaceAutomationFieldErrors = Partial<
     | "webflowSourceLocale"
     | "storyblok"
     | "storyblokConnectionId"
+    | "zendesk"
+    | "zendeskConnectionId"
+    | "notion"
+    | "notionSources"
     | "braze"
     | "brazeSourceLocale"
     | "iterable"
@@ -368,6 +388,12 @@ export const WORKSPACE_AUTOMATION_API_ERROR_MESSAGES: Record<string, string> = {
     "The Webflow primary locale must match the project source locale.",
   storyblok_not_connected: "Connect Storyblok in Integrations before using it.",
   storyblok_connection_required: "Choose a Storyblok connection.",
+  zendesk_not_connected: "Connect Zendesk in Integrations before using it.",
+  zendesk_connection_required: "Choose a Zendesk connection.",
+  notion_not_connected: "Connect Notion in Integrations before using it.",
+  notion_needs_reauthorization: "Reconnect Notion in Integrations, then try again.",
+  notion_unavailable: "Notion isn't available right now. Contact support if this continues.",
+  notion_sources_required: "Choose at least one Notion page or database.",
   braze_not_connected: "Connect Braze in Integrations before using it.",
   braze_pipes_needs_reauthorization: "Reconnect Braze in Integrations, then try again.",
   braze_pipes_unavailable: "Braze isn't available right now. Contact support if this continues.",
@@ -554,6 +580,19 @@ export function createDefaultWorkspaceAutomationFormState(): WorkspaceAutomation
     storyblokTargetLocales: [],
     storyblokExistingTranslationPolicy: "seed_empty",
     storyblokRunQa: true,
+    zendeskEnabled: false,
+    zendeskConnectionId: "",
+    zendeskSectionIds: [],
+    zendeskTargetLocales: [],
+    zendeskIncludeDrafts: false,
+    zendeskExistingTranslationPolicy: "seed_empty",
+    zendeskPublishTranslations: false,
+    zendeskOverwriteRemoteChanges: false,
+    notionEnabled: false,
+    notionSources: [],
+    notionIncludeSubpages: false,
+    notionTargetLocales: [],
+    notionOverwriteRemoteChanges: false,
     brazeEnabled: false,
     brazeCampaignsEnabled: false,
     customerIoEnabled: false,
@@ -636,6 +675,8 @@ export function createWorkspaceAutomationFormStateFromRecord(
   const sanity = automation.toolConfig.sanity;
   const webflow = automation.toolConfig.webflow;
   const storyblok = automation.toolConfig.storyblok;
+  const zendesk = automation.toolConfig.zendesk;
+  const notion = automation.toolConfig.notion;
   const braze = automation.toolConfig.braze;
   const brazeCampaigns = automation.toolConfig.brazeCampaigns;
   const customerIo = automation.toolConfig.customerIo;
@@ -780,6 +821,19 @@ export function createWorkspaceAutomationFormStateFromRecord(
         ? storyblok.existingTranslationPolicy
         : "seed_empty",
     storyblokRunQa: storyblok?.runQa ?? true,
+    zendeskEnabled: Boolean(zendesk?.enabled),
+    zendeskConnectionId: zendesk?.connectionId ?? "",
+    zendeskSectionIds: [...(zendesk?.sectionIds ?? [])],
+    zendeskTargetLocales: [...(zendesk?.targetLocales ?? [])],
+    zendeskIncludeDrafts: zendesk?.includeDrafts ?? false,
+    zendeskExistingTranslationPolicy: zendesk?.existingTranslationPolicy ?? "seed_empty",
+    zendeskPublishTranslations: zendesk?.publishTranslations ?? false,
+    zendeskOverwriteRemoteChanges: zendesk?.overwriteRemoteChanges ?? false,
+    notionEnabled: Boolean(notion?.enabled),
+    notionSources: [...(notion?.sources ?? [])],
+    notionIncludeSubpages: notion?.includeSubpages ?? false,
+    notionTargetLocales: [...(notion?.targetLocales ?? [])],
+    notionOverwriteRemoteChanges: notion?.overwriteRemoteChanges ?? false,
     brazeEnabled: Boolean(braze?.enabled),
     brazeCampaignsEnabled: Boolean(brazeCampaigns?.enabled),
     customerIoEnabled: Boolean(customerIo?.enabled),
@@ -1284,6 +1338,31 @@ export function formStateToWorkspaceAutomationPayload(
           },
         }
       : {}),
+    ...(form.zendeskEnabled
+      ? {
+          zendesk: {
+            enabled: true,
+            connectionId: form.zendeskConnectionId || undefined,
+            sectionIds: form.zendeskSectionIds,
+            targetLocales: form.zendeskTargetLocales,
+            includeDrafts: form.zendeskIncludeDrafts,
+            existingTranslationPolicy: form.zendeskExistingTranslationPolicy,
+            publishTranslations: form.zendeskPublishTranslations,
+            overwriteRemoteChanges: form.zendeskOverwriteRemoteChanges,
+          },
+        }
+      : {}),
+    ...(form.notionEnabled
+      ? {
+          notion: {
+            enabled: true,
+            sources: form.notionSources,
+            includeSubpages: form.notionIncludeSubpages,
+            targetLocales: form.notionTargetLocales,
+            overwriteRemoteChanges: form.notionOverwriteRemoteChanges,
+          },
+        }
+      : {}),
     ...(form.createNativeTmsJobEnabled
       ? {
           createNativeTmsJob: {
@@ -1591,6 +1670,14 @@ export function validateWorkspaceAutomationFormState(
     errors.storyblokConnectionId = "Choose a Storyblok connection.";
   }
 
+  if (form.zendeskEnabled && !form.zendeskConnectionId) {
+    errors.zendeskConnectionId = "Choose a Zendesk connection.";
+  }
+
+  if (form.notionEnabled && form.notionSources.length === 0) {
+    errors.notionSources = "Choose at least one Notion page or database.";
+  }
+
   if (form.contentfulEnabled) {
     if (!form.contentfulConnectionId) {
       errors.contentfulConnectionId = "Choose a Contentful connection.";
@@ -1783,6 +1870,16 @@ export function mapWorkspaceAutomationApiErrorToFieldErrors(
       return { storyblok: message };
     case "storyblok_connection_required":
       return { storyblokConnectionId: message };
+    case "zendesk_not_connected":
+      return { zendesk: message };
+    case "zendesk_connection_required":
+      return { zendeskConnectionId: message };
+    case "notion_not_connected":
+    case "notion_needs_reauthorization":
+    case "notion_unavailable":
+      return { notion: message };
+    case "notion_sources_required":
+      return { notionSources: message };
     case "braze_not_connected":
     case "braze_pipes_needs_reauthorization":
     case "braze_pipes_unavailable":
@@ -1880,6 +1977,8 @@ export function workspaceAutomationFormCanActivate(form: WorkspaceAutomationForm
     form.sanityEnabled ||
     form.webflowEnabled ||
     form.storyblokEnabled ||
+    form.zendeskEnabled ||
+    form.notionEnabled ||
     form.brazeEnabled ||
     form.brazeCampaignsEnabled ||
     form.customerIoEnabled ||

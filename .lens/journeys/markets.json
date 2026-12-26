@@ -1,0 +1,66 @@
+{
+  "title": "Markets and search",
+  "order": 20,
+  "about": "Choosing a market by what people search for there, and seeing how a website does in it.",
+  "tests": "apps/hyperlocalise-web/src/e2e/flows",
+  "tickets": "https://linear.app/hyperlocalise/issue/",
+  "stages": [
+    {
+      "id": "claim",
+      "title": "Claim a website",
+      "steps": [
+        {
+          "id": "connect.domain.dns",
+          "title": "Claim a domain, and verify it by DNS",
+          "who": "Admin"
+        },
+        { "id": "connect.domain.file", "title": "Verify it by a file", "who": "Admin" },
+        { "id": "connect.domain.tag", "title": "Verify it by a tag", "who": "Admin" },
+        {
+          "id": "connect.domain.taken",
+          "title": "Another team's domain can't be claimed or seen",
+          "who": "Admin"
+        }
+      ]
+    },
+    {
+      "id": "search",
+      "title": "Learn what a market searches for",
+      "steps": [
+        {
+          "id": "connect.seo.overview",
+          "title": "See which keywords and pages bring visitors in a market",
+          "who": "Manager"
+        },
+        {
+          "id": "connect.seo.keywords",
+          "title": "Research keywords for a market",
+          "who": "Manager"
+        },
+        {
+          "id": "connect.seo.ranks",
+          "title": "Follow the rankings of saved keywords",
+          "who": "Manager"
+        },
+        {
+          "id": "connect.seo.prompts",
+          "title": "See whether AI answers name the brand",
+          "who": "Manager",
+          "missing": "No test. The page has no data source yet.",
+          "ticket": "HL-817",
+          "bugs": [
+            {
+              "ticket": "HL-817",
+              "title": "AI visibility shows 0% for every engine, although nothing was measured"
+            }
+          ]
+        },
+        {
+          "id": "connect.seo.console",
+          "title": "Connect Search Console and see its queries",
+          "who": "Manager"
+        }
+      ]
+    }
+  ]
+}

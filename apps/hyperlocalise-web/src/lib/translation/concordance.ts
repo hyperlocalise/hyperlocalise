@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 
 import { db, schema } from "@/lib/database/client";
 import { createLogger } from "@/lib/log";
@@ -18,25 +18,27 @@ import {
   searchGlossaryConcordance,
   shouldIncludeAttachedGlossary,
 } from "@/lib/glossary/glossary-concordance";
-import {
-  decryptProviderCredential,
-  unwrapProviderCredentialCrypto,
-} from "@/lib/security/provider-credential-crypto";
+import {} from "@/lib/security/provider-credential-crypto";
 import type { ExternalTmsProviderKind } from "@/lib/providers/contracts/external-tms-provider-kind";
-import type { GlossaryMatchResolution } from "@/lib/providers/contracts/glossary-matcher";
 import type { TranslationMemoryMatchResolution } from "@/lib/providers/contracts/translation-memory-matcher";
-import {
-  toAgentRunGlossaryMatchUsage,
-  type AgentRunGlossaryMatchUsage,
-} from "@/lib/providers/contracts/glossary-match";
 import {
   mergeTranslationMemoryMatches,
   normalizeSyncedDatabaseTranslationMemoryMatch,
-  toAgentRunTranslationMemoryMatchUsage,
-  type AgentRunTranslationMemoryMatchUsage,
   type NormalizedTranslationMemoryMatch,
 } from "@/lib/providers/contracts/translation-memory-match";
 import { normalizeTranslationMemorySourceText } from "@/lib/translation/normalizeTranslationMemorySourceText";
+import type { MemoryLocaleFallback } from "@/lib/database/schema/translation-memory";
+import { LOWEST_BAND_SCORE, memoryMatchScore } from "@/lib/reporting/memory-match-index";
+import {
+  memoryEntryContextKey,
+  type MemoryUnitContext,
+} from "@/lib/translation/memory-entry-context";
+import {
+  EXACT_MEMORY_MATCH_SCORE,
+  IN_CONTEXT_MEMORY_MATCH_SCORE,
+  penalizedMemoryMatchScore,
+} from "@/lib/translation/memory-match-score";
+import { withoutSwappableParts } from "@/lib/translation/adapt-memory-translation";
 import { buildTranslationMemoryTsQuery } from "@/lib/translation/translation-memory-ts-query";
 
 const memoryLogger = createLogger("translation-memory-matches");
@@ -52,7 +54,21 @@ type ConcordanceQuery = {
   sourceLocale: string;
   targetLocales: string[];
   sourceText: string;
+  /**
+   * The string's key and context note. An exact match whose memory unit was translated in the
+   * same context scores 101 (in context).
+   */
+  sourceContext?: MemoryUnitContext;
   limit?: number;
+  /**
+   * Also return memory entries pending review, flagged `needsReview`. Only the content editor
+   * sets this: a translator may reuse imported memory there, while AI translation, QA and
+   * pre-translation keep to approved entries. Each memory's suggestion settings apply too: its
+   * minimum score, its penalty for drafts and its fallback languages.
+   */
+  includePendingReview?: boolean;
+  /** Whether the person may read a fallback language. Without it, no match is borrowed. */
+  canReadFallbackLocale?: (locale: string) => boolean;
 };
 
 abstract class ConcordancePipeline<TAttached, TMatch> {
@@ -201,26 +217,6 @@ async function loadExternalTmsProject(input: {
   return project ?? null;
 }
 
-async function loadProviderCredential(input: {
-  organizationId: string;
-  providerKind: ExternalTmsProviderKind;
-  credentialId: string;
-}) {
-  const [credential] = await db
-    .select()
-    .from(schema.organizationExternalTmsProviderCredentials)
-    .where(
-      and(
-        eq(schema.organizationExternalTmsProviderCredentials.organizationId, input.organizationId),
-        eq(schema.organizationExternalTmsProviderCredentials.providerKind, input.providerKind),
-        eq(schema.organizationExternalTmsProviderCredentials.id, input.credentialId),
-      ),
-    )
-    .limit(1);
-
-  return credential ?? null;
-}
-
 type AttachedMemoryRecord = {
   id: string;
   name: string;
@@ -230,7 +226,17 @@ type AttachedMemoryRecord = {
   externalMemoryId: string | null;
   externalProviderCredentialId: string | null;
   externalProjectId: string | null;
+  /** Points taken off this memory's match scores in the project. */
+  matchPenalty: number;
+  /** Points taken off a match from an entry that is not approved, on top. */
+  draftPenalty: number;
+  /** The lowest score the editor suggests a match at. */
+  suggestionMinScore: number;
+  localeFallbacks: MemoryLocaleFallback[];
 };
+
+/** How many entries with the string's words are scored, of which the best are kept. */
+const FUZZY_CANDIDATE_LIMIT = 100;
 
 class TranslationMemoryConcordancePipeline extends ConcordancePipeline<
   AttachedMemoryRecord,
@@ -238,6 +244,34 @@ class TranslationMemoryConcordancePipeline extends ConcordancePipeline<
 > {
   protected defaultLimit() {
     return 10;
+  }
+
+  /**
+   * For the content editor, a string with no match borrows from the fallback languages of its
+   * memories. go-svc does not, because its callers have no way to say which language a match is in.
+   */
+  async search(input: ConcordanceQuery) {
+    const matches = await super.search(input);
+    const { canReadFallbackLocale } = input;
+    if (matches.length > 0 || !input.includePendingReview || !canReadFallbackLocale) {
+      return matches;
+    }
+    const memoriesByFallback = new Map<string, AttachedMemoryRecord[]>();
+    for (const memory of await this.loadAttached(input.projectId)) {
+      const fallback = memory.localeFallbacks.find(
+        (rule) =>
+          rule.enabled && rule.locales.some((locale) => input.targetLocales.includes(locale)),
+      )?.fallbackLocale;
+      if (memory.source !== "native" || !fallback || !canReadFallbackLocale(fallback)) {
+        continue;
+      }
+      memoriesByFallback.set(fallback, [...(memoriesByFallback.get(fallback) ?? []), memory]);
+    }
+    const borrowed: NormalizedTranslationMemoryMatch[] = [];
+    for (const [locale, memories] of memoriesByFallback) {
+      borrowed.push(...(await this.loadSynced({ ...input, targetLocales: [locale] }, memories)));
+    }
+    return this.merge(borrowed, input.limit ?? this.defaultLimit());
   }
 
   protected getResolution(input: ConcordanceQuery) {
@@ -267,10 +301,19 @@ class TranslationMemoryConcordancePipeline extends ConcordancePipeline<
         externalMemoryId: schema.memories.externalMemoryId,
         externalProviderCredentialId: schema.memories.externalProviderCredentialId,
         externalProjectId: schema.memories.externalProjectId,
+        matchPenalty: schema.projectMemories.matchPenalty,
+        draftPenalty: schema.memories.draftPenalty,
+        suggestionMinScore: schema.memories.suggestionMinScore,
+        localeFallbacks: schema.memories.localeFallbacks,
       })
       .from(schema.projectMemories)
       .innerJoin(schema.memories, eq(schema.projectMemories.memoryId, schema.memories.id))
-      .where(eq(schema.projectMemories.projectId, projectId));
+      .where(eq(schema.projectMemories.projectId, projectId))
+      .orderBy(
+        asc(schema.projectMemories.priority),
+        asc(schema.projectMemories.createdAt),
+        asc(schema.memories.id),
+      );
   }
 
   protected async loadSynced(query: ConcordanceQuery, attached: AttachedMemoryRecord[]) {
@@ -283,7 +326,11 @@ class TranslationMemoryConcordancePipeline extends ConcordancePipeline<
     }
 
     const memoryById = new Map(attached.map((memory) => [memory.id, memory]));
+    const memoryRank = new Map(attached.map((memory, index) => [memory.id, index]));
     const normalized = normalizeTranslationMemorySourceText(query.sourceText);
+    const matchableReviewStatuses: Array<"approved" | "pending"> = query.includePendingReview
+      ? ["approved", "pending"]
+      : ["approved"];
     const limit = query.limit ?? 10;
 
     const exactMatches = await db
@@ -295,9 +342,9 @@ class TranslationMemoryConcordancePipeline extends ConcordancePipeline<
         sourceLocale: schema.memoryEntries.sourceLocale,
         targetLocale: schema.memoryEntries.targetLocale,
         provenance: schema.memoryEntries.provenance,
-        matchScore: schema.memoryEntries.matchScore,
+        contextKey: schema.memoryEntries.contextKey,
         externalKey: schema.memoryEntries.externalKey,
-        rank: sql<number>`1`.as("rank"),
+        reviewStatus: schema.memoryEntries.reviewStatus,
       })
       .from(schema.memoryEntries)
       .where(
@@ -306,50 +353,102 @@ class TranslationMemoryConcordancePipeline extends ConcordancePipeline<
           eq(schema.memoryEntries.normalizedSourceText, normalized),
           eq(schema.memoryEntries.sourceLocale, query.sourceLocale),
           inArray(schema.memoryEntries.targetLocale, query.targetLocales),
-          eq(schema.memoryEntries.reviewStatus, "approved"),
+          inArray(schema.memoryEntries.reviewStatus, matchableReviewStatuses),
         ),
       )
       .limit(limit);
 
-    const dbMatches =
-      exactMatches.length > 0
-        ? exactMatches
+    // Fuzzy matches follow an exact one too, so a translator sees the near variants beside it.
+    // The full-text search finds the exact entries again, so it asks for that many more.
+    const fuzzyMatches =
+      exactMatches.length >= limit
+        ? []
         : await (async () => {
-            const tsQuery = buildTranslationMemoryTsQuery(query.sourceText);
+            // An entry with other numbers or tags is a match too, so only the words are searched.
+            const tsQuery = buildTranslationMemoryTsQuery(withoutSwappableParts(query.sourceText));
             if (!tsQuery) {
               return [];
             }
 
-            return db
-              .select({
-                id: schema.memoryEntries.id,
-                memoryId: schema.memoryEntries.memoryId,
-                sourceText: schema.memoryEntries.sourceText,
-                targetText: schema.memoryEntries.targetText,
-                sourceLocale: schema.memoryEntries.sourceLocale,
-                targetLocale: schema.memoryEntries.targetLocale,
-                provenance: schema.memoryEntries.provenance,
-                matchScore: schema.memoryEntries.matchScore,
-                externalKey: schema.memoryEntries.externalKey,
-                rank: sql<number>`ts_rank(${schema.memoryEntries.searchVector}, to_tsquery('simple', ${tsQuery}))`.as(
-                  "rank",
-                ),
-              })
-              .from(schema.memoryEntries)
-              .where(
-                and(
-                  inArray(schema.memoryEntries.memoryId, searchableMemoryIds),
-                  eq(schema.memoryEntries.sourceLocale, query.sourceLocale),
-                  inArray(schema.memoryEntries.targetLocale, query.targetLocales),
-                  eq(schema.memoryEntries.reviewStatus, "approved"),
-                  sql`${schema.memoryEntries.searchVector} @@ to_tsquery('simple', ${tsQuery})`,
-                ),
-              )
-              .orderBy(desc(sql`rank`))
-              .limit(limit);
+            return (
+              db
+                .select({
+                  id: schema.memoryEntries.id,
+                  memoryId: schema.memoryEntries.memoryId,
+                  sourceText: schema.memoryEntries.sourceText,
+                  targetText: schema.memoryEntries.targetText,
+                  sourceLocale: schema.memoryEntries.sourceLocale,
+                  targetLocale: schema.memoryEntries.targetLocale,
+                  provenance: schema.memoryEntries.provenance,
+                  contextKey: schema.memoryEntries.contextKey,
+                  externalKey: schema.memoryEntries.externalKey,
+                  reviewStatus: schema.memoryEntries.reviewStatus,
+                })
+                .from(schema.memoryEntries)
+                .where(
+                  and(
+                    inArray(schema.memoryEntries.memoryId, searchableMemoryIds),
+                    eq(schema.memoryEntries.sourceLocale, query.sourceLocale),
+                    inArray(schema.memoryEntries.targetLocale, query.targetLocales),
+                    inArray(schema.memoryEntries.reviewStatus, matchableReviewStatuses),
+                    sql`${schema.memoryEntries.searchVector} @@ to_tsquery('simple', ${tsQuery})`,
+                  ),
+                )
+                // They all have the string's words, so the closest in length are the best matches.
+                .orderBy(
+                  sql`abs(char_length(${schema.memoryEntries.sourceText}) - ${query.sourceText.length}::int)`,
+                  desc(
+                    sql`ts_rank(${schema.memoryEntries.searchVector}, to_tsquery('simple', ${tsQuery}))`,
+                  ),
+                  schema.memoryEntries.id,
+                )
+                .limit(FUZZY_CANDIDATE_LIMIT + exactMatches.length)
+            );
           })();
+    const exactIds = new Set(exactMatches.map((entry) => entry.id));
+    const dbMatches = [...exactMatches, ...fuzzyMatches.filter((entry) => !exactIds.has(entry.id))];
 
-    return dbMatches.map((entry) => {
+    // The score is how close the entry's source is to this string's (`memoryMatchScore`), the
+    // same scale pre-translation and Reports use, not the entry's stored quality hint.
+    const contextKey = memoryEntryContextKey(query.sourceContext);
+    const penaltyOf = (entry: { memoryId: string; reviewStatus: string }) => {
+      const memory = memoryById.get(entry.memoryId);
+      return (
+        (memory?.matchPenalty ?? 0) +
+        (entry.reviewStatus === "approved" ? 0 : (memory?.draftPenalty ?? 0))
+      );
+    };
+    const scoreOf = (entry: (typeof dbMatches)[number]) => {
+      const score = memoryMatchScore(query.sourceText, entry.sourceText);
+      return penalizedMemoryMatchScore(
+        score === EXACT_MEMORY_MATCH_SCORE && contextKey && entry.contextKey === contextKey
+          ? IN_CONTEXT_MEMORY_MATCH_SCORE
+          : score,
+        penaltyOf(entry),
+      );
+    };
+    const isSuggested = (entry: { memoryId: string; matchScore: number }) => {
+      const minScore = memoryById.get(entry.memoryId)?.suggestionMinScore ?? LOWEST_BAND_SCORE;
+      return (
+        !query.includePendingReview || minScore <= LOWEST_BAND_SCORE || entry.matchScore >= minScore
+      );
+    };
+    // Equal scores rank an approved entry above one pending review, then the memory that comes first
+    // in the project's order, as pre-translation picks. Beside an exact match, an
+    // entry that shares words but scores under the lowest band (0) is only noise.
+    const scored = dbMatches
+      .map((entry) => ({ ...entry, matchScore: scoreOf(entry) }))
+      .filter((entry) => exactIds.size === 0 || exactIds.has(entry.id) || entry.matchScore > 0)
+      .filter(isSuggested)
+      .toSorted(
+        (left, right) =>
+          right.matchScore - left.matchScore ||
+          Number(left.reviewStatus !== "approved") - Number(right.reviewStatus !== "approved") ||
+          memoryRank.get(left.memoryId)! - memoryRank.get(right.memoryId)!,
+      )
+      .slice(0, limit);
+
+    return scored.map((entry) => {
       const memory = memoryById.get(entry.memoryId);
       return normalizeSyncedDatabaseTranslationMemoryMatch({
         id: entry.id,
@@ -361,10 +460,13 @@ class TranslationMemoryConcordancePipeline extends ConcordancePipeline<
         targetLocale: entry.targetLocale,
         matchScore: entry.matchScore,
         provenance: entry.provenance,
-        rank: entry.rank,
+        // The best score comes first in the merged list too, not the most repeated words.
+        rank: Math.min(entry.matchScore, EXACT_MEMORY_MATCH_SCORE) / EXACT_MEMORY_MATCH_SCORE,
         providerKind: memory?.externalProviderKind ?? null,
         externalResourceId: memory?.externalMemoryId ?? null,
         externalSegmentId: entry.externalKey,
+        needsReview: entry.reviewStatus !== "approved",
+        matchPenalty: penaltyOf(entry),
       });
     });
   }
@@ -407,13 +509,10 @@ class TranslationMemoryConcordancePipeline extends ConcordancePipeline<
     organizationId: string;
     providerKind: ExternalTmsProviderKind;
     resolution: unknown;
+    actorUserId?: string | null;
     externalJobUid?: string | null;
   }) {
     const resolution = input.resolution as TranslationMemoryMatchResolution;
-    const matcher = resolution.getProviderTranslationMemoryMatcher(input.providerKind);
-    if (!matcher) {
-      return [];
-    }
 
     const project = await loadExternalTmsProject({
       organizationId: input.organizationId,
@@ -429,25 +528,6 @@ class TranslationMemoryConcordancePipeline extends ConcordancePipeline<
       return [];
     }
 
-    const credential = await loadProviderCredential({
-      organizationId: input.organizationId,
-      providerKind: input.providerKind,
-      credentialId,
-    });
-    if (!credential) {
-      return [];
-    }
-
-    const secretMaterial = unwrapProviderCredentialCrypto(
-      decryptProviderCredential({
-        algorithm: credential.encryptionAlgorithm,
-        keyVersion: credential.keyVersion,
-        ciphertext: credential.ciphertext,
-        iv: credential.iv,
-        authTag: credential.authTag,
-      }),
-    );
-
     const limit = input.limit ?? 10;
     const liveMatches: NormalizedTranslationMemoryMatch[] = [];
 
@@ -461,30 +541,22 @@ class TranslationMemoryConcordancePipeline extends ConcordancePipeline<
           continue;
         }
 
-        const matches = await matcher({
+        const matches = await resolution.searchProviderMemory({
           organizationId: input.organizationId,
-          projectId: input.projectId,
-          providerKind: input.providerKind,
+          credential: { id: credentialId, providerKind: input.providerKind },
+          actorUserId: input.actorUserId,
           externalProjectId,
-          credential,
-          secretMaterial,
           memory: {
             id: memory.id,
             name: memory.name,
             externalMemoryId: memory.externalMemoryId,
-            capabilityMode: memory.capabilityMode,
           },
           sourceLocale: input.sourceLocale,
           targetLocale,
           sourceText: input.sourceText,
           limit,
           externalJobUid: input.externalJobUid,
-          project: project?.providerMetadata
-            ? {
-                providerMetadata: project.providerMetadata,
-                externalProjectId,
-              }
-            : undefined,
+          providerMetadata: project?.providerMetadata,
         });
 
         liveMatches.push(...matches.filter((match) => match.targetLocale === targetLocale));
@@ -500,11 +572,11 @@ class TranslationMemoryConcordancePipeline extends ConcordancePipeline<
 }
 
 type GlossaryConcordanceQuery = ConcordanceQuery & {
-  glossaryMatchResolution?: GlossaryMatchResolution;
   actorUserId?: string | null;
 };
 
 type MemoryConcordanceQuery = ConcordanceQuery & {
+  actorUserId?: string | null;
   externalJobUid?: string | null;
   translationMemoryMatchResolution?: TranslationMemoryMatchResolution;
 };
@@ -512,56 +584,6 @@ type MemoryConcordanceQuery = ConcordanceQuery & {
 export class GlossaryConcordanceService {
   searchForContext(input: GlossaryConcordanceQuery) {
     return searchGlossaryConcordance(input);
-  }
-
-  async collectUsageForUnits(input: {
-    projectId: string;
-    organizationId: string;
-    providerKind?: ExternalTmsProviderKind;
-    sourceLocale: string;
-    targetLocales: string[];
-    units: Array<{ externalStringId: string; key: string; sourceText: string }>;
-    maxUnits?: number;
-    glossaryMatchResolution?: GlossaryMatchResolution;
-    actorUserId?: string | null;
-  }) {
-    const sample = input.units
-      .filter((unit) => unit.sourceText.trim().length > 0)
-      .slice(0, input.maxUnits ?? 5);
-
-    const usage: Array<{
-      externalStringId: string;
-      key: string;
-      matches: AgentRunGlossaryMatchUsage[];
-    }> = [];
-
-    for (const unit of sample) {
-      const matches = await this.searchForContext({
-        projectId: input.projectId,
-        organizationId: input.organizationId,
-        providerKind: input.providerKind,
-        sourceLocale: input.sourceLocale,
-        targetLocales: input.targetLocales,
-        sourceText: unit.sourceText,
-        glossaryMatchResolution: input.glossaryMatchResolution,
-        actorUserId: input.actorUserId,
-      });
-
-      if (matches.length === 0) {
-        continue;
-      }
-
-      usage.push({
-        externalStringId: unit.externalStringId,
-        key: unit.key,
-        matches: matches.flatMap((match) => {
-          const usage = toAgentRunGlossaryMatchUsage(match);
-          return usage ? [usage] : [];
-        }),
-      });
-    }
-
-    return usage;
   }
 }
 
@@ -571,51 +593,6 @@ export class TranslationMemoryConcordanceService {
   searchForContext(input: MemoryConcordanceQuery) {
     return this.pipeline.search(input);
   }
-
-  async collectUsageForUnits(input: {
-    projectId: string;
-    organizationId: string;
-    providerKind?: ExternalTmsProviderKind;
-    sourceLocale: string;
-    targetLocales: string[];
-    units: Array<{ externalStringId: string; key: string; sourceText: string }>;
-    maxUnits?: number;
-    translationMemoryMatchResolution?: TranslationMemoryMatchResolution;
-  }) {
-    const sample = input.units
-      .filter((unit) => unit.sourceText.trim().length > 0)
-      .slice(0, input.maxUnits ?? 5);
-
-    const usage: Array<{
-      externalStringId: string;
-      key: string;
-      matches: AgentRunTranslationMemoryMatchUsage[];
-    }> = [];
-
-    for (const unit of sample) {
-      const matches = await this.searchForContext({
-        projectId: input.projectId,
-        organizationId: input.organizationId,
-        providerKind: input.providerKind,
-        sourceLocale: input.sourceLocale,
-        targetLocales: input.targetLocales,
-        sourceText: unit.sourceText,
-        translationMemoryMatchResolution: input.translationMemoryMatchResolution,
-      });
-
-      if (matches.length === 0) {
-        continue;
-      }
-
-      usage.push({
-        externalStringId: unit.externalStringId,
-        key: unit.key,
-        matches: matches.map(toAgentRunTranslationMemoryMatchUsage),
-      });
-    }
-
-    return usage;
-  }
 }
 
 export async function loadGlossaryMatchesForContext(input: GlossaryConcordanceQuery) {
@@ -624,16 +601,4 @@ export async function loadGlossaryMatchesForContext(input: GlossaryConcordanceQu
 
 export async function loadTranslationMemoryMatchesForContext(input: MemoryConcordanceQuery) {
   return new TranslationMemoryConcordanceService().searchForContext(input);
-}
-
-export async function collectGlossaryUsageForUnits(
-  input: Parameters<GlossaryConcordanceService["collectUsageForUnits"]>[0],
-) {
-  return new GlossaryConcordanceService().collectUsageForUnits(input);
-}
-
-export async function collectTranslationMemoryUsageForUnits(
-  input: Parameters<TranslationMemoryConcordanceService["collectUsageForUnits"]>[0],
-) {
-  return new TranslationMemoryConcordanceService().collectUsageForUnits(input);
 }

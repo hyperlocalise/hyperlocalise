@@ -2,12 +2,11 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
-	"log"
 	"log/slog"
 	"net/url"
-	"os"
 	"strings"
 	"sync"
 	"time"
@@ -18,6 +17,8 @@ import (
 	awssecretsmanager "github.com/aws/aws-sdk-go-v2/service/secretsmanager"
 	"github.com/hyperlocalise/hyperlocalise/internal/activitylog"
 	secretstore "github.com/hyperlocalise/hyperlocalise/internal/secretsmanager"
+	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
+	"github.com/hyperlocalise/hyperlocalise/internal/servicelog/lambdalog"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -53,97 +54,73 @@ const (
 )
 
 func (h *activityLogHandler) Handle(ctx context.Context, event events.SQSEvent) (batchResponse, error) {
-	batchStartedAt := time.Now()
-	h.logger.InfoContext(ctx, "activity_log_batch_started",
-		"record_count", len(event.Records),
-		"remaining_ms", contextRemainingMillis(ctx),
-	)
-
 	store, err := h.currentStore(ctx)
 	if err != nil {
-		h.logger.ErrorContext(ctx, "activity_log_database_configuration_failed",
-			"error", err,
-			"elapsed_ms", time.Since(batchStartedAt).Milliseconds(),
-		)
+		lambdalog.BatchFailed(ctx, h.logger, "activity_log_database_configuration_failed", "connect_database", err, len(event.Records))
 		return batchResponse{}, err
 	}
 
 	failed := make([]batchItemFailure, 0)
 	for _, record := range event.Records {
-		recordStartedAt := time.Now()
-		h.logger.InfoContext(ctx, "activity_log_record_started",
-			"message_id", record.MessageId,
-			"body_bytes", len(record.Body),
-			"remaining_ms", contextRemainingMillis(ctx),
-		)
-
-		message, err := activitylog.DecodeMessage([]byte(record.Body))
-		if err != nil {
-			h.logger.ErrorContext(ctx, "activity_log_message_rejected",
-				"message_id", record.MessageId,
-				"failure", "invalid_message",
-				"error", err,
-				"elapsed_ms", time.Since(recordStartedAt).Milliseconds(),
-			)
+		retry := lambdalog.Message(ctx, h.logger, record, func(ctx context.Context) lambdalog.Result {
+			return persistRecord(ctx, store, record)
+		})
+		if retry {
 			failed = append(failed, batchItemFailure{ItemIdentifier: record.MessageId})
-			continue
 		}
-
-		h.logger.InfoContext(ctx, "activity_log_message_decoded",
-			"message_id", record.MessageId,
-			"event_id", message.Event.ID,
-			"event_type", message.Event.EventType,
-			"remaining_ms", contextRemainingMillis(ctx),
-		)
-
-		insertStartedAt := time.Now()
-		h.logger.InfoContext(ctx, "activity_log_insert_started",
-			"message_id", record.MessageId,
-			"event_id", message.Event.ID,
-			"event_type", message.Event.EventType,
-			"write_timeout_ms", databaseWriteTimeout.Milliseconds(),
-			"remaining_ms", contextRemainingMillis(ctx),
-		)
-		insertCtx, cancel := context.WithTimeout(ctx, databaseWriteTimeout)
-		err = store.Insert(insertCtx, message.Event)
-		cancel()
-		if err != nil {
-			h.logger.ErrorContext(ctx, "activity_log_persistence_failed",
-				"message_id", record.MessageId,
-				"event_id", message.Event.ID,
-				"event_type", message.Event.EventType,
-				"failure", "database_write",
-				"timed_out", errors.Is(err, context.DeadlineExceeded),
-				"error", err,
-				"elapsed_ms", time.Since(insertStartedAt).Milliseconds(),
-				"remaining_ms", contextRemainingMillis(ctx),
-			)
-			failed = append(failed, batchItemFailure{ItemIdentifier: record.MessageId})
-			continue
-		}
-
-		h.logger.InfoContext(ctx, "activity_log_insert_completed",
-			"message_id", record.MessageId,
-			"event_id", message.Event.ID,
-			"event_type", message.Event.EventType,
-			"elapsed_ms", time.Since(insertStartedAt).Milliseconds(),
-			"remaining_ms", contextRemainingMillis(ctx),
-		)
-		h.logger.InfoContext(ctx, "activity_log_record_completed",
-			"message_id", record.MessageId,
-			"event_id", message.Event.ID,
-			"elapsed_ms", time.Since(recordStartedAt).Milliseconds(),
-			"remaining_ms", contextRemainingMillis(ctx),
-		)
 	}
-
-	h.logger.InfoContext(ctx, "activity_log_batch_completed",
-		"record_count", len(event.Records),
-		"failure_count", len(failed),
-		"elapsed_ms", time.Since(batchStartedAt).Milliseconds(),
-		"remaining_ms", contextRemainingMillis(ctx),
-	)
 	return batchResponse{BatchItemFailures: failed}, nil
+}
+
+func persistRecord(ctx context.Context, store *activitylog.Store, record events.SQSMessage) lambdalog.Result {
+	message, err := activitylog.DecodeMessage([]byte(record.Body))
+	if err != nil {
+		return lambdalog.Rejected("activity_log_message_rejected", "invalid_message", "error", err.Error()).Again()
+	}
+	identifyEvent(ctx, message.Event)
+
+	insertStartedAt := time.Now()
+	insertCtx, cancel := context.WithTimeout(ctx, databaseWriteTimeout)
+	defer cancel()
+	err = store.Insert(insertCtx, message.Event)
+	insertMs := time.Since(insertStartedAt).Milliseconds()
+	if err != nil {
+		return lambdalog.Failed("activity_log_persistence_failed", "database_write", err,
+			"event_type", message.Event.EventType,
+			"timed_out", errors.Is(err, context.DeadlineExceeded),
+			"insert_ms", insertMs,
+		).Again()
+	}
+	return lambdalog.Completed("activity_log_record_completed", "event_type", message.Event.EventType, "insert_ms", insertMs)
+}
+
+// identifyEvent names the event and who and what it is about. The project comes from the event's
+// payload when the event is about something inside a project.
+func identifyEvent(ctx context.Context, event activitylog.Event) {
+	ids := []any{
+		"organization_id", event.OrganizationID,
+		"event_id", event.ID,
+		"target_kind", event.TargetKind,
+		"target_id", event.TargetID,
+	}
+	if event.ActorUserID != nil {
+		ids = append(ids, "user_id", *event.ActorUserID)
+	}
+	if event.ActorCredentialID != nil {
+		ids = append(ids, "credential_id", *event.ActorCredentialID)
+	}
+	if event.TargetKind == "project" {
+		ids = append(ids, "project_id", event.TargetID)
+	}
+	var payload struct {
+		ProjectID any `json:"projectId"`
+	}
+	if json.Unmarshal(event.Payload, &payload) == nil {
+		if projectID, ok := payload.ProjectID.(string); ok {
+			ids = append(ids, "project_id", projectID)
+		}
+	}
+	servicelog.Identify(ctx, ids...)
 }
 
 func (h *activityLogHandler) currentStore(ctx context.Context) (*activitylog.Store, error) {
@@ -158,41 +135,26 @@ func (d *databaseConnection) currentStore(ctx context.Context) (*activitylog.Sto
 	defer d.mu.Unlock()
 	startedAt := time.Now()
 
-	d.log(ctx, "activity_log_database_url_fetch_started")
 	databaseURL, err := d.provider.Load(ctx)
 	if err != nil {
-		d.log(ctx, "activity_log_database_url_fetch_failed", "error", err, "elapsed_ms", time.Since(startedAt).Milliseconds())
 		return nil, fmt.Errorf("load database URL: %w", err)
 	}
-	d.log(ctx, "activity_log_database_url_fetched", "database_url_target", summarizeDatabaseURL(databaseURL))
 	if d.store != nil && databaseURL == d.databaseURL {
-		stat := d.pool.Stat()
-		d.log(ctx, "activity_log_database_pool_reused",
-			"total_conns", stat.TotalConns(),
-			"idle_conns", stat.IdleConns(),
-			"acquired_conns", stat.AcquiredConns(),
-			"max_conns", stat.MaxConns(),
-			"elapsed_ms", time.Since(startedAt).Milliseconds(),
-		)
 		return d.store, nil
 	}
 
-	d.log(ctx, "activity_log_database_url_parse_started")
 	poolConfig, err := pgxpool.ParseConfig(databaseURL)
 	if err != nil {
-		d.log(ctx, "activity_log_database_url_parse_failed", "error", err)
 		return nil, fmt.Errorf("invalid database URL: %w", err)
 	}
 	poolConfig.MaxConns = 2
 	poolConfig.ConnConfig.ConnectTimeout = databaseConnectionTimeout
-	d.log(ctx, "activity_log_database_pool_creation_started", "host", poolConfig.ConnConfig.Host, "port", poolConfig.ConnConfig.Port, "database", poolConfig.ConnConfig.Database)
+	d.log(ctx, "activity_log_database_connection_started", "database_url_target", summarizeDatabaseURL(databaseURL))
 	pool, err := pgxpool.NewWithConfig(ctx, poolConfig)
 	if err != nil {
-		d.log(ctx, "activity_log_database_pool_creation_failed", "error", err)
 		return nil, fmt.Errorf("create database connection pool: %w", err)
 	}
 
-	d.log(ctx, "activity_log_database_ping_started")
 	pingCtx, cancel := context.WithTimeout(ctx, databaseConnectionTimeout)
 	defer cancel()
 	if err := pool.Ping(pingCtx); err != nil {
@@ -220,18 +182,6 @@ func (d *databaseConnection) currentStore(ctx context.Context) (*activitylog.Sto
 		"elapsed_ms", time.Since(startedAt).Milliseconds(),
 	)
 	return d.store, nil
-}
-
-func contextRemainingMillis(ctx context.Context) int64 {
-	deadline, ok := ctx.Deadline()
-	if !ok {
-		return -1
-	}
-	remaining := time.Until(deadline).Milliseconds()
-	if remaining < 0 {
-		return 0
-	}
-	return remaining
 }
 
 func (d *databaseConnection) log(ctx context.Context, message string, args ...any) {
@@ -271,33 +221,25 @@ func newSecretBackedHandler(ctx context.Context, provider interface {
 }
 
 func main() {
-	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
-	logger.Info("activity_log_initialization_started")
-	logger.Info("activity_log_secret_configuration_load_started")
+	logger := lambdalog.Setup("activity-log-lambda")
 	secretConfig, err := secretstore.ConfigFromEnv()
 	if err != nil {
-		logger.Error("activity_log_secret_configuration_load_failed", "error", err)
-		log.Fatal(err)
+		lambdalog.Fatal("load_secret_configuration", err)
 	}
-	logger.Info("activity_log_secret_configuration_loaded", "secret_arn", secretConfig.ARN, "secret_key", secretConfig.Key)
-	logger.Info("activity_log_aws_configuration_load_started")
 	awsConfig, err := config.LoadDefaultConfig(context.Background())
 	if err != nil {
-		log.Fatalf("load AWS configuration: %v", err)
+		lambdalog.Fatal("load_aws_configuration", err)
 	}
-	logger.Info("activity_log_aws_configuration_loaded")
 	secretLoader, err := secretstore.NewLoader(awssecretsmanager.NewFromConfig(awsConfig), secretConfig)
 	if err != nil {
-		log.Fatalf("configure database secret loader: %v", err)
+		lambdalog.Fatal("configure_secret_loader", err)
 	}
-	logger.Info("activity_log_secret_loader_configured")
 
 	initCtx, cancel := context.WithTimeout(context.Background(), databaseInitializationTimeout)
 	defer cancel()
-	logger.Info("activity_log_database_initialization_started")
 	handler, closePool, err := newSecretBackedHandler(initCtx, secretLoader, logger)
 	if err != nil {
-		log.Fatalf("configure activity log database: %v", err)
+		lambdalog.Fatal("connect_database", err)
 	}
 	defer closePool()
 

@@ -114,7 +114,7 @@ func executeSmartlingTranslationMemoryList(cmd *cobra.Command, o smartlingTransl
 	if err != nil {
 		return err
 	}
-	memories, err := client.ListTranslationMemories(backgroundContext(), smartling.TranslationMemoryListInput{
+	memories, err := client.ListTranslationMemories(cmd.Context(), smartling.TranslationMemoryListInput{
 		AccountUID: strings.TrimSpace(o.accountUID),
 		Query:      strings.TrimSpace(o.name),
 	})
@@ -147,7 +147,7 @@ func executeSmartlingTranslationMemoryCreate(cmd *cobra.Command, o smartlingTran
 	if err != nil {
 		return err
 	}
-	result, err := client.CreateTranslationMemory(backgroundContext(), smartling.TranslationMemoryCreateInput{
+	result, err := client.CreateTranslationMemory(cmd.Context(), smartling.TranslationMemoryCreateInput{
 		AccountUID:     strings.TrimSpace(o.accountUID),
 		Name:           strings.TrimSpace(o.name),
 		Description:    strings.TrimSpace(o.description),
@@ -175,7 +175,7 @@ func executeSmartlingTranslationMemoryImport(cmd *cobra.Command, o smartlingTran
 	if err != nil {
 		return err
 	}
-	result, err := client.ImportTranslationMemory(backgroundContext(), smartling.TranslationMemoryImportInput{
+	result, err := client.ImportTranslationMemory(cmd.Context(), smartling.TranslationMemoryImportInput{
 		AccountUID:           strings.TrimSpace(o.accountUID),
 		TranslationMemoryUID: strings.TrimSpace(o.translationMemoryUID),
 		FilePath:             strings.TrimSpace(o.filePath),

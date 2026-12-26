@@ -11,7 +11,6 @@
  * Version 2.0 or later.
  */
 
-import { SANITY_MANAGE_API_BASE } from "./constants";
 import type { SanityClient } from "./client";
 import {
   collectInternationalizedArrayLanguages,
@@ -36,11 +35,9 @@ import {
   type SanityStoredDocument,
 } from "./sanity-field-value";
 import type {
-  SanityDatasetSummary,
   SanityDocumentTypeSummary,
   SanityLocaleCatalogConfig,
   SanityLocaleSource,
-  SanityManageProject,
 } from "./types";
 
 export {
@@ -50,89 +47,6 @@ export {
   listSanityLocaleTags,
   normalizeSanityLocaleCatalogConfig,
 } from "./locale-catalog";
-
-export class SanityApiError extends Error {
-  readonly status: number;
-
-  constructor(message: string, status: number) {
-    super(message);
-    this.name = "SanityApiError";
-    this.status = status;
-  }
-}
-
-export function isSanityAuthError(error: object): boolean {
-  return error instanceof SanityApiError && (error.status === 401 || error.status === 403);
-}
-
-type SanityManageProjectRaw = {
-  id?: string;
-  projectId?: string;
-  displayName?: string;
-};
-
-type SanityManageDatasetRaw = {
-  name?: string;
-};
-
-export async function listSanityManageProjects(token: string): Promise<SanityManageProject[]> {
-  const response = await fetch(`${SANITY_MANAGE_API_BASE}/projects`, {
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  if (!response.ok) {
-    throw new SanityApiError("sanity_manage_projects_failed", response.status);
-  }
-  const body = (await response.json()) as SanityManageProjectRaw[];
-  if (!Array.isArray(body)) {
-    return [];
-  }
-  return body.flatMap((entry) => {
-    if (!entry || typeof entry !== "object") {
-      return [];
-    }
-    const record = entry;
-    const id =
-      typeof record.id === "string"
-        ? record.id
-        : typeof record.projectId === "string"
-          ? record.projectId
-          : null;
-    if (!id) {
-      return [];
-    }
-    const displayName =
-      typeof record.displayName === "string" && record.displayName.trim().length > 0
-        ? record.displayName.trim()
-        : id;
-    return [{ id, displayName }];
-  });
-}
-
-export async function listSanityDatasets(
-  token: string,
-  projectId: string,
-): Promise<SanityDatasetSummary[]> {
-  const response = await fetch(`${SANITY_MANAGE_API_BASE}/projects/${projectId}/datasets`, {
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  if (!response.ok) {
-    throw new SanityApiError("sanity_datasets_failed", response.status);
-  }
-  const body = (await response.json()) as SanityManageDatasetRaw[];
-  if (!Array.isArray(body)) {
-    return [];
-  }
-  return body.flatMap((entry) => {
-    if (!entry || typeof entry !== "object") {
-      return [];
-    }
-    const name = entry.name;
-    if (typeof name !== "string" || name.trim().length === 0) {
-      return [];
-    }
-    return [{ name: name.trim() }];
-  });
-}
 
 function uniqueLanguages(values: readonly string[]): string[] {
   const seen = new Set<string>();
@@ -377,7 +291,14 @@ export async function listSanityDocumentsForImport(input: {
   });
 }
 
-const SANITY_SYSTEM_FIELD_KEYS = new Set(["_id", "_rev", "_createdAt", "_updatedAt"]);
+const SANITY_SYSTEM_FIELD_KEYS = new Set([
+  "_id",
+  "_rev",
+  "_createdAt",
+  "_updatedAt",
+  "_originalId",
+  "_system",
+]);
 const TRANSLATION_METADATA_TYPE = "translation.metadata";
 const TRANSLATION_METADATA_REF_ITEM_TYPE = "internationalizedArrayReferenceValue";
 
@@ -546,77 +467,70 @@ export async function fetchSanityDocumentById(
   });
 }
 
-export async function fetchSanityPublishedOrDraftDocument(
-  client: SanityClient,
-  documentId: string,
-): Promise<SanityDocumentRecord | null> {
-  const publishedId = normalizeSanityPublishedDocumentId(documentId);
-  return (
-    (await fetchSanityDocumentById(client, `drafts.${publishedId}`)) ??
-    (await fetchSanityDocumentById(client, publishedId))
-  );
-}
-
-export async function patchSanityDraftDocument(input: {
+/** Saves the whole document as the draft of `publishedDocumentId`. */
+export async function saveSanityDraftDocument(input: {
   client: SanityClient;
   publishedDocumentId: string;
   document: SanityDocumentRecord;
 }): Promise<void> {
-  const draftId = `drafts.${normalizeSanityPublishedDocumentId(input.publishedDocumentId)}`;
-  await input.client.createOrReplace({
-    ...input.document,
-    _id: draftId,
-  } as { _id: string; _type: string });
+  await input.client.createOrReplace(sanityDraft(input.publishedDocumentId, input.document));
 }
 
-export async function createSanityDraftTranslationDocument(input: {
-  client: SanityClient;
-  document: SanityDocumentRecord;
-}): Promise<string> {
-  const publishedId = crypto.randomUUID();
-  const documentType = input.document._type;
-  if (typeof documentType !== "string" || !documentType.trim()) {
+function sanityDraft(
+  publishedDocumentId: string,
+  document: SanityDocumentRecord,
+): SanityFieldObject & { _id: string; _type: string } {
+  if (typeof document._type !== "string" || !document._type.trim()) {
     throw new Error("sanity_translation_document_type_required");
   }
-  await input.client.create({
-    ...omitSanitySystemFields(input.document),
-    _id: `drafts.${publishedId}`,
-    _type: documentType,
-  } as { _id: string; _type: string });
-  return publishedId;
+  return {
+    ...omitSanitySystemFields(document),
+    ...(typeof document._createdAt === "string" ? { _createdAt: document._createdAt } : {}),
+    _id: `drafts.${normalizeSanityPublishedDocumentId(publishedDocumentId)}`,
+    _type: document._type,
+  };
 }
 
-export async function upsertSanityTranslationMetadataLink(input: {
+/**
+ * Saves a translation as a draft and links it to its source, both or neither: a draft without a link
+ * would be made again by the next push.
+ */
+export async function saveLinkedSanityTranslation(input: {
   client: SanityClient;
+  targetDocumentId: string;
+  document: SanityDocumentRecord;
   sourceDocumentId: string;
   sourceLocale: string;
   targetLocale: string;
-  targetDocumentId: string;
-  documentType: string;
 }): Promise<void> {
+  const draft = sanityDraft(input.targetDocumentId, input.document);
   const sourceId = normalizeSanityPublishedDocumentId(input.sourceDocumentId);
-  const existing = await input.client.fetch<SanityDocumentRecord | null>(
-    `*[_type == "translation.metadata" && references($id)][0]`,
-    { id: sourceId },
-  );
-  const document = nextSanityTranslationMetadataDocument({
+  const existing = await fetchSanityTranslationMetadata(input.client, sourceId);
+  const metadata = nextSanityTranslationMetadataDocument({
     existing,
     sourceLocale: input.sourceLocale,
     sourceDocumentId: sourceId,
     targetLocale: input.targetLocale,
     targetDocumentId: input.targetDocumentId,
-    documentType: input.documentType,
+    documentType: draft._type,
   });
-  const existingId = typeof existing?._id === "string" ? existing._id.trim() : "";
-  if (existingId) {
-    await input.client.createOrReplace({
-      ...document,
-      _id: existingId,
-    } as { _id: string; _type: string });
-    return;
-  }
+  const metadataId =
+    typeof existing?._id === "string" && existing._id.trim() ? existing._id : crypto.randomUUID();
+  await input.client
+    .transaction()
+    .createOrReplace(draft)
+    .createOrReplace({ ...metadata, _id: metadataId, _type: TRANSLATION_METADATA_TYPE })
+    .commit();
+}
 
-  await input.client.create(document as { _type: string });
+function fetchSanityTranslationMetadata(
+  client: SanityClient,
+  documentId: string,
+): Promise<SanityDocumentRecord | null> {
+  return client.fetch<SanityDocumentRecord | null>(
+    `*[_type == "translation.metadata" && references($id)][0]`,
+    { id: documentId },
+  );
 }
 
 export type SanityTranslationMetadataLink = {
@@ -651,4 +565,39 @@ export async function fetchSanityTranslationMetadataLinks(
     { id: publishedId },
   );
   return readSanityTranslationMetadataLinks(row?.translations);
+}
+
+type SanityMetadataRow = {
+  translations?: Array<{ _key?: string; language?: string; ref?: string }>;
+};
+
+/**
+ * Documents whose translations changed, or were linked, since the watermark. A translation is a document
+ * of its own in Sanity, so its source does not change with it.
+ */
+export async function listSanityDocumentsWithChangedTranslations(input: {
+  client: SanityClient;
+  documentTypes: readonly string[];
+  watermarkIso: string;
+  changed: readonly SanityStoredDocument[];
+  isSourceLocale: (sanityLocale: string) => boolean;
+}): Promise<SanityStoredDocument[]> {
+  const changedIds = new Set(
+    input.changed.map((doc) => normalizeSanityPublishedDocumentId(doc._id)),
+  );
+  const rows = await input.client.fetch<SanityMetadataRow[]>(
+    `*[_type == "translation.metadata" && (_updatedAt > $watermark || references($ids))]{ translations[]{ _key, language, "ref": value._ref } }`,
+    { watermark: input.watermarkIso, ids: [...changedIds] },
+  );
+  const sourceIds = rows
+    .flatMap((row) => readSanityTranslationMetadataLinks(row.translations))
+    .filter((link) => input.isSourceLocale(link.sanityLocale) && !changedIds.has(link.documentRef))
+    .map((link) => link.documentRef);
+  if (sourceIds.length === 0) {
+    return [];
+  }
+  return input.client.fetch<SanityStoredDocument[]>(`*[_id in $ids && _type in $types]{ ... }`, {
+    ids: [...new Set(sourceIds)],
+    types: input.documentTypes,
+  });
 }

@@ -16,7 +16,7 @@ import {
   createGlossaryConceptTermBodySchema,
   glossaryIdParamsSchema,
   glossaryPartOfSpeechSchema,
-} from "@/api/routes/glossary/glossary.schema";
+} from "@/lib/glossary/glossary-api.schema";
 import { localeInputSchema } from "@/lib/i18n/locales";
 
 const glossaryTermShape = createGlossaryConceptTermBodySchema.shape;

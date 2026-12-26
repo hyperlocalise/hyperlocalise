@@ -21,6 +21,7 @@ import { conflictResponse, forbiddenResponse, notFoundResponse } from "@/api/res
 import type { AuthVariables } from "@/api/auth/workos";
 import { workosAuthMiddleware } from "@/api/auth/workos";
 import { createWebChatAgentUIStreamResponse } from "@/agents/hyperlocalise/agent/channels/web";
+import { chatPageContextSchema } from "@/lib/agent-contracts/chat-page-context";
 import { db, schema } from "@/lib/database/client";
 import {
   claimConversationRun,
@@ -54,6 +55,8 @@ const chatRequestBodySchema = z.object({
     .optional(),
   trigger: z.string().optional(),
   messageId: z.string().optional(),
+  // A page context this version cannot read is left out: it must not stop the chat.
+  pageContext: chatPageContextSchema.optional().catch(undefined),
 });
 
 type CreateChatStreamRoutesOptions = {
@@ -164,6 +167,7 @@ export function createChatStreamRoutes(options: CreateChatStreamRoutesOptions = 
       const aiFeaturesDenied = await rejectIfAiFeaturesUnavailable(
         c,
         c.var.auth.organization.localOrganizationId,
+        conversation.projectId,
       );
       if (aiFeaturesDenied) {
         return aiFeaturesDenied;
@@ -232,6 +236,7 @@ export function createChatStreamRoutes(options: CreateChatStreamRoutesOptions = 
       const operationKey = `chat-agent-turn:${targetUserMessage.id}:agent_runs`;
       const languageModelPromise = resolveHyperlocaliseAgentLanguageModel({
         organizationId: orgId,
+        projectId: conversation.projectId,
       });
       const [
         hasTranslationAttachments,
@@ -264,6 +269,7 @@ export function createChatStreamRoutes(options: CreateChatStreamRoutesOptions = 
         conversationId,
         runId: claim.runId,
         messageText: targetUserMessage.text,
+        pageContext: bodyResult.data.pageContext,
         toolContext: {
           conversationId,
           organizationId: orgId,

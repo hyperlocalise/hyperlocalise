@@ -13,9 +13,14 @@
  * Version 2.0 or later.
  */
 import { ContentEditorDetailsKeySection } from "@/components/content-editor/intelligence/content-editor-details-section-views";
+import type { ContentEditorIntelligencePanelProps } from "@/components/content-editor/intelligence/content-editor-intelligence-panel";
 
 import { ContentEditorDetailsToolView } from "./content-editor-details-tool-view";
 
+function ContentEditorKeySectionWithFindContext(props: ContentEditorIntelligencePanelProps) {
+  return <ContentEditorDetailsKeySection {...props} showFindContextButton />;
+}
+
 export default function ContentEditorKeyView() {
-  return <ContentEditorDetailsToolView section={ContentEditorDetailsKeySection} />;
+  return <ContentEditorDetailsToolView section={ContentEditorKeySectionWithFindContext} />;
 }

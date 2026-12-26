@@ -1,7 +1,6 @@
 package smartling
 
 import (
-	"bytes"
 	"cmp"
 	"context"
 	"encoding/csv"
@@ -9,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"mime/multipart"
 	"net/http"
 	"net/url"
@@ -21,17 +21,10 @@ import (
 
 	"github.com/hyperlocalise/hyperlocalise/internal/csvsafe"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/storage"
+	"github.com/hyperlocalise/hyperlocalise/internal/tmsapi"
 )
 
 const (
-	authAPIBaseURL                 = "https://api.smartling.com/auth-api/v2"
-	stringsAPIBaseURL              = "https://api.smartling.com/strings-api/v2"
-	filesAPIBaseURL                = "https://api.smartling.com/files-api/v2"
-	glossaryAPIBaseURL             = "https://api.smartling.com/glossary-api/v2"
-	glossaryAPIV3BaseURL           = "https://api.smartling.com/glossary-api/v3"
-	tmAPIBaseURL                   = "https://api.smartling.com/translation-memory-api/v2"
-	tmGraphQLAPIBaseURL            = "https://api.smartling.com/tm-graphql-api/v2"
-	tmxAPIBaseURL                  = "https://api.smartling.com/tm-tmx-api/v2"
 	translationsLimit              = 500
 	glossaryLimit                  = 500
 	maxDownloadBytes         int64 = 50 * 1024 * 1024 // 50 MB
@@ -40,20 +33,12 @@ const (
 )
 
 type HTTPClient struct {
-	authBaseURL       string
-	stringsBaseURL    string
-	filesBaseURL      string
-	projectsBaseURL   string
-	accountsBaseURL   string
-	glossaryBaseURL   string
-	glossaryV3BaseURL string
-	tmBaseURL         string
-	tmGraphQLBaseURL  string
-	tmxBaseURL        string
-	http              *http.Client
-	timeout           time.Duration
-	userIdentifier    string
-	userSecret        string
+	// api is the client shared with go-svc.
+	api            *tmsapi.Smartling
+	http           *http.Client
+	timeout        time.Duration
+	userIdentifier string
+	userSecret     string
 
 	tokenMu           sync.Mutex
 	cachedAccessToken string
@@ -65,23 +50,47 @@ func NewHTTPClient(cfg Config) (*HTTPClient, error) {
 	if timeout <= 0 {
 		timeout = defaultHTTPTimeout
 	}
+	return newHTTPClient(cfg, &http.Client{Timeout: timeout}), nil
+}
 
-	return &HTTPClient{
-		authBaseURL:       authAPIBaseURL,
-		stringsBaseURL:    stringsAPIBaseURL,
-		filesBaseURL:      filesAPIBaseURL,
-		projectsBaseURL:   projectsAPIBaseURL,
-		accountsBaseURL:   accountsAPIBaseURL,
-		glossaryBaseURL:   glossaryAPIBaseURL,
-		glossaryV3BaseURL: glossaryAPIV3BaseURL,
-		tmBaseURL:         tmAPIBaseURL,
-		tmGraphQLBaseURL:  tmGraphQLAPIBaseURL,
-		tmxBaseURL:        tmxAPIBaseURL,
-		http:              &http.Client{Timeout: timeout},
-		timeout:           timeout,
-		userIdentifier:    cfg.UserIdentifier,
-		userSecret:        cfg.UserSecret,
-	}, nil
+func newHTTPClient(cfg Config, httpClient *http.Client) *HTTPClient {
+	c := &HTTPClient{
+		http:           httpClient,
+		timeout:        httpClient.Timeout,
+		userIdentifier: cfg.UserIdentifier,
+		userSecret:     cfg.UserSecret,
+	}
+	c.api = tmsapi.NewSmartling(tmsapi.Config{
+		HTTP: httpClient,
+		Auth: c.authorization,
+		// Smartling asks clients to slow down and try again after a 429.
+		Retries:   tmsapi.SyncMaxRetries,
+		RetryWhen: tmsapi.RetryLimited,
+	})
+	return c
+}
+
+// authorization signs a request in, with a new token once the last one is about to expire.
+func (c *HTTPClient) authorization(ctx context.Context) (name, value string, err error) {
+	token, err := c.accessToken(ctx)
+	return "Authorization", "Bearer " + token, err
+}
+
+// call sends one request and decodes the response data into out when out is not nil.
+func (c *HTTPClient) call(ctx context.Context, action, method, path string, payload, out any) error {
+	if err := c.api.Data(ctx, tmsapi.Request{Method: method, Path: path, JSON: payload}, out); err != nil {
+		return fmt.Errorf("%s: %w", action, err)
+	}
+	return nil
+}
+
+// listItems reads a collection of the project or account at path.
+func listItems[T any](ctx context.Context, c *HTTPClient, action, path string, list tmsapi.List) ([]T, error) {
+	items, err := tmsapi.SmartlingList[T](ctx, c.api, path, list)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", action, err)
+	}
+	return items, nil
 }
 
 // SourceUploadInput contains the parameters for uploading a source file to Smartling.
@@ -128,12 +137,6 @@ func (c *HTTPClient) UploadSourceFile(ctx context.Context, in SourceUploadInput)
 		return SourceUploadResult{}, fmt.Errorf("smartling upload: file type is required")
 	}
 
-	token, err := c.accessToken(ctx)
-	if err != nil {
-		return SourceUploadResult{}, err
-	}
-
-	endpoint := fmt.Sprintf("%s/projects/%s/file", c.filesBaseURL, url.PathEscape(in.ProjectID))
 	params := map[string]string{
 		"fileUri":   in.FileURI,
 		"fileType":  in.FileType,
@@ -147,18 +150,11 @@ func (c *HTTPClient) UploadSourceFile(ctx context.Context, in SourceUploadInput)
 		params[field] = value
 	}
 
-	var resp struct {
-		Response struct {
-			Code string `json:"code"`
-		} `json:"response"`
-		Data SourceUploadResult `json:"data"`
+	var result SourceUploadResult
+	if err := c.postForm(ctx, "smartling upload file", tmsapi.SmartlingFiles.Project(in.ProjectID, "file"), params, "file", in.FilePath, &result); err != nil {
+		return SourceUploadResult{}, err
 	}
-
-	if err := c.uploadMultipart(ctx, endpoint, token, params, "file", in.FilePath, &resp); err != nil {
-		return SourceUploadResult{}, fmt.Errorf("smartling upload file: %w", err)
-	}
-
-	return resp.Data, nil
+	return result, nil
 }
 
 // DownloadSourceFile downloads the original source file content from Smartling.
@@ -170,12 +166,9 @@ func (c *HTTPClient) DownloadSourceFile(ctx context.Context, in SourceDownloadIn
 		return SourceDownloadResult{}, fmt.Errorf("smartling source download: file uri is required")
 	}
 
-	token, err := c.accessToken(ctx)
-	if err != nil {
-		return SourceDownloadResult{}, err
-	}
-
-	content, err := c.downloadSourceFile(ctx, token, strings.TrimSpace(in.ProjectID), strings.TrimSpace(in.FileURI))
+	content, err := c.download("download source file", func() (*http.Response, error) {
+		return c.api.SourceFile(ctx, in.ProjectID, strings.TrimSpace(in.FileURI))
+	})
 	if err != nil {
 		return SourceDownloadResult{}, err
 	}
@@ -186,91 +179,80 @@ func (c *HTTPClient) DownloadSourceFile(ctx context.Context, in SourceDownloadIn
 	}, nil
 }
 
-func (c *HTTPClient) uploadMultipart(ctx context.Context, endpoint string, token string, params map[string]string, fileFieldName, filePath string, out any) error {
-	return c.postMultipart(ctx, endpoint, token, params, fileFieldName, filePath, out)
-}
-
-func (c *HTTPClient) postMultipartFields(ctx context.Context, endpoint string, token string, params map[string]string, out any) error {
-	return c.postMultipart(ctx, endpoint, token, params, "", "", out)
-}
-
-func (c *HTTPClient) postMultipart(ctx context.Context, endpoint string, token string, params map[string]string, fileFieldName, filePath string, out any) error {
+// postForm sends params, and the file at filePath when there is one, as a multipart form. The file
+// is streamed, because it can be large.
+func (c *HTTPClient) postForm(ctx context.Context, action, path string, params map[string]string, fileField, filePath string, out any) error {
+	request := tmsapi.Request{Method: http.MethodPost, Path: path}
 	var file *os.File
 	if filePath != "" {
 		opened, err := os.Open(filePath)
 		if err != nil {
-			return fmt.Errorf("open file: %w", err)
+			return fmt.Errorf("%s: open file: %w", action, err)
 		}
+		defer func() { _ = opened.Close() }()
 		file = opened
-		defer func() {
-			_ = file.Close()
-		}()
+		request.HTTP = c.fileUploadHTTPClient()
 	}
 
 	pr, pw := io.Pipe()
-	writer := multipart.NewWriter(pw)
-
-	writeErrCh := make(chan error, 1)
+	form := multipart.NewWriter(pw)
+	request.Stream, request.ContentType = pr, form.FormDataContentType()
+	written := make(chan error, 1)
 	go func() {
-		var werr error
-		defer func() {
-			_ = pw.CloseWithError(werr)
-			writeErrCh <- werr
-		}()
-		for key, val := range params {
-			if werr = writer.WriteField(key, val); werr != nil {
-				werr = fmt.Errorf("write form field %s: %w", key, werr)
-				return
-			}
-		}
-		if file != nil {
-			var part io.Writer
-			part, werr = writer.CreateFormFile(fileFieldName, filepath.Base(filePath))
-			if werr != nil {
-				werr = fmt.Errorf("create form file: %w", werr)
-				return
-			}
-			if _, werr = io.Copy(part, file); werr != nil {
-				werr = fmt.Errorf("copy file to form: %w", werr)
-				return
-			}
-		}
-		if werr = writer.Close(); werr != nil {
-			werr = fmt.Errorf("close multipart writer: %w", werr)
-		}
+		err := writeForm(form, params, fileField, file)
+		_ = pw.CloseWithError(err)
+		written <- err
 	}()
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, pr)
+	err := c.api.Data(ctx, request, out)
 	if err != nil {
+		// Stops writeForm when Smartling refused before it read everything.
 		_ = pr.CloseWithError(err)
-		writeErr := <-writeErrCh
-		return errors.Join(fmt.Errorf("build request: %w", err), writeErr)
 	}
-	req.Header.Set("Content-Type", writer.FormDataContentType())
-	if token != "" {
-		req.Header.Set("Authorization", "Bearer "+token)
+	if writeErr := <-written; err == nil {
+		err = writeErr
 	}
-
-	client := c.http
-	if filePath != "" {
-		client = c.fileUploadHTTPClient()
+	if err != nil {
+		return fmt.Errorf("%s: %w", action, err)
 	}
-	httpErr := c.doWithHTTP(client, req, out)
-	if httpErr != nil {
-		_ = pr.CloseWithError(httpErr)
-	}
-	writeErr := <-writeErrCh
-	return errors.Join(httpErr, writeErr)
+	return nil
 }
 
-func (c *HTTPClient) ListTranslations(ctx context.Context, in ListTranslationsInput) ([]StringTranslation, string, error) {
-	token, err := c.accessToken(ctx)
-	if err != nil {
-		return nil, "", err
+func writeForm(form *multipart.Writer, params map[string]string, fileField string, file *os.File) error {
+	for name, value := range params {
+		if err := form.WriteField(name, value); err != nil {
+			return fmt.Errorf("write form field %s: %w", name, err)
+		}
 	}
+	if file != nil {
+		part, err := form.CreateFormFile(fileField, filepath.Base(file.Name()))
+		if err != nil {
+			return fmt.Errorf("create form file: %w", err)
+		}
+		if _, err := io.Copy(part, file); err != nil {
+			return fmt.Errorf("copy file to form: %w", err)
+		}
+	}
+	return form.Close()
+}
+
+// ListTranslations returns the translations of one file, or of every file in the project when
+// FileURI is empty. Smartling returns nothing unless a file or hashcodes are given.
+func (c *HTTPClient) ListTranslations(ctx context.Context, in ListTranslationsInput) ([]StringTranslation, string, error) {
 	revision := time.Now().UTC().Format(time.RFC3339Nano)
 	if len(in.Locales) == 0 {
 		return nil, revision, nil
+	}
+	fileURIs := []string{strings.TrimSpace(in.FileURI)}
+	if fileURIs[0] == "" {
+		files, err := c.ListFiles(ctx, FileListInput{ProjectID: in.ProjectID})
+		if err != nil {
+			return nil, "", err
+		}
+		fileURIs = fileURIs[:0]
+		for _, file := range files {
+			fileURIs = append(fileURIs, file.FileURI)
+		}
 	}
 
 	entries := make([]StringTranslation, 0)
@@ -280,67 +262,22 @@ func (c *HTTPClient) ListTranslations(ctx context.Context, in ListTranslationsIn
 		if trimmedLocale == "" {
 			continue
 		}
-		offset := 0
-		for {
-			batch, hasMore, err := c.listTranslationsPage(ctx, token, in.ProjectID, trimmedLocale, translationsLimit, offset)
+		for _, fileURI := range fileURIs {
+			translations, err := c.listFileTranslations(ctx, in.ProjectID, fileURI, trimmedLocale)
 			if err != nil {
 				errs = append(errs, err)
-				break
+				continue
 			}
-			entries = append(entries, batch...)
-			if !hasMore {
-				break
-			}
-			offset += translationsLimit
+			entries = append(entries, translations...)
 		}
 	}
-
 	if len(errs) > 0 {
 		return entries, revision, errors.Join(errs...)
 	}
-
 	return entries, revision, nil
 }
 
-func (c *HTTPClient) UpsertTranslations(ctx context.Context, in UpsertTranslationsInput) (string, error) {
-	if len(in.Entries) == 0 {
-		return time.Now().UTC().Format(time.RFC3339Nano), nil
-	}
-
-	token, err := c.accessToken(ctx)
-	if err != nil {
-		return "", err
-	}
-
-	byLocale := make(map[string][]StringTranslation)
-	for _, entry := range in.Entries {
-		locale := strings.TrimSpace(entry.Locale)
-		if locale == "" {
-			continue
-		}
-		byLocale[locale] = append(byLocale[locale], entry)
-	}
-
-	errs := make([]error, 0)
-	for locale, entries := range byLocale {
-		if err := c.upsertLocaleTranslations(ctx, token, in.ProjectID, locale, entries); err != nil {
-			errs = append(errs, err)
-		}
-	}
-
-	if len(errs) > 0 {
-		return "", errors.Join(errs...)
-	}
-
-	return time.Now().UTC().Format(time.RFC3339Nano), nil
-}
-
 func (c *HTTPClient) ExportFile(ctx context.Context, in ExportFileInput) ([]storage.Entry, string, error) {
-	token, err := c.accessToken(ctx)
-	if err != nil {
-		return nil, "", err
-	}
-
 	revision := time.Now().UTC().Format(time.RFC3339Nano)
 	if len(in.Locales) == 0 {
 		return nil, revision, nil
@@ -353,7 +290,7 @@ func (c *HTTPClient) ExportFile(ctx context.Context, in ExportFileInput) ([]stor
 		if trimmedLocale == "" {
 			continue
 		}
-		content, err := c.downloadFile(ctx, token, in.ProjectID, trimmedLocale, in.FileURI, "")
+		content, err := c.downloadFile(ctx, in.ProjectID, trimmedLocale, in.FileURI, "")
 		if err != nil {
 			errs = append(errs, err)
 			continue
@@ -372,57 +309,72 @@ func (c *HTTPClient) ExportFile(ctx context.Context, in ExportFileInput) ([]stor
 	return entries, revision, nil
 }
 
+// ImportFile imports translations into an uploaded source file, one flat JSON file per locale. It
+// never changes the source file.
 func (c *HTTPClient) ImportFile(ctx context.Context, in ImportFileInput) (string, error) {
-	if len(in.Entries) == 0 {
-		return time.Now().UTC().Format(time.RFC3339Nano), nil
+	fileType := strings.TrimSpace(in.FileType)
+	if fileType != "" && !strings.EqualFold(fileType, "json") {
+		return "", fmt.Errorf("smartling import: unsupported file type %q; sync supports json", fileType)
 	}
-	token, err := c.accessToken(ctx)
-	if err != nil {
-		return "", err
+	byLocale := make(map[string]map[string]string)
+	for _, entry := range filterEntries(in.Entries) {
+		if byLocale[entry.Locale] == nil {
+			byLocale[entry.Locale] = map[string]string{}
+		}
+		byLocale[entry.Locale][entry.Key] = entry.Value
 	}
-
-	content, err := encodeFileContent(in.Entries)
-	if err != nil {
-		return "", err
-	}
-
-	if err := c.uploadFile(ctx, token, in.ProjectID, in.FileURI, in.FileType, content); err != nil {
-		return "", err
+	for _, locale := range slices.Sorted(maps.Keys(byLocale)) {
+		if err := c.importLocaleEntries(ctx, in.ProjectID, in.FileURI, locale, byLocale[locale]); err != nil {
+			return "", fmt.Errorf("import %s: %w", locale, err)
+		}
 	}
 	return time.Now().UTC().Format(time.RFC3339Nano), nil
 }
 
+func (c *HTTPClient) importLocaleEntries(ctx context.Context, projectID, fileURI, locale string, values map[string]string) error {
+	file, err := os.CreateTemp("", "hyperlocalise-smartling-*.json")
+	if err != nil {
+		return fmt.Errorf("create import file: %w", err)
+	}
+	defer func() {
+		_ = os.Remove(file.Name())
+	}()
+	if err := errors.Join(json.NewEncoder(file).Encode(values), file.Close()); err != nil {
+		return fmt.Errorf("write import file: %w", err)
+	}
+	_, err = c.ImportTranslationFile(ctx, TranslationImportInput{
+		ProjectID: projectID, FileURI: fileURI, FilePath: file.Name(), FileType: "json",
+		LocaleID: locale, TranslationState: TranslationStatePublished, Overwrite: true,
+	})
+	return err
+}
+
 func (c *HTTPClient) authenticate(ctx context.Context) (string, error) {
-	endpoint := fmt.Sprintf("%s/authenticate", c.authBaseURL)
-	payload := map[string]string{
-		"userIdentifier": c.userIdentifier,
-		"userSecret":     c.userSecret,
+	var session struct {
+		AccessToken string `json:"accessToken"`
+		ExpiresIn   int    `json:"expiresIn"`
 	}
-
-	var resp struct {
-		Response struct {
-			Code string `json:"code"`
-		} `json:"response"`
-		Data struct {
-			AccessToken string `json:"accessToken"`
-			ExpiresIn   int    `json:"expiresIn"`
-		} `json:"data"`
-	}
-
-	if err := c.postJSON(ctx, endpoint, "", payload, &resp); err != nil {
+	err := c.api.Data(ctx, tmsapi.Request{
+		Method:   http.MethodPost,
+		Path:     string(tmsapi.SmartlingAuth) + "/authenticate",
+		JSON:     map[string]string{"userIdentifier": c.userIdentifier, "userSecret": c.userSecret},
+		Unsigned: true,
+	}, &session)
+	if err != nil {
 		return "", fmt.Errorf("smartling authenticate: %w", err)
+	}
+	if strings.TrimSpace(session.AccessToken) == "" {
+		return "", fmt.Errorf("smartling authenticate: response has no access token")
 	}
 
 	c.tokenMu.Lock()
-	c.cachedAccessToken = resp.Data.AccessToken
-	if resp.Data.ExpiresIn > 0 {
-		c.tokenExpiresAt = time.Now().UTC().Add(time.Duration(resp.Data.ExpiresIn) * time.Second).Add(-time.Minute)
-	} else {
-		c.tokenExpiresAt = time.Time{}
+	defer c.tokenMu.Unlock()
+	c.cachedAccessToken = session.AccessToken
+	c.tokenExpiresAt = time.Time{}
+	if session.ExpiresIn > 0 {
+		c.tokenExpiresAt = time.Now().UTC().Add(time.Duration(session.ExpiresIn) * time.Second).Add(-time.Minute)
 	}
-	c.tokenMu.Unlock()
-
-	return resp.Data.AccessToken, nil
+	return session.AccessToken, nil
 }
 
 func (c *HTTPClient) accessToken(ctx context.Context) (string, error) {
@@ -440,140 +392,55 @@ func (c *HTTPClient) accessToken(ctx context.Context) (string, error) {
 	return c.authenticate(ctx)
 }
 
-func (c *HTTPClient) listTranslationsPage(ctx context.Context, token string, projectID string, locale string, limit int, offset int) ([]StringTranslation, bool, error) {
-	endpoint := fmt.Sprintf("%s/projects/%s/translations", c.stringsBaseURL, url.PathEscape(projectID))
-	params := url.Values{}
-	params.Set("targetLocaleId", locale)
-	params.Set("limit", fmt.Sprintf("%d", limit))
-	params.Set("offset", fmt.Sprintf("%d", offset))
-	endpoint = endpoint + "?" + params.Encode()
-
-	var resp struct {
-		Response struct {
-			Code string `json:"code"`
-		} `json:"response"`
-		Data struct {
-			Items []struct {
-				StringText       string `json:"stringText"`
-				ParsedStringText string `json:"parsedStringText"`
-				Translation      string `json:"translation"`
-				Instruction      string `json:"instruction"`
-				FileURI          string `json:"fileUri"`
-				TargetLocaleID   string `json:"targetLocaleId"`
-			} `json:"items"`
-		} `json:"data"`
+func (c *HTTPClient) listFileTranslations(ctx context.Context, projectID, fileURI, locale string) ([]StringTranslation, error) {
+	items, err := listItems[smartlingStringTranslation](ctx, c, fmt.Sprintf("list translations %s %q", locale, fileURI),
+		tmsapi.SmartlingStrings.Project(projectID, "translations"),
+		tmsapi.List{Query: url.Values{"fileUri": {fileURI}, "targetLocaleId": {locale}}, Limit: translationsLimit})
+	if err != nil {
+		return nil, err
 	}
-
-	if err := c.getJSON(ctx, endpoint, token, &resp); err != nil {
-		return nil, false, fmt.Errorf("list translations %s: %w", locale, err)
-	}
-
-	out := make([]StringTranslation, 0, len(resp.Data.Items))
-	for _, item := range resp.Data.Items {
-		key := strings.TrimSpace(item.ParsedStringText)
-		if key == "" {
-			key = strings.TrimSpace(item.StringText)
-		}
-		if key == "" {
+	out := make([]StringTranslation, 0, len(items))
+	for _, item := range items {
+		key, value := item.key(fileURI), item.value()
+		if key == "" || value == "" {
 			continue
 		}
-		contextValue := strings.TrimSpace(item.Instruction)
-		if contextValue == "" {
-			contextValue = strings.TrimSpace(item.FileURI)
+		out = append(out, StringTranslation{Key: key, Locale: locale, Value: value})
+	}
+	return out, nil
+}
+
+type smartlingStringTranslation struct {
+	Keys []struct {
+		FileURI string `json:"fileUri"`
+		Key     string `json:"key"`
+	} `json:"keys"`
+	StringText       string `json:"stringText"`
+	ParsedStringText string `json:"parsedStringText"`
+	Translations     []struct {
+		Translation string `json:"translation"`
+		PluralForm  string `json:"pluralForm"`
+	} `json:"translations"`
+}
+
+// key returns the string's key in the file. Files without keys use the source text.
+func (t smartlingStringTranslation) key(fileURI string) string {
+	for _, key := range t.Keys {
+		if key.FileURI == fileURI && strings.TrimSpace(key.Key) != "" {
+			return strings.TrimSpace(key.Key)
 		}
-		targetLocale := strings.TrimSpace(item.TargetLocaleID)
-		if targetLocale == "" {
-			targetLocale = locale
+	}
+	return cmp.Or(strings.TrimSpace(t.ParsedStringText), strings.TrimSpace(t.StringText))
+}
+
+// value skips plural forms, because a sync entry holds one value per key.
+func (t smartlingStringTranslation) value() string {
+	for _, translation := range t.Translations {
+		if translation.PluralForm == "" {
+			return translation.Translation
 		}
-		out = append(out, StringTranslation{
-			Key:     key,
-			Context: contextValue,
-			Locale:  targetLocale,
-			Value:   item.Translation,
-		})
 	}
-
-	return out, len(resp.Data.Items) == limit, nil
-}
-
-func (c *HTTPClient) upsertLocaleTranslations(ctx context.Context, token string, projectID string, locale string, entries []StringTranslation) error {
-	endpoint := fmt.Sprintf("%s/projects/%s/locales/%s/translations", c.stringsBaseURL, url.PathEscape(projectID), url.PathEscape(locale))
-	payload := map[string]any{"items": entries}
-	if err := c.putJSON(ctx, endpoint, token, payload, nil); err != nil {
-		return fmt.Errorf("upsert translations %s: %w", locale, err)
-	}
-	return nil
-}
-
-func (c *HTTPClient) getJSON(ctx context.Context, endpoint string, token string, out any) error {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
-	if err != nil {
-		return fmt.Errorf("build request: %w", err)
-	}
-	if token != "" {
-		req.Header.Set("Authorization", "Bearer "+token)
-	}
-	return c.do(req, out)
-}
-
-func (c *HTTPClient) postJSON(ctx context.Context, endpoint string, token string, payload any, out any) error {
-	return c.sendJSON(ctx, http.MethodPost, endpoint, token, payload, out)
-}
-
-func (c *HTTPClient) postJSONDownload(ctx context.Context, endpoint string, token string, payload any) ([]byte, string, error) {
-	body, err := json.Marshal(payload)
-	if err != nil {
-		return nil, "", fmt.Errorf("marshal request body: %w", err)
-	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(body))
-	if err != nil {
-		return nil, "", fmt.Errorf("build request: %w", err)
-	}
-	req.Header.Set("Content-Type", "application/json")
-	if token != "" {
-		req.Header.Set("Authorization", "Bearer "+token)
-	}
-	resp, err := c.http.Do(req)
-	if err != nil {
-		return nil, "", fmt.Errorf("do request: %w", err)
-	}
-	defer func() {
-		_ = resp.Body.Close()
-	}()
-	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
-		errorBody, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
-		return nil, "", fmt.Errorf("status %d: %s", resp.StatusCode, strings.TrimSpace(string(errorBody)))
-	}
-	contentType := resp.Header.Get("Content-Type")
-	if strings.HasPrefix(strings.ToLower(contentType), "application/json") {
-		errorBody, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
-		return nil, "", fmt.Errorf("server returned JSON instead of a file: %s", strings.TrimSpace(string(errorBody)))
-	}
-	content, err := readLimitedResponseBody(resp.Body, maxDownloadBytes)
-	if err != nil {
-		return nil, "", err
-	}
-	return content, contentType, nil
-}
-
-func (c *HTTPClient) putJSON(ctx context.Context, endpoint string, token string, payload any, out any) error {
-	return c.sendJSON(ctx, http.MethodPut, endpoint, token, payload, out)
-}
-
-func (c *HTTPClient) sendJSON(ctx context.Context, method string, endpoint string, token string, payload any, out any) error {
-	body, err := json.Marshal(payload)
-	if err != nil {
-		return fmt.Errorf("marshal request body: %w", err)
-	}
-	req, err := http.NewRequestWithContext(ctx, method, endpoint, bytes.NewReader(body))
-	if err != nil {
-		return fmt.Errorf("build request: %w", err)
-	}
-	req.Header.Set("Content-Type", "application/json")
-	if token != "" {
-		req.Header.Set("Authorization", "Bearer "+token)
-	}
-	return c.do(req, out)
+	return ""
 }
 
 func (c *HTTPClient) fileUploadTimeout() time.Duration {
@@ -596,64 +463,22 @@ func (c *HTTPClient) fileUploadHTTPClient() *http.Client {
 	return &http.Client{Timeout: timeout, Transport: transport}
 }
 
-func (c *HTTPClient) do(req *http.Request, out any) error {
-	return c.doWithHTTP(c.http, req, out)
+func (c *HTTPClient) downloadFile(ctx context.Context, projectID, locale, fileURI, retrievalType string) ([]byte, error) {
+	query := url.Values{"fileUri": {fileURI}}
+	if retrievalType != "" {
+		query.Set("retrievalType", retrievalType)
+	}
+	return c.download("download file "+locale, func() (*http.Response, error) {
+		return c.api.Do(ctx, tmsapi.Request{Method: http.MethodGet, Path: tmsapi.SmartlingFiles.Project(projectID, "locales", locale, "file"), Query: query})
+	})
 }
 
-func (c *HTTPClient) doWithHTTP(client *http.Client, req *http.Request, out any) error {
-	if client == nil {
-		client = c.http
-	}
-	resp, err := client.Do(req)
+func (c *HTTPClient) download(action string, send func() (*http.Response, error)) ([]byte, error) {
+	resp, err := send()
 	if err != nil {
-		return fmt.Errorf("do request: %w", err)
+		return nil, fmt.Errorf("%s: %w", action, err)
 	}
-	defer func() {
-		_ = resp.Body.Close()
-	}()
-
-	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
-		body, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
-		return fmt.Errorf("status %d: %s", resp.StatusCode, strings.TrimSpace(string(body)))
-	}
-	if out == nil {
-		return nil
-	}
-	if err := json.NewDecoder(resp.Body).Decode(out); err != nil {
-		return fmt.Errorf("decode response: %w", err)
-	}
-	return nil
-}
-
-func (c *HTTPClient) downloadFile(ctx context.Context, token string, projectID string, locale string, fileURI string, retrievalType string) ([]byte, error) {
-	endpoint := fmt.Sprintf("%s/projects/%s/locales/%s/file", c.filesBaseURL, url.PathEscape(projectID), url.PathEscape(locale))
-	params := url.Values{}
-	params.Set("fileUri", fileURI)
-	if trimmed := strings.TrimSpace(retrievalType); trimmed != "" {
-		params.Set("retrievalType", trimmed)
-	}
-	endpoint = endpoint + "?" + params.Encode()
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
-	if err != nil {
-		return nil, fmt.Errorf("build request: %w", err)
-	}
-	if token != "" {
-		req.Header.Set("Authorization", "Bearer "+token)
-	}
-
-	resp, err := c.http.Do(req)
-	if err != nil {
-		return nil, fmt.Errorf("download file %s: %w", locale, err)
-	}
-	defer func() {
-		_ = resp.Body.Close()
-	}()
-
-	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
-		body, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
-		return nil, fmt.Errorf("download file %s: status %d: %s", locale, resp.StatusCode, strings.TrimSpace(string(body)))
-	}
+	defer func() { _ = resp.Body.Close() }()
 	return readLimitedResponseBody(resp.Body, maxDownloadBytes)
 }
 
@@ -666,81 +491,6 @@ func readLimitedResponseBody(body io.Reader, maxBytes int64) ([]byte, error) {
 		return nil, fmt.Errorf("response body exceeds maximum size of %d bytes", maxBytes)
 	}
 	return content, nil
-}
-
-func (c *HTTPClient) downloadSourceFile(ctx context.Context, token string, projectID string, fileURI string) ([]byte, error) {
-	endpoint := fmt.Sprintf("%s/projects/%s/file", c.filesBaseURL, url.PathEscape(projectID))
-	params := url.Values{}
-	params.Set("fileUri", fileURI)
-	endpoint = endpoint + "?" + params.Encode()
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
-	if err != nil {
-		return nil, fmt.Errorf("build request: %w", err)
-	}
-	if token != "" {
-		req.Header.Set("Authorization", "Bearer "+token)
-	}
-
-	resp, err := c.http.Do(req)
-	if err != nil {
-		return nil, fmt.Errorf("download source file: %w", err)
-	}
-	defer func() {
-		_ = resp.Body.Close()
-	}()
-
-	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
-		body, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
-		return nil, fmt.Errorf("download source file: status %d: %s", resp.StatusCode, strings.TrimSpace(string(body)))
-	}
-	return readLimitedResponseBody(resp.Body, maxDownloadBytes)
-}
-
-func (c *HTTPClient) uploadFile(ctx context.Context, token string, projectID string, fileURI string, fileType string, content []byte) error {
-	endpoint := fmt.Sprintf("%s/projects/%s/file", c.filesBaseURL, url.PathEscape(projectID))
-
-	var body bytes.Buffer
-	writer := multipart.NewWriter(&body)
-	if err := writer.WriteField("fileUri", fileURI); err != nil {
-		return fmt.Errorf("build upload: %w", err)
-	}
-	if err := writer.WriteField("fileType", fileType); err != nil {
-		return fmt.Errorf("build upload: %w", err)
-	}
-	part, err := writer.CreateFormFile("file", fileURI)
-	if err != nil {
-		return fmt.Errorf("build upload: %w", err)
-	}
-	if _, err := part.Write(content); err != nil {
-		return fmt.Errorf("build upload: %w", err)
-	}
-	if err := writer.Close(); err != nil {
-		return fmt.Errorf("build upload: %w", err)
-	}
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, &body)
-	if err != nil {
-		return fmt.Errorf("build upload request: %w", err)
-	}
-	req.Header.Set("Content-Type", writer.FormDataContentType())
-	if token != "" {
-		req.Header.Set("Authorization", "Bearer "+token)
-	}
-
-	resp, err := c.http.Do(req)
-	if err != nil {
-		return fmt.Errorf("upload file: %w", err)
-	}
-	defer func() {
-		_ = resp.Body.Close()
-	}()
-
-	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
-		respBody, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
-		return fmt.Errorf("upload file: status %d: %s", resp.StatusCode, strings.TrimSpace(string(respBody)))
-	}
-	return nil
 }
 
 // TranslationDownloadInput contains the parameters for downloading a translated file from Smartling.
@@ -792,16 +542,6 @@ type translationImportPayload struct {
 	TranslationImportErrors []translationImportErrorItem `json:"translationImportErrors"`
 }
 
-// translationImportEnvelope accepts the Files API shape (data nested under response)
-// and the sibling-data shape used elsewhere in this client.
-type translationImportEnvelope struct {
-	Response struct {
-		Code string                    `json:"code"`
-		Data *translationImportPayload `json:"data"`
-	} `json:"response"`
-	Data *translationImportPayload `json:"data"`
-}
-
 func normalizeTranslationImportState(state string) (string, error) {
 	normalized := strings.ToUpper(strings.TrimSpace(state))
 	switch normalized {
@@ -812,30 +552,19 @@ func normalizeTranslationImportState(state string) (string, error) {
 	}
 }
 
-func translationImportResultFromEnvelope(envelope translationImportEnvelope) (TranslationImportResult, error) {
-	code := strings.TrimSpace(envelope.Response.Code)
-	if code != "" && !strings.EqualFold(code, "SUCCESS") {
-		return TranslationImportResult{}, fmt.Errorf("smartling import: unexpected response code %s", code)
+func (p translationImportPayload) result() (TranslationImportResult, error) {
+	if len(p.TranslationImportErrors) == 0 {
+		return TranslationImportResult{WordCount: p.WordCount, StringCount: p.StringCount}, nil
 	}
-	payload := envelope.Response.Data
-	if payload == nil {
-		payload = envelope.Data
+	first := p.TranslationImportErrors[0]
+	msg := strings.Join(first.Messages, "; ")
+	if strings.TrimSpace(msg) == "" {
+		msg = "import failed"
 	}
-	if payload == nil {
-		return TranslationImportResult{}, fmt.Errorf("smartling import: empty response data")
+	if key := strings.TrimSpace(first.ImportKey); key != "" {
+		msg = fmt.Sprintf("first key=%s: %s", key, msg)
 	}
-	if len(payload.TranslationImportErrors) > 0 {
-		first := payload.TranslationImportErrors[0]
-		msg := strings.Join(first.Messages, "; ")
-		if strings.TrimSpace(msg) == "" {
-			msg = "import failed"
-		}
-		if key := strings.TrimSpace(first.ImportKey); key != "" {
-			return TranslationImportResult{}, fmt.Errorf("smartling import: %d string error(s); first key=%s: %s", len(payload.TranslationImportErrors), key, msg)
-		}
-		return TranslationImportResult{}, fmt.Errorf("smartling import: %d string error(s); %s", len(payload.TranslationImportErrors), msg)
-	}
-	return TranslationImportResult{WordCount: payload.WordCount, StringCount: payload.StringCount}, nil
+	return TranslationImportResult{}, fmt.Errorf("smartling import: %d string error(s); %s", len(p.TranslationImportErrors), msg)
 }
 
 // ImportTranslationFile imports a pre-translated locale file for an existing source file URI.
@@ -860,12 +589,6 @@ func (c *HTTPClient) ImportTranslationFile(ctx context.Context, in TranslationIm
 		return TranslationImportResult{}, err
 	}
 
-	token, err := c.accessToken(ctx)
-	if err != nil {
-		return TranslationImportResult{}, err
-	}
-
-	endpoint := fmt.Sprintf("%s/projects/%s/locales/%s/file/import", c.filesBaseURL, url.PathEscape(strings.TrimSpace(in.ProjectID)), url.PathEscape(strings.TrimSpace(in.LocaleID)))
 	params := map[string]string{
 		"fileUri":          strings.TrimSpace(in.FileURI),
 		"fileType":         strings.TrimSpace(in.FileType),
@@ -875,15 +598,12 @@ func (c *HTTPClient) ImportTranslationFile(ctx context.Context, in TranslationIm
 		params["overwrite"] = "true"
 	}
 
-	var envelope translationImportEnvelope
-	if err := c.uploadMultipart(ctx, endpoint, token, params, "file", in.FilePath, &envelope); err != nil {
-		return TranslationImportResult{}, fmt.Errorf("smartling import file: %w", err)
-	}
-	result, err := translationImportResultFromEnvelope(envelope)
-	if err != nil {
+	path := tmsapi.SmartlingFiles.Project(in.ProjectID, "locales", in.LocaleID, "file", "import")
+	var payload translationImportPayload
+	if err := c.postForm(ctx, "smartling import file", path, params, "file", in.FilePath, &payload); err != nil {
 		return TranslationImportResult{}, err
 	}
-	return result, nil
+	return payload.result()
 }
 
 // DownloadTranslationFile downloads a translated file from Smartling for a specific locale.
@@ -903,12 +623,7 @@ func (c *HTTPClient) DownloadTranslationFile(ctx context.Context, in Translation
 		return TranslationDownloadResult{}, err
 	}
 
-	token, err := c.accessToken(ctx)
-	if err != nil {
-		return TranslationDownloadResult{}, err
-	}
-
-	content, err := c.downloadFile(ctx, token, strings.TrimSpace(in.ProjectID), strings.TrimSpace(in.LocaleID), strings.TrimSpace(in.FileURI), retrievalType)
+	content, err := c.downloadFile(ctx, strings.TrimSpace(in.ProjectID), strings.TrimSpace(in.LocaleID), strings.TrimSpace(in.FileURI), retrievalType)
 	if err != nil {
 		return TranslationDownloadResult{}, err
 	}
@@ -935,7 +650,7 @@ func decodeFileContent(content []byte, locale string, fileType string) ([]storag
 		return entries, nil
 	}
 
-	// Fall back to nested locale-keyed map (matches encodeFileContent output).
+	// Fall back to nested locale-keyed map.
 	var nested map[string]map[string]string
 	if err := json.Unmarshal(content, &nested); err != nil {
 		return nil, fmt.Errorf("decode file content for %s: %w", locale, err)
@@ -951,20 +666,6 @@ func decodeFileContent(content []byte, locale string, fileType string) ([]storag
 	return entries, nil
 }
 
-func encodeFileContent(entries []storage.Entry) ([]byte, error) {
-	items := make(map[string]map[string]string)
-	for _, entry := range entries {
-		if strings.TrimSpace(entry.Key) == "" || strings.TrimSpace(entry.Locale) == "" || strings.TrimSpace(entry.Value) == "" {
-			continue
-		}
-		if _, ok := items[entry.Locale]; !ok {
-			items[entry.Locale] = map[string]string{}
-		}
-		items[entry.Locale][entry.Key] = entry.Value
-	}
-	return json.Marshal(items)
-}
-
 // GlossaryDownloadRequest identifies the Smartling glossary to export.
 type GlossaryDownloadRequest struct {
 	AccountUID  string
@@ -978,51 +679,68 @@ type GlossaryDownloadResult struct {
 }
 
 type smartlingGlossaryEntry struct {
-	EntryUID     string                         `json:"entryUid"`
-	Term         string                         `json:"term"`
+	EntryUID string `json:"entryUid"`
+	// Term is the entry's term in the glossary's first language that wasn't asked
+	// for. Smartling answers it as one of the translations.
+	Term         string                         `json:"-"`
 	Definition   string                         `json:"definition"`
 	PartOfSpeech string                         `json:"partOfSpeech"`
 	LabelUIDs    []string                       `json:"labelUids"`
+	Archived     bool                           `json:"archived"`
 	Translations []smartlingGlossaryTranslation `json:"translations"`
 }
 
 type smartlingGlossaryTranslation struct {
-	LocaleID   string `json:"localeId"`
-	Term       string `json:"term"`
-	Notes      string `json:"notes"`
-	Definition string `json:"definition"`
+	LocaleID string `json:"localeId"`
+	Term     string `json:"term"`
+	Notes    string `json:"notes"`
 }
 
-func (c *HTTPClient) listGlossaryEntries(ctx context.Context, token string, accountUID string, glossaryUID string) ([]smartlingGlossaryEntry, error) {
-	var entries []smartlingGlossaryEntry
-	offset := 0
-	for {
-		endpoint := fmt.Sprintf("%s/accounts/%s/glossaries/%s/entries", c.glossaryBaseURL, url.PathEscape(accountUID), url.PathEscape(glossaryUID))
-		params := url.Values{}
-		params.Set("limit", fmt.Sprintf("%d", glossaryLimit))
-		params.Set("offset", fmt.Sprintf("%d", offset))
-		fullURL := endpoint + "?" + params.Encode()
-
-		var resp struct {
-			Response struct {
-				Code string `json:"code"`
-			} `json:"response"`
-			Data struct {
-				Items []smartlingGlossaryEntry `json:"items"`
-			} `json:"data"`
+func (c *HTTPClient) listGlossaryEntries(ctx context.Context, accountUID, glossaryUID string, requested []string) ([]smartlingGlossaryEntry, error) {
+	const action = "list glossary entries"
+	var glossary GlossarySummary
+	if err := c.api.Glossary(ctx, accountUID, glossaryUID, &glossary); err != nil {
+		return nil, fmt.Errorf("%s: %w", action, err)
+	}
+	found, err := tmsapi.SmartlingGlossaryEntries[smartlingGlossaryEntry](ctx, c.api, accountUID, glossaryUID, glossary.LocaleIDs, tmsapi.List{Limit: glossaryLimit})
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", action, err)
+	}
+	// The requested languages come last, because they are wanted as translations.
+	termLocales := slices.Clone(glossary.LocaleIDs)
+	slices.SortStableFunc(termLocales, func(left, right string) int {
+		rank := func(locale string) int {
+			if slices.Contains(requested, locale) {
+				return 1
+			}
+			return 0
 		}
-
-		if err := c.getJSON(ctx, fullURL, token, &resp); err != nil {
-			return nil, fmt.Errorf("list glossary entries: %w", err)
+		return rank(left) - rank(right)
+	})
+	entries := make([]smartlingGlossaryEntry, 0, len(found))
+	for _, entry := range found {
+		if entry.Archived {
+			continue
 		}
-
-		entries = append(entries, resp.Data.Items...)
-		if len(resp.Data.Items) < glossaryLimit {
-			break
-		}
-		offset += glossaryLimit
+		entries = append(entries, entry.splitTerm(termLocales))
 	}
 	return entries, nil
+}
+
+// splitTerm takes the term in the first of these languages that has one out of the
+// translations.
+func (e smartlingGlossaryEntry) splitTerm(localeIDs []string) smartlingGlossaryEntry {
+	for _, localeID := range localeIDs {
+		index := slices.IndexFunc(e.Translations, func(translation smartlingGlossaryTranslation) bool {
+			return translation.LocaleID == localeID && strings.TrimSpace(translation.Term) != ""
+		})
+		if index >= 0 {
+			e.Term = e.Translations[index].Term
+			e.Translations = slices.Delete(slices.Clone(e.Translations), index, index+1)
+			break
+		}
+	}
+	return e
 }
 
 var smartlingGlossaryCSVHeader = []string{
@@ -1051,12 +769,7 @@ func (c *HTTPClient) WriteGlossaryCSV(ctx context.Context, req GlossaryDownloadR
 		return GlossaryDownloadResult{}, fmt.Errorf("smartling glossary download: writer is nil")
 	}
 
-	token, err := c.accessToken(ctx)
-	if err != nil {
-		return GlossaryDownloadResult{}, err
-	}
-
-	entries, err := c.listGlossaryEntries(ctx, token, req.AccountUID, req.GlossaryUID)
+	entries, err := c.listGlossaryEntries(ctx, req.AccountUID, req.GlossaryUID, splitLocales(req.Languages))
 	if err != nil {
 		return GlossaryDownloadResult{}, err
 	}
@@ -1080,14 +793,23 @@ func (c *HTTPClient) WriteGlossaryCSV(ctx context.Context, req GlossaryDownloadR
 	return GlossaryDownloadResult{Entries: len(rows)}, nil
 }
 
-func smartlingGlossaryCSVRows(accountUID, glossaryUID string, entries []smartlingGlossaryEntry, locales []string) [][]string {
-	localeSet := make(map[string]struct{}, len(locales))
-	for _, value := range locales {
+// splitLocales reads a list whose items can be comma-separated lists.
+func splitLocales(values []string) []string {
+	var out []string
+	for _, value := range values {
 		for _, part := range strings.Split(value, ",") {
 			if locale := strings.TrimSpace(part); locale != "" {
-				localeSet[locale] = struct{}{}
+				out = append(out, locale)
 			}
 		}
+	}
+	return out
+}
+
+func smartlingGlossaryCSVRows(accountUID, glossaryUID string, entries []smartlingGlossaryEntry, locales []string) [][]string {
+	localeSet := make(map[string]struct{}, len(locales))
+	for _, locale := range splitLocales(locales) {
+		localeSet[locale] = struct{}{}
 	}
 
 	sortedEntries := slices.Clone(entries)
@@ -1141,7 +863,6 @@ func smartlingGlossaryCSVRow(accountUID, glossaryUID string, entry smartlingGlos
 		row[7] = translation.LocaleID
 		row[8] = translation.Term
 		row[9] = translation.Notes
-		row[10] = translation.Definition
 	}
 	return row
 }

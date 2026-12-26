@@ -23,8 +23,6 @@ import { CreateTranslationJobDialog } from "./create-translation-job-dialog";
 
 const apiMocks = vi.hoisted(() => ({
   jobsPost: vi.fn(),
-  toastSuccess: vi.fn(),
-  toastError: vi.fn(),
   contentEditorBehavior: vi.fn(),
 }));
 
@@ -47,13 +45,6 @@ vi.mock("@/lib/api-client-instance", () => ({
         },
       },
     },
-  },
-}));
-
-vi.mock("sonner", () => ({
-  toast: {
-    success: apiMocks.toastSuccess,
-    error: apiMocks.toastError,
   },
 }));
 
@@ -93,6 +84,22 @@ function renderDialog() {
   return render(dialogTree(createQueryClient()));
 }
 
+/** Opens a property such as "Languages", ticks or unticks these rows, and closes its list. */
+async function toggle(property: string, names: string[]) {
+  await userEvent.click(screen.getByRole("button", { name: new RegExp(`^${property}:`) }));
+  for (const name of names) await userEvent.click(await screen.findByRole("option", { name }));
+  await userEvent.keyboard("{Escape}");
+}
+
+async function choosePretranslation(name: string) {
+  await userEvent.click(screen.getByRole("combobox", { name: "Pre-translation" }));
+  await userEvent.click(await screen.findByRole("option", { name }));
+}
+
+const submit = () => userEvent.click(screen.getByRole("button", { name: "Translate with agent" }));
+
+const AI_FILL = /Strings without a memory match go to AI/;
+
 describe("CreateTranslationJobDialog", () => {
   afterEach(() => {
     vi.clearAllMocks();
@@ -105,16 +112,17 @@ describe("CreateTranslationJobDialog", () => {
 
     renderDialog();
 
-    expect(
-      screen.getByRole("checkbox", { name: /Force translate untranslated strings/i }),
-    ).not.toBeChecked();
+    expect(screen.getByRole("combobox", { name: "Pre-translation" })).toHaveTextContent(
+      "Project settings",
+    );
 
-    await userEvent.click(screen.getByRole("button", { name: "Translate with agent" }));
+    await submit();
 
     expect(apiMocks.jobsPost).toHaveBeenCalledWith(
       expect.objectContaining({
         json: {
           type: "file",
+          assignToAgent: true,
           fileInput: expect.objectContaining({
             ignoreTranslationMemory: false,
             targetLocales: ["fr-FR", "de-DE"],
@@ -136,19 +144,18 @@ describe("CreateTranslationJobDialog", () => {
         lockExactMatches: false,
         aiFill: true,
         strictTerminology: false,
+        memoryExamples: false,
       },
     });
 
     renderDialog();
 
-    await userEvent.click(
-      screen.getByRole("checkbox", { name: /Change pre-translation for this job/i }),
-    );
-    const aiFill = await screen.findByRole("switch", { name: /Translate the rest with AI/i });
+    await choosePretranslation("Change for this job");
+    const aiFill = await screen.findByRole("checkbox", { name: AI_FILL });
     expect(apiMocks.contentEditorBehavior).toHaveBeenCalledWith("acme", "project_1");
     expect(aiFill).toBeChecked();
     await userEvent.click(aiFill);
-    await userEvent.click(screen.getByRole("button", { name: "Translate with agent" }));
+    await submit();
 
     expect(apiMocks.jobsPost.mock.calls[0]?.[0]?.json?.fileInput?.pretranslation).toEqual({
       aiFill: false,
@@ -164,22 +171,19 @@ describe("CreateTranslationJobDialog", () => {
         lockExactMatches: false,
         aiFill: true,
         strictTerminology: false,
+        memoryExamples: false,
       },
     });
 
     renderDialog();
 
-    await userEvent.click(
-      screen.getByRole("checkbox", { name: /Change pre-translation for this job/i }),
-    );
+    await choosePretranslation("Change for this job");
+    expect(await screen.findByRole("checkbox", { name: AI_FILL })).toBeInTheDocument();
     expect(
-      await screen.findByRole("switch", { name: /Translate the rest with AI/i }),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("switch", { name: /Confirm exact matches/i }),
+      screen.queryByRole("checkbox", { name: /Save 100% memory matches as approved/ }),
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByRole("switch", { name: /Lock confirmed exact matches/i }),
+      screen.queryByRole("checkbox", { name: /Lock the strings that are confirmed/ }),
     ).not.toBeInTheDocument();
   });
 
@@ -189,7 +193,7 @@ describe("CreateTranslationJobDialog", () => {
     );
 
     renderDialog();
-    await userEvent.click(screen.getByRole("button", { name: "Translate with agent" }));
+    await submit();
 
     expect(apiMocks.contentEditorBehavior).not.toHaveBeenCalled();
     expect(apiMocks.jobsPost.mock.calls[0]?.[0]?.json?.fileInput?.pretranslation).toBeUndefined();
@@ -201,12 +205,13 @@ describe("CreateTranslationJobDialog", () => {
     );
 
     render(dialogTree(createQueryClient(), { branch: "feature-checkout" }));
-    await userEvent.click(screen.getByRole("button", { name: "Translate with agent" }));
+    await submit();
 
     expect(apiMocks.jobsPost).toHaveBeenCalledWith(
       expect.objectContaining({
         json: {
           type: "file",
+          assignToAgent: true,
           fileInput: expect.objectContaining({
             branch: "feature-checkout",
           }),
@@ -226,32 +231,25 @@ describe("CreateTranslationJobDialog", () => {
         lockExactMatches: false,
         aiFill: true,
         strictTerminology: false,
+        memoryExamples: false,
       },
     });
 
     renderDialog();
 
-    const override = screen.getByRole("checkbox", { name: /Change pre-translation for this job/i });
-    await userEvent.click(override);
-    await userEvent.click(
-      await screen.findByRole("switch", { name: /Translate the rest with AI/i }),
-    );
-    await userEvent.click(
-      screen.getByRole("checkbox", { name: /Force translate untranslated strings/i }),
-    );
+    await choosePretranslation("Change for this job");
+    await userEvent.click(await screen.findByRole("checkbox", { name: AI_FILL }));
+    await choosePretranslation("Skip it");
 
-    expect(override).not.toBeChecked();
-    expect(override).toHaveAttribute("data-disabled");
-    expect(
-      screen.queryByRole("switch", { name: /Translate the rest with AI/i }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("checkbox", { name: AI_FILL })).not.toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole("button", { name: "Translate with agent" }));
+    await submit();
 
     expect(apiMocks.jobsPost).toHaveBeenCalledWith(
       expect.objectContaining({
         json: {
           type: "file",
+          assignToAgent: true,
           fileInput: expect.objectContaining({
             ignoreTranslationMemory: true,
           }),
@@ -261,34 +259,27 @@ describe("CreateTranslationJobDialog", () => {
     expect(apiMocks.jobsPost.mock.calls[0]?.[0]?.json?.fileInput?.pretranslation).toBeUndefined();
   });
 
-  it("lets the user search and narrow the selected target locales", async () => {
+  it("lets the user narrow the selected target locales", async () => {
     apiMocks.jobsPost.mockResolvedValue(
       new Response(JSON.stringify({ job: { id: "job_1" } }), { status: 200 }),
     );
 
     renderDialog();
 
-    expect(screen.getByText("fr-FR")).toBeInTheDocument();
-    expect(screen.getByText("de-DE")).toBeInTheDocument();
-    expect(screen.getByText("🇫🇷")).toBeInTheDocument();
-    expect(screen.getByText("🇩🇪")).toBeInTheDocument();
-
-    await userEvent.click(screen.getByRole("button", { name: "Clear" }));
-    expect(screen.getByRole("button", { name: "Translate with agent" })).toBeDisabled();
-
-    await userEvent.click(screen.getByRole("button", { name: "Select all" }));
-    await userEvent.click(screen.getByRole("button", { name: "Clear" }));
-
-    const localeSearch = screen.getByPlaceholderText("Search locales…");
-    await userEvent.click(localeSearch);
-    await userEvent.type(localeSearch, "french");
-    await userEvent.click(await screen.findByRole("option", { name: /French \(France\)/i }));
-    await userEvent.click(screen.getByRole("button", { name: "Translate with agent" }));
+    const locales = screen.getByRole("button", { name: /^Target locales:/ });
+    expect(locales).toHaveTextContent("All 2 locales");
+    await userEvent.click(locales);
+    await userEvent.click(await screen.findByRole("option", { name: "Clear" }));
+    expect(screen.getByText("Choose at least one target locale.")).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole("option", { name: "French (France) fr-FR" }));
+    await userEvent.keyboard("{Escape}");
+    await submit();
 
     expect(apiMocks.jobsPost).toHaveBeenCalledWith(
       expect.objectContaining({
         json: {
           type: "file",
+          assignToAgent: true,
           fileInput: expect.objectContaining({
             targetLocales: ["fr-FR"],
           }),
@@ -305,17 +296,20 @@ describe("CreateTranslationJobDialog", () => {
     const targetLocales = ["fr-FR", "de-DE"];
     const view = render(dialogTree(queryClient, { targetLocales }));
 
-    await userEvent.click(screen.getByRole("button", { name: "Remove de-DE" }));
+    await toggle("Target locales", ["German (Germany) de-DE"]);
     view.rerender(dialogTree(queryClient, { targetLocales }));
 
-    expect(screen.queryByText("de-DE")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Target locales: French (France)" }),
+    ).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole("button", { name: "Translate with agent" }));
+    await submit();
 
     expect(apiMocks.jobsPost).toHaveBeenCalledWith(
       expect.objectContaining({
         json: {
           type: "file",
+          assignToAgent: true,
           fileInput: expect.objectContaining({
             targetLocales: ["fr-FR"],
           }),
@@ -331,24 +325,48 @@ describe("CreateTranslationJobDialog", () => {
     const queryClient = createQueryClient();
     const view = render(dialogTree(queryClient, { targetLocales: ["vi", "fr-FR"] }));
 
-    await userEvent.click(screen.getByRole("button", { name: "Remove vi" }));
+    await toggle("Target locales", ["Vietnamese vi"]);
     view.rerender(dialogTree(queryClient, { open: false, targetLocales: ["vi", "fr-FR"] }));
     view.rerender(dialogTree(queryClient, { targetLocales: ["de-DE"] }));
 
-    expect(screen.queryByText("vi")).not.toBeInTheDocument();
-    expect(screen.getByText("de-DE")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Target locales: German (Germany)" }),
+    ).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole("button", { name: "Translate with agent" }));
+    await submit();
 
     expect(apiMocks.jobsPost).toHaveBeenCalledWith(
       expect.objectContaining({
         json: {
           type: "file",
+          assignToAgent: true,
           fileInput: expect.objectContaining({
             targetLocales: ["de-DE"],
           }),
         },
       }),
     );
+  });
+
+  it("stays open and says why when the job can't be made", async () => {
+    apiMocks.jobsPost.mockResolvedValue(
+      new Response(JSON.stringify({ error: "forbidden", message: "Ask a manager." }), {
+        status: 403,
+      }),
+    );
+
+    renderDialog();
+    await submit();
+
+    const notice = await screen.findByRole("alert");
+    expect(notice).toHaveTextContent("Couldn't create the translation job");
+    expect(notice).toHaveTextContent("Ask a manager.");
+  });
+
+  it("only offers to close when the project has no target locales", () => {
+    render(dialogTree(createQueryClient(), { targetLocales: [] }));
+
+    expect(screen.getByText(/Add target locales in project settings/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Translate with agent" })).not.toBeInTheDocument();
   });
 });

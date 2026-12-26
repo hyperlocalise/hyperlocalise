@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/autumn"
 	"github.com/hyperlocalise/hyperlocalise/internal/aisdk"
+	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
 	"github.com/hyperlocalise/hyperlocalise/internal/elevenlabs"
 )
 
@@ -146,6 +146,7 @@ func irisModels() []irisModelInfo {
 		// Localisation: dubbing in the speakers' own voices, lip-sync to new
 		// audio, and reading and rewriting the copy baked into an image.
 		{ID: "elevenlabs-dubbing", Name: "ElevenLabs Dubbing", Kind: irisKindTool, Provider: irisProviderElevenLabs, NativeID: "dubbing", ETASeconds: 240, RequiresRef: true},
+		{ID: "elevenlabs-lipsync", Name: "ElevenLabs Lipsync", Kind: irisKindTool, Provider: irisProviderElevenLabs, NativeID: elevenlabs.LipsyncModel, ETASeconds: 240, RequiresRef: true},
 		{ID: "sync-lipsync-2", Name: "Sync Lipsync 2", Kind: irisKindTool, Provider: irisProviderFal, NativeID: "fal-ai/sync-lipsync/v2", ETASeconds: 180, RequiresRef: true},
 		{ID: "image-localise", Name: "Image Localise", Kind: irisKindTool, GatewayID: defaultIrisImageEditModel, FallbackGatewayID: defaultIrisOpenAIImageModel, ETASeconds: 30, RequiresRef: true},
 		{ID: "image-edit", Name: "Image Edit", Kind: irisKindTool, GatewayID: defaultIrisImageEditModel, FallbackGatewayID: defaultIrisOpenAIImageModel, ETASeconds: 30, RequiresRef: true},
@@ -631,6 +632,16 @@ func validateIrisGenerateRequest(req irisGenerateRequest) (irisModelInfo, error)
 		}
 		if source := req.stringField("sourceLanguage"); source != "" && !isIrisLocale(source) {
 			return model, fmt.Errorf("sourceLanguage must be a language or locale")
+		}
+	case "elevenlabs-lipsync":
+		// Without audio the lips follow the video's own soundtrack.
+		if _, ok := req.asset("video"); !ok {
+			return model, fmt.Errorf("video is required")
+		}
+		if _, ok := req["audio"]; ok {
+			if _, ok := req.asset("audio"); !ok {
+				return model, fmt.Errorf("audio must be an uploaded asset")
+			}
 		}
 	case "sync-lipsync-2":
 		if _, ok := req.asset("video"); !ok {

@@ -1,0 +1,283 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+"use client";
+
+import { useId, useMemo, useState } from "react";
+import { PlusIcon } from "@phosphor-icons/react";
+import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
+
+import { Button } from "@/components/ui/button";
+import {
+  Combobox,
+  ComboboxChip,
+  ComboboxChips,
+  ComboboxChipsInput,
+  ComboboxContent,
+  ComboboxEmpty,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxList,
+  ComboboxValue,
+} from "@/components/ui/combobox";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { InputGroupAddon } from "@/components/ui/input-group";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Language, LanguageFlag } from "@/components/ui/language";
+import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
+import { canonicalizeLocale, COMMON_LOCALES, isValidLocaleInput } from "@/lib/i18n/locales";
+
+import { workspaceSetupMessages as messages } from "./workspace-setup.messages";
+
+export type SetupLocaleOption = {
+  code: string;
+  label: string;
+
+  /** Name and code together, so either one finds the language. */
+  searchValue: string;
+  /** A typed code that is not in the list yet. */
+  custom?: boolean;
+};
+
+export function toSetupLocaleOption(intl: IntlShape, code: string): SetupLocaleOption {
+  const label = formatLocaleDisplayName(intl, code);
+  return {
+    code,
+    label,
+
+    searchValue: `${label} ${code}`.toLocaleLowerCase(),
+  };
+}
+
+function sortByLabel(options: SetupLocaleOption[]) {
+  return options.toSorted((a, b) => a.label.localeCompare(b.label));
+}
+
+function matchesQuery({ value: option }: { value: SetupLocaleOption }, query: string) {
+  const needle = query.trim().toLocaleLowerCase();
+  return option.custom || needle === "" || option.searchValue.includes(needle);
+}
+
+export function SetupSourceLocaleField({
+  value,
+  onChange,
+  disabled,
+}: {
+  value: string;
+  onChange: (locale: string) => void;
+  disabled?: boolean;
+}) {
+  const intl = useIntl();
+  const fieldId = useId();
+  const options = useMemo(() => {
+    const codes = new Set<string>(COMMON_LOCALES);
+    codes.add(value);
+    return sortByLabel([...codes].map((code) => toSetupLocaleOption(intl, code)));
+  }, [intl, value]);
+  const selected = options.find((option) => option.code === value) ?? null;
+
+  return (
+    <Field density="compact">
+      <FieldLabel htmlFor={fieldId}>
+        <FormattedMessage {...messages.sourceLanguageLabel} />
+      </FieldLabel>
+      <Combobox
+        items={options}
+        value={selected}
+        onValueChange={(next) => {
+          if (next) onChange(next.code);
+        }}
+        itemToValue={(option) => option.code}
+        itemToLabel={(option) => option.label}
+        filter={matchesQuery}
+        disabled={disabled}
+      >
+        <ComboboxInput
+          id={fieldId}
+          triggerLabel={intl.formatMessage(messages.sourceLanguageLabel)}
+          placeholder={intl.formatMessage(messages.sourceLanguageSearch)}
+          disabled={disabled}
+        >
+          <InputGroupAddon align="inline-start">
+            {selected ? <LanguageFlag locale={selected.code} /> : null}
+          </InputGroupAddon>
+        </ComboboxInput>
+        <ComboboxContent>
+          <ComboboxEmpty>
+            <FormattedMessage {...messages.noMatchingLanguages} />
+          </ComboboxEmpty>
+          <ComboboxList>
+            {(option: SetupLocaleOption) => (
+              <ComboboxItem key={option.code} value={option}>
+                <Language locale={option.code} />
+              </ComboboxItem>
+            )}
+          </ComboboxList>
+        </ComboboxContent>
+      </Combobox>
+    </Field>
+  );
+}
+
+export function SetupTargetLocalesField({
+  value,
+  sourceLocale,
+  suggestions,
+  onChange,
+  disabled,
+  error,
+}: {
+  value: string[];
+  sourceLocale: string;
+  /** Codes offered as one-click chips under the field. */
+  suggestions: string[];
+  onChange: (locales: string[]) => void;
+  disabled?: boolean;
+  error?: string;
+}) {
+  const intl = useIntl();
+  const fieldId = useId();
+  const [query, setQuery] = useState("");
+  const sourceKey = sourceLocale.toLowerCase();
+
+  const selectedOptions = useMemo(
+    () => value.map((code) => toSetupLocaleOption(intl, code)),
+    [intl, value],
+  );
+  const options = useMemo(() => {
+    const codes = new Set<string>([...COMMON_LOCALES, ...value]);
+    const listed = sortByLabel(
+      [...codes]
+        .filter((code) => code.toLowerCase() !== sourceKey)
+        .map((code) => toSetupLocaleOption(intl, code)),
+    );
+    // A code typed in full that isn't listed can still be added.
+    const typed = isValidLocaleInput(query) ? canonicalizeLocale(query) : null;
+    if (
+      typed &&
+      typed.toLowerCase() !== sourceKey &&
+      !listed.some((option) => option.code.toLowerCase() === typed.toLowerCase())
+    ) {
+      return [{ ...toSetupLocaleOption(intl, typed), custom: true }, ...listed];
+    }
+    return listed;
+  }, [intl, query, sourceKey, value]);
+
+  return (
+    <Field density="compact">
+      <FieldLabel htmlFor={fieldId}>
+        <FormattedMessage {...messages.targetLanguagesLabel} />
+      </FieldLabel>
+      <Combobox
+        items={options}
+        multiple
+        value={selectedOptions}
+        onValueChange={(next) => {
+          onChange(next.map((option) => option.code));
+          setQuery("");
+        }}
+        query={query}
+        onQueryChange={setQuery}
+        itemToValue={(option) => option.code}
+        itemToLabel={(option) => option.label}
+        filter={matchesQuery}
+        disabled={disabled}
+      >
+        <ComboboxChips aria-invalid={Boolean(error)}>
+          <ComboboxValue>
+            {selectedOptions.map((option) => (
+              <Tooltip key={option.code}>
+                <TooltipTrigger
+                  render={
+                    <ComboboxChip
+                      data-slot="combobox-chip"
+                      value={option}
+                      removeLabel={intl.formatMessage(messages.removeLanguage, {
+                        language: option.label,
+                      })}
+                    />
+                  }
+                >
+                  <LanguageFlag locale={option.code} />
+                  {option.label}
+                </TooltipTrigger>
+                <TooltipContent>{option.code}</TooltipContent>
+              </Tooltip>
+            ))}
+          </ComboboxValue>
+          <ComboboxChipsInput
+            id={fieldId}
+            disabled={disabled}
+            aria-invalid={Boolean(error)}
+            placeholder={
+              selectedOptions.length === 0
+                ? intl.formatMessage(messages.targetLanguagesSearch)
+                : undefined
+            }
+          />
+        </ComboboxChips>
+        <ComboboxContent>
+          <ComboboxEmpty>
+            <FormattedMessage {...messages.noMatchingLanguages} />
+          </ComboboxEmpty>
+          <ComboboxList>
+            {(option: SetupLocaleOption) => (
+              <ComboboxItem key={option.code} value={option}>
+                {option.custom ? (
+                  <Row tagName="span" spacing="1u" alignY="center" width="auto">
+                    <PlusIcon aria-hidden className="size-4" />
+                    <Text tagName="span" size="small">
+                      <FormattedMessage
+                        {...messages.addLocaleCode}
+                        values={{ code: option.code }}
+                      />
+                    </Text>
+                  </Row>
+                ) : (
+                  <Language locale={option.code} />
+                )}
+              </ComboboxItem>
+            )}
+          </ComboboxList>
+        </ComboboxContent>
+      </Combobox>
+      <FieldError>{error}</FieldError>
+      {suggestions.length > 0 ? (
+        <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
+          <Text tagName="span" size="xsmall" tone="subtle" weight="medium">
+            <FormattedMessage {...messages.popularNext} />
+          </Text>
+          {suggestions.map((code) => {
+            const option = toSetupLocaleOption(intl, code);
+            return (
+              <Button
+                key={code}
+                type="button"
+                variant="outline"
+                size="xs"
+                shape="pill"
+                disabled={disabled}
+                aria-label={intl.formatMessage(messages.addLocale, { language: option.label })}
+                onClick={() => onChange([...value, code])}
+              >
+                <LanguageFlag locale={option.code} />
+                {option.label}
+              </Button>
+            );
+          })}
+        </Row>
+      ) : null}
+    </Field>
+  );
+}

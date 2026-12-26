@@ -19,6 +19,7 @@ import { enqueueJobFailedActivity } from "@/lib/activity-log/job-automation-even
 import {
   projectTranslationRevisionColumns,
   recordProjectTranslationRevisions,
+  translationSegmentNotLocked,
   writeProjectTranslations,
 } from "@/lib/projects/translations/project-translation-revisions";
 import type { ReviewJobEventData } from "@/lib/workflow/types";
@@ -324,6 +325,8 @@ export async function executeNativeReviewJob(input: {
     eq(schema.projectTranslations.projectId, input.projectId),
     eq(schema.projectTranslations.targetLocale, targetLocale),
     eq(schema.projectTranslations.status, "needs_review"),
+    // A locked segment is not the job's to review. The write checks again under the key locks.
+    translationSegmentNotLocked(),
   ];
 
   if (input.config.translationKeyIds?.length) {
@@ -440,6 +443,8 @@ export async function executeNativeReviewJob(input: {
         organizationId: project.organizationId,
         translationKeyIds: rows.map((row) => row.translationKeyId),
         targetLocales: [targetLocale],
+        actor: { actorKind: "agent" },
+        operationId: `job:${input.jobId}`,
       },
       async (tx, before) => {
         const saved = await tx
@@ -448,7 +453,11 @@ export async function executeNativeReviewJob(input: {
             status: blocking.length > 0 ? "needs_review" : "approved",
             reviewedAt: blocking.length > 0 ? null : new Date(),
           })
-          .where(inArray(schema.projectTranslations.id, reviewedIds))
+          // A locked segment keeps its status: a lock refuses every writer's change, and the
+          // key locks this transaction took make the check current.
+          .where(
+            and(inArray(schema.projectTranslations.id, reviewedIds), translationSegmentNotLocked()),
+          )
           .returning(projectTranslationRevisionColumns);
         await recordProjectTranslationRevisions(tx, {
           before,

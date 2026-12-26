@@ -12,6 +12,7 @@
  */
 import {
   glossaryFailureFeedback,
+  glossaryTermsForTargetLocale,
   sourceContainsTerm,
   validateGlossaryTermsInTranslation,
   type GlossaryValidationFailure,
@@ -32,7 +33,7 @@ function glossaryTermsForLocale(
   context: SandboxTranslationContext | null | undefined,
   targetLocale: string,
 ): ImageGlossaryTerm[] {
-  return (context?.glossaryTerms ?? []).filter((term) => term.targetLocale === targetLocale);
+  return glossaryTermsForTargetLocale(context?.glossaryTerms ?? [], targetLocale);
 }
 
 /**
@@ -50,6 +51,8 @@ export function checkableImageGlossaryTerms(input: {
       sourceContainsTerm(input.sourceText, {
         sourceTerm: term.sourceTerm,
         caseSensitive: term.caseSensitive === true,
+        exactFormOnly: term.exactFormOnly,
+        overriddenBy: term.overriddenBy,
       }),
   );
 }

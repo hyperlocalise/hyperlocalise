@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import { autumnFeatureIds } from "@/lib/billing/autumn-ids";
+import { preferredScrollBehavior } from "@/lib/primitives/scroll-behavior";
 import { getUsageFeatureLabel } from "@/lib/billing/usage-feature-labels";
 
 /** DOM id for the billing page plan usage section. */
@@ -36,7 +37,10 @@ export function isPlanUsageBillingPath(pathname: string, organizationSlug: strin
   return pathname === billingPath || pathname.endsWith(billingPath);
 }
 
-export function scrollToBillingSection(sectionId: string, behavior: ScrollBehavior = "smooth") {
+export function scrollToBillingSection(
+  sectionId: string,
+  behavior: ScrollBehavior = preferredScrollBehavior(),
+) {
   const attemptScroll = (retriesLeft: number) => {
     const element = document.getElementById(sectionId);
     if (element) {
@@ -52,7 +56,7 @@ export function scrollToBillingSection(sectionId: string, behavior: ScrollBehavi
   attemptScroll(90);
 }
 
-export function scrollToPlanUsageSection(behavior: ScrollBehavior = "smooth") {
+export function scrollToPlanUsageSection(behavior: ScrollBehavior = preferredScrollBehavior()) {
   scrollToBillingSection(planUsageSectionId, behavior);
 }
 
@@ -68,6 +72,7 @@ type AutumnSubscription = {
   planId?: string | null;
   status?: string | null;
   canceledAt?: number | null;
+  currentPeriodStart?: number | null;
   currentPeriodEnd?: number | null;
   plan?: {
     name?: string | null;
@@ -125,23 +130,23 @@ export function getActiveSubscription(
   );
 }
 
-export function formatRenewalDate(timestamp: number | null | undefined) {
+export function formatRenewalDate(timestamp: number | null | undefined, locale: string) {
   if (!timestamp) {
     return null;
   }
 
-  return new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(new Date(timestamp));
+  return new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(timestamp));
 }
 
-export function formatCompactUsageValue(value: number) {
-  return new Intl.NumberFormat(undefined, {
+export function formatCompactUsageValue(value: number, locale: string) {
+  return new Intl.NumberFormat(locale, {
     notation: "compact",
     maximumFractionDigits: 1,
   }).format(value);
 }
 
-export function formatAiCreditUsd(value: number) {
-  return new Intl.NumberFormat(undefined, {
+export function formatAiCreditUsd(value: number, locale: string) {
+  return new Intl.NumberFormat(locale, {
     style: "currency",
     currency: "USD",
     minimumFractionDigits: 2,
@@ -186,6 +191,7 @@ export function formatPrimaryUsageSummary(input: {
   granted: number;
   unlimited?: boolean | null;
   unitLabel?: string;
+  locale: string;
 }) {
   const unitLabel = input.unitLabel ?? getUsageFeatureLabel(planUsagePrimaryFeatureId) ?? "usage";
   const summaryUnitLabel = unitLabel === "AI Credit" ? "AI credits" : unitLabel.toLowerCase();
@@ -195,16 +201,18 @@ export function formatPrimaryUsageSummary(input: {
   }
 
   if (unitLabel === "AI Credit") {
-    return `${formatAiCreditUsd(input.usage)} / ${formatAiCreditUsd(input.granted)} AI credit used`;
+    return `${formatAiCreditUsd(input.usage, input.locale)} / ${formatAiCreditUsd(input.granted, input.locale)} AI credit used`;
   }
 
-  return `${formatCompactUsageValue(input.usage)} / ${formatCompactUsageValue(input.granted)} ${summaryUnitLabel} used`;
+  return `${formatCompactUsageValue(input.usage, input.locale)} / ${formatCompactUsageValue(input.granted, input.locale)} ${summaryUnitLabel} used`;
 }
 
 export function resolvePlanUsageSummary(input: {
   subscriptions: AutumnSubscription[] | undefined | null;
   balances: Record<string, AutumnUsageBalance | undefined> | undefined | null;
   plans: AutumnPlanListItem[] | undefined;
+  /** The app's language, for the renewal date and the amounts. */
+  locale: string;
 }) {
   const activeSubscription = getActiveSubscription(input.subscriptions);
   const activePlanId = activeSubscription?.planId ?? null;
@@ -225,7 +233,7 @@ export function resolvePlanUsageSummary(input: {
   const unlimited = primaryBalance?.unlimited ?? false;
   const renewalTimestamp =
     activeSubscription?.currentPeriodEnd ?? primaryBalance?.nextResetAt ?? null;
-  const renewalLabel = formatRenewalDate(renewalTimestamp);
+  const renewalLabel = formatRenewalDate(renewalTimestamp, input.locale);
 
   return {
     activePlanName,
@@ -236,7 +244,12 @@ export function resolvePlanUsageSummary(input: {
         ? `Access until ${renewalLabel}`
         : `Renews on ${renewalLabel}`
       : null,
-    usageSummary: formatPrimaryUsageSummary({ usage, granted, unlimited }),
+    usageSummary: formatPrimaryUsageSummary({
+      usage,
+      granted,
+      unlimited,
+      locale: input.locale,
+    }),
     usageProgressPercent: getUsageProgressPercent({ usage, granted, unlimited }),
     unlimited,
   };
@@ -246,4 +259,53 @@ export type ResolvedPlanUsageSummary = ReturnType<typeof resolvePlanUsageSummary
 
 export function hasPlanUsageMeter(summary: ResolvedPlanUsageSummary) {
   return summary.unlimited || summary.usageProgressPercent !== null;
+}
+
+/** Share of the AI credit allowance at which the meter turns to a warning accent. */
+export const AI_CREDIT_WARNING_PERCENT = 80;
+
+export type AiCreditMeterTone = "default" | "warning" | "critical";
+
+export type AiCreditMeter = {
+  usage: number;
+  granted: number;
+  remaining: number;
+  unlimited: boolean;
+  /** Share of the allowance used, 0–100, or null when there is no fixed allowance. */
+  percent: number | null;
+  tone: AiCreditMeterTone;
+  resetAt: number | null;
+};
+
+/** The AI credit meter shown in the app footer and on the billing page. */
+export function resolveAiCreditMeter(
+  balances: Record<string, AutumnUsageBalance | undefined> | undefined | null,
+): AiCreditMeter | null {
+  const balance = balances?.[planUsagePrimaryFeatureId];
+  if (!balance) {
+    return null;
+  }
+
+  const usage = balance.usage ?? 0;
+  const granted = balance.granted ?? 0;
+  const unlimited = balance.unlimited ?? false;
+  const percent = getUsageProgressPercent({ usage, granted, unlimited });
+  const tone: AiCreditMeterTone =
+    percent === null
+      ? "default"
+      : percent >= 100
+        ? "critical"
+        : percent >= AI_CREDIT_WARNING_PERCENT
+          ? "warning"
+          : "default";
+
+  return {
+    usage,
+    granted,
+    remaining: unlimited ? 0 : Math.max(0, balance.remaining ?? granted - usage),
+    unlimited,
+    percent,
+    tone,
+    resetAt: balance.nextResetAt ?? null,
+  };
 }

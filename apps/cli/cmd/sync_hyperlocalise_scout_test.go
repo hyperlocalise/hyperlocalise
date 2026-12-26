@@ -215,7 +215,7 @@ func TestWriteHyperlocalisePullReport_Scout(t *testing.T) {
 			t.Fatalf("unexpected error: %v", err)
 		}
 		got := buf.String()
-		if !strings.Contains(got, "action=pull complete=true planned_files=4 downloaded=3 skipped=1 dry_run=false") {
+		if !strings.Contains(got, "action=pull complete=true planned_files=4 downloaded=3 skipped=1 missing=0 dry_run=false") {
 			t.Errorf("text output mismatch: %q", got)
 		}
 	})

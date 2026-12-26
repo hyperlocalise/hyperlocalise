@@ -37,7 +37,7 @@ type QueryActivityInput = ActivityActor & {
 };
 
 export async function enqueueQueryCreatedActivity(
-  input: QueryActivityInput & { source: "manual" | "mcp" | "qa_promote" },
+  input: QueryActivityInput & { source: "manual" | "mcp" | "qa_promote" | "slack" },
 ) {
   return enqueueActivityLogEvent({
     ...activityActor(input),
@@ -68,25 +68,5 @@ export async function enqueueQueryDeletedActivity(input: QueryActivityInput) {
     },
     targetId: input.queryId,
     targetKind: "query",
-  });
-}
-
-export async function enqueueQueryImportedActivity(
-  input: ActivityActor & {
-    itemCount: number;
-    organizationId: string;
-    projectId: string;
-  },
-) {
-  return enqueueActivityLogEvent({
-    ...activityActor(input),
-    eventType: "query_imported",
-    organizationId: input.organizationId,
-    payload: {
-      itemCount: input.itemCount,
-      projectId: input.projectId,
-    },
-    targetId: input.projectId,
-    targetKind: "project",
   });
 }

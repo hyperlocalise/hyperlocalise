@@ -646,3 +646,77 @@ func TestParseTBXTermNote(t *testing.T) {
 		t.Errorf("plain note: labels = %+v, plain = %q", labels, plain)
 	}
 }
+
+func TestSerializeTBXWritesTermFieldsAsTBXBasic(t *testing.T) {
+	strPtr := func(value string) *string { return &value }
+	concepts := []Concept{{
+		ID:   "c1",
+		Note: "Concept note",
+		Terms: []Term{
+			{ID: "exact", Locale: "fr", Term: "panier", PartOfSpeech: "noun", Gender: strPtr("masculine"), TermType: strPtr("acronym"), Description: "Checkout button", Note: "Use in checkout"},
+			{ID: "approx", Locale: "fr", Term: "Paris", PartOfSpeech: "proper noun", TermType: strPtr("full form"), URL: strPtr("https://example.com"), Lemma: strPtr("paris")},
+			{ID: "other", Locale: "fr", Term: "de", PartOfSpeech: "adposition", Note: "[Hyperlocalise::status]::\"looks like a label\""},
+		},
+	}}
+	data, err := SerializeTBX("en", "Glossary", concepts)
+	if err != nil {
+		t.Fatalf("SerializeTBX: %v", err)
+	}
+	var doc struct {
+		ConceptNote string `xml:"text>body>conceptEntry>note"`
+		TermSecs    []struct {
+			ID        string `xml:"id,attr"`
+			TermNotes []struct {
+				Type  string `xml:"type,attr"`
+				Value string `xml:",chardata"`
+			} `xml:"termNote"`
+			Descrips []struct {
+				Type  string `xml:"type,attr"`
+				Value string `xml:",chardata"`
+			} `xml:"descrip"`
+			Note string `xml:"note"`
+		} `xml:"text>body>conceptEntry>langSec>termSec"`
+	}
+	if err := xml.Unmarshal(data, &doc); err != nil {
+		t.Fatalf("unmarshal: %v\n%s", err, data)
+	}
+	if doc.ConceptNote != "Concept note" {
+		t.Errorf("concept note = %q", doc.ConceptNote)
+	}
+	termNotes := func(index int) map[string]string {
+		notes := map[string]string{}
+		for _, note := range doc.TermSecs[index].TermNotes {
+			notes[note.Type] = note.Value
+		}
+		return notes
+	}
+
+	exact := termNotes(0)
+	if exact["partOfSpeech"] != "noun" || exact["grammaticalGender"] != "masculine" || exact["termType"] != "acronym" {
+		t.Errorf("exact termNotes = %v", exact)
+	}
+	if len(doc.TermSecs[0].Descrips) != 1 || doc.TermSecs[0].Descrips[0].Type != "context" || doc.TermSecs[0].Descrips[0].Value != "Checkout button" {
+		t.Errorf("exact descrips = %+v", doc.TermSecs[0].Descrips)
+	}
+	if doc.TermSecs[0].Note != "Use in checkout" {
+		t.Errorf("exact note = %q, want the plain note with no labels", doc.TermSecs[0].Note)
+	}
+
+	approx := termNotes(1)
+	if approx["partOfSpeech"] != "properNoun" || approx["termType"] != "fullForm" {
+		t.Errorf("approx termNotes = %v", approx)
+	}
+	labels, plain := ParseTBXTermNote(doc.TermSecs[1].Note)
+	if plain != "" || labels.PartOfSpeech == nil || *labels.PartOfSpeech != "proper noun" || labels.TermType == nil || *labels.TermType != "full form" ||
+		labels.URL == nil || *labels.URL != "https://example.com" || labels.Lemma == nil || *labels.Lemma != "paris" {
+		t.Errorf("approx labels = %+v, plain %q", labels, plain)
+	}
+
+	if other := termNotes(2); other["partOfSpeech"] != TBX_PICKLIST_OTHER {
+		t.Errorf("other termNotes = %v", other)
+	}
+	labels, plain = ParseTBXTermNote(doc.TermSecs[2].Note)
+	if plain != "[Hyperlocalise::status]::\"looks like a label\"" || labels.Status != nil || labels.PartOfSpeech == nil || *labels.PartOfSpeech != "adposition" {
+		t.Errorf("other labels = %+v, plain %q", labels, plain)
+	}
+}

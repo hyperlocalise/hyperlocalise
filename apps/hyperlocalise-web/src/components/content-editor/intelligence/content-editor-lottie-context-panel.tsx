@@ -15,10 +15,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
 import { useDeferredValue, useMemo } from "react";
-import { FormattedMessage, useIntl } from "react-intl";
 
 import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
-import { contentEditorLottieContextPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import {
   applyLottiePreviewValues,
   buildLottiePreviewValuesFromSegments,
@@ -26,7 +24,7 @@ import {
   loadLottiePreviewBase,
 } from "@/lib/translation/lottie/lottie-preview-load";
 
-import { ContentEditorLottiePlayer } from "./content-editor-lottie-player";
+import { ContentEditorLottiePreview } from "@/packages/content-editor/previewing-strings/lottie-preview";
 
 function ContentEditorLottieContextPanelContent({
   lottieSourceUrl,
@@ -43,8 +41,6 @@ function ContentEditorLottieContextPanelContent({
   activeSegmentKey?: string;
   previewSegments: ReadonlyArray<{ key: string; sourceText: string; targetText: string }>;
 }) {
-  const intl = useIntl();
-
   const sourceValues = buildLottiePreviewValuesFromSegments(previewSegments, "source");
   const targetValues = buildLottiePreviewValuesFromSegments(previewSegments, "target");
   const deferredTargetValues = useDeferredValue(targetValues);
@@ -86,49 +82,15 @@ function ContentEditorLottieContextPanelContent({
   );
 
   const isLoading = sourceBytesQuery.isLoading || previewBaseQuery.isLoading;
-  const emptyLabel = intl.formatMessage(contentEditorLottieContextPanelMessages.previewUnavailable);
 
   return (
-    <section className="space-y-3">
-      <div>
-        <h3 className="text-xs font-medium text-muted-foreground">
-          <FormattedMessage {...contentEditorLottieContextPanelMessages.title} />
-        </h3>
-        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-          <FormattedMessage {...contentEditorLottieContextPanelMessages.description} />
-        </p>
-      </div>
-
-      <div className="space-y-4">
-        <figure className="space-y-2">
-          <figcaption className="text-xs font-medium text-muted-foreground">
-            <FormattedMessage
-              {...contentEditorLottieContextPanelMessages.sourcePreview}
-              values={{ locale: sourceLocale }}
-            />
-          </figcaption>
-          <ContentEditorLottiePlayer
-            animationData={sourcePreview}
-            isLoading={isLoading}
-            emptyLabel={emptyLabel}
-          />
-        </figure>
-
-        <figure className="space-y-2">
-          <figcaption className="text-xs font-medium text-muted-foreground">
-            <FormattedMessage
-              {...contentEditorLottieContextPanelMessages.targetPreview}
-              values={{ locale: targetLocale }}
-            />
-          </figcaption>
-          <ContentEditorLottiePlayer
-            animationData={targetPreview}
-            isLoading={isLoading}
-            emptyLabel={emptyLabel}
-          />
-        </figure>
-      </div>
-    </section>
+    <ContentEditorLottiePreview
+      sourceAnimation={sourcePreview}
+      targetAnimation={targetPreview}
+      sourceLocale={sourceLocale}
+      targetLocale={targetLocale}
+      isLoading={isLoading}
+    />
   );
 }
 
@@ -144,7 +106,7 @@ export const ContentEditorLottieContextPanel = observer(function ContentEditorLo
     return null;
   }
 
-  const previewSegments = workspace.queueSegments.map((meta) => {
+  const previewSegments = workspace.queue.segments.map((meta) => {
     const target = workspace.targetState(meta.id);
     return {
       key: meta.key,

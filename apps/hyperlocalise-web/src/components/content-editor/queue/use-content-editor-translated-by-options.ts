@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import { useQuery } from "@tanstack/react-query";
+import type { TranslatedByOption } from "@/packages/content-editor/filtering-strings/translated-by-options";
 import { useIntl, type IntlShape } from "react-intl";
 
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -21,13 +22,11 @@ import {
   translatedByMemberQualifier,
 } from "@/lib/projects/translations/translated-by-qualifier";
 
-import { contentEditorTranslatedByMessages } from "./content-editor-translated-by.messages";
+import { contentEditorTranslatedByMessages } from "@/packages/content-editor/filtering-strings/translated-by.messages";
 
 /** How many of the project's most recent jobs the picker offers. */
 const TRANSLATED_BY_JOB_LIMIT = 20;
 const TRANSLATED_BY_STALE_TIME_MS = 60_000;
-
-export type TranslatedByOption = { qualifier: string; label: string };
 
 export type TranslatedByJob = { id: string; inputPayload?: unknown };
 
@@ -85,6 +84,7 @@ export function useContentEditorTranslatedByOptions({
     .map((member) => ({
       qualifier: translatedByMemberQualifier(member.userId),
       label: member.displayName.trim() || member.email,
+      person: { userId: member.userId, avatarUrl: member.avatarUrl },
     }));
   const jobs: TranslatedByOption[] = (jobsQuery.data ?? []).map((job) => ({
     qualifier: translatedByJobQualifier(job.id),

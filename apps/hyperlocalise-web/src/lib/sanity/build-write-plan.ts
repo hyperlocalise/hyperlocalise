@@ -13,28 +13,25 @@
 import type { ApiAuthContext } from "@/api/auth/workos";
 import { ProjectTranslationService } from "@/lib/projects/translations/project-translation-service";
 
-import { applySanityTranslationsToDocument } from "./apply-translations";
+import { applySanityTranslationsToDocument, readSanitySourceText } from "./apply-translations";
 import { readSanityTranslationMap, type SanityTranslationMap } from "./document-json";
-import { sourceKeysMissingApprovedTranslations } from "./push-sanity-translations";
-import { isSanityStampSegmentKey } from "./segment-file";
+import { findCollectedSanitySourcePath, getAccessibleSanityProject } from "./localize-document";
+import { isSanityStampSegmentKey, normalizeSanitySegmentText } from "./segment-file";
 import type { SanityDocumentRecord } from "./sanity-field-value";
+import {
+  loadProjectDeliveryRequirement,
+  requiresApproval,
+} from "@/lib/projects/delivery/delivery-requirement";
 
-function fieldPathsFromStampKeys(translations: SanityTranslationMap): SanityTranslationMap {
-  const mapped: SanityTranslationMap = {};
-  for (const [key, value] of Object.entries(translations)) {
-    if (isSanityStampSegmentKey(key)) {
-      mapped[key.slice("sanity.k.".length)] = value;
-      continue;
-    }
-    mapped[key] = value;
-  }
-  return mapped;
+function fieldPathOf(key: string): string {
+  return isSanityStampSegmentKey(key) ? key.slice("sanity.k.".length) : key;
 }
 
 export type SanityPluginWritePlan = {
   i18nMode: "document" | "field";
   targetSanityLocale: string;
   document: SanityDocumentRecord;
+  /** Strings without a translation, and strings whose text in Sanity is not the translated one. */
   missingKeys: string[];
   translatedKeyCount: number;
 };
@@ -48,12 +45,25 @@ export async function buildSanityPluginWritePlan(input: {
   sourceSanityLocale: string;
   targetSanityLocale: string;
 }): Promise<SanityPluginWritePlan> {
+  const project = await getAccessibleSanityProject(input.auth, input.projectId);
+  if (!project) {
+    throw new Error("sanity_project_not_found");
+  }
+
   const translationService = new ProjectTranslationService();
   const organizationId = input.auth.organization.localOrganizationId;
+  // The Studio builds the path from the document's title, which may have changed since.
+  const sourcePath =
+    (await findCollectedSanitySourcePath({
+      organizationId,
+      projectId: input.projectId,
+      sourcePath: input.sourcePath,
+      documentId: input.document._id,
+    })) ?? input.sourcePath;
   const sourceFile = await translationService.getRepositorySourceFileByPath({
     organizationId,
     projectId: input.projectId,
-    sourcePath: input.sourcePath,
+    sourcePath,
   });
   if (!sourceFile) {
     throw new Error("sanity_document_not_collected");
@@ -65,21 +75,43 @@ export async function buildSanityPluginWritePlan(input: {
     repositorySourceFileId: sourceFile.id,
     limit: 5_000,
   });
-  const sourceKeys = keyRows.map((row) => row.key);
 
+  const requirement = await loadProjectDeliveryRequirement({
+    organizationId,
+    projectId: input.projectId,
+  });
   const loaded = await translationService.loadAsPrefilledEntries({
     organizationId,
     projectId: input.projectId,
-    sourcePath: input.sourcePath,
+    sourcePath,
     targetLocale: input.targetSanityLocale,
-    approvedTranslationsOnly: false,
+    approvedTranslationsOnly: requiresApproval(requirement),
     readyTranslationsOnly: false,
   });
   const stampTranslations = readSanityTranslationMap(loaded.prefilled);
-  const missingCount = sourceKeysMissingApprovedTranslations(sourceKeys, stampTranslations);
-  const missingKeys =
-    missingCount > 0 ? sourceKeys.filter((key) => !stampTranslations[key]?.trim()) : [];
-  const translations = fieldPathsFromStampKeys(stampTranslations);
+  // Keys name a place in the document. Text that changed in Sanity since it was sent must not get
+  // the translation of what was there before.
+  const missingKeys: string[] = [];
+  const translations: SanityTranslationMap = {};
+  for (const row of keyRows) {
+    const fieldPath = fieldPathOf(row.key);
+    const translation = stampTranslations[row.key];
+    const currentText = readSanitySourceText({
+      document: input.document,
+      i18nMode: input.i18nMode,
+      sourceSanityLocale: input.sourceSanityLocale,
+      fieldPath,
+    });
+    const isCurrent =
+      currentText !== null &&
+      normalizeSanitySegmentText(currentText) ===
+        normalizeSanitySegmentText(row.importedSourceText ?? row.sourceText);
+    if (translation?.trim() && isCurrent) {
+      translations[fieldPath] = translation;
+    } else {
+      missingKeys.push(row.key);
+    }
+  }
 
   const document = applySanityTranslationsToDocument({
     document: input.document,
@@ -94,8 +126,6 @@ export async function buildSanityPluginWritePlan(input: {
     targetSanityLocale: input.targetSanityLocale,
     document,
     missingKeys,
-    translatedKeyCount: Object.keys(stampTranslations).filter((key) =>
-      stampTranslations[key]?.trim(),
-    ).length,
+    translatedKeyCount: Object.keys(translations).length,
   };
 }

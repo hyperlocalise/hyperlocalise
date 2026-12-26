@@ -10,16 +10,23 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/autumn"
+	"github.com/hyperlocalise/hyperlocalise/internal/aipolicy"
 	"github.com/hyperlocalise/hyperlocalise/internal/authz"
+	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
+	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/jackc/pgx/v5"
 )
 
 const (
-	projectRequestTimeout    = 30 * time.Second
+	projectRequestTimeout = 30 * time.Second
+	// projectBranchTimeout is for the requests that read or write all strings of a branch: about 17 s
+	// to create one with 100,000 strings. It stays below serverWriteTimeout, and below the 60 s that
+	// load balancers commonly allow.
+	projectBranchTimeout     = 55 * time.Second
 	projectFilesDefaultLimit = 500
 	projectFilesMaxLimit     = 1000
 )
@@ -31,6 +38,13 @@ type projectAPI struct {
 	activityLog activityLogPublisher
 	// tms reads live TMS projects; nil when the web app can't mint tokens.
 	tms *tmsImports
+	// storedFiles serves links to stored files. Nil until object storage is configured.
+	storedFiles *storedFileService
+	// objects deletes the screenshot images a branch merge or delete leaves behind.
+	objects *objectstore.Registry
+
+	// savingWordCounts is true while word counts are saved after a progress request answered.
+	savingWordCounts atomic.Bool
 
 	testBeforeUpdateWrite func()
 	testBeforeLocaleLock  func()
@@ -42,6 +56,18 @@ type projectActor struct {
 	// vendor is set for a person in a vendor team, who reaches only their own tasks
 	// (vendor-access.go). Only the routes opened to vendors see it set.
 	vendor bool
+	// credentialID and credentialKind (api_key or agent) are set when the actor is a personal
+	// access token or registered agent acting for its owner through the public API, so the
+	// activity log names the credential as the web app's publicApiActivityActor does.
+	credentialID, credentialKind string
+}
+
+// activityActor is who the activity log names for the actor's own actions.
+func (a projectActor) activityActor() (kind, credentialID string) {
+	if a.credentialID != "" {
+		return a.credentialKind, a.credentialID
+	}
+	return "user", ""
 }
 
 func (a projectActor) isVendor() bool {
@@ -81,6 +107,10 @@ type projectError struct {
 	status        int
 	code, message string
 	details       map[string]any
+	// workflowRejected marks a web app workflow call that definitely did not run: it was
+	// never sent, or the web app answered with a 4xx. Any other failure leaves the outcome
+	// unknown.
+	workflowRejected bool
 }
 
 func (e *projectError) Error() string { return e.code }
@@ -138,9 +168,17 @@ func (api *projectAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 			api.handleWith(fn, false, projectFileUploadBodyLimit, projectWorkflowTimeout),
 		)
 	}
+	// An action that runs in the web app, which may take longer than a query here.
+	routeWorkflow := func(pattern string, fn func(*http.Request, projectActor) (any, int, error)) {
+		registerAuthenticated(mux, verifier, pattern, api.handleWith(fn, false, projectBodyLimit, projectWorkflowTimeout))
+	}
+	routeWholeBranch := func(pattern string, fn func(*http.Request, projectActor) (any, int, error)) {
+		registerAuthenticated(mux, verifier, pattern, api.handleWith(fn, false, projectBodyLimit, projectBranchTimeout))
+	}
 	route("GET "+projects, bindActor(api, (*projectAPI).listHandler))
 	route("POST "+projects, bindActor(api, (*projectAPI).createHandler))
 	api.registerTemplates(route)
+	api.registerJobTemplateApply(mux, verifier)
 	route("GET "+project, bindActor(api, (*projectAPI).getHandler))
 	route("PATCH "+project, bindActor(api, (*projectAPI).updateHandler))
 	route("DELETE "+project, bindActor(api, (*projectAPI).deleteHandler))
@@ -149,34 +187,53 @@ func (api *projectAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	route("GET "+project+"/content-editor-behavior", bindActor(api, (*projectAPI).contentEditorBehaviorHandler))
 	route("PATCH "+project+"/content-editor-behavior", bindActor(api, (*projectAPI).updateContentEditorBehaviorHandler))
 	route("GET "+project+"/content-editor-behavior/preview", bindActor(api, (*projectAPI).contentEditorBehaviorPreviewHandler))
+	route("GET "+project+"/placeholder-patterns", bindActor(api, (*projectAPI).placeholderPatternsHandler))
+	route("PUT "+project+"/placeholder-patterns", bindActor(api, (*projectAPI).updatePlaceholderPatternsHandler))
 	route("GET "+orgRoutePrefix+"/tms/projects", bindActor(api, (*projectAPI).liveProjectsHandler))
 	route("GET "+orgRoutePrefix+"/tms/jobs", bindActor(api, (*projectAPI).liveWorkspaceJobsHandler))
 	route("GET "+project+"/files", bindActor(api, (*projectAPI).filesHandler))
+	route("GET "+orgRoutePrefix+"/files/{fileId}/download-url", bindActor(api, (*projectAPI).storedFileDownloadURLHandler))
+	route("POST "+orgRoutePrefix+"/uploads", bindActor(api, (*projectAPI).startUploadHandler))
 	routeFileUpload("POST "+project+"/files", bindActor(api, (*projectAPI).uploadFileHandler))
-	route("GET "+project+"/files/download", bindActor(api, (*projectAPI).downloadFileHandler))
+	api.registerContentSync(routeWorkflow, project)
+	routeWorkflow("GET "+project+"/repositories", bindActor(api, (*projectAPI).projectRepositoriesHandler))
+	routeWorkflow("GET "+project+"/job-models", bindActor(api, (*projectAPI).jobModelsHandler))
+	routeWorkflow("POST "+project+"/job-cost-estimates", bindActor(api, (*projectAPI).jobCostEstimateHandler))
+	routeWorkflow("PUT "+project+"/repositories", bindActor(api, (*projectAPI).updateProjectRepositoriesHandler))
+	routeWorkflow("DELETE "+project+"/files", bindActor(api, (*projectAPI).deleteFileHandler))
+	routeWorkflow("POST "+project+"/files/move", bindActor(api, (*projectAPI).moveFileHandler))
+	routeWorkflow("GET "+project+"/files/download", bindActor(api, (*projectAPI).downloadFileHandler))
+	routeWorkflow("POST "+project+"/files/translations/builds", bindActor(api, (*projectAPI).createTranslationBuildHandler))
+	route("GET "+project+"/files/translations/builds/{buildId}", bindActor(api, (*projectAPI).translationBuildHandler))
+	route("GET "+project+"/files/translations/builds/{buildId}/download", bindActor(api, (*projectAPI).translationBuildDownloadHandler))
 	routeFileUpload(
 		"POST "+project+"/files/translations/import",
 		bindActor(api, (*projectAPI).importTranslationsHandler),
 	)
+	route("GET "+project+"/files/translations/import/{importId}", bindActor(api, (*projectAPI).translationImportHandler))
+	routeFileUpload("POST "+project+"/files/bilingual/import", bindActor(api, (*projectAPI).bilingualImportHandler))
 	route("POST "+project+"/files/translate", bindActor(api, (*projectAPI).translateFileHandler))
 	route("GET "+project+"/files/settings", bindActor(api, (*projectAPI).fileSettingsGetHandler))
 	route("POST "+project+"/files/settings", bindActor(api, (*projectAPI).fileSettingsPatchHandler))
 	route("POST "+project+"/files/use-translation-as-source", bindActor(api, (*projectAPI).useTranslationAsSourceHandler))
 	route("GET "+project+"/files/branches", bindActor(api, (*projectAPI).fileBranchesHandler))
 	route("GET "+project+"/branches", bindActor(api, (*projectAPI).listBranchesHandler))
-	route("POST "+project+"/branches", bindActor(api, (*projectAPI).createBranchHandler))
+	routeWholeBranch("POST "+project+"/branches", bindActor(api, (*projectAPI).createBranchHandler))
 	route("PATCH "+project+"/branches/{branchName}", bindActor(api, (*projectAPI).updateBranchHandler))
-	route("DELETE "+project+"/branches/{branchName}", bindActor(api, (*projectAPI).deleteBranchHandler))
-	route("GET "+project+"/branches/{branchName}/merge", bindActor(api, (*projectAPI).previewMergeHandler))
-	route("POST "+project+"/branches/{branchName}/merge", bindActor(api, (*projectAPI).mergeBranchHandler))
-	route("POST "+project+"/branches/{branchName}/sync", bindActor(api, (*projectAPI).syncBranchHandler))
+	routeWholeBranch("DELETE "+project+"/branches/{branchName}", bindActor(api, (*projectAPI).deleteBranchHandler))
+	routeWholeBranch("GET "+project+"/branches/{branchName}/merge", bindActor(api, (*projectAPI).previewMergeHandler))
+	routeWholeBranch("POST "+project+"/branches/{branchName}/merge", bindActor(api, (*projectAPI).mergeBranchHandler))
+	routeWholeBranch("POST "+project+"/branches/{branchName}/sync", bindActor(api, (*projectAPI).syncBranchHandler))
 	route("GET "+project+"/hidden-files", bindActor(api, (*projectAPI).hiddenFilesHandler))
+	route("PUT "+project+"/files/hidden", bindActor(api, (*projectAPI).setFileHiddenHandler))
+	route("GET "+project+"/source-review", bindActor(api, (*projectAPI).sourceReviewHandler))
 	route("GET "+project+"/file-progress", bindActor(api, (*projectAPI).fileProgressHandler))
+	route("GET "+project+"/source-changes", bindActor(api, (*projectAPI).sourceChangesHandler))
 	route("GET "+project+"/members", bindActor(api, (*projectAPI).liveProjectMembersHandler))
+	route("GET "+project+"/locale-readiness", bindActor(api, (*projectAPI).liveLocaleReadinessHandler))
 	route("GET "+project+"/jobs", bindActor(api, (*projectAPI).projectJobsListHandler))
 	route("POST "+project+"/jobs", bindActor(api, (*projectAPI).projectJobsCreateHandler))
 	route("POST "+project+"/jobs/{jobId}/actions", bindActor(api, (*projectAPI).nativeJobActionHandler))
-	route("POST "+project+"/issue-sheet/import", bindActor(api, (*projectAPI).importQueriesHandler))
 	route("GET "+project+"/jobs/{jobId}", bindActor(api, (*projectAPI).projectJobDetailHandler))
 	route("GET "+project+"/jobs/{jobId}/status", bindActor(api, (*projectAPI).projectJobStatusHandler))
 	route("GET "+project+"/jobs/{jobId}/files", bindActor(api, (*projectAPI).projectJobFilesHandler))
@@ -198,6 +255,7 @@ func (api *projectAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	route("POST "+orgRoutePrefix+"/jobs/{jobId}/retry", bindActor(api, (*projectAPI).orgJobRetryHandler))
 	route("POST "+orgRoutePrefix+"/jobs/{jobId}/cancel", bindActor(api, (*projectAPI).orgJobCancelHandler))
 	route("POST "+orgRoutePrefix+"/jobs/{jobId}/mark-failed", bindActor(api, (*projectAPI).orgJobMarkFailedHandler))
+	route("POST "+orgRoutePrefix+"/jobs/{jobId}/reopen", bindActor(api, (*projectAPI).orgJobReopenHandler))
 	// Open to vendors for a vendor team's manager, who hands the team's tasks out.
 	routeAllowingVendor("GET "+orgRoutePrefix+"/jobs/{jobId}/assignable-owners", bindActor(api, (*projectAPI).orgJobAssignableOwnersHandler))
 	routeAllowingVendor("POST "+orgRoutePrefix+"/jobs/{jobId}/mark-done", bindActor(api, (*projectAPI).orgJobMarkDoneHandler))
@@ -205,11 +263,18 @@ func (api *projectAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	// Open to vendors: anyone eligible in a task's audience may claim it, and its owner give it back.
 	routeAllowingVendor("POST "+orgRoutePrefix+"/jobs/{jobId}/claim", bindActor(api, (*projectAPI).orgJobClaimHandler))
 	routeAllowingVendor("POST "+orgRoutePrefix+"/jobs/{jobId}/release", bindActor(api, (*projectAPI).orgJobReleaseHandler))
+	// Open to vendors: whoever a task was given or offered to answers for themselves.
+	routeAllowingVendor("POST "+orgRoutePrefix+"/jobs/{jobId}/accept", bindActor(api, (*projectAPI).orgJobAcceptHandler))
+	routeAllowingVendor("POST "+orgRoutePrefix+"/jobs/{jobId}/decline", bindActor(api, (*projectAPI).orgJobDeclineHandler))
 	route("PUT "+orgRoutePrefix+"/jobs/{jobId}/audience", bindActor(api, (*projectAPI).orgJobAudienceHandler))
+	route("PUT "+orgRoutePrefix+"/jobs/{jobId}/after", bindActor(api, (*projectAPI).orgJobAfterHandler))
+	route("PUT "+orgRoutePrefix+"/jobs/{jobId}/urgent", bindActor(api, (*projectAPI).orgJobUrgentHandler))
+	route("GET "+orgRoutePrefix+"/jobs/{jobId}/after-candidates", bindActor(api, (*projectAPI).orgJobAfterCandidatesHandler))
 	route("POST "+orgRoutePrefix+"/jobs/bulk", bindActor(api, (*projectAPI).orgJobsBulkHandler))
-	route("GET "+orgRoutePrefix+"/jobs/{jobId}/agent-runs", bindActor(api, (*projectAPI).orgJobAgentRunsHandler))
-	route("POST "+orgRoutePrefix+"/jobs/{jobId}/agent-runs", bindActor(api, (*projectAPI).orgJobCreateAgentRunHandler))
-	route("PATCH "+orgRoutePrefix+"/jobs/{jobId}/agent-runs/{agentRunId}/review", bindActor(api, (*projectAPI).orgJobReviewAgentRunHandler))
+	routeFileUpload("POST "+project+"/job-reference-files", bindActor(api, (*projectAPI).projectJobReferenceFilesAddHandler))
+	routeAllowingVendor("GET "+orgRoutePrefix+"/jobs/{jobId}/reference-files", bindActor(api, (*projectAPI).jobReferenceFilesHandler))
+	routeAllowingVendor("GET "+orgRoutePrefix+"/jobs/{jobId}/reference-files/{fileId}/download-url", bindActor(api, (*projectAPI).jobReferenceFileDownloadHandler))
+	route("DELETE "+orgRoutePrefix+"/jobs/{jobId}/reference-files/{fileId}", bindActor(api, (*projectAPI).jobReferenceFileRemoveHandler))
 	route("POST "+project+"/jobs/{jobId}/keys", bindActor(api, (*projectAPI).projectJobAddKeysHandler))
 }
 
@@ -218,7 +283,7 @@ func (api *projectAPI) actorFor(ctx context.Context, claims AuthClaims, slug str
 	if err != nil {
 		return projectActor{}, mapOrganizationAccessError(err, projectFailure)
 	}
-	return projectActor{userID: resolved.userID, organizationID: resolved.organizationID, role: resolved.role, vendor: vendor}, nil
+	return projectActor{userID: resolved.UserID, organizationID: resolved.OrganizationID, role: resolved.Role, vendor: vendor}, nil
 }
 
 func (api *projectAPI) handle(fn func(*http.Request, projectActor) (any, int, error)) http.Handler {
@@ -268,6 +333,12 @@ func (api *projectAPI) handleWith(
 			writeProjectError(w, r, "handle", err)
 			return
 		}
+		if withHeaders, ok := value.(projectResponseHeaders); ok {
+			for name, headerValue := range withHeaders.headers {
+				w.Header().Set(name, headerValue)
+			}
+			value = withHeaders.body
+		}
 		if status == http.StatusNoContent {
 			w.WriteHeader(status)
 			return
@@ -296,6 +367,8 @@ func (api *projectAPI) listHandler(r *http.Request, actor projectActor) (any, in
 			'description', p.description,
 			'translationContext', p.translation_context,
 			'defaultJobTemplateId', p.default_job_template_id,
+			'icon', p.icon,
+			'dueAt', p.due_at,
 			'source', p.source,
 			'externalProviderKind', p.external_provider_kind,
 			'externalProjectId', p.external_project_id,
@@ -377,7 +450,8 @@ func (api *projectAPI) contentEditorBehaviorHandler(r *http.Request, actor proje
 	if err != nil {
 		return nil, 0, err
 	}
-	behavior, err := loadContentEditorBehavior(r.Context(), api.pool, projectID, actor)
+	// The editor needs it for everyone who can open the project.
+	behavior, err := loadContentEditorBehaviorWith(r.Context(), api.pool, projectID, actor, formatProjectReadAccessSQL(3, 4, 2))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, 0, projectNotFound()
 	}
@@ -391,32 +465,66 @@ type contentEditorBehavior struct {
 	automaticallyGroupIdenticalStrings bool
 	groupingRevision                   int
 	approvedTranslationsOnSourceChange string
-	sourceTextEditable                 bool
-	pretranslation                     nativeproject.Pretranslation
+	// deliveryRequirement is what a translation needs before it leaves the project; see
+	// delivery-requirement.go.
+	deliveryRequirement string
+	sourceTextEditable  bool
+	// sourceReviewRequired holds translation of a string back until a person approves its source
+	// text (internal/sourcereview).
+	sourceReviewRequired bool
+	pretranslation       nativeproject.Pretranslation
+	// aiDisabled is the project's own switch. aiDisabledBy is the widest one that is off, among
+	// the workspace's, the owning team's and the project's.
+	aiDisabled   bool
+	aiDisabledBy aipolicy.DisabledBy
+	// grantOnly is true for someone who manages the project only through a grant. The editor
+	// routes hold them to their grants, so the editor offers them no project-wide text changes.
+	grantOnly bool
 }
 
-func loadContentEditorBehavior(ctx context.Context, db interface {
+type contentEditorBehaviorDB interface {
 	QueryRow(context.Context, string, ...any) pgx.Row
-}, projectID string, actor projectActor,
-) (contentEditorBehavior, error) {
+}
+
+// loadContentEditorBehavior is for changing a project: a share counts only when it lets the actor
+// manage the project.
+func loadContentEditorBehavior(ctx context.Context, db contentEditorBehaviorDB, projectID string, actor projectActor) (contentEditorBehavior, error) {
+	accessSQL := formatQaProjectTeamAccessSQL(3, 4, 2)
+	if actor.canMutateProjects() {
+		accessSQL = formatProjectManageAccessSQL(3, 4, 2)
+	}
+	return loadContentEditorBehaviorWith(ctx, db, projectID, actor, accessSQL)
+}
+
+func loadContentEditorBehaviorWith(ctx context.Context, db contentEditorBehaviorDB, projectID string, actor projectActor, accessSQL string) (contentEditorBehavior, error) {
 	var behavior contentEditorBehavior
 	err := db.QueryRow(ctx, `
 		select p.automatically_group_identical_strings, p.cat_grouping_revision,
-			p.approved_translations_on_source_change, p.source_text_editable,
+			p.approved_translations_on_source_change, p.delivery_requirement, p.source_text_editable, p.source_review_required,
 			p.pretranslation_memory_threshold, p.pretranslation_confirm_exact_matches,
 			p.pretranslation_lock_exact_matches, p.pretranslation_ai_fill,
-			p.pretranslation_strict_terminology
+			p.pretranslation_strict_terminology, p.pretranslation_memory_examples, p.ai_disabled, `+aipolicy.Level("ai_org", "ai_team", "p")+`,
+			not `+formatQaProjectTeamAccessSQL(3, 4, 2)+`
 		from projects p
-		where `+nativeProjectOwnedWhere+formatQaProjectTeamAccessSQL(3, 4, 2),
+		join organizations ai_org on ai_org.id = p.organization_id
+		left join teams ai_team on ai_team.id = p.team_id
+		where `+nativeProjectOwnedWhere+accessSQL,
 		projectID,
 		actor.organizationID,
 		actor.canReadAllTeams(),
 		actor.userID,
 	).Scan(&behavior.automaticallyGroupIdenticalStrings, &behavior.groupingRevision, &behavior.approvedTranslationsOnSourceChange,
-		&behavior.sourceTextEditable, &behavior.pretranslation.MemoryThreshold,
+		&behavior.deliveryRequirement, &behavior.sourceTextEditable, &behavior.sourceReviewRequired, &behavior.pretranslation.MemoryThreshold,
 		&behavior.pretranslation.ConfirmExactMatches, &behavior.pretranslation.LockExactMatches,
-		&behavior.pretranslation.AIFill, &behavior.pretranslation.StrictTerminology)
+		&behavior.pretranslation.AIFill, &behavior.pretranslation.StrictTerminology, &behavior.pretranslation.MemoryExamples,
+		&behavior.aiDisabled, &behavior.aiDisabledBy,
+		&behavior.grantOnly)
 	return behavior, err
+}
+
+// canReviewSource is whether the actor may approve source text, in a project that asks for it.
+func (b contentEditorBehavior) canReviewSource(actor projectActor) bool {
+	return !b.grantOnly && b.sourceReviewRequired && actor.canMutateProjects()
 }
 
 func (b contentEditorBehavior) response(actor projectActor) map[string]any {
@@ -425,13 +533,21 @@ func (b contentEditorBehavior) response(actor projectActor) map[string]any {
 			"automaticallyGroupIdenticalStrings": b.automaticallyGroupIdenticalStrings,
 			"groupingRevision":                   b.groupingRevision,
 			"approvedTranslationsOnSourceChange": b.approvedTranslationsOnSourceChange,
+			"deliveryRequirement":                b.deliveryRequirement,
 			"sourceTextEditable":                 b.sourceTextEditable,
+			"sourceReviewRequired":               b.sourceReviewRequired,
 			"pretranslation":                     b.pretranslation,
+			"aiDisabled":                         b.aiDisabled,
+			"aiDisabledBy":                       b.aiDisabledBy.JSON(),
 			"canManage":                          actor.canManageContentEditorBehavior(),
 			// The content editor's source text control; the same roles the editor route allows.
-			"canEditSourceText": b.sourceTextEditable && actor.canMutateProjects(),
+			"canEditSourceText": !b.grantOnly && b.sourceTextEditable && actor.canMutateProjects(),
+			// Approving source text before it is translated; the editor route allows the same roles.
+			"canReviewSource": b.canReviewSource(actor),
 			// Editing tags and the design link in the content editor; the editor route allows the same roles.
-			"canEditKeyDetails": actor.canMutateProjects(),
+			"canEditKeyDetails": !b.grantOnly && actor.canMutateProjects(),
+			// Find and replace across strings; the replace routes allow the same roles.
+			"canFindReplace": !b.grantOnly && roleCanFindReplace(actor.role),
 		},
 	}
 }
@@ -514,7 +630,7 @@ func (api *projectAPI) files(ctx context.Context, actor projectActor, projectID 
 		filters = append(filters, "false")
 	}
 	if query.search != "" {
-		args = append(args, "%"+query.search+"%")
+		args = append(args, containsPattern(query.search))
 		filters = append(filters, fmt.Sprintf("(ranked.source_path ilike $%d or ranked.filename ilike $%d)", len(args), len(args)))
 	}
 	if query.locale != "" && query.locale != "all" {
@@ -539,7 +655,7 @@ func (api *projectAPI) files(ctx context.Context, actor projectActor, projectID 
 				v.workflow_run_id, v.created_at as uploaded_at, v.stored_file_id,
 				v.ingest_state, v.ingest_error,
 				f.metadata, f.filename, f.byte_size,
-				sf.branch_name,
+				sf.branch_name, sf.is_hidden as file_hidden,
 				row_number() over (
 					partition by v.repository_source_file_id
 					order by v.created_at desc, v.id desc
@@ -569,21 +685,24 @@ func (api *projectAPI) files(ctx context.Context, actor projectActor, projectID 
 			where j.organization_id = $2 and j.project_id = $1
 			order by d.source_file_version_id, j.created_at desc, j.id desc
 		),
-		latest_locale_jobs as (
-			select distinct on (d.source_file_version_id, locale.value)
-				d.source_file_version_id, locale.value as locale, j.status
-			from translation_job_details d
-			join jobs j on j.id = d.job_id
-			join selected s on s.version_id = d.source_file_version_id
-			cross join lateral jsonb_array_elements_text(
-				case
-					when jsonb_typeof(j.input_payload->'targetLocales') = 'array'
-					then j.input_payload->'targetLocales'
-					else '[]'::jsonb
-				end
-			) locale(value)
+		-- Files with work still open: a job on any of the file's versions, or on some of its strings.
+		-- latest_jobs sees neither a job on an older upload nor one on strings.
+		open_jobs as (
+			select j.id
+			from jobs j
 			where j.organization_id = $2 and j.project_id = $1
-			order by d.source_file_version_id, locale.value, j.created_at desc, j.id desc
+				and j.status in ('queued', 'running', 'waiting_for_review')
+		),
+		open_job_files as (
+			select v.repository_source_file_id
+			from open_jobs j
+			join translation_job_details d on d.job_id = j.id
+			join repository_source_file_versions v on v.id = d.source_file_version_id
+			union
+			select k.repository_source_file_id
+			from open_jobs j
+			join translation_job_keys jk on jk.job_id = j.id
+			join project_translation_keys k on k.id = jk.translation_key_id
 		),
 		hidden_files as (
 			select k.repository_source_file_id
@@ -593,7 +712,11 @@ func (api *projectAPI) files(ctx context.Context, actor projectActor, projectID 
 				and ` + editorCatExcludeCalloutFenceSQL("k") + `
 			group by k.repository_source_file_id
 			having bool_and(k.is_hidden)
-		)
+		),
+		` + nativeFileLocaleReadinessCTEs(`
+			select s.repository_source_file_id as file_id, p.id as project_id, p.target_locales
+			from selected s
+			cross join project p`, "$2") + `
 		select exists(select 1 from project),
 			coalesce((
 				select jsonb_agg(
@@ -610,38 +733,26 @@ func (api *projectAPI) files(ctx context.Context, actor projectActor, projectID 
 						'byteSize', s.byte_size,
 						'ingestState', s.ingest_state,
 						'ingestError', s.ingest_error,
-						'isHidden', exists(
+						'isHidden', s.file_hidden or exists(
 							select 1 from hidden_files h
 							where h.repository_source_file_id = s.repository_source_file_id
 						),
+						'isFileHidden', s.file_hidden,
 						'provider', null,
 						'latestJob', case when j.id is null then null else jsonb_build_object(
 							'id', j.id,
 							'status', j.status,
 							'createdAt', j.created_at,
 							'type', j.type
-						) end
+						) end,
+						'inOpenJob', exists(
+							select 1 from open_job_files o
+							where o.repository_source_file_id = s.repository_source_file_id
+						)
 					) || case
 						when jsonb_array_length(p.target_locales) = 0 then '{}'::jsonb
 						else jsonb_build_object(
-							'localeReadiness', (
-								select jsonb_object_agg(locale.value, coalesce(
-									case lj.status
-										when 'succeeded' then 'ready'
-										when 'waiting_for_review' then 'needs_review'
-										when 'failed' then 'stale'
-										when 'cancelled' then 'stale'
-										when 'queued' then 'in_progress'
-										when 'running' then 'in_progress'
-										else 'missing'
-									end,
-									'missing'
-								))
-								from jsonb_array_elements_text(p.target_locales) locale(value)
-								left join latest_locale_jobs lj
-									on lj.source_file_version_id = s.version_id
-									and lj.locale = locale.value
-							)
+							'localeReadiness', coalesce(r.locale_readiness, '{}'::jsonb)
 						)
 					end
 					order by s.source_path
@@ -649,6 +760,7 @@ func (api *projectAPI) files(ctx context.Context, actor projectActor, projectID 
 				from selected s
 				cross join project p
 				left join latest_jobs j on j.source_file_version_id = s.version_id
+				left join file_locale_readiness r on r.file_id = s.repository_source_file_id
 			), '[]'::jsonb)`
 
 	var exists bool

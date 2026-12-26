@@ -12,50 +12,33 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { useState } from "react";
-import { CheckCircleIcon, CircleIcon, SpinnerGapIcon, TrashIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
-import { toast } from "sonner";
+import { useIntl } from "react-intl";
 
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Row } from "@/components/ui/layout/row";
-import { Rows } from "@/components/ui/layout/rows";
-import { TypographyP } from "@/components/ui/typography";
 import { apiClient } from "@/lib/api-client-instance";
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import {
+  isSampleGuideline,
   SAMPLE_GUIDELINE_DOCUMENTS,
-  SAMPLE_GUIDELINE_FILENAMES,
 } from "@/lib/sample-workspace/sample-workspace-content";
 
-import { sampleWorkspaceSectionMessages as messages } from "./sample-workspace-section.messages";
+import {
+  SampleWorkspace,
+  type SampleWorkspaceStepState,
+  type SampleWorkspaceSteps,
+} from "@/packages/workspace/editing-workspace/sample-workspace";
+import { sampleWorkspaceSectionMessages as messages } from "@/packages/workspace/editing-workspace/sample-workspace.messages";
 
 type SampleWorkspaceProject = { id: string; name: string };
 type SampleWorkspaceStatus = { loaded: boolean; projects: SampleWorkspaceProject[] };
 
-type StepId = "projects" | "knowledge" | "guidelines";
-type StepState = "pending" | "running" | "done" | "skipped";
-
-const STEPS: { id: StepId; label: MessageDescriptor }[] = [
-  { id: "projects", label: messages.stepProjects },
-  { id: "knowledge", label: messages.stepKnowledge },
-  { id: "guidelines", label: messages.stepGuidelines },
-];
-
-const IDLE_STEPS: Record<StepId, StepState> = {
+const IDLE_STEPS: SampleWorkspaceSteps = {
   projects: "pending",
   knowledge: "pending",
   guidelines: "pending",
@@ -77,24 +60,14 @@ async function readError(response: Response, fallback: string) {
   return fallback;
 }
 
-function StepIcon({ state }: { state: StepState }) {
-  switch (state) {
-    case "running":
-      return <SpinnerGapIcon className="size-4 animate-spin text-muted-foreground" />;
-    case "done":
-      return <CheckCircleIcon weight="fill" className="size-4 text-primary" />;
-    case "pending":
-    case "skipped":
-      return <CircleIcon className="size-4 text-subtle-foreground" />;
-  }
-}
-
 /** Loads or removes the sample workspace in one go, showing each step as it runs. */
 export function SampleWorkspaceSection({ organizationSlug }: { organizationSlug: string }) {
   const intl = useIntl();
+  const done = useDoneMark();
+  const failure = useFailureNotice();
   const queryClient = useQueryClient();
   const { client } = useGoSvcClient();
-  const [steps, setSteps] = useState<Record<StepId, StepState>>(IDLE_STEPS);
+  const [steps, setSteps] = useState<SampleWorkspaceSteps>(IDLE_STEPS);
   const [isRemoveOpen, setIsRemoveOpen] = useState(false);
   const api = sampleWorkspaceApi();
   const param = { organizationSlug };
@@ -111,10 +84,11 @@ export function SampleWorkspaceSection({ organizationSlug }: { organizationSlug:
     },
   });
 
-  const setStep = (id: StepId, state: StepState) =>
+  const setStep = (id: keyof SampleWorkspaceSteps, state: SampleWorkspaceStepState) =>
     setSteps((current) => ({ ...current, [id]: state }));
 
   const load = useMutation({
+    onMutate: failure.clear,
     mutationFn: async () => {
       setSteps({ projects: "running", knowledge: "running", guidelines: "pending" });
       const response = await api.$post({ param });
@@ -142,23 +116,25 @@ export function SampleWorkspaceSection({ organizationSlug }: { organizationSlug:
       }
     },
     onSuccess: async () => {
-      toast.success(intl.formatMessage(messages.loadedToast));
       await queryClient.invalidateQueries({ queryKey: sampleWorkspaceQueryKey(organizationSlug) });
+      done.show(intl.formatMessage(doneMarkMessages.added));
     },
-    onError: (error) => toast.error(error.message),
+    onError: (error) => failure.show(intl.formatMessage(messages.loadFailed), error),
   });
 
   const remove = useMutation({
     mutationFn: async () => {
+      // Before the projects: once they are gone the page offers no way to try again.
       try {
         const documents = await client.guidelines.listDocuments(organizationSlug);
-        for (const document of documents) {
-          if (SAMPLE_GUIDELINE_FILENAMES.has(document.filename)) {
-            await client.guidelines.deleteDocument(organizationSlug, document.id);
-          }
+        for (const document of documents.filter(isSampleGuideline)) {
+          await client.guidelines.deleteDocument(organizationSlug, document.id);
         }
-      } catch {
+      } catch (error) {
         // Guidelines may be off for this plan; the sample projects are still removed.
+        if (!(error instanceof GoSvcClientError && error.code === "feature_unavailable")) {
+          throw new Error(intl.formatMessage(messages.removeFailed), { cause: error });
+        }
       }
       const response = await api.$delete({ param });
       if (!response.ok) {
@@ -168,125 +144,32 @@ export function SampleWorkspaceSection({ organizationSlug }: { organizationSlug:
     onSuccess: async () => {
       setIsRemoveOpen(false);
       setSteps(IDLE_STEPS);
-      toast.success(intl.formatMessage(messages.removedToast));
       await queryClient.invalidateQueries({ queryKey: sampleWorkspaceQueryKey(organizationSlug) });
+      done.show(intl.formatMessage(doneMarkMessages.removed));
     },
-    onError: (error) => toast.error(error.message),
   });
 
-  const status = statusQuery.data;
-  const isLoaded = status?.loaded ?? false;
-  const showSteps = load.isPending || load.isSuccess;
-
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>
-          <FormattedMessage {...messages.title} />
-        </CardTitle>
-        <CardDescription>
-          <FormattedMessage {...(isLoaded ? messages.loadedDescription : messages.description)} />
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <Rows spacing="3u">
-          {showSteps ? (
-            <ul className="flex flex-col gap-2">
-              {STEPS.map((step) => (
-                <li key={step.id} className="flex items-center gap-2 text-sm">
-                  <StepIcon state={steps[step.id]} />
-                  <span
-                    className={
-                      steps[step.id] === "pending" ? "text-subtle-foreground" : "text-foreground"
-                    }
-                  >
-                    <FormattedMessage {...step.label} />
-                  </span>
-                  {steps[step.id] === "skipped" ? (
-                    <Badge variant="outline">
-                      <FormattedMessage {...messages.stepSkipped} />
-                    </Badge>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-          ) : null}
-
-          {isLoaded && status ? (
-            <div className="flex flex-wrap gap-2">
-              {status.projects.map((project) => (
-                <Button
-                  key={project.id}
-                  nativeButton={false}
-                  render={<OrgNavLink href={`/org/${organizationSlug}/projects/${project.id}`} />}
-                  variant="outline"
-                  size="sm"
-                >
-                  <FormattedMessage
-                    {...messages.openProject}
-                    values={{ projectName: project.name }}
-                  />
-                </Button>
-              ))}
-            </div>
-          ) : null}
-
-          {statusQuery.isError ? (
-            <TypographyP size="small" tone="subtle">
-              <FormattedMessage {...messages.statusFailed} />
-            </TypographyP>
-          ) : null}
-
-          <Row spacing="2u">
-            {isLoaded ? (
-              <Button
-                type="button"
-                variant="outline"
-                disabled={remove.isPending || load.isPending}
-                onClick={() => setIsRemoveOpen(true)}
-              >
-                <FormattedMessage {...messages.removeButton} />
-              </Button>
-            ) : (
-              <Button
-                type="button"
-                disabled={statusQuery.isLoading || statusQuery.isError || load.isPending}
-                onClick={() => load.mutate()}
-              >
-                <FormattedMessage
-                  {...(load.isPending ? messages.loadingButton : messages.loadButton)}
-                />
-              </Button>
-            )}
-          </Row>
-        </Rows>
-      </CardContent>
-
-      <AlertDialog open={isRemoveOpen} onOpenChange={setIsRemoveOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              <FormattedMessage {...messages.removeDialogTitle} />
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              <FormattedMessage {...messages.removeDialogDescription} />
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={remove.isPending}>
-              <FormattedMessage {...messages.removeDialogCancel} />
-            </AlertDialogCancel>
-            <Button
-              variant="destructive"
-              disabled={remove.isPending}
-              onClick={() => remove.mutate()}
-            >
-              <TrashIcon data-icon="inline-start" />
-              <FormattedMessage {...messages.removeDialogConfirm} />
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </Card>
+    <SampleWorkspace
+      projects={statusQuery.data?.loaded ? statusQuery.data.projects : null}
+      isChecking={statusQuery.isLoading}
+      checkFailed={statusQuery.isError}
+      steps={load.isPending || load.isSuccess ? steps : null}
+      isAdding={load.isPending}
+      done={done.markAt()}
+      failure={failure.notice}
+      isRemoveOpen={isRemoveOpen}
+      isRemoving={remove.isPending}
+      removeError={remove.error}
+      renderProjectLink={(projectId) => (
+        <OrgNavLink href={`/org/${organizationSlug}/projects/${projectId}`} />
+      )}
+      onAdd={() => load.mutate()}
+      onRemoveOpenChange={(open) => {
+        setIsRemoveOpen(open);
+        if (!open) remove.reset();
+      }}
+      onRemove={() => remove.mutate()}
+    />
   );
 }

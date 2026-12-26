@@ -27,6 +27,7 @@ const (
 // backfilled to "comfortable" by the migration that added it.
 const defaultUserEditorDensity = "compact"
 
+// The web app's SUPPORTED_APP_LOCALES; a web unit test compares the two lists.
 var supportedUserAppearanceLocales = map[string]struct{}{
 	"en":     {},
 	"zh-CN":  {},
@@ -35,8 +36,11 @@ var supportedUserAppearanceLocales = map[string]struct{}{
 	"fil-PH": {},
 	"fr-FR":  {},
 	"de-DE":  {},
+	"it-IT":  {},
 	"ja-JP":  {},
 	"ko-KR":  {},
+	"pt-BR":  {},
+	"es-ES":  {},
 	"th-TH":  {},
 	"vi-VN":  {},
 }
@@ -48,8 +52,9 @@ type userAppearancePreferences struct {
 	HourCycle     string `json:"hourCycle"`
 	EditorDensity string `json:"editorDensity"`
 	EditorOneLine bool   `json:"editorOneLine"`
-	// EditorTipsSeen lists the content editor tips and tours already shown, so
-	// they don't repeat in another browser.
+	// EditorTipsSeen lists what the person has already been shown, so it doesn't
+	// repeat in another browser: content editor tips, and product news such as
+	// "news:2026-12-26".
 	EditorTipsSeen []string `json:"editorTipsSeen"`
 }
 

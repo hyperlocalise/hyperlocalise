@@ -33,7 +33,10 @@ import { getRepositorySourceFileImportSettings } from "@/lib/projects/files/sour
 import type { RepositorySourceFileImportSettings } from "@/lib/projects/files/source-file-import-settings-schema";
 import { loadSegmentationForIngest } from "@/lib/projects/files/source-file-segmentation";
 import { normalizeSegmentationSettings } from "@/lib/projects/files/source-file-segmentation-schema";
-import { uploadSourceFile } from "@/lib/projects/files/source-file-upload-service";
+import {
+  uploadSourceFile,
+  type SourceFileUploadInput,
+} from "@/lib/projects/files/source-file-upload-service";
 import {
   getTranslationAsSourceDestinationFile,
   translationAsSourceDestinationPath,
@@ -57,6 +60,10 @@ import {
 import { shouldPrefillTranslation } from "@/lib/projects/translations/translation-prefill";
 import { ooxmlHasLetter } from "@/lib/translation/ooxml/ooxml-paragraph";
 import { sandboxCliParsesOffice } from "@/lib/translation/sandbox-cli-version";
+import {
+  findDeliverableTranslationIds,
+  loadProjectDeliveryRequirement,
+} from "@/lib/projects/delivery/delivery-requirement";
 
 type ProjectRecord = typeof schema.projects.$inferSelect;
 
@@ -120,9 +127,14 @@ export function isTranslationSourceDestination(
 /** A string of the file as it is sent: its source text and the approved translation written over it. */
 type SentString = { sourceText: string; translation: string | null; isHidden: boolean };
 
+/** An empty string of a JSON file has nothing to translate: it is sent as it is, still empty. */
+function isBlank(string: { sourceText: string }): boolean {
+  return string.sourceText.trim() === "";
+}
+
 /**
- * Every key of the file with its `locale` translation, and the visible ones without an
- * approved translation.
+ * Every key of the file with its `locale` translation, and the visible ones with text to
+ * translate but no approved translation.
  */
 async function loadFileStrings(input: {
   organizationId: string;
@@ -140,6 +152,8 @@ async function loadFileStrings(input: {
   const missingStrings: TranslationAsSourceMissingString[] = [];
   const strings = new Map<string, SentString>();
 
+  const requirement = await loadProjectDeliveryRequirement(input);
+
   for (let offset = 0; ; offset += KEYS_PAGE_SIZE) {
     const keys = await listProjectTranslationKeysForFile({
       organizationId: input.organizationId,
@@ -147,6 +161,8 @@ async function loadFileStrings(input: {
       repositorySourceFileId: input.repositorySourceFileId,
       limit: KEYS_PAGE_SIZE,
       offset,
+      // Dropped strings stay in the map as hidden, so the read-back check knows them.
+      includeSyncHidden: true,
     });
     if (keys.length === 0) {
       break;
@@ -161,18 +177,25 @@ async function loadFileStrings(input: {
     const translationByKeyId = new Map(
       translations.map((translation) => [translation.translationKeyId, translation]),
     );
+    const deliverableIds = await findDeliverableTranslationIds({
+      organizationId: input.organizationId,
+      projectId: input.projectId,
+      requirement,
+      translations,
+    });
 
     for (const key of keys) {
       const translation = translationByKeyId.get(key.id);
       const approved =
         translation?.status === "approved" &&
+        deliverableIds.has(translation.id) &&
         shouldPrefillTranslation({ targetText: translation.text, status: translation.status });
       strings.set(key.key, {
         sourceText: key.sourceText,
         translation: approved ? translation.text : null,
         isHidden: key.isHidden,
       });
-      if (key.isHidden) {
+      if (key.isHidden || isBlank(key)) {
         continue;
       }
       totalCount += 1;
@@ -231,7 +254,9 @@ function readBackProblem(
       return differs;
     }
     if (sent.translation === null) {
-      unapproved.push(missingString(key, sent));
+      if (!isBlank(sent)) {
+        unapproved.push(missingString(key, sent));
+      }
     } else if (
       sameText(readBack[key] ?? "", sent.sourceText) &&
       !sameText(sent.translation, sent.sourceText)
@@ -426,24 +451,7 @@ async function destinationBranchIsProtected(input: {
   return isErr(writable) && writable.error === "protected_branch";
 }
 
-/**
- * Builds `sourcePath` in `locale` from approved translations and uploads it to
- * `destinationProject` as a source file under the same path (`.xlsx` for an `.xls` file), so
- * both projects key the file's strings alike and a later send updates the same strings. Each
- * send gives the destination file the original's import settings, which the file was built
- * through. A send reads the file on the sending project's default branch and writes it to the
- * destination's default branch; files at the same path on other branches play no part.
- *
- * Refused while any string in the file lacks an approved translation: the writers keep the
- * original text where a translation is missing, which the destination would read as source.
- * Refused too when the destination would not read the built file as the original's strings, and
- * when the destination's file at that path did not come from this file's last send, unless
- * `replaceVersionId` names that very version (a person saw it and chose to replace it).
- *
- * `actorUserId` is null for a send the app makes by itself, which is marked `sentAutomatically`
- * and never replaces a file it was not shown.
- */
-export async function sendTranslationAsSource(input: {
+type TranslationAsSourceInput = {
   organizationId: string;
   sourceProject: ProjectRecord;
   destinationProject: ProjectRecord;
@@ -454,9 +462,25 @@ export async function sendTranslationAsSource(input: {
   workflowStepKey?: string;
   /** The destination's version at that path a person chose to replace. */
   replaceVersionId?: string;
-  deferAfterResponse?: (task: () => Promise<unknown>) => void;
-  fileStorageAdapter?: FileStorageAdapter;
-}): Promise<Result<TranslationAsSourceResult, TranslationAsSourceError>> {
+};
+
+type BuiltTranslationAsSource = {
+  file: { filename: string; contentType: string; content: Buffer | Uint8Array };
+  destinationPath: string;
+  /** The file in the sending project. */
+  repositorySourceFileId: string;
+  importSettings: RepositorySourceFileImportSettings | undefined;
+  translationSource: NonNullable<SourceFileUploadInput["translationSource"]>;
+  stringCount: number;
+};
+
+/**
+ * The checks and the build of a send (see `sendTranslationAsSource`), without writing anything to
+ * the destination.
+ */
+export async function buildTranslationAsSource(
+  input: TranslationAsSourceInput,
+): Promise<Result<BuiltTranslationAsSource, TranslationAsSourceError>> {
   const { sourceProject, destinationProject } = input;
 
   if (!supportsTranslationAsSource(input.sourcePath)) {
@@ -514,7 +538,7 @@ export async function sendTranslationAsSource(input: {
     repositorySourceFileId: sourceFile.id,
     locale: input.locale,
   });
-  if (strings.size === 0) {
+  if ([...strings.values()].every(isBlank)) {
     return err({ code: "no_strings" });
   }
   if (unapproved.missingCount > 0) {
@@ -586,20 +610,15 @@ export async function sendTranslationAsSource(input: {
     return err(replacingNow);
   }
 
-  const uploaded = await uploadSourceFile({
-    organizationId: input.organizationId,
-    project: destinationProject,
+  return ok({
     file: {
       filename: path.posix.basename(destinationPath),
       contentType: file.contentType,
       content: file.content,
     },
-    sourcePath: destinationPath,
-    branch: DEFAULT_PROJECT_BRANCH_NAME,
+    destinationPath,
+    repositorySourceFileId: sourceFile.id,
     importSettings,
-    uploadSurface: TRANSLATION_AS_SOURCE_UPLOAD_SURFACE,
-    uploadedByUserId: input.actorUserId,
-    actorUserId: input.actorUserId,
     translationSource: {
       projectId: sourceProject.id,
       locale: input.locale,
@@ -608,6 +627,51 @@ export async function sendTranslationAsSource(input: {
       ...(input.actorUserId === null ? { sentAutomatically: true as const } : {}),
       ...(input.workflowStepKey ? { workflowStepKey: input.workflowStepKey } : {}),
     },
+    stringCount: Object.keys(readBack).length,
+  });
+}
+
+/**
+ * Builds `sourcePath` in `locale` from approved translations and uploads it to
+ * `destinationProject` as a source file under the same path (`.xlsx` for an `.xls` file), so
+ * both projects key the file's strings alike and a later send updates the same strings. Each
+ * send gives the destination file the original's import settings, which the file was built
+ * through. A send reads the file on the sending project's default branch and writes it to the
+ * destination's default branch; files at the same path on other branches play no part.
+ *
+ * Refused while any string in the file lacks an approved translation: the writers keep the
+ * original text where a translation is missing, which the destination would read as source. An
+ * empty string needs no translation and stays empty.
+ * Refused too when the destination would not read the built file as the original's strings, and
+ * when the destination's file at that path did not come from this file's last send, unless
+ * `replaceVersionId` names that very version (a person saw it and chose to replace it).
+ *
+ * `actorUserId` is null for a send the app makes by itself, which is marked `sentAutomatically`
+ * and never replaces a file it was not shown.
+ */
+export async function sendTranslationAsSource(
+  input: TranslationAsSourceInput & {
+    deferAfterResponse?: (task: () => Promise<unknown>) => void;
+    fileStorageAdapter?: FileStorageAdapter;
+  },
+): Promise<Result<TranslationAsSourceResult, TranslationAsSourceError>> {
+  const built = await buildTranslationAsSource(input);
+  if (isErr(built)) {
+    return built;
+  }
+  const { file, destinationPath, importSettings, translationSource, stringCount } = built.value;
+
+  const uploaded = await uploadSourceFile({
+    organizationId: input.organizationId,
+    project: input.destinationProject,
+    file,
+    sourcePath: destinationPath,
+    branch: DEFAULT_PROJECT_BRANCH_NAME,
+    importSettings,
+    uploadSurface: TRANSLATION_AS_SOURCE_UPLOAD_SURFACE,
+    uploadedByUserId: input.actorUserId,
+    actorUserId: input.actorUserId,
+    translationSource,
     deferAfterResponse: input.deferAfterResponse,
     fileStorageAdapter: input.fileStorageAdapter,
   });
@@ -620,9 +684,9 @@ export async function sendTranslationAsSource(input: {
   }
 
   return ok({
-    destinationProjectId: destinationProject.id,
+    destinationProjectId: input.destinationProject.id,
     sourcePath: destinationPath,
     sourceFileVersionId: uploaded.value.file.sourceFileVersionId,
-    stringCount: Object.keys(readBack).length,
+    stringCount,
   });
 }

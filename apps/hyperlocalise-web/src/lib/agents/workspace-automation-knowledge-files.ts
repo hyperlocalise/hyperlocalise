@@ -16,7 +16,7 @@ import { and, desc, eq } from "drizzle-orm";
 
 import { db, schema, type DatabaseClient } from "@/lib/database/client";
 import type { FileStorageAdapter } from "@/lib/file-storage/types";
-import { getFileStorageAdapter } from "@/lib/file-storage/get-file-storage-adapter";
+import { getStoredFileStore } from "@/lib/file-storage/stored-file-store";
 import { createStoredFile } from "@/lib/file-storage/records";
 import { err, ok, type Result } from "@/lib/primitives/result/results";
 
@@ -218,6 +218,8 @@ export async function deleteWorkspaceAutomationKnowledgeFile(input: {
   const [storedFile] = await dbClient
     .select({
       id: schema.storedFiles.id,
+      organizationId: schema.storedFiles.organizationId,
+      storageProvider: schema.storedFiles.storageProvider,
       storageKey: schema.storedFiles.storageKey,
     })
     .from(schema.storedFiles)
@@ -230,8 +232,9 @@ export async function deleteWorkspaceAutomationKnowledgeFile(input: {
 
   if (storedFile) {
     await dbClient.delete(schema.storedFiles).where(eq(schema.storedFiles.id, storedFile.id));
-    const adapter = input.adapter ?? getFileStorageAdapter();
-    await adapter.delete({ keyOrUrl: storedFile.storageKey }).catch(() => undefined);
+    await getStoredFileStore(input.adapter)
+      .delete(storedFile)
+      .catch(() => undefined);
   }
 
   return true;

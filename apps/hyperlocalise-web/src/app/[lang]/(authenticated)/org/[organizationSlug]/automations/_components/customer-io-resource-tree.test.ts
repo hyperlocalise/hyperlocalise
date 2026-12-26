@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 import { createDefaultWorkspaceAutomationFormState } from "@/lib/agents/workspace-automation-view-model";
 
@@ -21,6 +21,9 @@ import {
   toggleCustomerIoTreeActionSelection,
   toggleCustomerIoTreeSelection,
 } from "./customer-io-resource-tree";
+
+// The hook reads the browser environment, which these pure functions do not need.
+vi.mock("@/lib/go-svc/use-go-svc-client", () => ({ useGoSvcClient: vi.fn() }));
 
 describe("toggleCustomerIoTreeSelection", () => {
   it("maps each tree kind to its form field", () => {

@@ -42,18 +42,27 @@ type Rect = {
 };
 type Drag = { tab: HTMLElement };
 
-const QA = "QA checks";
+// The tab name carries the count of open issues, e.g. "QA checks (2)".
+const QA = /^QA checks\b/;
+const QA_NAME = "QA checks";
 const COMMENTS = "Comments";
 const TOLERANCE_PX = 3;
 
 const meta = {
   title: "CAT/Workspace/Docking",
   component: ContentEditorWorkspaceContainer,
-  parameters: { layout: "fullscreen" },
+  parameters: {
+    layout: "fullscreen",
+    a11y: {
+      config: {
+        // The panels library puts its close button inside the tab. It stays out of the tab order,
+        // and the keyboard closes a panel with Delete or from the panel's menu.
+        rules: [{ id: "nested-interactive", enabled: false }],
+      },
+    },
+  },
   globals: { viewport: { value: "desktop", isRotated: false } },
   args: {
-    initialViewMode: "side-by-side",
-    dockingWorkspaceEnabled: true,
     initialState: createContentEditorWorkspaceState({
       segmentIntelligence: { "seg-02": contentEditorIntelligenceFixture },
     }),
@@ -198,13 +207,25 @@ async function dropOnTarget(root: HTMLElement, drag: Drag, target: string, capti
   await waitFor(async () => await expect(compass(root)).toBeNull());
 }
 
+/**
+ * Puts QA and Comments back in the right rail, where the default layout has them, before
+ * the next drag. The workspace here has no page header (and so no Reset layout), so each is
+ * dragged back onto the empty end of the rail, below its last icon. Only these two move in
+ * these checks, so that restores the default layout.
+ */
 async function resetLayout(root: HTMLElement) {
   const canvas = within(root);
-  // Each sidebar has the menu; any of them resets the whole layout.
-  await userEvent.click(canvas.getAllByRole("button", { name: "Layout options" })[0]!);
-  await userEvent.click(
-    await within(document.body).findByRole("menuitem", { name: "Reset layout" }),
-  );
+  for (const name of [QA, COMMENTS]) {
+    if (tabsetOf(canvas.getByRole("tab", { name })).dataset.tabsetId === "right") {
+      continue;
+    }
+    const rail = tabsetElement(workspaceOf(root), "right").querySelector("[data-tab-list]")!;
+    const { left, width, bottom } = rectOf(rail);
+    const drag = await startDrag(root, canvas.getByRole("tab", { name }));
+    dragOver(drag, left + width / 2, bottom - 8);
+    drop(drag, left + width / 2, bottom - 8);
+    await waitFor(async () => await expect(compass(root)).toBeNull());
+  }
   await waitFor(
     async () =>
       await expect(tabsetOf(canvas.getByRole("tab", { name: QA })).dataset.tabsetId).toBe("right"),
@@ -289,7 +310,10 @@ async function dropAtEdge(root: HTMLElement, edge: "top" | "bottom" | "left" | "
     await expect(root.querySelector(`[data-compass-target="edge-${edge}"]`)).toBeNull();
     // The rail whose icons line that edge of the editor.
     const railTabset = railAt(workspace, edge, layout);
-    const { x, y } = middle(rectOf(railTabset.querySelector("[data-tab-list]")!));
+    // Above its first icon. Beside its own icon, QA would stay where it is and get no caption.
+    const firstIcon = rectOf(railTabset.querySelector("[data-tab]")!);
+    const { x } = middle(firstIcon);
+    const y = firstIcon.top + firstIcon.height / 4;
     dragOver(drag, x, y);
     await waitFor(async () => await expect(captionText(root)).toContain(`Into the ${edge} rail`));
     drop(drag, x, y);
@@ -341,7 +365,7 @@ async function playDrops(root: HTMLElement, direction: Direction) {
   const drag = await startDrag(root, canvas.getByRole("tab", { name: COMMENTS }));
   const qaMiddle = middle(rectOf(panelsOf(qaTabset)));
   dragOver(drag, qaMiddle.x, qaMiddle.y);
-  await dropOnTarget(root, drag, "center", `Add as a tab in ${QA}`);
+  await dropOnTarget(root, drag, "center", `Add as a tab in ${QA_NAME}`);
   await waitFor(
     async () =>
       await expect(tabsetOf(canvas.getByRole("tab", { name: COMMENTS }))).toBe(
@@ -365,7 +389,7 @@ async function playKeyboardMove(root: HTMLElement) {
 
   canvas.getByRole("tab", { name: QA }).focus();
   await userEvent.keyboard("{Control>}m{/Control}");
-  await waitFor(async () => await expect(announcer()).toContain(`Moving ${QA}.`));
+  await waitFor(async () => await expect(announcer()).toContain(`Moving ${QA_NAME}.`));
 
   // Step through the places until "Below Grid", which the caption shows as well.
   let found = false;
@@ -378,7 +402,7 @@ async function playKeyboardMove(root: HTMLElement) {
   await expect(announcer()).toMatch(/^Below Grid\. \d+ of \d+\./);
 
   await userEvent.keyboard("{Enter}");
-  await waitFor(async () => await expect(announcer()).toContain(`Moved ${QA}. Below Grid.`));
+  await waitFor(async () => await expect(announcer()).toContain(`Moved ${QA_NAME}. Below Grid.`));
   await expect(compass(root)).toBeNull();
   const qa = rectOf(tabsetOf(canvas.getByRole("tab", { name: QA })));
   await expect(qa.top).toBeGreaterThanOrEqual(
@@ -435,20 +459,34 @@ function forgetTips() {
   }
 }
 
-/** Someone's first visit: the "How do you like to work?" card. */
-export const FirstRunCard: Story = {
+async function openLayoutQuestion(canvasElement: HTMLElement) {
+  const body = within(canvasElement.ownerDocument.body);
+  await userEvent.click(await body.findByRole("button", { name: "View options" }));
+  await userEvent.click(await body.findByRole("button", { name: "Change starting layout" }));
+}
+
+/** The "How do you like to work?" card, opened from the View menu. */
+export const LayoutQuestion: Story = {
   decorators: KeyboardMove.decorators,
   beforeEach: forgetTips,
+  parameters: {
+    a11y: {
+      // The grid behind the open dialog can't take focus until the dialog closes.
+      config: { rules: [{ id: "scrollable-region-focusable", enabled: false }] },
+    },
+  },
+  play: async ({ canvasElement }) => openLayoutQuestion(canvasElement),
 };
 
-/** Picking a starting layout on the first-run card, then the layout tour. */
-export const FirstRun: Story = {
+/** Picking a starting layout on the card, then the layout tour. */
+export const LayoutTour: Story = {
   decorators: KeyboardMove.decorators,
   beforeEach: forgetTips,
   play: async ({ canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body);
+    await openLayoutQuestion(canvasElement);
     const picker = await body.findByRole("dialog", { name: "How do you like to work?" });
-    await userEvent.click(within(picker).getByRole("button", { name: /^Grid:/ }));
+    await userEvent.click(within(picker).getByRole("button", { name: /^Review/ }));
 
     await body.findByText("This is where you translate");
     await userEvent.click(body.getByRole("button", { name: "Next" }));

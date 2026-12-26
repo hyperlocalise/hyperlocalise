@@ -10,9 +10,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { makeAutoObservable } from "mobx";
+import { makeAutoObservable, observableRef } from "mobx";
 
-import { ChatDockStore } from "@/components/app-shell/chat-dock/chat-dock-store";
+import { ChatDockStore } from "@/components/app-shell/chat-dock/store/chat-dock-store";
 import type { NavigationGroup } from "@/components/app-shell/navigation-config";
 import {
   DISABLED_WORKSPACE_FEATURE_FLAGS,
@@ -31,6 +31,8 @@ export class AppShellStore {
   headerActions: HeaderActionsStore;
   chatDock: ChatDockStore;
   workspaceFeatureFlags: WorkspaceFeatureFlagState;
+  /** Where the footer shows the progress of the open file. Null outside the content editor. */
+  footerFileSlot: HTMLElement | null = null;
 
   constructor(
     defaultNavigationGroups: readonly NavigationGroup[],
@@ -47,9 +49,19 @@ export class AppShellStore {
       this,
       {
         chatDock: false,
+        footerFileSlot: observableRef,
       },
       { autoBind: true },
     );
+  }
+
+  /** Keeps the open pages in step after an admin switches AI off or on for the workspace. */
+  setAiDisabled(aiDisabled: boolean) {
+    this.workspaceFeatureFlags = { ...this.workspaceFeatureFlags, aiDisabled };
+  }
+
+  setFooterFileSlot(element: HTMLElement | null) {
+    this.footerFileSlot = element;
   }
 
   resetPageScope() {

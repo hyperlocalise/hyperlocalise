@@ -2,6 +2,7 @@ import { Bold, Container, SegmentedControl, Text, VerticalSpace } from "@create-
 
 import { DesignContextPanel } from "../design-panel/design-context-panel";
 import { WorkflowSkeleton } from "../loading-skeleton";
+import { DEFAULT_API_URL } from "../settings";
 import type { WorkflowTab } from "../store/plugin-store";
 import { useStore } from "../store/store-context";
 import { AccountActions } from "./account-actions";
@@ -29,6 +30,8 @@ function DesignTab() {
       <LanguageField />
       <DesignContextPanel
         appUrl={store.settings.value.appUrl}
+        apiUrl={DEFAULT_API_URL}
+        organizationSlug={store.settings.value.organizationSlug || null}
         auth={auth}
         project={project}
         pageId={file.pageId}
@@ -37,6 +40,7 @@ function DesignTab() {
         disabled={store.busy.value != null}
         run={(work) => store.runAction("design", work)}
         showToast={(message, tone) => store.showToast(message, tone)}
+        openExternal={(url) => store.openExternal(url)}
       />
     </>
   );

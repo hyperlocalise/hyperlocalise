@@ -12,20 +12,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { TrashIcon } from "@phosphor-icons/react";
+import { FailureNotice } from "@/components/ui/failure-notice";
+import { DeleteDialog } from "@/components/ui/delete-dialog";
 import { FormattedMessage, useIntl } from "react-intl";
-
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
 
 import { visualWorkflowsPageMessages } from "./visual-workflows-page.messages";
 
@@ -33,50 +22,36 @@ export function VisualWorkflowDeleteDialog({
   open,
   workflowName,
   isDeleting,
+  failed,
   onOpenChange,
   onConfirm,
 }: {
   open: boolean;
   workflowName: string;
   isDeleting: boolean;
+  /** The last try didn't delete the workflow. */
+  failed: boolean;
   onOpenChange: (open: boolean) => void;
   onConfirm: () => void;
 }) {
   const intl = useIntl();
 
   return (
-    <AlertDialog
+    <DeleteDialog
       open={open}
-      onOpenChange={(nextOpen) => {
-        if (isDeleting) {
-          return;
-        }
-        onOpenChange(nextOpen);
-      }}
-    >
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>
-            <FormattedMessage {...visualWorkflowsPageMessages.deleteTitle} />
-          </AlertDialogTitle>
-          <AlertDialogDescription>
-            {intl.formatMessage(visualWorkflowsPageMessages.deleteDescription, { workflowName })}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={isDeleting}>
-            <FormattedMessage {...visualWorkflowsPageMessages.deleteCancel} />
-          </AlertDialogCancel>
-          <Button variant="destructive" disabled={isDeleting} onClick={onConfirm}>
-            {isDeleting ? <Spinner /> : <TrashIcon />}
-            {isDeleting ? (
-              <FormattedMessage {...visualWorkflowsPageMessages.deleting} />
-            ) : (
-              <FormattedMessage {...visualWorkflowsPageMessages.deleteConfirm} />
-            )}
-          </Button>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+      onOpenChange={onOpenChange}
+      title={
+        <FormattedMessage {...visualWorkflowsPageMessages.deleteTitle} values={{ workflowName }} />
+      }
+      description={<FormattedMessage {...visualWorkflowsPageMessages.deleteDescription} />}
+      confirmLabel={<FormattedMessage {...visualWorkflowsPageMessages.deleteConfirm} />}
+      pending={isDeleting}
+      failure={
+        failed ? (
+          <FailureNotice title={intl.formatMessage(visualWorkflowsPageMessages.deleteFailed)} />
+        ) : null
+      }
+      onConfirm={onConfirm}
+    />
   );
 }

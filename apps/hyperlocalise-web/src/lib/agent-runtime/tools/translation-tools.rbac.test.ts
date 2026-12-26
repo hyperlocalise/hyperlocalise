@@ -76,8 +76,13 @@ vi.mock("@/lib/workflow/queues", () => ({
 
 vi.mock("@/lib/agent-runtime/tools/tool-access", () => ({
   toolCanAccessProject: vi.fn(async () => ({ id: "project_123" })),
-  toolCanAccessStoredFileProject: vi.fn(async () => true),
+  toolCanAccessStoredFile: vi.fn(async () => true),
   toolAccessibleJobsWhere: vi.fn(async () => ({})),
+}));
+
+vi.mock("@/lib/projects/archived-project", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/projects/archived-project")>()),
+  projectIsArchived: vi.fn(async () => false),
 }));
 
 import {
@@ -93,7 +98,7 @@ import { getStoredFileForJobScope } from "@/lib/file-storage/records";
 import {
   toolAccessibleJobsWhere,
   toolCanAccessProject,
-  toolCanAccessStoredFileProject,
+  toolCanAccessStoredFile,
 } from "@/lib/agent-runtime/tools/tool-access";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 import type { ToolContext } from "@/lib/tools/types";
@@ -185,16 +190,22 @@ describe("Agent Tools RBAC", () => {
           })),
         })),
       })),
-    } as any,
+    } as unknown as ToolContext["db"],
   });
 
   const toolCallInfo = { toolCallId: "test-tool-call", messages: [], context: {} };
 
-  async function executeTool(tool: any, input: any) {
+  type ToolResult = { success?: boolean; error?: string; jobId?: string; status?: string };
+  type ExecutableTool = {
+    // Each tool has its own input type, which `never` accepts.
+    execute?: (input: never, options: never) => unknown;
+  };
+
+  async function executeTool(tool: ExecutableTool, input: unknown) {
     if (!tool.execute) {
       throw new Error("Tool is missing execute");
     }
-    return tool.execute(input, toolCallInfo);
+    return (await tool.execute(input as never, toolCallInfo as never)) as ToolResult;
   }
 
   function dbSpy(
@@ -265,8 +276,8 @@ describe("Agent Tools RBAC", () => {
         projectId: null,
         createdByUserId: "user_other",
         filename: "private.json",
-      } as any);
-      vi.mocked(toolCanAccessStoredFileProject).mockResolvedValueOnce(false);
+      } as Awaited<ReturnType<typeof getStoredFileForJobScope>>);
+      vi.mocked(toolCanAccessStoredFile).mockResolvedValueOnce(false);
 
       const tool = createTranslationJobTool(mockCtx("admin"));
       const result = await executeTool(tool, {
@@ -277,10 +288,9 @@ describe("Agent Tools RBAC", () => {
         targetLocales: ["fr"],
       });
 
-      expect(toolCanAccessStoredFileProject).toHaveBeenCalledWith(
+      expect(toolCanAccessStoredFile).toHaveBeenCalledWith(
         expect.objectContaining({ localUserId: "user_123" }),
-        null,
-        "user_other",
+        expect.objectContaining({ projectId: null, createdByUserId: "user_other" }),
       );
       expect(result.success).toBe(false);
       expect(result.error).toContain("Source file was not found");
@@ -324,7 +334,7 @@ describe("Agent Tools RBAC", () => {
       }));
 
       const ctx = mockCtx("translator");
-      (ctx.db as any).select = selectMock;
+      Object.assign(ctx.db, { select: selectMock });
 
       const tool = createGetJobStatusTool(ctx);
       const result = await executeTool(tool, { jobId: "job_hidden" });

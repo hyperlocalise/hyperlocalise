@@ -12,6 +12,8 @@ const config: StorybookConfig = {
     "@storybook/addon-docs",
     "@storybook/addon-mcp",
     "@storybook/addon-vitest",
+    // @hyperlocalise/storybook from this repository; customers register it by package name.
+    path.resolve(storybookDir, "../../storybook-addon"),
   ],
   framework: "@storybook/nextjs-vite",
   staticDirs: ["../public"],
@@ -21,7 +23,6 @@ const config: StorybookConfig = {
       "./mocks/authkit-nextjs-components.tsx",
     );
     const workosWidgetsMock = path.resolve(storybookDir, "./mocks/workos-widgets.tsx");
-    const emptyCssMock = path.resolve(storybookDir, "./mocks/empty.css");
     const aiFeaturesAccessMock = path.resolve(storybookDir, "./mocks/use-ai-features-access.ts");
     const allLocaleCatalogs = path.resolve(storybookDir, "../src/lib/app-i18n/catalogs.server.ts");
     const autoAnimateReactMock = path.resolve(storybookDir, "./mocks/auto-animate-react.ts");
@@ -46,14 +47,6 @@ const config: StorybookConfig = {
           replacement: authkitComponentsMock,
         },
         {
-          find: "@workos-inc/widgets/styles.css",
-          replacement: emptyCssMock,
-        },
-        {
-          find: "@radix-ui/themes/styles.css",
-          replacement: emptyCssMock,
-        },
-        {
           find: "@workos-inc/widgets",
           replacement: workosWidgetsMock,
         },
@@ -76,8 +69,6 @@ const config: StorybookConfig = {
         {
           "#app-i18n/catalogs": allLocaleCatalogs,
           "@workos-inc/authkit-nextjs/components": authkitComponentsMock,
-          "@workos-inc/widgets/styles.css": emptyCssMock,
-          "@radix-ui/themes/styles.css": emptyCssMock,
           "@workos-inc/widgets": workosWidgetsMock,
           "@/lib/billing/use-ai-features-access": aiFeaturesAccessMock,
           "@formkit/auto-animate/react": autoAnimateReactMock,

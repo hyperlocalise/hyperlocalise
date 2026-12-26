@@ -102,23 +102,13 @@ export async function enqueueJobCancelledActivity(
   });
 }
 
-/** A job removed for good. The payload names only the job, never what it held. */
-export async function enqueueJobDeletedActivity(input: Omit<JobActivityInput, "status">) {
-  return enqueueActivityLogEvent({
-    ...activityActor(input),
-    eventType: "job_deleted",
-    organizationId: input.organizationId,
-    payload: {
-      jobId: input.jobId,
-      kind: input.kind,
-      ...(input.projectId ? { projectId: input.projectId } : {}),
-    },
-    targetId: input.jobId,
-    targetKind: "job",
-  });
-}
-
-export type JobUpdatedField = "title" | "description" | "dueAt" | "owner" | "audience";
+export type JobUpdatedField =
+  | "title"
+  | "description"
+  | "dueAt"
+  | "owner"
+  | "audience"
+  | "afterJobId";
 
 /**
  * Names the fields a job update set. The owner is reported as "owner", so no user id or email
@@ -180,20 +170,6 @@ export async function enqueueJobFailedActivity(
   });
 }
 
-/** A failed or queued job sent back to the queue by a person. */
-export async function enqueueJobRetriedActivity(
-  input: Omit<JobActivityInput, "status"> & { status: "queued" },
-) {
-  return enqueueActivityLogEvent({
-    ...activityActor(input),
-    eventType: "job_retried",
-    organizationId: input.organizationId,
-    payload: jobPayload(input),
-    targetId: input.jobId,
-    targetKind: "job",
-  });
-}
-
 /** A task for people marked done by its assignee or a reviewer. */
 export async function enqueueJobCompletedActivity(
   input: Omit<JobActivityInput, "status"> & { status: "succeeded" },
@@ -209,7 +185,7 @@ export async function enqueueJobCompletedActivity(
 }
 
 /**
- * Records each task that opened because the job it waited for was marked done or cancelled
+ * Records each task that opened because the job it waited for was marked done
  * (`openWaitingTasks`). The platform opens them, so the actor is the system.
  */
 export async function enqueueJobOpenedActivities(

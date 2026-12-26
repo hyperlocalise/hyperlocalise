@@ -46,7 +46,7 @@ describe("pipes providers", () => {
       expect.arrayContaining(["sanity", "storyblok", "webflow"]),
     );
     expect(pipesProvidersForCategory("guidelines")).toEqual(["google-drive", "notion"]);
-    expect(pipesProvidersForCategory("collaboration")).toEqual(["atlassian", "linear"]);
+    expect(pipesProvidersForCategory("collaboration")).toEqual(["atlassian", "jira", "linear"]);
     expect(pipesProvidersForCategory("source-control")).toEqual(["bitbucket", "gitlab"]);
   });
 });

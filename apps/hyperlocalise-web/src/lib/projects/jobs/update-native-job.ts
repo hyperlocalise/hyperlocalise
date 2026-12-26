@@ -10,19 +10,23 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, eq, type SQL } from "drizzle-orm";
+import { and, asc, eq, sql, type SQL } from "drizzle-orm";
 
 import { db, schema, type DatabaseClient } from "@/lib/database/client";
 import { updateJobs } from "@/lib/job-change-events/job-writes";
+import type { JobDetailField } from "@/lib/job-events/job-events-contract";
 import { assertAssignableIssueAssignee } from "@/lib/projects/issue-sheet/issue-sheet-assignee";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
 
+import { excludedOwnerSql } from "./different-reviewer";
 import {
   canOwnFileTaskOutsideTeam,
   isFileTaskForPeople,
   readJobSourceFileId,
   refuseVendorOwnerUnlessFileTask,
 } from "./job-owner";
+import { assignmentChanged } from "./job-assignee-change";
+import { readWorkflowTaskStep } from "./person-task";
 import { listEligibleTaskOwnerIds, replaceTaskAudience } from "./task-audience";
 import { isAssignableVendorTeam } from "./team-task";
 
@@ -47,6 +51,7 @@ export type UpdateNativeJobError =
   | { code: "vendor_owner_not_allowed"; message: string }
   | { code: "team_not_assignable"; message: string }
   | { code: "assignee_not_in_task_audience"; message: string }
+  | { code: "assignee_same_as_previous_review"; message: string }
   | { code: "project_required"; message: string };
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
@@ -118,7 +123,9 @@ export async function updateNativeJob(input: {
         afterJobId: schema.jobs.afterJobId,
         inputPayload: schema.jobs.inputPayload,
         ownerUserId: schema.jobs.ownerUserId,
+        assigneeType: schema.jobs.assigneeType,
         assignmentMode: schema.jobs.assignmentMode,
+        dueAt: schema.jobs.dueAt,
         externalProviderKind: schema.externalJobDetails.providerKind,
       })
       .from(schema.jobs)
@@ -167,6 +174,7 @@ export async function updateNativeJob(input: {
       status: existing.status,
       afterJobId: existing.afterJobId,
       sourceFileId: readJobSourceFileId(existing.inputPayload),
+      workflowTaskStep: readWorkflowTaskStep(existing.inputPayload),
     });
 
     if (input.body.ownerTeamId !== undefined) {
@@ -181,7 +189,7 @@ export async function updateNativeJob(input: {
         return err({
           code: "team_not_assignable" as const,
           message:
-            "Only an open or waiting post-edit or proofread task on a file can be given to a vendor team, and only to one with a manager who works on jobs",
+            "Only an open translate task, or an open or waiting post-edit or proofread task, on a file can be given to a vendor team, and only to one with a manager who works on jobs",
         });
       }
       // The team becomes the task's audience, first to claim it, with no one on it yet, even
@@ -239,6 +247,26 @@ export async function updateNativeJob(input: {
             });
           }
         }
+        // A task for one named person has no audience, but still never goes to someone left out of
+        // it, or who did an earlier step it asks a different reviewer for.
+        if (existing.assignmentMode === "direct" && resolvedOwnerId !== existing.ownerUserId) {
+          const [task] = await tx
+            .select({
+              excluded: excludedOwnerSql({
+                job: sql`"jobs"`,
+                user: sql`${resolvedOwnerId}::uuid`,
+              }),
+            })
+            .from(schema.jobs)
+            .where(eq(schema.jobs.id, existing.id));
+          if (task?.excluded) {
+            return err({
+              code: "assignee_same_as_previous_review" as const,
+              message:
+                "This person is left out of the task, or has another step of the same work. Choose someone else.",
+            });
+          }
+        }
         const assignable =
           (fileTask &&
             (await canOwnFileTaskOutsideTeam({
@@ -265,9 +293,47 @@ export async function updateNativeJob(input: {
       }
     }
 
+    // What the job's Activity says changed: only fields whose value is different now.
+    const changedFields: JobDetailField[] = [];
+    if (
+      updates.dueAt !== undefined &&
+      (updates.dueAt?.getTime() ?? null) !== (existing.dueAt?.getTime() ?? null)
+    ) {
+      changedFields.push("due_date");
+    }
+    if (teamAudience !== null || ownerChanging) {
+      const audienceBefore = await tx
+        .select({
+          kind: schema.jobAudienceEntries.kind,
+          userId: schema.jobAudienceEntries.userId,
+          teamId: schema.jobAudienceEntries.teamId,
+        })
+        .from(schema.jobAudienceEntries)
+        .where(eq(schema.jobAudienceEntries.jobId, existing.id))
+        .orderBy(asc(schema.jobAudienceEntries.position));
+      const before = {
+        ownerUserId: existing.ownerUserId,
+        assigneeType: existing.assigneeType,
+        audience: audienceBefore,
+      };
+      const after = {
+        ownerUserId: updates.ownerUserId === undefined ? before.ownerUserId : updates.ownerUserId,
+        assigneeType:
+          updates.assigneeType === undefined ? before.assigneeType : updates.assigneeType,
+        audience:
+          teamAudience === null
+            ? audienceBefore
+            : [{ kind: "team", userId: null, teamId: teamAudience }],
+      };
+      if (assignmentChanged(before, after)) {
+        changedFields.push("assignee");
+      }
+    }
+
     if (titleChanging || descriptionChanging) {
       const currentPayload = isPlainRecord(existing.inputPayload) ? existing.inputPayload : {};
       const metadata = readMetadata(existing.inputPayload);
+      const before = { ...metadata };
 
       if (titleChanging) {
         metadata.title = input.body.title!;
@@ -285,6 +351,8 @@ export async function updateNativeJob(input: {
         ...currentPayload,
         metadata,
       };
+      if (metadata.title !== before.title) changedFields.push("title");
+      if (metadata.description !== before.description) changedFields.push("description");
     }
 
     const [updated] = await updateJobs(tx, {
@@ -299,6 +367,17 @@ export async function updateNativeJob(input: {
 
     if (!updated) {
       return err({ code: "job_not_found" as const });
+    }
+    if (changedFields.length > 0) {
+      await tx.insert(schema.jobEvents).values(
+        changedFields.map((field) => ({
+          jobId: updated.id,
+          organizationId: input.organizationId,
+          actorUserId: input.actorUserId ?? null,
+          type: "job_details_changed" as const,
+          payload: { field },
+        })),
+      );
     }
     if (teamAudience) {
       await replaceTaskAudience(tx, {

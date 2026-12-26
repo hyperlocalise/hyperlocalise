@@ -2,7 +2,9 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"log/slog"
 	"net/http"
 	"strings"
 	"time"
@@ -56,7 +58,9 @@ func (api *editorCatAPI) getTmSegment(r *http.Request, actor editorCatActor, pro
 }
 
 func (api *editorCatAPI) patchTmSegment(r *http.Request, actor editorCatActor, project editorCatProject) (any, int, error) {
-	if !actor.canEdit() {
+	// A memory is shared across projects, so editing an entry needs memory-write rights, as
+	// deleting one does: edit rights on this project are not enough.
+	if !actor.CanWriteMemories() {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
 	if err := requireNativeEditorCat(project); err != nil {
@@ -84,7 +88,7 @@ func (api *editorCatAPI) patchTmSegment(r *http.Request, actor editorCatActor, p
 	}
 
 	ctx := r.Context()
-	tx, err := api.pool.Begin(ctx)
+	tx, err := api.Pool.Begin(ctx)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -117,7 +121,7 @@ func (api *editorCatAPI) patchTmSegment(r *http.Request, actor editorCatActor, p
 		if nextSource == current.SourceText && nextTarget == current.TargetText {
 			continue
 		}
-		updated, err := scanMemoryEntry(tx.QueryRow(ctx, `update memory_entries as e set source_text=$3, normalized_source_text=$4, target_text=$5, modified_by_user_id=$6, version=version+1, updated_at=$7 where id=$1 and memory_id=$2 and version=$8 returning `+memoryEntryColumns, current.ID, current.MemoryID, nextSource, normalized, nextTarget, actor.userID, now, current.Version))
+		updated, err := scanMemoryEntry(tx.QueryRow(ctx, `update memory_entries as e set source_text=$3, normalized_source_text=$4, target_text=$5, modified_by_user_id=$6, version=version+1, updated_at=$7 where id=$1 and memory_id=$2 and version=$8 returning `+memoryEntryColumns, current.ID, current.MemoryID, nextSource, normalized, nextTarget, actor.UserID, now, current.Version))
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, 0, editorCatFailure(409, "stale_memory_entry", "The translation memory entry was updated by someone else")
 		}
@@ -127,7 +131,7 @@ func (api *editorCatAPI) patchTmSegment(r *http.Request, actor editorCatActor, p
 		if err != nil {
 			return nil, 0, err
 		}
-		if err := recordMemoryEntryUpdateEvents(ctx, tx, current.memoryEntryRecord, updated, actor.userID, memoryEntryChangedContentFields(current.memoryEntryRecord, updated), false, now); err != nil {
+		if err := recordMemoryEntryUpdateEvents(ctx, tx, current.memoryEntryRecord, updated, actor.UserID, memoryEntryChangedContentFields(current.memoryEntryRecord, updated), nil, false, now); err != nil {
 			return nil, 0, err
 		}
 	}
@@ -143,7 +147,7 @@ func (api *editorCatAPI) patchTmSegment(r *http.Request, actor editorCatActor, p
 }
 
 func (api *editorCatAPI) deleteTmSegmentRecord(r *http.Request, actor editorCatActor, project editorCatProject) (any, int, error) {
-	if !actor.canEdit() {
+	if !actor.CanWriteMemories() {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
 	if err := requireNativeEditorCat(project); err != nil {
@@ -158,7 +162,7 @@ func (api *editorCatAPI) deleteTmSegmentRecord(r *http.Request, actor editorCatA
 		return nil, 0, err
 	}
 
-	rows, err := api.loadEditorCatTmEntries(r.Context(), api.pool, actor, project, entryID)
+	rows, err := api.loadEditorCatTmEntries(r.Context(), api.Pool, actor, project, entryID)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -176,24 +180,44 @@ func (api *editorCatAPI) deleteTmSegmentRecord(r *http.Request, actor editorCatA
 		return nil, 0, editorCatFailure(400, "invalid_project_payload", "The source locale cannot be deleted")
 	}
 
-	tag, err := api.pool.Exec(r.Context(), `
-        delete from memory_entries e
-        using memories m, project_memories pm
-        where e.id=$1 and e.memory_id=m.id and m.id=pm.memory_id
-          and m.organization_id=$2 and m.source='native' and m.status<>'archived'
-          and pm.project_id=$3`,
-		recordID, actor.organizationID, project.ID)
+	var memoryID string
+	err = api.Pool.QueryRow(r.Context(), `
+        select e.memory_id
+        from memory_entries e
+        join memories m on m.id = e.memory_id
+        join project_memories pm on pm.memory_id = m.id
+        where e.id=$1 and m.organization_id=$2 and m.source='native' and m.status<>'archived'
+          and pm.project_id=$3
+        limit 1`,
+		recordID, actor.OrganizationID, project.ID).Scan(&memoryID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, 0, editorCatFailure(404, "tm_segment_not_found", "Translation memory segment not found")
+	}
 	if err != nil {
 		return nil, 0, err
 	}
-	if tag.RowsAffected() == 0 {
+	deleted, err := deleteMemoryEntriesAudited(r.Context(), api.Pool, memoryID, []string{recordID}, nil, actor.UserID)
+	if err != nil {
+		return nil, 0, err
+	}
+	if deleted == 0 {
 		return nil, 0, editorCatFailure(404, "tm_segment_not_found", "Translation memory segment not found")
+	}
+	activity := memoryEntriesDeletedActivity(actor.OrganizationID, actor.UserID, memoryID, project.ID, deleted)
+	encoded, err := json.Marshal(activity.Payload)
+	if err == nil {
+		if _, err = api.Pool.Exec(r.Context(), `
+            insert into organization_activity_events(organization_id,actor_kind,actor_user_id,event_type,target_kind,target_id,payload)
+            values($1,'user',$2,$3,$4,$5,$6::jsonb)`,
+			actor.OrganizationID, actor.UserID, activity.EventType, activity.TargetKind, activity.TargetID, encoded); err != nil {
+			slog.ErrorContext(r.Context(), "editor_cat_activity_insert_failed", "event_type", activity.EventType)
+		}
 	}
 	return nil, http.StatusNoContent, nil
 }
 
 func (api *editorCatAPI) loadEditorCatTmSegment(ctx context.Context, actor editorCatActor, project editorCatProject, entryID string) (editorCatTmSegment, error) {
-	rows, err := api.loadEditorCatTmEntries(ctx, api.pool, actor, project, entryID)
+	rows, err := api.loadEditorCatTmEntries(ctx, api.Pool, actor, project, entryID)
 	if err != nil {
 		return editorCatTmSegment{}, err
 	}
@@ -244,7 +268,7 @@ func (api *editorCatAPI) loadEditorCatTmEntries(ctx context.Context, db dictiona
         join project_memories pm on pm.memory_id = m.id
         where e.id=$1 and m.organization_id=$2 and m.source='native' and m.status<>'archived'
           and pm.project_id=$3`,
-		entryID, actor.organizationID, project.ID,
+		entryID, actor.OrganizationID, project.ID,
 	).Scan(&memoryID, &sourceLocale, &normalized, &variantGroupID, &context)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, editorCatFailure(404, "tm_segment_not_found", "Translation memory segment not found")
@@ -253,16 +277,20 @@ func (api *editorCatAPI) loadEditorCatTmEntries(ctx context.Context, db dictiona
 		return nil, err
 	}
 
+	// A person who reads only some languages of the project sees the translations they may read in
+	// the memory, which another of its projects can open too.
 	rows, err := db.Query(ctx, `
         select `+memoryEntryColumns+`, e.normalized_source_text
         from memory_entries e
-        where e.memory_id=$1 and (
+        join memories m on m.id = e.memory_id
+        where e.memory_id=$1 and ($6::boolean or `+memoryEntryReadPredicate("m", "e", 7, 8, 9)+`) and (
             (e.source_locale=$2 and e.normalized_source_text=$3)
             or ($4 <> '' and e.metadata->>'variantGroupId' = $4)
             or ($5 <> '' and e.normalized_source_text=$3 and e.metadata->>'context' = $5)
         )
         order by e.target_locale, e.id`,
-		memoryID, sourceLocale, normalized, variantGroupID, context)
+		memoryID, sourceLocale, normalized, variantGroupID, context,
+		actor.GrantScope == nil, actor.OrganizationID, actor.UserID, false)
 	if err != nil {
 		return nil, err
 	}

@@ -10,14 +10,16 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/workos/workos-go/v10"
+	"github.com/workos/workos-go/v11"
 )
 
 const (
-	workspaceDomainsFlag  = "workspace-domains"
-	workspaceHyperlabFlag = "workspace-hyperlab"
-	gscPipesSlug          = "google-search-console"
-	workspaceBodyLimit    = 1 << 20
+	// Domains is on for every workspace. This flag turns on everything in it that asks
+	// DataForSEO, which charges for each lookup.
+	workspaceDomainsFlag = "workspace-domains"
+	workspaceEvalsFlag   = "workspace-evals"
+	gscPipesSlug         = "google-search-console"
+	workspaceBodyLimit   = 1 << 20
 )
 
 type workspaceAPI struct {
@@ -47,12 +49,17 @@ type pipeTokenSource interface {
 type workspaceError struct {
 	status        int
 	code, message string
+	details       any
 }
 
 func (e *workspaceError) Error() string { return e.code }
 
 func workspaceFailure(status int, code, message string) error {
-	return &workspaceError{status, code, message}
+	return &workspaceError{status: status, code: code, message: message}
+}
+
+func workspaceFailureDetails(status int, code, message string, details any) error {
+	return &workspaceError{status: status, code: code, message: message, details: details}
 }
 
 func (a workspaceActor) canReadProjects() bool {
@@ -87,32 +94,37 @@ func (api *workspaceAPI) actor(ctx context.Context, claims AuthClaims, slug stri
 		return workspaceActor{}, mapOrganizationAccessError(err, workspaceFailure)
 	}
 	var workosOrg string
-	err = api.pool.QueryRow(ctx, `select workos_organization_id from organizations where id=$1`, resolved.organizationID).Scan(&workosOrg)
+	err = api.pool.QueryRow(ctx, `select workos_organization_id from organizations where id=$1`, resolved.OrganizationID).Scan(&workosOrg)
 	if err != nil {
 		return workspaceActor{}, err
 	}
 	return workspaceActor{
-		userID:               resolved.userID,
-		organizationID:       resolved.organizationID,
-		role:                 resolved.role,
+		userID:               resolved.UserID,
+		organizationID:       resolved.OrganizationID,
+		role:                 resolved.Role,
 		workosUserID:         claims.UserID,
 		workosOrganizationID: workosOrg,
 	}, nil
 }
 
 func (api *workspaceAPI) requireFlag(ctx context.Context, actor workspaceActor, slug, message string) error {
-	if api.flags == nil {
-		return workspaceFailure(403, "feature_unavailable", message)
-	}
-	enabled, err := api.flags.Enabled(ctx, actor.workosOrganizationID, actor.workosUserID, slug)
-	if err != nil || !enabled {
+	if !api.flagEnabled(ctx, actor, slug) {
 		return workspaceFailure(403, "feature_unavailable", message)
 	}
 	return nil
 }
 
+// flagEnabled is false too when the flag can't be read.
+func (api *workspaceAPI) flagEnabled(ctx context.Context, actor workspaceActor, slug string) bool {
+	if api.flags == nil {
+		return false
+	}
+	enabled, err := api.flags.Enabled(ctx, actor.workosOrganizationID, actor.workosUserID, slug)
+	return err == nil && enabled
+}
+
 func (h *handler) workspaceHandle(
-	flagSlug, flagMessage, deniedMessage string,
+	deniedMessage string,
 	allow func(workspaceActor) bool,
 	fn func(*http.Request, workspaceActor) (any, int, error),
 ) http.Handler {
@@ -139,10 +151,6 @@ func (h *handler) workspaceHandle(
 			writeWorkspaceError(w, r, err)
 			return
 		}
-		if err := h.workspace.requireFlag(ctx, actor, flagSlug, flagMessage); err != nil {
-			writeWorkspaceError(w, r, err)
-			return
-		}
 		if !allow(actor) {
 			writeWorkspaceError(w, r, workspaceFailure(403, "forbidden", deniedMessage))
 			return
@@ -165,11 +173,15 @@ func writeWorkspaceError(w http.ResponseWriter, r *http.Request, err error) {
 	var failure *workspaceError
 	if !errors.As(err, &failure) {
 		logRequestFailure(r, "workspace_request_failed", "handle", err)
-		failure = &workspaceError{500, "internal_error", "Internal server error"}
+		failure = &workspaceError{status: 500, code: "internal_error", message: "Internal server error"}
 	} else {
 		logRequestFailure(r, "workspace_request_failed", "handle", err, "status", failure.status, "code", failure.code)
 	}
-	writeJSON(w, failure.status, map[string]string{"error": failure.code, "message": failure.message})
+	body := map[string]any{"error": failure.code, "message": failure.message}
+	if failure.details != nil {
+		body["details"] = failure.details
+	}
+	writeJSON(w, failure.status, body)
 }
 
 func decodeWorkspaceBody(r *http.Request, dest any) error {
@@ -193,34 +205,6 @@ func readWorkspaceObject(r *http.Request) (map[string]json.RawMessage, error) {
 		return nil, workspaceFailure(400, "invalid_payload", "Request payload is invalid")
 	}
 	return fields, nil
-}
-
-type workosWorkspaceFlags struct {
-	client *workos.Client
-}
-
-func (f workosWorkspaceFlags) Enabled(ctx context.Context, workosOrganizationID, workosUserID, slug string) (bool, error) {
-	if f.client == nil || strings.TrimSpace(slug) == "" {
-		return false, nil
-	}
-	orgEnabled, err := flagSlugEnabled(f.client.FeatureFlags().ListOrganizationFeatureFlags(ctx, workosOrganizationID, &workos.FeatureFlagsListOrganizationFeatureFlagsParams{}), slug)
-	if err != nil {
-		return false, err
-	}
-	if orgEnabled {
-		return true, nil
-	}
-	return flagSlugEnabled(f.client.FeatureFlags().ListUserFeatureFlags(ctx, workosUserID, &workos.FeatureFlagsListUserFeatureFlagsParams{}), slug)
-}
-
-func flagSlugEnabled(iter *workos.Iterator[workos.Flag], slug string) (bool, error) {
-	for iter.Next() {
-		flag := iter.Current()
-		if flag != nil && flag.Slug == slug && flag.Enabled {
-			return true, nil
-		}
-	}
-	return false, iter.Err()
 }
 
 type workosPipeTokens struct {

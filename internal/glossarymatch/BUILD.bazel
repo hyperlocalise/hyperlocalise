@@ -1,0 +1,22 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "glossarymatch",
+    srcs = [
+        "glossarymatch.go",
+        "index.go",
+    ],
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/glossarymatch",
+    visibility = ["//:__subpackages__"],
+)
+
+go_test(
+    name = "glossarymatch_test",
+    srcs = [
+        "glossarymatch_test.go",
+        "index-benchmark_test.go",
+        "index_test.go",
+    ],
+    embed = [":glossarymatch"],
+    deps = ["@com_github_stretchr_testify//require"],
+)

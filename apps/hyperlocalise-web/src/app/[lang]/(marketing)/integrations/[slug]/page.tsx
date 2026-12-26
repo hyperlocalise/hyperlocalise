@@ -25,14 +25,11 @@ import {
 } from "@/components/marketing/integrations/integrations-page-content";
 import { JsonLd } from "@/components/seo/json-ld";
 import { getIntlShape } from "@/lib/app-i18n/intl";
-import {
-  DEFAULT_APP_LOCALE,
-  normalizeAppLocale,
-  SUPPORTED_APP_LOCALES,
-} from "@/lib/app-i18n/locales";
+import { DEFAULT_APP_LOCALE, normalizeAppLocale } from "@/lib/app-i18n/locales";
 import { getLocalizedAlternates, localizedOpenGraph } from "@/lib/seo/localized-alternates";
 
 import { getIntegrationRouteMetadata } from "./integration-route-metadata";
+import { marketingPrerenderLocales } from "../../prerender-locales";
 
 type IntegrationRouteParams = {
   lang: string;
@@ -44,7 +41,9 @@ type IntegrationRouteProps = {
 };
 
 export function generateStaticParams() {
-  return SUPPORTED_APP_LOCALES.flatMap((lang) => integrationSlugs.map((slug) => ({ lang, slug })));
+  return marketingPrerenderLocales().flatMap((lang) =>
+    integrationSlugs.map((slug) => ({ lang, slug })),
+  );
 }
 
 export async function generateMetadata({ params }: IntegrationRouteProps): Promise<Metadata> {

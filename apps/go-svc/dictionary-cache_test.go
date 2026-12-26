@@ -6,9 +6,9 @@ import (
 	"testing"
 	"time"
 
-	gosvcvalkey "github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/valkey"
+	gosvcvalkey "github.com/hyperlocalise/hyperlocalise/internal/valkey"
 	"github.com/stretchr/testify/require"
-	"github.com/workos/workos-go/v10"
+	"github.com/workos/workos-go/v11"
 )
 
 func seedResolvedRoute(t *testing.T, withWord bool) (*dictionaryAPI, string, string) {
@@ -62,7 +62,7 @@ func TestResolvedDictionaryCacheFallback(t *testing.T) {
 	require.Contains(t, first, `"words":["AuthKit"]`)
 	client, ok := api.wordsCache.(*gosvcvalkey.Client)
 	require.True(t, ok)
-	entry, err := client.Inner().Do(t.Context(), client.Inner().B().Scan().Cursor(0).Match("go-svc:dictionary-words:v1:*").Count(100).Build()).AsScanEntry()
+	entry, err := client.Inner().Do(t.Context(), client.Inner().B().Scan().Cursor(0).Match("go-svc:dictionary-words:v2:*").Count(100).Build()).AsScanEntry()
 	require.NoError(t, err)
 	require.NotEmpty(t, entry.Elements)
 	require.NoError(t, client.Set(t.Context(), entry.Elements[0], `not json`, time.Minute))

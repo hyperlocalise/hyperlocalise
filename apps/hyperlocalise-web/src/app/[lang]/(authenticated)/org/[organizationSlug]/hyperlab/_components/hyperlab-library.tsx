@@ -1,0 +1,93 @@
+"use client";
+
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useIntl } from "react-intl";
+
+import { HyperlabAudienceLibrary as AudienceLibrary } from "@/packages/hyperlab/browsing-library/audience-library";
+import { HyperlabFlagLibrary as FlagLibrary } from "@/packages/hyperlab/browsing-library/flag-library";
+import { buildHyperlabKeysPath } from "@/components/app-shell/navigation-config";
+import type { HyperlabFlag } from "@/packages/hyperlab/editing-flags/flag";
+import { createFlagDialogMessages } from "@/packages/hyperlab/editing-flags/create-flag-dialog.messages";
+
+import { hyperlabQueryKeys, readHyperlabJson, useHyperlabClient } from "./hyperlab-api";
+import { libraryPaths } from "./hyperlab-links";
+import { loadedFrom, useHyperlabAudiencesQuery, useHyperlabFlagsQuery } from "./hyperlab-queries";
+
+type LibraryProps = {
+  organizationSlug: string;
+  /** Set inside a project's Releases. The library still lists the whole workspace. */
+  projectId?: string;
+  canWrite: boolean;
+};
+
+export function HyperlabAudienceLibrary({ organizationSlug, projectId, canWrite }: LibraryProps) {
+  const paths = libraryPaths(organizationSlug, "audiences", projectId);
+  return (
+    <AudienceLibrary
+      audiences={loadedFrom(useHyperlabAudiencesQuery(organizationSlug))}
+      projectId={projectId}
+      createLink={canWrite ? <Link href={paths.item("new")} /> : null}
+      renderAudienceLink={({ id, name }) => (
+        <Link
+          href={paths.item(id)}
+          className="font-medium break-words underline-offset-4 hover:underline"
+        >
+          {name}
+        </Link>
+      )}
+    />
+  );
+}
+
+export function HyperlabFlagLibrary({ organizationSlug, projectId, canWrite }: LibraryProps) {
+  const intl = useIntl();
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const client = useHyperlabClient();
+  const paths = libraryPaths(organizationSlug, "flags", projectId);
+
+  async function createFlag(json: {
+    key: string;
+    kind: HyperlabFlag["kind"];
+    description?: string;
+  }) {
+    const response = await client.flags.$post({ param: { organizationSlug }, json });
+    const { flag } = await readHyperlabJson<{ flag: HyperlabFlag }>(
+      response,
+      intl.formatMessage(createFlagDialogMessages.createFlagFailed),
+    );
+    await queryClient.invalidateQueries({ queryKey: hyperlabQueryKeys.flags(organizationSlug) });
+    router.push(paths.item(flag.id));
+  }
+
+  return (
+    <FlagLibrary
+      flags={loadedFrom(useHyperlabFlagsQuery(organizationSlug))}
+      projectId={projectId}
+      onCreate={canWrite ? createFlag : null}
+      keysLink={<Link href={buildHyperlabKeysPath(organizationSlug)} />}
+      renderFlagLink={({ id, key }) => (
+        <Link
+          href={paths.item(id)}
+          className="font-mono text-xs font-medium wrap-anywhere underline-offset-4 hover:underline"
+        >
+          {key}
+        </Link>
+      )}
+    />
+  );
+}

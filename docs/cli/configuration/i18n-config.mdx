@@ -28,10 +28,10 @@ The sections below are the complete field reference. Add advanced settings only 
 Pin the Hyperlocalise CLI version at the top of `i18n.yml`, similar to `packageManager` in `package.json`:
 
 ```yaml
-version: hyperlocalise@1.17.0
+version: hyperlocalise@1.21.0
 ```
 
-When set, commands that load the config (`run`, `check`, `status`, `pack`, `sync`, and others) fail if the running CLI version does not match the pinned value. The `hl` alias is also accepted (`hl@1.17.0`).
+When set, commands that load the config (`run`, `check`, `status`, `pack`, `sync`, and others) fail if the running CLI version does not match the pinned value. The `hl` alias is also accepted (`hl@1.21.0`).
 
 In GitHub Actions, set `hyperlocalise-version: config` to install the version declared in your i18n config file.
 
@@ -69,6 +69,7 @@ When `groups` is omitted, Hyperlocalise automatically uses one implicit `default
 - `locales.targets`: list of target locales.
 - optional `locales.fallbacks`: fallback order per locale.
 - optional `locales.copies`: map a target locale to another locale whose catalog should be copied instead of translated. Use this when one locale should ship as a duplicate of another, for example `en-AU` copying `en-GB`.
+- optional `locales.mapping`: map a locale to the code written into `{{target}}` and `[locale]` paths, for example `pt-BR: pt_BR`. It is merged over the Cloud project's locale code mapping. See [Path templates](/cli/configuration/path-templates#locale-codes-in-paths).
 
 ```yaml
 locales:
@@ -417,11 +418,15 @@ translation:
 
 `mt.profiles.<name>` defines an MT engine that `translation.default`/`translation.rules` can select with `type: mt`.
 
-- `provider`: `google` or `deepl`. These are the only supported providers today.
-- `api_key_env` (required): name of the environment variable that holds the API key. You choose this name yourself — unlike LLM providers, which read a fixed variable per provider (for example `OPENAI_API_KEY`), Hyperlocalise reads whatever variable name you put here. See [Provider credentials](/cli/configuration/provider-credentials) for exported examples.
+- `provider`: `google`, `deepl` or `lara`. These are the only supported providers today.
+- `api_key_env` (required for `google` and `deepl`): name of the environment variable that holds the API key. You choose this name yourself — unlike LLM providers, which read a fixed variable per provider (for example `OPENAI_API_KEY`), Hyperlocalise reads whatever variable name you put here. See [Provider credentials](/cli/configuration/provider-credentials) for exported examples.
 - `base_url`:
   - Optional for `google`. Defaults to the real Google Cloud Translation endpoint when omitted.
   - Required for `deepl`, and must be exactly one of DeepL's two API hosts: `https://api.deepl.com` (Pro accounts) or `https://api-free.deepl.com` (Free accounts). Any other value is rejected when the profile is selected.
+  - Optional for `lara`. Defaults to `https://api.laratranslate.com`.
+- `access_key_id_env` and `access_key_secret_env` (required for `lara`): names of the environment variables that hold your Lara Translate access key ID and secret.
+- `no_trace` (optional, `lara` only): set it to `true` to ask Lara not to keep the text or use it to improve its models. Defaults to `false`.
+- `reasoning_effort` (optional, `lara` only): `low`, `medium` or `high`. Translates with Lara Think, Lara's reasoning mode, at that effort. It is slower than standard Lara, and Lara charges more for it, most of all at `high`. Leave it out to use standard Lara. When Lara can't apply the reasoning, the strings fail instead of getting a standard translation.
 
 ```yaml
 mt:
@@ -433,7 +438,14 @@ mt:
       provider: deepl
       api_key_env: DEEPL_API_KEY
       base_url: https://api-free.deepl.com # use https://api.deepl.com for a DeepL Pro account
+    lara_default:
+      provider: lara
+      access_key_id_env: LARA_ACCESS_KEY_ID
+      access_key_secret_env: LARA_ACCESS_KEY_SECRET
+      no_trace: true # optional
 ```
+
+Lara profiles send plain strings only. Hyperlocalise does not pass Lara glossaries, translation memories, styles or instructions. Lara applies every translation memory in your Lara account when a request names none, so keep memories you don't want applied out of the account you use for Hyperlocalise.
 
 A profile defined in `mt.profiles` is only checked and connected to when a `translation` rule or default actually selects it. Defining extra MT profiles you aren't using yet does not require their environment variables to be set.
 
@@ -614,7 +626,7 @@ A relative path is resolved from the directory that contains the config file. Th
 qa:
   ai:
     provider: auto                    # auto, gemini or gateway
-    model: google/gemini-decision-1   # or typesafe-ai/jev (gateway only)
+    model: google/gemini-decision-2   # or typesafe-ai/jev (gateway only)
     severity: warning                 # severity of AI findings: warning or error
     checks: [mistranslation, omission, untranslated, quality]
     thresholds:
@@ -626,7 +638,7 @@ qa:
 | Field | Default | Meaning |
 | --- | --- | --- |
 | `provider` | `auto` | `gemini` uses `GEMINI_API_KEY`, `gateway` uses `AI_GATEWAY_API_KEY`. `auto` prefers `GEMINI_API_KEY` for Google models |
-| `model` | `google/gemini-decision-1` | Decision model |
+| `model` | `google/gemini-decision-2` | Decision model |
 | `severity` | `warning` | Severity of every AI finding |
 | `checks` | all | Any of `mistranslation`, `omission`, `wrong_term`, `untranslated`, `tone_mismatch`, `quality` |
 | `thresholds` | `0.75`, and `0.5` for `quality` | Per-check probability threshold in (0, 1]. For `quality`, the lowest acceptable score |

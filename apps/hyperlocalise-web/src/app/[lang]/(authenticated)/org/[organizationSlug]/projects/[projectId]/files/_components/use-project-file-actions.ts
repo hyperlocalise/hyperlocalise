@@ -33,30 +33,22 @@ import {
   isSupportedSourceUploadFormat,
 } from "@/lib/translation/file-formats";
 
+import type { FileCapabilities } from "@/packages/files/browsing-files/file-actions";
+
 import { useProjectFileActionsMessages } from "./use-project-file-actions.messages";
 
 const EMPTY_STRING_ARRAY: readonly string[] = [];
 
-export type ProjectFileActionCapabilities = {
-  canOpenCat: boolean;
-  canTranslateWithAgent: boolean;
+export type ProjectFileActionCapabilities = FileCapabilities & {
   contentEditorHref: ReturnType<typeof buildProjectFileContentEditorHref>;
   isNativeFile: boolean;
-  canConfigureSegmentation: boolean;
-  canConfigureImportSettings: boolean;
-  canUseTranslationAsSource: boolean;
-  translateDisabledTitle: string | undefined;
-  /** Whether the menu shows Delete file at all: files stored in this workspace. */
-  showDeleteFile: boolean;
-  /** Whether Delete file can run; repository-synced files would come back on the next sync. */
-  canDeleteFile: boolean;
-  deleteDisabledTitle: string | undefined;
 };
 
 /** Upload surfaces of repository content sync; deleting those files here would not stick. */
 const REPOSITORY_SYNC_UPLOAD_SURFACES: ReadonlySet<string> = new Set([
   "content_sync",
   "gitlab_content_sync",
+  "contentful_content_sync",
 ]);
 
 export function isRepositorySyncedProjectFile(file: ProjectFileRecord) {
@@ -103,7 +95,6 @@ export function buildProjectFileActionCapabilities({
 }): ProjectFileActionCapabilities {
   const isNativeFile = !file.provider;
   const targetLocales = projectTargetLocales ?? EMPTY_STRING_ARRAY;
-  const canOpenCat = canOpenProjectFileContentEditor(file);
   const canTranslateWithAgent =
     isNativeFile &&
     Boolean(file.storedFileId) &&
@@ -126,7 +117,7 @@ export function buildProjectFileActionCapabilities({
   const isRepositorySynced = isRepositorySyncedProjectFile(file);
 
   return {
-    canOpenCat,
+    canOpenEditor: canOpenProjectFileContentEditor(file) && Boolean(contentEditorHref),
     canTranslateWithAgent,
     canConfigureSegmentation: isNativeFile && sourcePathSupportsSrxSegmentation(file.sourcePath),
     canConfigureImportSettings: isNativeFile && sourcePathImportKind(file.sourcePath) !== null,
@@ -139,6 +130,11 @@ export function buildProjectFileActionCapabilities({
     deleteDisabledTitle:
       showDeleteFile && isRepositorySynced
         ? intl.formatMessage(useProjectFileActionsMessages.deleteSyncedFileTitle)
+        : undefined,
+    canMoveFile: showDeleteFile && !isRepositorySynced,
+    moveDisabledTitle:
+      showDeleteFile && isRepositorySynced
+        ? intl.formatMessage(useProjectFileActionsMessages.moveSyncedFileTitle)
         : undefined,
   };
 }
@@ -171,7 +167,7 @@ export function useProjectFileActions({
   const [importSettingsDialogOpen, setImportSettingsDialogOpen] = useState(false);
 
   const {
-    canOpenCat,
+    canOpenEditor,
     canTranslateWithAgent,
     canConfigureSegmentation,
     canConfigureImportSettings,
@@ -192,7 +188,7 @@ export function useProjectFileActions({
 
   return {
     branch,
-    canOpenCat,
+    canOpenEditor,
     canConfigureSegmentation,
     canConfigureImportSettings,
     canTranslateWithAgent,

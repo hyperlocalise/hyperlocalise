@@ -80,7 +80,7 @@ report aggregates
 - `--prompt-file`: prompt file override
 - `--prompt`: inline prompt override (mutually exclusive with `--prompt-file`)
 - `--eval-provider`: provider for LLM evaluation. Defaults to `openai` when judge eval is requested. With `--eval-judge decision`: `auto` (default), `gemini` or `gateway`.
-- `--eval-model`: model for LLM evaluation. Defaults to `gpt-5.2` when judge eval is requested. With `--eval-judge decision`: a decision model, default `google/gemini-decision-1`.
+- `--eval-model`: model for LLM evaluation. Defaults to `gpt-5.2` when judge eval is requested. With `--eval-judge decision`: a decision model, default `google/gemini-decision-2`.
 - `--eval-judge`: judge mode, `llm` (default) or `decision`. Overrides the eval set's `judge.mode`. See [Decision judge](#decision-judge).
 - `--eval-rationale`: with `--eval-judge decision`, add a per-dimension rationale to each judge result. Off by default.
 - `--eval-prompt-file`: evaluation prompt file override
@@ -143,7 +143,7 @@ judge: decision
 judge:
   mode: decision
   provider: gateway        # auto, gemini or gateway
-  model: typesafe-ai/jev   # default google/gemini-decision-1
+  model: typesafe-ai/jev   # default google/gemini-decision-2
   rationale: true
 ```
 

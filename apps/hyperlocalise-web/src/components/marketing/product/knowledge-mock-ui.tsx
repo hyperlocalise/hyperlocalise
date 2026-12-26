@@ -32,6 +32,10 @@ import { knowledgeMockMessages } from "./knowledge-mock-ui.messages";
 
 import Image from "next/image";
 import { LAVENDER_MESH_GRADIENT_SRC } from "@/components/marketing/hero-frame-mesh-stage";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
 
 const STEP_PAUSE_MS = 1400;
 const DROP_MS = 260;
@@ -94,14 +98,14 @@ const ALL_ITEMS: MemoryItem[] = [
 
 function MemoryItemRow({ item }: { item: MemoryItem }) {
   return (
-    <div className="flex items-start gap-3">
+    <Row spacing="1.5u" alignY="start" width="auto">
       <CheckCircleIcon className="mt-0.5 size-4 shrink-0 text-primary/80" />
-      <div className="min-w-0">
-        <p className="truncate text-sm font-medium text-foreground">
+      <Rows spacing="0.5u" minWidth="0">
+        <Text lineClamp={1} size="small" weight="medium" tone="content">
           <FormattedMessage {...knowledgeMockMessages[item.titleKey]} />
-        </p>
-        <div className="mt-1 flex items-center gap-1.5">
-          <span className="flex items-center gap-1 rounded-full border border-border/60 bg-muted/40 px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+        </Text>
+        <Row spacing="0.75u" alignY="center">
+          <span className="flex items-center gap-1 rounded-full border border-border-faint bg-muted-faint px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
             {item.tagIcon}
             <FormattedMessage {...knowledgeMockMessages[item.tagKey]} />
           </span>
@@ -109,9 +113,9 @@ function MemoryItemRow({ item }: { item: MemoryItem }) {
           <span className="text-[10px] text-muted-foreground/50">
             <FormattedMessage {...knowledgeMockMessages[item.timestampKey]} />
           </span>
-        </div>
-      </div>
-    </div>
+        </Row>
+      </Rows>
+    </Row>
   );
 }
 
@@ -175,10 +179,10 @@ function MemoryPanel({
                     transition: { duration: 0.5, ease: "easeInOut" },
                   }}
                   className={cn(
-                    "overflow-hidden rounded-xl border px-4 shadow-sm",
+                    "overflow-hidden rounded-xl border px-4 shadow-resting",
                     item.isNewest
-                      ? "border-primary/35 bg-primary/8 backdrop-blur-sm"
-                      : "border-border/60 bg-background/60 backdrop-blur-sm",
+                      ? "border-primary-border bg-primary-muted backdrop-blur-sm"
+                      : "border-border-faint bg-background/60 backdrop-blur-sm",
                   )}
                 >
                   <MemoryItemRow item={item} />
@@ -196,19 +200,19 @@ function MemoryPanel({
       />
       <motion.div
         className={cn(
-          "absolute inset-x-10 top-2 z-40 rounded-xl border bg-background px-4 py-4 shadow-md transition-colors duration-200",
-          showUpdated ? "border-primary/50" : "border-border",
+          "absolute inset-x-10 top-2 z-40 rounded-xl border bg-background px-4 py-4 shadow-floating transition-colors duration-200",
+          showUpdated ? "border-primary-border" : "border-border",
         )}
         animate={{ y: headerY }}
         transition={{ duration: DROP_MS / 1000, ease: "easeInOut" }}
       >
-        <div className="flex items-center justify-between">
-          <div className="flex min-w-0 items-center gap-2.5">
+        <Row spacing="0" alignX="spaceBetween" alignY="center" width="auto">
+          <Row spacing="1.25u" alignY="center" width="auto" minWidth="0">
             <BrainIcon className="size-4 text-primary" />
-            <span className="truncate text-sm font-semibold text-foreground">
+            <Text tagName="span" lineClamp={1} size="small" weight="semibold" tone="content">
               <FormattedMessage {...knowledgeMockMessages.memoryLayerTitle} />
-            </span>
-          </div>
+            </Text>
+          </Row>
           <AnimatePresence>
             {showUpdated && (
               <motion.span
@@ -222,7 +226,7 @@ function MemoryPanel({
               </motion.span>
             )}
           </AnimatePresence>
-        </div>
+        </Row>
       </motion.div>
     </div>
   );
@@ -241,16 +245,25 @@ function MeasureClone({
       aria-hidden
       className="pointer-events-none invisible absolute inset-x-4 top-4 flex flex-col gap-3"
     >
-      <div className="rounded-xl border border-border bg-background px-4 py-3">
-        <div className="flex items-center gap-2.5">
+      <Box borderRadius="panel" border="standard" background="canvas" paddingX="2u" paddingY="1.5u">
+        <Row spacing="1.25u" alignY="center">
           <div className="size-4" />
-          <span className="text-sm font-semibold">measure</span>
-        </div>
-      </div>
+          <Text tagName="span" size="small" weight="semibold">
+            measure
+          </Text>
+        </Row>
+      </Box>
       {items.map((item) => (
-        <div key={item.id} className="rounded-xl border border-border bg-background px-4 py-3">
+        <Box
+          key={item.id}
+          borderRadius="panel"
+          border="standard"
+          background="canvas"
+          paddingX="2u"
+          paddingY="1.5u"
+        >
           <MemoryItemRow item={item} />
-        </div>
+        </Box>
       ))}
     </div>
   );
@@ -258,33 +271,42 @@ function MeasureClone({
 
 function StagePanel({ activeStageIndex }: { activeStageIndex: number }) {
   return (
-    <div className="flex h-full flex-col justify-between px-6 py-5">
-      <div>
-        <p className="mb-2 text-xs font-semibold tracking-[0.18em] text-primary uppercase">
-          <FormattedMessage {...knowledgeMockMessages.eyebrow} />
-        </p>
-        <h3 className="mb-6 font-heading text-xl font-semibold leading-snug tracking-normal text-foreground sm:text-2xl">
-          <FormattedMessage {...knowledgeMockMessages.headline} />
-        </h3>
-        <div className="flex flex-col gap-1">
+    <Box
+      display="flex"
+      height="full"
+      flexDirection="column"
+      alignX="spaceBetween"
+      paddingX="3u"
+      paddingY="2.5u"
+    >
+      <Rows spacing="3u">
+        <Rows spacing="1u">
+          <p className="text-xs font-semibold tracking-[0.18em] text-primary uppercase">
+            <FormattedMessage {...knowledgeMockMessages.eyebrow} />
+          </p>
+          <h3 className="font-heading text-xl font-semibold leading-snug tracking-normal text-foreground sm:text-2xl">
+            <FormattedMessage {...knowledgeMockMessages.headline} />
+          </h3>
+        </Rows>
+        <Rows spacing="0.5u">
           {STAGES.map((stage, i) => {
             const isActive = i === activeStageIndex;
             return (
-              <div key={stage.number} className="flex items-start gap-3">
-                <div className="flex flex-col items-center">
+              <Row key={stage.number} spacing="1.5u" alignY="start" width="auto">
+                <Rows spacing="0" alignX="center">
                   <span
                     className={cn(
-                      "flex size-5 shrink-0 items-center justify-center rounded-full border text-[10px] font-semibold transition-all duration-300",
+                      "flex size-5 shrink-0 items-center justify-center rounded-full border text-[10px] font-semibold transition-colors duration-300",
                       isActive
-                        ? "border-primary/40 bg-primary/10 text-primary"
-                        : "border-border/60 bg-muted/30 text-muted-foreground dark:border-foreground/30 dark:bg-background/40 dark:text-foreground/60",
+                        ? "border-primary-border bg-primary-muted text-primary"
+                        : "border-border-faint bg-muted-faint text-muted-foreground dark:border-foreground/30 dark:bg-background/40 dark:text-foreground/60",
                     )}
                   >
                     {stage.number}
                   </span>
-                  {i < STAGES.length - 1 && <span className="mt-0.5 h-4 w-px bg-border/40" />}
-                </div>
-                <div className="pb-3">
+                  {i < STAGES.length - 1 && <span className="mt-0.5 h-4 w-px bg-border-faint" />}
+                </Rows>
+                <Box paddingBottom="1.5u">
                   <p
                     className={cn(
                       "text-xs font-semibold leading-snug transition-colors duration-300",
@@ -305,23 +327,21 @@ function StagePanel({ activeStageIndex }: { activeStageIndex: number }) {
                   >
                     <FormattedMessage {...knowledgeMockMessages[stage.descKey]} />
                   </p>
-                </div>
-              </div>
+                </Box>
+              </Row>
             );
           })}
-        </div>
-      </div>
+        </Rows>
+      </Rows>
       <div className="mt-4 flex items-center">
         <Button
           size="lg"
-          nativeButton={false}
           render={<a href={REQUEST_DEMO_URL} target="_blank" rel="noopener noreferrer" />}
-          className="cursor-pointer rounded-sm"
         >
           <FormattedMessage {...knowledgeMockMessages.requestDemo} />
         </Button>
       </div>
-    </div>
+    </Box>
   );
 }
 
@@ -414,9 +434,9 @@ export function KnowledgeMockUI() {
   }, [shouldReduceMotion, cardTops, loopKey]);
 
   return (
-    <div className="overflow-hidden rounded-xl border border-border bg-card shadow-2xl shadow-gray-alpha-100">
+    <div className="overflow-hidden rounded-xl border border-border bg-card shadow-floating">
       <div className="grid min-h-[22rem] md:grid-cols-[1.4fr_1fr]">
-        <div className="relative overflow-hidden border-b border-border/60 md:border-b-0 md:border-r">
+        <div className="relative overflow-hidden border-b border-border-faint md:border-b-0 md:border-e">
           <Image
             src={LAVENDER_MESH_GRADIENT_SRC}
             alt=""
@@ -441,9 +461,9 @@ export function KnowledgeMockUI() {
             )}
           </div>
         </div>
-        <div className="relative overflow-hidden">
+        <Box position="relative" overflow="hidden">
           <StagePanel activeStageIndex={activeStageIndex} />
-        </div>
+        </Box>
       </div>
     </div>
   );

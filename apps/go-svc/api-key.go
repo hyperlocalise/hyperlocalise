@@ -20,6 +20,7 @@ type apiKeyAPI struct {
 	membership  organizationMembershipLookup
 	activityLog activityLogPublisher
 	audit       patAuditor
+	flags       workspaceFlagChecker
 }
 
 type apiKeyError struct {
@@ -79,6 +80,7 @@ func (api *apiKeyAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	}
 	route("GET "+base, bindActor(api, (*apiKeyAPI).listAPIKeysHandler))
 	route("POST "+base, bindActor(api, (*apiKeyAPI).createAPIKeyHandler))
+	route("PATCH "+base+"/{apiKeyId}", bindActor(api, (*apiKeyAPI).updateAPIKeyHandler))
 	route("DELETE "+base+"/{apiKeyId}", bindActor(api, (*apiKeyAPI).revokeAPIKeyHandler))
 }
 
@@ -110,7 +112,7 @@ func (api *apiKeyAPI) handle(fn func(*http.Request, organizationActor) (any, int
 			writeAPIKeyError(w, r, "resolve_actor", err)
 			return
 		}
-		if r.Method == http.MethodPost {
+		if r.Method == http.MethodPost || r.Method == http.MethodPatch {
 			r.Body = http.MaxBytesReader(w, r.Body, apiKeyBodyLimit)
 		}
 		value, status, err := fn(r, actor)

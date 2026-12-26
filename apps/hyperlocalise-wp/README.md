@@ -23,7 +23,7 @@ Write-back rules:
 - Only one save runs per post at a time.
 - Each job records the site that sent it. A job copied to another site, such as a staging clone, is marked **Sent from another site** and never polled or saved there.
 - The featured image and page template are copied when a translation is created.
-- If the source post changed after it was sent, the translations are not saved. Segment keys follow block position, so the editor must send the post again.
+- If the source post changed after it was sent, the translations are not saved. Segment keys follow block position, so the editor must send the post again. Sending it again translates only new and changed text: the other translations stay with their paragraphs, and approved strings keep theirs.
 - Sending and saving need permission to edit the source post and to create posts of its type (`create_posts`).
 
 ### What gets translated
@@ -42,7 +42,7 @@ Block comments and attributes are never sent. A block's inner HTML is sent with 
 - WordPress 6.2 or later, PHP 7.4 or later
 - WPML or Polylang, with languages configured
 - A native Hyperlocalise project. TMS-backed projects are not supported yet.
-- A Hyperlocalise **personal access token** with `files:read`, `files:write`, `jobs:read`, and `jobs:write`. Job reads and project discovery use the public API host, which accepts personal access tokens.
+- A Hyperlocalise **personal access token** with `files:read`, `files:write`, `jobs:read`, and `jobs:write`, owned by an admin, localization manager or developer: sending a post uploads a source file. Job reads and project discovery use the public API host, which accepts personal access tokens.
 
 ## Setup
 

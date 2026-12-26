@@ -59,6 +59,7 @@ func TestFileDownloadRoute(t *testing.T) {
 	}{
 		{errStoredFileNotFound, http.StatusNotFound, "file_not_found"},
 		{errFileStorageUnavailable, http.StatusServiceUnavailable, "file_storage_unavailable"},
+		{errTranslationsNeedReview, http.StatusConflict, "translations_need_review"},
 	} {
 		t.Run("maps "+tc.code, func(t *testing.T) {
 			store := &fakeResourceStore{}
@@ -91,6 +92,28 @@ func blobServer(t *testing.T, objects map[string]string) *vercelblob.Store {
 	return store
 }
 
+func TestStoredFileStoreFollowsProvider(t *testing.T) {
+	blobs := blobServer(t, nil)
+	store := &postgresStore{}
+	_, err := store.storedFileStore(vercelblob.LocationID)
+	require.ErrorIs(t, err, errFileStorageUnavailable)
+	_, err = store.storedFileStore("r2-primary")
+	require.ErrorIs(t, err, errFileStorageUnavailable)
+
+	store.objects, err = objectstore.AddLocation(screenshotObjects(t), vercelblob.LocationID, blobs, "r2-primary")
+	require.NoError(t, err)
+	got, err := store.storedFileStore(vercelblob.LocationID)
+	require.NoError(t, err)
+	require.Same(t, blobs, got)
+	got, err = store.storedFileStore("r2-primary")
+	require.NoError(t, err)
+	want, err := store.objects.Resolve("r2-primary")
+	require.NoError(t, err)
+	require.Equal(t, want, got)
+	_, err = store.storedFileStore("gone")
+	require.ErrorIs(t, err, errFileStorageUnavailable)
+}
+
 func TestStoredFileDownloadDatabase(t *testing.T) {
 	f := newDBFixture(t)
 	ctx := t.Context()
@@ -112,9 +135,26 @@ func TestStoredFileDownloadDatabase(t *testing.T) {
 		require.ErrorIs(t, err, errFileStorageUnavailable)
 	})
 
-	f.store.fileStores = map[string]objectstore.Store{
-		storageProviderVercelBlob: blobServer(t, map[string]string{prefix + "fr.json": `{"a":"b"}`, prefix + "loose.json": `{}`}),
-	}
+	blobs := blobServer(t, map[string]string{prefix + "fr.json": `{"a":"b"}`, prefix + "loose.json": `{}`, prefix + "en.json": `{}`})
+	var err error
+	f.store.objects, err = objectstore.AddLocation(screenshotObjects(t), vercelblob.LocationID, blobs, "r2-primary")
+	require.NoError(t, err)
+
+	t.Run("reads a project file from object storage", func(t *testing.T) {
+		key := prefix + "de.json"
+		ref, _, err := f.store.objects.Put(ctx, objectstore.PutInput{
+			Key: key, Body: strings.NewReader(`{"a":"c"}`), Size: 9, ContentType: "application/json",
+		})
+		require.NoError(t, err)
+		id := insertFile(t, &f.project, nil, key)
+		f.exec(t, `UPDATE stored_files SET storage_provider = $2 WHERE id = $1`, id, ref.LocationID)
+		file, err := f.store.openStoredFile(ctx, f.actor, id)
+		require.NoError(t, err)
+		body, err := io.ReadAll(file.Body)
+		require.NoError(t, file.Body.Close())
+		require.NoError(t, err)
+		require.Equal(t, `{"a":"c"}`, string(body))
+	})
 
 	t.Run("reads a project file from Vercel Blob", func(t *testing.T) {
 		file, err := f.store.openStoredFile(ctx, f.actor, projectFile)
@@ -125,6 +165,21 @@ func TestStoredFileDownloadDatabase(t *testing.T) {
 		require.Equal(t, `{"a":"b"}`, string(body))
 		require.Equal(t, "fr.json", file.Filename)
 		require.Equal(t, "application/json", file.ContentType)
+	})
+
+	t.Run("holds back a job's output when the project delivers only after review", func(t *testing.T) {
+		source := insertFile(t, &f.project, nil, prefix+"en.json")
+		f.exec(t, `UPDATE stored_files SET role = 'source', source_kind = 'repository_file' WHERE id = $1`, source)
+		f.exec(t, `UPDATE projects SET delivery_requirement = 'approved' WHERE id = $1`, f.project)
+		t.Cleanup(func() {
+			_, _ = f.pool.Exec(context.Background(), `UPDATE projects SET delivery_requirement = 'any' WHERE id = $1`, f.project)
+		})
+		_, err := f.store.openStoredFile(ctx, f.actor, projectFile)
+		require.ErrorIs(t, err, errTranslationsNeedReview)
+		// Its source files stay open: they are no translation.
+		file, err := f.store.openStoredFile(ctx, f.actor, source)
+		require.NoError(t, err)
+		require.NoError(t, file.Body.Close())
 	})
 
 	t.Run("missing files and blobs", func(t *testing.T) {

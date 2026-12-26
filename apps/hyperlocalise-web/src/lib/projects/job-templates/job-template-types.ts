@@ -25,11 +25,38 @@ export const MAX_JOB_TEMPLATE_STEPS = 10;
 export const MAX_JOB_TEMPLATE_APPLY_JOBS = MAX_JOBS_CREATED_PER_HOUR;
 export const MAX_JOB_TEMPLATE_AUDIENCE = 20;
 
-export const JOB_TEMPLATE_STEP_KINDS = ["post_edit", "proofread"] as const;
+/**
+ * What a person does in a step. `translate` is a person translating from scratch: it can only be
+ * the first step of a template that does not start with AI translation, because a translate task
+ * never comes after another job (`create-workflow-task-job.ts`).
+ */
+export const JOB_TEMPLATE_STEP_KINDS = ["translate", "post_edit", "proofread"] as const;
 export type JobTemplateStepKind = (typeof JOB_TEMPLATE_STEP_KINDS)[number];
 
 export const JOB_TEMPLATE_HEADS = ["none", "ai_translate"] as const;
 export type JobTemplateHead = (typeof JOB_TEMPLATE_HEADS)[number];
+
+export const JOB_TEMPLATE_STEP_ORDER_ERROR_CODE = "invalid_job_template_step_order";
+
+/**
+ * Why the steps cannot go in this order after this head, or null when they can: a translate step
+ * must be the first step, and only when the template does not start with AI translation. The Go
+ * service checks the same in `checkJobTemplateStepOrder` (apps/go-svc/settings-job-templates.go).
+ */
+export function jobTemplateStepOrderError(
+  head: JobTemplateHead,
+  steps: readonly { step: JobTemplateStepKind }[],
+): string | null {
+  const translateIndex = steps.findIndex((step) => step.step === "translate");
+  if (translateIndex === -1) return null;
+  if (translateIndex > 0 || steps.some((step, index) => index > 0 && step.step === "translate")) {
+    return "A translate step can only be the first step.";
+  }
+  if (head === "ai_translate") {
+    return "A template that starts with AI translation cannot have a translate step.";
+  }
+  return null;
+}
 
 const roleSchema = z.enum(organizationMembershipRoleEnum.enumValues);
 
@@ -87,7 +114,7 @@ export const jobTemplateStepSchema = z.object({
     .trim()
     .regex(/^[a-z0-9_]{1,32}$/, "Use 1 to 32 lowercase letters, digits or underscores"),
   step: z.enum(JOB_TEMPLATE_STEP_KINDS),
-  /** Title prefix for the step's tasks; "Post-edit" or "Proofread" when empty. */
+  /** Title prefix for the step's tasks; "Translate", "Post-edit" or "Proofread" when empty. */
   title: z.string().trim().max(120).optional(),
   assignment: jobTemplateAssignmentSchema,
   /** Due this many hours after the task is made. Empty means no due date. */
@@ -124,11 +151,16 @@ const jobTemplateFields = {
   steps: jobTemplateStepsSchema,
 };
 
-export const jobTemplateBodySchema = z.object({
-  ...jobTemplateFields,
-  description: jobTemplateFields.description.default(""),
-  head: jobTemplateFields.head.default("none"),
-});
+export const jobTemplateBodySchema = z
+  .object({
+    ...jobTemplateFields,
+    description: jobTemplateFields.description.default(""),
+    head: jobTemplateFields.head.default("none"),
+  })
+  .superRefine((body, context) => {
+    const message = jobTemplateStepOrderError(body.head, body.steps);
+    if (message) context.addIssue({ code: "custom", path: ["steps"], message });
+  });
 export type JobTemplateBody = z.infer<typeof jobTemplateBodySchema>;
 
 /**
@@ -151,7 +183,7 @@ export const jobTemplateApplyBodySchema = z.object({
   sourceLocale: z.string().trim().min(1).max(32).optional(),
   /** Every project target locale when empty. */
   targetLocales: z.array(z.string().trim().min(1).max(32)).max(100).optional(),
-  /** A job every chain comes after. Not with a template that starts with AI translation. */
+  /** A job every chain comes after. Not with a template that starts with AI translation or a translate step. */
   after: z.string().trim().min(1).max(128).optional(),
   /** Due date of each chain's last step; earlier steps keep their `dueInHours`. */
   dueAt: z.iso.datetime({ offset: true }).optional(),
@@ -191,3 +223,27 @@ export type JobTemplateChain = {
     after: string | null;
   }[];
 };
+
+/** The HTTP status for each error the job template services return. */
+export function jobTemplateErrorStatus(code: string): 400 | 404 | 409 | 429 {
+  switch (code) {
+    case "source_review_pending":
+      return 409;
+    case "job_template_not_found":
+    case "project_not_found":
+    case "source_file_not_found":
+    case "after_job_not_found":
+      return 404;
+    case "job_template_name_taken":
+    case "job_template_revision_conflict":
+    case "job_template_archived":
+    case "project_archived":
+    case "idempotency_key_conflict":
+    case "strings_in_active_task":
+      return 409;
+    case "organization_job_budget_exceeded":
+      return 429;
+    default:
+      return 400;
+  }
+}

@@ -2,8 +2,8 @@
 
 `Extractor` turns an uploaded document into normalized UTF-8 text for indexing.
 It detects the format from content signatures; filenames and declared MIME
-types only distinguish Markdown from plain text, so a renamed binary is never
-indexed as text.
+types only distinguish Markdown from plain text, and name a damaged or
+password-protected DOCX, so a renamed binary is never indexed as text.
 
 | Format | Detection | Method |
 | --- | --- | --- |
@@ -11,6 +11,9 @@ indexed as text.
 | PDF | `%PDF-` header | PDFium text layer; vision if any page is scanned |
 | DOCX | zip containing `word/document.xml` | body paragraphs |
 | PNG, JPEG, GIF, WebP | image signature | vision |
+
+A file that claims to be a DOCX returns `ErrMalformed` when its archive does
+not open, and `ErrEncrypted` when it is a password-protected Office file.
 
 A page with fewer than 16 letters or digits is treated as scanned. If any page
 is scanned, the document is transcribed by vision when a recognizer is
@@ -29,7 +32,8 @@ Cancelling the context kills the instance, which bounds pathological documents.
 The embedded module adds about 5.5 MB to binaries that import this package.
 
 Input is untrusted. `Options` bounds upload size, PDF page count and output
-runes (`Result.Truncated` reports truncation). DOCX decompression stops at
+runes (`Result.Truncated` reports truncation, also when the vision model ran out
+of output tokens before the end of a scan). DOCX decompression stops at
 eight times the uploaded archive, and at eight times `MaxBytes` when that
 ceiling is lower. Output defaults to 50,000 runes, the canonical guideline
 content limit.

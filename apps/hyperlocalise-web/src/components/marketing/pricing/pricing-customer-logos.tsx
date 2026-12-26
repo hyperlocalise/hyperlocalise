@@ -19,6 +19,9 @@ import { useIntl } from "react-intl";
 
 import { heroSectionMessages } from "@/components/marketing/hero-section.messages";
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
 
 import { pricingCustomerLogosMessages as m } from "./pricing-customer-logos.messages";
 
@@ -48,14 +51,6 @@ const CUSTOMER_LOGOS: readonly CustomerLogo[] = [
     width: 134,
     height: 28,
     className: "h-5 sm:h-6",
-  },
-  {
-    id: "wall-st-rank",
-    src: "/images/customers/wall-st-rank-logo.svg",
-    alt: heroSectionMessages.wallStRankAlt,
-    width: 3044,
-    height: 600,
-    className: "h-6 sm:h-7",
   },
   {
     id: "tourfinder",
@@ -89,7 +84,7 @@ function LogoRow({ hidden = false }: { hidden?: boolean }) {
       className="flex shrink-0 items-center gap-14 pe-14 sm:gap-20 sm:pe-20"
     >
       {CUSTOMER_LOGOS.map((logo) => (
-        <li key={logo.id} className="flex shrink-0 items-center">
+        <Box tagName="li" key={logo.id} display="flex" flexSize="fixed" alignY="center">
           <Image
             src={logo.src}
             alt={hidden ? "" : intl.formatMessage(logo.alt)}
@@ -101,7 +96,7 @@ function LogoRow({ hidden = false }: { hidden?: boolean }) {
               logo.className,
             )}
           />
-        </li>
+        </Box>
       ))}
     </ul>
   );
@@ -112,18 +107,20 @@ export function PricingCustomerLogos() {
   const shouldReduceMotion = useReducedMotion();
 
   return (
-    <section
+    <Rows
+      tagName="section"
       aria-labelledby="pricing-customers-heading"
-      className="flex flex-col items-center gap-8"
+      spacing="4u"
+      alignX="center"
     >
-      <p id="pricing-customers-heading" className="text-sm text-muted-foreground">
+      <Text id="pricing-customers-heading" size="small" tone="subtle">
         {intl.formatMessage(m.heading)}
-      </p>
+      </Text>
 
       {shouldReduceMotion ? (
-        <div className="flex w-full justify-center overflow-hidden">
+        <Box display="flex" width="full" alignX="center" overflow="hidden">
           <LogoRow />
-        </div>
+        </Box>
       ) : (
         <div className="w-full overflow-hidden" style={EDGE_FADE_STYLE}>
           <motion.div
@@ -137,6 +134,6 @@ export function PricingCustomerLogos() {
           </motion.div>
         </div>
       )}
-    </section>
+    </Rows>
   );
 }

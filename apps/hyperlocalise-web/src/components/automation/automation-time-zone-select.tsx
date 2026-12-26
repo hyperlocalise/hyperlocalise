@@ -25,6 +25,7 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
+import { Text } from "@/components/ui/typography";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   filterAutomationTimeZoneGroups,
@@ -32,7 +33,6 @@ import {
   groupAutomationTimeZones,
   listAutomationTimeZones,
 } from "@/lib/agents/automation-time-zones";
-import { cn } from "@/lib/primitives/cn";
 
 import { automationTimeZoneSelectMessages } from "./automation-time-zone-select.messages";
 
@@ -42,7 +42,7 @@ export function AutomationTimeZoneSelect({
   disabled,
   id,
   size = "default",
-  className,
+  width,
   "aria-label": ariaLabel,
 }: {
   value: string;
@@ -50,7 +50,7 @@ export function AutomationTimeZoneSelect({
   disabled?: boolean;
   id?: string;
   size?: "sm" | "default";
-  className?: string;
+  width?: "full" | "shrink";
   "aria-label"?: string;
 }) {
   const intl = useIntl();
@@ -79,41 +79,32 @@ export function AutomationTimeZoneSelect({
           <Button
             type="button"
             id={id}
-            variant="outline"
+            variant="field"
             size={size}
             disabled={disabled}
-            aria-label={ariaLabel}
+            aria-label={ariaLabel ? `${ariaLabel}: ${selectedLabel}` : undefined}
             aria-expanded={open}
             aria-haspopup="listbox"
-            className={cn(
-              "min-w-52 justify-between gap-1.5 rounded-lg border-input bg-input/30 px-3 font-normal",
-              className,
-            )}
+            width={width}
           />
         }
       >
-        <span className="min-w-0 truncate">{selectedLabel}</span>
+        <Text tagName="span" minWidth="0" lineClamp={1} size="inherit">
+          {selectedLabel}
+        </Text>
         <CaretUpDownIcon data-icon="inline-end" />
       </PopoverTrigger>
-      <PopoverContent align="start" className="min-w-72 p-0" sideOffset={4}>
-        <Command shouldFilter={false}>
-          <CommandInput
-            value={search}
-            onValueChange={setSearch}
-            placeholder={searchPlaceholder}
-            aria-label={searchPlaceholder}
-          />
+      <PopoverContent align="start" padding="0" sideOffset={4}>
+        <Command filter={false} query={search} onQueryChange={setSearch}>
+          <CommandInput placeholder={searchPlaceholder} />
           <CommandList>
-            <CommandEmpty>
-              <FormattedMessage {...automationTimeZoneSelectMessages.empty} />
-            </CommandEmpty>
             {visibleGroups.map((group) => (
               <CommandGroup key={group.id} heading={group.id === "UTC" ? undefined : group.id}>
                 {group.zones.map((zone) => (
                   <CommandItem
                     key={zone}
                     value={zone}
-                    data-checked={value === zone || undefined}
+                    checked={value === zone}
                     onSelect={() => {
                       onValueChange(zone);
                       setOpen(false);
@@ -126,6 +117,9 @@ export function AutomationTimeZoneSelect({
               </CommandGroup>
             ))}
           </CommandList>
+          <CommandEmpty>
+            <FormattedMessage {...automationTimeZoneSelectMessages.empty} />
+          </CommandEmpty>
         </Command>
       </PopoverContent>
     </Popover>

@@ -10,26 +10,52 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { MemoryAlignResponse, MemoryAlignSegmentation } from "@/lib/memory/align-files";
+import type { MemoryInterchangeFormat } from "@/lib/memory/interchange-formats";
 import type {
-  GoSvcPageQuery,
+  AssignableMemoryProject,
   GoSvcRecord,
   GoSvcRequestOptions,
   MemoryEntry,
   MemoryEntryDetail,
   MemoryEntryListQuery,
   MemoryEntryPage,
+  MemoryEntryReplacePreview,
+  MemoryEntryReplaceRequest,
   MemoryEntryReviewSummary,
   MemoryExportJob,
+  MemoryExportQuery,
   MemoryImportCancelResponse,
+  MemoryImportQueueRequest,
   MemoryImportQueueResponse,
   MemoryImportUploadSession,
+  MemoryLibraryTotals,
+  MemoryListQuery,
+  MemorySource,
+  MemorySourceTotals,
   MemoryInterchangeAttempt,
   MemoryInterchangeAttemptResponse,
   MemoryInterchangeDownloadUrl,
+  MemoryAttachmentRole,
   MemoryProject,
+  MemoryPromoteResult,
+  MemorySaveProjectsBody,
+  MemorySettings,
+  ProjectMemoryAttachment,
   MemoryRecord,
 } from "./go-svc-client.types";
 import { orgPath, type GoSvcRequest } from "./go-svc-request";
+
+export type MemorySuggestions = {
+  userId: string;
+  projectId: string;
+  targetLocale: string;
+  /** With the source text, these tell one string from another. */
+  key?: string;
+  context?: string;
+  sourceText: string;
+  entryIds: string[];
+};
 
 export class GoSvcMemoryApi {
   readonly projects: GoSvcMemoryProjectsApi;
@@ -42,20 +68,49 @@ export class GoSvcMemoryApi {
     this.importAttempts = new GoSvcMemoryImportAttemptsApi(request);
   }
 
-  list(
+  /**
+   * Counts the entries the content editor listed for a string. Server-only: requires a client
+   * created with service authentication, and the caller must check the person's access first.
+   */
+  countSuggestions(body: MemorySuggestions, options: GoSvcRequestOptions = {}): Promise<void> {
+    return this.request.empty("/internal/memory/suggestions", {
+      method: "POST",
+      body,
+      ...options,
+    });
+  }
+
+  /** `sourceTotals` counts the matches of each source, whatever `source` asks for. */
+  list(organizationSlug: string, query: MemoryListQuery = {}, options: GoSvcRequestOptions = {}) {
+    return this.request.json<{
+      memories: MemoryRecord[];
+      total: number;
+      sourceTotals?: MemorySourceTotals;
+    }>(orgPath(organizationSlug, "translation-memories"), { query, ...options });
+  }
+
+  /** Sums up every memory the person can open, or only those of one source. */
+  totals(
     organizationSlug: string,
-    query: GoSvcPageQuery & { projectId?: string; source?: "native" | "external_tms" } = {},
+    query: { source?: MemorySource } = {},
     options: GoSvcRequestOptions = {},
   ) {
-    return this.request.json<{ memories: MemoryRecord[]; total: number }>(
-      orgPath(organizationSlug, "translation-memories"),
+    return this.request.json<{ totals: MemoryLibraryTotals }>(
+      orgPath(organizationSlug, "translation-memories", "totals"),
       { query, ...options },
     );
   }
 
   create(
     organizationSlug: string,
-    body: { name: string; description?: string },
+    body: {
+      name: string;
+      description?: string;
+      sourceLocale?: string;
+      targetLocales?: string[];
+      /** Projects that use the memory from the start, read-only and after their other memories. */
+      projectIds?: string[];
+    },
     options: GoSvcRequestOptions = {},
   ) {
     return this.request.json<{ memory: MemoryRecord }>(
@@ -74,7 +129,14 @@ export class GoSvcMemoryApi {
   update(
     organizationSlug: string,
     memoryId: string,
-    body: { name?: string; description?: string; status?: "active" | "draft" | "archived" },
+    body: {
+      name?: string;
+      description?: string;
+      status?: "active" | "draft" | "archived";
+      /** Refused with `memory_source_locale_fixed` once the memory has entries. */
+      sourceLocale?: string;
+      targetLocales?: string[];
+    },
     options: GoSvcRequestOptions = {},
   ) {
     return this.request.json<{ memory: MemoryRecord }>(
@@ -88,6 +150,26 @@ export class GoSvcMemoryApi {
       method: "DELETE",
       ...options,
     });
+  }
+
+  getSettings(organizationSlug: string, memoryId: string, options: GoSvcRequestOptions = {}) {
+    return this.request.json<{ settings: MemorySettings }>(
+      orgPath(organizationSlug, "translation-memories", memoryId, "settings"),
+      options,
+    );
+  }
+
+  /** Changes the settings given and keeps the others. */
+  updateSettings(
+    organizationSlug: string,
+    memoryId: string,
+    body: Partial<MemorySettings>,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ settings: MemorySettings }>(
+      orgPath(organizationSlug, "translation-memories", memoryId, "settings"),
+      { method: "PATCH", body, ...options },
+    );
   }
 }
 
@@ -104,12 +186,58 @@ export class GoSvcMemoryProjectsApi {
   attach(
     organizationSlug: string,
     memoryId: string,
-    body: { projectId: string; priority?: number },
+    /**
+     * Fields omitted keep an existing attachment's setting; a new one is a read-only reference.
+     * `role` and `writable` must agree when both are sent: only a working memory is writable.
+     */
+    body: {
+      projectId: string;
+      priority?: number;
+      writable?: boolean;
+      role?: MemoryAttachmentRole;
+      autoPromote?: boolean;
+      /** Points taken off the memory's match scores in this project, 0 to 50. */
+      matchPenalty?: number;
+    },
     options: GoSvcRequestOptions = {},
   ) {
     return this.request.json<{ projects: MemoryProject[] }>(
       orgPath(organizationSlug, "translation-memories", memoryId, "projects"),
       { method: "POST", body, ...options },
+    );
+  }
+
+  /** Attaches, changes, detaches and reorders in one save: either all of it applies or none. */
+  save(
+    organizationSlug: string,
+    memoryId: string,
+    body: MemorySaveProjectsBody,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ projects: MemoryProject[] }>(
+      orgPath(organizationSlug, "translation-memories", memoryId, "projects"),
+      { method: "PUT", body, ...options },
+    );
+  }
+
+  /** The first projects by name that do not use the memory; `total` counts all that match. */
+  listAssignable(
+    organizationSlug: string,
+    memoryId: string,
+    query: { search?: string } = {},
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ projects: AssignableMemoryProject[]; total: number }>(
+      orgPath(organizationSlug, "translation-memories", memoryId, "assignable-projects"),
+      { query, ...options },
+    );
+  }
+
+  /** The memories attached to one project, with their roles, in search order. */
+  listForProject(organizationSlug: string, projectId: string, options: GoSvcRequestOptions = {}) {
+    return this.request.json<{ attachments: ProjectMemoryAttachment[] }>(
+      orgPath(organizationSlug, "projects", projectId, "translation-memories"),
+      options,
     );
   }
 
@@ -125,6 +253,9 @@ export class GoSvcMemoryProjectsApi {
     );
   }
 }
+
+/** "pending" sends entries back to draft. */
+export type MemoryEntryBulkReviewStatus = "approved" | "rejected" | "pending";
 
 export class GoSvcMemoryEntriesApi {
   constructor(private readonly request: GoSvcRequest) {}
@@ -153,6 +284,10 @@ export class GoSvcMemoryEntriesApi {
       sourceText: string;
       targetText: string;
       matchScore?: number;
+      /** Approved when left out. */
+      reviewStatus?: "approved" | "pending";
+      /** The key of the string the entry belongs to. */
+      key?: string;
     },
     options: GoSvcRequestOptions = {},
   ) {
@@ -199,6 +334,20 @@ export class GoSvcMemoryEntriesApi {
     );
   }
 
+  /** Gives the entry the texts of an earlier version back, as a new version. */
+  restore(
+    organizationSlug: string,
+    memoryId: string,
+    entryId: string,
+    body: { version: number; expectedVersion: number },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<MemoryEntryDetail>(
+      orgPath(organizationSlug, "translation-memories", memoryId, "entries", entryId, "restore"),
+      { method: "POST", body, ...options },
+    );
+  }
+
   reviewSummary(organizationSlug: string, memoryId: string, options: GoSvcRequestOptions = {}) {
     return this.request.json<{ reviewSummary: MemoryEntryReviewSummary }>(
       orgPath(organizationSlug, "translation-memories", memoryId, "entries", "review-summary"),
@@ -209,10 +358,18 @@ export class GoSvcMemoryEntriesApi {
   bulkReview(
     organizationSlug: string,
     memoryId: string,
-    body: { entries: { id: string; version: number }[]; reviewStatus: "approved" | "rejected" },
+    // Send entries to review those rows, or filters to review every entry that matches them.
+    // With filters, limit reviews one batch and hasMore says whether more match.
+    body:
+      | { entries: { id: string; version: number }[]; reviewStatus: MemoryEntryBulkReviewStatus }
+      | {
+          filters: Record<string, string>;
+          limit?: number;
+          reviewStatus: MemoryEntryBulkReviewStatus;
+        },
     options: GoSvcRequestOptions = {},
   ) {
-    return this.request.json<{ bulkReview: { updated: number } }>(
+    return this.request.json<{ bulkReview: { updated: number; hasMore?: boolean } }>(
       orgPath(organizationSlug, "translation-memories", memoryId, "entries", "bulk-review"),
       { method: "POST", body, ...options },
     );
@@ -221,13 +378,44 @@ export class GoSvcMemoryEntriesApi {
   bulkDelete(
     organizationSlug: string,
     memoryId: string,
-    body: { entryIds: string[] },
+    // Send entryIds to delete those rows, or filters to delete every entry that matches them.
+    // With filters, limit deletes one batch and hasMore says whether more match.
+    body: { entryIds: string[] } | { filters: Record<string, string>; limit?: number },
     options: GoSvcRequestOptions = {},
   ) {
-    return this.request.json<{ bulkDelete: { deleted: number } }>(
+    return this.request.json<{ bulkDelete: { deleted: number; hasMore?: boolean } }>(
       orgPath(organizationSlug, "translation-memories", memoryId, "entries", "bulk-delete"),
       { method: "POST", body, ...options },
     );
+  }
+
+  /** What a find and replace would change. It writes nothing. */
+  previewReplace(
+    organizationSlug: string,
+    memoryId: string,
+    body: MemoryEntryReplaceRequest,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ replacePreview: MemoryEntryReplacePreview }>(
+      orgPath(organizationSlug, "translation-memories", memoryId, "entries", "replace", "preview"),
+      { method: "POST", body, ...options },
+    );
+  }
+
+  /** Replaces in one batch of entries. Send each batch's nextCursor with the next one. */
+  replace(
+    organizationSlug: string,
+    memoryId: string,
+    body: MemoryEntryReplaceRequest & { asOf: string; cursor?: string; limit?: number },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{
+      replace: { updated: number; skipped: number; nextCursor: string | null };
+    }>(orgPath(organizationSlug, "translation-memories", memoryId, "entries", "replace"), {
+      method: "POST",
+      body,
+      ...options,
+    });
   }
 
   import(
@@ -242,10 +430,43 @@ export class GoSvcMemoryEntriesApi {
     );
   }
 
+  /** Pairs the texts of a source file and its translation. It saves nothing. */
+  align(
+    organizationSlug: string,
+    memoryId: string,
+    input: {
+      source: File;
+      target: File;
+      sourceLocale: string;
+      targetLocale: string;
+      segmentation: MemoryAlignSegmentation;
+    },
+    options: GoSvcRequestOptions = {},
+  ) {
+    const form = new FormData();
+    form.set("sourceLocale", input.sourceLocale);
+    form.set("targetLocale", input.targetLocale);
+    form.set("segmentation", input.segmentation);
+    form.set("source", input.source, input.source.name);
+    form.set("target", input.target, input.target.name);
+    return this.request.json<MemoryAlignResponse>(
+      orgPath(organizationSlug, "translation-memories", memoryId, "entries", "align"),
+      { method: "POST", body: form, ...options },
+    );
+  }
+
   createImportUpload(
     organizationSlug: string,
     memoryId: string,
-    body: { format: "csv" | "tmx"; sourceFilename?: string; contentType?: string },
+    body: {
+      format: MemoryInterchangeFormat;
+      sourceFilename?: string;
+      contentType?: string;
+      /** Exact size of the upload; the signed PUT accepts nothing else. */
+      byteSize: number;
+      /** The memory was made for this import, so cancelling may delete it while it is empty. */
+      newMemory?: boolean;
+    },
     options: GoSvcRequestOptions = {},
   ) {
     return this.request.json<MemoryImportUploadSession>(
@@ -257,7 +478,7 @@ export class GoSvcMemoryEntriesApi {
   queueImport(
     organizationSlug: string,
     memoryId: string,
-    body: { attemptId: string; mode: "preview" | "apply" | "cancel"; maxUnits?: number },
+    body: MemoryImportQueueRequest,
     options: GoSvcRequestOptions = {},
   ) {
     return this.request.json<MemoryImportQueueResponse>(
@@ -281,11 +502,8 @@ export class GoSvcMemoryEntriesApi {
   export(
     organizationSlug: string,
     memoryId: string,
-    query: {
-      format?: "csv" | "tmx";
-      sourceLocale?: string;
-      targetLocale?: string;
-    } = {},
+    // Synchronous exports hold CSV or TMX. createExport also takes XLSX, XLIFF and metadata.
+    query: Omit<MemoryExportQuery, "format" | "metadata"> & { format?: "csv" | "tmx" } = {},
     options: GoSvcRequestOptions = {},
   ) {
     return this.request.download(
@@ -297,11 +515,7 @@ export class GoSvcMemoryEntriesApi {
   createExport(
     organizationSlug: string,
     memoryId: string,
-    query: {
-      format?: "csv" | "tmx";
-      sourceLocale?: string;
-      targetLocale?: string;
-    } = {},
+    query: MemoryExportQuery = {},
     options: GoSvcRequestOptions = {},
   ) {
     return this.request.json<MemoryExportJob>(
@@ -310,18 +524,33 @@ export class GoSvcMemoryEntriesApi {
     );
   }
 
+  /** Exports chosen entries, or every entry that matches the filters, whatever their status. */
+  createSelectionExport(
+    organizationSlug: string,
+    memoryId: string,
+    body: { entryIds: string[] } | { filters: Record<string, string> },
+    query: Pick<MemoryExportQuery, "format" | "metadata"> = {},
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<MemoryExportJob>(
+      orgPath(organizationSlug, "translation-memories", memoryId, "entries", "export", "selection"),
+      { method: "POST", query, body, ...options },
+    );
+  }
+
   promoteFromProject(
     organizationSlug: string,
     memoryId: string,
     body: {
       projectId: string;
-      sourceLocale: string;
+      /** Defaults to the project's source locale. */
+      sourceLocale?: string;
       targetLocale?: string;
       sourcePath?: string;
     },
     options: GoSvcRequestOptions = {},
   ) {
-    return this.request.json<GoSvcRecord>(
+    return this.request.json<MemoryPromoteResult>(
       orgPath(
         organizationSlug,
         "translation-memories",
@@ -371,6 +600,8 @@ export class GoSvcMemoryImportAttemptsApi {
     memoryId: string,
     attemptId: string,
     options: GoSvcRequestOptions = {},
+    /** `skipped` asks for the units an import left out. */
+    query: { report?: "skipped" } = {},
   ) {
     return this.request.json<MemoryInterchangeDownloadUrl>(
       orgPath(
@@ -381,7 +612,7 @@ export class GoSvcMemoryImportAttemptsApi {
         attemptId,
         "download",
       ),
-      options,
+      { query, ...options },
     );
   }
 

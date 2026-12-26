@@ -11,7 +11,6 @@ import (
 	"strings"
 	"sync"
 	"testing"
-	"time"
 
 	"github.com/aws/aws-lambda-go/events"
 	"github.com/google/uuid"
@@ -81,18 +80,38 @@ func TestActivityLogHandlerAcceptsEmptyBatch(t *testing.T) {
 	require.Empty(t, response.BatchItemFailures)
 }
 
-func TestContextRemainingMillis(t *testing.T) {
-	require.EqualValues(t, -1, contextRemainingMillis(context.Background()))
+func TestActivityLogHandlerWritesOneLineWithCustomerIDs(t *testing.T) {
+	userID := "77777777-7777-4777-8777-777777777777"
+	body := encodedMessage(t, func(m *activitylog.Message) {
+		m.Event.ActorKind, m.Event.ActorUserID = "user", &userID
+	})
+	for _, tc := range []struct {
+		name  string
+		err   error
+		event string
+	}{
+		{"saved", nil, "activity_log_record_completed"},
+		{"not saved", errors.New("database unavailable"), "activity_log_persistence_failed"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var logs bytes.Buffer
+			handler := &activityLogHandler{
+				logger: slog.New(slog.NewJSONHandler(&logs, nil)),
+				store:  activitylog.NewStore(fakeActivityLogExecutor{err: tc.err}),
+			}
+			_, err := handler.Handle(context.Background(), events.SQSEvent{Records: []events.SQSMessage{{MessageId: "m1", Body: body}}})
+			require.NoError(t, err)
 
-	expired, cancel := context.WithDeadline(context.Background(), time.Now().Add(-time.Second))
-	defer cancel()
-	require.Zero(t, contextRemainingMillis(expired))
-
-	future, cancelFuture := context.WithTimeout(context.Background(), time.Minute)
-	defer cancelFuture()
-	remaining := contextRemainingMillis(future)
-	require.Greater(t, remaining, int64(50_000))
-	require.LessOrEqual(t, remaining, int64(60_000))
+			var entry map[string]any
+			require.NoError(t, json.Unmarshal(logs.Bytes(), &entry), "expected one line, got %s", logs.String())
+			require.Equal(t, tc.event, entry["event"])
+			require.Equal(t, "66666666-6666-4666-8666-666666666666", entry["organization_id"])
+			require.Equal(t, "project-1", entry["project_id"])
+			require.Equal(t, userID, entry["user_id"])
+			require.Equal(t, "55555555-5555-4555-8555-555555555555", entry["event_id"])
+			require.Equal(t, "project_created", entry["event_type"])
+		})
+	}
 }
 
 func TestDatabaseConnectionLogsPingFailureWithoutCredentials(t *testing.T) {

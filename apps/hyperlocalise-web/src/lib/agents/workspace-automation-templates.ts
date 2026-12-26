@@ -113,7 +113,7 @@ export const WORKSPACE_AUTOMATION_TEMPLATES_BASE: WorkspaceAutomationTemplate[] 
       capabilities: [
         "Import changed public articles as markdown source files in the attached project",
         "Open native translation jobs for mapped target locales after ingest",
-        "Never push translations automatically on import — operators enqueue push separately",
+        "Never push translations automatically on import. Operators enqueue push separately",
       ],
       goal: "Keep Intercom articles in sync for localisation and write approved translations back as Intercom drafts.",
     }),
@@ -142,7 +142,7 @@ export const WORKSPACE_AUTOMATION_TEMPLATES_BASE: WorkspaceAutomationTemplate[] 
       capabilities: [
         "Import changed collection items as JSON source files in the attached project",
         "Open native translation jobs for mapped target locales after ingest",
-        "Never push translations automatically on import — operators enqueue push separately",
+        "Never push translations automatically on import. Operators enqueue push separately",
       ],
       goal: "Keep Webflow CMS items in sync for localisation and write approved translations back as secondary-locale drafts, optionally publishing them live.",
     }),
@@ -170,7 +170,7 @@ export const WORKSPACE_AUTOMATION_TEMPLATES_BASE: WorkspaceAutomationTemplate[] 
       capabilities: [
         "Import changed stories' translatable fields as JSON source files in the attached project",
         "Open native translation jobs for target locales that match the space's languages",
-        "Never push translations automatically on import — operators enqueue push separately",
+        "Never push translations automatically on import. Operators enqueue push separately",
       ],
       goal: "Keep Storyblok stories in sync for localisation and write approved translations back as field-level translations.",
     }),
@@ -188,6 +188,62 @@ export const WORKSPACE_AUTOMATION_TEMPLATES_BASE: WorkspaceAutomationTemplate[] 
     },
   },
   {
+    id: "translate-zendesk-articles",
+    category: "popular",
+    name: "Translate Zendesk articles",
+    description:
+      "Import Zendesk help center articles into a native project on a schedule, localise in Jobs, then push approved translations when you are ready.",
+    instructions: formatWorkspaceAutomationTemplateInstructions({
+      role: "a Zendesk help center localisation connector",
+      capabilities: [
+        "Import changed articles, sections and categories as source files in the attached project",
+        "Open native translation jobs for target locales that match the help center's languages",
+        "Never push translations automatically on import. Operators enqueue push separately",
+      ],
+      goal: "Keep Zendesk help center articles in sync for localisation and save approved translations back in the help center.",
+    }),
+    activatable: true,
+    defaultForm: {
+      instructions: "",
+      skillIds: ["translate-zendesk-articles"],
+      name: "Translate Zendesk articles",
+      triggerMode: "scheduled",
+      scheduledCadence: "daily",
+      zendeskEnabled: true,
+      createNativeTmsJobEnabled: true,
+      createNativeTmsJobUseProjectTargetLocales: true,
+      assignTranslateWithAgentEnabled: true,
+    },
+  },
+  {
+    id: "translate-notion-pages",
+    category: "popular",
+    name: "Translate Notion pages",
+    description:
+      "Import Notion pages and databases into a native project on a schedule, localise in Jobs, then push approved translations when you are ready.",
+    instructions: formatWorkspaceAutomationTemplateInstructions({
+      role: "a Notion localisation connector",
+      capabilities: [
+        "Import changed pages and rows of databases as source files in the attached project",
+        "Open native translation jobs for the project's target locales",
+        "Never push translations automatically on import. Operators enqueue push separately",
+      ],
+      goal: "Keep Notion pages in sync for localisation and write approved translations to pages of their own in Notion.",
+    }),
+    activatable: true,
+    defaultForm: {
+      instructions: "",
+      skillIds: ["translate-notion-pages"],
+      name: "Translate Notion pages",
+      triggerMode: "scheduled",
+      scheduledCadence: "daily",
+      notionEnabled: true,
+      createNativeTmsJobEnabled: true,
+      createNativeTmsJobUseProjectTargetLocales: true,
+      assignTranslateWithAgentEnabled: true,
+    },
+  },
+  {
     id: "translate-sanity-documents",
     category: "popular",
     name: "Translate Sanity documents",
@@ -198,7 +254,7 @@ export const WORKSPACE_AUTOMATION_TEMPLATES_BASE: WorkspaceAutomationTemplate[] 
       capabilities: [
         "Import changed documents as JSON source files in the attached project",
         "Open native translation jobs for mapped target locales after ingest",
-        "Never push translations automatically on import — operators enqueue push separately",
+        "Never push translations automatically on import. Operators enqueue push separately",
       ],
       goal: "Keep Sanity documents in sync for localisation and write approved translations back as Sanity drafts.",
     }),
@@ -226,7 +282,7 @@ export const WORKSPACE_AUTOMATION_TEMPLATES_BASE: WorkspaceAutomationTemplate[] 
       capabilities: [
         "Import supported files from connected Drive folders into the attached project",
         "Open native translation jobs for mapped target locales after ingest",
-        "Never push translations automatically on import — operators enqueue push separately",
+        "Never push translations automatically on import. Operators enqueue push separately",
         "Write approved translations using the automation Translation output setting",
       ],
       goal: "Keep Drive source files in sync for localisation and write approved translations back with the chosen name or folder pattern.",
@@ -256,7 +312,7 @@ export const WORKSPACE_AUTOMATION_TEMPLATES_BASE: WorkspaceAutomationTemplate[] 
       capabilities: [
         "Import email templates and Content Blocks as HTML source files in the attached project",
         "Open native translation jobs for mapped target locales after ingest",
-        "Never push copies automatically on import — operators enqueue Push to Braze separately",
+        "Never push copies automatically on import. Operators enqueue Push to Braze separately",
       ],
       goal: "Keep Braze templates in sync for localisation and write approved locales as suffixed library copies without changing the source.",
     }),
@@ -285,7 +341,7 @@ export const WORKSPACE_AUTOMATION_TEMPLATES_BASE: WorkspaceAutomationTemplate[] 
       capabilities: [
         "Import tagged draft campaign and Canvas message variations as JSON translation maps",
         "Open native translation jobs for mapped target locales after ingest",
-        "Never push translations automatically on import — operators enqueue Push to Braze separately",
+        "Never push translations automatically on import. Operators enqueue Push to Braze separately",
       ],
       goal: "Keep Braze campaign and Canvas drafts in sync for localisation and write approved locales back through the Translation API without publishing.",
     }),
@@ -343,7 +399,7 @@ export const WORKSPACE_AUTOMATION_TEMPLATES_BASE: WorkspaceAutomationTemplate[] 
       capabilities: [
         "Import campaign, broadcast, newsletter, and transactional message actions as JSON translation maps",
         "Open native translation jobs for mapped target locales after ingest",
-        "Never push translations automatically on import — operators enqueue Push to Customer.io separately",
+        "Never push translations automatically on import. Operators enqueue Push to Customer.io separately",
       ],
       goal: "Keep Customer.io campaigns, broadcasts, newsletters, and transactional messages in sync for localisation and write approved locales back without publishing or sending.",
     }),
@@ -372,7 +428,7 @@ export const WORKSPACE_AUTOMATION_TEMPLATES_BASE: WorkspaceAutomationTemplate[] 
       capabilities: [
         "Import transactional, campaign, and workflow emails as HTML source files in the attached project",
         "Open native translation jobs for mapped target locales after ingest",
-        "Never push translations automatically on import — operators enqueue Push to Loops separately",
+        "Never push translations automatically on import. Operators enqueue Push to Loops separately",
       ],
       goal: "Keep Loops emails in sync for localisation and write approved locales as unpublished locale copies without changing the source.",
     }),
@@ -402,7 +458,7 @@ export const WORKSPACE_AUTOMATION_TEMPLATES_BASE: WorkspaceAutomationTemplate[] 
         "Import regular campaigns as HTML source files (rendered HTML even for drag-and-drop campaign designs)",
         "Import code-your-own HTML user templates only; saved drag-and-drop template layouts are not importable via the Mailchimp API",
         "Open native translation jobs for mapped target locales after ingest",
-        "Never push translations automatically on import — operators enqueue Push to Mailchimp separately",
+        "Never push translations automatically on import. Operators enqueue Push to Mailchimp separately",
       ],
       goal: "Write approved locales as Mailchimp draft copies without sending or scheduling.",
     }),
@@ -431,7 +487,7 @@ export const WORKSPACE_AUTOMATION_TEMPLATES_BASE: WorkspaceAutomationTemplate[] 
       capabilities: [
         "Import marketing emails, forms, blog posts, landing pages, and website pages into the attached project",
         "Open native translation jobs for mapped target locales after ingest",
-        "Never push translations automatically on import — operators enqueue Push to HubSpot separately",
+        "Never push translations automatically on import. Operators enqueue Push to HubSpot separately",
       ],
       goal: "Write approved locales as HubSpot copies without changing or publishing the source.",
     }),
@@ -1329,6 +1385,14 @@ export function getWorkspaceAutomationTemplateFlow(
 
   if (form.storyblokEnabled) {
     tools.push({ id: "storyblok", label: "Storyblok" });
+  }
+
+  if (form.zendeskEnabled) {
+    tools.push({ id: "zendesk", label: "Zendesk" });
+  }
+
+  if (form.notionEnabled) {
+    tools.push({ id: "notion", label: "Notion" });
   }
 
   if (form.googleDriveEnabled) {

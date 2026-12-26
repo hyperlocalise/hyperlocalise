@@ -1,0 +1,1 @@
+ALTER TABLE "repository_source_files" ADD COLUMN "segment_edits" jsonb DEFAULT '[]'::jsonb NOT NULL;

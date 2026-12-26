@@ -22,8 +22,8 @@ import (
 // that mixes ICU with {{ }} interpolation, or has an unbalanced brace, still
 // has its placeholders removed instead of being checked verbatim.
 //
-// Removed spans are replaced by a single space so neighbouring words stay
-// separated. Inside plural branches '#' is replaced by '0' so ordinal
+// Removed spans are replaced by a single placeholderGap so neighbouring words
+// stay separated. Inside plural branches '#' is replaced by '0' so ordinal
 // suffixes such as "#st" are treated like "1st" rather than as the word "st".
 func stripPlaceholders(s string) string {
 	if strings.IndexByte(s, '{') < 0 {
@@ -87,7 +87,7 @@ func (p *placeholderStripper) run() {
 				p.stack = append(p.stack, braceFrame{kind: frameBranch, plural: frame.plural})
 			case '}':
 				p.pop()
-				p.out.WriteByte(' ')
+				p.out.WriteByte(placeholderGap)
 			}
 			// Selectors (one, other, =0, offset:1) and spacing are dropped.
 			i++
@@ -103,20 +103,20 @@ func (p *placeholderStripper) run() {
 			// Not a placeholder (for example "{literal text}"): keep the
 			// contents as text and only blank the brace itself.
 			p.stack = append(p.stack, braceFrame{kind: frameText, plural: p.inPlural()})
-			p.out.WriteByte(' ')
+			p.out.WriteByte(placeholderGap)
 			i++
 			continue
 		case '}':
 			if nested {
 				p.pop()
 			}
-			p.out.WriteByte(' ')
+			p.out.WriteByte(placeholderGap)
 			i++
 			continue
 		case '\'':
 			// ICU escaped brace: '{' or '}'.
 			if i+2 < len(s) && (s[i+1] == '{' || s[i+1] == '}') && s[i+2] == '\'' {
-				p.out.WriteByte(' ')
+				p.out.WriteByte(placeholderGap)
 				i += 3
 				continue
 			}
@@ -150,7 +150,7 @@ func (p *placeholderStripper) scanBraceExpression(start int) (int, bool) {
 
 	if start+1 < len(s) && s[start+1] == '{' {
 		if end, ok := scanInterpolation(s, start); ok {
-			p.out.WriteByte(' ')
+			p.out.WriteByte(placeholderGap)
 			return end, true
 		}
 	}
@@ -167,7 +167,7 @@ func (p *placeholderStripper) scanBraceExpression(start int) (int, bool) {
 
 	switch s[i] {
 	case '}':
-		p.out.WriteByte(' ')
+		p.out.WriteByte(placeholderGap)
 		return i + 1, true
 	case ':':
 		// .NET format item such as {0:N2}.
@@ -189,7 +189,7 @@ func (p *placeholderStripper) scanBraceExpression(start int) (int, bool) {
 	case "plural", "selectordinal", "select":
 		if i < len(s) && s[i] == ',' {
 			p.stack = append(p.stack, braceFrame{kind: frameOptions, plural: keyword != "select"})
-			p.out.WriteByte(' ')
+			p.out.WriteByte(placeholderGap)
 			return i + 1, true
 		}
 	}
@@ -206,7 +206,7 @@ func (p *placeholderStripper) skipToClose(i int) (int, bool) {
 	for ; i < len(s); i++ {
 		switch s[i] {
 		case '}':
-			p.out.WriteByte(' ')
+			p.out.WriteByte(placeholderGap)
 			return i + 1, true
 		case '{':
 			return 0, false
@@ -259,7 +259,7 @@ func scanArgumentName(s string, start int) int {
 }
 
 func skipSpaces(s string, i int) int {
-	for i < len(s) && (s[i] == ' ' || s[i] == '\t' || s[i] == '\n' || s[i] == '\r') {
+	for i < len(s) && strings.IndexByte(" \t\n\r\v\f", s[i]) >= 0 {
 		i++
 	}
 	return i

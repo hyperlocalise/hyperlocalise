@@ -15,6 +15,7 @@ import { err, ok, type Result } from "@/lib/primitives/result/results";
 import {
   STORYBLOK_EXPORT_FORMAT_VERSION,
   STORYBLOK_MAX_RATE_LIMIT_RETRIES,
+  STORYBLOK_MAX_RATE_LIMIT_WAIT_SECONDS,
   STORYBLOK_RATE_LIMIT_BASE_DELAY_MS,
   STORYBLOK_REGION_BASE_URLS,
   STORYBLOK_STORIES_PAGE_SIZE,
@@ -112,10 +113,11 @@ function delay(ms: number, signal?: AbortSignal): Promise<void> {
   });
 }
 
-function retryAfterMs(header: string | null, attempt: number): number {
+/** How long to wait after a 429, or null when Storyblok asks for longer than a run should hold on. */
+function retryAfterMs(header: string | null, attempt: number): number | null {
   const seconds = header ? Number.parseFloat(header) : Number.NaN;
   if (Number.isFinite(seconds) && seconds >= 0) {
-    return seconds * 1000;
+    return seconds > STORYBLOK_MAX_RATE_LIMIT_WAIT_SECONDS ? null : seconds * 1000;
   }
   return STORYBLOK_RATE_LIMIT_BASE_DELAY_MS * 2 ** attempt;
 }
@@ -178,8 +180,11 @@ export class StoryblokManagementClient {
       }
 
       if (response.status === 429 && attempt < STORYBLOK_MAX_RATE_LIMIT_RETRIES) {
-        await this.sleep(retryAfterMs(response.headers.get("retry-after"), attempt), input.signal);
-        continue;
+        const wait = retryAfterMs(response.headers.get("retry-after"), attempt);
+        if (wait !== null) {
+          await this.sleep(wait, input.signal);
+          continue;
+        }
       }
 
       if (!response.ok) {
@@ -361,4 +366,9 @@ async function readErrorMessage(response: Response): Promise<string> {
     // Storyblok sometimes answers errors with plain text; keep the status text.
   }
   return fallback;
+}
+
+/** A 403 or 422 from export.json means the space's plan does not include translation export. */
+export function isStoryblokTranslationExportUnavailable(error: StoryblokClientError): boolean {
+  return error.status === 403 || error.status === 422;
 }

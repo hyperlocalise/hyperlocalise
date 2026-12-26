@@ -29,18 +29,43 @@ export type MarkdownToHtmlOptions = {
   locale?: AppLocale;
 };
 
-export async function markdownToHtml(markdown: string, options?: MarkdownToHtmlOptions) {
+export type BlogHeading = { id: string; title: string };
+
+type HtmlRoot = ReturnType<ReturnType<typeof rehypeSanitize>>;
+type HtmlNode = HtmlRoot["children"][number];
+
+function headingText(node: HtmlNode): string {
+  if (node.type === "text") return node.value;
+  return node.type === "element" ? node.children.map(headingText).join("") : "";
+}
+
+export async function renderBlogArticle(markdown: string, options?: MarkdownToHtmlOptions) {
   const processor = remark().use(remarkGfm);
 
   if (options?.locale) {
     processor.use(remarkLocalizeMarketingLinks(options.locale));
   }
 
+  const headings: BlogHeading[] = [];
   const result = await processor
     .use(remarkRehype)
     .use(rehypeSanitize, sanitizeSchema)
+    .use(() => (tree: HtmlRoot) => {
+      for (const node of tree.children) {
+        if (node.type !== "element" || node.tagName !== "h2") continue;
+        const title = headingText(node).trim();
+        if (!title) continue;
+        const id = `article-section-${headings.length + 1}`;
+        node.properties.id = id;
+        headings.push({ id, title });
+      }
+    })
     .use(rehypeStringify)
     .process(markdown);
 
-  return result.toString();
+  return { html: result.toString(), headings };
+}
+
+export async function markdownToHtml(markdown: string, options?: MarkdownToHtmlOptions) {
+  return (await renderBlogArticle(markdown, options)).html;
 }

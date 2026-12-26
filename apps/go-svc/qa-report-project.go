@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"math"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -13,6 +12,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/qapolicy"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -23,6 +23,8 @@ type nativeQaProject struct {
 	QaCheckPolicy   []byte
 	QaScoringPolicy []byte
 	TargetLocales   []byte
+	// ReadLocales are the languages the person may read, or nil for every language.
+	ReadLocales []string
 }
 
 type qaRunRow struct {
@@ -47,23 +49,19 @@ func missingQaProject() error {
 	return qaReportFailure(404, "project_not_found", "Project not found")
 }
 
-// qaProjectTeamAccessSQL is the same team gate as ownedNativeProject: org-wide
-// for teams:write roles, otherwise membership on the project team (or default).
-const qaProjectTeamAccessSQL = `($%d or exists(
-            select 1 from team_memberships m
-            join teams t on t.id = m.team_id
-            where m.user_id = $%d and t.organization_id = $%d
-            and (t.id = p.team_id or (p.team_id is null and t.slug = 'default'))
-        ))`
-
-// formatQaProjectTeamAccessSQL is the team gate: org-wide or the owning team. Routes that change
-// a project keep it. Read routes that also open to project access grants use
-// formatProjectReadAccessSQL (project-access.go).
-func formatQaProjectTeamAccessSQL(orgWideParam, userParam, orgParam int) string {
-	return fmt.Sprintf(qaProjectTeamAccessSQL, orgWideParam, userParam, orgParam)
+// ownedNativeProject finds a project whose QA the actor may change: any project, or their team's.
+func (api *qaReportAPI) ownedNativeProject(ctx context.Context, actor qaReportActor, rawProjectID string) (nativeQaProject, error) {
+	return api.nativeProjectWith(ctx, actor, rawProjectID, formatQaProjectTeamAccessSQL(3, 4, 2))
 }
 
-func (api *qaReportAPI) ownedNativeProject(ctx context.Context, actor qaReportActor, rawProjectID string) (nativeQaProject, error) {
+// readableNativeProject also finds a project that is shared with the actor. ReadLocales then holds
+// the languages of the share. The content editor checks each save against the project's QA rules, so
+// someone who cannot read them cannot save.
+func (api *qaReportAPI) readableNativeProject(ctx context.Context, actor qaReportActor, rawProjectID string) (nativeQaProject, error) {
+	return api.nativeProjectWith(ctx, actor, rawProjectID, formatProjectReadAccessSQL(3, 4, 2))
+}
+
+func (api *qaReportAPI) nativeProjectWith(ctx context.Context, actor qaReportActor, rawProjectID, accessSQL string) (nativeQaProject, error) {
 	projectID := normalizeDictionaryProjectID(rawProjectID)
 	if projectID == "" {
 		return nativeQaProject{}, missingQaProject()
@@ -72,12 +70,12 @@ func (api *qaReportAPI) ownedNativeProject(ctx context.Context, actor qaReportAc
 	var source string
 	err := api.pool.QueryRow(ctx, `
         select p.id, p.source, p.qa_scan_cadence, p.qa_scan_last_run_at, p.qa_check_policy, p.qa_scoring_policy,
-               coalesce(p.target_locales, '[]'::jsonb)
+               coalesce(p.target_locales, '[]'::jsonb), `+qaReadLocalesSQL(3, 4, 2)+`
         from projects p
         where p.id = $1 and p.organization_id = $2
-        and `+formatQaProjectTeamAccessSQL(3, 4, 2),
+        and `+accessSQL,
 		projectID, actor.organizationID, actor.canWriteProjectTeam(), actor.userID,
-	).Scan(&project.ID, &source, &project.QaScanCadence, &project.QaScanLastRunAt, &project.QaCheckPolicy, &project.QaScoringPolicy, &project.TargetLocales)
+	).Scan(&project.ID, &source, &project.QaScanCadence, &project.QaScanLastRunAt, &project.QaCheckPolicy, &project.QaScoringPolicy, &project.TargetLocales, &project.ReadLocales)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nativeQaProject{}, missingQaProject()
 	}
@@ -91,10 +89,17 @@ func (api *qaReportAPI) ownedNativeProject(ctx context.Context, actor qaReportAc
 }
 
 // qaChecksFromPolicy reads a project's saved QA check policy, with the defaults for checks it
-// does not name.
+// does not name. A rule that leaves out dismissible gets its check's default, so the character
+// limit reads as must fix unless the project said otherwise (qapolicy.WithDefaultDismissible).
 func qaChecksFromPolicy(policy []byte) map[string]qaCheckSetting {
 	checks := map[string]qaCheckSetting{}
 	_ = json.Unmarshal(policy, &checks)
+	if _, ok := checks["length"]; !ok {
+		checks["length"] = qaCheckSetting(qapolicy.DefaultCheckPolicy()["length"])
+	}
+	for checkType, setting := range checks {
+		checks[checkType] = qaCheckSetting(qapolicy.WithDefaultDismissible(checkType, qapolicy.CheckSetting(setting)))
+	}
 	if _, ok := checks["unreachable_plural_case"]; !ok {
 		checks["unreachable_plural_case"] = qaCheckSetting{Enabled: true, Severity: "warning"}
 	}
@@ -103,6 +108,13 @@ func qaChecksFromPolicy(policy []byte) map[string]qaCheckSetting {
 	}
 	if _, ok := checks["quality_estimate"]; !ok {
 		checks["quality_estimate"] = qaCheckSetting{Enabled: false, Severity: "warning"}
+	}
+	if _, ok := checks["whitespace_mismatch"]; !ok {
+		format, hasFormat := checks["format"]
+		checks["whitespace_mismatch"] = qaCheckSetting(qapolicy.WhitespaceFromFormat(qapolicy.CheckSetting(format), hasFormat))
+	}
+	if _, ok := checks[qapolicy.CustomCheckType]; !ok {
+		checks[qapolicy.CustomCheckType] = qaCheckSetting{Enabled: true, Severity: "warning"}
 	}
 	return checks
 }
@@ -124,10 +136,6 @@ func qaReportSettingsPayload(actor qaReportActor, cadence string, lastRunAt *tim
 }
 
 func serializeQaRunRow(row qaRunRow) map[string]any {
-	summary := emptyQaSummary()
-	if len(row.SummaryRaw) > 0 {
-		_ = json.Unmarshal(row.SummaryRaw, &summary)
-	}
 	return map[string]any{
 		"id":           row.ID.String(),
 		"projectId":    row.ProjectID,
@@ -137,7 +145,7 @@ func serializeQaRunRow(row qaRunRow) map[string]any {
 		"findingCount": row.FindingCount,
 		"errorCount":   row.ErrorCount,
 		"warningCount": row.WarningCount,
-		"summary":      summary,
+		"summary":      decodeQaSummary(row.SummaryRaw),
 		"errorCode":    row.ErrorCode,
 		// Raw exceptions stay in the run row for internal diagnosis by run ID.
 		"errorMessage": nil,
@@ -161,7 +169,7 @@ func (api *qaReportAPI) listProjectQaReports(ctx context.Context, actor qaReport
 	}
 	defer rows.Close()
 
-	reports := []map[string]any{}
+	runs := []qaRunRow{}
 	for rows.Next() {
 		var row qaRunRow
 		if err := rows.Scan(
@@ -171,10 +179,18 @@ func (api *qaReportAPI) listProjectQaReports(ctx context.Context, actor qaReport
 		); err != nil {
 			return nil, 0, err
 		}
-		reports = append(reports, serializeQaRunRow(row))
+		runs = append(runs, row)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, 0, err
+	}
+	rows.Close()
+	if err := api.limitQaRuns(ctx, project, runs); err != nil {
+		return nil, 0, err
+	}
+	reports := make([]map[string]any, 0, len(runs))
+	for _, run := range runs {
+		reports = append(reports, serializeQaRunRow(run))
 	}
 	return map[string]any{
 		"reports":  reports,
@@ -182,7 +198,7 @@ func (api *qaReportAPI) listProjectQaReports(ctx context.Context, actor qaReport
 	}, 200, nil
 }
 
-func (api *qaReportAPI) lastSuccessfulProjectQaRun(ctx context.Context, organizationID, projectID string, beforeRunID uuid.UUID) (any, error) {
+func (api *qaReportAPI) lastSuccessfulProjectQaRun(ctx context.Context, organizationID string, project nativeQaProject, beforeRunID uuid.UUID) (any, error) {
 	var row qaRunRow
 	err := api.pool.QueryRow(ctx, `
         select id, project_id, trigger, status, segment_count, finding_count, error_count, warning_count,
@@ -191,7 +207,7 @@ func (api *qaReportAPI) lastSuccessfulProjectQaRun(ctx context.Context, organiza
         where organization_id = $1 and project_id = $2 and status = 'succeeded' and `+qaProjectWideRunSQL+`
           and created_at <= (select created_at from translation_qa_runs where organization_id = $1 and project_id = $2 and id = $3)
         order by created_at desc
-        limit 1`, organizationID, projectID, beforeRunID).Scan(
+        limit 1`, organizationID, project.ID, beforeRunID).Scan(
 		&row.ID, &row.ProjectID, &row.Trigger, &row.Status, &row.SegmentCount, &row.FindingCount,
 		&row.ErrorCount, &row.WarningCount, &row.SummaryRaw, &row.ErrorCode, &row.ErrorMessage,
 		&row.StartedAt, &row.CompletedAt, &row.CreatedAt, &row.UpdatedAt,
@@ -199,6 +215,10 @@ func (api *qaReportAPI) lastSuccessfulProjectQaRun(ctx context.Context, organiza
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
+	if err != nil {
+		return nil, err
+	}
+	row, err = api.limitQaRun(ctx, project, row)
 	if err != nil {
 		return nil, err
 	}
@@ -229,23 +249,13 @@ type qaSettingsBody struct {
 	Scoring *qaScoringSetting         `json:"scoring"`
 }
 
-// qaScoringSetting mirrors QaScoringPolicy in apps/hyperlocalise-web/src/lib/qa/qa-scoring.ts.
-type qaScoringSetting struct {
-	Enabled             bool              `json:"enabled"`
-	PassThreshold       float64           `json:"passThreshold"`
-	Penalties           map[string]string `json:"penalties"`
-	EstimationThreshold float64           `json:"estimationThreshold"`
-	Domain              string            `json:"domain"`
-	// DimensionWeights multiply the points of a dimension's errors; a dimension left out
-	// weighs 1.
-	DimensionWeights map[string]float64 `json:"dimensionWeights"`
-	// SeverityPoints replace the MQM default points of the severities it names.
-	SeverityPoints map[string]float64 `json:"severityPoints"`
-}
+// qaScoringSetting mirrors QaScoringPolicy in apps/hyperlocalise-web/src/packages/qa/setting-checks/qa-scoring.ts.
+// Its validation lives in internal/qapolicy, shared with project templates.
+type qaScoringSetting qapolicy.ScoringSetting
 
 const (
-	maxQaDimensionWeight = 10
-	maxQaSeverityPoints  = 100
+	maxQaDimensionWeight = qapolicy.MaxDimensionWeight
+	maxQaSeverityPoints  = qapolicy.MaxSeverityPoints
 )
 
 // UnmarshalJSON fills a field the JSON leaves out with its default, so a stored policy or
@@ -265,12 +275,12 @@ func (setting *qaScoringSetting) UnmarshalJSON(data []byte) error {
 }
 
 const (
-	defaultQaScoreThreshold      = 95
-	defaultQaEstimationThreshold = 70
+	defaultQaScoreThreshold      = qapolicy.DefaultScoreThreshold
+	defaultQaEstimationThreshold = qapolicy.DefaultEstimationThreshold
 )
 
-// qaDomains mirrors qaDomains in apps/hyperlocalise-web/src/lib/qa/quality-domains.ts.
-var qaDomains = map[string]struct{}{"general": {}, "medical": {}, "legal": {}, "financial": {}}
+// qaDomains mirrors qaDomains in apps/hyperlocalise-web/src/packages/qa/setting-checks/quality-domains.ts.
+var qaDomains = qapolicy.Domains
 
 // resolveQaScoringSetting reads the stored policy, falling back to scoring off.
 func resolveQaScoringSetting(raw []byte) qaScoringSetting {
@@ -319,133 +329,45 @@ func resolveQaScoringSetting(raw []byte) qaScoringSetting {
 }
 
 func validQaScoring(setting *qaScoringSetting) bool {
-	if setting.PassThreshold < 0 || setting.PassThreshold > 100 ||
-		setting.EstimationThreshold < 0 || setting.EstimationThreshold > 100 {
-		return false
-	}
-	if setting.Domain == "" {
-		setting.Domain = "general"
-	}
-	if _, ok := qaDomains[setting.Domain]; !ok {
-		return false
-	}
-	if setting.Penalties == nil {
-		setting.Penalties = map[string]string{}
-	}
-	for check, severity := range setting.Penalties {
-		if _, ok := qaPolicyCheckTypes[check]; !ok {
-			return false
-		}
-		if !validQaMqmSeverity(severity) {
-			return false
-		}
-	}
-	if setting.DimensionWeights == nil {
-		setting.DimensionWeights = map[string]float64{}
-	}
-	for dimension, weight := range setting.DimensionWeights {
-		if !validQaMqmDimension(dimension) || math.IsNaN(weight) || weight < 0 || weight > maxQaDimensionWeight {
-			return false
-		}
-	}
-	if setting.SeverityPoints == nil {
-		setting.SeverityPoints = map[string]float64{}
-	}
-	for severity, value := range setting.SeverityPoints {
-		if !validQaMqmSeverity(severity) || math.IsNaN(value) || value < 0 || value > maxQaSeverityPoints {
-			return false
-		}
-	}
-	return true
+	return qapolicy.ValidScoring((*qapolicy.ScoringSetting)(setting))
 }
 
-// qaCheckSetting mirrors QaCheckSetting in apps/hyperlocalise-web/src/lib/qa/qa-policy.ts.
-type qaCheckSetting struct {
-	Enabled  bool   `json:"enabled"`
-	Severity string `json:"severity"`
-	// Dismissible is whether a translator may save past, or ignore, a blocking finding. Nil
-	// reads as true, as before the field existed.
-	Dismissible *bool `json:"dismissible,omitempty"`
-	// Locales replaces Enabled and Severity for the target locales it names.
-	Locales map[string]qaCheckLocaleSetting `json:"locales,omitempty"`
-}
+var qaPolicyCheckTypes = qapolicy.CheckTypes
 
-type qaCheckLocaleSetting struct {
-	Enabled  bool   `json:"enabled"`
-	Severity string `json:"severity"`
-}
-
-const (
-	maxQaCheckLocaleOverrides = 200
-	maxQaLocaleLength         = 35
-)
-
-// normalizeQaLocale matches normalizeQaLocale in apps/hyperlocalise-web/src/lib/qa/qa-policy.ts.
-func normalizeQaLocale(locale string) string {
-	return strings.ToLower(strings.ReplaceAll(strings.TrimSpace(locale), "_", "-"))
-}
-
-// forLocale is the check's level for one target locale.
-func (setting qaCheckSetting) forLocale(locale string) qaCheckLocaleSetting {
-	if override, ok := setting.Locales[normalizeQaLocale(locale)]; ok {
-		return override
-	}
-	return qaCheckLocaleSetting{Enabled: setting.Enabled, Severity: setting.Severity}
-}
-
-// mustFix is whether the check blocks a locale and only a project manager may set it aside.
-func (setting qaCheckSetting) mustFix(locale string) bool {
-	level := setting.forLocale(locale)
-	return level.Enabled && level.Severity == "error" && setting.Dismissible != nil && !*setting.Dismissible
-}
-
-func validQaSeverity(severity string) bool {
-	return severity == "error" || severity == "warning"
-}
-
-var qaPolicyCheckTypes = map[string]struct{}{
-	"not_localized": {}, "whitespace_only": {}, "same_as_source": {}, "escaped_char_mismatch": {},
-	"length": {}, "placeholder_mismatch": {}, "glossary_violation": {}, "format": {}, "spelling": {},
-	"numbers_mismatch": {}, "punctuation_mismatch": {}, "character_case_mismatch": {},
-	"unreachable_plural_case": {}, "guideline": {}, "quality_estimate": {},
-}
-
+// validQaPolicy validates and normalizes checks in place (see qapolicy.ValidCheckPolicy).
 func validQaPolicy(checks map[string]qaCheckSetting) bool {
-	if _, ok := checks["unreachable_plural_case"]; !ok {
-		checks["unreachable_plural_case"] = qaCheckSetting{Enabled: true, Severity: "warning"}
+	shared := make(map[string]qapolicy.CheckSetting, len(checks))
+	for key, rule := range checks {
+		shared[key] = qapolicy.CheckSetting(rule)
 	}
-	if _, ok := checks["guideline"]; !ok {
-		checks["guideline"] = qaCheckSetting{Enabled: false, Severity: "warning"}
-	}
-	if _, ok := checks["quality_estimate"]; !ok {
-		checks["quality_estimate"] = qaCheckSetting{Enabled: false, Severity: "warning"}
-	}
-	if len(checks) != len(qaPolicyCheckTypes) {
+	if !qapolicy.ValidCheckPolicy(shared) {
 		return false
 	}
-	for key, rule := range checks {
-		if _, ok := qaPolicyCheckTypes[key]; !ok || !validQaSeverity(rule.Severity) {
-			return false
-		}
-		if len(rule.Locales) > maxQaCheckLocaleOverrides {
-			return false
-		}
-		if len(rule.Locales) > 0 {
-			locales := make(map[string]qaCheckLocaleSetting, len(rule.Locales))
-			for locale, level := range rule.Locales {
-				normalized := normalizeQaLocale(locale)
-				if normalized == "" || len(normalized) > maxQaLocaleLength || !validQaSeverity(level.Severity) {
-					return false
-				}
-				locales[normalized] = level
-			}
-			rule.Locales = locales
-		} else {
-			rule.Locales = nil
-		}
-		checks[key] = rule
+	clear(checks)
+	for key, rule := range shared {
+		checks[key] = qaCheckSetting(rule)
 	}
 	return true
+}
+
+// keepCustomChecks puts the project's saved custom checks back into a request that does not name
+// them: an app from before custom checks existed sends every other check, and must not delete
+// them. An empty list deletes them.
+func keepCustomChecks(checks map[string]qaCheckSetting, saved []byte) {
+	if checks == nil {
+		return
+	}
+	stored, ok := qaChecksFromPolicy(saved)[qapolicy.CustomCheckType]
+	requested, named := checks[qapolicy.CustomCheckType]
+	switch {
+	case !ok || requested.Rules != nil:
+		return
+	case !named:
+		checks[qapolicy.CustomCheckType] = stored
+	default:
+		requested.Rules = stored.Rules
+		checks[qapolicy.CustomCheckType] = requested
+	}
 }
 
 func (api *qaReportAPI) patchProjectQaSettings(ctx context.Context, actor qaReportActor, project nativeQaProject, r *http.Request) (any, int, error) {
@@ -453,6 +375,7 @@ func (api *qaReportAPI) patchProjectQaSettings(ctx context.Context, actor qaRepo
 	if err := readQaReportBody(r, &body); err != nil {
 		return nil, 0, err
 	}
+	keepCustomChecks(body.Checks, project.QaCheckPolicy)
 	cadence := project.QaScanCadence
 	if body.Cadence != nil {
 		cadence = strings.TrimSpace(*body.Cadence)
@@ -548,7 +471,7 @@ func parseProjectFindingsQuery(r *http.Request) (locale, checkType, severity str
 			gotLimit = true
 			if val != "" {
 				n, parseErr := strconv.Atoi(val)
-				if parseErr != nil || n < 1 || n > 100 {
+				if parseErr != nil || n < 1 || n > qaFindingsMaxLimit {
 					return "", "", "", 0, 0, qaReportFailure(400, "invalid_qa_report_query", "Invalid QA report query")
 				}
 				limit = n
@@ -600,7 +523,8 @@ func parseLatestFindingsQuery(r *http.Request) (locale, sourcePath string, limit
 	return locale, sourcePath, limit, offset, nil
 }
 
-func (api *qaReportAPI) getProjectQaRunDetail(ctx context.Context, actor qaReportActor, projectID string, runID uuid.UUID, r *http.Request) (any, int, error) {
+func (api *qaReportAPI) getProjectQaRunDetail(ctx context.Context, actor qaReportActor, project nativeQaProject, runID uuid.UUID, r *http.Request) (any, int, error) {
+	projectID := project.ID
 	locale, checkType, severity, limit, offset, err := parseProjectFindingsQuery(r)
 	if err != nil {
 		return nil, 0, err
@@ -610,10 +534,20 @@ func (api *qaReportAPI) getProjectQaRunDetail(ctx context.Context, actor qaRepor
 		return nil, 0, err
 	}
 
+	row, err = api.limitQaRun(ctx, project, row)
+	if err != nil {
+		return nil, 0, err
+	}
+
 	filters := []any{actor.organizationID, projectID, runID}
 	filterSQL := `
         organization_id = $1 and project_id = $2 and run_id = $3`
 	arg := 4
+	if project.ReadLocales != nil {
+		filterSQL += fmt.Sprintf(" and target_locale = any($%d)", arg)
+		filters = append(filters, project.ReadLocales)
+		arg++
+	}
 	if locale != "" {
 		filterSQL += fmt.Sprintf(" and target_locale = $%d", arg)
 		filters = append(filters, locale)
@@ -639,6 +573,15 @@ func (api *qaReportAPI) getProjectQaRunDetail(ctx context.Context, actor qaRepor
 		filters = append(filters, status)
 		arg++
 	}
+	search, err := qaFindingSearch(r)
+	if err != nil {
+		return nil, 0, err
+	}
+	if search != "" {
+		filterSQL += " and " + qaFindingSearchSQL("", arg)
+		filters = append(filters, search)
+		arg++
+	}
 	var total int
 	countSQL := `select count(*)::int from translation_qa_findings where ` + filterSQL
 	if err := api.pool.QueryRow(ctx, countSQL, filters...).Scan(&total); err != nil {
@@ -646,15 +589,22 @@ func (api *qaReportAPI) getProjectQaRunDetail(ctx context.Context, actor qaRepor
 	}
 
 	listSQL := `
-        select id, run_id, key, source_path, target_locale, check_type, severity, category, message,
-               related_tokens, source_text, target_text, passage_id, reasoning_available
-        from translation_qa_findings
-        where ` + filterSQL + `
-        -- Rank each key's group by its worst finding so errors come first and a
-        -- group's findings stay together across pages.
-        order by min(severity) over (partition by source_path, key, target_locale),
-            target_locale, key, source_path, severity, id
-        limit $` + strconv.Itoa(arg) + ` offset $` + strconv.Itoa(arg+1)
+        -- Sorts ids only, and reads the texts of this page's findings after it.
+        with page as materialized (
+            select id,
+                -- Rank each key's group by its worst finding so errors come first and a
+                -- group's findings stay together across pages.
+                min(severity) over (partition by source_path, key, target_locale) as worst
+            from translation_qa_findings
+            where ` + filterSQL + `
+            order by worst, target_locale, key, source_path, severity, id
+            limit $` + strconv.Itoa(arg) + ` offset $` + strconv.Itoa(arg+1) + `
+        )
+        select f.id, f.run_id, f.key, f.source_path, f.target_locale, f.check_type, f.severity, f.category, f.message,
+               f.related_tokens, f.source_text, f.target_text, f.passage_id, f.passage_text, f.reasoning_available
+        from page
+        inner join translation_qa_findings f on f.id = page.id
+        order by page.worst, f.target_locale, f.key, f.source_path, f.severity, f.id`
 	listArgs := append(filters, limit, offset)
 	rows, err := api.pool.Query(ctx, listSQL, listArgs...)
 	if err != nil {
@@ -667,13 +617,13 @@ func (api *qaReportAPI) getProjectQaRunDetail(ctx context.Context, actor qaRepor
 		var (
 			id, runIDStr, key, targetLocale, checkTypeVal, severityVal, category, message string
 			sourceText, targetText                                                        string
-			sourcePath, passageID                                                         *string
+			sourcePath, passageID, passageText                                            *string
 			relatedTokensRaw                                                              []byte
 			reasoningAvailable                                                            bool
 		)
 		if err := rows.Scan(
 			&id, &runIDStr, &key, &sourcePath, &targetLocale, &checkTypeVal, &severityVal, &category, &message,
-			&relatedTokensRaw, &sourceText, &targetText, &passageID, &reasoningAvailable,
+			&relatedTokensRaw, &sourceText, &targetText, &passageID, &passageText, &reasoningAvailable,
 		); err != nil {
 			return nil, 0, err
 		}
@@ -696,6 +646,7 @@ func (api *qaReportAPI) getProjectQaRunDetail(ctx context.Context, actor qaRepor
 			"sourceText":         sourceText,
 			"targetText":         targetText,
 			"passageId":          passageID,
+			"passageText":        passageText,
 			"reasoningAvailable": reasoningAvailable,
 			"editorHref":         buildTranslationQaFindingHref(actor.organizationSlug, projectID, sourcePath, targetLocale, key),
 		})
@@ -716,7 +667,8 @@ func (api *qaReportAPI) getProjectQaRunDetail(ctx context.Context, actor qaRepor
 	}, 200, nil
 }
 
-func (api *qaReportAPI) listProjectLatestFindings(ctx context.Context, actor qaReportActor, projectID string, r *http.Request) (any, int, error) {
+func (api *qaReportAPI) listProjectLatestFindings(ctx context.Context, actor qaReportActor, project nativeQaProject, r *http.Request) (any, int, error) {
+	projectID := project.ID
 	locale, sourcePath, limit, offset, err := parseLatestFindingsQuery(r)
 	if err != nil {
 		return nil, 0, err
@@ -728,7 +680,7 @@ func (api *qaReportAPI) listProjectLatestFindings(ctx context.Context, actor qaR
         where organization_id = $1 and project_id = $2 and status = 'succeeded' and `+qaProjectWideRunSQL+`
         order by completed_at desc nulls last, created_at desc
         limit 1`, actor.organizationID, projectID).Scan(&runID)
-	if errors.Is(err, pgx.ErrNoRows) {
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && !project.canReadLocale(locale)) {
 		return map[string]any{"runId": nil, "findings": []any{}}, 200, nil
 	}
 	if err != nil {
@@ -744,7 +696,7 @@ func (api *qaReportAPI) listProjectLatestFindings(ctx context.Context, actor qaR
 
 	listSQL := `
         select translation_key_id, key, source_path, target_locale, check_type, severity, category, message,
-               related_tokens, source_text, target_text, passage_id, reasoning_available, status
+               related_tokens, source_text, target_text, passage_id, passage_text, reasoning_available, status
         from translation_qa_findings
         where ` + filterSQL + `
         order by key, check_type, id
@@ -761,13 +713,13 @@ func (api *qaReportAPI) listProjectLatestFindings(ctx context.Context, actor qaR
 		var (
 			key, targetLocale, checkTypeVal, severityVal, category, message string
 			sourceText, targetText, statusVal                               string
-			translationKeyID, sourcePathVal, passageID                      *string
+			translationKeyID, sourcePathVal, passageID, passageText         *string
 			relatedTokensRaw                                                []byte
 			reasoningAvailable                                              bool
 		)
 		if err := rows.Scan(
 			&translationKeyID, &key, &sourcePathVal, &targetLocale, &checkTypeVal, &severityVal, &category, &message,
-			&relatedTokensRaw, &sourceText, &targetText, &passageID, &reasoningAvailable, &statusVal,
+			&relatedTokensRaw, &sourceText, &targetText, &passageID, &passageText, &reasoningAvailable, &statusVal,
 		); err != nil {
 			return nil, 0, err
 		}
@@ -788,6 +740,7 @@ func (api *qaReportAPI) listProjectLatestFindings(ctx context.Context, actor qaR
 			"sourceText":         sourceText,
 			"targetText":         targetText,
 			"passageId":          passageID,
+			"passageText":        passageText,
 			"reasoningAvailable": reasoningAvailable,
 			// Ignored and resolved findings stay in the list so the editor can tell them apart;
 			// only open ones are live issues.
@@ -801,7 +754,7 @@ func (api *qaReportAPI) listProjectLatestFindings(ctx context.Context, actor qaR
 	return map[string]any{"runId": runIDStr, "findings": findings}, 200, nil
 }
 
-func (api *qaReportAPI) promoteProjectFindings(ctx context.Context, actor qaReportActor, projectID string, r *http.Request) (any, int, error) {
+func (api *qaReportAPI) promoteProjectFindings(ctx context.Context, actor qaReportActor, project nativeQaProject, r *http.Request) (any, int, error) {
 	var payload promoteFindingsBody
 	if err := readQaReportBody(r, &payload); err != nil {
 		return nil, 0, err
@@ -822,7 +775,7 @@ func (api *qaReportAPI) promoteProjectFindings(ctx context.Context, actor qaRepo
 		return nil, 0, qaReportFailure(400, "qa_finding_not_found", "One or more findings were not found")
 	}
 	for _, finding := range findings {
-		if finding.ProjectID != projectID {
+		if finding.ProjectID != project.ID || !project.canReadLocale(finding.TargetLocale) {
 			return nil, 0, qaReportFailure(400, "qa_finding_not_found", "One or more findings were not found")
 		}
 	}

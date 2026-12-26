@@ -25,6 +25,7 @@ import { db, schema } from "@/lib/database/client";
 import { uniqueTestProjectIdentifier } from "@/lib/projects/issue-identifier/test-project-identifier";
 
 import { Glossary } from "./glossary";
+import { loadForbiddenGlossaryTargetTerms } from "./glossary-concordance";
 import { NativeGlossary } from "./native-glossary";
 import { queryNativeGlossaryTermCounts } from "./query-glossary-term-counts";
 import {
@@ -306,6 +307,62 @@ describe("listGlossaryTermsForProject", () => {
     });
   });
 
+  it("serves a regional target locale from its language's terms", async () => {
+    const organization = await createOrganization();
+    const project = await createProject(organization.id);
+    const [glossary] = await db
+      .insert(schema.glossaries)
+      .values({
+        organizationId: organization.id,
+        name: "Language Glossary",
+        description: "",
+        sourceLocale: "en",
+        targetLocale: null,
+        status: "active",
+      })
+      .returning();
+    await db.insert(schema.projectGlossaries).values({
+      organizationId: organization.id,
+      projectId: project.id,
+      glossaryId: glossary.id,
+    });
+    const [concept] = await db
+      .insert(schema.glossaryConcepts)
+      .values({ glossaryId: glossary.id, primaryTerm: "account" })
+      .returning();
+    await db.insert(schema.glossaryTerms).values(
+      [
+        { locale: "en", term: "account", status: "preferred" },
+        { locale: "de", term: "Konto", status: "preferred" },
+        { locale: "de", term: "Account", status: "admitted" },
+      ].map((term) => ({
+        glossaryId: glossary.id,
+        conceptId: concept.id,
+        sourceTerm: term.term,
+        targetTerm: term.term,
+        reviewStatus: "approved",
+        ...term,
+      })),
+    );
+
+    const terms = await listGlossaryTermsForProject({
+      organizationId: organization.id,
+      projectId: project.id,
+      sourceLocale: "en",
+      targetLocales: ["de-DE"],
+    });
+
+    expect(terms).toEqual([
+      expect.objectContaining({
+        sourceTerm: "account",
+        targetTerm: "Konto",
+        targetLocale: "de-DE",
+        forbidden: false,
+        acceptedTargetTerms: ["Account"],
+      }),
+    ]);
+  });
+
   it("returns preferred targets and forbidden not_recommended alternatives", async () => {
     const organization = await createOrganization();
     const project = await createProject(organization.id);
@@ -568,6 +625,49 @@ describe("listGlossaryTermsForProject", () => {
     });
 
     expect(terms).toHaveLength(1);
+  });
+});
+
+describe("loadForbiddenGlossaryTargetTerms", () => {
+  it("returns approved terms banned by their status or their forbidden flag", async () => {
+    const organization = await createOrganization();
+    const project = await createProject(organization.id);
+    const { glossary, concept } = await createAttachedGlossaryTerm({
+      organizationId: organization.id,
+      projectId: project.id,
+      glossaryName: "Shop",
+      sourceTerm: "cart",
+      targetTerm: "panier",
+    });
+    const french = (
+      term: string,
+      values: Partial<typeof schema.glossaryTerms.$inferInsert> = {},
+    ) => ({
+      glossaryId: glossary.id,
+      conceptId: concept.id,
+      locale: "fr",
+      term,
+      sourceTerm: term,
+      targetTerm: term,
+      reviewStatus: "approved" as const,
+      ...values,
+    });
+    await db
+      .insert(schema.glossaryTerms)
+      .values([
+        french("chariot", { status: "admitted", forbidden: true }),
+        french("caddie", { status: "not_recommended" }),
+        french("cabas", { status: "admitted" }),
+        french("corbeille", { status: "admitted", forbidden: true, reviewStatus: "proposed" }),
+      ]);
+
+    const banned = await loadForbiddenGlossaryTargetTerms({
+      projectId: project.id,
+      sourceLocale: "en",
+      targetLocale: "fr",
+    });
+
+    expect(banned.map(({ term }) => term).sort()).toEqual(["caddie", "chariot"]);
   });
 });
 

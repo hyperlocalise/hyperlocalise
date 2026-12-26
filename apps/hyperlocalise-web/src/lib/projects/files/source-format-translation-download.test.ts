@@ -17,6 +17,7 @@ const mocks = vi.hoisted(() => ({
   listProjectTranslationKeysForFile: vi.fn(),
   findLatestReconciledVersionForFile: vi.fn(),
   getStoredFileContent: vi.fn(),
+  applyProjectSourceText: vi.fn(),
   render: vi.fn(),
   // Rows each `db.select()` chain resolves to, in call order.
   selectResults: [] as unknown[][],
@@ -59,6 +60,10 @@ vi.mock("@/lib/projects/files/source-file-segmentation", () => ({
     mocks.findLatestReconciledVersionForFile(...args),
 }));
 
+vi.mock("@/lib/projects/files/source-text-editing", () => ({
+  applyProjectSourceText: (...args: unknown[]) => mocks.applyProjectSourceText(...args),
+}));
+
 vi.mock("@/lib/file-storage/records", () => ({
   getStoredFileContent: (...args: unknown[]) => mocks.getStoredFileContent(...args),
 }));
@@ -98,6 +103,11 @@ beforeEach(() => {
     content: new TextEncoder().encode(NESTED_SOURCE),
     file: { contentType: "application/json" },
   });
+  // No source text edited in the project.
+  mocks.applyProjectSourceText.mockImplementation(async ({ content }: { content: Buffer }) => ({
+    content,
+    written: [],
+  }));
   mocks.render.mockResolvedValue({
     blob: new Blob([NESTED_TARGET]),
     warningCount: 0,
@@ -134,20 +144,38 @@ describe("loadProjectSourceFormatTranslationDownload", () => {
     },
   );
 
-  it("leaves JSON to the key/value JSON export, unmarked, when go-svc reports keys the file does not have", async () => {
+  it("writes into the source file as edited in the project", async () => {
+    mocks.selectResults = [[{ storedFileId: "stored_1" }], [{ sourceLocale: "en" }], []];
+    const edited = Buffer.from(NESTED_SOURCE.replace("About this ad", "About this advert"));
+    mocks.applyProjectSourceText.mockResolvedValue({
+      content: edited,
+      written: ["advertise.mc_otc_ad_about"],
+    });
+
+    await loadProjectSourceFormatTranslationDownload(input("locales/en.json"));
+
+    // By id, so an edit on another version branch is not written in.
+    expect(mocks.applyProjectSourceText).toHaveBeenCalledWith(
+      expect.objectContaining({
+        sourcePath: "locales/en.json",
+        repositorySourceFileId: "file_1",
+      }),
+    );
+    expect(mocks.render).toHaveBeenCalledWith(
+      expect.objectContaining({ source: edited }),
+      expect.anything(),
+    );
+  });
+
+  it("writes the file, leaving out translations whose key the file does not have", async () => {
     mocks.selectResults = [[{ storedFileId: "stored_1" }], [{ sourceLocale: "en" }], []];
     mocks.render.mockResolvedValue({ blob: new Blob([NESTED_TARGET]), warningCount: 1 });
 
     const download = await loadProjectSourceFormatTranslationDownload(input("locales/en.json"));
 
-    // A flat JSON file is still the JSON the source is, so it is not marked as a fallback.
-    expect(download).toBeNull();
-  });
-
-  it("leaves ARB to the key/value JSON export", async () => {
-    const download = await loadProjectSourceFormatTranslationDownload(input("lib/l10n/app_en.arb"));
-
-    expect(download).toBeNull();
-    expect(mocks.loadProjectTranslationsAsPrefilledEntries).not.toHaveBeenCalled();
+    expect(download).toMatchObject({ kind: "file" });
+    expect(new TextDecoder().decode((download as { content: Uint8Array }).content)).toBe(
+      NESTED_TARGET,
+    );
   });
 });

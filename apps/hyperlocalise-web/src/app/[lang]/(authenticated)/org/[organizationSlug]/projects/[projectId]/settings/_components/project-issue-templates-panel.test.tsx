@@ -29,10 +29,6 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
   }),
 }));
 
-vi.mock("sonner", () => ({
-  toast: { success: vi.fn(), error: vi.fn() },
-}));
-
 const organizationSlug = "acme";
 const projectId = "project_1";
 
@@ -122,6 +118,28 @@ describe("ProjectIssueTemplatesPanel", () => {
     document.body.replaceChildren();
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
+  });
+
+  it("keeps the section and offers to try again when its settings fail to load", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(JSON.stringify({}), { status: 500 })),
+    );
+    render(
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      >
+        <IntlProvider locale="en" messages={{}}>
+          <ProjectIssueTemplatesPanel organizationSlug={organizationSlug} projectId={projectId} />
+        </IntlProvider>
+      </QueryClientProvider>,
+    );
+
+    expect(
+      await screen.findByText("Couldn't load the issue template settings.", {}, { timeout: 5000 }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Issue templates")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
   });
 
   it("reports dirty state when the default template changes", async () => {

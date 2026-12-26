@@ -151,11 +151,18 @@ func newLokaliseCmd() *cobra.Command {
 		Use:   "lokalise",
 		Short: "Lokalise workflow commands",
 	}
+	cmd.AddCommand(newLokaliseBranchesCmd())
 	cmd.AddCommand(newLokaliseDownloadCmd())
 	cmd.AddCommand(newLokaliseFilesCmd())
 	cmd.AddCommand(newLokaliseGlossaryCmd())
+	cmd.AddCommand(newLokaliseKeysCmd())
 	cmd.AddCommand(newLokaliseLocalesCmd())
+	cmd.AddCommand(newLokaliseProjectsCmd())
+	cmd.AddCommand(newLokaliseStatusCmd())
 	cmd.AddCommand(newLokaliseUploadCmd())
+	cmd.AddCommand(newLokaliseTasksCmd())
+	cmd.AddCommand(newLokaliseScreenshotsCmd())
+	cmd.AddCommand(newLokaliseCommentsCmd())
 	return cmd
 }
 
@@ -249,7 +256,7 @@ func executeLokaliseDownloadTranslations(cmd *cobra.Command, o lokaliseDownloadT
 	if err != nil {
 		return err
 	}
-	result, err := client.DownloadTranslationFiles(backgroundContext(), req)
+	result, err := client.DownloadTranslationFiles(cmd.Context(), req)
 	if err != nil {
 		return fmt.Errorf("lokalise download translations: %w", err)
 	}
@@ -316,7 +323,7 @@ func executeLokaliseDownloadSources(cmd *cobra.Command, o lokaliseDownloadSource
 	if err != nil {
 		return err
 	}
-	result, err := client.DownloadSourceFile(backgroundContext(), input)
+	result, err := client.DownloadSourceFile(cmd.Context(), input)
 	if err != nil {
 		return fmt.Errorf("lokalise download sources: %w", err)
 	}
@@ -428,8 +435,7 @@ func lokaliseProjectIDWithBranch(projectID, branch string) (string, error) {
 	if strings.Contains(projectID, ":") {
 		return "", fmt.Errorf("lokalise download translations: --branch cannot be used when projectID already includes a branch")
 	}
-	// go-lokalise-api interpolates projectID into the request path directly.
-	// Escape the branch once here; storage tests assert Resty preserves it.
+	// The storage client takes a branch that is escaped already.
 	return projectID + ":" + url.PathEscape(branch), nil
 }
 
@@ -625,6 +631,7 @@ func newLokaliseGlossaryCmd() *cobra.Command {
 		Short: "Lokalise glossary commands",
 	}
 	cmd.AddCommand(newLokaliseGlossaryDownloadCmd())
+	cmd.AddCommand(newLokaliseGlossaryUploadCmd())
 	return cmd
 }
 
@@ -738,7 +745,7 @@ func newLokaliseGlossaryDownloadCmd() *cobra.Command {
 				closeOut = file.Close
 			}
 
-			result, err := client.WriteGlossaryCSV(backgroundContext(), lokalise.GlossaryDownloadInput{
+			result, err := client.WriteGlossaryCSV(cmd.Context(), lokalise.GlossaryDownloadInput{
 				ProjectID: cfg.ProjectID,
 				Locales:   o.languages,
 			}, out)
@@ -750,7 +757,7 @@ func newLokaliseGlossaryDownloadCmd() *cobra.Command {
 			if err != nil {
 				if tempPath != "" {
 					if removeErr := os.Remove(tempPath); removeErr != nil && !os.IsNotExist(removeErr) {
-						return fmt.Errorf("%w; also failed to remove temporary output: %v", err, removeErr)
+						return fmt.Errorf("%w; also failed to remove temporary output: %w", err, removeErr)
 					}
 				}
 				return err
@@ -758,7 +765,7 @@ func newLokaliseGlossaryDownloadCmd() *cobra.Command {
 			if outputPath != "" && outputPath != "-" {
 				if err := os.Rename(tempPath, outputPath); err != nil {
 					if removeErr := os.Remove(tempPath); removeErr != nil && !os.IsNotExist(removeErr) {
-						return fmt.Errorf("replace glossary csv: %w; also failed to remove temporary output: %v", err, removeErr)
+						return fmt.Errorf("replace glossary csv: %w; also failed to remove temporary output: %w", err, removeErr)
 					}
 					return fmt.Errorf("replace glossary csv: %w", err)
 				}
@@ -900,7 +907,7 @@ func lokaliseCommandContext(cmd *cobra.Command) context.Context {
 	if cmd != nil && cmd.Context() != nil {
 		return cmd.Context()
 	}
-	return backgroundContext()
+	return cmd.Context()
 }
 
 type lokaliseQueuedProcessWaiter interface {

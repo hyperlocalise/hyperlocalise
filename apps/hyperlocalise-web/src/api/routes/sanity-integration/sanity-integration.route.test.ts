@@ -900,10 +900,9 @@ describe("sanityIntegrationRoutes", () => {
 
   it("rejects disabled connections", async () => {
     const identity = apiKeyFixture.createWorkosIdentityWithRole("admin");
-    const headers = await apiKeyFixture.authHeadersFor(identity);
+    await apiKeyFixture.authHeadersFor(identity);
     const auth = globalThis.__testApiAuthContext!;
     const organizationId = auth.organization.localOrganizationId;
-    const organizationSlug = identity.organization.slug ?? "missing-slug";
 
     const { apiKey, plainKey } = await apiKeyFixture.createOwnedApiKey(identity, {
       name: "Sanity disabled key",
@@ -919,16 +918,10 @@ describe("sanityIntegrationRoutes", () => {
 
     const integrationHeaders = apiKeyHeaders(plainKey);
 
-    const disableResponse = await client.api.orgs[":organizationSlug"]["sanity-connections"][
-      ":connectionId"
-    ].$patch(
-      {
-        param: { organizationSlug, connectionId: created.connection.id },
-        json: { enabled: false },
-      },
-      { headers },
-    );
-    expect(disableResponse.status).toBe(200);
+    await db
+      .update(schema.sanityConnections)
+      .set({ enabled: false })
+      .where(eq(schema.sanityConnections.id, created.connection.id));
 
     const response = await client.api.integrations.sanity.session.$get(undefined, {
       headers: integrationHeaders,

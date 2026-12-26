@@ -42,7 +42,13 @@ afterEach(async () => {
 });
 
 async function attachMemory(
-  input: { organizationId: string; projectId: string; userId: string; priority: number },
+  input: {
+    organizationId: string;
+    projectId: string;
+    userId: string;
+    priority: number;
+    matchPenalty?: number;
+  },
   entries: Array<{ sourceText: string; targetText: string; reviewStatus?: "approved" | "pending" }>,
 ) {
   const [memory] = await db
@@ -58,6 +64,7 @@ async function attachMemory(
     projectId: input.projectId,
     memoryId: memory!.id,
     priority: input.priority,
+    matchPenalty: input.matchPenalty ?? 0,
   });
   if (entries.length > 0) {
     await db.insert(schema.memoryEntries).values(
@@ -125,6 +132,32 @@ describe("reuseFileTranslationMemoryEntries with a threshold", () => {
     expect(Object.keys(strict.prefilled)).toEqual(["exact"]);
   });
 
+  it("puts the string's own numbers and tags into a match that differs only in them", async () => {
+    const { organization, project, user } = await projectFixture.createStoredProjectFixture();
+    await attachMemory(
+      { organizationId: organization.id, projectId: project.id, userId: user.id, priority: 0 },
+      [{ sourceText: "Order 1027 has shipped", targetText: "La commande 1027 est partie" }],
+    );
+    const result = await reuseFileTranslationMemoryEntries({
+      projectId: project.id,
+      sourceLocale: "en-US",
+      targetLocale: "fr-FR",
+      sourceEntries: {
+        number: "Order 5512 has shipped",
+        tag: "<p>Order 1027 has shipped</p>",
+        words: "Order 5512 was shipped",
+      },
+      memoryThreshold: 70,
+    });
+    expect(result.prefilled).toEqual({
+      number: "La commande 5512 est partie",
+      tag: "<p>La commande 1027 est partie</p>",
+      words: "La commande 1027 est partie",
+    });
+    // Never confirmed without a person: the score is that of the entry's own text.
+    expect(result.scoresByKey.number).toBeLessThan(100);
+  });
+
   it("takes the match from the memory the project searches first", async () => {
     const { organization, project, user } = await projectFixture.createStoredProjectFixture();
     const ids = { organizationId: organization.id, projectId: project.id, userId: user.id };
@@ -141,6 +174,51 @@ describe("reuseFileTranslationMemoryEntries with a threshold", () => {
       sourceEntries: { save: "Save your changes" },
     });
     expect(result.prefilled).toEqual({ save: "First" });
+  });
+
+  it("takes a memory's match penalty off its scores", async () => {
+    const { organization, project, user } = await projectFixture.createStoredProjectFixture();
+    const ids = { organizationId: organization.id, projectId: project.id, userId: user.id };
+    await attachMemory({ ...ids, priority: 0, matchPenalty: 10 }, [
+      { sourceText: "Save your changes", targetText: "Old save" },
+      { sourceText: "Open the settings", targetText: "Old open" },
+      { sourceText: "Download the translated files once approved", targetText: "Old download" },
+    ]);
+    await attachMemory({ ...ids, priority: 1 }, [
+      { sourceText: "Save your changes", targetText: "Trusted save" },
+      {
+        sourceText: "Download the translated files once approved.",
+        targetText: "Trusted download",
+      },
+    ]);
+    const input = {
+      projectId: project.id,
+      sourceLocale: "en-US",
+      targetLocale: "fr-FR",
+      sourceEntries: {
+        save: "Save your changes",
+        open: "Open the settings",
+        download: "Download the translated files once approved",
+      },
+    };
+
+    // An exact match of the memory with a penalty is no longer exact.
+    const exactOnly = await reuseFileTranslationMemoryEntries(input);
+    expect(exactOnly.prefilled).toEqual({ save: "Trusted save" });
+
+    // It scores 90, and a closer fuzzy match of the other memory wins.
+    const fuzzy = await reuseFileTranslationMemoryEntries({ ...input, memoryThreshold: 75 });
+    expect(fuzzy.prefilled).toEqual({
+      save: "Trusted save",
+      open: "Old open",
+      download: "Trusted download",
+    });
+    expect(fuzzy.scoresByKey).toMatchObject({ save: 100, open: 90 });
+    expect(fuzzy.scoresByKey.download).toBeGreaterThan(90);
+    expect(fuzzy.scoresByKey.download).toBeLessThan(100);
+
+    const strict = await reuseFileTranslationMemoryEntries({ ...input, memoryThreshold: 95 });
+    expect(Object.keys(strict.prefilled).toSorted()).toEqual(["download", "save"]);
   });
 });
 
@@ -265,12 +343,14 @@ describe("persistFileJobTranslations pre-translation", () => {
       },
       approvedKeys: ["exact"],
       lockKeys: ["exact"],
+      memoryKeys: ["exact"],
     });
 
     const rows = await db
       .select({
         translationKeyId: schema.projectTranslations.translationKeyId,
         status: schema.projectTranslations.status,
+        origin: schema.projectTranslations.origin,
         reviewedAt: schema.projectTranslations.reviewedAt,
       })
       .from(schema.projectTranslations)
@@ -280,6 +360,9 @@ describe("persistFileJobTranslations pre-translation", () => {
     expect(byKey.get(keyId.exact!)?.reviewedAt).not.toBeNull();
     expect(byKey.get(keyId.ai!)?.status).toBe("needs_review");
     expect(byKey.get(keyId.ai!)?.reviewedAt).toBeNull();
+    // The memory's text is labelled memory, the model's machine.
+    expect(byKey.get(keyId.exact!)?.origin).toBe("memory");
+    expect(byKey.get(keyId.ai!)?.origin).toBe("machine");
     expect(byKey.has(keyId.locked!)).toBe(false);
 
     const locks = await db

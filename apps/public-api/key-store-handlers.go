@@ -2,11 +2,13 @@ package main
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 	"strings"
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/keymeta"
+	"github.com/hyperlocalise/hyperlocalise/internal/nativejob"
 )
 
 var keyStoreErrorResponses = []storeErrorResponse{
@@ -16,12 +18,17 @@ var keyStoreErrorResponses = []storeErrorResponse{
 	{errKeyJobClosed, http.StatusConflict, "job_not_open", "The job is no longer open"},
 	{errKeyJobTooManyStrings, http.StatusBadRequest, "too_many_strings", "A key job holds at most 5,000 strings"},
 	{errKeyJobNeedsStrings, http.StatusConflict, "job_needs_strings", "A key job must keep at least one string"},
-	{errKeyJobTooManyLocales, http.StatusBadRequest, "too_many_locales", "A key job holds at most 20 locales"},
+	{errKeyJobTooManyLocales, http.StatusBadRequest, "too_many_locales", fmt.Sprintf("A key job holds at most %d locales", maxJobTargetLocales)},
 	{errKeyJobNeedsLocale, http.StatusConflict, "job_needs_locale", "A key job must keep at least one locale"},
 	{errKeyJobLocaleNotIncluded, http.StatusNotFound, "locale_not_in_job", "Locale is not a locale of the job"},
 }
 
 func writeKeyStoreError(w http.ResponseWriter, err error, operation string) {
+	var clash nativejob.StringsInActiveTaskError
+	if errors.As(err, &clash) {
+		writeStringsInActiveTask(w, clash)
+		return
+	}
 	for _, response := range keyStoreErrorResponses {
 		if errors.Is(err, response.err) {
 			writeError(w, response.status, response.code, response.message)
@@ -140,13 +147,8 @@ func (s apiServer) reviewTranslations(w http.ResponseWriter, r *http.Request, ch
 	if !ok {
 		return
 	}
-	// As in the app, approving is a review decision; sending back to review is an edit anyone
-	// who edits translations may make.
-	permission := "strings:write"
-	if change == reviewApprove {
-		permission = "translations:approve"
-	}
-	p, ok := s.authenticateWithStore(w, r, permission)
+	// Approving and taking an approval back are both review decisions.
+	p, ok := s.authenticateWithStore(w, r, "translations:approve")
 	if !ok {
 		return
 	}

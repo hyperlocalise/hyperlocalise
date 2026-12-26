@@ -1,0 +1,3 @@
+ALTER TABLE "project_visual_context_screenshots" ADD COLUMN "branch_id" uuid;--> statement-breakpoint
+ALTER TABLE "project_visual_context_screenshots" ADD CONSTRAINT "project_visual_context_screenshots_branch_id_project_branches_id_fk" FOREIGN KEY ("branch_id") REFERENCES "public"."project_branches"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+CREATE INDEX "idx_project_visual_context_screenshots_branch" ON "project_visual_context_screenshots" USING btree ("branch_id");

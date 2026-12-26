@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translationfileparser"
 	"github.com/stretchr/testify/require"
 )
 
@@ -34,7 +35,15 @@ func postTranslationFileExtract(t *testing.T, mux *http.ServeMux, token string, 
 	return rec
 }
 
+// decodeExtractedEntries returns the extracted strings by key, without the file order.
 func decodeExtractedEntries(t *testing.T, rec *httptest.ResponseRecorder) map[string]any {
+	t.Helper()
+	entries := decodeExtractedOutput(t, rec)
+	delete(entries, translationfileparser.EntriesOrderMetaKey)
+	return entries
+}
+
+func decodeExtractedOutput(t *testing.T, rec *httptest.ResponseRecorder) map[string]any {
 	t.Helper()
 	var body struct {
 		Entries map[string]any `json:"entries"`
@@ -59,6 +68,11 @@ func TestExtractTranslationFileReadsNestedJSONKeys(t *testing.T) {
 	require.Equal(t, "Two", entries["home.items[1]"])
 	require.Equal(t, "Sign up for {count} seats", entries["cta"])
 	require.Len(t, entries, 4)
+	// The keys in the order the file has them, for the editor.
+	require.Equal(t,
+		[]any{"home.title", "home.items[0]", "home.items[1]", "cta"},
+		decodeExtractedOutput(t, rec)[translationfileparser.EntriesOrderMetaKey],
+	)
 }
 
 func TestExtractTranslationFileAppliesJSONImportSettings(t *testing.T) {

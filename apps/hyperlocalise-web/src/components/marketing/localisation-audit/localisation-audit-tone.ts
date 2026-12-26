@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { SemanticIntent } from "@/components/ui/semantic-intent";
 import type { LocalisationAuditCriterion } from "@/lib/localisation-audit/criteria";
 import type { LocalisationAuditTone } from "@/lib/localisation-audit/score-tone";
 
@@ -23,11 +24,11 @@ export const CRITERION_STATUS_TONE = {
 export function auditToneTextClass(tone: LocalisationAuditTone) {
   switch (tone) {
     case "safe":
-      return "text-grove-900 dark:text-grove-300";
+      return "text-success";
     case "watch":
-      return "text-beam-900 dark:text-warning-foreground";
+      return "text-warning";
     case "risk":
-      return "text-red-900";
+      return "text-destructive";
     case "info":
       return "text-blue-1000 dark:text-blue-900";
     default:
@@ -35,14 +36,30 @@ export function auditToneTextClass(tone: LocalisationAuditTone) {
   }
 }
 
+/** The badge color of a tone. */
+export function auditToneIntent(tone: LocalisationAuditTone): SemanticIntent {
+  switch (tone) {
+    case "safe":
+      return "success";
+    case "watch":
+      return "warning";
+    case "risk":
+      return "destructive";
+    case "info":
+      return "info";
+    default:
+      return "neutral";
+  }
+}
+
 export function auditToneBadgeClass(tone: LocalisationAuditTone) {
   switch (tone) {
     case "safe":
-      return "border-grove-700/25 bg-grove-100 text-grove-900 dark:border-grove-500/30 dark:bg-grove-100 dark:text-grove-900";
+      return "border-success-border bg-success-muted text-success";
     case "watch":
-      return "border-beam-700/30 bg-beam-100 text-beam-900";
+      return "border-warning-border bg-warning-muted text-warning";
     case "risk":
-      return "border-red-700/25 bg-red-100 text-red-900";
+      return "border-destructive-border bg-destructive-muted text-destructive";
     case "info":
       return "border-blue-700/25 bg-blue-100 text-blue-1000 dark:border-blue-600/30 dark:bg-blue-100 dark:text-blue-900";
     default:
@@ -54,11 +71,11 @@ export function auditToneBadgeClass(tone: LocalisationAuditTone) {
 export function auditToneFillClass(tone: LocalisationAuditTone) {
   switch (tone) {
     case "safe":
-      return "bg-success";
+      return "bg-success-solid";
     case "watch":
-      return "bg-warning";
+      return "bg-warning-solid";
     case "risk":
-      return "bg-destructive";
+      return "bg-destructive-solid";
     case "info":
       return "bg-blue-700";
     default:

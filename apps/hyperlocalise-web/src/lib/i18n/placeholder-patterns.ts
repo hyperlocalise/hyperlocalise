@@ -117,6 +117,19 @@ export function normalizePlaceholderPatterns(raw: unknown): string[] {
   return out;
 }
 
+/**
+ * The patterns a file uses: its own list when it has one (an empty list included, which turns
+ * the project's off), otherwise the project's. A file's stored list is null until it overrides.
+ */
+export function resolvePlaceholderPatterns(
+  filePatterns: unknown,
+  projectPatterns: unknown,
+): string[] {
+  return normalizePlaceholderPatterns(
+    filePatterns === null || filePatterns === undefined ? projectPatterns : filePatterns,
+  );
+}
+
 const compiledCache = new Map<string, RE2JS[]>();
 const COMPILED_CACHE_LIMIT = 64;
 
@@ -167,9 +180,9 @@ export function extractCustomPlaceholderSpans(
   // same text after every other pattern's match (which made long texts quadratic). A pattern that
   // found nothing from one position finds nothing from a later one, so it is skipped.
   const matchers = compiled.map((regex) => regex.matcher(text));
-  const nextStart: number[] = new Array(compiled.length).fill(-1);
-  const nextEnd: number[] = new Array(compiled.length).fill(-1);
-  const exhausted: boolean[] = new Array(compiled.length).fill(false);
+  const nextStart: number[] = Array.from({ length: compiled.length }, () => -1);
+  const nextEnd: number[] = Array.from({ length: compiled.length }, () => -1);
+  const exhausted: boolean[] = Array.from({ length: compiled.length }, () => false);
   let position = 0;
   while (position < text.length) {
     let bestStart = -1;

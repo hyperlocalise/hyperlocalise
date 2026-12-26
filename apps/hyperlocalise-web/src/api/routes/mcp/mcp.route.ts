@@ -10,10 +10,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { requestLog } from "@/api/request-log";
 import { mcpActivityActor } from "@/api/routes/mcp/mcp-activity-actor";
 import { createHash, randomUUID } from "node:crypto";
 
-import { and, desc, eq, gt, inArray, isNotNull, isNull } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNotNull, isNull, or } from "drizzle-orm";
+import { evlog } from "evlog/hono";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { createMiddleware } from "hono/factory";
@@ -24,6 +26,7 @@ import {
   organizationIssuesQuerySchema,
   type OrganizationIssuesQuery,
 } from "@/api/routes/issues/issues.schema";
+import { PROJECT_ARCHIVED_ERROR } from "@/lib/projects/archived-project";
 import {
   organizationIssueService,
   type OrganizationIssueListItem,
@@ -34,6 +37,7 @@ import { z } from "zod";
 import { registerZernioMcpTools } from "@/api/routes/mcp/zernio-tools";
 import { registerTranslatorMcpTools } from "@/api/routes/mcp/translator-tools";
 import { registerProjectManagerMcpTools } from "@/api/routes/mcp/project-manager-tools";
+import { registerWorkspaceMcpTools } from "@/api/routes/mcp/workspace-tools/register-workspace-tools";
 import {
   MCP_CREATE_TOOL,
   MCP_READ_ONLY_TOOL,
@@ -47,8 +51,19 @@ import {
   buildProjectLinkedGlossaryWhere,
   canAccessGlossary,
   canAccessProject,
+  glossaryReadsLocaleWhere,
   ownedProjectWhere,
+  resolveCallerProjectAccessLevel,
 } from "@/api/auth/team-access";
+import {
+  accessAllowsIssueEdit,
+  accessAllowsLocale,
+  accessAllowsProjectManagement,
+  mcpLocaleForbidden,
+  mcpOutsideAssignedTask,
+  mcpLocaleReadForbidden,
+  projectAllowsLocale,
+} from "@/api/routes/mcp/mcp-locale-access";
 import { jobIdParamsSchema } from "@/api/routes/public-jobs/public-jobs.schema";
 import {
   findAccessiblePublicJob,
@@ -63,7 +78,7 @@ import {
   getMcpTokenExpiry,
   hashMcpToken,
   markAuthorizationCodeUsed,
-  mcpBearerAuthMiddleware,
+  createMcpBearerAuthMiddleware,
   MCP_AUTH_REQUEST_COOKIE,
   MCP_CONSENT_COOKIE,
   parseAuthorizationCode,
@@ -72,13 +87,20 @@ import {
   resolveAuthoritativeMcpSessionAuth,
   verifyPkceChallenge,
   type McpAuthVariables,
+  type McpAuthorizationRequestPayload,
 } from "@/api/auth/mcp";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
+import { hasCapability } from "@/api/auth/policy";
 import { VendorAccessDeniedError } from "@/api/auth/vendor-access";
 import { resolveApiAuthContextFromSession } from "@/api/auth/workos-session";
 import { db, schema } from "@/lib/database/client";
 import { env } from "@/lib/env";
-import { resolveMcpClientMetadata } from "@/api/auth/mcp-client-metadata";
+import { canonicalMcpResource, isCanonicalMcpResource } from "@/api/auth/mcp-resource";
+import {
+  isHttpLoopbackUrl,
+  isRegisteredRedirectUri,
+  resolveMcpClientMetadata,
+} from "@/api/auth/mcp-client-metadata";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { isErr } from "@/lib/primitives/result/results";
 import {
@@ -93,14 +115,15 @@ import {
 } from "@/lib/projects/issue-sheet/issue-sheet-service";
 import {
   isJobCreateAllowed,
+  isProjectWriteAllowed,
   isWriteBackApproveAllowed,
   isWriteBackTranslationAllowed,
 } from "@/api/auth/capability-guards";
 import {
-  projectFileCatQueueSortSchema,
   projectFileCatTranslationBodySchema,
   type ProjectFileRecord,
 } from "@/api/routes/project/project.schema";
+import { projectFileCatQueueSortSchema } from "@/lib/projects/content-editor/queue-filter-schema";
 import {
   filterProjectFiles,
   listProjectFilesForProject,
@@ -115,7 +138,7 @@ import {
   loadMcpListTranslations,
   mcpListTranslationsQueueFilters,
 } from "@/api/routes/mcp/mcp-list-translations";
-import { glossaryIdParamsSchema } from "@/api/routes/glossary/glossary.schema";
+import { glossaryIdParamsSchema } from "@/lib/glossary/glossary-api.schema";
 import type { ApiAuthContext } from "@/api/auth/workos";
 import {
   isQueryableNativeGlossaryId,
@@ -147,13 +170,19 @@ import {
 } from "@/lib/file-storage/records";
 import { inferSupportedFileTranslationFileFormat } from "@/lib/translation/file-formats";
 import { createTranslationJob } from "@/lib/agent-runtime/tools/translation-tools";
+import { AI_DISABLED_CODE, aiDisabledMessage, readAiDisabledBy } from "@/lib/ai/ai-policy";
 import { ensureAiFeaturesAllowed } from "@/lib/billing/ai-features";
 import { autumnFeatureIds } from "@/lib/billing/autumn-ids";
 import { isAutumnBooleanFeatureEnabled } from "@/lib/billing/autumn-boolean-feature-access";
-import { getOwnedGlossary, isGlossaryManageAllowed } from "@/api/routes/glossary/glossary.shared";
+import { getOwnedGlossary, isGlossaryManageAllowed } from "@/lib/glossary/glossary-access";
 import { getGlossaryProduct } from "@/lib/glossary/glossary-provider";
 import { GlossaryValidationError } from "@/lib/glossary/glossary";
-import { toolCanAccessMemory, toolCanAccessProject } from "@/lib/tools/tool-access";
+import {
+  toolCanReadGlossaryLocale,
+  toolCanAccessMemory,
+  toolCanReadMemoryLocale,
+  toolCanAccessProject,
+} from "@/lib/tools/tool-access";
 import { mcpCreateGlossaryConceptInputSchema } from "./mcp-create-glossary-concept.schema";
 import { mcpQueryTranslationMemoryInputSchema } from "./mcp-query-translation-memory.schema";
 import { mcpGetKnowledgeMemoryInputSchema } from "@/api/routes/mcp/mcp-get-knowledge-memory.schema";
@@ -169,6 +198,8 @@ const MCP_REQUEST_BODY_ENVELOPE_BYTES = 1024 * 1024;
 const MAX_MCP_REQUEST_BODY_BYTES =
   Math.ceil((maxPublicUploadBytes * 4) / 3) + MCP_REQUEST_BODY_ENVELOPE_BYTES;
 
+const SUPPORTED_MCP_SCOPES = ["mcp"];
+
 const authorizationQuerySchema = z.object({
   response_type: z.literal("code"),
   client_id: z.string().min(1).max(2048),
@@ -176,6 +207,7 @@ const authorizationQuerySchema = z.object({
   code_challenge: z.string().min(32).max(128),
   code_challenge_method: z.literal("S256"),
   scope: z.string().max(128).optional().default("mcp"),
+  resource: z.string().max(2048).optional(),
   state: z.string().max(128).optional(),
   organizationSlug: z.string().max(128).optional(),
 });
@@ -187,11 +219,13 @@ const tokenRequestSchema = z.discriminatedUnion("grant_type", [
     redirect_uri: z.url().max(2048),
     client_id: z.string().min(1).max(2048),
     code_verifier: z.string().min(43).max(128),
+    resource: z.string().max(2048).optional(),
   }),
   z.object({
     grant_type: z.literal("refresh_token"),
     refresh_token: z.string().min(1).max(8192),
     client_id: z.string().min(1).max(2048).optional(),
+    resource: z.string().max(2048).optional(),
   }),
 ]);
 
@@ -206,11 +240,7 @@ const registerClientSchema = z.object({
 function isAllowedRedirectUri(redirectUri: string): boolean {
   const url = new URL(redirectUri);
 
-  if (url.protocol === "https:") {
-    return true;
-  }
-
-  return url.protocol === "http:" && (url.hostname === "localhost" || url.hostname === "127.0.0.1");
+  return url.protocol === "https:" || isHttpLoopbackUrl(url);
 }
 
 async function findMcpClient(clientId: string, redirectUri: string) {
@@ -224,7 +254,7 @@ async function findMcpClient(clientId: string, redirectUri: string) {
     .where(eq(schema.mcpOAuthClients.clientId, clientId))
     .limit(1);
 
-  if (registeredClient?.redirectUris.includes(redirectUri)) {
+  if (registeredClient && isRegisteredRedirectUri(registeredClient.redirectUris, redirectUri)) {
     return registeredClient;
   }
 
@@ -279,23 +309,70 @@ function clearMcpOAuthCookies(c: Parameters<typeof deleteCookie>[0]) {
   deleteCookie(c, MCP_CONSENT_COOKIE, { path: "/" });
 }
 
-function buildCallbackUrl(
-  apiBasePath: string,
-  origin: string,
-  query: z.infer<typeof authorizationQuerySchema>,
-) {
-  const callbackUrl = new URL(`${apiBasePath}/mcp/callback`, origin);
-  for (const [key, value] of Object.entries(query)) {
+type SignedAuthRequest = Omit<McpAuthorizationRequestPayload, "expiresAt" | "nonce">;
+
+/** The query that carries a signed request between the sign-in, consent and callback pages. */
+function signedRequestQuery(
+  request: SignedAuthRequest,
+): Record<keyof z.infer<typeof authorizationQuerySchema>, string | undefined> {
+  return {
+    response_type: "code",
+    client_id: request.clientId,
+    redirect_uri: request.redirectUri,
+    code_challenge: request.codeChallenge,
+    code_challenge_method: request.codeChallengeMethod,
+    scope: request.scope,
+    resource: request.resource,
+    state: request.state,
+    organizationSlug: request.organizationSlug,
+  };
+}
+
+function signedRequestUrl(path: string, origin: string, request: SignedAuthRequest) {
+  const url = new URL(path, origin);
+  for (const [key, value] of Object.entries(signedRequestQuery(request))) {
     if (value !== undefined) {
-      callbackUrl.searchParams.set(key, String(value));
+      url.searchParams.set(key, value);
     }
   }
-  return callbackUrl;
+  return url;
+}
+
+/**
+ * The request the person started, from its signed cookie. Null when the cookie is missing or
+ * expired, or when any field in the URL differs from it. Callers must use the returned values and
+ * never the URL's.
+ */
+function readSignedAuthRequest(
+  c: Parameters<typeof getCookie>[0],
+  query: z.infer<typeof authorizationQuerySchema>,
+) {
+  const token = getCookie(c, MCP_AUTH_REQUEST_COOKIE);
+  const request = token ? parseMcpAuthorizationRequest(token) : null;
+  if (!request) {
+    return null;
+  }
+
+  const signed = signedRequestQuery(request);
+  const matches = (Object.keys(signed) as (keyof typeof signed)[]).every(
+    (key) => signed[key] === query[key],
+  );
+  return matches ? request : null;
+}
+
+/** The scope to grant, or null when the client asks for one this server does not have. */
+function parseRequestedScope(scope: string): string | null {
+  const requested = scope.split(" ").filter(Boolean);
+  if (requested.some((value) => !SUPPORTED_MCP_SCOPES.includes(value))) {
+    return null;
+  }
+  return SUPPORTED_MCP_SCOPES.join(" ");
 }
 
 function renderMcpConsentPage(input: {
   clientName: string | null;
   redirectUri: string;
+  organizationId: string;
   organizationName: string;
   scope: string;
   approveAction: string;
@@ -324,6 +401,7 @@ function renderMcpConsentPage(input: {
         <li>Scope: ${escaped(input.scope)}</li>
       </ul>
       <form method="post" action="${escaped(input.approveAction)}">
+        <input type="hidden" name="organizationId" value="${escaped(input.organizationId)}" />
         <button type="submit">Allow access</button>
       </form>
       <p><a href="/">Cancel</a></p>
@@ -334,24 +412,28 @@ function renderMcpConsentPage(input: {
 
 async function issueAuthorizationCodeRedirect(
   c: { redirect: (location: string, status: 302) => Response },
-  query: z.infer<typeof authorizationQuerySchema>,
+  request: McpAuthorizationRequestPayload,
   auth: NonNullable<Awaited<ReturnType<typeof resolveApiAuthContextFromSession>>>,
+  server: { issuer: string; resource: string },
 ) {
   const code = createAuthorizationCode({
-    clientId: query.client_id,
-    redirectUri: query.redirect_uri,
-    codeChallenge: query.code_challenge,
-    codeChallengeMethod: query.code_challenge_method,
-    scope: query.scope,
-    state: query.state,
+    clientId: request.clientId,
+    redirectUri: request.redirectUri,
+    codeChallenge: request.codeChallenge,
+    codeChallengeMethod: request.codeChallengeMethod,
+    scope: request.scope,
+    resource: request.resource ?? server.resource,
+    state: request.state,
     userId: auth.user.localUserId,
     organizationId: auth.organization.localOrganizationId,
   });
 
-  const redirectUrl = new URL(query.redirect_uri);
+  const redirectUrl = new URL(request.redirectUri);
   redirectUrl.searchParams.set("code", code);
-  if (query.state) {
-    redirectUrl.searchParams.set("state", query.state);
+  // RFC 9207. Without it, ChatGPT asks for a per-app redirect URI that its client document omits.
+  redirectUrl.searchParams.set("iss", server.issuer);
+  if (request.state !== undefined) {
+    redirectUrl.searchParams.set("state", request.state);
   }
 
   return c.redirect(redirectUrl.toString(), 302);
@@ -371,24 +453,23 @@ export function getMcpAuthorizationServerMetadata(origin: string, apiBasePath = 
     ...(env.MCP_ALLOW_DYNAMIC_REGISTRATION
       ? { registration_endpoint: `${origin}${mcpBasePath}/register` }
       : {}),
-    scopes_supported: ["mcp"],
+    scopes_supported: SUPPORTED_MCP_SCOPES,
     response_types_supported: ["code"],
     response_modes_supported: ["query"],
     grant_types_supported: ["authorization_code", "refresh_token"],
     token_endpoint_auth_methods_supported: ["none"],
     code_challenge_methods_supported: ["S256"],
-    service_documentation: "https://hyperlocalise.com",
+    authorization_response_iss_parameter_supported: true,
+    service_documentation: "https://hyperlocalise.dev/platform/mcp",
     client_id_metadata_document_supported: true,
   };
 }
 
 export function getMcpProtectedResourceMetadata(origin: string, apiBasePath = "/api") {
-  const mcpBasePath = getMcpBasePath(apiBasePath);
-
   return {
-    resource: `${origin}${mcpBasePath}`,
+    resource: canonicalMcpResource(origin, apiBasePath),
     authorization_servers: [origin],
-    scopes_supported: ["mcp"],
+    scopes_supported: SUPPORTED_MCP_SCOPES,
     bearer_methods_supported: ["header"],
   };
 }
@@ -531,7 +612,9 @@ const mcpListTranslationsInputSchema = z.object({
     ),
   queueSort: projectFileCatQueueSortSchema
     .optional()
-    .describe("CAT queue sort: file_order (default) or untranslated_first."),
+    .describe(
+      "CAT queue sort: file_order (default), file_order_desc, untranslated_first, key_asc, key_desc, source_length_asc, source_length_desc, updated_desc, updated_asc, created_desc, created_asc, or qa_issues_desc.",
+    ),
   limit: z
     .number()
     .int()
@@ -898,8 +981,14 @@ function mcpToolContext(apiAuth: ApiAuthContext): ToolContext {
     localUserId: apiAuth.user.localUserId,
     membershipRole: apiAuth.membership.role,
     projectId: null,
+    includeProjectGrants: true,
     db,
   };
+}
+
+/** For a project the person can open: whether this language of it is closed to them. */
+async function cannotReadProjectLocale(ctx: ToolContext, projectId: string, locale: string) {
+  return !(await toolCanAccessProject({ ...ctx, projectGrantLocale: locale }, projectId));
 }
 
 function mcpIdempotentJobId(organizationId: string, projectId: string, idempotencyKey: string) {
@@ -1063,6 +1152,7 @@ async function createMcpServerForRequest(
   server.registerTool(
     "list_projects",
     {
+      title: "List projects",
       annotations: MCP_READ_ONLY_TOOL,
       description: "List Hyperlocalise projects for the authenticated organization.",
       inputSchema: z.object({
@@ -1080,7 +1170,7 @@ async function createMcpServerForRequest(
           updatedAt: schema.projects.updatedAt,
         })
         .from(schema.projects)
-        .where(await buildAccessibleProjectsWhere(apiAuth))
+        .where(await buildAccessibleProjectsWhere(apiAuth, { includeGrants: true }))
         .orderBy(desc(schema.projects.createdAt))
         .limit(limit);
 
@@ -1093,6 +1183,7 @@ async function createMcpServerForRequest(
   server.registerTool(
     "get_project",
     {
+      title: "Get project",
       annotations: MCP_READ_ONLY_TOOL,
       description: "Get Hyperlocalise project details by ID.",
       inputSchema: z.object({
@@ -1110,7 +1201,7 @@ async function createMcpServerForRequest(
           updatedAt: schema.projects.updatedAt,
         })
         .from(schema.projects)
-        .where(await ownedProjectWhere(apiAuth, projectId))
+        .where(await ownedProjectWhere(apiAuth, projectId, { includeGrants: true }))
         .limit(1);
 
       return {
@@ -1122,9 +1213,10 @@ async function createMcpServerForRequest(
   server.registerTool(
     "list_files",
     {
+      title: "List source files",
       annotations: MCP_READ_ONLY_TOOL,
       description:
-        "List source files in an accessible Hyperlocalise project. Returns metadata only — use sourcePath values for upload, download, or run_workflow.",
+        "List source files in an accessible Hyperlocalise project. Returns metadata only. Use sourcePath values for upload, download, or run_workflow.",
       inputSchema: mcpListFilesInputSchema,
     },
     async ({ projectId, limit, offset, search }) => {
@@ -1134,7 +1226,7 @@ async function createMcpServerForRequest(
           sourceLocale: schema.projects.sourceLocale,
         })
         .from(schema.projects)
-        .where(await ownedProjectWhere(apiAuth, projectId))
+        .where(await ownedProjectWhere(apiAuth, projectId, { includeGrants: true }))
         .limit(1);
 
       if (!project) {
@@ -1199,6 +1291,7 @@ async function createMcpServerForRequest(
   server.registerTool(
     "list_translations",
     {
+      title: "List translations",
       annotations: MCP_READ_ONLY_TOOL,
       description:
         "List translation keys in an accessible Hyperlocalise project. Returns compact CAT queue rows (id, key, sourcePath, sourceText, targetLocale, targetText, status, maxLength, isHidden) with total and pagination. Filters match the Content Editor queue. Read-only roles may list. Results use the native key overlay; live TMS provider listing is out of scope.",
@@ -1220,17 +1313,30 @@ async function createMcpServerForRequest(
           targetLocales: schema.projects.targetLocales,
         })
         .from(schema.projects)
-        .where(await ownedProjectWhere(apiAuth, projectId))
+        .where(await ownedProjectWhere(apiAuth, projectId, { includeGrants: true }))
         .limit(1);
 
       if (!project) {
         return mcpToolError("project_not_found", "Project not found or inaccessible");
       }
 
+      // Leave out the languages the caller cannot read (project access grants and the owning
+      // team's languages).
+      const access = await resolveCallerProjectAccessLevel(apiAuth, project.id);
+      const readableLocales = project.targetLocales.filter((locale) =>
+        accessAllowsLocale(access, "read", locale),
+      );
+      if (targetLocale && !accessAllowsLocale(access, "read", targetLocale)) {
+        return mcpLocaleReadForbidden();
+      }
+      if (!targetLocale && access.kind !== "full" && readableLocales.length === 0) {
+        return mcpLocaleReadForbidden();
+      }
+
       const result = await loadMcpListTranslations({
         organizationId: apiAuth.organization.localOrganizationId,
         projectId: project.id,
-        projectTargetLocales: project.targetLocales,
+        projectTargetLocales: readableLocales,
         sourcePath,
         targetLocale,
         search,
@@ -1249,6 +1355,7 @@ async function createMcpServerForRequest(
   server.registerTool(
     "get_project_status",
     {
+      title: "Get project status",
       annotations: MCP_READ_ONLY_TOOL,
       description:
         "Get locale coverage counts for an accessible Hyperlocalise project. Returns CAT queue totals per target locale without source or target text. Counts use the native key overlay (the same filters as the Content Editor). Live TMS provider statistics are out of scope.",
@@ -1271,18 +1378,24 @@ async function createMcpServerForRequest(
           targetLocales: schema.projects.targetLocales,
         })
         .from(schema.projects)
-        .where(await ownedProjectWhere(apiAuth, projectId))
+        .where(await ownedProjectWhere(apiAuth, projectId, { includeGrants: true }))
         .limit(1);
 
       if (!project) {
         return mcpToolError("project_not_found", "Project not found or inaccessible");
       }
 
+      // Count only the languages the caller may read, as list_translations does.
+      const access = await resolveCallerProjectAccessLevel(apiAuth, project.id);
+      const readableLocales = project.targetLocales.filter((locale) =>
+        accessAllowsLocale(access, "read", locale),
+      );
+
       const status = await loadMcpProjectStatus({
         organizationId: apiAuth.organization.localOrganizationId,
         projectId: project.id,
         sourceLocale: project.sourceLocale,
-        targetLocales: project.targetLocales,
+        targetLocales: readableLocales,
         sourcePath,
       });
 
@@ -1295,6 +1408,7 @@ async function createMcpServerForRequest(
   server.registerTool(
     "list_issues",
     {
+      title: "List issues",
       annotations: MCP_READ_ONLY_TOOL,
       description:
         "List issues visible to the authenticated organization with filtering, sorting, and pagination.",
@@ -1336,6 +1450,7 @@ async function createMcpServerForRequest(
   server.registerTool(
     "list_issue_comments",
     {
+      title: "List issue comments",
       annotations: MCP_READ_ONLY_TOOL,
       description:
         "List comment threads for one accessible Hyperlocalise issue with cursor pagination. Root comments are ordered chronologically, with each root followed by its replies in chronological order.",
@@ -1354,7 +1469,7 @@ async function createMcpServerForRequest(
       const [project] = await db
         .select({ id: schema.projects.id })
         .from(schema.projects)
-        .where(await ownedProjectWhere(apiAuth, projectId))
+        .where(await ownedProjectWhere(apiAuth, projectId, { includeGrants: true }))
         .limit(1);
 
       if (!project) {
@@ -1409,6 +1524,7 @@ async function createMcpServerForRequest(
   server.registerTool(
     "create_issue_comment",
     {
+      title: "Comment on issue",
       annotations: MCP_CREATE_TOOL,
       description: "Create a Markdown comment or reply on an accessible Hyperlocalise issue.",
       inputSchema: mcpCreateIssueCommentInputSchema,
@@ -1422,7 +1538,7 @@ async function createMcpServerForRequest(
       const [project] = await db
         .select({ id: schema.projects.id })
         .from(schema.projects)
-        .where(await ownedProjectWhere(apiAuth, projectId))
+        .where(await ownedProjectWhere(apiAuth, projectId, { includeGrants: true }))
         .limit(1);
 
       if (!project) {
@@ -1481,6 +1597,7 @@ async function createMcpServerForRequest(
   server.registerTool(
     "get_issue",
     {
+      title: "Get issue",
       annotations: MCP_READ_ONLY_TOOL,
       description: "Get the complete details of one accessible Hyperlocalise issue.",
       inputSchema: mcpGetIssueInputSchema,
@@ -1494,7 +1611,7 @@ async function createMcpServerForRequest(
       const [project] = await db
         .select({ id: schema.projects.id })
         .from(schema.projects)
-        .where(await ownedProjectWhere(apiAuth, projectId))
+        .where(await ownedProjectWhere(apiAuth, projectId, { includeGrants: true }))
         .limit(1);
 
       if (!project) {
@@ -1528,9 +1645,10 @@ async function createMcpServerForRequest(
   server.registerTool(
     "update_issue",
     {
+      title: "Update issue",
       annotations: {
         readOnlyHint: false,
-        destructiveHint: false,
+        destructiveHint: true,
         idempotentHint: false,
         openWorldHint: false,
       },
@@ -1550,12 +1668,14 @@ async function createMcpServerForRequest(
       const [project] = await db
         .select({ id: schema.projects.id })
         .from(schema.projects)
-        .where(await ownedProjectWhere(apiAuth, projectId))
+        .where(await ownedProjectWhere(apiAuth, projectId, { includeGrants: true }))
         .limit(1);
 
       if (!project) {
         return mcpToolError("issue_not_found", "Issue not found");
       }
+
+      const access = await resolveCallerProjectAccessLevel(apiAuth, project.id);
 
       try {
         const result = await issueSheetService.updateIssue({
@@ -1566,6 +1686,7 @@ async function createMcpServerForRequest(
           body: updates,
           priority,
           returnOutcome: true,
+          allowsLocale: (locale) => accessAllowsIssueEdit(access, locale),
         });
 
         if (!result) {
@@ -1589,6 +1710,10 @@ async function createMcpServerForRequest(
         };
       } catch (error) {
         if (error instanceof Error) {
+          if (error.message === "issue_locale_forbidden") {
+            return mcpToolError("locale_forbidden", "You cannot change issues in this language");
+          }
+
           if (error.message === "assignee_not_assignable") {
             return mcpToolError(
               "assignee_not_assignable",
@@ -1626,6 +1751,7 @@ async function createMcpServerForRequest(
   server.registerTool(
     "create_issue",
     {
+      title: "Create issue",
       annotations: MCP_CREATE_TOOL,
       description: "Create one issue in an accessible Hyperlocalise project.",
       inputSchema: mcpCreateIssueInputSchema,
@@ -1643,11 +1769,16 @@ async function createMcpServerForRequest(
       const [project] = await db
         .select({ id: schema.projects.id })
         .from(schema.projects)
-        .where(await ownedProjectWhere(apiAuth, projectId))
+        .where(await ownedProjectWhere(apiAuth, projectId, { includeGrants: true }))
         .limit(1);
 
       if (!project) {
         return mcpToolError("project_not_found", "Project not found or inaccessible");
+      }
+
+      const access = await resolveCallerProjectAccessLevel(apiAuth, project.id);
+      if (!accessAllowsIssueEdit(access, body.targetLocale)) {
+        return mcpToolError("locale_forbidden", "You cannot create issues in this language");
       }
 
       let issue: Awaited<ReturnType<IssueSheetService["createIssue"]>> | null = null;
@@ -1795,6 +1926,7 @@ async function createMcpServerForRequest(
   server.registerTool(
     "list_glossaries",
     {
+      title: "List glossaries",
       annotations: MCP_READ_ONLY_TOOL,
       description: "List glossaries for the authenticated organization.",
       inputSchema: z.object({
@@ -1812,7 +1944,7 @@ async function createMcpServerForRequest(
           status: schema.glossaries.status,
         })
         .from(schema.glossaries)
-        .where(await buildProjectLinkedGlossaryWhere(apiAuth))
+        .where(await buildProjectLinkedGlossaryWhere(apiAuth, { includeGrants: true }))
         .orderBy(desc(schema.glossaries.createdAt))
         .limit(limit);
 
@@ -1825,6 +1957,7 @@ async function createMcpServerForRequest(
   server.registerTool(
     "list_jobs",
     {
+      title: "List translation jobs",
       annotations: MCP_READ_ONLY_TOOL,
       description:
         "List recent translation jobs visible to the caller. Use this to find a job id, then call get_job. Defaults to translation jobs. Optional sourcePath uses the latest-job-for-path lookup.",
@@ -1869,6 +2002,7 @@ async function createMcpServerForRequest(
   server.registerTool(
     "get_job",
     {
+      title: "Get translation job",
       annotations: MCP_READ_ONLY_TOOL,
       description:
         "Get status and results for one accessible Hyperlocalise job. Poll after run_workflow until the job reaches a terminal status.",
@@ -1897,6 +2031,7 @@ async function createMcpServerForRequest(
   server.registerTool(
     "get_glossary_entries",
     {
+      title: "Get glossary entries",
       annotations: MCP_READ_ONLY_TOOL,
       description: "Get glossary entries for a glossary in the authenticated organization.",
       inputSchema: z.object({
@@ -1905,7 +2040,7 @@ async function createMcpServerForRequest(
       }),
     },
     async ({ glossaryId, limit }) => {
-      const glossary = await canAccessGlossary(apiAuth, glossaryId);
+      const glossary = await canAccessGlossary(apiAuth, glossaryId, { includeGrants: true });
 
       if (!glossary) {
         return {
@@ -1925,11 +2060,22 @@ async function createMcpServerForRequest(
           forbidden: schema.glossaryTerms.forbidden,
         })
         .from(schema.glossaryTerms)
+        .innerJoin(schema.glossaries, eq(schema.glossaries.id, schema.glossaryTerms.glossaryId))
         .where(
           and(
             eq(schema.glossaryTerms.glossaryId, glossaryId),
             isNotNull(schema.glossaryTerms.conceptId),
             isNotNull(schema.glossaryTerms.term),
+            // A proposal is not part of the glossary until it is approved.
+            or(
+              eq(schema.glossaryTerms.reviewStatus, "approved"),
+              isNull(schema.glossaryTerms.proposalSource),
+            ),
+            isNull(schema.glossaryTerms.archivedAt),
+            or(
+              eq(schema.glossaryTerms.locale, schema.glossaries.sourceLocale),
+              glossaryReadsLocaleWhere(apiAuth, schema.glossaryTerms.locale),
+            ),
           ),
         )
         .orderBy(schema.glossaryTerms.term)
@@ -1955,25 +2101,30 @@ async function createMcpServerForRequest(
   server.registerTool(
     "query_glossary",
     {
+      title: "Search glossary",
       annotations: MCP_READ_ONLY_TOOL,
       description:
         "Search concept-linked glossary terms for a source string and locale pair. Prefer this over get_glossary_entries when you need a hit while translating. Forbidden terms are marked so agents can avoid them.",
       inputSchema: mcpQueryGlossaryInputSchema,
     },
     async ({ sourceText, sourceLocale, targetLocale, projectId, glossaryId, limit }) => {
+      const ctx = mcpToolContext(apiAuth);
       if (glossaryId) {
         if (!isQueryableNativeGlossaryId(glossaryId)) {
           return mcpToolError("glossary_not_found", "Glossary not found or inaccessible");
         }
 
-        const glossary = await canAccessGlossary(apiAuth, glossaryId);
+        const glossary = await canAccessGlossary(apiAuth, glossaryId, { includeGrants: true });
 
         if (!glossary) {
           return mcpToolError("glossary_not_found", "Glossary not found or inaccessible");
         }
+        if (!(await toolCanReadGlossaryLocale(ctx, glossaryId, targetLocale))) {
+          return mcpLocaleReadForbidden();
+        }
       }
 
-      const result = await queryGlossaryTerms(mcpToolContext(apiAuth), {
+      const result = await queryGlossaryTerms(ctx, {
         sourceText,
         sourceLocale,
         targetLocale,
@@ -1981,6 +2132,14 @@ async function createMcpServerForRequest(
         glossaryId,
         limit,
       });
+      if (
+        projectId &&
+        result.terms.length === 0 &&
+        (await toolCanAccessProject(ctx, projectId)) &&
+        (await cannotReadProjectLocale(ctx, projectId, targetLocale))
+      ) {
+        return mcpLocaleReadForbidden();
+      }
 
       return {
         content: [
@@ -1996,6 +2155,7 @@ async function createMcpServerForRequest(
   server.registerTool(
     "create_glossary_concept",
     {
+      title: "Add glossary term",
       annotations: MCP_CREATE_TOOL,
       description: "Create a source and target terminology concept in a native glossary.",
       inputSchema: mcpCreateGlossaryConceptInputSchema,
@@ -2127,7 +2287,14 @@ async function createMcpServerForRequest(
   server.registerTool(
     "run_workflow",
     {
-      annotations: MCP_CREATE_TOOL,
+      title: "Start translation job",
+      // A job replaces unapproved translations that already exist for its strings.
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: true,
+        idempotentHint: false,
+        openWorldHint: false,
+      },
       description:
         "Create and enqueue a string or file translation job in an accessible Hyperlocalise project.",
       inputSchema: mcpRunWorkflowInputSchema,
@@ -2145,11 +2312,19 @@ async function createMcpServerForRequest(
           targetLocales: schema.projects.targetLocales,
         })
         .from(schema.projects)
-        .where(await ownedProjectWhere(apiAuth, input.projectId))
+        .where(await ownedProjectWhere(apiAuth, input.projectId, { includeGrants: true }))
         .limit(1);
 
       if (!project) {
         return mcpToolError("project_not_found", "Project not found or inaccessible");
+      }
+
+      const access = await resolveCallerProjectAccessLevel(apiAuth, project.id);
+      if (!accessAllowsProjectManagement(access)) {
+        return mcpToolError(
+          "forbidden",
+          "Your access to this project does not include creating translation jobs",
+        );
       }
 
       const localeValidation = validateJobLocalesAgainstProject(project, {
@@ -2165,6 +2340,8 @@ async function createMcpServerForRequest(
 
       const aiFeatures = await ensureAiFeaturesAllowed({
         organizationId: apiAuth.organization.localOrganizationId,
+        projectId: project.id,
+        capability: "translation",
       });
 
       if (isErr(aiFeatures)) {
@@ -2261,6 +2438,9 @@ async function createMcpServerForRequest(
           case "translation_job_project_inaccessible":
             return mcpToolError("project_not_found", jobError.message);
 
+          case "translation_job_project_archived":
+            return mcpToolError(PROJECT_ARCHIVED_ERROR.code, jobError.message);
+
           case "translation_job_source_file_missing":
             return mcpToolError("file_not_found", jobError.message);
 
@@ -2270,6 +2450,7 @@ async function createMcpServerForRequest(
 
           case "organization_job_budget_exceeded":
           case "usage_event_reservation_failed":
+          case "source_review_pending":
             return mcpToolError(errorCode, jobError.message);
 
           case "translation_job_queue_unavailable":
@@ -2299,6 +2480,7 @@ async function createMcpServerForRequest(
   server.registerTool(
     "get_translation",
     {
+      title: "Get translation",
       annotations: MCP_READ_ONLY_TOOL,
       description:
         "Get complete CAT detail for one translation returned by list_translations, including the placeholders and ICU plural/select blocks the target must preserve.",
@@ -2321,10 +2503,20 @@ async function createMcpServerForRequest(
           targetLocales: schema.projects.targetLocales,
         })
         .from(schema.projects)
-        .where(await ownedProjectWhere(apiAuth, target.projectId))
+        .where(await ownedProjectWhere(apiAuth, target.projectId, { includeGrants: true }))
         .limit(1);
 
-      if (!project || !project.targetLocales.includes(targetLocale)) {
+      if (
+        !project ||
+        !projectAllowsLocale(
+          {
+            targetLocales: project.targetLocales,
+            access: await resolveCallerProjectAccessLevel(apiAuth, project.id),
+          },
+          "read",
+          targetLocale,
+        )
+      ) {
         return mcpToolError("translation_not_found", "Translation not found");
       }
 
@@ -2354,6 +2546,7 @@ async function createMcpServerForRequest(
   server.registerTool(
     "update_translation",
     {
+      title: "Update translation",
       annotations: {
         readOnlyHint: false,
         destructiveHint: true,
@@ -2388,11 +2581,19 @@ async function createMcpServerForRequest(
           targetLocales: schema.projects.targetLocales,
         })
         .from(schema.projects)
-        .where(await ownedProjectWhere(apiAuth, target.projectId))
+        .where(await ownedProjectWhere(apiAuth, target.projectId, { includeGrants: true }))
         .limit(1);
 
       if (!project || !project.targetLocales.includes(targetLocale)) {
         return mcpToolError("translation_not_found", "Translation not found");
+      }
+
+      const access = await resolveCallerProjectAccessLevel(apiAuth, project.id);
+      if (
+        !accessAllowsLocale(access, "edit", targetLocale) ||
+        (approve && !accessAllowsLocale(access, "approve", targetLocale))
+      ) {
+        return mcpLocaleForbidden();
       }
 
       const result = await updateMcpTranslation({
@@ -2403,6 +2604,7 @@ async function createMcpServerForRequest(
         targetText,
         approve,
         actorUserId: apiAuth.user.localUserId,
+        actorRole: apiAuth.membership.role,
       });
 
       if (!result.ok) {
@@ -2413,12 +2615,20 @@ async function createMcpServerForRequest(
           case "translation_locked":
             return mcpToolError("translation_locked", "This translation is locked");
 
+          case "outside_assigned_task":
+            return mcpOutsideAssignedTask();
+
           case "invalid_translation":
             return mcpToolError(
               "invalid_translation",
               "Translation has invalid placeholders or ICU syntax",
               { issues: result.issues },
             );
+
+          case "qa_must_fix_failed":
+          case "qa_check_unavailable":
+          case "source_review_pending":
+            return mcpToolError(result.error, result.message);
         }
       }
 
@@ -2446,9 +2656,10 @@ async function createMcpServerForRequest(
   server.registerTool(
     "upload_sources",
     {
+      title: "Upload source file",
       annotations: {
         readOnlyHint: false,
-        destructiveHint: false,
+        destructiveHint: true,
         idempotentHint: false,
         openWorldHint: true,
       },
@@ -2467,7 +2678,7 @@ async function createMcpServerForRequest(
       commitSha,
       workflowRunId,
     }) => {
-      if (!isJobCreateAllowed(apiAuth.membership.role)) {
+      if (!isProjectWriteAllowed(apiAuth.membership.role)) {
         return mcpToolError("forbidden", "Insufficient permissions to upload source files");
       }
 
@@ -2535,9 +2746,24 @@ async function createMcpServerForRequest(
       // Always enforce project access after materialization. Org-only lookups on
       // provider targets skipped team ACL and live TMS membership for already-
       // materialized `ext:` rows (ensureOrganizationProjectRecord early-returns).
-      const accessibleProject = await canAccessProject(apiAuth, resolvedProjectId);
+      const teamProject = await canAccessProject(apiAuth, resolvedProjectId);
+      const accessibleProject =
+        teamProject ??
+        (await canAccessProject(apiAuth, resolvedProjectId, { includeGrants: true }));
       if (!accessibleProject) {
         return mcpToolError("project_not_found", "Project not found or inaccessible");
+      }
+      // Someone who has only a share needs one that lets them manage the project.
+      if (
+        !teamProject &&
+        !accessAllowsProjectManagement(
+          await resolveCallerProjectAccessLevel(apiAuth, accessibleProject.id),
+        )
+      ) {
+        return mcpToolError(
+          "forbidden",
+          "Your access to this project does not include uploading source files",
+        );
       }
 
       const [project] = await db
@@ -2588,6 +2814,9 @@ async function createMcpServerForRequest(
           case "protected_branch":
             return mcpToolError("protected_branch", "This branch is protected");
 
+          case PROJECT_ARCHIVED_ERROR.code:
+            return mcpToolError(PROJECT_ARCHIVED_ERROR.code, PROJECT_ARCHIVED_ERROR.message);
+
           case "branch_not_found":
             return mcpToolError("branch_not_found", "Branch not found");
 
@@ -2622,6 +2851,7 @@ async function createMcpServerForRequest(
   server.registerTool(
     "download_translations",
     {
+      title: "Download translated file",
       annotations: MCP_READ_ONLY_TOOL,
       description:
         "Download a reconstructed target translation file from an accessible Hyperlocalise project. JSON-compatible sources and HTML return UTF-8 text. dotLottie, Office, and PDF sources return base64-encoded bytes in `content` with `contentEncoding` set to `base64`. PDF responses may include `overflowKeys` when block text could not fit after wrapping.",
@@ -2633,11 +2863,16 @@ async function createMcpServerForRequest(
           id: schema.projects.id,
         })
         .from(schema.projects)
-        .where(await ownedProjectWhere(apiAuth, projectId))
+        .where(await ownedProjectWhere(apiAuth, projectId, { includeGrants: true }))
         .limit(1);
 
       if (!project) {
         return mcpToolError("project_not_found", "Project not found or inaccessible");
+      }
+
+      const access = await resolveCallerProjectAccessLevel(apiAuth, project.id);
+      if (!accessAllowsLocale(access, "read", locale)) {
+        return mcpLocaleReadForbidden();
       }
 
       const result = await downloadMcpTranslations({
@@ -2721,13 +2956,17 @@ async function createMcpServerForRequest(
     },
   );
 
-  registerZernioMcpTools(server, apiAuth);
+  if (env.MCP_ZERNIO_TOOLS_ENABLED) {
+    registerZernioMcpTools(server, apiAuth);
+  }
   registerTranslatorMcpTools(server, apiAuth);
   registerProjectManagerMcpTools(server, apiAuth);
+  registerWorkspaceMcpTools(server, apiAuth);
 
   server.registerTool(
     "query_translation_memory",
     {
+      title: "Search translation memory",
       annotations: MCP_READ_ONLY_TOOL,
       description: "Find exact and similar translation memory matches for a source segment.",
       inputSchema: mcpQueryTranslationMemoryInputSchema,
@@ -2745,6 +2984,9 @@ async function createMcpServerForRequest(
           !(await toolCanAccessMemory(ctx, memoryId))
         ) {
           return mcpToolError("memory_not_found", "Translation memory not found or inaccessible");
+        }
+        if (!(await toolCanReadMemoryLocale(ctx, memoryId, targetLocale))) {
+          return mcpLocaleReadForbidden();
         }
       }
 
@@ -2774,6 +3016,13 @@ async function createMcpServerForRequest(
         memoryId,
         limit,
       });
+      if (
+        projectId &&
+        result.matches.length === 0 &&
+        (await cannotReadProjectLocale(ctx, projectId, targetLocale))
+      ) {
+        return mcpLocaleReadForbidden();
+      }
 
       return {
         content: [
@@ -2791,9 +3040,10 @@ async function createMcpServerForRequest(
   server.registerTool(
     "get_knowledge_memory",
     {
+      title: "Search guidelines",
       annotations: MCP_READ_ONLY_TOOL,
       description:
-        "Search workspace and project guideline documents for passages relevant to a question. Returns nothing found if no document matches.",
+        "Search workspace and project guideline documents for passages relevant to a question. Only admins and localization managers can use it; others use check_guidelines. Returns nothing found if no document matches.",
       inputSchema: mcpGetKnowledgeMemoryInputSchema,
     },
     async ({ query, scope, projectId, targetLocale }) => {
@@ -2801,6 +3051,15 @@ async function createMcpServerForRequest(
         return mcpToolError(
           "knowledge_memory_unavailable",
           "Workspace Knowledge is not enabled for this organization",
+        );
+      }
+
+      // The passages are guideline text, which only the people who manage guidelines may read.
+      // Everyone else checks their text with check_guidelines.
+      if (!hasCapability(apiAuth.membership.role, "workspace:update")) {
+        return mcpToolError(
+          "forbidden",
+          "Only workspace admins and localization managers can read guidelines. Use check_guidelines to check text against them.",
         );
       }
 
@@ -2846,6 +3105,8 @@ async function createMcpServerForRequest(
   server.registerTool(
     "check_guidelines",
     {
+      title: "Check text against guidelines",
+      annotations: MCP_READ_ONLY_TOOL,
       description:
         "Check source or translated segments against workspace and project guidelines. Returns findings with UTF-16 offsets, messages, optional suggestions, and the guideline passages they cite. Flagged segments are explained automatically.",
       inputSchema: mcpCheckGuidelinesInputSchema,
@@ -2858,8 +3119,17 @@ async function createMcpServerForRequest(
         );
       }
 
-      if (projectId && !(await toolCanAccessProject(mcpToolContext(apiAuth), projectId))) {
+      const ctx = mcpToolContext(apiAuth);
+      if (projectId && !(await toolCanAccessProject(ctx, projectId))) {
         return mcpToolError("project_not_found", "Project not found or inaccessible");
+      }
+      // The findings cite guidelines of the language.
+      if (
+        projectId &&
+        targetLocale &&
+        (await cannotReadProjectLocale(ctx, projectId, targetLocale))
+      ) {
+        return mcpLocaleReadForbidden();
       }
 
       try {
@@ -2892,6 +3162,18 @@ async function handleMcpTransport(
         Allow: "POST",
       },
     });
+  }
+
+  // The client is a model, so it gets nothing at all while AI is off for the whole workspace.
+  const disabledBy = await readAiDisabledBy({
+    organizationId: auth.organization.localOrganizationId,
+    projectId: null,
+  });
+  if (disabledBy) {
+    return Response.json(
+      { error: AI_DISABLED_CODE, message: aiDisabledMessage(disabledBy) },
+      { status: 403 },
+    );
   }
 
   const server = await createMcpServerForRequest(auth, options);
@@ -2955,7 +3237,11 @@ export function createMcpRoutes(
   // `/mcp` is the canonical Streamable HTTP endpoint advertised by
   // protected-resource metadata. `/mcp/sse` and `/mcp/message` remain
   // compatibility aliases.
+  //
+  // These routes are served outside the API app, so they set up the request logger themselves.
   return new Hono<{ Variables: McpAuthVariables }>()
+    .use("*", evlog())
+    .use("*", requestLog())
     .get("/.well-known/oauth-authorization-server", (c) =>
       c.json(getMcpAuthorizationServerMetadata(endpointOrigin(c), apiBasePath), 200),
     )
@@ -2988,7 +3274,7 @@ export function createMcpRoutes(
         const clientId = `mcp_${randomUUID()}`;
         const grantTypes = ["authorization_code", "refresh_token"];
         const responseTypes = ["code"];
-        const scope = payload.scope ?? "mcp";
+        const scope = SUPPORTED_MCP_SCOPES.join(" ");
 
         await db.insert(schema.mcpOAuthClients).values({
           clientId,
@@ -3027,42 +3313,50 @@ export function createMcpRoutes(
         return c.json({ error: "invalid_client" }, 400);
       }
 
-      const authRequest = createMcpAuthorizationRequest({
+      const scope = parseRequestedScope(query.scope);
+      if (!scope) {
+        return c.json({ error: "invalid_scope" }, 400);
+      }
+
+      // Older clients send no resource. They mean this server, so they get a token for it.
+      const resource = canonicalMcpResource(c.req.url, apiBasePath);
+      if (query.resource !== undefined && !isCanonicalMcpResource(query.resource, resource)) {
+        return c.json({ error: "invalid_target" }, 400);
+      }
+
+      const request = {
         clientId: query.client_id,
         clientName: client.clientName ?? undefined,
         redirectUri: query.redirect_uri,
         codeChallenge: query.code_challenge,
         codeChallengeMethod: query.code_challenge_method,
-        scope: query.scope,
+        scope,
+        resource,
         state: query.state,
         organizationSlug: query.organizationSlug,
-      });
+      };
 
-      if (!storeMcpAuthRequestCookie(c, authRequest)) {
+      if (!storeMcpAuthRequestCookie(c, createMcpAuthorizationRequest(request))) {
         return c.json({ error: "invalid_request" }, 400);
       }
 
-      const callbackUrl = buildCallbackUrl(apiBasePath, endpointOrigin(c), query);
+      const callbackUrl = signedRequestUrl(
+        `${apiBasePath}/mcp/callback`,
+        endpointOrigin(c),
+        request,
+      );
       const signInUrl = new URL("/auth/sign-in", endpointOrigin(c));
       signInUrl.searchParams.set("returnTo", `${callbackUrl.pathname}${callbackUrl.search}`);
 
       return c.redirect(signInUrl.toString(), 302);
     })
     .get("/mcp/consent", validateAuthorizationQuery, async (c) => {
-      const query = c.req.valid("query");
-      const authRequestToken = getCookie(c, MCP_AUTH_REQUEST_COOKIE);
-      const authRequest = authRequestToken ? parseMcpAuthorizationRequest(authRequestToken) : null;
-
-      if (
-        !authRequest ||
-        authRequest.clientId !== query.client_id ||
-        authRequest.redirectUri !== query.redirect_uri ||
-        authRequest.codeChallenge !== query.code_challenge
-      ) {
+      const authRequest = readSignedAuthRequest(c, c.req.valid("query"));
+      if (!authRequest) {
         return c.json({ error: "invalid_request" }, 400);
       }
 
-      const auth = await resolveSignInAuth(query.organizationSlug ?? authRequest.organizationSlug);
+      const auth = await resolveSignInAuth(authRequest.organizationSlug);
       if (auth === VENDOR_REFUSED) {
         return c.json({ error: "access_denied" }, 403);
       }
@@ -3074,45 +3368,49 @@ export function createMcpRoutes(
         return c.redirect(signInUrl.toString(), 302);
       }
 
-      const consentUrl = new URL(`${apiBasePath}/mcp/consent`, endpointOrigin(c));
-      for (const [key, value] of Object.entries(query)) {
-        if (value !== undefined) {
-          consentUrl.searchParams.set(key, String(value));
-        }
-      }
+      const consentUrl = signedRequestUrl(
+        `${apiBasePath}/mcp/consent`,
+        endpointOrigin(c),
+        authRequest,
+      );
 
       return c.html(
         renderMcpConsentPage({
           clientName: authRequest.clientName ?? null,
-          redirectUri: query.redirect_uri,
+          redirectUri: authRequest.redirectUri,
+          organizationId: auth.organization.localOrganizationId,
           organizationName: auth.organization.name,
-          scope: query.scope,
+          scope: authRequest.scope,
           approveAction: `${consentUrl.pathname}${consentUrl.search}`,
         }),
         200,
       );
     })
     .post("/mcp/consent", validateAuthorizationQuery, async (c) => {
-      const query = c.req.valid("query");
-      const authRequestToken = getCookie(c, MCP_AUTH_REQUEST_COOKIE);
-      const authRequest = authRequestToken ? parseMcpAuthorizationRequest(authRequestToken) : null;
-
-      if (
-        !authRequest ||
-        authRequest.clientId !== query.client_id ||
-        authRequest.redirectUri !== query.redirect_uri ||
-        authRequest.codeChallenge !== query.code_challenge
-      ) {
+      const authRequest = readSignedAuthRequest(c, c.req.valid("query"));
+      if (!authRequest) {
         return c.json({ error: "invalid_request" }, 400);
       }
 
-      const auth = await resolveSignInAuth(query.organizationSlug ?? authRequest.organizationSlug);
+      const auth = await resolveSignInAuth(authRequest.organizationSlug);
       if (auth === VENDOR_REFUSED) {
         return c.json({ error: "access_denied" }, 403);
       }
 
       if (!auth) {
         return c.json({ error: "access_denied" }, 403);
+      }
+
+      // The active workspace can change in another tab after the page was shown. Show it again
+      // rather than approve a workspace the person did not see.
+      const form = await c.req.parseBody();
+      if (form.organizationId !== auth.organization.localOrganizationId) {
+        const consentUrl = signedRequestUrl(
+          `${apiBasePath}/mcp/consent`,
+          endpointOrigin(c),
+          authRequest,
+        );
+        return c.redirect(consentUrl.toString(), 303);
       }
 
       const consentGrant = createMcpConsentGrant({
@@ -3122,28 +3420,20 @@ export function createMcpRoutes(
       });
       storeMcpConsentCookie(c, consentGrant);
 
-      const callbackUrl = buildCallbackUrl(apiBasePath, endpointOrigin(c), query);
+      const callbackUrl = signedRequestUrl(
+        `${apiBasePath}/mcp/callback`,
+        endpointOrigin(c),
+        authRequest,
+      );
       return c.redirect(callbackUrl.toString(), 302);
     })
     .get("/mcp/callback", validateAuthorizationQuery, async (c) => {
-      const query = c.req.valid("query");
-
-      if (!isAllowedRedirectUri(query.redirect_uri)) {
-        return c.json({ error: "invalid_redirect_uri" }, 400);
-      }
-
-      const authRequestToken = getCookie(c, MCP_AUTH_REQUEST_COOKIE);
-      const authRequest = authRequestToken ? parseMcpAuthorizationRequest(authRequestToken) : null;
-      if (
-        !authRequest ||
-        authRequest.clientId !== query.client_id ||
-        authRequest.redirectUri !== query.redirect_uri ||
-        authRequest.codeChallenge !== query.code_challenge
-      ) {
+      const authRequest = readSignedAuthRequest(c, c.req.valid("query"));
+      if (!authRequest) {
         return c.json({ error: "invalid_request" }, 400);
       }
 
-      const auth = await resolveSignInAuth(query.organizationSlug ?? authRequest.organizationSlug);
+      const auth = await resolveSignInAuth(authRequest.organizationSlug);
       if (auth === VENDOR_REFUSED) {
         return c.json({ error: "access_denied" }, 403);
       }
@@ -3164,17 +3454,19 @@ export function createMcpRoutes(
         consentGrant.organizationId === auth.organization.localOrganizationId;
 
       if (!hasValidConsent) {
-        const consentUrl = new URL(`${apiBasePath}/mcp/consent`, endpointOrigin(c));
-        for (const [key, value] of Object.entries(query)) {
-          if (value !== undefined) {
-            consentUrl.searchParams.set(key, String(value));
-          }
-        }
+        const consentUrl = signedRequestUrl(
+          `${apiBasePath}/mcp/consent`,
+          endpointOrigin(c),
+          authRequest,
+        );
         return c.redirect(consentUrl.toString(), 302);
       }
 
       clearMcpOAuthCookies(c);
-      return issueAuthorizationCodeRedirect(c, query, auth);
+      return issueAuthorizationCodeRedirect(c, authRequest, auth, {
+        issuer: endpointOrigin(c),
+        resource: canonicalMcpResource(c.req.url, apiBasePath),
+      });
     })
     .post(
       "/mcp/token",
@@ -3189,6 +3481,14 @@ export function createMcpRoutes(
           return c.json({ error: "invalid_request" }, 400);
         }
 
+        const resource = canonicalMcpResource(c.req.url, apiBasePath);
+        if (
+          parsed.data.resource !== undefined &&
+          !isCanonicalMcpResource(parsed.data.resource, resource)
+        ) {
+          return c.json({ error: "invalid_target" }, 400);
+        }
+
         if (parsed.data.grant_type === "authorization_code") {
           const payload = parseAuthorizationCode(parsed.data.code);
 
@@ -3196,6 +3496,7 @@ export function createMcpRoutes(
             !payload ||
             payload.clientId !== parsed.data.client_id ||
             payload.redirectUri !== parsed.data.redirect_uri ||
+            (payload.resource !== undefined && payload.resource !== resource) ||
             !verifyPkceChallenge({
               codeVerifier: parsed.data.code_verifier,
               codeChallenge: payload.codeChallenge,
@@ -3218,6 +3519,8 @@ export function createMcpRoutes(
             userId: payload.userId,
             organizationId: payload.organizationId,
             scope: payload.scope,
+            resource,
+            clientId: payload.clientId,
             accessTokenHash: hashMcpToken(accessToken),
             refreshTokenHash: hashMcpToken(refreshToken),
             workosAccessTokenEncrypted: null,
@@ -3241,6 +3544,8 @@ export function createMcpRoutes(
           .select({
             id: schema.mcpSessions.id,
             scope: schema.mcpSessions.scope,
+            resource: schema.mcpSessions.resource,
+            clientId: schema.mcpSessions.clientId,
             userId: schema.users.id,
             workosUserId: schema.users.workosUserId,
             email: schema.users.email,
@@ -3265,7 +3570,13 @@ export function createMcpRoutes(
           )
           .limit(1);
 
-        if (!session) {
+        if (!session || (session.resource !== null && session.resource !== resource)) {
+          return c.json({ error: "invalid_grant" }, 400);
+        }
+
+        // RFC 6749 section 6: a refresh token works only for the client it was issued to. Leaving
+        // client_id out must not get around that.
+        if (session.clientId !== null && session.clientId !== parsed.data.client_id) {
           return c.json({ error: "invalid_grant" }, 400);
         }
 
@@ -3281,6 +3592,8 @@ export function createMcpRoutes(
         const updated = await db
           .update(schema.mcpSessions)
           .set({
+            resource,
+            clientId: session.clientId ?? parsed.data.client_id,
             accessTokenHash: hashMcpToken(accessToken),
             refreshTokenHash: hashMcpToken(refreshToken),
             expiresAt: accessTokenExpiresAt,
@@ -3310,9 +3623,9 @@ export function createMcpRoutes(
         );
       },
     )
-    .use("/mcp", mcpBearerAuthMiddleware)
-    .use("/mcp/sse", mcpBearerAuthMiddleware)
-    .use("/mcp/message", mcpBearerAuthMiddleware)
+    .use("/mcp", createMcpBearerAuthMiddleware(apiBasePath))
+    .use("/mcp/sse", createMcpBearerAuthMiddleware(apiBasePath))
+    .use("/mcp/message", createMcpBearerAuthMiddleware(apiBasePath))
     .all("/mcp", async (c) => handleMcpTransport(c.req.raw, c.var.mcpAuth, { deferAfterResponse }))
     .all("/mcp/sse", async (c) =>
       handleMcpTransport(c.req.raw, c.var.mcpAuth, { deferAfterResponse }),

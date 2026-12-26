@@ -16,60 +16,14 @@ import { defineMessages } from "react-intl";
 
 export const dictionaryDetailMessages = defineMessages({
   loadFailed: {
-    defaultMessage: "Failed to load this dictionary.",
-    id: "uKarjEkmmM",
+    defaultMessage: "Couldn't load this dictionary.",
+    id: "DKK7hY7xly",
     description: "Error when a dictionary detail page cannot load",
-  },
-  backToDictionaries: {
-    defaultMessage: "Dictionaries",
-    id: "BfRP/nBJGO",
-    description: "Back link from dictionary detail to the list page",
-  },
-  descriptionFallback: {
-    defaultMessage:
-      "Words listed here are skipped by spellcheck in the projects that use this dictionary.",
-    id: "vQbuGXT3Ma",
-    description: "Fallback description when a dictionary has no description",
-  },
-  wordCount: {
-    defaultMessage: "{count, plural, one {# word} other {# words}} in all locales",
-    id: "KPr0MyCK2+",
-    description: "Badge showing total words across locales",
-  },
-  localeWordCount: {
-    defaultMessage: "{count, plural, one {# word} other {# words}} in {locale}",
-    id: "RKHJ/olpXP",
-    description: "Count of accepted words for the selected locale",
   },
   wordsTitle: {
     defaultMessage: "Accepted words",
     id: "EWqf+wk5hx",
     description: "Heading for the dictionary word list",
-  },
-  localeLabel: {
-    defaultMessage: "Locale",
-    id: "XqqfNoZo8g",
-    description: "Label for the dictionary word locale field",
-  },
-  localePlaceholder: {
-    defaultMessage: "en-US",
-    id: "Y01+ehgMD/",
-    description: "Placeholder for the dictionary word locale field",
-  },
-  wordLabel: {
-    defaultMessage: "Word",
-    id: "jCG2fHTnxO",
-    description: "Label for the dictionary word field",
-  },
-  wordPlaceholder: {
-    defaultMessage: "Add an accepted word",
-    id: "mIfS2KCWEo",
-    description: "Placeholder for the dictionary word field",
-  },
-  addWord: {
-    defaultMessage: "Add word",
-    id: "hT8TORYOoH",
-    description: "Button to add a word to a dictionary",
   },
   importWords: {
     defaultMessage: "Import",
@@ -77,94 +31,28 @@ export const dictionaryDetailMessages = defineMessages({
     description: "Button to import dictionary words from a text file",
   },
   exportWords: {
-    defaultMessage: "Export",
-    id: "+sdjaNzt1g",
+    defaultMessage: "Export .txt",
+    id: "W4qYapn7Ip",
     description: "Button to export dictionary words for a locale",
   },
-  deleteWord: {
-    defaultMessage: "Remove {word}",
-    id: "Xl8JhoJHYV",
-    description: "Accessible label to remove a word from a dictionary",
-  },
-  emptyWords: {
-    defaultMessage: "No words for {locale} yet. Add one above or import a .txt file.",
-    id: "AuYw3s9yoM",
-    description: "Empty state for a dictionary locale with no words",
-  },
-  loadMore: {
-    defaultMessage: "Load more",
-    id: "aONT/Ovdyv",
-    description: "Button to load the next page of dictionary words",
-  },
-  usedInLabel: {
-    defaultMessage: "Used in",
-    id: "x5yxBL3DUW",
-    description: "Label for projects that use this dictionary",
-  },
-  assignProject: {
-    defaultMessage: "Assign project",
-    id: "Ief3/fvC7r",
-    description: "Button to assign a dictionary to a project",
-  },
-  removeProject: {
-    defaultMessage: "Remove {name}",
-    id: "Y3oa11bv9U",
-    description: "Accessible label to remove a project from a dictionary",
-  },
-  emptyProjects: {
-    defaultMessage: "No projects yet",
-    id: "NWpOs8l31w",
-    description: "Empty state when a dictionary has no attached projects",
-  },
-  noAssignableProjects: {
-    defaultMessage: "No other projects to assign.",
-    id: "m4SFetgyeJ",
-    description: "Empty assign-project menu when every project is already attached",
-  },
   addFailed: {
-    defaultMessage: "Could not add that word.",
-    id: "yMNDubivS/",
+    defaultMessage: "Couldn't add that word.",
+    id: "RqsgZCBSyB",
     description: "Error when adding a dictionary word fails",
   },
-  importFailed: {
-    defaultMessage: "Could not import those words.",
-    id: "ssxhSeQ+xO",
-    description: "Error when importing dictionary words fails",
-  },
   exportFailed: {
-    defaultMessage: "Could not export words for this locale.",
-    id: "V21lzZzbHn",
+    defaultMessage: "Couldn't export words for this locale.",
+    id: "eYObgv3p1A",
     description: "Error when exporting dictionary words fails",
   },
   attachFailed: {
-    defaultMessage: "Could not attach that project.",
-    id: "uFYNRK7fNC",
+    defaultMessage: "Couldn't attach that project.",
+    id: "AC0sYEPIur",
     description: "Error when attaching a dictionary to a project fails",
   },
-  moreActions: {
-    defaultMessage: "More actions",
-    id: "RhmlCVOrxz",
-    description: "Accessible label for the dictionary detail overflow menu",
-  },
-  deleteDictionary: {
-    defaultMessage: "Delete dictionary",
-    id: "iDirbS65Em",
-    description: "Button to delete the current dictionary",
-  },
-  confirmDeleteDictionaryTitle: {
-    defaultMessage: "Delete this dictionary?",
-    id: "GutPXDHoRd",
-    description: "Title of the dictionary deletion confirmation dialog",
-  },
-  confirmDeleteDictionaryDescription: {
-    defaultMessage:
-      "This permanently deletes {dictionaryName} and all of its accepted words. This action cannot be undone.",
-    id: "keB6ISfBZ6",
-    description: "Description of the dictionary deletion confirmation dialog",
-  },
   deleteDictionaryFailed: {
-    defaultMessage: "Unable to delete dictionary",
-    id: "46YLTYWLk2",
+    defaultMessage: "Couldn't delete the dictionary",
+    id: "bSAbhodrxD",
     description: "Fallback error when deleting a dictionary fails",
   },
   dictionaryDeleted: {
@@ -172,14 +60,86 @@ export const dictionaryDetailMessages = defineMessages({
     id: "Nfgyq1HnJz",
     description: "Toast after a dictionary is deleted successfully",
   },
-  cancel: {
-    defaultMessage: "Cancel",
-    id: "bAcsTcwDMg",
-    description: "Button to dismiss the dictionary deletion confirmation dialog",
+  localeHelp: {
+    defaultMessage: "Choose the locale to view or manage its words.",
+    id: "dqVmSI7Y+k",
+    description: "Help text for the locale input when the user can edit dictionary words",
   },
-  wordRequired: {
-    defaultMessage: "Enter a single word with no spaces.",
-    id: "HnQHQaB8I0",
-    description: "Validation error for an empty or invalid dictionary word",
+  readOnlyLocaleHelp: {
+    defaultMessage: "Choose the locale to view or export its words.",
+    id: "qPbHzaZVPS",
+    description: "Help text for the locale input on a read-only dictionary",
+  },
+  addMany: {
+    defaultMessage: "Add many",
+    id: "3Yet9b+/H5",
+    description: "Opens the dialog for pasting many words",
+  },
+  updateFailed: {
+    defaultMessage: "Couldn't save the dictionary.",
+    id: "isBr9hdO0c",
+    description: "Error when saving dictionary details or status fails",
+  },
+  matchCaseFailed: {
+    defaultMessage: "Couldn't change Match case for this word.",
+    id: "u4nq8+XBRS",
+    description: "Error when turning Match case on or off for a dictionary word fails",
+  },
+  duplicateFailed: {
+    defaultMessage: "Couldn't duplicate the dictionary.",
+    id: "nAWIrjot3r",
+    description: "Error when duplicating fails",
+  },
+  copyName: {
+    defaultMessage: "{name} (copy)",
+    id: "ast1jF9sRP",
+    description: "Name of a duplicated dictionary",
+  },
+  wordsRemoved: {
+    defaultMessage: "{count, plural, one {Removed # word} other {Removed # words}} from {locale}",
+    id: "XSEKvev4aI",
+    description: "Toast after several words are removed",
+  },
+  wordsMoved: {
+    defaultMessage:
+      "{count, plural, one {Moved # word to {locale}} other {Moved # words to {locale}}}",
+    id: "ubYQSgazJS",
+    description: "Toast after words move to another locale",
+  },
+  wordsMovedSkipped: {
+    defaultMessage:
+      "{count, plural, one {# word was already there and stayed put.} other {# words were already there and stayed put.}}",
+    id: "MG/ka6vUKq",
+    description: "Detail under the move toast when some words were already in the target locale",
+  },
+  removeFailed: {
+    defaultMessage: "Couldn't remove that word.",
+    id: "9cBw3DFLKv",
+    description: "Error when removing a word fails",
+  },
+  bulkFailed: {
+    defaultMessage: "Couldn't change those words.",
+    id: "kbIeuDVMCC",
+    description: "Error when a bulk word action fails",
+  },
+  detachFailed: {
+    defaultMessage: "Couldn't remove that project.",
+    id: "Xj5V1m4m+M",
+    description: "Error when removing the dictionary from a project fails",
+  },
+  archivedReadOnly: {
+    defaultMessage: "Archived dictionaries can't be edited. Restore it to make changes.",
+    id: "/aJO77A96v",
+    description: "Help shown instead of the add field on an archived dictionary",
+  },
+  restoreWordsFailed: {
+    defaultMessage: "Couldn't bring back these words",
+    id: "/xJlf8Qshx",
+    description: "Error shown above the word list when undoing a removal from a dictionary fails",
+  },
+  exportAllFailed: {
+    defaultMessage: "Couldn't export this dictionary",
+    id: "A4A5KfKM/x",
+    description: "Error shown under the page title when exporting the words of every locale fails",
   },
 });

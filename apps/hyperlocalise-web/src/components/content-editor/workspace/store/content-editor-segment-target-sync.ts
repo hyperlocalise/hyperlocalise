@@ -14,7 +14,7 @@ import { makeAutoObservable, reaction } from "mobx";
 
 import type { ProjectFileContentEditorTranslation } from "@/api/routes/project/project.schema";
 import { segmentStatusFromTarget } from "@/components/content-editor/project-file/project-file-content-editor-mapper";
-import type { ContentEditorSegmentStatus } from "@/components/content-editor/shared/types";
+import type { ContentEditorSegmentStatus } from "@/packages/strings/describing-strings/string-types";
 
 import type { ContentEditorIntelligenceStore } from "./content-editor-intelligence-store";
 import type { ContentEditorQueueStore } from "./content-editor-queue-store";
@@ -62,6 +62,8 @@ export class ContentEditorSegmentTargetSync {
   private source: ContentEditorServerTargetSource | undefined;
   /** Bumped when the source settles a segment, so `targetState` readers re-read the source. */
   private readonly sourceVersions = new Map<string, number>();
+  /** Last applied target per segment when no lazy source is attached (e.g. direct tests). */
+  private readonly appliedTargets = new Map<string, ServerTarget | null>();
   /** Target text last committed via save/approve; guards against stale in-flight fetches. */
   private readonly committedTexts = new Map<string, string>();
   /**
@@ -71,9 +73,18 @@ export class ContentEditorSegmentTargetSync {
   private readonly preSaveTexts = new Map<string, string>();
 
   constructor(private readonly stores: SegmentTargetStores) {
-    makeAutoObservable<this, "source" | "stores" | "committedTexts" | "preSaveTexts">(
+    makeAutoObservable<
       this,
-      { source: false, stores: false, committedTexts: false, preSaveTexts: false },
+      "source" | "stores" | "appliedTargets" | "committedTexts" | "preSaveTexts"
+    >(
+      this,
+      {
+        source: false,
+        stores: false,
+        appliedTargets: false,
+        committedTexts: false,
+        preSaveTexts: false,
+      },
       { autoBind: true },
     );
   }
@@ -105,6 +116,15 @@ export class ContentEditorSegmentTargetSync {
         this.source = undefined;
       }
     };
+  }
+
+  /** Reads the latest cached server target for `segmentId`, tracked reactively via `sourceVersions`. */
+  getServerTarget(segmentId: string): ServerTarget | null | undefined {
+    this.sourceVersions.get(segmentId);
+    if (this.source) {
+      return this.source.get(segmentId);
+    }
+    return this.appliedTargets.get(segmentId);
   }
 
   targetState(segmentId: string): ContentEditorSegmentTargetState | undefined {
@@ -152,16 +172,21 @@ export class ContentEditorSegmentTargetSync {
       target?.targetAssetUrl !== undefined ? target.targetAssetUrl : existingMeta.targetAssetUrl;
     const nextImageVariantId =
       target?.imageVariantId !== undefined ? target.imageVariantId : existingMeta.imageVariantId;
+    const nextSourceOutdated = target?.sourceOutdated === true;
     if (
       existingMeta.contentKind !== nextContentKind ||
       existingMeta.targetAssetUrl !== nextTargetAssetUrl ||
-      existingMeta.imageVariantId !== nextImageVariantId
+      existingMeta.imageVariantId !== nextImageVariantId ||
+      Boolean(existingMeta.sourceOutdated) !== nextSourceOutdated
     ) {
+      const { sourceOutdated: _previousSourceOutdated, ...metaWithoutSourceOutdated } =
+        existingMeta;
       queue.upsert({
-        ...existingMeta,
+        ...metaWithoutSourceOutdated,
         ...(nextContentKind ? { contentKind: nextContentKind } : {}),
         ...(nextTargetAssetUrl !== undefined ? { targetAssetUrl: nextTargetAssetUrl } : {}),
         ...(nextImageVariantId !== undefined ? { imageVariantId: nextImageVariantId } : {}),
+        ...(nextSourceOutdated ? { sourceOutdated: true } : {}),
       });
     }
 
@@ -172,6 +197,9 @@ export class ContentEditorSegmentTargetSync {
       this.markHydrated(segmentId);
       return;
     }
+
+    this.appliedTargets.set(segmentId, target);
+    this.sourceVersions.set(segmentId, (this.sourceVersions.get(segmentId) ?? 0) + 1);
 
     if (!existingDraft) {
       segments.setDraft(new ContentEditorSegmentDraft(segmentId, targetText, status));
@@ -204,6 +232,33 @@ export class ContentEditorSegmentTargetSync {
       existingDraft.applyServerTarget(targetText, status);
     }
     this.markHydrated(segmentId);
+  }
+
+  /**
+   * Drops a clean draft so the row shows the server's text again, for example after the
+   * server refused a save as stale. Unsaved edits are kept, unless the person chose to drop
+   * them. Returns whether it dropped a draft.
+   */
+  releaseDraft(segmentId: string, options?: { evenIfDirty?: boolean }) {
+    const draft = this.stores.segments.drafts.get(segmentId);
+    if (!draft || (draft.isDirty && !options?.evenIfDirty)) return false;
+    if (!this.source) {
+      // Without a lazy source, as on a TMS project, the draft itself holds the server's text.
+      const target = this.appliedTargets.get(segmentId);
+      if (!options?.evenIfDirty || target === undefined) return false;
+      this.committedTexts.delete(segmentId);
+      this.preSaveTexts.delete(segmentId);
+      draft.applyServerTarget(
+        target?.text ?? "",
+        this.localStatusOverrides.get(segmentId) ?? this.serverStatus(segmentId, target),
+      );
+      return true;
+    }
+    this.stores.segments.drafts.delete(segmentId);
+    this.committedTexts.delete(segmentId);
+    this.preSaveTexts.delete(segmentId);
+    this.sourceVersions.set(segmentId, (this.sourceVersions.get(segmentId) ?? 0) + 1);
+    return true;
   }
 
   /** Seeds a draft from the lazy source before the first edit, so it starts from the server text. */
@@ -259,6 +314,7 @@ export class ContentEditorSegmentTargetSync {
   forget(segmentId: string) {
     this.hydratedSegmentIds.delete(segmentId);
     this.sourceVersions.delete(segmentId);
+    this.appliedTargets.delete(segmentId);
     this.committedTexts.delete(segmentId);
     this.preSaveTexts.delete(segmentId);
     this.stores.segments.clearTargetLoadFailed(segmentId);
@@ -267,6 +323,7 @@ export class ContentEditorSegmentTargetSync {
   /** A full snapshot replaces every target, so prior hydration and save guards no longer apply. */
   resetHydration() {
     this.hydratedSegmentIds = new Set();
+    this.appliedTargets.clear();
     this.committedTexts.clear();
     this.preSaveTexts.clear();
     this.stores.segments.clearFailedTargetSegmentIds();

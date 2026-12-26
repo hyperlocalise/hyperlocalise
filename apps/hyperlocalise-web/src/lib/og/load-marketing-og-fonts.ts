@@ -36,24 +36,24 @@ function readFont(fileName: string) {
 
 /**
  * Satori resolves one face per family name + weight, so each loaded file must
- * embed every glyph we need for that face. These TTFs are Google Fonts downloads
+ * embed every glyph we need for that face. These static TTFs are derived from Google Fonts
  * with Latin, Latin-ext, and Vietnamese coverage baked in.
  *
- * Inter has no CJK glyphs. Simplified Chinese OG images keep Noto Serif SC as a
+ * Google Sans Flex has no CJK glyphs. Simplified Chinese OG images keep Noto Serif SC as a
  * coverage face so Satori does not tofu.
  */
-const interRegularFontPromise = readFont("inter-400-vietnamese-complete.ttf").then(
-  (data): MarketingOgFont => ({
-    name: "Inter",
-    data,
-    weight: 400,
-    style: "normal",
-  }),
-);
+const googleSansFlexRegularFontPromise = readFont(
+  "google-sans-flex-400-vietnamese-complete.ttf",
+).then((data): MarketingOgFont => ({
+  name: "Google Sans Flex",
+  data,
+  weight: 400,
+  style: "normal",
+}));
 
-const interBoldFontPromise = readFont("inter-700-vietnamese-complete.ttf").then(
+const googleSansFlexBoldFontPromise = readFont("google-sans-flex-700-vietnamese-complete.ttf").then(
   (data): MarketingOgFont => ({
-    name: "Inter",
+    name: "Google Sans Flex",
     data,
     weight: 700,
     style: "normal",
@@ -71,27 +71,27 @@ const notoSerifScFontPromise = readFont("noto-serif-sc-chinese-simplified-700-no
 
 /**
  * Load OG fonts for a marketing locale.
- * Inter Bold for headings and Inter Regular for body. zh-CN still loads
+ * Google Sans Flex Bold for headings and Google Sans Flex Regular for body. zh-CN still loads
  * Noto Serif SC so CJK glyphs render in Satori.
  */
 export async function loadMarketingOgFonts(locale: AppLocale): Promise<MarketingOgFonts> {
   const [headingFont, bodyFont] = await Promise.all([
-    interBoldFontPromise,
-    interRegularFontPromise,
+    googleSansFlexBoldFontPromise,
+    googleSansFlexRegularFontPromise,
   ]);
 
   if (locale === "zh-CN") {
     const cjkFont = await notoSerifScFontPromise;
     return {
       headingFontFamily: "Noto Serif SC",
-      bodyFontFamily: "Noto Serif SC, Inter",
+      bodyFontFamily: "Noto Serif SC, Google Sans Flex",
       fonts: [cjkFont, headingFont, bodyFont],
     };
   }
 
   return {
-    headingFontFamily: "Inter",
-    bodyFontFamily: "Inter",
+    headingFontFamily: "Google Sans Flex",
+    bodyFontFamily: "Google Sans Flex",
     fonts: [headingFont, bodyFont],
   };
 }

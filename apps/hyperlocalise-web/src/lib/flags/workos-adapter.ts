@@ -13,6 +13,7 @@
 import { getFeatureFlagsRuntimeClient } from "@workos-inc/authkit-nextjs";
 import type { Adapter } from "flags";
 
+import { env } from "@/lib/env";
 import { createLogger } from "@/lib/log";
 import { getWorkosAuthKitConfig } from "@/lib/workos/config";
 
@@ -34,7 +35,11 @@ const logger = createLogger("workos-feature-flags");
  * its last good flags and retries, so those are logged at debug only.
  */
 function getFeatureFlagsClient() {
-  const client = getFeatureFlagsRuntimeClient();
+  // The client is created once, with the options of the first call.
+  const pollingIntervalMs = env.WORKOS_FEATURE_FLAGS_POLLING_INTERVAL_MS;
+  const client = getFeatureFlagsRuntimeClient(
+    pollingIntervalMs ? { pollingIntervalMs } : undefined,
+  );
   if (!featureFlagsErrorListenerAttached) {
     featureFlagsErrorListenerAttached = true;
     client.on("error", (error: Error) => {

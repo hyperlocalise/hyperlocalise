@@ -14,22 +14,13 @@ import "dotenv/config";
 
 import { describe, expect, it } from "vite-plus/test";
 
-import { normalizeStoryblokFolderSlugs } from "./connections";
+import { storyblokStoryFilePath } from "./import-storyblok-stories";
 import { isStoryblokPushRunActive } from "./push-eligibility";
 import {
   readStoryblokPushSourcePaths,
   selectStoryblokPushSyncStates,
 } from "./push-storyblok-translations";
 import { isStoryblokJsonSourcePath } from "./storyblok-push-item";
-
-describe("normalizeStoryblokFolderSlugs", () => {
-  it("trims slashes and keeps unique prefixes", () => {
-    expect(normalizeStoryblokFolderSlugs(["/blog/", "blog", " /news ", "", "/"])).toEqual([
-      "blog",
-      "news",
-    ]);
-  });
-});
 
 describe("isStoryblokPushRunActive", () => {
   it("only counts queued or running push_approved snapshots", () => {
@@ -52,6 +43,18 @@ describe("isStoryblokPushRunActive", () => {
       ]),
     ).toBe(false);
     expect(isStoryblokPushRunActive([{ status: "queued" }])).toBe(false);
+  });
+});
+
+describe("storyblokStoryFilePath", () => {
+  it("does not give a new story the file of another one", () => {
+    const story = { spaceId: "7", fullSlug: "news/harbour", storyId: "9" };
+    expect(storyblokStoryFilePath({ ...story, pathsInUse: new Set() })).toBe(
+      "storyblok/7/news/harbour.json",
+    );
+    expect(
+      storyblokStoryFilePath({ ...story, pathsInUse: new Set(["storyblok/7/news/harbour.json"]) }),
+    ).toBe("storyblok/7/news/harbour-9.json");
   });
 });
 

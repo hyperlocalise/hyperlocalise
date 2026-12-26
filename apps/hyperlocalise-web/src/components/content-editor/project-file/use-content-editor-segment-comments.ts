@@ -12,10 +12,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 
-import type { ContentEditorFormatMessageIntl } from "@/components/content-editor/message-format/content-editor-message-format-i18n";
+import type { ContentEditorFormatMessageIntl } from "@/packages/strings/showing-messages/message-format-i18n";
 import type { ContentEditorProjectSource } from "@/components/content-editor/shared/content-editor-native-project";
 import { canUseGoSvcCat } from "@/components/content-editor/shared/content-editor-native-project";
 import { readApiError } from "@/lib/api-error";
@@ -24,28 +25,11 @@ import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import { goSvcErrorMessage, isCatDeferredToApp } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
+import { projectFileCatSegmentCommentsQueryKey } from "./content-editor-segment-comments-key";
+import { useContentEditorLiveSync } from "./live-sync/content-editor-live-sync-context";
+import type { ContentEditorLiveSync } from "./live-sync/content-editor-live-sync";
+import { isContentEditorFileLive } from "./live-sync/content-editor-live-registry";
 import { projectFileCatApiMessages } from "./project-file-content-editor-api.messages";
-
-export function projectFileCatSegmentCommentsQueryKey(input: {
-  organizationSlug: string;
-  projectId: string;
-  sourcePath: string;
-  externalResourceId?: string | null;
-  resourceType?: "file" | "key";
-  targetLocale: string;
-  externalStringId: string;
-}) {
-  return [
-    "project-file-content-editor-segment-comments",
-    input.organizationSlug,
-    input.projectId,
-    input.sourcePath,
-    input.externalResourceId ?? null,
-    input.resourceType ?? null,
-    input.targetLocale,
-    input.externalStringId,
-  ] as const;
-}
 
 export async function fetchProjectFileContentEditorSegmentComments(input: {
   organizationSlug: string;
@@ -120,7 +104,7 @@ export async function fetchProjectFileContentEditorSegmentComments(input: {
   return body.comments;
 }
 
-export function useContentEditorSegmentComments(input: {
+export type ContentEditorSegmentCommentsQueryOptionsInput = {
   organizationSlug: string;
   projectId: string;
   sourcePath: string;
@@ -129,12 +113,19 @@ export function useContentEditorSegmentComments(input: {
   targetLocale: string;
   externalStringId: string | null;
   enabled?: boolean;
-}) {
-  const intl = useIntl();
-  const { client: goSvcClient } = useGoSvcClient();
-  const externalStringId = input.externalStringId ?? "";
+};
 
-  return useQuery({
+function contentEditorSegmentCommentsQueryOptions(
+  input: ContentEditorSegmentCommentsQueryOptionsInput & {
+    intl: ContentEditorFormatMessageIntl;
+    goSvcClient?: GoSvcClient;
+    live?: ContentEditorLiveSync | null;
+  },
+) {
+  const externalStringId = input.externalStringId ?? "";
+  const isLive = () => input.live?.isLive(input.sourcePath, input.targetLocale) ?? false;
+
+  return {
     queryKey: projectFileCatSegmentCommentsQueryKey({
       organizationSlug: input.organizationSlug,
       projectId: input.projectId,
@@ -149,7 +140,11 @@ export function useContentEditorSegmentComments(input: {
       Boolean(input.externalStringId) &&
       Boolean(input.targetLocale) &&
       Boolean(input.sourcePath),
-    staleTime: 30_000,
+    // The feed writes a live file's comments into the cache as they change.
+    staleTime: () => (isLive() ? Infinity : 30_000),
+    initialData: () => input.live?.comments({ ...input, externalStringId }),
+    // Comments kept from an earlier visit show at once and are read again.
+    initialDataUpdatedAt: () => (isLive() ? Date.now() : 0),
     queryFn: () =>
       fetchProjectFileContentEditorSegmentComments({
         organizationSlug: input.organizationSlug,
@@ -159,10 +154,40 @@ export function useContentEditorSegmentComments(input: {
         resourceType: input.resourceType,
         targetLocale: input.targetLocale,
         externalStringId,
-        intl,
-        goSvcClient,
+        intl: input.intl,
+        goSvcClient: input.goSvcClient,
       }),
-  });
+  };
+}
+
+export type ContentEditorSegmentCommentsQueryOptions = ReturnType<
+  typeof contentEditorSegmentCommentsQueryOptions
+>;
+
+/**
+ * Builds segment comments query options outside React, for adapters that observe the query
+ * cache directly. Same options as {@link useContentEditorSegmentComments}.
+ */
+export function useContentEditorSegmentCommentsQueryOptionsFactory() {
+  const intl = useIntl();
+  const { client: goSvcClient } = useGoSvcClient();
+  const live = useContentEditorLiveSync();
+
+  return useMemo(
+    () => (input: ContentEditorSegmentCommentsQueryOptionsInput) =>
+      contentEditorSegmentCommentsQueryOptions({ ...input, intl, goSvcClient, live }),
+    [goSvcClient, intl, live],
+  );
+}
+
+export function useContentEditorSegmentComments(
+  input: ContentEditorSegmentCommentsQueryOptionsInput,
+) {
+  const intl = useIntl();
+  const { client: goSvcClient } = useGoSvcClient();
+  const live = useContentEditorLiveSync();
+
+  return useQuery(contentEditorSegmentCommentsQueryOptions({ ...input, intl, goSvcClient, live }));
 }
 
 export function useInvalidateCatSegmentComments() {
@@ -177,6 +202,7 @@ export function useInvalidateCatSegmentComments() {
     targetLocale: string;
     externalStringId: string;
   }) => {
+    if (isContentEditorFileLive(queryClient, input)) return;
     await queryClient.invalidateQueries({
       queryKey: projectFileCatSegmentCommentsQueryKey(input),
     });

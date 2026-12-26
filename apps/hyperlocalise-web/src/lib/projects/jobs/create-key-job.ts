@@ -20,7 +20,7 @@ import {
   enqueueJobFailedActivity,
   taskAssignmentSummary,
 } from "@/lib/activity-log/job-automation-events";
-import { ensureAiFeaturesAllowed } from "@/lib/billing/ai-features";
+import { ensureTranslationAiFeaturesAllowed } from "@/lib/billing/ai-features";
 import {
   formatUsageControlError,
   reserveUsageEvent,
@@ -30,6 +30,7 @@ import { db, schema } from "@/lib/database/client";
 import { validateJobLocalesAgainstProject } from "@/lib/i18n/project-job-locales";
 import { insertJobs, updateJobs } from "@/lib/job-change-events/job-writes";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
+import { PROJECT_ARCHIVED_ERROR, projectIsArchived } from "@/lib/projects/archived-project";
 import { startTaskAnalysis } from "@/lib/reporting/task-analysis-start";
 import {
   assertOrganizationCanEnqueueTranslationJobInTransaction,
@@ -55,6 +56,7 @@ import {
   keyJobInputPayload,
   keyJobSelectionMessages,
 } from "./key-job";
+import { refuseTaskSharingStrings, StringsInActiveTaskFailure } from "./task-overlap";
 import { statusForTaskAfter } from "./waiting-task";
 
 export type CreateKeyJobInput = {
@@ -90,7 +92,11 @@ export type CreateKeyJobInput = {
   jobQueue: JobQueue<TranslationJobEventData>;
 };
 
-export type CreateKeyJobError = { code: string; message: string };
+export type CreateKeyJobError = {
+  code: string;
+  message: string;
+  details?: Record<string, unknown>;
+};
 
 class AfterJobNotFoundError extends Error {}
 class UsageReservationError extends Error {}
@@ -143,6 +149,7 @@ export async function createKeyJob(
     )
     .limit(1);
   if (!project) return err({ code: "project_not_found", message: "Project not found" });
+  if (await projectIsArchived(input.projectId)) return err(PROJECT_ARCHIVED_ERROR);
 
   const localeValidation = validateJobLocalesAgainstProject(project, {
     sourceLocale: input.keysInput.sourceLocale,
@@ -151,7 +158,12 @@ export async function createKeyJob(
   if (isErr(localeValidation)) return err(localeValidation.error);
 
   if (!isPersonTask) {
-    const aiFeatures = await ensureAiFeaturesAllowed({ organizationId: input.organizationId });
+    const aiFeatures = await ensureTranslationAiFeaturesAllowed({
+      organizationId: input.organizationId,
+      projectId: input.projectId,
+      metadata: input.keysInput.metadata,
+      targetLocales: input.keysInput.targetLocales,
+    });
     if (!aiFeatures.ok) return err(aiFeatures.error);
   }
 
@@ -282,8 +294,17 @@ export async function createKeyJob(
         projectId: input.projectId,
         jobId,
         selection: input.keysInput,
+        translatesByAi: !isPersonTask,
       });
       if (isErr(linked)) throw new KeyJobSelectionFailure(linked.error);
+      // One unfinished task per string, step and language (`task-overlap.ts`).
+      if (isPersonTask) {
+        await refuseTaskSharingStrings(tx, {
+          organizationId: input.organizationId,
+          projectId: input.projectId,
+          jobId,
+        });
+      }
 
       if (!isPersonTask) {
         const usage = await reserveUsageEvent({
@@ -314,6 +335,9 @@ export async function createKeyJob(
     }
     if (error instanceof UsageReservationError) {
       return err({ code: "usage_limit_reached", message: error.message });
+    }
+    if (error instanceof StringsInActiveTaskFailure) {
+      return err(error.toError());
     }
     throw error;
   }

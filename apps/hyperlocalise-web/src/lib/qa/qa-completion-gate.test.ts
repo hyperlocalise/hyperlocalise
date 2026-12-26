@@ -38,7 +38,7 @@ vi.mock("@/lib/activity-log/job-automation-events", () => ({
 import { markTaskDone } from "@/lib/projects/jobs/mark-task-done";
 
 import { mustFixCheckTypes } from "./qa-completion-gate";
-import { DEFAULT_QA_POLICY, type QaCheckPolicy } from "./qa-policy";
+import { DEFAULT_QA_POLICY, type QaCheckPolicy } from "@/packages/qa/setting-checks/qa-policy";
 
 const projectFixture = createProjectTestFixture();
 const SOURCE_PATH = "locales/en.json";
@@ -61,9 +61,11 @@ function mustFixLength(overrides: Partial<QaCheckPolicy["length"]> = {}): QaChec
 
 describe("mustFixCheckTypes", () => {
   it("lists only blocking checks that cannot be dismissed", () => {
-    expect(mustFixCheckTypes(DEFAULT_QA_POLICY)).toEqual([]);
+    // The character limit is must fix by default.
+    expect(mustFixCheckTypes(DEFAULT_QA_POLICY)).toEqual(["length"]);
     expect(mustFixCheckTypes(mustFixLength())).toEqual(["length"]);
     expect(mustFixCheckTypes(mustFixLength({ severity: "warning" }))).toEqual([]);
+    expect(mustFixCheckTypes(mustFixLength({ dismissible: true }))).toEqual([]);
   });
 
   it("includes a check that blocks only in one language", () => {

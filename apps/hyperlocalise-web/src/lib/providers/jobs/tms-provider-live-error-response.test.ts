@@ -12,7 +12,8 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { TmsProviderLivePartialCreateError } from "./tms-provider-live-error";
+import { CrowdinApiError } from "@/lib/providers/adapters/crowdin/crowdin-api";
+
 import {
   getTmsProviderLiveErrorStatus,
   tmsProviderLiveErrorResponse,
@@ -35,9 +36,10 @@ describe("getTmsProviderLiveErrorStatus", () => {
     ["invalid_smartling_project_id", 400],
     ["invalid_smartling_string_id", 400],
     ["smartling_auth_invalid", 401],
+    ["stale_base", 409],
     ["provider_fetcher_unavailable", 501],
     ["provider_description_edit_unsupported", 501],
-    ["provider_task_create_partial", 207],
+    ["tms_provider_unavailable", 503],
     ["unknown_code", 500],
   ] as const)("maps %s to %i", (code, status) => {
     expect(getTmsProviderLiveErrorStatus(code)).toBe(status);
@@ -45,33 +47,25 @@ describe("getTmsProviderLiveErrorStatus", () => {
 });
 
 describe("tmsProviderLiveErrorResponse", () => {
-  it("includes created jobs for partial provider create failures", async () => {
-    const jobs = [{ id: "job-1" }, { id: "job-2" }];
-    let captured: { body: unknown; status: number } | null = null;
-    const c = {
-      json(body: object, status: number) {
-        captured = { body, status };
-        return new Response(JSON.stringify(body), { status }) as never;
-      },
-    };
+  const jsonContext = {
+    json: (body: object, status: number) => new Response(JSON.stringify(body), { status }) as never,
+  };
 
-    tmsProviderLiveErrorResponse(
-      c,
-      new TmsProviderLivePartialCreateError(
-        "Created 2 of 3 jobs, then failed: boom",
-        jobs.length,
-        jobs,
-      ),
-    );
+  it.each([
+    ["a server error", new CrowdinApiError("Crowdin API returned HTTP 503", 503, null)],
+    ["a rate limit", new CrowdinApiError("Crowdin API returned HTTP 429", 429, null)],
+    ["no response", new TypeError("fetch failed")],
+  ])("says the TMS is not responding after %s", async (_name, error) => {
+    const response = tmsProviderLiveErrorResponse(jsonContext, error);
 
-    expect(captured).toEqual({
-      status: 207,
-      body: {
-        error: "provider_task_create_partial",
-        message: "Created 2 of 3 jobs, then failed: boom",
-        createdCount: 2,
-        jobs,
-      },
-    });
+    expect(response.status).toBe(503);
+    await expect(response.json()).resolves.toMatchObject({ error: "tms_provider_unavailable" });
+  });
+
+  it.each([
+    ["a refused request", new CrowdinApiError("Crowdin API returned HTTP 400", 400, null)],
+    ["a bug of ours", new TypeError("x is not a function")],
+  ])("rethrows %s", (_name, error) => {
+    expect(() => tmsProviderLiveErrorResponse(jsonContext, error)).toThrow(error);
   });
 });

@@ -103,6 +103,9 @@ func (api *memberAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	route("GET "+m, bindActor(api, (*memberAPI).listMembersHandler))
 	// Last active is read on demand from the Members page, not with the list.
 	route("GET "+m+"/last-active", bindActor(api, (*memberAPI).listMembersLastActiveHandler))
+	// Project access is read on demand too: counts for the list, then one member's projects.
+	route("GET "+m+"/project-access", bindActor(api, (*memberAPI).listMembersProjectAccessHandler))
+	route("GET "+m+"/{workosUserId}/project-access", bindActor(api, (*memberAPI).getMemberProjectAccessHandler))
 	route("POST "+m, bindActor(api, (*memberAPI).inviteMemberHandler))
 	route("PATCH "+m+"/{workosUserId}", bindActor(api, (*memberAPI).updateMemberHandler))
 	route("DELETE "+m+"/{workosUserId}", bindActor(api, (*memberAPI).deleteMemberHandler))
@@ -123,15 +126,15 @@ func (api *memberAPI) actorFor(ctx context.Context, claims AuthClaims, slug stri
 		})
 	}
 	var workosOrg string
-	err = api.pool.QueryRow(ctx, `select workos_organization_id from organizations where id=$1`, resolved.organizationID).Scan(&workosOrg)
+	err = api.pool.QueryRow(ctx, `select workos_organization_id from organizations where id=$1`, resolved.OrganizationID).Scan(&workosOrg)
 	if err != nil {
 		return memberActor{}, err
 	}
 	return memberActor{
-		userID:               resolved.userID,
-		organizationID:       resolved.organizationID,
+		userID:               resolved.UserID,
+		organizationID:       resolved.OrganizationID,
 		workosOrganizationID: workosOrg,
-		role:                 resolved.role,
+		role:                 resolved.Role,
 		workosUserID:         claims.UserID,
 	}, nil
 }

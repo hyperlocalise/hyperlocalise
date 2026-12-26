@@ -12,7 +12,7 @@
  */
 // @vitest-environment happy-dom
 
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { IntlProvider } from "react-intl";
@@ -29,6 +29,19 @@ import {
   selectUpdateAnnouncement,
   type UpdateAnnouncement,
 } from "./update-announcements";
+
+const account = vi.hoisted(() => ({
+  current: null as null | {
+    isLoading: boolean;
+    isError: boolean;
+    joinedAt: Date | null;
+    preferences: { editorTipsSeen: readonly string[] };
+    update: (patch: { editorTipsSeen: string[] }) => Promise<void>;
+  },
+}));
+vi.mock("@/components/user-preferences/user-preferences-provider", () => ({
+  useOptionalUserPreferences: () => account.current,
+}));
 
 const testUserId = "user_test";
 
@@ -50,6 +63,7 @@ function renderAnnouncer(announcements: UpdateAnnouncement[] = [announcement]) {
 }
 
 afterEach(() => {
+  account.current = null;
   window.localStorage.clear();
 });
 
@@ -85,12 +99,53 @@ describe("UpdateAnnouncer", () => {
 
     await user.click(await screen.findByRole("button", { name: "Not now" }));
 
-    expect(screen.queryByRole("heading", { name: "Something new" })).toBeNull();
+    // The card plays a short exit before it unmounts.
+    await waitFor(() =>
+      expect(screen.queryByRole("heading", { name: "Something new" })).toBeNull(),
+    );
     expect(
       window.localStorage.getItem(getUpdateAnnouncementStorageKey(testUserId, announcement.id)),
     ).not.toBeNull();
 
     unmount();
+    renderAnnouncer();
+    expect(screen.queryByRole("heading", { name: "Something new" })).toBeNull();
+  });
+
+  it("remembers a dismissal in the account, for other browsers", async () => {
+    const user = userEvent.setup();
+    const update = vi.fn().mockResolvedValue(undefined);
+    account.current = {
+      isLoading: false,
+      isError: false,
+      joinedAt: new Date("2026-01-01T00:00:00Z"),
+      preferences: { editorTipsSeen: ["tour"] },
+      update,
+    };
+    const { unmount } = renderAnnouncer();
+    await user.click(await screen.findByRole("button", { name: "Not now" }));
+    expect(update).toHaveBeenCalledWith({ editorTipsSeen: ["tour", "card:test-announcement"] });
+
+    unmount();
+    window.localStorage.clear();
+    account.current.preferences = { editorTipsSeen: ["tour", "card:test-announcement"] };
+    renderAnnouncer();
+    expect(screen.queryByRole("heading", { name: "Something new" })).toBeNull();
+  });
+
+  it("waits for the account, and stays away in someone's first week", () => {
+    account.current = {
+      isLoading: true,
+      isError: false,
+      joinedAt: null,
+      preferences: { editorTipsSeen: [] },
+      update: vi.fn(),
+    };
+    const { unmount } = renderAnnouncer();
+    expect(screen.queryByRole("heading", { name: "Something new" })).toBeNull();
+    unmount();
+
+    account.current = { ...account.current, isLoading: false, joinedAt: new Date() };
     renderAnnouncer();
     expect(screen.queryByRole("heading", { name: "Something new" })).toBeNull();
   });

@@ -15,9 +15,9 @@ import "dotenv/config";
 import { afterEach, beforeAll, describe, expect, it } from "vite-plus/test";
 
 import { createAuthTestFixture } from "@/api/test-auth.fixture";
-import { db } from "@/lib/database/client";
+import { db, schema } from "@/lib/database/client";
 
-import { toolCanAccessStoredFileProject } from "@/lib/tools/tool-access";
+import { toolCanAccessStoredFile } from "@/lib/tools/tool-access";
 import type { ToolContext } from "@/lib/tools/types";
 
 const fixture = createAuthTestFixture();
@@ -45,9 +45,15 @@ describe("tool stored file access", () => {
       db,
     };
 
-    await expect(toolCanAccessStoredFileProject(ctx, null, auth.user.localUserId)).resolves.toBe(
-      true,
-    );
+    await expect(
+      toolCanAccessStoredFile(ctx, {
+        id: "file_test",
+        organizationId: ctx.organizationId,
+        projectId: null,
+        createdByUserId: auth.user.localUserId,
+        sourceInteractionId: null,
+      }),
+    ).resolves.toBe(true);
   });
 
   it("denies members access to another user's organization-scoped stored files", async () => {
@@ -72,7 +78,52 @@ describe("tool stored file access", () => {
     };
 
     await expect(
-      toolCanAccessStoredFileProject(ctx, null, uploaderAuth.user.localUserId),
+      toolCanAccessStoredFile(ctx, {
+        id: "file_test",
+        organizationId: ctx.organizationId,
+        projectId: null,
+        createdByUserId: uploaderAuth.user.localUserId,
+        sourceInteractionId: null,
+      }),
+    ).resolves.toBe(false);
+  });
+
+  it("opens files of the member's other chats, not of someone else's", async () => {
+    const identity = fixture.createWorkosIdentityWithRole("member");
+    await fixture.authHeadersFor(identity);
+    const auth = globalThis.__testApiAuthContext!;
+    const organizationId = auth.activeOrganization.localOrganizationId;
+    const ctx: ToolContext = {
+      conversationId: "conv_test",
+      organizationId,
+      localUserId: auth.user.localUserId,
+      membershipRole: "member",
+      projectId: null,
+      db,
+    };
+
+    const fileOfChatStartedBy = async (senderEmail: string) => {
+      const [chat] = await db
+        .insert(schema.interactions)
+        .values({ organizationId, source: "chat_ui", title: "Chat" })
+        .returning();
+      await db
+        .insert(schema.interactionMessages)
+        .values({ interactionId: chat!.id, senderType: "user", senderEmail, text: "hi" });
+      return {
+        id: "file_test",
+        organizationId,
+        projectId: null,
+        createdByUserId: null,
+        sourceInteractionId: chat!.id,
+      };
+    };
+
+    await expect(
+      toolCanAccessStoredFile(ctx, await fileOfChatStartedBy(auth.user.email)),
+    ).resolves.toBe(true);
+    await expect(
+      toolCanAccessStoredFile(ctx, await fileOfChatStartedBy("teammate@example.com")),
     ).resolves.toBe(false);
   });
 });

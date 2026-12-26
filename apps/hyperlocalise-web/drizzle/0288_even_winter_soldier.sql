@@ -1,0 +1,3 @@
+ALTER TABLE "project_visual_context_captures" ADD COLUMN "caption_source_file_id" uuid;--> statement-breakpoint
+ALTER TABLE "project_visual_context_captures" ADD CONSTRAINT "project_visual_context_captures_caption_source_file_id_repository_source_files_id_fk" FOREIGN KEY ("caption_source_file_id") REFERENCES "public"."repository_source_files"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+CREATE INDEX "idx_project_visual_context_captures_caption_file" ON "project_visual_context_captures" USING btree ("caption_source_file_id");

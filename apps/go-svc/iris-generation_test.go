@@ -18,7 +18,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/autumn"
+	"github.com/hyperlocalise/hyperlocalise/internal/background"
+
+	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore/memory"
 	"github.com/hyperlocalise/hyperlocalise/internal/publicauth"
@@ -38,6 +40,7 @@ func testIrisCredits() irisCreditConfig {
 }
 
 type stubIrisMeter struct {
+	deductions  []autumn.TrackDeduction
 	features    bool
 	tokens      bool
 	checkErr    error
@@ -70,7 +73,7 @@ func (s *stubIrisMeter) Track(_ context.Context, req autumn.TrackRequest) error 
 
 func (s *stubIrisMeter) TrackTokensCharged(_ context.Context, req autumn.TrackTokensRequest) (autumn.TrackTokensResponse, error) {
 	s.tokenTracks = append(s.tokenTracks, req)
-	return autumn.TrackTokensResponse{Value: s.charged}, s.trackErr
+	return autumn.TrackTokensResponse{Value: s.charged, Deductions: s.deductions}, s.trackErr
 }
 
 type presigningMemory struct {
@@ -388,6 +391,58 @@ func TestIrisGenerationReviewFixes(t *testing.T) {
 		require.Equal(t, 0, provider.calls)
 	})
 
+	t.Run("fails a job that panics, so a restart does not run it again", func(t *testing.T) {
+		provider := &stubIrisProvider{during: func() { panic("a bug") }}
+		api := newIrisGenerationFixture(t, provider)
+		rec := irisRequest(api, http.MethodPost, irisTestPath+"/generate", map[string]any{
+			"idempotencyKey": "88888888-8888-8888-8888-888888888888",
+			"request":        map[string]any{"model": "flux-2-klein", "prompt": "a cat"},
+		})
+		require.Equal(t, http.StatusOK, rec.Code)
+		var queued, job irisJobRecord
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &queued))
+		got := irisRequest(api, http.MethodGet, irisTestPath+"/jobs/"+queued.ID, nil)
+		require.NoError(t, json.Unmarshal(got.Body.Bytes(), &job))
+		require.Equal(t, "failed", job.Status)
+
+		api.recoverPending(t.Context())
+		require.Equal(t, 1, provider.calls)
+	})
+
+	t.Run("puts a job that a shutdown cut off back in the queue", func(t *testing.T) {
+		provider := &stubIrisProvider{blockUntilDone: true}
+		api := newIrisGenerationFixture(t, provider)
+		api.run = func(func()) {}
+		rec := irisRequest(api, http.MethodPost, irisTestPath+"/generate", map[string]any{
+			"idempotencyKey": "99999999-9999-9999-9999-999999999999",
+			"request":        map[string]any{"model": "flux-2-klein", "prompt": "a cat"},
+		})
+		require.Equal(t, http.StatusOK, rec.Code)
+		var job irisJobRecord
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &job))
+		job, err := api.loadJob(t.Context(), "org_local", job.ID)
+		require.NoError(t, err)
+
+		ctx, interrupt := context.WithCancelCause(t.Context())
+		provider.during = func() { interrupt(background.ErrInterrupted) }
+		api.runJob(ctx, job)
+		job, err = api.loadJob(t.Context(), "org_local", job.ID)
+		require.NoError(t, err)
+		require.Equal(t, "queued", job.Status)
+		require.Nil(t, job.Error)
+		require.Nil(t, job.StartedAt)
+
+		// The next instance can start it at once: the run lock is gone.
+		provider.during, provider.blockUntilDone = nil, false
+		provider.outputs = []irisProviderOutput{{Bytes: []byte("png-bytes"), Filename: "image.png", ContentType: "image/png"}}
+		api.run = func(fn func()) { fn() }
+		api.recoverPending(t.Context())
+		job, err = api.loadJob(t.Context(), "org_local", job.ID)
+		require.NoError(t, err)
+		require.Equal(t, "succeeded", job.Status)
+		require.Equal(t, 2, provider.calls)
+	})
+
 	t.Run("recovers queued jobs after a restart", func(t *testing.T) {
 		provider := &stubIrisProvider{outputs: []irisProviderOutput{{
 			Bytes: []byte("png-bytes"), Filename: "image.png", ContentType: "image/png",
@@ -664,6 +719,20 @@ func TestIrisSyntheticCredit(t *testing.T) {
 			model:  "custom/el-dubbing",
 			vendor: "elevenlabs",
 			output: 1,
+		},
+		{
+			name:   "elevenlabs lipsync bills the synced duration over the request",
+			job:    irisJobRecord{ID: "job_el_lipsync_synced", OrgID: "org_local", Model: "elevenlabs-lipsync", Request: irisGenerateRequest{"duration": float64(1)}, Assets: []irisJobAsset{{Filename: "lipsync.mp4", ContentType: "video/mp4", DurationSeconds: 300}}},
+			model:  "custom/el-minute",
+			vendor: "elevenlabs",
+			output: 5,
+		},
+		{
+			name:   "elevenlabs lipsync input minutes when no duration came back",
+			job:    irisJobRecord{ID: "job_el_lipsync", OrgID: "org_local", Model: "elevenlabs-lipsync", Request: irisGenerateRequest{"duration": float64(75)}},
+			model:  "custom/el-minute",
+			vendor: "elevenlabs",
+			output: 2,
 		},
 		{
 			name:   "fal lipsync video seconds",

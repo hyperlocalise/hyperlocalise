@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { writeApprovedTranslationsToProjectMemoriesSafely } from "@/lib/memory/write-approved-project-translations";
 import { captureNativeCatTranslationReporting } from "@/lib/projects/content-editor/native-cat-reporting-capture";
 import { and, eq } from "drizzle-orm";
 
@@ -64,6 +65,7 @@ import {
   projectTranslationRevisionColumns,
   recordProjectTranslationRevisions,
   revisionActorForProvenance,
+  syncActorForRevisionActor,
   writeProjectTranslations,
   type TranslationRevisionActor,
 } from "@/lib/projects/translations/project-translation-revisions";
@@ -328,29 +330,43 @@ export class NativeContentEditorService extends ProjectServiceBase {
       );
     }
 
-    const isDocument = Boolean(inferSupportedDocumentTranslationFileFormat(input.sourcePath));
-    const isHtml = inferSupportedDocumentTranslationFileFormat(input.sourcePath) === "html";
+    const documentFormat = inferSupportedDocumentTranslationFileFormat(input.sourcePath);
+    const isDocument = Boolean(documentFormat);
+    const isHtml = documentFormat === "html";
     const isPdf = Boolean(inferSupportedPdfTranslationFileFormat(input.sourcePath));
+    // The file view shows what the download writes: the saved file, or the strings once they
+    // changed after it, so a translated string shows in the document.
+    const translationDownloadPath = projectHtmlTranslationDownloadPath({
+      organizationSlug: input.organizationSlug,
+      projectId: input.projectId,
+      sourcePath: input.sourcePath,
+      targetLocale: input.targetLocale,
+      branchName: input.branchName,
+    });
     const loadKeyedFileDocumentView = async () =>
       isHtml
         ? await this.loadGeneratedTranslationFileDocumentView({
             input,
             sourceFileId: sourceFile.id,
-            targetDownloadPath: projectHtmlTranslationDownloadPath({
-              organizationSlug: input.organizationSlug,
-              projectId: input.projectId,
-              sourcePath: input.sourcePath,
-              targetLocale: input.targetLocale,
-            }),
+            targetDownloadPath: translationDownloadPath,
           })
-        : isDocument
-          ? publicDocumentView(await this.loadDocumentView({ input, sourceFileId: sourceFile.id }))
-          : isOffice || isPdf
-            ? await this.loadGeneratedTranslationFileDocumentView({
-                input,
-                sourceFileId: sourceFile.id,
-              })
-            : undefined;
+        : documentFormat === "markdown" || documentFormat === "mdx"
+          ? {
+              ...publicDocumentView(
+                await this.loadDocumentView({ input, sourceFileId: sourceFile.id }),
+              ),
+              targetAssetUrl: translationDownloadPath,
+            }
+          : isDocument
+            ? publicDocumentView(
+                await this.loadDocumentView({ input, sourceFileId: sourceFile.id }),
+              )
+            : isOffice || isPdf
+              ? await this.loadGeneratedTranslationFileDocumentView({
+                  input,
+                  sourceFileId: sourceFile.id,
+                })
+              : undefined;
     const paginationInput = input.pagination ?? {
       offset: 0,
       limit: legacyNativeContentEditorSegmentLimit,
@@ -837,6 +853,7 @@ export class NativeContentEditorService extends ProjectServiceBase {
           projectId: input.input.projectId,
           sourcePath: input.input.sourcePath,
           targetLocale: input.input.targetLocale,
+          branchName: input.input.branchName,
         }),
       imageVariantId: null,
     };
@@ -1079,6 +1096,8 @@ export class NativeContentEditorService extends ProjectServiceBase {
     translationKeyIds: string[];
     isHidden: boolean;
     sourcePath?: string;
+    /** The person changing the strings. */
+    actorUserId: string;
   }) {
     let repositorySourceFileId: string | undefined;
     if (input.sourcePath && !isContentEditorAllFilesSourcePath(input.sourcePath)) {
@@ -1099,6 +1118,7 @@ export class NativeContentEditorService extends ProjectServiceBase {
       translationKeyIds: input.translationKeyIds,
       isHidden: input.isHidden,
       repositorySourceFileId,
+      actor: { actorKind: "user", actorUserId: input.actorUserId },
     });
   }
 
@@ -1108,6 +1128,8 @@ export class NativeContentEditorService extends ProjectServiceBase {
     translationKeyId: string;
     maxLength: number | null;
     sourcePath?: string;
+    /** The person changing the string. */
+    actorUserId: string;
   }) {
     let repositorySourceFileId: string | undefined;
     if (input.sourcePath && !isContentEditorAllFilesSourcePath(input.sourcePath)) {
@@ -1128,6 +1150,7 @@ export class NativeContentEditorService extends ProjectServiceBase {
       translationKeyId: input.translationKeyId,
       maxLength: input.maxLength,
       repositorySourceFileId,
+      actor: { actorKind: "user", actorUserId: input.actorUserId },
     });
   }
 
@@ -1187,6 +1210,10 @@ export class NativeContentEditorService extends ProjectServiceBase {
     const provenance = input.provenance ?? "manual";
     const reviewedAt = input.approve ? new Date() : null;
     const reviewedByUserId = input.approve ? (input.actorUserId ?? null) : null;
+    const revisionActor = input.actor ?? {
+      actorKind: revisionActorForProvenance(provenance).actorKind,
+      actorUserId: input.actorUserId ?? null,
+    };
 
     const { saved, sourceJobId } = await writeProjectTranslations(
       this.database,
@@ -1194,6 +1221,7 @@ export class NativeContentEditorService extends ProjectServiceBase {
         organizationId: input.organizationId,
         translationKeyIds: [key.id],
         targetLocales: [input.targetLocale],
+        actor: syncActorForRevisionActor(revisionActor),
       },
       async (tx, before) => {
         const [existing] = before.values();
@@ -1242,10 +1270,13 @@ export class NativeContentEditorService extends ProjectServiceBase {
           await recordProjectTranslationRevisions(tx, {
             before,
             saved: [saved],
-            actor: input.actor ?? {
-              actorKind: revisionActorForProvenance(provenance).actorKind,
-              actorUserId: input.actorUserId ?? null,
-            },
+            actor: revisionActor,
+          });
+          // HL-1158: an approved save goes into the project's writable memories.
+          await writeApprovedTranslationsToProjectMemoriesSafely(tx, {
+            organizationId: input.organizationId,
+            projectId: input.projectId,
+            translationIds: saved.status === "approved" ? [saved.id] : [],
           });
         }
         return { saved, sourceJobId };
@@ -1302,6 +1333,10 @@ export class NativeContentEditorService extends ProjectServiceBase {
       input.status === "approved" || input.status === "rejected"
         ? (input.actorUserId ?? null)
         : null;
+    const revisionActor: TranslationRevisionActor = input.actor ?? {
+      actorKind: input.actorUserId ? "user" : "system",
+      actorUserId: input.actorUserId ?? null,
+    };
 
     const updated = await writeProjectTranslations(
       this.database,
@@ -1309,6 +1344,7 @@ export class NativeContentEditorService extends ProjectServiceBase {
         organizationId: input.organizationId,
         translationKeyIds: [input.translationKeyId],
         targetLocales: [input.targetLocale],
+        actor: syncActorForRevisionActor(revisionActor),
       },
       async (tx, before) => {
         const [updated] = await tx
@@ -1331,10 +1367,13 @@ export class NativeContentEditorService extends ProjectServiceBase {
           await recordProjectTranslationRevisions(tx, {
             before,
             saved: [updated],
-            actor: input.actor ?? {
-              actorKind: input.actorUserId ? "user" : "system",
-              actorUserId: input.actorUserId ?? null,
-            },
+            actor: revisionActor,
+          });
+          // HL-1158: approving goes into the project's writable memories.
+          await writeApprovedTranslationsToProjectMemoriesSafely(tx, {
+            organizationId: input.organizationId,
+            projectId: input.projectId,
+            translationIds: updated.status === "approved" ? [updated.id] : [],
           });
         }
         return updated;

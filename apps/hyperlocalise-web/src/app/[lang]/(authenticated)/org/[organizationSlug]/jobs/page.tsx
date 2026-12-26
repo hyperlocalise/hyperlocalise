@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import { generateAuthenticatedPageMetadata } from "@/lib/seo/authenticated-page-metadata";
+import { requireAppAuthContext } from "@/lib/workos/app-auth";
 
 import { JobsPageContent } from "./_components/jobs-page-content";
 
@@ -24,5 +25,6 @@ export default function JobsPage({ params }: { params: Promise<{ organizationSlu
 
 async function JobsPageLoader({ params }: { params: Promise<{ organizationSlug: string }> }) {
   const { organizationSlug } = await params;
+  await requireAppAuthContext({ organizationSlug });
   return <JobsPageContent organizationSlug={organizationSlug} />;
 }

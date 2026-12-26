@@ -32,9 +32,8 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function renderOrganizationError() {
+function renderOrganizationError(error = new Error("organization route failed")) {
   const unstableRetry = vi.fn();
-  const error = new Error("organization route failed");
 
   render(
     <IntlProvider locale="en" messages={{}}>
@@ -55,7 +54,7 @@ describe("OrganizationError", () => {
     await waitFor(() => {
       expect(consoleError).toHaveBeenCalledWith(error);
     });
-    expect(screen.getByRole("button", { name: "Go to dashboard" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Go to dashboard" })).toHaveAttribute(
       "href",
       "/ja-JP/org/acme-team/dashboard",
     );
@@ -63,5 +62,16 @@ describe("OrganizationError", () => {
     await user.click(screen.getByRole("button", { name: "Try again" }));
 
     expect(unstableRetry).toHaveBeenCalledOnce();
+  });
+  it("loads the whole page again when the page's code did not download", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const reload = vi.spyOn(window.location, "reload").mockImplementation(() => undefined);
+    const error = Object.assign(new Error("Failed to load chunk"), { name: "ChunkLoadError" });
+    const { unstableRetry } = renderOrganizationError(error);
+
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+
+    expect(reload).toHaveBeenCalledOnce();
+    expect(unstableRetry).not.toHaveBeenCalled();
   });
 });

@@ -11,92 +11,22 @@
  * Version 2.0 or later.
  */
 import { nativeJobSourceFileDisplayLabel } from "@/lib/projects/jobs/native-job-source-file-display";
+import { parseProjectIcon } from "@/packages/projects/choosing-project-icons/project-icon";
+import {
+  dailySeriesDays,
+  isOverviewJobKind,
+  OVERVIEW_LOOKBACK_DAYS,
+  utcDayKey,
+  type OverviewActivityItem,
+  type OverviewJobKind,
+  type OverviewProjectItem,
+  type OverviewResolvedTitle,
+} from "@/packages/workspace/viewing-overview/overview";
 
-export const OVERVIEW_LOOKBACK_DAYS = 7;
 export const OVERVIEW_ACTIVITY_LIMIT = 4;
-export const OVERVIEW_PROJECT_LIMIT = 2;
+export const OVERVIEW_PROJECT_LIMIT = 3;
 export const OVERVIEW_BOARD_LIMIT = 3;
 export const OVERVIEW_AUTOMATION_LIMIT = 3;
-
-export type OverviewMetricSeries = {
-  count: number;
-  series: number[];
-};
-
-export type OverviewJobKind =
-  | "translation"
-  | "research"
-  | "review"
-  | "proofread"
-  | "sync"
-  | "asset_management";
-
-export type OverviewResolvedTitle =
-  | { kind: "text"; text: string }
-  | { kind: "review"; criteria: string }
-  | { kind: "sync"; direction: string | null; connectorKind: string }
-  | { kind: "id"; id: string };
-
-export type OverviewActivityItem = {
-  id: string;
-  kind: "job" | "automation";
-  title: OverviewResolvedTitle;
-  projectName: string | null;
-  jobKind: OverviewJobKind | null;
-  jobType: string | null;
-  status: string;
-  href: string | null;
-  updatedAt: string;
-  attention: boolean;
-};
-
-export type OverviewProjectItem = {
-  id: string;
-  name: string;
-  source: "native" | "external_tms";
-  providerKind: string | null;
-  domain: string | null;
-  localeRoute: string;
-  latestJobTitle: OverviewResolvedTitle | null;
-  latestJobAt: string | null;
-  openCount: number;
-  failedCount: number;
-  href: string;
-};
-
-export type OverviewBoardItem = {
-  id: string;
-  identifier: string;
-  title: string;
-  projectName: string;
-  locale: string | null;
-  priority: string | null;
-  updatedAt: string;
-  href: string;
-};
-
-export type OverviewAutomationItem = {
-  id: string;
-  automationId: string;
-  name: string;
-  triggerSource: string;
-  status: string;
-  updatedAt: string;
-  href: string;
-};
-
-export type WorkspaceOverviewSnapshot = {
-  metrics: {
-    jobs: OverviewMetricSeries;
-    translations: OverviewMetricSeries;
-    automations: { total: number; paused: number } | null;
-    issues: { open: number; p1: number };
-  };
-  activity: OverviewActivityItem[];
-  projects: OverviewProjectItem[];
-  board: OverviewBoardItem[];
-  automations: OverviewAutomationItem[];
-};
 
 export type OverviewJobTitleInput = {
   id: string;
@@ -112,21 +42,6 @@ export type OverviewJobTitleInput = {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
-}
-
-export function utcDayKey(date: Date): string {
-  return date.toISOString().slice(0, 10);
-}
-
-export function dailySeriesDays(now = new Date(), days = OVERVIEW_LOOKBACK_DAYS): Date[] {
-  const startUtc = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
-  const dates: Date[] = [];
-
-  for (let offset = days - 1; offset >= 0; offset -= 1) {
-    dates.push(new Date(startUtc - offset * 86_400_000));
-  }
-
-  return dates;
 }
 
 export function fillDailySeries(
@@ -189,22 +104,11 @@ export function overviewJobKindValue(job: { kind: string; type?: string | null }
   return { jobKind, jobType: null };
 }
 
-export function isOverviewJobKind(value: string): value is OverviewJobKind {
-  return (
-    value === "translation" ||
-    value === "research" ||
-    value === "review" ||
-    value === "proofread" ||
-    value === "sync" ||
-    value === "asset_management"
-  );
-}
-
 export function formatOverviewLocaleRoute(
   sourceLocale: string | null | undefined,
   targetLocales: readonly string[] | null | undefined,
 ): string {
-  const source = sourceLocale?.trim() || "—";
+  const source = sourceLocale?.trim() ?? "";
   const targets = targetLocales?.filter((locale) => locale.trim().length > 0) ?? [];
   if (targets.length === 0) {
     return source;
@@ -212,7 +116,7 @@ export function formatOverviewLocaleRoute(
 
   const preview = targets.slice(0, 2).join(", ");
   const suffix = targets.length > 2 ? ` +${targets.length - 2}` : "";
-  return `${source} → ${preview}${suffix}`;
+  return `${source ? `${source} → ` : ""}${preview}${suffix}`;
 }
 
 export function rankOverviewActivity(
@@ -281,6 +185,9 @@ export function mergeOverviewProjectSources<T extends { id: string }>(input: {
 export type OverviewLiveProjectSource = {
   id: string;
   name: string;
+  description?: string | null;
+  icon?: unknown;
+  logoUrl?: string | null;
   source?: "native" | "external_tms";
   externalProviderKind?: string | null;
   sourceLocale?: string | null;
@@ -296,6 +203,9 @@ export function overviewProjectFromLiveSource(
   return {
     id: project.id,
     name: project.name,
+    description: project.description ?? extras?.description ?? null,
+    icon: extras?.icon ?? parseProjectIcon(project.icon),
+    logoUrl: project.logoUrl ?? extras?.logoUrl ?? null,
     source: "external_tms",
     providerKind: project.externalProviderKind ?? extras?.providerKind ?? null,
     domain: extras?.domain ?? null,
@@ -304,6 +214,9 @@ export function overviewProjectFromLiveSource(
     latestJobAt: extras?.latestJobAt ?? null,
     openCount: extras?.openCount ?? project.openJobCount ?? 0,
     failedCount: extras?.failedCount ?? 0,
+    nextDueAt: extras?.nextDueAt ?? null,
+    dueAt: extras?.dueAt ?? null,
+    deliveryFailed: extras?.deliveryFailed ?? false,
     href: extras?.href ?? `/org/${organizationSlug}/projects/${encodeURIComponent(project.id)}`,
   };
 }

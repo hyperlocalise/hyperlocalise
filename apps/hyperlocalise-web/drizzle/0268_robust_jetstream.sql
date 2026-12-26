@@ -1,0 +1,1 @@
+ALTER TABLE "projects" ADD COLUMN "owning_team_locales" text[] DEFAULT '{}'::text[] NOT NULL;

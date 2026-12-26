@@ -89,7 +89,9 @@ func TestDecodeVisualContextMatchMessage(t *testing.T) {
 	}{
 		{name: "valid", body: validMatchBody()},
 		{name: "malformed", body: `{`, wantErr: "invalid visual context match message"},
-		{name: "unknown version", body: `{"schemaVersion":2,"processId":"` + testProcessID + `"}`, wantErr: "unsupported visual context match message"},
+		{name: "unknown version", body: `{"schemaVersion":3,"processId":"` + testProcessID + `"}`, wantErr: "unsupported visual context match message"},
+		{name: "video scan", body: `{"schemaVersion":2,"kind":"video_scan","processId":"` + testProcessID + `"}`},
+		{name: "unknown kind", body: `{"schemaVersion":2,"processId":"` + testProcessID + `"}`, wantErr: "unsupported visual context match message"},
 		{name: "missing version", body: `{"processId":"` + testProcessID + `"}`, wantErr: "unsupported visual context match message"},
 		{name: "missing process", body: `{"schemaVersion":1}`, wantErr: "invalid visual context match process id"},
 		{name: "invalid process", body: `{"schemaVersion":1,"processId":"proc-1"}`, wantErr: "invalid visual context match process id"},
@@ -235,24 +237,24 @@ func TestProcessReturnsRepositoryErrorsForRetry(t *testing.T) {
 	candidates := []matchCandidate{{KeyID: "hello", SourceText: "Hello"}}
 
 	repo := &fakeMatchRepo{claimErr: repoErr}
-	require.ErrorIs(t, testWorker(t, repo, &fakeDetector{}, nil).Process(context.Background(), testProcessID), repoErr)
+	require.ErrorIs(t, processError(testWorker(t, repo, &fakeDetector{}, nil), testProcessID), repoErr)
 
 	repo = &fakeMatchRepo{ok: true, process: readyProcess("local", "shot.png", "image/png"), loadErr: repoErr}
-	require.ErrorIs(t, testWorker(t, repo, &fakeDetector{}, nil).Process(context.Background(), testProcessID), repoErr)
+	require.ErrorIs(t, processError(testWorker(t, repo, &fakeDetector{}, nil), testProcessID), repoErr)
 	require.Zero(t, repo.failCalls)
 
 	repo = &fakeMatchRepo{ok: true, process: readyProcess("local", "shot.png", "image/png"), completeErr: repoErr}
-	require.ErrorIs(t, testWorker(t, repo, &fakeDetector{}, nil).Process(context.Background(), testProcessID), repoErr)
+	require.ErrorIs(t, processError(testWorker(t, repo, &fakeDetector{}, nil), testProcessID), repoErr)
 
 	store := memory.New()
 	png := mustTestPNG(t, 2, 2)
 	_, err := store.Put(context.Background(), objectstore.PutInput{Key: "shot.png", Body: bytes.NewReader(png), Size: int64(len(png)), ContentType: "image/png"})
 	require.NoError(t, err)
 	repo = &fakeMatchRepo{ok: true, process: readyProcess("local", "shot.png", "image/png"), candidates: candidates, completeErr: repoErr}
-	require.ErrorIs(t, testWorker(t, repo, &fakeDetector{lines: []ocrLine{confidentLine("Hello", 0.1, 0.1, 0.2, 0.05)}}, registryWith(t, store)).Process(context.Background(), testProcessID), repoErr)
+	require.ErrorIs(t, processError(testWorker(t, repo, &fakeDetector{lines: []ocrLine{confidentLine("Hello", 0.1, 0.1, 0.2, 0.05)}}, registryWith(t, store)), testProcessID), repoErr)
 
 	repo = &fakeMatchRepo{ok: true, process: claimedProcess{ID: testProcessID, Attempts: maxMatchAttempts + 1}, failErr: repoErr}
-	require.ErrorIs(t, testWorker(t, repo, &fakeDetector{}, nil).Process(context.Background(), testProcessID), repoErr)
+	require.ErrorIs(t, processError(testWorker(t, repo, &fakeDetector{}, nil), testProcessID), repoErr)
 }
 
 func TestProcessDownloadFailures(t *testing.T) {
@@ -273,7 +275,7 @@ func TestProcessDownloadFailures(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			repo := &fakeMatchRepo{ok: true, process: readyProcess(tt.location, "shot.png", "image/png"), candidates: candidates}
 			detector := &fakeDetector{}
-			err := testWorker(t, repo, detector, registryWith(t, tt.store)).Process(context.Background(), testProcessID)
+			err := processError(testWorker(t, repo, detector, registryWith(t, tt.store)), testProcessID)
 			if tt.wantCode != "" {
 				require.NoError(t, err)
 				require.Equal(t, tt.wantCode, repo.failCode)
@@ -294,7 +296,7 @@ func TestProcessFailsPermanentlyForUnsupportedDetectorInput(t *testing.T) {
 	repo := &fakeMatchRepo{ok: true, process: readyProcess("local", "shot.png", "image/png"), candidates: []matchCandidate{{KeyID: "hello", SourceText: "Hello"}}}
 	detector := textractDetector{client: &fakeTextract{err: &smithy.GenericAPIError{Code: "BadDocumentException"}}}
 
-	require.NoError(t, testWorker(t, repo, detector, registryWith(t, store)).Process(context.Background(), testProcessID))
+	require.NoError(t, processError(testWorker(t, repo, detector, registryWith(t, store)), testProcessID))
 	require.Equal(t, errorCodeUnsupportedImage, repo.failCode)
 	require.Zero(t, repo.completeCalls)
 }

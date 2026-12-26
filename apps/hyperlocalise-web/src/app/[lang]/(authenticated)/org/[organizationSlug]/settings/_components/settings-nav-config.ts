@@ -12,44 +12,17 @@
  */
 
 import type { OrganizationCapability } from "@/api/auth/policy";
+import type {
+  SettingsNavGroupId,
+  SettingsNavItemId,
+} from "@/packages/workspace/browsing-settings/settings-sections";
 import { stripAppLocalePrefix } from "@/components/app-shell/navigation-config";
-
-export const settingsNavItemIds = [
-  "general",
-  "project-templates",
-  "job-templates",
-  "activity-logs",
-  "members",
-  "integrations",
-  "ai-engine",
-  "domains",
-  "hyperlab",
-  "billing",
-  "api-keys",
-  "webhooks",
-  "cdn",
-  "account",
-  "preferences",
-] as const;
-
-export type SettingsNavItemId = (typeof settingsNavItemIds)[number];
-
-export const settingsNavGroupIds = [
-  "workspace",
-  "members-teams",
-  "integrations-ai",
-  "apps",
-  "billing",
-  "developer",
-  "you",
-] as const;
-
-export type SettingsNavGroupId = (typeof settingsNavGroupIds)[number];
 
 export type SettingsNavItemConfig = {
   id: SettingsNavItemId;
   href: string;
-  requiredCapability?: OrganizationCapability;
+  /** Any one of these shows the item. */
+  requiredCapability?: OrganizationCapability | readonly OrganizationCapability[];
 };
 
 export type SettingsNavGroupConfig = {
@@ -59,9 +32,18 @@ export type SettingsNavGroupConfig = {
 
 export const settingsNavGroups: readonly SettingsNavGroupConfig[] = [
   {
+    id: "personal",
+    items: [
+      { id: "account", href: "account" },
+      { id: "preferences", href: "preferences" },
+    ],
+  },
+  {
     id: "workspace",
     items: [
       { id: "general", href: "" },
+      { id: "members", href: "members" },
+      { id: "sign-in", href: "sign-in", requiredCapability: "workspace:manage" },
       {
         id: "project-templates",
         href: "project-templates",
@@ -72,48 +54,29 @@ export const settingsNavGroups: readonly SettingsNavGroupConfig[] = [
         href: "job-templates",
         requiredCapability: "projects:read",
       },
+      { id: "billing", href: "billing", requiredCapability: "billing:read" },
+      { id: "activity-logs", href: "activity-logs", requiredCapability: "activity_logs:read" },
+    ],
+  },
+  {
+    id: "integrations-features",
+    items: [
       {
-        id: "activity-logs",
-        href: "activity-logs",
-        requiredCapability: "activity_logs:read",
+        id: "integrations",
+        href: "integrations",
+        // Everyone who approves translations connects their own Linear account there.
+        requiredCapability: ["integrations:read", "reviews:approve"],
       },
-    ],
-  },
-  {
-    id: "members-teams",
-    items: [{ id: "members", href: "members" }],
-  },
-  {
-    id: "integrations-ai",
-    items: [
-      { id: "integrations", href: "integrations", requiredCapability: "integrations:read" },
       { id: "ai-engine", href: "ai-engine" },
-    ],
-  },
-  {
-    id: "apps",
-    items: [
       { id: "domains", href: "domains" },
       { id: "hyperlab", href: "hyperlab", requiredCapability: "experiments:read" },
     ],
   },
   {
-    id: "billing",
-    items: [{ id: "billing", href: "billing", requiredCapability: "billing:read" }],
-  },
-  {
     id: "developer",
     items: [
-      { id: "api-keys", href: "api-keys", requiredCapability: "api_keys:read" },
+      { id: "api-keys", href: "api-keys" },
       { id: "webhooks", href: "webhooks", requiredCapability: "api_keys:read" },
-      { id: "cdn", href: "cdn", requiredCapability: "projects:read" },
-    ],
-  },
-  {
-    id: "you",
-    items: [
-      { id: "account", href: "account" },
-      { id: "preferences", href: "preferences" },
     ],
   },
 ];
@@ -134,7 +97,9 @@ export function filterVisibleSettingsNavGroups(
       if (!item.requiredCapability) {
         return true;
       }
-      return capabilities.includes(item.requiredCapability);
+      return [item.requiredCapability]
+        .flat()
+        .some((capability) => capabilities.includes(capability));
     });
 
     if (items.length === 0) {
@@ -155,8 +120,7 @@ export function resolveActiveSettingsNavItem(
 
   if (
     normalizedPath.startsWith(`${settingsRoot}/members`) ||
-    normalizedPath.startsWith(`${orgRoot}/members`) ||
-    normalizedPath.startsWith(`${orgRoot}/teams`)
+    normalizedPath.startsWith(`${settingsRoot}/teams`)
   ) {
     return "members";
   }
@@ -195,6 +159,10 @@ export function resolveActiveSettingsNavItem(
     return "general";
   }
 
+  if (normalizedPath.startsWith(`${settingsRoot}/sign-in`)) {
+    return "sign-in";
+  }
+
   if (normalizedPath.startsWith(`${settingsRoot}/project-templates`)) {
     return "project-templates";
   }
@@ -225,10 +193,6 @@ export function resolveActiveSettingsNavItem(
 
   if (normalizedPath.startsWith(`${settingsRoot}/webhooks`)) {
     return "webhooks";
-  }
-
-  if (normalizedPath.startsWith(`${settingsRoot}/cdn`)) {
-    return "cdn";
   }
 
   return "general";

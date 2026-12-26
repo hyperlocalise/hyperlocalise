@@ -66,7 +66,9 @@ describe("GitHub repository automation agents", () => {
     });
 
     expect(resolveHyperlocaliseAgentLanguageModelMock).toHaveBeenCalledWith({
+      capability: "coding",
       organizationId: "org_1",
+      projectId: null,
     });
     expect(toolLoopAgentCtor).toHaveBeenCalledWith(expect.objectContaining({ model: ownModel }));
     expect(meteringMock).toHaveBeenCalledWith(
@@ -101,5 +103,38 @@ describe("GitHub repository automation agents", () => {
         aiCreditCredentialSource: "gateway",
       }),
     );
+  });
+
+  it("meters each review of one commit on its own, and a retried one once", async () => {
+    const review = async (workflowRunId: string) => {
+      await runGithubPullRequestReviewAgent({
+        organizationId: "org_1",
+        sandboxId: "sbx_1",
+        workflowRunId,
+        pullRequestNumber: 7,
+        headSha: "def",
+        baseSha: null,
+        changedPaths: [],
+        diffExcerpt: "",
+        additionalPrompt: "",
+      });
+      await runRepositoryLocalisationAgentForCommit({
+        organizationId: "org_1",
+        sandboxId: "sbx_1",
+        workflowRunId,
+        commitSha: "abc",
+        parentCommitSha: null,
+        changedPaths: [],
+        diffExcerpt: "",
+      });
+      return meteringMock.mock.calls
+        .slice(-2)
+        .map(([input]) => (input as unknown as { operationKey: string }).operationKey);
+    };
+
+    const first = await review("wrun_1");
+    expect(await review("wrun_1")).toEqual(first);
+    const second = await review("wrun_2");
+    expect(new Set([...first, ...second]).size).toBe(4);
   });
 });

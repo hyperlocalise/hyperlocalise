@@ -12,9 +12,14 @@
  */
 import { z } from "zod";
 
-import { translationOrigins } from "@/lib/projects/translations/translation-origin-rule";
+import { isValidLabelId, labelIdSchema } from "@/lib/projects/content-editor/label-id";
+import {
+  isTranslationOrigin,
+  translationOrigins,
+} from "@/lib/projects/translations/translation-origin-rule";
 import { isTranslatedByQualifier } from "@/lib/projects/translations/translated-by-qualifier";
-import { translationQaScanCheckTypes } from "@/lib/qa/types";
+import { translationQaScanCheckTypes } from "@/packages/qa/setting-checks/qa-check";
+import { firstDayOf, isDatePeriod } from "@/lib/time-zone/date-periods";
 
 export const crowdinUnresolvedIssueQualifiers = [
   "general_question",
@@ -50,6 +55,11 @@ export const contentEditorApprovalStatuses = [
 ] as const;
 export const contentEditorPresenceFilters = ["with", "without"] as const;
 export const contentEditorVisibilityFilters = ["visible", "hidden"] as const;
+/**
+ * Visual context coverage. `with`: a manual or accepted screenshot binding. `without`: no
+ * binding. `auto_only`: only automatic matches nobody has reviewed (native projects).
+ */
+export const contentEditorScreenshotFilters = ["with", "without", "auto_only"] as const;
 
 export const crowdinQaIssueQualifiers = [
   "empty_translation",
@@ -77,29 +87,17 @@ export const crowdinQaIssueQualifiers = [
 export const crowdinMachineTranslationQualifiers = ["tm", "mt", "ai"] as const;
 export const nativeMachineTranslationQualifiers = ["translation_job", "agent", "import"] as const;
 
-export const crowdinQaCroqlByQualifier: Record<(typeof crowdinQaIssueQualifiers)[number], string> =
-  {
-    empty_translation: "has empty translation qa issues",
-    translation_length: "has translation length qa issues",
-    tags_mismatch: "has tags mismatch qa issues",
-    spaces_mismatch: "has spaces mismatch qa issues",
-    variables_mismatch: "has variables mismatch qa issues",
-    punctuation_mismatch: "has punctuation mismatch qa issues",
-    character_case_mismatch: "has character case mismatch qa issues",
-    special_characters_mismatch: "has special characters mismatch qa issues",
-    incorrect_translation: "has incorrect translation qa issues",
-    spelling: "has spelling qa issues",
-    icu_syntax: "has icu syntax qa issues",
-    terms: "has terms qa issues",
-    duplicate_translation: "has duplicate translation qa issues",
-    ftl_syntax: "has ftl syntax qa issues",
-    android_syntax: "has android syntax qa issues",
-    numbers_mismatch: "has numbers mismatch qa issues",
-    ai: "has ai qa issues",
-    outdated_translation: "has outdated translation qa issues",
-    mdx_syntax: "has mdx syntax qa issues",
-    custom: "has custom qa issues",
-  };
+/** Asks for any value of a quick filter that an advanced field holds. */
+export const ANY_QUEUE_FILTER_QUALIFIER = "any";
+
+function quickFieldSchema(isQualifier: (value: string) => boolean) {
+  return z
+    .string()
+    .trim()
+    .max(64)
+    .refine((value) => value === ANY_QUEUE_FILTER_QUALIFIER || isQualifier(value))
+    .optional();
+}
 
 function isIsoCalendarDate(value: string) {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
@@ -121,46 +119,26 @@ const isoDateSchema = z
   .refine(isIsoCalendarDate, "Date must be a real YYYY-MM-DD calendar date")
   .optional();
 
-export const contentEditorAdvancedQueueFilterLabelLimit = 50;
-
-const labelIdSchema = z
+/** A day, or a period such as `last_7_days` that keeps up with today. */
+const isoDateOrPeriodSchema = z
   .string()
-  .trim()
-  .min(1)
-  .max(64)
-  .regex(/^[A-Za-z0-9_-]+$/);
+  .refine(
+    (value) => isDatePeriod(value) || isIsoCalendarDate(value),
+    "Date must be a real YYYY-MM-DD calendar date or a period",
+  )
+  .optional();
 
-/** A label id, which on native projects is a key tag: the rule internal/keymeta enforces. */
-export function isValidLabelId(value: string) {
-  return labelIdSchema.safeParse(value).success && value.trim() === value;
-}
+export const contentEditorAdvancedQueueFilterLabelLimit = 50;
 
 function capLabelIds(ids: readonly string[]) {
   return [...new Set(ids)].slice(0, contentEditorAdvancedQueueFilterLabelLimit);
 }
 
-export function nextAdvancedQueueFilterLabelIds(
-  selectedIds: readonly string[],
-  id: string,
-  selected: boolean,
-): string[] {
-  if (!selected) {
-    return selectedIds.filter((value) => value !== id);
-  }
-  if (
-    selectedIds.includes(id) ||
-    selectedIds.length >= contentEditorAdvancedQueueFilterLabelLimit
-  ) {
-    return [...selectedIds];
-  }
-  return [...selectedIds, id];
-}
-
 export const contentEditorAdvancedQueueFilterSchema = z
   .object({
-    addedFrom: isoDateSchema,
+    addedFrom: isoDateOrPeriodSchema,
     addedTo: isoDateSchema,
-    updatedFrom: isoDateSchema,
+    updatedFrom: isoDateOrPeriodSchema,
     updatedTo: isoDateSchema,
     includeLabelMode: z.enum(contentEditorLabelIncludeModes).optional(),
     includeLabelIds: z
@@ -172,14 +150,30 @@ export const contentEditorAdvancedQueueFilterSchema = z
       .array(labelIdSchema)
       .max(contentEditorAdvancedQueueFilterLabelLimit)
       .optional(),
+    /** Only the strings that carry no label (no tag on native projects). */
+    withoutLabels: z.boolean().optional(),
     stringType: z.enum(contentEditorStringTypes).optional(),
     translationStatus: z.enum(contentEditorTranslationStatuses).optional(),
     approvalStatus: z.enum(contentEditorApprovalStatuses).optional(),
     qaIssues: z.enum(contentEditorPresenceFilters).optional(),
     qaIssueType: z.string().trim().min(1).max(64).optional(),
     comments: z.enum(contentEditorPresenceFilters).optional(),
-    screenshots: z.enum(contentEditorPresenceFilters).optional(),
+    screenshots: z.enum(contentEditorScreenshotFilters).optional(),
     visibility: z.enum(contentEditorVisibilityFilters).optional(),
+    /**
+     * The quick filters that would otherwise take the place of a status, so any of them can be on
+     * together with it: open queries, the author, how the text came about and machine translation.
+     */
+    queries: quickFieldSchema((value) =>
+      (nativeUnresolvedIssueQualifiers as readonly string[]).includes(value),
+    ),
+    translatedBy: quickFieldSchema(isTranslatedByQualifier),
+    origin: quickFieldSchema(isTranslationOrigin),
+    machineTranslated: quickFieldSchema((value) =>
+      [...crowdinMachineTranslationQualifiers, ...nativeMachineTranslationQualifiers].some(
+        (qualifier) => qualifier === value,
+      ),
+    ),
     /** Only the strings of this key job. */
     jobId: z.string().trim().min(1).max(128).optional(),
   })
@@ -195,6 +189,7 @@ export type ContentEditorTranslationStatus = (typeof contentEditorTranslationSta
 export type ContentEditorApprovalStatus = (typeof contentEditorApprovalStatuses)[number];
 export type ContentEditorPresenceFilter = (typeof contentEditorPresenceFilters)[number];
 export type ContentEditorVisibilityFilter = (typeof contentEditorVisibilityFilters)[number];
+export type ContentEditorScreenshotFilter = (typeof contentEditorScreenshotFilters)[number];
 export type CrowdinQaIssueQualifier = (typeof crowdinQaIssueQualifiers)[number];
 export type CrowdinMachineTranslationQualifier =
   (typeof crowdinMachineTranslationQualifiers)[number];
@@ -211,14 +206,23 @@ export function advancedQueueFilterSupportsLabels(providerKind: string | null | 
   return providerKind == null || providerKind === "native" || providerKind === "crowdin";
 }
 
+/** Crowdin screenshots, and on native projects visual context bindings. */
 export function advancedQueueFilterSupportsScreenshots(providerKind: string | null | undefined) {
-  return providerKind === "crowdin";
+  return providerKind == null || providerKind === "native" || providerKind === "crowdin";
 }
 
+/** Only native projects know which screenshot matches are automatic and unreviewed. */
+export function advancedQueueFilterSupportsUnreviewedScreenshots(
+  providerKind: string | null | undefined,
+) {
+  return providerKind == null || providerKind === "native";
+}
+
+/** Partly translated or approved: some target languages are, others are not. */
 export function advancedQueueFilterSupportsPartialStatuses(
   providerKind: string | null | undefined,
 ) {
-  return providerKind === "crowdin";
+  return providerKind == null || providerKind === "native" || providerKind === "crowdin";
 }
 
 export function catQueueFilterQueryParams(input: {
@@ -257,6 +261,7 @@ export function compactAdvancedQueueFilter(
     compacted.excludeLabelMode = filter.excludeLabelMode ?? "exclude_all";
     compacted.excludeLabelIds = capLabelIds(filter.excludeLabelIds);
   }
+  if (filter.withoutLabels === true) compacted.withoutLabels = true;
   if (filter.stringType) compacted.stringType = filter.stringType;
   if (filter.translationStatus) compacted.translationStatus = filter.translationStatus;
   if (filter.approvalStatus) compacted.approvalStatus = filter.approvalStatus;
@@ -265,6 +270,10 @@ export function compactAdvancedQueueFilter(
   if (filter.comments) compacted.comments = filter.comments;
   if (filter.screenshots) compacted.screenshots = filter.screenshots;
   if (filter.visibility) compacted.visibility = filter.visibility;
+  if (filter.queries) compacted.queries = filter.queries;
+  if (filter.translatedBy) compacted.translatedBy = filter.translatedBy;
+  if (filter.origin) compacted.origin = filter.origin;
+  if (filter.machineTranslated) compacted.machineTranslated = filter.machineTranslated;
   if (filter.jobId) compacted.jobId = filter.jobId;
 
   return compacted;
@@ -280,6 +289,24 @@ export function serializeAdvancedQueueFilter(
   return JSON.stringify(compactAdvancedQueueFilter(filter!));
 }
 
+/** The filter with its periods as the days they start on today. The server only knows days. */
+export function withFilterDays(
+  filter: ContentEditorAdvancedQueueFilter,
+): ContentEditorAdvancedQueueFilter {
+  return compactAdvancedQueueFilter({
+    ...filter,
+    addedFrom: firstDayOf(filter.addedFrom),
+    updatedFrom: firstDayOf(filter.updatedFrom),
+  });
+}
+
+/** The filter as a request sends it. A link or a saved view keeps `serializeAdvancedQueueFilter`. */
+export function advancedQueueFilterRequestParam(
+  filter: ContentEditorAdvancedQueueFilter | null | undefined,
+) {
+  return serializeAdvancedQueueFilter(filter && withFilterDays(filter));
+}
+
 export function parseAdvancedQueueFilter(
   value: string | null | undefined,
 ): ContentEditorAdvancedQueueFilter | undefined {
@@ -287,17 +314,48 @@ export function parseAdvancedQueueFilter(
     return undefined;
   }
 
+  let raw: unknown;
   try {
-    const parsed = contentEditorAdvancedQueueFilterSchema.safeParse(JSON.parse(value));
-    if (!parsed.success) {
-      return undefined;
-    }
-
-    const compacted = compactAdvancedQueueFilter(parsed.data);
-    return isCatQueueFilterEmpty(compacted) ? undefined : compacted;
+    raw = JSON.parse(value);
   } catch {
     return undefined;
   }
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return undefined;
+  }
+
+  const compacted = compactAdvancedQueueFilter(
+    keepValidAdvancedQueueFilterFields(raw as Record<string, unknown>),
+  );
+  return isCatQueueFilterEmpty(compacted) ? undefined : compacted;
+}
+
+const advancedQueueFilterLabelFields = new Set(["includeLabelIds", "excludeLabelIds"]);
+
+/**
+ * Keeps each field of a hand-edited or old filter that is still valid, as go-svc does, so one bad
+ * date or unknown field drops only itself. Label lists keep their valid ids, up to the limit.
+ */
+function keepValidAdvancedQueueFilterFields(
+  raw: Record<string, unknown>,
+): ContentEditorAdvancedQueueFilter {
+  const kept: Record<string, unknown> = {};
+  for (const [field, fieldSchema] of Object.entries(contentEditorAdvancedQueueFilterSchema.shape)) {
+    let fieldValue = raw[field];
+    if (fieldValue === undefined) {
+      continue;
+    }
+    if (advancedQueueFilterLabelFields.has(field) && Array.isArray(fieldValue)) {
+      fieldValue = capLabelIds(
+        fieldValue.filter((id): id is string => typeof id === "string" && isValidLabelId(id)),
+      );
+    }
+    const parsed = fieldSchema.safeParse(fieldValue);
+    if (parsed.success) {
+      kept[field] = parsed.data;
+    }
+  }
+  return kept as ContentEditorAdvancedQueueFilter;
 }
 
 const allowedQualifiers = new Set<string>([
@@ -342,78 +400,21 @@ export function unresolvedIssueQualifiersForProvider(providerKind: string | null
   return nativeUnresolvedIssueQualifiers;
 }
 
-export function croqlDatetimeStart(date: string) {
-  return `${date} 00:00:00`;
+/** The person's time zone, which go-svc counts the filter's days in. */
+export function browserTimeZone() {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || undefined;
+  } catch {
+    return undefined;
+  }
 }
 
-export function croqlDatetimeEnd(date: string) {
-  return `${date} 23:59:59`;
-}
-
-export function croqlDateRangePredicate(field: "added" | "updated", from?: string, to?: string) {
-  if (from && to) {
-    return `${field} between '${croqlDatetimeStart(from)}' and '${croqlDatetimeEnd(to)}'`;
-  }
-  if (from) {
-    return `${field} >= '${croqlDatetimeStart(from)}'`;
-  }
-  if (to) {
-    return `${field} <= '${croqlDatetimeEnd(to)}'`;
-  }
-  return undefined;
-}
-
-export function croqlLabelPredicates(input: {
-  includeLabelMode?: ContentEditorLabelIncludeMode;
-  includeLabelIds?: readonly string[];
-  excludeLabelMode?: ContentEditorLabelExcludeMode;
-  excludeLabelIds?: readonly string[];
-}) {
-  const parts: string[] = [];
-  const includeIds = (input.includeLabelIds ?? [])
-    .map((id) => Number(id))
-    .filter((id) => Number.isInteger(id) && id > 0);
-  const excludeIds = (input.excludeLabelIds ?? [])
-    .map((id) => Number(id))
-    .filter((id) => Number.isInteger(id) && id > 0);
-
-  if (includeIds.length > 0) {
-    if ((input.includeLabelMode ?? "include_all") === "include_any") {
-      parts.push(
-        `count of labels where (${includeIds.map((id) => `id = ${id}`).join(" or ")}) > 0`,
-      );
-    } else {
-      parts.push(...includeIds.map((id) => `count of labels where (id = ${id}) > 0`));
-    }
-  }
-
-  if (excludeIds.length > 0) {
-    if ((input.excludeLabelMode ?? "exclude_all") === "exclude_any") {
-      parts.push(
-        `count of labels where (${excludeIds.map((id) => `id = ${id}`).join(" or ")}) = 0`,
-      );
-    } else {
-      parts.push(
-        `not (${excludeIds.map((id) => `count of labels where (id = ${id}) > 0`).join(" and ")})`,
-      );
-    }
-  }
-
-  return parts;
-}
-
-export function catQueueHasServerSideFilter(input: {
-  search?: string | null;
-  queueFilter?: string | null;
-  queueFilterQualifier?: string | null;
-  advancedFilter?: ContentEditorAdvancedQueueFilter | null;
-}) {
-  return Boolean(
-    input.search?.trim() ||
-    (input.queueFilter && input.queueFilter !== "all") ||
-    input.queueFilterQualifier ||
-    (input.advancedFilter && !isCatQueueFilterEmpty(input.advancedFilter)),
-  );
+/** The time zone go-svc counts an advanced filter's days in; nothing without a filter. */
+export function advancedQueueTimeZoneParam(queueAdvanced: string | null | undefined): {
+  timeZone?: string;
+} {
+  const timeZone = queueAdvanced ? browserTimeZone() : undefined;
+  return timeZone ? { timeZone } : {};
 }
 
 export type ContentEditorCatLabel = {
@@ -434,32 +435,6 @@ export function withIncludedTag(
   });
 }
 
-/** Removes a tag from the filter's included tags; undefined when nothing else is left. */
-export function withoutIncludedTag(
-  filter: ContentEditorAdvancedQueueFilter | undefined,
-  tag: string,
-): ContentEditorAdvancedQueueFilter | undefined {
-  const current = filter ?? EMPTY_ADVANCED_QUEUE_FILTER;
-  const next = compactAdvancedQueueFilter({
-    ...current,
-    includeLabelIds: (current.includeLabelIds ?? []).filter((id) => id !== tag),
-  });
-  return isCatQueueFilterEmpty(next) ? undefined : next;
-}
-
-/** The included tags alone, which a quick filter keeps as it keeps the search text. */
-export function includedTagsOnly(
-  filter: ContentEditorAdvancedQueueFilter | undefined,
-): ContentEditorAdvancedQueueFilter | undefined {
-  if (!filter?.includeLabelIds?.length) {
-    return undefined;
-  }
-  return compactAdvancedQueueFilter({
-    includeLabelIds: filter.includeLabelIds,
-    includeLabelMode: filter.includeLabelMode,
-  });
-}
-
 /** The filter without what the editor shows on its own: a key job's scope, and searched tags. */
 export function withoutShownScope(
   filter: ContentEditorAdvancedQueueFilter | undefined,
@@ -475,4 +450,35 @@ export function withoutShownScope(
     delete rest.includeLabelMode;
   }
   return rest;
+}
+
+/**
+ * How many fields the filter sets. A date range counts once, whichever ends are
+ * set, and so does each label list with its mode.
+ */
+export function countAdvancedQueueFilterFields(
+  filter: ContentEditorAdvancedQueueFilter | undefined,
+) {
+  if (!filter) {
+    return 0;
+  }
+  const compacted = compactAdvancedQueueFilter(filter);
+  return [
+    compacted.addedFrom || compacted.addedTo,
+    compacted.updatedFrom || compacted.updatedTo,
+    compacted.includeLabelIds,
+    compacted.excludeLabelIds,
+    compacted.withoutLabels,
+    compacted.stringType,
+    compacted.translationStatus,
+    compacted.approvalStatus,
+    compacted.qaIssues || compacted.qaIssueType,
+    compacted.comments,
+    compacted.screenshots,
+    compacted.visibility,
+    compacted.queries,
+    compacted.translatedBy,
+    compacted.origin,
+    compacted.machineTranslated,
+  ].filter(Boolean).length;
 }

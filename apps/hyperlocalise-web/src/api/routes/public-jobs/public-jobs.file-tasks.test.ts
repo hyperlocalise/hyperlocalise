@@ -47,7 +47,6 @@ import type { TranslationJobEventData } from "@/lib/workflow/types";
 import {
   cleanupPublicApiFixture,
   createPublicApiFixture,
-  insertPublicTranslationJob,
   insertStoredSourceFile,
 } from "./public-jobs.fixture";
 
@@ -181,7 +180,7 @@ describe("public file tasks for a person", () => {
       expect(await response.json()).toMatchObject({ error: "after_job_not_found" });
     }
 
-    for (const fileInput of [{ after: elsewhere.id }, { step: "translate" }]) {
+    for (const fileInput of [{ after: elsewhere.id }, { step: "unknown" }]) {
       const response = await post(fileInput);
       expect(response.status).toBe(400);
       expect(await response.json()).toMatchObject({ error: "invalid_job_payload" });
@@ -257,6 +256,8 @@ describe("public file tasks for a person", () => {
   });
 });
 
+// Analysing a task again is served by go-svc (public-job-writes.go); this host checks the key
+// and hands the request over.
 describe("analysing a task on request", () => {
   const analyse = (jobId: string, apiKey: string) =>
     client.api.v1.jobs[":jobId"].analysis.$post(
@@ -264,128 +265,17 @@ describe("analysing a task on request", () => {
       { headers: { "x-api-key": apiKey } },
     );
 
-  it("starts the analysis of a file task again, as when it was created", async () => {
-    const { project, post, apiKey } = await fixtureWithFile();
-    const task = ((await (await post({ step: "post_edit" })).json()) as CreatedJob).job;
-    startTaskAnalysisMock.mockClear();
-
-    const response = await analyse(task.id, apiKey);
-    expect(response.status).toBe(202);
-    expect(await response.json()).toEqual({
-      analysis: { jobId: task.id, step: "review", status: "pending" },
-    });
-    expect(startTaskAnalysisMock).toHaveBeenCalledWith({
-      organizationId: project.organizationId,
-      projectId: project.id,
-      jobId: task.id,
-      step: "review",
-      sourceLocale: "en-US",
-      targetLocales: ["fr-FR"],
-      repositorySourceFileId: expect.any(String),
-    });
-  });
-
-  it("analyses a translate task as translation work", async () => {
-    const { post, apiKey } = await fixtureWithFile();
-    const task = ((await (await post({ step: "post_edit" })).json()) as CreatedJob).job;
-    // Translate tasks come from a workflow's Assign task step, which the API can't create.
-    const stored = await jobRow(task.id);
-    await db
-      .update(schema.jobs)
-      .set({
-        kind: "translation",
-        inputPayload: {
-          ...(stored?.inputPayload as Record<string, unknown>),
-          metadata: { workflowTaskStep: "translate" },
-        },
-      })
-      .where(eq(schema.jobs.id, task.id));
-    const response = await analyse(task.id, apiKey);
-    expect(response.status).toBe(202);
-    expect(await response.json()).toMatchObject({ analysis: { step: "translation" } });
-  });
-
-  it("refuses while an analysis is running, and restarts one that went quiet", async () => {
-    const { project, post, apiKey } = await fixtureWithFile();
-    const task = ((await (await post({ step: "proofread" })).json()) as CreatedJob).job;
-    await db.insert(schema.reportingTaskAnalyses).values({
-      organizationId: project.organizationId,
-      jobId: task.id,
-      step: "review",
-      status: "pending",
-    });
-
-    const running = await analyse(task.id, apiKey);
-    expect(running.status).toBe(409);
-    expect(await running.json()).toMatchObject({ error: "analysis_in_progress" });
-
-    await db
-      .update(schema.reportingTaskAnalyses)
-      .set({ updatedAt: new Date(Date.now() - 2 * 60 * 60 * 1000) })
-      .where(eq(schema.reportingTaskAnalyses.jobId, task.id));
-    expect((await analyse(task.id, apiKey)).status).toBe(202);
-  });
-
-  it("refuses an AI job, which records its analysis as it runs", async () => {
-    const { project, apiKey } = await fixtureWithFile();
-    const job = await insertPublicTranslationJob({
-      projectId: project.id,
-      organizationId: project.organizationId,
-      status: "succeeded",
-    });
-    const response = await analyse(job.id, apiKey);
-    expect(response.status).toBe(409);
-    expect(await response.json()).toMatchObject({ error: "job_action_unavailable" });
-    expect(startTaskAnalysisMock).not.toHaveBeenCalled();
-  });
-
-  it("answers 404 for a job in another workspace", async () => {
-    const { post } = await fixtureWithFile();
-    const task = ((await (await post({ step: "post_edit" })).json()) as CreatedJob).job;
-    const other = await createPublicApiFixture();
-    expect((await analyse(task.id, other.apiKey)).status).toBe(404);
-  });
-
   it("needs jobs:write", async () => {
     const { post } = await fixtureWithFile();
     const task = ((await (await post({ step: "post_edit" })).json()) as CreatedJob).job;
     const reader = await createPublicApiFixture({ permissions: ["jobs:read"] });
     expect((await analyse(task.id, reader.apiKey)).status).toBe(403);
   });
-
-  it("refuses an agent's job and a job mirrored from a provider", async () => {
-    const { project, post, apiKey } = await fixtureWithFile();
-    const agentTask = ((await (await post({ step: "post_edit" })).json()) as CreatedJob).job;
-    await db
-      .update(schema.jobs)
-      .set({ assigneeType: "agent" })
-      .where(eq(schema.jobs.id, agentTask.id));
-    startTaskAnalysisMock.mockClear();
-
-    const agent = await analyse(agentTask.id, apiKey);
-    expect(agent.status).toBe(409);
-    expect(await agent.json()).toMatchObject({ error: "job_action_unavailable" });
-    expect(startTaskAnalysisMock).not.toHaveBeenCalled();
-
-    const mirrored = ((await (await post({ step: "proofread" })).json()) as CreatedJob).job;
-    await db.insert(schema.externalJobDetails).values({
-      jobId: mirrored.id,
-      organizationId: project.organizationId,
-      providerKind: "crowdin",
-      externalJobId: `ext_${crypto.randomUUID()}`,
-      externalStatus: "open",
-    });
-    startTaskAnalysisMock.mockClear();
-    const external = await analyse(mirrored.id, apiKey);
-    expect(external.status).toBe(409);
-    expect(await external.json()).toMatchObject({ error: "job_action_unavailable" });
-    expect(startTaskAnalysisMock).not.toHaveBeenCalled();
-  });
 });
 
 describe("public file tasks for several people", () => {
-  it("gives a task to a team and the key's owner, who claims it and gives it back", async () => {
-    const { project, user, apiKey, post } = await fixtureWithFile();
+  it("gives a task to a team and the key's owner, who can claim it", async () => {
+    const { project, user, post } = await fixtureWithFile();
     const [team] = await db
       .insert(schema.teams)
       .values({
@@ -420,25 +310,7 @@ describe("public file tasks for several people", () => {
       ]),
     );
 
-    const headers = { headers: { "x-api-key": apiKey } };
-    const claim = await client.api.v1.jobs[":jobId"].claim.$post(
-      { param: { jobId: task.id } },
-      headers,
-    );
-    expect(claim.status).toBe(200);
-    expect((await jobRow(task.id))?.ownerUserId).toBe(user.id);
-    const again = await client.api.v1.jobs[":jobId"].claim.$post(
-      { param: { jobId: task.id } },
-      headers,
-    );
-    expect(again.status).toBe(409);
-
-    const release = await client.api.v1.jobs[":jobId"].release.$post(
-      { param: { jobId: task.id } },
-      headers,
-    );
-    expect(release.status).toBe(200);
-    expect((await jobRow(task.id))?.ownerUserId).toBeNull();
+    // Claiming and giving it back are served by go-svc (public-job-writes.go).
   });
 
   it("refuses assignees with an owner, or on AI work", async () => {

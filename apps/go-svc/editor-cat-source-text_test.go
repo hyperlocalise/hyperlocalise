@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/stretchr/testify/require"
 )
 
@@ -55,7 +55,7 @@ func TestEditorCatSetSourceTextNeedsTheSetting(t *testing.T) {
 	var sourceText, normalized string
 	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select source_text, normalized_source_text from project_translation_keys where id=$1`, keyID).Scan(&sourceText, &normalized))
 	require.Equal(t, "Hi", sourceText)
-	require.Equal(t, normalizeMemorySourceText("Hi"), normalized)
+	require.Equal(t, foldProjectKeySourceText("Hi"), normalized)
 
 	rec = editorCatRequestScope(api, scope, http.MethodPost, path, editorCatSourceTextBody(keyID, "  ", false))
 	require.Equal(t, http.StatusBadRequest, rec.Code, rec.Body.String())
@@ -114,10 +114,10 @@ func TestEditorCatSetSourceTextRefusesLockedStringsAndOtherRoles(t *testing.T) {
 	require.Contains(t, rec.Body.String(), `"segment_locked"`)
 
 	for _, role := range []string{"translator", "reviewer", "member"} {
-		require.False(t, editorCatActor{role: role}.canEditSourceText(), role)
+		require.False(t, editorCatActor{Role: role}.CanEditSourceText(), role)
 	}
 	for _, role := range []string{"admin", "localization_manager", "developer"} {
-		require.True(t, editorCatActor{role: role}.canEditSourceText(), role)
+		require.True(t, editorCatActor{Role: role}.CanEditSourceText(), role)
 	}
 	translatorAPI, translatorScope := editorCatTestAPI(t, "translator")
 	_, err = translatorScope.Pool.Exec(t.Context(), `update projects set source_text_editable=true where id=$1`, translatorScope.ProjectID)
@@ -205,4 +205,46 @@ func TestEditorCatSetSourceTextLeavesIntegrationAndUnknownFilesAlone(t *testing.
 		editorCatSourceTextBody(hidden, "Shown", false))
 	require.Equal(t, http.StatusConflict, rec.Code, rec.Body.String())
 	require.Contains(t, rec.Body.String(), `"source_text_not_editable"`)
+}
+
+func TestEditorCatSetSourceTextFlagsTranslationsOutdatedUntilReconfirmed(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "admin")
+	_, err := scope.Pool.Exec(t.Context(), `
+        update projects set source_text_editable=true, approved_translations_on_source_change='stay_approved'
+        where id=$1`, scope.ProjectID)
+	require.NoError(t, err)
+	fileID := mustEditorCatImportedFile(t, scope, "a.json", "files_page")
+	keyID := mustEditorCatKey(t, scope, fileID, "hello", "Hello")
+	approved := mustEditorCatTranslation(t, scope, keyID, "fr", "Bonjour", "approved")
+	draft := mustEditorCatTranslation(t, scope, keyID, "de", "Hallo", "draft")
+	path := editorCatPathFor(scope, "/files/detail/cat/segments/"+keyID+"/source-text")
+	outdated := func(id string) bool {
+		var value bool
+		require.NoError(t, scope.Pool.QueryRow(t.Context(), `select source_outdated from project_translations where id=$1`, id).Scan(&value))
+		return value
+	}
+
+	// A small fix the editor keeps approvals for is not a meaning change.
+	rec := editorCatRequestScope(api, scope, http.MethodPost, path, editorCatSourceTextBody(keyID, "Hello!", true))
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.False(t, outdated(approved))
+
+	rec = editorCatRequestScope(api, scope, http.MethodPost, path, editorCatSourceTextBody(keyID, "Hi there", false))
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.True(t, outdated(approved), "stay_approved keeps the status but still flags the text")
+	require.True(t, outdated(draft))
+
+	queue := editorCatRequestScope(api, scope, http.MethodGet,
+		editorCatPathFor(scope, "/files/detail/cat/queue?sourcePath=a.json&targetLocale=fr&queueFilter=source_changed"), "")
+	require.Equal(t, http.StatusOK, queue.Code, queue.Body.String())
+	require.Contains(t, queue.Body.String(), keyID)
+
+	// Approving again, or new text, re-confirms the translation.
+	rec = editorCatRequestScope(api, scope, http.MethodPatch, editorCatPathFor(scope, "/files/detail/cat/translations/status"),
+		`{"sourcePath":"a.json","targetLocale":"fr","externalStringId":"`+keyID+`","status":"approved"}`)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.False(t, outdated(approved))
+	_, err = scope.Pool.Exec(t.Context(), `update project_translations set text='Hallo du' where id=$1`, draft)
+	require.NoError(t, err)
+	require.False(t, outdated(draft))
 }

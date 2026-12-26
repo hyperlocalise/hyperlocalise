@@ -10,12 +10,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, eq, notExists, or, type SQL } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 
-import { isPretranslationApprovalOverrideAllowed } from "@/api/auth/capability-guards";
 import { hasCapability } from "@/api/auth/policy";
+import { isWorkspaceOperatorRole } from "@/api/auth/roles";
+import { projectFileCatRecommendationBodySchema } from "@/api/routes/project/project.schema";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
+import { createStoredFile } from "@/lib/file-storage/records";
 import { DEFAULT_WORKSPACE_TEAM_SLUG } from "@/lib/teams/default-workspace-team-constants";
 import {
   buildProjectGrantScope,
@@ -25,99 +27,52 @@ import {
 } from "@/lib/projects/access/project-grant-policy";
 import {
   loadProjectGrantEntries,
+  resolveProjectAccessLevel,
   type ProjectAccessLevel,
 } from "@/lib/projects/access/project-grant-scope";
-import { createStoredFile, getLatestRepositorySourceFileVersion } from "@/lib/file-storage/records";
-import { sourceContentType } from "@/lib/file-storage/source-file-metadata";
-import { getFileStorageAdapter } from "@/lib/file-storage/get-file-storage-adapter";
-import { resolvedProjectBranchName } from "@/lib/projects/branches/project-branch-name";
-import { projectBranchService } from "@/lib/projects/branches/project-branch-service";
-import { IssueSheetService } from "@/lib/projects/issue-sheet/issue-sheet-service";
-import { uploadSourceFile } from "@/lib/projects/files/source-file-upload-service";
+import {
+  importBilingualFile,
+  loadProjectImportStoredFile,
+} from "@/lib/projects/files/project-file-imports";
+import {
+  publicTranslationAsSourceFailure,
+  uploadPublicSourceFileToProvider,
+} from "@/lib/projects/files/public-file-actions";
 import { enqueueSourceFileIngestAfterUpload } from "@/lib/projects/files/source-file-ingest";
 import {
   defaultTranslationImportStatus,
   translationImportStatusSchema,
 } from "@/lib/projects/files/translation-file-import-state-schema";
+import { buildTranslationAsSource } from "@/lib/projects/files/translation-as-source";
+import { TRANSLATION_AS_SOURCE_UPLOAD_SURFACE } from "@/lib/projects/files/translation-as-source-support";
 import {
-  getRepositorySourceFileImportSettings,
-  updateRepositorySourceFileImportSettings,
-} from "@/lib/projects/files/source-file-import-settings";
+  canApproveImportedTranslations,
+  effectiveTranslationImportStatus,
+  OVERWRITE_APPROVED_FORBIDDEN,
+  overwriteApprovedForbiddenMessage,
+} from "@/lib/projects/files/translation-import-policy";
 import {
-  getRepositorySourceFilePlaceholderSettings,
-  updateRepositorySourceFilePlaceholderSettings,
-} from "@/lib/projects/files/source-file-message-format";
+  createTranslationBuild,
+  deleteFile,
+  downloadFile,
+  grantAllowsTranslationBuild,
+  moveFile,
+  readTranslationBuild,
+  readTranslationBuildArchive,
+} from "@/lib/projects/iris-file-actions";
+import { asString, fail, ok, type ActionResult } from "@/lib/projects/iris-action-result";
+import { estimateJobs, pinJobModel, readJobModels } from "@/lib/projects/iris-job-model-actions";
+import { readRepositories, saveRepositories } from "@/lib/projects/iris-repository-actions";
 import {
-  getRepositorySourceFileSegmentation,
-  updateRepositorySourceFileSegmentation,
-} from "@/lib/projects/files/source-file-segmentation";
-import { loadProjectOfficeTranslationDownload } from "@/lib/projects/files/office-translation-download";
-import { loadProjectPdfTranslationDownload } from "@/lib/projects/files/pdf-translation-download";
-import { loadProjectLottieTranslationDownload } from "@/lib/projects/files/lottie-translation-download";
-import { loadProjectSourceFormatTranslationDownload } from "@/lib/projects/files/source-format-translation-download";
-import { repositorySourceFileSegmentationSettingsSchema } from "@/lib/projects/files/source-file-segmentation-schema";
-import { sendTranslationAsSource } from "@/lib/projects/files/translation-as-source";
-import {
-  enqueueJobFailedActivity,
-  enqueueJobRetriedActivity,
-  enqueueJobUpdatedActivity,
-  enqueueTaskClaimActivity,
-  jobUpdatedFields,
-} from "@/lib/activity-log/job-automation-events";
-import { cancelNativeJob } from "@/lib/projects/jobs/cancel-native-job";
-import { createKeyJob } from "@/lib/projects/jobs/create-key-job";
-import {
-  createWorkflowTaskJob,
-  type WorkflowTaskAudienceEntry,
-} from "@/lib/projects/jobs/create-workflow-task-job";
-import { releaseTaskAndReassign } from "@/lib/projects/jobs/auto-assign-task";
-import { claimTask } from "@/lib/projects/jobs/task-audience";
-import { taskStepOfJob } from "@/lib/projects/jobs/person-task";
-import { enqueueFileTranslationJob } from "@/lib/projects/jobs/enqueue-file-translation-job";
-import { markTaskDone } from "@/lib/projects/jobs/mark-task-done";
-import { updateNativeJob } from "@/lib/projects/jobs/update-native-job";
-import {
-  overrideApprovesExactMatches,
-  pretranslationOverrideSchema,
-} from "@/lib/projects/pretranslation-policy";
-import { loadProjectTranslationsAsPrefilledEntries } from "@/lib/projects/translations/project-translation-service";
-import { messageFormatSchema } from "@/lib/i18n/message-format";
-import { isErr, type Result } from "@/lib/primitives/result/results";
-import { startTranslationQaScan } from "@/lib/qa/run-project-qa-scan";
-import { updateJobs } from "@/lib/job-change-events/job-writes";
-import type {
-  JobQueue,
-  TranslationFileImportQueue,
-  TranslationJobEventData,
-  TranslationQaScanQueue,
-} from "@/lib/workflow/types";
-
-import { maxProjectFileUploadBytes } from "@/api/routes/project/project.schema";
-import type { issueSheetImportBodySchema } from "@/api/routes/project/issue-sheet.schema";
-import type { z } from "zod";
-
-type ImportBody = z.infer<typeof issueSheetImportBodySchema>;
-
-export type IrisProjectActionDeps = {
-  jobQueue: JobQueue<TranslationJobEventData>;
-  qaQueue: TranslationQaScanQueue;
-  importQueue: TranslationFileImportQueue;
-};
-
-type ActionResult = { status: number; body: Record<string, unknown> };
-
-function fail(status: number, code: string, message: string): ActionResult {
-  return { status, body: { error: code, message } };
-}
-
-function ok(body: Record<string, unknown>, status = 200): ActionResult {
-  return { status, body: { result: body } };
-}
-
-function sourceLocaleOf(project: { sourceLocale: string | null }): string | null {
-  const locale = project.sourceLocale?.trim();
-  return locale ? locale : null;
-}
+  isIrisSyncAction,
+  runIrisSyncAction,
+  syncActionOnlyReads,
+  type IrisSyncActionDeps,
+} from "@/lib/projects/iris-sync-actions";
+import type { TranslationBuildQueue } from "@/lib/workflow/types";
+import { isErr } from "@/lib/primitives/result/results";
+import { generateContentEditorAiRecommendation } from "@/lib/translation/content-editor-core";
+import type { ContentEditorAiRecommendationError } from "@/lib/translation/domain";
 
 type NativeProjectRow = typeof schema.projects.$inferSelect;
 
@@ -127,10 +82,6 @@ type AccessibleNativeProject = {
   /** Full through the team rule, or limited to project access grants. */
   access: ProjectAccessLevel;
 };
-
-function jobAccessWhere(organizationId: string, projectId: string): SQL {
-  return and(eq(schema.jobs.organizationId, organizationId), eq(schema.jobs.projectId, projectId))!;
-}
 
 async function loadAccessibleNativeProject(
   organizationId: string,
@@ -181,7 +132,15 @@ async function loadAccessibleNativeProject(
     )
     .limit(1);
   if (team) {
-    return { project, role: membership.role, access: { kind: "full" } };
+    // The owning team may be limited to some languages: then it reaches the project in part.
+    const access = await resolveProjectAccessLevel({
+      organizationId,
+      userId,
+      projectId,
+      workspaceRole: membership.role,
+      organizationWide: false,
+    });
+    return { project, role: membership.role, access };
   }
 
   // Not through the team: through project access grants, if any name them.
@@ -192,77 +151,54 @@ async function loadAccessibleNativeProject(
   return { project, role: membership.role, access: { kind: "grant", scope } };
 }
 
-async function jobTargetLocales(organizationId: string, projectId: string, jobId: string) {
-  const [job] = await db
-    .select({ inputPayload: schema.jobs.inputPayload })
-    .from(schema.jobs)
-    .where(and(jobAccessWhere(organizationId, projectId), eq(schema.jobs.id, jobId)))
-    .limit(1);
-  const payload = job?.inputPayload;
-  if (!payload || typeof payload !== "object" || Array.isArray(payload)) return [];
-  const locales = (payload as Record<string, unknown>).targetLocales;
-  return Array.isArray(locales)
-    ? locales.filter((locale): locale is string => typeof locale === "string")
-    : [];
-}
-
 /**
- * What a person reaching the project only through grants may run. Reads need read; finishing
- * a task needs edit on every language of the task; everything else changes the project and
- * needs a manager grant on every language. The person's role is checked by each action too.
+ * What a person reaching the project in part (through grants, or an owning team limited to some
+ * languages) may run. Downloads need read, and imports and suggestions need edit, on the file's language;
+ * everything else changes the project and needs a manager grant on every language. The person's role is checked by each action too.
  */
-async function grantAllowsProjectAction(
+function grantAllowsProjectAction(
   scope: ProjectGrantScope,
   action: string,
-  organizationId: string,
-  projectId: string,
   payload: Record<string, unknown>,
-): Promise<boolean> {
+): boolean {
   switch (action) {
+    case "translation_build_create":
+      return grantAllowsTranslationBuild(scope, payload);
+    // Someone limited to some languages only sees the builds they started.
+    case "translation_build_get":
+    case "translation_build_archive":
+      return grantScopeAllowsAny(scope, "read");
     case "download_file": {
+      // A pseudo-translation has only source text, which everyone who can read a language can read.
+      if (payload.pseudo === true) return grantScopeAllowsAny(scope, "read");
       // A translation download is for one language, which the grants must cover.
       const locale = asString(payload.locale);
       return locale
         ? grantScopeAllowsLocales(scope, "read", [locale])
         : grantScopeAllowsAny(scope, "read");
     }
-    case "file_settings_get":
-      return grantScopeAllowsAny(scope, "read");
-    case "job_action": {
-      if (asString(payload.action) === "mark_done") {
-        const locales = await jobTargetLocales(organizationId, projectId, asString(payload.jobId));
-        return grantScopeAllowsLocales(scope, "edit", locales);
-      }
-      return grantScopeAllowsLocales(scope, "manage", []);
+    case "import_bilingual": {
+      // Imported translations land in one language, which the access must let them edit.
+      const locale = asString(payload.locale).trim();
+      return locale ? grantScopeAllowsLocales(scope, "edit", [locale]) : false;
     }
+    case "editor_suggestion": {
+      const locale = asString(payload.targetLocale).trim();
+      return locale ? grantScopeAllowsLocales(scope, "edit", [locale]) : false;
+    }
+    // go-svc lets in only people of the project's own teams, who may be limited to some languages.
+    case "content_sync_get":
+    case "content_sync_sources":
+    case "repositories_get":
+      return grantScopeAllowsAny(scope, "read");
     default:
       return grantScopeAllowsLocales(scope, "manage", []);
   }
 }
 
-async function storedFileIdForPath(
-  organizationId: string,
-  projectId: string,
-  sourcePath: string,
-  branchName?: string | null,
-) {
-  const version = await getLatestRepositorySourceFileVersion({
-    organizationId,
-    projectId,
-    sourcePath,
-    branchName,
-  });
-  return version?.storedFileId ?? null;
-}
-
-function bytesOf(value: unknown): Uint8Array | null {
-  if (typeof value !== "string" || value.length === 0) return null;
-  return Uint8Array.from(Buffer.from(value, "base64"));
-}
-
-function asString(value: unknown): string {
-  return typeof value === "string" ? value : "";
-}
+export type IrisProjectActionDeps = {
+  translationBuildQueue: TranslationBuildQueue;
+} & IrisSyncActionDeps;
 
 export async function runIrisProjectAction(
   action: string,
@@ -276,22 +212,32 @@ export async function runIrisProjectAction(
     return fail(400, "invalid_request_body", "organization, user, and project are required");
   }
 
+  // A project of another TMS: go-svc checked the credential and the project, and stored the file.
+  if (action === "tms_source_upload") {
+    return uploadPublicSourceFileToProvider({ organizationId, userId, projectId, payload });
+  }
+
   switch (action) {
-    case "upload_file":
     case "download_file":
-    case "import_translations":
-    case "translate_file":
-    case "file_settings_get":
-    case "file_settings_patch":
-    case "use_translation_as_source":
-    case "create_job":
-    case "job_action":
-    case "qa_start":
-    case "import_queries":
+    case "import_bilingual":
+    case "translation_as_source_build":
     case "queue_source_ingest":
+    case "editor_suggestion":
+    case "translation_build_create":
+    case "translation_build_get":
+    case "translation_build_archive":
+    case "delete_file":
+    case "move_file":
+    case "repositories_get":
+    case "repositories_save":
+    case "job_models_get":
+    case "job_cost_estimate":
+    case "job_model_pin":
       break;
     default:
-      return fail(400, "unknown_project_action", "Unknown project action");
+      if (!isIrisSyncAction(action)) {
+        return fail(400, "unknown_project_action", "Unknown project action");
+      }
   }
 
   const accessible = await loadAccessibleNativeProject(organizationId, userId, projectId);
@@ -299,45 +245,128 @@ export async function runIrisProjectAction(
   const { project, role } = accessible;
   if (
     accessible.access.kind === "grant" &&
-    !(await grantAllowsProjectAction(
-      accessible.access.scope,
-      action,
-      organizationId,
-      projectId,
-      payload,
-    ))
+    !grantAllowsProjectAction(accessible.access.scope, action, payload)
   ) {
     return fail(403, "project_grant_forbidden", "Your access to this project does not allow this");
   }
 
+  // go-svc refuses this first; checked here too, as the grant above is.
+  if (action === "import_bilingual" && !hasCapability(role, "translations:import")) {
+    return fail(403, "forbidden", "Your role cannot import translations.");
+  }
+
+  if (
+    (action === "delete_file" || action === "move_file") &&
+    !hasCapability(role, "projects:write")
+  ) {
+    return fail(403, "forbidden", "Your role cannot change the files of this project.");
+  }
+
+  if (action === "repositories_save" && !hasCapability(role, "projects:write")) {
+    return fail(403, "forbidden", "Your role cannot change the repositories of this project.");
+  }
+
+  if (
+    (action === "job_models_get" || action === "job_cost_estimate" || action === "job_model_pin") &&
+    !hasCapability(role, "jobs:create")
+  ) {
+    return fail(403, "forbidden", "Your role cannot create jobs.");
+  }
+
+  if (action === "editor_suggestion" && !hasCapability(role, "ai_actions:run")) {
+    return fail(403, "forbidden", "Your role cannot ask for suggestions.");
+  }
+
+  if (isIrisSyncAction(action)) {
+    if (!syncActionOnlyReads(action) && !hasCapability(role, "projects:write")) {
+      return fail(403, "forbidden", "Your role cannot change the syncs of this project.");
+    }
+    return runIrisSyncAction(
+      action,
+      { project, userId, includeManaged: isWorkspaceOperatorRole(role) },
+      payload,
+      deps,
+    );
+  }
+
+  const caller = {
+    project,
+    userId,
+    scope: accessible.access.kind === "grant" ? accessible.access.scope : null,
+  };
   switch (action) {
-    case "upload_file":
-      return upload(organizationId, userId, project, payload);
     case "download_file":
-      return download(organizationId, projectId, payload);
-    case "import_translations":
-      return importTranslations(organizationId, userId, projectId, payload, deps);
-    case "translate_file":
-      return translateFile(organizationId, userId, project, payload, deps);
-    case "file_settings_get":
-      return fileSettings(organizationId, userId, projectId, payload, false);
-    case "file_settings_patch":
-      return fileSettings(organizationId, userId, projectId, payload, true);
-    case "use_translation_as_source":
-      return useTranslation(organizationId, userId, project, payload);
-    case "create_job":
-      return createJob(organizationId, userId, project, role, payload, deps);
-    case "job_action":
-      return jobAction(organizationId, userId, projectId, role, payload, deps);
-    case "qa_start":
-      return qaStart(organizationId, userId, projectId, deps);
-    case "import_queries":
-      return importQueries(organizationId, userId, projectId, payload);
+      return downloadFile(caller, payload);
+    case "translation_build_create":
+      return createTranslationBuild(caller, payload, deps.translationBuildQueue);
+    case "translation_build_get":
+      return readTranslationBuild(caller, payload);
+    case "translation_build_archive":
+      return readTranslationBuildArchive(caller, payload);
+    case "delete_file":
+      return deleteFile(caller, payload);
+    case "move_file":
+      return moveFile(caller, payload);
+    case "job_models_get":
+      return readJobModels({ project, role, userId });
+    case "job_cost_estimate":
+      return estimateJobs({ project, role, userId }, payload);
+    case "job_model_pin":
+      return pinJobModel({ project, role, userId }, payload);
+    case "repositories_get":
+      return readRepositories(project);
+    case "repositories_save":
+      return saveRepositories(caller, payload);
+    case "import_bilingual":
+      return importBilingual(organizationId, userId, project, payload, {
+        role,
+        access: accessible.access,
+      });
+    case "translation_as_source_build":
+      return buildTranslation(organizationId, userId, project, payload);
     case "queue_source_ingest":
       return queueSourceIngest(organizationId, projectId, payload);
+    case "editor_suggestion":
+      return suggestTranslation(organizationId, userId, projectId, payload);
     default:
       return fail(400, "unknown_project_action", "Unknown project action");
   }
+}
+
+const SUGGESTION_FAILURE_STATUS: Partial<
+  Record<ContentEditorAiRecommendationError["code"], number>
+> = {
+  ai_disabled: 403,
+  ai_features_check_failed: 503,
+  ai_features_required: 403,
+  ai_credit_exhausted: 402,
+};
+
+/** The suggestion the web editor would show for a string, for Iris in a workspace on Lara. */
+async function suggestTranslation(
+  organizationId: string,
+  userId: string,
+  projectId: string,
+  payload: Record<string, unknown>,
+): Promise<ActionResult> {
+  const body = projectFileCatRecommendationBodySchema.safeParse(payload);
+  if (!body.success) {
+    return fail(400, "invalid_request_body", "The string to suggest a translation for is invalid");
+  }
+  const suggestion = await generateContentEditorAiRecommendation({
+    ...body.data,
+    projectId,
+    organizationId,
+    actorUserId: userId,
+    filename: body.data.sourcePath.split("/").pop() ?? body.data.sourcePath,
+    // Iris only asks for translations of a string, never for rewrites.
+    acceptsMachineTranslation: true,
+  });
+  if (isErr(suggestion)) {
+    const { code, message } = suggestion.error;
+    return fail(SUGGESTION_FAILURE_STATUS[code] ?? 400, code, message);
+  }
+  return ok(suggestion.value);
 }
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -386,286 +415,106 @@ async function queueSourceIngest(
   return ok({ sourceFileVersionId: version.id, workflowRunIds: queued.workflowRunIds }, 202);
 }
 
-async function upload(
+async function importBilingual(
   organizationId: string,
   userId: string,
   project: NativeProjectRow,
   payload: Record<string, unknown>,
+  caller: ImportCaller,
 ): Promise<ActionResult> {
-  const bytes = bytesOf(payload.contentBase64);
-  const sourcePath = asString(payload.sourcePath);
-  if (!bytes || !sourcePath)
-    return fail(400, "invalid_request_body", "File and source path are required");
-  if (bytes.byteLength > maxProjectFileUploadBytes) {
-    return fail(400, "file_upload_too_large", "File upload is too large");
-  }
-  const filename = asString(payload.filename) || sourcePath;
-  const uploaded = await uploadSourceFile({
-    organizationId,
-    project,
-    file: {
-      filename,
-      contentType: sourceContentType(filename || sourcePath),
-      content: bytes,
-    },
-    sourcePath,
-    branch: typeof payload.branch === "string" ? payload.branch : null,
-    uploadSurface: "iris",
-    keepApprovedTranslations: payload.keepApproved === true,
-    uploadedByUserId: userId,
-  });
-  if (isErr(uploaded)) return fail(400, uploaded.error.code, "Upload failed");
-  return ok({ sourcePath, fileId: uploaded.value.file.id }, 201);
-}
-
-async function download(
-  organizationId: string,
-  projectId: string,
-  payload: Record<string, unknown>,
-): Promise<ActionResult> {
-  const sourcePath = asString(payload.sourcePath);
-  const locale = asString(payload.locale);
-  if (!sourcePath || !locale)
-    return fail(400, "invalid_request_body", "source path and locale are required");
-  const office = await loadProjectOfficeTranslationDownload({
-    organizationId,
-    projectId,
-    sourcePath,
-    targetLocale: locale,
-  });
-  if (!isErr(office) && office.value) {
-    return ok({
-      filename: sourcePath.split("/").pop() ?? "download",
-      contentBase64: Buffer.from(office.value.content).toString("base64"),
-    });
-  }
-  const pdf = await loadProjectPdfTranslationDownload({
-    organizationId,
-    projectId,
-    sourcePath,
-    targetLocale: locale,
-  });
-  if (!isErr(pdf) && pdf.value) {
-    return ok({
-      filename: sourcePath.split("/").pop() ?? "download",
-      contentBase64: Buffer.from(pdf.value.content).toString("base64"),
-    });
-  }
-  const source = await loadProjectSourceFormatTranslationDownload({
-    organizationId,
-    projectId,
-    sourcePath,
-    targetLocale: locale,
-  });
-  if (source?.kind === "file") {
-    return ok({
-      filename: sourcePath.split("/").pop() ?? "download",
-      contentBase64: Buffer.from(source.content).toString("base64"),
-    });
-  }
-  const result = await loadProjectTranslationsAsPrefilledEntries({
-    organizationId,
-    projectId,
-    sourcePath,
-    targetLocale: locale,
-    includeAllSourceKeys: true,
-  });
-  if (result.loadedKeyCount === 0) {
-    return fail(404, "translation_not_found", "No translations found for this locale");
-  }
-  const lottieDownload = await loadProjectLottieTranslationDownload({
-    organizationId,
-    projectId,
-    sourcePath,
-    prefilled: result.prefilled,
-  });
-  if (isErr(lottieDownload)) {
-    return fail(
-      500,
-      "lottie_export_failed",
-      "Could not write translations into the Lottie animation.",
-    );
-  }
-  if (lottieDownload.value) {
-    const basename = sourcePath.split("/").pop() ?? "download";
-    return ok({
-      filename: basename,
-      contentBase64: Buffer.from(lottieDownload.value.content).toString("base64"),
-    });
-  }
-  return ok({
-    filename: `${sourcePath.split("/").pop() ?? "download"}.json`,
-    contentBase64: Buffer.from(JSON.stringify(result.prefilled)).toString("base64"),
-  });
-}
-
-async function importTranslations(
-  organizationId: string,
-  userId: string,
-  projectId: string,
-  payload: Record<string, unknown>,
-  deps: IrisProjectActionDeps,
-): Promise<ActionResult> {
-  const sourcePath = asString(payload.sourcePath);
-  const locale = asString(payload.locale);
-  const branchName = asString(payload.branch).trim() || undefined;
-  const bytes = bytesOf(payload.contentBase64);
-  if (!sourcePath || !locale || !bytes) {
-    return fail(400, "invalid_request_body", "File, source path, and locale are required");
-  }
-  const importStatus = translationImportStatusSchema.safeParse(
-    payload.status ?? defaultTranslationImportStatus,
-  );
-  if (!importStatus.success) {
-    return fail(
-      400,
-      "invalid_request_body",
-      "status must be approve_changed, approved or needs_review",
-    );
-  }
-  if (bytes.byteLength > maxProjectFileUploadBytes) {
-    return fail(400, "file_upload_too_large", "File upload is too large");
-  }
-  const importFilename = asString(payload.filename) || sourcePath;
-  const storedFile = await createStoredFile({
-    organizationId,
-    projectId,
-    createdByUserId: userId,
-    role: "reference",
-    sourceKind: "tms_file",
-    filename: importFilename,
-    contentType: sourceContentType(importFilename || sourcePath),
-    content: bytes,
-    metadata: {
-      sourcePath,
-      targetLocale: locale,
-      importStatus: importStatus.data,
-      uploadSurface: "iris",
-      branch: branchName,
-    },
-    adapter: getFileStorageAdapter(),
-  });
-  await deps.importQueue.enqueue({
-    organizationId,
-    projectId,
-    storedFileId: storedFile.id,
-    sourcePath,
-    targetLocale: locale,
-    actorUserId: userId,
-    branchName,
-    importStatus: importStatus.data,
-  });
-  return ok({ imported: true, sourcePath, locale, importStatus: importStatus.data }, 201);
-}
-
-async function translateFile(
-  organizationId: string,
-  userId: string,
-  project: NativeProjectRow,
-  payload: Record<string, unknown>,
-  deps: IrisProjectActionDeps,
-): Promise<ActionResult> {
-  const sourceLocale = sourceLocaleOf(project);
-  if (!sourceLocale) return fail(400, "invalid_request_body", "Project has no source language");
-  const sourcePath = asString(payload.sourcePath);
-  const locales = Array.isArray(payload.locales) ? payload.locales.map(String) : [];
-  const branchName = asString(payload.branch).trim() || undefined;
-  const fileId = await storedFileIdForPath(organizationId, project.id, sourcePath, branchName);
-  if (!fileId) return fail(404, "source_file_not_found", "Source file not found");
-  const created = await enqueueFileTranslationJob({
+  const request = importRequestOf(payload, caller);
+  if (!request.ok) return request.error;
+  const storedFile = await importStoredFileOf(organizationId, project.id, payload);
+  if (!storedFile.ok) return storedFile.error;
+  const imported = await importBilingualFile({
     organizationId,
     projectId: project.id,
-    createdByUserId: userId,
-    sourceFileId: fileId,
-    sourceLocale,
-    targetLocales: locales,
-    assigneeType: "agent",
-    jobQueue: deps.jobQueue,
-    metadata: payload.forceEmpty === true ? { forceEmpty: "true" } : undefined,
-    branchName,
+    userId,
+    targetLocales: project.targetLocales,
+    ...request.value,
+    storedFile: storedFile.value,
   });
-  if (!created.ok) return fail(400, created.code, created.message);
-  return ok({ jobId: created.jobId, sourcePath }, 201);
+  if (isErr(imported)) {
+    return fail(imported.error.status, imported.error.code, imported.error.message);
+  }
+  return ok({ import: imported.value });
 }
 
-async function fileSettings(
+/** Who imports, for whether they may approve what they import. */
+type ImportCaller = Pick<Parameters<typeof canApproveImportedTranslations>[0], "role" | "access">;
+
+function importRequestOf(payload: Record<string, unknown>, caller: ImportCaller) {
+  const sourcePath = asString(payload.sourcePath).trim();
+  const locale = asString(payload.locale).trim();
+  const branch = asString(payload.branch).trim() || null;
+  if (!sourcePath || !locale) {
+    return {
+      ok: false as const,
+      error: fail(400, "invalid_request_body", "File, source path, and locale are required"),
+    };
+  }
+  const status = translationImportStatusSchema.safeParse(
+    payload.status ?? defaultTranslationImportStatus,
+  );
+  if (!status.success) {
+    return {
+      ok: false as const,
+      error: fail(
+        400,
+        "invalid_request_body",
+        "status must be approve_changed, approved or needs_review",
+      ),
+    };
+  }
+  const canApprove = canApproveImportedTranslations({ ...caller, locale });
+  const overwriteApproved = payload.overwriteApproved === true;
+  // go-svc refuses this first; checked again so no caller can skip it.
+  if (overwriteApproved && !canApprove) {
+    return {
+      ok: false as const,
+      error: fail(403, OVERWRITE_APPROVED_FORBIDDEN, overwriteApprovedForbiddenMessage),
+    };
+  }
+  return {
+    ok: true as const,
+    value: {
+      sourcePath,
+      locale,
+      branch,
+      status: effectiveTranslationImportStatus(status.data, canApprove),
+      protections: {
+        allowEqualToSource: payload.allowEqualToSource === true,
+        overwriteApproved,
+      },
+    },
+  };
+}
+
+/** The translation file go-svc stored for this import. */
+async function importStoredFileOf(
   organizationId: string,
-  userId: string,
   projectId: string,
   payload: Record<string, unknown>,
-  write: boolean,
-): Promise<ActionResult> {
-  const sourcePath = asString(payload.sourcePath);
-  const kind = asString(payload.kind);
-  let branchName = resolvedProjectBranchName(asString(payload.branch));
-  if (write) {
-    await projectBranchService.ensureDefaultBranch({
-      organizationId,
-      projectId,
-      createdByUserId: userId,
-    });
-    const writable = await projectBranchService.assertWritable({
-      projectId,
-      branchName: asString(payload.branch),
-    });
-    if (!writable.ok) {
-      if (writable.error === "protected_branch") {
-        return fail(409, "protected_branch", "This branch is protected");
-      }
-      return fail(404, "branch_not_found", "Branch not found");
-    }
-    branchName = writable.value;
+) {
+  const storedFileId = asString(payload.storedFileId);
+  const storedFile = storedFileId
+    ? await loadProjectImportStoredFile({ organizationId, projectId, storedFileId })
+    : null;
+  if (!storedFile) {
+    return {
+      ok: false as const,
+      error: fail(400, "invalid_request_body", "File, source path, and locale are required"),
+    };
   }
-  const scope = { organizationId, projectId, sourcePath, branchName };
-  if (kind === "segmentation") {
-    if (!write) {
-      const record = await getRepositorySourceFileSegmentation(scope);
-      if (!record) return fail(404, "source_file_not_found", "Source file not found");
-      return ok({ settings: record.segmentation });
-    }
-    const settings = repositorySourceFileSegmentationSettingsSchema.safeParse(payload.settings);
-    if (!settings.success)
-      return fail(400, "invalid_request_body", "Invalid segmentation settings");
-    const result = await updateRepositorySourceFileSegmentation({
-      ...scope,
-      settings: settings.data,
-    });
-    if (!result.ok) return fail(400, result.error, "Could not update segmentation");
-    return ok({ settings: result.segmentation ?? payload.settings });
-  }
-  if (kind === "placeholder") {
-    if (!write) {
-      const settings = await getRepositorySourceFilePlaceholderSettings(scope);
-      return ok({ settings });
-    }
-    const messageFormat = messageFormatSchema.safeParse(
-      (payload.settings as { messageFormat?: unknown } | undefined)?.messageFormat,
-    );
-    if (!messageFormat.success)
-      return fail(400, "invalid_request_body", "messageFormat is required");
-    const settings = await updateRepositorySourceFilePlaceholderSettings({
-      ...scope,
-      messageFormat: messageFormat.data,
-    });
-    return ok({ settings });
-  }
-  if (kind === "import") {
-    if (!write) {
-      const record = await getRepositorySourceFileImportSettings(scope);
-      if (!record) return fail(404, "source_file_not_found", "Source file not found");
-      return ok({ settings: record.importSettings });
-    }
-    const result = await updateRepositorySourceFileImportSettings({
-      ...scope,
-      settings: payload.settings as never,
-    });
-    if (!result.ok) return fail(400, String(result.error), "Could not update import settings");
-    return ok({ settings: result.importSettings });
-  }
-  return fail(400, "invalid_request_body", "Unknown file settings kind");
+  return { ok: true as const, value: storedFile };
 }
 
-async function useTranslation(
+/**
+ * Builds a file from approved translations for another project to take as its source, and stores
+ * its bytes there. go-svc checks the destination again and records the version, or removes the
+ * stored file (`apps/go-svc/project-translation-as-source.go`).
+ */
+async function buildTranslation(
   organizationId: string,
   userId: string,
   source: NativeProjectRow,
@@ -677,7 +526,7 @@ async function useTranslation(
     asString(payload.destinationProjectId),
   );
   if (!destination) return fail(404, "project_not_found", "Project not found");
-  const sent = await sendTranslationAsSource({
+  const built = await buildTranslationAsSource({
     organizationId,
     sourceProject: source,
     destinationProject: destination.project,
@@ -687,566 +536,46 @@ async function useTranslation(
     replaceVersionId:
       typeof payload.replaceVersionId === "string" ? payload.replaceVersionId : undefined,
   });
-  if (isErr(sent)) return fail(400, sent.error.code, "Could not send the translation as source");
-  return ok({ sent: true, sourcePath: asString(payload.sourcePath) });
-}
-
-/** Which strings of the picked files a new job takes; `all` makes one job per file. */
-const createJobScopeNeeding = {
-  untranslated: "translation",
-  unapproved: "approval",
-} as const;
-
-type CreateJobScope = "all" | keyof typeof createJobScopeNeeding;
-
-function createJobScopeOf(value: unknown): CreateJobScope | null {
-  if (value === undefined || value === null || value === "all") return "all";
-  return value === "untranslated" || value === "unapproved" ? value : null;
-}
-
-function dueAtOf(value: unknown): Date | null | undefined {
-  if (value === undefined || value === null || value === "") return undefined;
-  if (typeof value !== "string") return null;
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? null : date;
-}
-
-/**
- * The app's New job dialog. `scope` `all` makes one job per file; `untranslated` or `unapproved`
- * makes one key job holding just the files' strings still missing a translation or approval.
- * `reviewStep` adds a proofread task after each translation job, waiting until it is done.
- */
-async function createJob(
-  organizationId: string,
-  userId: string,
-  project: NativeProjectRow,
-  role: OrganizationMembershipRole,
-  payload: Record<string, unknown>,
-  deps: IrisProjectActionDeps,
-): Promise<ActionResult> {
-  const sourceLocale = sourceLocaleOf(project);
-  if (!sourceLocale) return fail(400, "invalid_request_body", "Project has no source language");
-  const files = Array.isArray(payload.fileIds) ? payload.fileIds.map(String) : [];
-  const locales = Array.isArray(payload.targetLocales) ? payload.targetLocales.map(String) : [];
-  if (files.length === 0) return fail(400, "invalid_request_body", "At least one file is required");
-  if (locales.length === 0) {
-    return fail(400, "invalid_request_body", "At least one target locale is required");
-  }
-  const scope = createJobScopeOf(payload.scope);
-  if (!scope) return fail(400, "invalid_request_body", "Unknown string scope");
-  const dueAt = dueAtOf(payload.dueAt);
-  if (dueAt === null) return fail(400, "invalid_request_body", "Invalid due date");
-  const kind = payload.kind === "proofread" ? "proofread" : "translation";
-  const reviewStep = payload.reviewStep === true && kind === "translation";
-  // This job's changes to the project's pre-translation settings, as the jobs route takes them.
-  const parsedPretranslation = pretranslationOverrideSchema
-    .optional()
-    .safeParse(payload.pretranslation ?? undefined);
-  if (!parsedPretranslation.success) {
-    return fail(
-      400,
-      "invalid_pretranslation",
-      "pretranslation takes memoryThreshold (50 to 100), confirmExactMatches, lockExactMatches, aiFill and strictTerminology",
-    );
-  }
-  const pretranslation = parsedPretranslation.data;
-  if (pretranslation && kind === "proofread") {
-    return fail(400, "invalid_pretranslation", "A proofread job has no pre-translation");
-  }
-  if (
-    overrideApprovesExactMatches(pretranslation) &&
-    !isPretranslationApprovalOverrideAllowed(role)
-  ) {
-    return fail(
-      403,
-      "pretranslation_approval_forbidden",
-      "Only admins and localization managers can confirm or lock exact memory matches",
-    );
-  }
-  const reviewerUserId = asString(payload.reviewerUserId).trim() || undefined;
-  const title = asString(payload.title);
-  const description = typeof payload.description === "string" ? payload.description : undefined;
-  const assigneeIds = Array.isArray(payload.assigneeUserIds)
-    ? payload.assigneeUserIds.map(String)
-    : [];
-  const branchName = asString(payload.branch).trim() || undefined;
-  const metadata: Record<string, string> = { title };
-  if (description) metadata.description = description;
-
-  const audience = await taskAudienceOf(payload);
-  if (audience && "error" in audience) {
-    return fail(400, "invalid_job_assignees", audience.error);
-  }
-  // The assignees are for the task for people: a proofread task, or the review after AI work.
-  if (audience && (scope !== "all" || (kind !== "proofread" && !reviewStep))) {
-    return fail(
-      400,
-      "invalid_job_assignees",
-      "Only a proofread task on a file, or its review step, can be given to several people",
-    );
-  }
-  if (audience && (assigneeIds.length > 0 || reviewerUserId)) {
-    return fail(400, "invalid_job_assignees", "Give the task an owner or assignees, not both");
-  }
-
-  const fileIds: string[] = [];
-  for (const sourcePath of files) {
-    const fileId =
-      sourcePath.includes("/") || sourcePath.includes(".")
-        ? await storedFileIdForPath(organizationId, project.id, sourcePath, branchName)
-        : sourcePath;
-    if (!fileId) return fail(404, "source_file_not_found", "Source file not found");
-    fileIds.push(fileId);
-  }
-
-  const reviewerWorkosUserId =
-    reviewStep && reviewerUserId ? await workosUserId(reviewerUserId) : undefined;
-  const jobs: { id: string; title: string }[] = [];
-
-  if (scope !== "all") {
-    const needing = createJobScopeNeeding[scope];
-    const keysInput = {
-      sourceLocale,
-      targetLocales: locales,
-      sourceFileIds: fileIds,
-      metadata,
-      ...(branchName ? { branch: branchName } : {}),
-    };
-    const created = await createKeyJob({
-      organizationId,
-      projectId: project.id,
-      createdByUserId: userId,
-      kind,
-      ownerUserId: assigneeIds[0] ?? null,
-      keysInput: {
-        ...keysInput,
-        needing,
-        // AI translation leaves not-yet-approved text alone unless asked to replace it.
-        ...(kind === "translation" && needing === "approval" ? { overwriteUnapproved: true } : {}),
-        ...(pretranslation ? { pretranslation } : {}),
-      },
-      dueAt,
-      jobQueue: deps.jobQueue,
-    });
-    if (isErr(created)) return fail(400, created.error.code, created.error.message);
-    jobs.push({ id: created.value.jobId, title });
-    if (reviewStep) {
-      // Everything the translation job takes is not approved yet, so this picks the same strings.
-      const review = await createKeyJob({
+  if (isErr(built)) {
+    // The public route answers each refusal with its own status and what the destination holds.
+    if (payload.publicErrors === true) {
+      return publicTranslationAsSourceFailure({
         organizationId,
-        projectId: project.id,
-        createdByUserId: userId,
-        kind: "proofread",
-        ownerUserId: reviewerUserId ?? null,
-        keysInput: { ...keysInput, needing: "approval" },
-        dueAt,
-        afterJobId: created.value.jobId,
-        jobQueue: deps.jobQueue,
-      });
-      if (isErr(review)) return fail(400, review.error.code, review.error.message);
-      jobs.push({ id: review.value.jobId, title });
-    }
-    return ok({ jobs }, 201);
-  }
-
-  for (const fileId of fileIds) {
-    if (kind === "proofread") {
-      const assigneeWorkosUserId = assigneeIds[0] ? await workosUserId(assigneeIds[0]) : undefined;
-      const created = await createWorkflowTaskJob({
-        organizationId,
-        projectId: project.id,
-        sourceFileId: fileId,
-        sourceLocale,
-        targetLocales: locales,
-        step: "proofread",
-        title,
-        ...(assigneeWorkosUserId ? { assigneeWorkosUserId } : {}),
-        ...(audience ? { audience } : {}),
-        ...(dueAt ? { dueAt } : {}),
-        metadata,
-        branchName,
-      });
-      if (isErr(created)) return fail(400, created.error.code, created.error.message);
-      jobs.push({ id: created.value.jobId, title });
-      continue;
-    }
-    const created = await enqueueFileTranslationJob({
-      organizationId,
-      projectId: project.id,
-      createdByUserId: userId,
-      sourceFileId: fileId,
-      sourceLocale,
-      targetLocales: locales,
-      assigneeType: assigneeIds[0] ? "user" : "agent",
-      ...(assigneeIds[0] ? { ownerUserId: assigneeIds[0] } : {}),
-      metadata,
-      jobQueue: deps.jobQueue,
-      branchName,
-      dueAt,
-      ...(payload.ignoreTranslationMemory === true ? { ignoreTranslationMemory: true } : {}),
-      ...(pretranslation ? { pretranslation } : {}),
-    });
-    if (!created.ok) return fail(400, created.code, created.message);
-    jobs.push({ id: created.jobId, title });
-    if (reviewStep) {
-      const review = await createWorkflowTaskJob({
-        organizationId,
-        projectId: project.id,
-        sourceFileId: fileId,
-        sourceLocale,
-        targetLocales: locales,
-        step: "proofread",
-        title,
-        ...(reviewerWorkosUserId ? { assigneeWorkosUserId: reviewerWorkosUserId } : {}),
-        // A review given to several people never goes to whoever did the work before it.
-        ...(audience ? { audience, differentReviewer: true } : {}),
-        ...(dueAt ? { dueAt } : {}),
-        afterJobId: created.jobId,
-        metadata,
-        branchName,
-      });
-      if (isErr(review)) return fail(400, review.error.code, review.error.message);
-      jobs.push({ id: review.value.jobId, title });
-    }
-  }
-  return ok({ jobs }, 201);
-}
-
-/**
- * The people and teams a task is for, from `assignees` ({ userId } or { teamId }, each with
- * optional `roles`) and `assignment` ({ mode, strategy, claimWithinHours }). Null when there are
- * none.
- */
-async function taskAudienceOf(
-  payload: Record<string, unknown>,
-): Promise<
-  NonNullable<Parameters<typeof createWorkflowTaskJob>[0]["audience"]> | { error: string } | null
-> {
-  const assignment = readObject(payload.assignment);
-  if (!Array.isArray(payload.assignees) || payload.assignees.length === 0) {
-    return assignment ? { error: "Name the assignees to give the task to" } : null;
-  }
-  if (payload.assignees.length > 50) {
-    return { error: "A task can be given to at most 50 people and teams" };
-  }
-  const entries: WorkflowTaskAudienceEntry[] = [];
-  for (const value of payload.assignees) {
-    const assignee = readObject(value);
-    const roles = Array.isArray(assignee?.roles)
-      ? assignee.roles.filter((role): role is OrganizationMembershipRole =>
-          TASK_AUDIENCE_ROLES.includes(role as OrganizationMembershipRole),
-        )
-      : undefined;
-    const userId = asString(assignee?.userId).trim();
-    const teamId = asString(assignee?.teamId).trim();
-    if (userId && !teamId) {
-      const workos = await workosUserId(userId);
-      if (!workos) return { error: "Every person must be a member of the workspace" };
-      entries.push({ kind: "user", workosUserId: workos, ...(roles?.length ? { roles } : {}) });
-    } else if (teamId && !userId) {
-      entries.push({ kind: "team", teamId, ...(roles?.length ? { roles } : {}) });
-    } else {
-      return { error: "Each assignee is a userId or a teamId" };
-    }
-  }
-  const mode = assignment?.mode === "auto" ? "auto" : "claim";
-  const strategy =
-    assignment?.strategy === "round_robin" || assignment?.strategy === "first"
-      ? assignment.strategy
-      : "least_busy";
-  const claimWithinHours =
-    typeof assignment?.claimWithinHours === "number" &&
-    Number.isInteger(assignment.claimWithinHours) &&
-    assignment.claimWithinHours >= 1 &&
-    assignment.claimWithinHours <= MAX_CLAIM_WITHIN_HOURS
-      ? assignment.claimWithinHours
-      : undefined;
-  return {
-    mode,
-    ...(mode === "auto" ? { strategy } : {}),
-    entries,
-    excludeWorkosUserIds: [],
-    ...(claimWithinHours ? { claimWithinHours } : {}),
-  };
-}
-
-const TASK_AUDIENCE_ROLES: readonly OrganizationMembershipRole[] = [
-  "admin",
-  "localization_manager",
-  "developer",
-  "reviewer",
-  "translator",
-];
-const MAX_CLAIM_WITHIN_HOURS = 24 * 30;
-
-function readObject(value: unknown): Record<string, unknown> | null {
-  return value && typeof value === "object" && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : null;
-}
-
-async function workosUserId(userId: string): Promise<string | null> {
-  const [member] = await db
-    .select({ workosUserId: schema.users.workosUserId })
-    .from(schema.users)
-    .where(eq(schema.users.id, userId))
-    .limit(1);
-  return member?.workosUserId ?? null;
-}
-
-async function jobAction(
-  organizationId: string,
-  userId: string,
-  projectId: string,
-  role: OrganizationMembershipRole,
-  payload: Record<string, unknown>,
-  deps: IrisProjectActionDeps,
-): Promise<ActionResult> {
-  const jobId = asString(payload.jobId);
-  const action = asString(payload.action);
-  const accessWhere = jobAccessWhere(organizationId, projectId);
-  // go-svc forwards these for the signed-in member, as cancelNativeJob logs them.
-  const activityActor = {
-    actorCredentialId: null,
-    actorKind: "user" as const,
-    actorUserId: userId,
-  };
-  if (action === "cancel") {
-    const cancelled = await cancelNativeJob({
-      organizationId,
-      jobId,
-      actorUserId: userId,
-      accessWhere,
-      cascade: payload.cascade === true,
-    });
-    if (isErr(cancelled)) return fail(409, cancelled.error.code, "Job action is not available");
-    return ok({ id: jobId, action, cancelledLaterJobIds: cancelled.value.laterJobIds });
-  }
-  if (action === "assign" || action === "due") {
-    let ownerWorkosUserId: string | null | undefined;
-    if (payload.assigneeUserId === null) ownerWorkosUserId = null;
-    if (typeof payload.assigneeUserId === "string") {
-      const [member] = await db
-        .select({ workosUserId: schema.users.workosUserId })
-        .from(schema.users)
-        .where(eq(schema.users.id, payload.assigneeUserId))
-        .limit(1);
-      ownerWorkosUserId = member?.workosUserId ?? null;
-    }
-    const body = {
-      ...(ownerWorkosUserId !== undefined ? { ownerWorkosUserId } : {}),
-      ...(action === "due"
-        ? { dueAt: payload.dueAt === null ? null : asString(payload.dueAt) }
-        : {}),
-    };
-    const updated = await updateNativeJob({
-      organizationId,
-      jobId,
-      accessWhere,
-      body,
-      actorUserId: userId,
-    });
-    if (isErr(updated)) return fail(400, updated.error.code, "Could not update the job");
-    const changedFields = jobUpdatedFields(body);
-    if (changedFields.length > 0) {
-      await enqueueJobUpdatedActivity({
-        ...activityActor,
-        changedFields,
-        jobId: updated.value.id,
-        kind: updated.value.kind,
-        organizationId,
-        projectId: updated.value.projectId,
+        sourceProject: source,
+        destinationProjectId: destination.project.id,
+        locale: asString(payload.locale),
+        sourcePath: asString(payload.sourcePath),
+        error: built.error,
+        visibleProject: async (projectId) => {
+          const visible = await loadAccessibleNativeProject(organizationId, userId, projectId);
+          return visible ? { id: visible.project.id, name: visible.project.name } : null;
+        },
       });
     }
-    return ok({ id: jobId, action });
+    return fail(400, built.error.code, "Could not send the translation as source");
   }
-  if (action === "claim" || action === "release") {
-    // The signed-in member claims a task given to people and teams, or gives one they hold back.
-    const result: Result<
-      { id: string; projectId: string | null; kind: string; inputPayload: unknown },
-      { code: string }
-    > =
-      action === "claim"
-        ? await claimTask({ organizationId, jobId, userId })
-        : await releaseTaskAndReassign({ organizationId, jobId, userId });
-    if (isErr(result)) {
-      switch (result.error.code) {
-        case "job_not_found":
-          return fail(404, "job_not_found", "Job not found");
-        case "task_already_claimed":
-          return fail(409, "task_already_claimed", "Someone else claimed this task");
-        case "not_in_task_audience":
-          return fail(
-            403,
-            "not_in_task_audience",
-            "You are not one of the people this task was given to",
-          );
-        default:
-          return fail(409, "job_action_unavailable", "Job action is not available");
-      }
-    }
-    await enqueueTaskClaimActivity({
-      ...activityActor,
-      action: action === "claim" ? "claimed" : "released",
-      jobId: result.value.id,
-      kind: result.value.kind,
-      organizationId,
-      projectId: result.value.projectId,
-      taskStep: taskStepOfJob({ ...result.value, assigneeType: "user" }),
-    });
-    return ok({ id: jobId, action });
-  }
-  if (action === "mark_done") {
-    const done = await markTaskDone({
-      organizationId,
-      jobId,
-      actorUserId: userId,
-      actorMayFinishAnyTask: hasCapability(role, "reviews:approve"),
-      accessWhere,
-      activityActor,
-      acknowledgeOpenQueries: payload.acknowledgeOpenQueries === true,
-    });
-    if (isErr(done)) {
-      if (done.error.code === "open_queries") {
-        return fail(
-          409,
-          done.error.code,
-          `${done.error.count} open queries remain on this task's languages. Answer them first, or mark it done again with acknowledgeOpenQueries set to true`,
-        );
-      }
-      if (done.error.code === "not_task_assignee") {
-        return fail(403, done.error.code, "Only the assignee or a reviewer can finish this task");
-      }
-      if (done.error.code === "qa_must_fix_findings") {
-        return fail(
-          409,
-          done.error.code,
-          `Fix the ${done.error.count} open must-fix QA findings before marking this task done`,
-        );
-      }
-      return fail(409, done.error.code, "Job action is not available");
-    }
-    return ok({ id: jobId, action });
-  }
-  if (action === "mark_failed") {
-    const [failed] = await updateJobs(db, {
-      set: { status: "failed", completedAt: new Date(), lastError: "Marked failed" },
-      where: and(
-        eq(schema.jobs.id, jobId),
-        accessWhere,
-        eq(schema.jobs.assigneeType, "agent"),
-        or(
-          eq(schema.jobs.status, "queued"),
-          eq(schema.jobs.status, "running"),
-          eq(schema.jobs.status, "waiting_for_review"),
-        ),
-        notExists(
-          db
-            .select({ jobId: schema.externalJobDetails.jobId })
-            .from(schema.externalJobDetails)
-            .where(eq(schema.externalJobDetails.jobId, schema.jobs.id)),
-        ),
-      ),
-      returning: { id: schema.jobs.id, kind: schema.jobs.kind },
-    });
-    if (!failed) {
-      const [existing] = await db
-        .select({ id: schema.jobs.id })
-        .from(schema.jobs)
-        .where(and(eq(schema.jobs.id, jobId), accessWhere))
-        .limit(1);
-      return existing
-        ? fail(409, "job_action_unavailable", "Job action is not available")
-        : fail(404, "job_not_found", "Job not found");
-    }
-    await enqueueJobFailedActivity({
-      ...activityActor,
-      errorCode: "manual_failure",
-      jobId: failed.id,
-      kind: failed.kind,
-      organizationId,
-      projectId,
-      status: "failed",
-    });
-    return ok({ id: jobId, action });
-  }
-  if (action === "retry") {
-    const [retried] = await updateJobs(db, {
-      set: { status: "queued", lastError: null, completedAt: null, workflowRunId: null },
-      where: and(
-        eq(schema.jobs.id, jobId),
-        accessWhere,
-        eq(schema.jobs.kind, "translation"),
-        or(eq(schema.jobs.status, "queued"), eq(schema.jobs.status, "failed")),
-      ),
-      returning: { id: schema.jobs.id },
-    });
-    if (!retried) {
-      const [existing] = await db
-        .select({ id: schema.jobs.id })
-        .from(schema.jobs)
-        .where(and(eq(schema.jobs.id, jobId), accessWhere))
-        .limit(1);
-      return existing
-        ? fail(409, "job_action_unavailable", "Job action is not available")
-        : fail(404, "job_not_found", "Job not found");
-    }
-    await enqueueJobRetriedActivity({
-      ...activityActor,
-      jobId: retried.id,
-      kind: "translation",
-      organizationId,
-      projectId,
-      status: "queued",
-    });
-    await deps.jobQueue.enqueue({
-      kind: "translation",
-      jobId,
-      projectId,
-      type: "file",
-    });
-    return ok({ id: jobId, action });
-  }
-  return fail(400, "invalid_request_body", "Unknown job action");
-}
-
-async function qaStart(
-  organizationId: string,
-  userId: string,
-  projectId: string,
-  deps: IrisProjectActionDeps,
-): Promise<ActionResult> {
-  const started = await startTranslationQaScan({
+  const { file, destinationPath, importSettings, translationSource } = built.value;
+  const storedFile = await createStoredFile({
     organizationId,
-    projectId,
-    trigger: "manual",
-    source: "agent",
+    projectId: destination.project.id,
     createdByUserId: userId,
-    queue: deps.qaQueue,
-  });
-  if (!started.ok) {
-    const status = started.code === "scan_in_progress" ? 409 : 400;
-    return fail(status, started.code, "Could not start the QA scan");
-  }
-  return ok({ run: { id: started.runId, status: "queued" } }, 201);
-}
-
-async function importQueries(
-  organizationId: string,
-  userId: string,
-  projectId: string,
-  payload: Record<string, unknown>,
-): Promise<ActionResult> {
-  const service = new IssueSheetService();
-  const result = await service.importFromCsv({
-    organizationId,
-    projectId,
-    actorUserId: userId,
-    body: {
-      content: asString(payload.content),
-      dryRun: payload.dryRun === true,
-      mapping: payload.mapping as ImportBody["mapping"],
+    role: "source",
+    sourceKind: "repository_file",
+    ...file,
+    metadata: {
+      sourcePath: destinationPath,
+      sourceHash: null,
+      commitSha: null,
+      workflowRunId: null,
+      uploadSurface: TRANSLATION_AS_SOURCE_UPLOAD_SURFACE,
+      translationSource,
     },
   });
-  return ok({ import: result }, result.dryRun ? 200 : 201);
+  return ok({
+    storedFileId: storedFile.id,
+    repositorySourceFileId: built.value.repositorySourceFileId,
+    destinationPath,
+    importSettings: importSettings ?? null,
+    stringCount: built.value.stringCount,
+  });
 }

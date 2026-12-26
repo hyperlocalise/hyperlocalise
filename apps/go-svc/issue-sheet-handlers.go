@@ -1,6 +1,10 @@
 package main
 
-import "net/http"
+import (
+	"net/http"
+
+	"github.com/hyperlocalise/hyperlocalise/internal/queries"
+)
 
 func (api *issueSheetAPI) listIssuesHandler(r *http.Request, actor issueSheetActor, project issueSheetProject) (any, int, error) {
 	return api.listIssues(r.Context(), actor, project, r)
@@ -23,7 +27,7 @@ func (api *issueSheetAPI) listColumnsHandler(r *http.Request, actor issueSheetAc
 		return nil, 0, err
 	}
 	defer func() { _ = tx.Rollback(r.Context()) }()
-	if err := ensureIssueStarterColumns(r.Context(), tx, actor.organizationID, project.ID, actor.userID); err != nil {
+	if err := queries.EnsureStarterColumns(r.Context(), tx, actor.organizationID, project.ID, actor.userID); err != nil {
 		return nil, 0, err
 	}
 	if err := tx.Commit(r.Context()); err != nil {
@@ -37,14 +41,14 @@ func (api *issueSheetAPI) listColumnsHandler(r *http.Request, actor issueSheetAc
 }
 
 func (api *issueSheetAPI) createColumnHandler(r *http.Request, actor issueSheetActor, project issueSheetProject) (any, int, error) {
-	if !actor.canManageColumns() {
+	if !actor.canManageColumns() || !project.allowsColumnChanges() {
 		return nil, 0, issueSheetFailure(403, "forbidden", "Forbidden")
 	}
 	return api.createColumn(r.Context(), actor, project, r)
 }
 
 func (api *issueSheetAPI) reorderColumnsHandler(r *http.Request, actor issueSheetActor, project issueSheetProject) (any, int, error) {
-	if !actor.canManageColumns() {
+	if !actor.canManageColumns() || !project.allowsColumnChanges() {
 		return nil, 0, issueSheetFailure(403, "forbidden", "Forbidden")
 	}
 	return api.reorderColumns(r.Context(), actor, project, r)
@@ -53,14 +57,14 @@ func (api *issueSheetAPI) reorderColumnsHandler(r *http.Request, actor issueShee
 func (api *issueSheetAPI) patchTwoSegmentHandler(r *http.Request, actor issueSheetActor, project issueSheetProject) (any, int, error) {
 	first, second := r.PathValue("first"), r.PathValue("second")
 	if first == "columns" {
-		if !actor.canManageColumns() {
+		if !actor.canManageColumns() || !project.allowsColumnChanges() {
 			return nil, 0, issueSheetFailure(403, "forbidden", "Forbidden")
 		}
 		return api.updateColumn(r.Context(), actor, project, second, r)
 	}
 	if second == "values" {
-		if !actor.canMutateIssues() {
-			return nil, 0, issueSheetFailure(403, "forbidden", "Forbidden")
+		if err := api.requireIssueEdit(r.Context(), actor, project, first); err != nil {
+			return nil, 0, err
 		}
 		return api.setIssueValue(r.Context(), actor, project, first, r)
 	}
@@ -70,7 +74,7 @@ func (api *issueSheetAPI) patchTwoSegmentHandler(r *http.Request, actor issueShe
 func (api *issueSheetAPI) deleteTwoSegmentHandler(r *http.Request, actor issueSheetActor, project issueSheetProject) (any, int, error) {
 	first, second := r.PathValue("first"), r.PathValue("second")
 	if first == "columns" {
-		if !actor.canManageColumns() {
+		if !actor.canManageColumns() || !project.allowsColumnChanges() {
 			return nil, 0, issueSheetFailure(403, "forbidden", "Forbidden")
 		}
 		return api.deleteColumn(r.Context(), actor, project, second)
@@ -86,7 +90,7 @@ func (api *issueSheetAPI) getTemplateConfigHandler(r *http.Request, actor issueS
 }
 
 func (api *issueSheetAPI) putTemplateConfigHandler(r *http.Request, actor issueSheetActor, project issueSheetProject) (any, int, error) {
-	if !actor.canManageColumns() {
+	if !actor.canManageColumns() || !project.allowsColumnChanges() {
 		return nil, 0, issueSheetFailure(403, "forbidden", "Forbidden")
 	}
 	return api.putTemplateConfig(r.Context(), actor, project, r)
@@ -97,15 +101,15 @@ func (api *issueSheetAPI) getIssueHandler(r *http.Request, actor issueSheetActor
 }
 
 func (api *issueSheetAPI) updateIssueHandler(r *http.Request, actor issueSheetActor, project issueSheetProject) (any, int, error) {
-	if !actor.canMutateIssues() {
-		return nil, 0, issueSheetFailure(403, "forbidden", "Forbidden")
+	if err := api.requireIssueEdit(r.Context(), actor, project, r.PathValue("issueId")); err != nil {
+		return nil, 0, err
 	}
 	return api.updateIssue(r.Context(), actor, project, r.PathValue("issueId"), r)
 }
 
 func (api *issueSheetAPI) deleteIssueHandler(r *http.Request, actor issueSheetActor, project issueSheetProject) (any, int, error) {
-	if !actor.canMutateIssues() {
-		return nil, 0, issueSheetFailure(403, "forbidden", "Forbidden")
+	if err := api.requireIssueEdit(r.Context(), actor, project, r.PathValue("issueId")); err != nil {
+		return nil, 0, err
 	}
 	return api.deleteIssue(r.Context(), actor, project, r.PathValue("issueId"))
 }
@@ -139,15 +143,15 @@ func (api *issueSheetAPI) listRelationshipsHandler(r *http.Request, actor issueS
 }
 
 func (api *issueSheetAPI) createRelationshipHandler(r *http.Request, actor issueSheetActor, project issueSheetProject) (any, int, error) {
-	if !actor.canMutateIssues() {
-		return nil, 0, issueSheetFailure(403, "forbidden", "Forbidden")
+	if err := api.requireIssueEdit(r.Context(), actor, project, r.PathValue("issueId")); err != nil {
+		return nil, 0, err
 	}
 	return api.createRelationship(r.Context(), actor, project, r.PathValue("issueId"), r)
 }
 
 func (api *issueSheetAPI) deleteRelationshipHandler(r *http.Request, actor issueSheetActor, project issueSheetProject) (any, int, error) {
-	if !actor.canMutateIssues() {
-		return nil, 0, issueSheetFailure(403, "forbidden", "Forbidden")
+	if err := api.requireIssueEdit(r.Context(), actor, project, r.PathValue("issueId")); err != nil {
+		return nil, 0, err
 	}
 	return api.deleteRelationship(r.Context(), actor, project, r.PathValue("issueId"), r.PathValue("relationshipId"))
 }

@@ -10,8 +10,9 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translationfileparser"
+	"github.com/hyperlocalise/hyperlocalise/internal/keymeta"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/stretchr/testify/require"
 )
 
@@ -29,7 +30,7 @@ func editorCatPathFor(scope *testenv.Scope, suffix string) string {
 	return scope.OrgPath("/projects/" + scope.ProjectID + suffix)
 }
 
-func editorCatTestAPI(t *testing.T, role string) (*editorCatAPI, *testenv.Scope) {
+func editorCatTestAPI(t testing.TB, role string) (*editorCatAPI, *testenv.Scope) {
 	t.Helper()
 	scope := testenv.Seed(t, testenv.Options{Role: role, WithProject: true})
 	if role == "member" || role == "translator" || role == "reviewer" || role == "developer" {
@@ -37,7 +38,22 @@ func editorCatTestAPI(t *testing.T, role string) (*editorCatAPI, *testenv.Scope)
 	}
 	_, err := scope.Pool.Exec(t.Context(), `update users set first_name='Ada', last_name='Lovelace' where id=$1`, scope.UserID)
 	require.NoError(t, err)
-	return &editorCatAPI{pool: scope.Pool, membership: scope.Membership(role)}, scope
+	return &editorCatAPI{editorCatCore: editorCatCore{Pool: scope.Pool}, membership: scope.Membership(role)}, scope
+}
+
+// editorCatGiveTask gives the scope's user an open task on every string the project has now, in
+// the languages. A translator saves only to strings of their open tasks.
+func editorCatGiveTask(t *testing.T, scope *testenv.Scope, locales ...string) string {
+	t.Helper()
+	payload, err := json.Marshal(map[string]any{"targetLocales": locales})
+	require.NoError(t, err)
+	owner := scope.UserID
+	job := mustProjectJob(t, scope, projectJobSeed{kind: "proofread", status: "waiting_for_review", jobType: "keys", inputPayload: string(payload), ownerUserID: &owner})
+	_, err = scope.Pool.Exec(t.Context(), `
+        insert into translation_job_keys (job_id, translation_key_id)
+        select $1, id from project_translation_keys where project_id = $2`, job, scope.ProjectID)
+	require.NoError(t, err)
+	return job
 }
 
 func editorCatRequest(api *editorCatAPI, method, path, body string) *httptest.ResponseRecorder {
@@ -471,6 +487,16 @@ func TestParseEditorCatQueueQuery(t *testing.T) {
 		"sourcePath": {"a.json"}, "targetLocale": {"fr"}, "search": {strings.Repeat("x", editorCatMaxSearchLen+1)},
 	})
 	require.Error(t, err)
+	// The limit counts characters, not bytes: 256 emoji are 1024 bytes and still accepted.
+	longEmoji, err := parseEditorCatQueueQuery(map[string][]string{
+		"sourcePath": {"a.json"}, "targetLocale": {"fr"}, "search": {strings.Repeat("🛒", editorCatMaxSearchLen)},
+	})
+	require.NoError(t, err)
+	require.Equal(t, strings.Repeat("🛒", editorCatMaxSearchLen), longEmoji.search)
+	_, err = parseEditorCatQueueQuery(map[string][]string{
+		"sourcePath": {"a.json"}, "targetLocale": {"fr"}, "search": {strings.Repeat("é", editorCatMaxSearchLen+1)},
+	})
+	require.Error(t, err)
 	tooLongBranch, err := parseEditorCatQueueQuery(map[string][]string{
 		"sourcePath": {"a.json"}, "targetLocale": {"fr"}, "branch": {strings.Repeat("x", 129)},
 	})
@@ -484,15 +510,15 @@ func TestParseEditorCatQueueQuery(t *testing.T) {
 }
 
 func TestEditorCatRoles(t *testing.T) {
-	require.False(t, editorCatActor{role: "member"}.canEdit())
-	require.True(t, editorCatActor{role: "translator"}.canEdit())
-	require.True(t, editorCatActor{role: "developer"}.canEdit())
-	require.True(t, editorCatActor{role: "reviewer"}.canReviewApprove())
-	require.False(t, editorCatActor{role: "translator"}.canReviewApprove())
-	require.False(t, editorCatActor{role: "guest"}.canRead())
-	require.True(t, editorCatActor{role: "member"}.canRead())
-	require.False(t, editorCatActor{role: "translator"}.canWriteProjectTeam())
-	require.True(t, editorCatActor{role: "localization_manager"}.canManageGlossaries())
+	require.False(t, editorCatActor{Role: "member"}.CanEdit())
+	require.True(t, editorCatActor{Role: "translator"}.CanEdit())
+	require.True(t, editorCatActor{Role: "developer"}.CanEdit())
+	require.True(t, editorCatActor{Role: "reviewer"}.CanReviewApprove())
+	require.False(t, editorCatActor{Role: "translator"}.CanReviewApprove())
+	require.False(t, editorCatActor{Role: "guest"}.CanRead())
+	require.True(t, editorCatActor{Role: "member"}.CanRead())
+	require.False(t, editorCatActor{Role: "translator"}.CanWriteProjectTeam())
+	require.True(t, editorCatActor{Role: "localization_manager"}.CanManageGlossaries())
 	for _, tc := range []struct {
 		role string
 		ok   bool
@@ -505,7 +531,7 @@ func TestEditorCatRoles(t *testing.T) {
 		{"member", false},
 		{"guest", false},
 	} {
-		require.Equal(t, tc.ok, editorCatActor{role: tc.role}.canEditKeyDetails(), tc.role)
+		require.Equal(t, tc.ok, editorCatActor{Role: tc.role}.CanEditKeyDetails(), tc.role)
 	}
 }
 
@@ -595,6 +621,31 @@ func TestEditorCatQueueAllFiles(t *testing.T) {
 	require.Equal(t, "locales/en.json", *body.ContentEditorQueue.Segments[0].SourcePath)
 }
 
+// Keys read in the file's order where ingest stored one, and by key after the rest.
+func TestEditorCatQueueReadsKeysInFileOrder(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "translator")
+	fileID := mustEditorCatSourceFile(t, scope, "docs/guide.md")
+	for key, position := range map[string]any{"md.p.10": 2, "md.p.2": 1, "md.a": nil, "md.p.1": 3} {
+		keyID := mustEditorCatKey(t, scope, fileID, key, key)
+		_, err := scope.Pool.Exec(t.Context(), `update project_translation_keys set position=$2 where id=$1`, keyID, position)
+		require.NoError(t, err)
+	}
+
+	for _, sourcePath := range []string{"docs/guide.md", "*"} {
+		rec := editorCatRequestScope(api, scope, http.MethodGet, editorCatPathFor(scope, "/files/detail/cat/queue?sourcePath="+sourcePath+"&targetLocale=fr"), "")
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		var body struct {
+			ContentEditorQueue editorCatQueueFile `json:"contentEditorQueue"`
+		}
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+		keys := make([]string, 0, len(body.ContentEditorQueue.Segments))
+		for _, segment := range body.ContentEditorQueue.Segments {
+			keys = append(keys, segment.Key)
+		}
+		require.Equal(t, []string{"md.p.2", "md.p.10", "md.p.1", "md.a"}, keys, sourcePath)
+	}
+}
+
 func TestEditorCatQueueWholeFile(t *testing.T) {
 	api, scope := editorCatTestAPI(t, "translator")
 	fileID := mustEditorCatSourceFile(t, scope, "hero.png")
@@ -607,6 +658,8 @@ func TestEditorCatQueueWholeFile(t *testing.T) {
 	require.Equal(t, "hero.png", body.ContentEditorQueue.SourcePath)
 	require.Equal(t, fileID, body.ContentEditorQueue.Segments[0].ExternalStringID)
 	require.Equal(t, "image_file", *body.ContentEditorQueue.Segments[0].ContentKind)
+	// A whole file is no string of a task: a translator keeps its controls.
+	require.Nil(t, body.ContentEditorQueue.Segments[0].OutsideTask)
 
 	plainRec := editorCatRequestScope(api, scope, http.MethodGet, editorCatPathFor(scope, "/files/detail/cat/queue?sourcePath=hero.png&targetLocale=fr&queueAdvanced="+url.QueryEscape(`{"stringType":"plain"}`)), "")
 	require.Equal(t, http.StatusOK, plainRec.Code, plainRec.Body.String())
@@ -666,7 +719,7 @@ func TestEditorCatQueueHTMLKeysAndDocumentView(t *testing.T) {
 	require.Equal(t, fileID, body.ContentEditorQueue.DocumentView.ExternalStringID)
 	require.NotNil(t, body.ContentEditorQueue.DocumentView.TargetAssetURL)
 	require.Equal(t,
-		"/api/orgs/"+scope.Slug+"/projects/"+scope.ProjectID+"/files/translations/download?sourcePath="+url.QueryEscape("pages/formatting-test.html")+"&locale=fr",
+		"/api/orgs/"+scope.Slug+"/projects/"+scope.ProjectID+"/files/translations/download?sourcePath="+url.QueryEscape("pages/formatting-test.html")+"&locale=fr&preview=true",
 		*body.ContentEditorQueue.DocumentView.TargetAssetURL)
 }
 
@@ -692,19 +745,6 @@ func TestRewriteHashedHTMLQueueKeysNoopsWithoutHashedKeys(t *testing.T) {
 	segments := []editorCatSegment{{Key: "html.body.p"}}
 	got := api.rewriteHashedHTMLQueueKeys(nil, editorCatActor{}, editorCatProject{}, "pages/home.html", segments)
 	require.Equal(t, "html.body.p", got[0].Key)
-}
-
-func TestIsTrustedStoredFileURL(t *testing.T) {
-	trustedPath := "https://blob.vercel-storage.com/organizations/org_1/projects/proj_1/files/abc123/home.html"
-	trustedWorkspace := "https://cdn.example.com/organizations/org_1/workspace/files/abc123/home.html"
-
-	require.True(t, isTrustedStoredFileURL(trustedPath))
-	require.True(t, isTrustedStoredFileURL(trustedWorkspace))
-	require.False(t, isTrustedStoredFileURL("http://blob.vercel-storage.com/organizations/org_1/projects/proj_1/files/abc123/home.html"))
-	require.False(t, isTrustedStoredFileURL("https://evil.example/etc/passwd"))
-	require.False(t, isTrustedStoredFileURL("https:///organizations/org_1/projects/proj_1/files/abc123/home.html"))
-	require.False(t, isTrustedStoredFileURL(":not-a-url"))
-	require.False(t, isTrustedStoredFileURL(""))
 }
 
 func TestRewriteHashedHTMLSegmentKeysUsesTagPath(t *testing.T) {
@@ -767,7 +807,7 @@ func TestEditorCatQueueOfficeKeysAndGeneratedFileView(t *testing.T) {
 			require.Equal(t, fileID, body.ContentEditorQueue.DocumentView.ExternalStringID)
 			require.NotNil(t, body.ContentEditorQueue.DocumentView.TargetAssetURL)
 			require.Equal(t,
-				"/api/orgs/"+scope.Slug+"/projects/"+scope.ProjectID+"/files/translations/download?sourcePath="+url.QueryEscape(sourcePath)+"&locale=fr",
+				"/api/orgs/"+scope.Slug+"/projects/"+scope.ProjectID+"/files/translations/download?sourcePath="+url.QueryEscape(sourcePath)+"&locale=fr&preview=true",
 				*body.ContentEditorQueue.DocumentView.TargetAssetURL)
 
 			target := editorCatRequestScope(api, scope, http.MethodGet, editorCatPathFor(scope, "/files/detail/cat/segments/"+keyID+"/target?sourcePath="+sourcePath+"&targetLocale=fr"), "")
@@ -793,7 +833,7 @@ func TestEditorCatQueuePdfKeysAndGeneratedFileView(t *testing.T) {
 	require.Equal(t, fileID, body.ContentEditorQueue.DocumentView.ExternalStringID)
 	require.NotNil(t, body.ContentEditorQueue.DocumentView.TargetAssetURL)
 	require.Equal(t,
-		"/api/orgs/"+scope.Slug+"/projects/"+scope.ProjectID+"/files/translations/download?sourcePath="+url.QueryEscape(sourcePath)+"&locale=fr",
+		"/api/orgs/"+scope.Slug+"/projects/"+scope.ProjectID+"/files/translations/download?sourcePath="+url.QueryEscape(sourcePath)+"&locale=fr&preview=true",
 		*body.ContentEditorQueue.DocumentView.TargetAssetURL)
 
 	target := editorCatRequestScope(api, scope, http.MethodGet, editorCatPathFor(scope, "/files/detail/cat/segments/"+keyID+"/target?sourcePath="+sourcePath+"&targetLocale=fr"), "")
@@ -907,6 +947,7 @@ func TestEditorCatSaveTranslation(t *testing.T) {
 	api, scope := editorCatTestAPI(t, "translator")
 	fileID := mustEditorCatSourceFile(t, scope, "a.json")
 	keyID := mustEditorCatKey(t, scope, fileID, "hello", "Hello")
+	editorCatGiveTask(t, scope, "fr")
 	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/translations"), `{"sourcePath":"a.json","targetLocale":"fr","externalStringId":"`+keyID+`","text":"Bonjour"}`)
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 	var body struct {
@@ -932,6 +973,7 @@ func TestEditorCatUpdateTranslationStatusPost(t *testing.T) {
 	fileID := mustEditorCatSourceFile(t, scope, "a.json")
 	keyID := mustEditorCatKey(t, scope, fileID, "hello", "Hello")
 	mustEditorCatTranslation(t, scope, keyID, "fr", "Bonjour", "draft")
+	editorCatGiveTask(t, scope, "fr")
 	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/translations/status"), `{"sourcePath":"a.json","targetLocale":"fr","externalStringId":"`+keyID+`","status":"needs_review"}`)
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 	require.Contains(t, rec.Body.String(), `"status":"needs_review"`)
@@ -974,6 +1016,29 @@ func TestEditorCatResolveComment(t *testing.T) {
 	require.Contains(t, rec.Body.String(), `"status":"resolved"`)
 }
 
+func TestEditorCatConcordanceGlossaryMatchesWholeTerms(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "translator")
+	glossaryID := scope.MustGlossary(t, "", "Product terms", "en")
+	mustAttachGlossary(t, scope, scope.ProjectID, glossaryID)
+	artID := mustGlossaryConcept(t, scope, glossaryID, "Art", "", "")
+	mustGlossaryTerm(t, scope, glossaryID, artID, "en", "art")
+	mustGlossaryTerm(t, scope, glossaryID, artID, "fr", "art")
+	startID := mustGlossaryConcept(t, scope, glossaryID, "Start", "", "")
+	mustGlossaryTerm(t, scope, glossaryID, startID, "en", "start")
+	mustGlossaryTerm(t, scope, glossaryID, startID, "fr", "démarrer")
+
+	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/concordance"), `{"sourceLocale":"en","targetLocale":"fr","sourceText":"Start the import"}`)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	var body struct {
+		Concordance struct {
+			GlossaryTerms []editorCatGlossaryTerm `json:"glossaryTerms"`
+		} `json:"concordance"`
+	}
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+	require.Len(t, body.Concordance.GlossaryTerms, 1, "\"art\" inside \"Start\" is not the term")
+	require.Equal(t, "start", body.Concordance.GlossaryTerms[0].Source)
+}
+
 func TestEditorCatConcordance(t *testing.T) {
 	api, scope := editorCatTestAPI(t, "translator")
 	glossaryID := scope.MustGlossary(t, "", "Product terms", "en")
@@ -997,9 +1062,10 @@ func TestEditorCatConcordance(t *testing.T) {
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
 	require.Equal(t, "Enregistrer", body.Concordance.GlossaryTerms[0].Target)
 	require.True(t, body.Concordance.GlossaryTerms[0].Approved)
-	require.Equal(t, 90, body.Concordance.TranslationMemoryMatches[0].MatchPercent)
-	require.True(t, body.Concordance.TranslationMemoryMatches[0].CanEdit)
-	require.True(t, body.Concordance.TranslationMemoryMatches[0].CanDelete)
+	// The score is computed from the sources, not the stored quality hint.
+	require.Equal(t, 100, body.Concordance.TranslationMemoryMatches[0].MatchPercent)
+	require.False(t, body.Concordance.TranslationMemoryMatches[0].CanEdit, "editing a shared memory is for managers")
+	require.False(t, body.Concordance.TranslationMemoryMatches[0].CanDelete, "deleting from a shared memory is for managers")
 	require.Equal(t, &editorCatTmSegmentRef{
 		Kind:     "native",
 		MemoryID: memoryID,
@@ -1007,8 +1073,128 @@ func TestEditorCatConcordance(t *testing.T) {
 	}, body.Concordance.TranslationMemoryMatches[0].SegmentRef)
 }
 
-func TestEditorCatSetHidden(t *testing.T) {
+func TestEditorCatConcordanceCaseAndContext(t *testing.T) {
 	api, scope := editorCatTestAPI(t, "translator")
+	memoryID := scope.MustMemory(t, "", "Product TM")
+	mustAttachMemory(t, scope, scope.ProjectID, memoryID)
+	mustMemoryEntry(t, scope, memoryID, "en", "fr", "US", "États-Unis")
+	mustMemoryEntry(t, scope, memoryID, "en", "fr", "us", "nous")
+	for _, unit := range []struct{ segmentKey, context, target string }{
+		{"dialog.close", "Button that closes the dialog", "Fermer"},
+		{"distance.close", "Adjective: near", "Proche"},
+	} {
+		_, err := scope.Pool.Exec(t.Context(), `
+            insert into memory_entries (
+                memory_id, source_locale, target_locale, source_text, normalized_source_text, target_text,
+                match_score, provenance, created_by_user_id, metadata
+            ) values ($1, 'en', 'fr', 'Close', 'Close', $2, 100, 'manual', $3,
+                jsonb_build_object('segmentKey', $4::text, 'context', $5::text))`,
+			memoryID, unit.target, scope.UserID, unit.segmentKey, unit.context)
+		require.NoError(t, err)
+	}
+	concordance := func(payload string) []editorCatMemoryMatch {
+		t.Helper()
+		rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/concordance"), payload)
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		var body struct {
+			Concordance struct {
+				TranslationMemoryMatches []editorCatMemoryMatch `json:"translationMemoryMatches"`
+			} `json:"concordance"`
+		}
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+		return body.Concordance.TranslationMemoryMatches
+	}
+	scores := func(matches []editorCatMemoryMatch) map[string]int {
+		out := make(map[string]int, len(matches))
+		for _, match := range matches {
+			out[match.TargetText] = match.MatchPercent
+		}
+		return out
+	}
+
+	// "US" and "us" are separate units; the other case is no near-exact match.
+	require.Equal(t, map[string]int{"États-Unis": 100},
+		scores(concordance(`{"sourceLocale":"en","targetLocale":"fr","sourceText":"US"}`)))
+	// The homograph's own context is 101, its other sense an exact 100.
+	matches := concordance(`{"sourceLocale":"en","targetLocale":"fr","sourceText":"Close",
+		"key":"dialog.close","context":"Button that closes the dialog"}`)
+	require.Equal(t, map[string]int{"Fermer": 101, "Proche": 100}, scores(matches))
+	require.Equal(t, "Fermer", matches[0].TargetText)
+}
+
+// A match that differs only in its numbers comes with the string's own, keeps its score, and says
+// what the memory has.
+func TestEditorCatConcordanceSwapsNumbersIn(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "translator")
+	memoryID := scope.MustMemory(t, "", "Product TM")
+	mustAttachMemory(t, scope, scope.ProjectID, memoryID)
+	mustMemoryEntry(t, scope, memoryID, "en", "fr", "Showing 10 of 20 results", "10 résultats sur 20")
+	mustMemoryEntry(t, scope, memoryID, "en", "fr", "Showing 10 of 20 files", "10 fichiers sur 20")
+	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/concordance"),
+		`{"sourceLocale":"en","targetLocale":"fr","sourceText":"Showing 25 of 80 results"}`)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	var body struct {
+		Concordance struct {
+			TranslationMemoryMatches []editorCatMemoryMatch `json:"translationMemoryMatches"`
+		} `json:"concordance"`
+	}
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+	matches := body.Concordance.TranslationMemoryMatches
+	require.Len(t, matches, 2)
+	require.Equal(t, "25 résultats sur 80", matches[0].TargetText)
+	require.Equal(t, "10 résultats sur 20", matches[0].OriginalTargetText)
+	require.Less(t, matches[0].MatchPercent, 100, "a person still checks it")
+	require.Equal(t, "10 fichiers sur 20", matches[1].TargetText, "other words: nothing is swapped")
+	require.Empty(t, matches[1].OriginalTargetText)
+
+	// Both matches were suggested, and count once for this person and string.
+	require.Eventually(t, func() bool {
+		var entries, suggestions int
+		err := scope.Pool.QueryRow(t.Context(), `select count(*), coalesce(sum(u.suggested_count), 0)
+			from memory_entry_usage u join memory_entries e on e.id=u.memory_entry_id where e.memory_id=$1`, memoryID).Scan(&entries, &suggestions)
+		return err == nil && entries == 2 && suggestions == 2
+	}, 5*time.Second, 10*time.Millisecond)
+}
+
+// The editor offers pending entries as matches, flagged and after an approved one of the same
+// score, and never rejected ones.
+func TestEditorCatConcordanceFlagsPendingMatches(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "translator")
+	memoryID := scope.MustMemory(t, "", "Imported TM")
+	mustAttachMemory(t, scope, scope.ProjectID, memoryID)
+	for _, unit := range []struct{ target, status, context string }{
+		{"Payer", "pending", ""},
+		{"Régler", "approved", "checkout"},
+		{"Salaire", "rejected", "hr"},
+	} {
+		_, err := scope.Pool.Exec(t.Context(), `
+            insert into memory_entries (
+                memory_id, source_locale, target_locale, source_text, normalized_source_text, target_text,
+                match_score, provenance, created_by_user_id, review_status, metadata
+            ) values ($1, 'en', 'fr', 'Pay', 'Pay', $2, 100, 'import', $3, $4,
+                case when $5::text = '' then '{}'::jsonb else jsonb_build_object('context', $5::text) end)`,
+			memoryID, unit.target, scope.UserID, unit.status, unit.context)
+		require.NoError(t, err)
+	}
+	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/concordance"),
+		`{"sourceLocale":"en","targetLocale":"fr","sourceText":"Pay"}`)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	var body struct {
+		Concordance struct {
+			TranslationMemoryMatches []editorCatMemoryMatch `json:"translationMemoryMatches"`
+		} `json:"concordance"`
+	}
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+	matches := body.Concordance.TranslationMemoryMatches
+	require.Len(t, matches, 2)
+	require.Equal(t, "Régler", matches[0].TargetText)
+	require.False(t, matches[0].NeedsReview)
+	require.Equal(t, "Payer", matches[1].TargetText)
+	require.True(t, matches[1].NeedsReview)
+}
+
+func TestEditorCatSetHidden(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "localization_manager")
 	fileID := mustEditorCatSourceFile(t, scope, "a.json")
 	hiddenID := mustEditorCatKey(t, scope, fileID, "hello", "Hello")
 	visibleID := mustEditorCatKey(t, scope, fileID, "world", "World")
@@ -1037,7 +1223,7 @@ func TestEditorCatSetHidden(t *testing.T) {
 }
 
 func TestEditorCatSetLocked(t *testing.T) {
-	api, scope := editorCatTestAPI(t, "translator")
+	api, scope := editorCatTestAPI(t, "localization_manager")
 	fileID := mustEditorCatSourceFile(t, scope, "a.json")
 	keyID := mustEditorCatKey(t, scope, fileID, "hello", "Hello")
 	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/strings/locked"), `{"sourcePath":"a.json","targetLocale":"fr","externalStringIds":["`+keyID+`"],"isLocked":true}`)
@@ -1046,7 +1232,7 @@ func TestEditorCatSetLocked(t *testing.T) {
 }
 
 func TestEditorCatBulkLockActivityIncludesEverySegment(t *testing.T) {
-	api, scope := editorCatTestAPI(t, "translator")
+	api, scope := editorCatTestAPI(t, "localization_manager")
 	fileID := mustEditorCatSourceFile(t, scope, "a.json")
 	first := mustEditorCatKey(t, scope, fileID, "hello", "Hello")
 	second := mustEditorCatKey(t, scope, fileID, "bye", "Bye")
@@ -1066,7 +1252,7 @@ func TestEditorCatBulkLockActivityIncludesEverySegment(t *testing.T) {
 }
 
 func TestEditorCatBulkUnlockRecordsOnlyDeletedLocks(t *testing.T) {
-	api, scope := editorCatTestAPI(t, "translator")
+	api, scope := editorCatTestAPI(t, "localization_manager")
 	fileID := mustEditorCatSourceFile(t, scope, "a.json")
 	openID := mustEditorCatKey(t, scope, fileID, "hello", "Hello")
 	firstLockedID := mustEditorCatKey(t, scope, fileID, "bye", "Bye")
@@ -1103,7 +1289,7 @@ func TestEditorCatBulkUnlockRecordsOnlyDeletedLocks(t *testing.T) {
 }
 
 func TestEditorCatUnlock(t *testing.T) {
-	api, scope := editorCatTestAPI(t, "translator")
+	api, scope := editorCatTestAPI(t, "localization_manager")
 	fileID := mustEditorCatSourceFile(t, scope, "a.json")
 	keyID := mustEditorCatKey(t, scope, fileID, "hello", "Hello")
 	_, err := scope.Pool.Exec(t.Context(), `
@@ -1117,7 +1303,7 @@ func TestEditorCatUnlock(t *testing.T) {
 }
 
 func TestEditorCatSetMaxLength(t *testing.T) {
-	api, scope := editorCatTestAPI(t, "translator")
+	api, scope := editorCatTestAPI(t, "localization_manager")
 	fileID := mustEditorCatSourceFile(t, scope, "a.json")
 	keyID := mustEditorCatKey(t, scope, fileID, "hello", "Hello")
 	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/segments/"+keyID+"/max-length"), `{"sourcePath":"a.json","externalStringId":"`+keyID+`","maxLength":80}`)
@@ -1135,7 +1321,7 @@ func TestEditorCatTreatAsImage(t *testing.T) {
 }
 
 func TestEditorCatUpdateImageStatus(t *testing.T) {
-	api, scope := editorCatTestAPI(t, "translator")
+	api, scope := editorCatTestAPI(t, "reviewer")
 	fileID := mustEditorCatSourceFile(t, scope, "hero.png")
 	_, err := scope.Pool.Exec(t.Context(), `
         insert into project_image_variants (
@@ -1237,6 +1423,7 @@ func TestEditorCatQueueFilterSQL(t *testing.T) {
 	require.Contains(t, untranslated, "not exists (select 1 from project_translations t where")
 	require.Contains(t, untranslated, "t.target_locale=$4")
 	require.Contains(t, untranslated, "trim(t.text) != ''")
+	require.Contains(t, untranslated, "k.is_hidden = false")
 
 	reviewed := editorCatQueueFilterSQL("reviewed", orgN, projectN, localeN)
 	require.Contains(t, reviewed, "exists (select 1 from project_translations t where")
@@ -1305,7 +1492,7 @@ func TestEditorCatQueueFilterSQL(t *testing.T) {
 		TranslationStatus: "untranslated",
 		Visibility:        "visible",
 	}, orgN, projectN, localeN, &[]any{"org", "project", "de-DE"})
-	require.Contains(t, advancedSQL, "k.created_at >= CAST($4 AS date)")
+	require.Contains(t, advancedSQL, "k.created_at >= $4::timestamptz")
 	require.Contains(t, advancedSQL, "k.type = 'icu'")
 	require.Contains(t, advancedSQL, "k.is_hidden = false")
 	require.Contains(t, advancedSQL, "not exists (select 1 from project_translations t where")
@@ -1352,6 +1539,101 @@ func TestEditorCatQueueUntranslatedFirstBindsLocale(t *testing.T) {
 	}
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
 	require.Len(t, body.ContentEditorQueue.Segments, 1)
+}
+
+func TestEditorCatQueueSortOptionsIntegration(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "translator")
+	fileID := mustEditorCatSourceFile(t, scope, "lang/en-US.json")
+	kBeta := mustEditorCatKey(t, scope, fileID, "beta", "Medium text")
+	kAlpha := mustEditorCatKey(t, scope, fileID, "alpha", "Hi")
+	kGamma := mustEditorCatKey(t, scope, fileID, "gamma", "A much longer source string")
+
+	ctx := t.Context()
+	// Set explicit positions and timestamps so every sort mode produces a distinct order.
+	_, err := scope.Pool.Exec(ctx, `
+		update project_translation_keys set position=1, created_at=now() - interval '3 days', updated_at=now() - interval '3 days' where id=$1;
+	`, kBeta)
+	require.NoError(t, err)
+	_, err = scope.Pool.Exec(ctx, `
+		update project_translation_keys set position=2, created_at=now() - interval '2 days', updated_at=now() - interval '1 day' where id=$1;
+	`, kAlpha)
+	require.NoError(t, err)
+	_, err = scope.Pool.Exec(ctx, `
+		update project_translation_keys set position=3, created_at=now() - interval '1 day', updated_at=now() - interval '2 days' where id=$1;
+	`, kGamma)
+	require.NoError(t, err)
+
+	keysForSort := func(queueSort string) []string {
+		t.Helper()
+		rec := editorCatRequestScope(api, scope, http.MethodGet, editorCatPathFor(scope, "/files/detail/cat/queue?sourcePath=lang%2Fen-US.json&targetLocale=de-DE&queueFilter=all&queueSort="+queueSort), "")
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		var body struct {
+			ContentEditorQueue editorCatQueueFile `json:"contentEditorQueue"`
+		}
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+		keys := make([]string, 0, len(body.ContentEditorQueue.Segments))
+		for _, seg := range body.ContentEditorQueue.Segments {
+			keys = append(keys, seg.Key)
+		}
+		return keys
+	}
+
+	require.Equal(t, []string{"beta", "alpha", "gamma"}, keysForSort("file_order"))
+	require.Equal(t, []string{"gamma", "alpha", "beta"}, keysForSort("file_order_desc"))
+	require.Equal(t, []string{"alpha", "beta", "gamma"}, keysForSort("key_asc"))
+	require.Equal(t, []string{"gamma", "beta", "alpha"}, keysForSort("key_desc"))
+	require.Equal(t, []string{"alpha", "beta", "gamma"}, keysForSort("source_length_asc"))
+	require.Equal(t, []string{"gamma", "beta", "alpha"}, keysForSort("source_length_desc"))
+	require.Equal(t, []string{"gamma", "alpha", "beta"}, keysForSort("created_desc"))
+	require.Equal(t, []string{"beta", "alpha", "gamma"}, keysForSort("created_asc"))
+	require.Equal(t, []string{"alpha", "gamma", "beta"}, keysForSort("updated_desc"))
+	require.Equal(t, []string{"beta", "gamma", "alpha"}, keysForSort("updated_asc"))
+	require.Equal(t, []string{"beta", "alpha", "gamma"}, keysForSort("qa_issues_desc"))
+}
+
+func TestEditorCatQueueHiddenStringsExcludedFromUntranslated(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "translator")
+	fileID := mustEditorCatSourceFile(t, scope, "lang/en-US.json")
+	kHidden := mustEditorCatKey(t, scope, fileID, "hidden_untranslated", "Hidden")
+	kApproved := mustEditorCatKey(t, scope, fileID, "approved", "Approved")
+	kNeedsReview := mustEditorCatKey(t, scope, fileID, "needs_review", "Needs review")
+	kUntranslated := mustEditorCatKey(t, scope, fileID, "untranslated", "Untranslated")
+
+	ctx := t.Context()
+	for i, id := range []string{kHidden, kApproved, kNeedsReview, kUntranslated} {
+		_, err := scope.Pool.Exec(ctx, `update project_translation_keys set position=$1 where id=$2`, i+1, id)
+		require.NoError(t, err)
+	}
+	// Manually hide kHidden (hidden_by_sync_at remains null so it stays in the All queue).
+	_, err := scope.Pool.Exec(ctx, `update project_translation_keys set is_hidden=true where id=$1`, kHidden)
+	require.NoError(t, err)
+	_, err = scope.Pool.Exec(ctx, `
+		insert into project_translations (organization_id, project_id, translation_key_id, target_locale, text, status)
+		values ($1, $2, $3, 'de-DE', 'Genehmigt', 'approved'),
+		       ($1, $2, $4, 'de-DE', 'Zu pruefen', 'draft')
+	`, scope.OrganizationID, scope.ProjectID, kApproved, kNeedsReview)
+	require.NoError(t, err)
+
+	keysForQuery := func(params string) []string {
+		t.Helper()
+		rec := editorCatRequestScope(api, scope, http.MethodGet, editorCatPathFor(scope, "/files/detail/cat/queue?sourcePath=lang%2Fen-US.json&targetLocale=de-DE&"+params), "")
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		var body struct {
+			ContentEditorQueue editorCatQueueFile `json:"contentEditorQueue"`
+		}
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+		keys := make([]string, 0, len(body.ContentEditorQueue.Segments))
+		for _, seg := range body.ContentEditorQueue.Segments {
+			keys = append(keys, seg.Key)
+		}
+		return keys
+	}
+
+	require.Equal(t, []string{"untranslated", "needs_review", "approved", "hidden_untranslated"}, keysForQuery("queueFilter=all&queueSort=untranslated_first"))
+	require.Equal(t, []string{"untranslated"}, keysForQuery("queueFilter=untranslated"))
+	require.Equal(t, []string{"untranslated"}, keysForQuery("queueFilter=all&queueAdvanced=%7B%22translationStatus%22%3A%22untranslated%22%7D"))
+	require.Equal(t, []string{"hidden_untranslated"}, keysForQuery("queueFilter=hidden&queueAdvanced=%7B%22translationStatus%22%3A%22untranslated%22%7D"))
+	require.Equal(t, []string{"hidden_untranslated"}, keysForQuery("queueFilter=all&queueAdvanced=%7B%22translationStatus%22%3A%22untranslated%22%2C%22visibility%22%3A%22hidden%22%7D"))
 }
 
 func TestEditorCatSetTags(t *testing.T) {
@@ -1401,6 +1683,31 @@ func TestEditorCatSetTagsNeedsProjectsWrite(t *testing.T) {
 	require.Equal(t, http.StatusForbidden, rec.Code, rec.Body.String())
 	rec = editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/segments/"+keyID+"/design-url"), `{"sourcePath":"a.json","externalStringId":"`+keyID+`","designUrl":"https://example.com"}`)
 	require.Equal(t, http.StatusForbidden, rec.Code, rec.Body.String())
+	rec = editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/segments/"+keyID+"/context"), `{"sourcePath":"a.json","externalStringId":"`+keyID+`","context":"Checkout button"}`)
+	require.Equal(t, http.StatusForbidden, rec.Code, rec.Body.String())
+}
+
+func TestEditorCatSetKeyContext(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "localization_manager")
+	fileID := mustEditorCatSourceFile(t, scope, "a.json")
+	keyID := mustEditorCatKey(t, scope, fileID, "hello", "Hello")
+	path := editorCatPathFor(scope, "/files/detail/cat/segments/"+keyID+"/context")
+
+	rec := editorCatRequestScope(api, scope, http.MethodPost, path, `{"sourcePath":"a.json","externalStringId":"`+keyID+`","context":"  Checkout button  "}`)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.Contains(t, rec.Body.String(), `"context":"Checkout button"`)
+
+	queue := editorCatRequestScope(api, scope, http.MethodGet, editorCatPathFor(scope, "/files/detail/cat/queue?sourcePath=a.json&targetLocale=fr&queueFilter=all"), "")
+	require.Equal(t, http.StatusOK, queue.Code, queue.Body.String())
+	require.Contains(t, queue.Body.String(), `"context":"Checkout button"`)
+
+	rec = editorCatRequestScope(api, scope, http.MethodPost, path, `{"sourcePath":"a.json","externalStringId":"`+keyID+`","context":"`+strings.Repeat("a", keymeta.MaxContextLength+1)+`"}`)
+	require.Equal(t, http.StatusBadRequest, rec.Code, rec.Body.String())
+	require.Contains(t, rec.Body.String(), `invalid_context`)
+
+	rec = editorCatRequestScope(api, scope, http.MethodPost, path, `{"sourcePath":"a.json","externalStringId":"`+keyID+`","context":null}`)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.Contains(t, rec.Body.String(), `"context":null`)
 }
 
 func TestEditorCatSetDesignURL(t *testing.T) {
@@ -1419,4 +1726,37 @@ func TestEditorCatSetDesignURL(t *testing.T) {
 	rec = editorCatRequestScope(api, scope, http.MethodPost, path, `{"sourcePath":"a.json","externalStringId":"`+keyID+`","designUrl":null}`)
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 	require.Contains(t, rec.Body.String(), `"designUrl":null`)
+}
+
+func TestEditorCatQueueSendsEachRowsTargetStatus(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "translator")
+	fileID := mustEditorCatSourceFile(t, scope, "locales/en.json")
+	mustEditorCatKey(t, scope, fileID, "a.missing", "Missing")
+	blankID := mustEditorCatKey(t, scope, fileID, "b.blank", "Blank")
+	draftID := mustEditorCatKey(t, scope, fileID, "c.draft", "Draft")
+	approvedID := mustEditorCatKey(t, scope, fileID, "d.approved", "Approved")
+	otherID := mustEditorCatKey(t, scope, fileID, "e.other", "Other language")
+	mustEditorCatTranslation(t, scope, blankID, "fr", "  ", "draft")
+	mustEditorCatTranslation(t, scope, draftID, "fr", "Brouillon", "draft")
+	mustEditorCatTranslation(t, scope, approvedID, "fr", "Approuvé", "approved")
+	mustEditorCatTranslation(t, scope, otherID, "de", "Andere", "approved")
+
+	rec := editorCatRequestScope(api, scope, http.MethodGet, editorCatPathFor(scope, "/files/detail/cat/queue?sourcePath=locales/en.json&targetLocale=fr"), "")
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	var body struct {
+		ContentEditorQueue editorCatQueueFile `json:"contentEditorQueue"`
+	}
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+	statuses := map[string]string{}
+	for _, segment := range body.ContentEditorQueue.Segments {
+		require.NotNil(t, segment.TargetStatus, segment.Key)
+		statuses[segment.Key] = *segment.TargetStatus
+	}
+	require.Equal(t, map[string]string{
+		"a.missing":  "untranslated",
+		"b.blank":    "untranslated",
+		"c.draft":    "translated",
+		"d.approved": "approved",
+		"e.other":    "untranslated",
+	}, statuses)
 }

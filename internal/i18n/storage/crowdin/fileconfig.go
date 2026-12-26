@@ -109,6 +109,16 @@ func ResolveFileConfigPath(path string) (string, error) {
 
 // LoadFileWorkflowConfig loads and validates crowdin.yml into normalized file-mode config.
 func LoadFileWorkflowConfig(path, identityPath string) (storage.FileWorkflowConfig, string, error) {
+	return loadFileWorkflowConfig(path, identityPath, true)
+}
+
+// LoadFileWorkflowConfigForDryRun loads the same config as LoadFileWorkflowConfig but does not
+// need an API token, because a dry run never calls Crowdin.
+func LoadFileWorkflowConfigForDryRun(path, identityPath string) (storage.FileWorkflowConfig, string, error) {
+	return loadFileWorkflowConfig(path, identityPath, false)
+}
+
+func loadFileWorkflowConfig(path, identityPath string, requireToken bool) (storage.FileWorkflowConfig, string, error) {
 	resolvedPath, err := ResolveFileConfigPath(path)
 	if err != nil {
 		return storage.FileWorkflowConfig{}, "", err
@@ -125,7 +135,7 @@ func LoadFileWorkflowConfig(path, identityPath string) (storage.FileWorkflowConf
 	}
 
 	cfgDir := filepath.Dir(resolvedPath)
-	cfg, err := normalizeFileWorkflowConfig(projectCfg, identityCfg, cfgDir)
+	cfg, err := normalizeFileWorkflowConfig(projectCfg, identityCfg, cfgDir, requireToken)
 	if err != nil {
 		return storage.FileWorkflowConfig{}, "", err
 	}
@@ -170,6 +180,30 @@ func LoadClientConfig(path, identityPath string) (Config, string, error) {
 	}, resolvedPath, nil
 }
 
+// LoadAccountConfig loads Crowdin credentials without a project ID, for calls that are not
+// scoped to a project. The default config file is optional; an explicit path must exist.
+func LoadAccountConfig(path, identityPath string) (Config, error) {
+	var projectCfg fileConfigYAML
+	if resolvedPath, err := ResolveFileConfigPath(path); err == nil {
+		if projectCfg, err = decodeYAMLFile[fileConfigYAML](resolvedPath); err != nil {
+			return Config{}, err
+		}
+	}
+	identityCfg, err := loadIdentityConfig(identityPath)
+	if err != nil {
+		return Config{}, err
+	}
+	apiToken, err := resolveAPIToken(projectCfg, identityCfg)
+	if err != nil {
+		return Config{}, err
+	}
+	baseURL, err := resolveBaseURL(projectCfg, identityCfg)
+	if err != nil {
+		return Config{}, err
+	}
+	return Config{APIToken: apiToken, APIBaseURL: baseURL}, nil
+}
+
 func loadIdentityConfig(path string) (identityConfigYAML, error) {
 	if strings.TrimSpace(path) != "" {
 		return decodeYAMLFile[identityConfigYAML](path)
@@ -177,7 +211,7 @@ func loadIdentityConfig(path string) (identityConfigYAML, error) {
 
 	home, err := os.UserHomeDir()
 	if err != nil {
-		return identityConfigYAML{}, nil
+		return identityConfigYAML{}, nil //nolint:nilerr // without a home folder there is no identity file
 	}
 	defaultPath := filepath.Join(home, defaultIdentityPath)
 	if _, statErr := os.Stat(defaultPath); statErr != nil {
@@ -204,13 +238,13 @@ func decodeYAMLFile[T any](path string) (T, error) {
 	return out, nil
 }
 
-func normalizeFileWorkflowConfig(raw fileConfigYAML, identity identityConfigYAML, cfgDir string) (storage.FileWorkflowConfig, error) {
+func normalizeFileWorkflowConfig(raw fileConfigYAML, identity identityConfigYAML, cfgDir string, requireToken bool) (storage.FileWorkflowConfig, error) {
 	projectID, err := resolveProjectID(raw, identity)
 	if err != nil {
 		return storage.FileWorkflowConfig{}, err
 	}
 	apiToken, err := resolveAPIToken(raw, identity)
-	if err != nil {
+	if err != nil && requireToken {
 		return storage.FileWorkflowConfig{}, err
 	}
 	baseURL, err := resolveBaseURL(raw, identity)

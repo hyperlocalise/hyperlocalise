@@ -1,0 +1,19 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "qapolicy",
+    srcs = ["qapolicy.go"],
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/qapolicy",
+    visibility = ["//:__subpackages__"],
+    deps = ["//internal/i18n/segmentvalidate"],
+)
+
+go_test(
+    name = "qapolicy_test",
+    srcs = ["qapolicy_test.go"],
+    embed = [":qapolicy"],
+    deps = [
+        "//internal/i18n/segmentvalidate",
+        "@com_github_stretchr_testify//require",
+    ],
+)

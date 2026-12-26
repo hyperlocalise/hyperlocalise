@@ -15,9 +15,10 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   buildIssueListHref,
   buildIssueListSearchParams,
-  clearIssueListFilters,
+  isIssueListFiltered,
   parseIssueListSearchParams,
 } from "./issue-list-url-state";
+import { clearIssueListFilters } from "@/packages/queries/tracking-queries/issue-list-state";
 import { buildIssueDetailHref } from "./issue-detail/issue-detail-utils";
 
 describe("issue-list-url-state", () => {
@@ -34,6 +35,17 @@ describe("issue-list-url-state", () => {
     const rebuilt = buildIssueListSearchParams(state, { includeProject: true });
     expect(rebuilt.get("status")).toBe("open");
     expect(rebuilt.get("view")).toBe("my_work");
+  });
+
+  it("tells a narrowed list from the default one", () => {
+    const parse = (query: string) =>
+      parseIssueListSearchParams(new URLSearchParams(query), { includeProject: true });
+
+    expect(isIssueListFiltered(parse(""))).toBe(false);
+    expect(isIssueListFiltered(parse("sort=priority"))).toBe(false);
+    for (const query of ["view=my_work", "status=open", "search=cart", "projectId=p1"]) {
+      expect(isIssueListFiltered(parse(query))).toBe(true);
+    }
   });
 
   it("clears filters without preserving issue detail state", () => {

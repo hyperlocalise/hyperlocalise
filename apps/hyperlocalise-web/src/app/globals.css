@@ -10,7 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-@layer theme, base, xyflow, components, utilities;
+@layer ui-sdk, theme, base, xyflow, components, utilities;
+@import "@ui-sdk/core/layer.css";
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
@@ -20,13 +21,77 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Ink / Ice / Dew brand palette in Display P3, with sRGB hex fallbacks.
- * Light values in :root, dark values in .dark. Tailwind utilities reference --ds-* tokens.
+ * Windows has no flag emoji, so Chrome and Edge there show two letters. `--font-flag` names this
+ * font after the ones that have flags, so only devices without them download it.
+ */
+@font-face {
+  font-family: "Twemoji Country Flags";
+  src: url("/fonts/twemoji-country-flags.woff2") format("woff2");
+  font-display: swap;
+}
+
+/*
+ * Palette (--ds-*) in oklch: light values in :root, dark values in .dark. Product UI uses the
+ * semantic tokens below (intents, categories, surfaces); see DESIGN-TOKENS.md for when to use
+ * which. A `light` or `dark` class pins either palette on a surface that must not follow the theme.
  */
 
+/*
+ * Text in a language with tall or detailed letters, which also have no capitals and no slanted
+ * forms. LARGER_TEXT_LANGUAGES (lib/i18n/content-language.ts) lists the same languages.
+ */
+@custom-variant larger-text {
+  &:is(
+    :lang(ar),
+    :lang(fa),
+    :lang(ur),
+    :lang(ps),
+    :lang(sd),
+    :lang(ckb),
+    :lang(ug),
+    :lang(hi),
+    :lang(mr),
+    :lang(ne),
+    :lang(sa),
+    :lang(bn),
+    :lang(as),
+    :lang(pa),
+    :lang(gu),
+    :lang(or),
+    :lang(ta),
+    :lang(te),
+    :lang(kn),
+    :lang(ml),
+    :lang(si),
+    :lang(th),
+    :lang(lo),
+    :lang(km),
+    :lang(my),
+    :lang(bo),
+    :lang(dz),
+    :lang(am),
+    :lang(ti),
+    :lang(zh),
+    :lang(yue),
+    :lang(ja),
+    :lang(ko)
+  ) {
+    @slot;
+  }
+}
+
+@theme {
+  /* Micro step under Tailwind's text-xs: badges, counts and keys. 11px / 16px. Not inline, because
+     some scripts need it larger (see "Every script" below). */
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: calc(1 / 0.6875);
+}
+
 @theme inline {
-  --color-background-100: var(--ds-background-100);
-  --color-background-200: var(--ds-background-200);
+  /* Only the colors declared here become utilities: Tailwind's default palette is off. */
+  --color-*: initial;
+  --color-white: oklch(100% 0 0);
+  --color-black: oklch(0% 0 0);
 
   --color-gray-50: var(--ds-background-200);
   --color-gray-100: var(--ds-gray-100);
@@ -36,25 +101,14 @@
   --color-gray-500: var(--ds-gray-500);
   --color-gray-600: var(--ds-gray-600);
   --color-gray-700: var(--ds-gray-700);
-  --color-gray-800: var(--ds-gray-800);
   --color-gray-900: var(--ds-gray-900);
   --color-gray-1000: var(--ds-gray-1000);
 
   --color-gray-alpha-100: var(--ds-gray-alpha-100);
-  --color-gray-alpha-200: var(--ds-gray-alpha-200);
-  --color-gray-alpha-300: var(--ds-gray-alpha-300);
-  --color-gray-alpha-400: var(--ds-gray-alpha-400);
   --color-gray-alpha-500: var(--ds-gray-alpha-500);
-  --color-gray-alpha-600: var(--ds-gray-alpha-600);
-  --color-gray-alpha-700: var(--ds-gray-alpha-700);
-  --color-gray-alpha-800: var(--ds-gray-alpha-800);
-  --color-gray-alpha-900: var(--ds-gray-alpha-900);
-  --color-gray-alpha-1000: var(--ds-gray-alpha-1000);
 
   --color-blue-100: var(--ds-blue-100);
-  --color-blue-200: var(--ds-blue-200);
   --color-blue-300: var(--ds-blue-300);
-  --color-blue-400: var(--ds-blue-400);
   --color-blue-500: var(--ds-blue-500);
   --color-blue-600: var(--ds-blue-600);
   --color-blue-700: var(--ds-blue-700);
@@ -62,159 +116,110 @@
   --color-blue-900: var(--ds-blue-900);
   --color-blue-1000: var(--ds-blue-1000);
 
-  --color-red-100: var(--ds-red-100);
-  --color-red-200: var(--ds-red-200);
-  --color-red-300: var(--ds-red-300);
-  --color-red-400: var(--ds-red-400);
-  --color-red-500: var(--ds-red-500);
-  --color-red-600: var(--ds-red-600);
-  --color-red-700: var(--ds-red-700);
-  --color-red-800: var(--ds-red-800);
-  --color-red-900: var(--ds-red-900);
-  --color-red-1000: var(--ds-red-1000);
-
-  --color-amber-100: var(--ds-amber-100);
-  --color-amber-200: var(--ds-amber-200);
-  --color-amber-300: var(--ds-amber-300);
-  --color-amber-400: var(--ds-amber-400);
-  --color-amber-500: var(--ds-amber-500);
-  --color-amber-600: var(--ds-amber-600);
-  --color-amber-700: var(--ds-amber-700);
-  --color-amber-800: var(--ds-amber-800);
-  --color-amber-900: var(--ds-amber-900);
-  --color-amber-1000: var(--ds-amber-1000);
-
-  --color-green-100: var(--ds-green-100);
-  --color-green-200: var(--ds-green-200);
-  --color-green-300: var(--ds-green-300);
-  --color-green-400: var(--ds-green-400);
-  --color-green-500: var(--ds-green-500);
-  --color-green-600: var(--ds-green-600);
-  --color-green-700: var(--ds-green-700);
-  --color-green-800: var(--ds-green-800);
-  --color-green-900: var(--ds-green-900);
-  --color-green-1000: var(--ds-green-1000);
-
-  --color-teal-100: var(--ds-teal-100);
-  --color-teal-200: var(--ds-teal-200);
-  --color-teal-300: var(--ds-teal-300);
-  --color-teal-400: var(--ds-teal-400);
-  --color-teal-500: var(--ds-teal-500);
-  --color-teal-600: var(--ds-teal-600);
-  --color-teal-700: var(--ds-teal-700);
-  --color-teal-800: var(--ds-teal-800);
-  --color-teal-900: var(--ds-teal-900);
-  --color-teal-1000: var(--ds-teal-1000);
-
-  --color-purple-100: var(--ds-purple-100);
-  --color-purple-200: var(--ds-purple-200);
-  --color-purple-300: var(--ds-purple-300);
-  --color-purple-400: var(--ds-purple-400);
-  --color-purple-500: var(--ds-purple-500);
   --color-purple-600: var(--ds-purple-600);
   --color-purple-700: var(--ds-purple-700);
-  --color-purple-800: var(--ds-purple-800);
   --color-purple-900: var(--ds-purple-900);
-  --color-purple-1000: var(--ds-purple-1000);
 
-  --color-pink-100: var(--ds-pink-100);
-  --color-pink-200: var(--ds-pink-200);
-  --color-pink-300: var(--ds-pink-300);
-  --color-pink-400: var(--ds-pink-400);
-  --color-pink-500: var(--ds-pink-500);
-  --color-pink-600: var(--ds-pink-600);
-  --color-pink-700: var(--ds-pink-700);
-  --color-pink-800: var(--ds-pink-800);
-  --color-pink-900: var(--ds-pink-900);
-  --color-pink-1000: var(--ds-pink-1000);
+  /* Brand colors: fixed in both themes. Marketing pages, OG images and emails only. */
+  --color-ink: oklch(20.9% 0 0);
+  --color-navy: oklch(32.09% 0.0038 264.51);
+  --color-slate: oklch(49.98% 0.0049 271.28);
+  --color-steel: oklch(74.02% 0.0037 247.88);
+  --color-fog: oklch(89.75% 0 0);
 
-  /* Brand primary blue (Dew) — Display P3 with sRGB fallback */
-  --color-dew-900: #1643d5;
-  --color-dew-900: color(display-p3 0.13609 0.25895 0.80366);
-  --color-dew-700: #4977e5;
-  --color-dew-700: color(display-p3 0.3274 0.46203 0.86925);
-  --color-dew-500: #779cf0;
-  --color-dew-500: color(display-p3 0.49642 0.60764 0.91658);
-  --color-dew-100: #cfdcff;
-  --color-dew-100: color(display-p3 0.82112 0.86112 0.98803);
-  --color-ice: #cfdcff;
-  --color-ice: color(display-p3 0.82112 0.86112 0.98803);
+  --color-primary-solid: var(--primary-solid);
+  --color-primary-solid-hover: var(--primary-solid-hover);
+  --color-primary-muted: var(--primary-muted);
+  --color-primary-muted-hover: var(--primary-muted-hover);
+  --color-primary-border: var(--primary-border);
+  --color-warning: var(--warning);
+  --color-warning-solid: var(--warning-solid);
+  --color-warning-solid-hover: var(--warning-solid-hover);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-warning-muted: var(--warning-muted);
+  --color-warning-muted-hover: var(--warning-muted-hover);
+  --color-warning-border: var(--warning-border);
+  --color-neutral: var(--neutral);
+  --color-neutral-solid: var(--neutral-solid);
+  --color-neutral-solid-hover: var(--neutral-solid-hover);
+  --color-neutral-foreground: var(--neutral-foreground);
+  --color-neutral-muted: var(--neutral-muted);
+  --color-neutral-muted-hover: var(--neutral-muted-hover);
+  --color-neutral-border: var(--neutral-border);
+  --color-success: var(--success);
+  --color-success-solid: var(--success-solid);
+  --color-success-solid-hover: var(--success-solid-hover);
+  --color-success-foreground: var(--success-foreground);
+  --color-success-muted: var(--success-muted);
+  --color-success-muted-hover: var(--success-muted-hover);
+  --color-success-border: var(--success-border);
+  --color-info: var(--info);
+  --color-info-solid: var(--info-solid);
+  --color-info-solid-hover: var(--info-solid-hover);
+  --color-info-foreground: var(--info-foreground);
+  --color-info-muted: var(--info-muted);
+  --color-info-muted-hover: var(--info-muted-hover);
+  --color-info-border: var(--info-border);
 
-  /* Harbour primitives — theme-stable brand neutrals */
-  --color-ink: #181818;
-  --color-ink: color(display-p3 0.09412 0.09412 0.09412);
-  --color-navy: #323335;
-  --color-navy: color(display-p3 0.19678 0.19987 0.20709);
-  --color-slate: #626366;
-  --color-slate: color(display-p3 0.38501 0.38811 0.3989);
-  --color-steel: #a9abad;
-  --color-steel: color(display-p3 0.66415 0.67033 0.6776);
-  --color-fog: #dddddd;
-  --color-fog: color(display-p3 0.86667 0.86667 0.86667);
-
-  --color-grove-900: var(--ds-green-900);
-  --color-grove-700: var(--ds-green-700);
-  --color-grove-500: var(--ds-green-500);
-  --color-grove-400: var(--ds-green-500);
-  --color-grove-300: var(--ds-green-600);
-  --color-grove-100: var(--ds-green-100);
-
-  --color-flame-900: var(--ds-red-900);
-  --color-flame-700: var(--ds-red-800);
-  --color-flame-500: var(--ds-red-600);
-  --color-flame-300: var(--ds-red-500);
-  --color-flame-200: var(--ds-red-600);
-  --color-flame-100: var(--ds-error-text);
-
-  --color-beam-900: var(--ds-amber-900);
-  --color-beam-700: var(--ds-amber-700);
-  --color-beam-500: var(--ds-amber-500);
-  --color-beam-100: var(--ds-amber-100);
-
-  --color-bud-900: var(--ds-pink-900);
-  --color-bud-700: var(--ds-pink-700);
-  --color-bud-500: var(--ds-pink-500);
-  --color-bud-400: var(--ds-pink-600);
-  --color-bud-300: var(--ds-pink-700);
-  --color-bud-100: var(--ds-pink-100);
-
-  --color-spruce-900: var(--ds-teal-900);
-  --color-spruce-700: var(--ds-teal-700);
-  --color-spruce-500: var(--ds-teal-500);
-  --color-spruce-300: var(--ds-teal-600);
-  --color-spruce-100: var(--ds-teal-100);
-
-  --color-clay-900: var(--ds-gray-900);
-  --color-clay-700: var(--ds-gray-800);
-  --color-clay-500: var(--ds-gray-600);
-  --color-clay-100: var(--ds-gray-300);
-
-  --color-warning: var(--ds-amber-700);
-  --color-warning-foreground: var(--ds-gray-1000);
-  --color-success: #00952d;
-  --color-success: color(display-p3 0.25611 0.57538 0.23654);
-  --color-success-foreground: #ffffff;
-  --color-success-foreground: color(display-p3 1 1 1);
-  --color-error: #e2162a;
-  --color-error: color(display-p3 0.81348 0.19967 0.20491);
-  --color-error-foreground: #ffffff;
-  --color-error-foreground: color(display-p3 1 1 1);
-  --color-info: #0090ff;
-  --color-info: color(display-p3 0.24657 0.55605 0.9689);
-  --color-info-foreground: #ffffff;
-  --color-info-foreground: color(display-p3 1 1 1);
-  --color-neutral: var(--ds-gray-500);
-  --color-neutral-foreground: var(--ds-gray-1000);
+  /* Categories: identity colors for things that have no status (avatars, issue types, kinds).
+     1 blue, 2 purple, 3 pink, 4 teal, 5 amber, 6 green, 7 red, 8 gray. Same slots as intents. */
+  --color-category-1: var(--category-1);
+  --color-category-1-solid: var(--category-1-solid);
+  --color-category-1-foreground: var(--category-1-foreground);
+  --color-category-1-muted: var(--category-1-muted);
+  --color-category-1-border: var(--category-1-border);
+  --color-category-2: var(--category-2);
+  --color-category-2-solid: var(--category-2-solid);
+  --color-category-2-foreground: var(--category-2-foreground);
+  --color-category-2-muted: var(--category-2-muted);
+  --color-category-2-border: var(--category-2-border);
+  --color-category-3: var(--category-3);
+  --color-category-3-solid: var(--category-3-solid);
+  --color-category-3-foreground: var(--category-3-foreground);
+  --color-category-3-muted: var(--category-3-muted);
+  --color-category-3-border: var(--category-3-border);
+  --color-category-4: var(--category-4);
+  --color-category-4-solid: var(--category-4-solid);
+  --color-category-4-foreground: var(--category-4-foreground);
+  --color-category-4-muted: var(--category-4-muted);
+  --color-category-4-border: var(--category-4-border);
+  --color-category-5: var(--category-5);
+  --color-category-5-solid: var(--category-5-solid);
+  --color-category-5-foreground: var(--category-5-foreground);
+  --color-category-5-muted: var(--category-5-muted);
+  --color-category-5-border: var(--category-5-border);
+  --color-category-6: var(--category-6);
+  --color-category-6-solid: var(--category-6-solid);
+  --color-category-6-foreground: var(--category-6-foreground);
+  --color-category-6-muted: var(--category-6-muted);
+  --color-category-6-border: var(--category-6-border);
+  --color-category-7: var(--category-7);
+  --color-category-7-solid: var(--category-7-solid);
+  --color-category-7-foreground: var(--category-7-foreground);
+  --color-category-7-muted: var(--category-7-muted);
+  --color-category-7-border: var(--category-7-border);
+  --color-category-8: var(--category-8);
+  --color-category-8-solid: var(--category-8-solid);
+  --color-category-8-foreground: var(--category-8-foreground);
+  --color-category-8-muted: var(--category-8-muted);
+  --color-category-8-border: var(--category-8-border);
 
   --animate-marquee: marquee var(--duration) infinite linear;
   --animate-marquee-vertical: marquee-vertical var(--duration) linear infinite;
   --animate-suggestion-flash: suggestion-flash 1.6s ease-out;
+  --animate-skeleton-reveal: skeleton-reveal 150ms var(--ease-out-quint) 300ms both;
   --color-background: var(--background);
+  --color-overlay: var(--overlay);
+  --color-surface: var(--surface-bg);
+  --color-surface-raised: var(--surface-raised-bg);
+  --shadow-resting: var(--surface-resting-shadow);
+  --shadow-raised: var(--surface-raised-shadow);
+  --shadow-floating: var(--surface-floating-shadow);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-heading-marketing: var(--font-sans);
-  --font-heading-product: var(--font-sans);
+  --font-flag:
+    "Apple Color Emoji", "Noto Color Emoji", "Twemoji Mozilla", "Twemoji Country Flags", sans-serif;
+  --font-mono: var(--font-google-sans-code);
   --font-heading: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -225,6 +230,12 @@
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-muted-foreground: var(--sidebar-muted-foreground);
   --color-sidebar: var(--sidebar);
+  --color-chart-band-1: var(--chart-band-1);
+  --color-chart-band-2: var(--chart-band-2);
+  --color-chart-band-3: var(--chart-band-3);
+  --color-chart-band-4: var(--chart-band-4);
+  --color-chart-band-new: var(--chart-band-new);
+  --color-chart-other: var(--chart-other);
   --color-chart-5: var(--chart-5);
   --color-chart-4: var(--chart-4);
   --color-chart-3: var(--chart-3);
@@ -232,19 +243,29 @@
   --color-chart-1: var(--chart-1);
   --color-ring: var(--ring);
   --color-input: var(--input);
+  /* `border-input` only. `bg-input/30` fills keep the fainter `--input`. */
+  --border-color-input: var(--input-border);
   --color-border: var(--border);
+  --color-border-faint: var(--border-faint);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
   --color-destructive-solid: var(--destructive-solid);
+  --color-destructive-solid-hover: var(--destructive-solid-hover);
+  --color-destructive-muted: var(--destructive-muted);
+  --color-destructive-muted-hover: var(--destructive-muted-hover);
+  --color-destructive-border: var(--destructive-border);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
+  --color-accent-muted: var(--accent-muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-muted: var(--muted);
+  --color-muted-opaque: var(--muted-opaque);
+  --color-muted-faint: var(--muted-faint);
   --color-subtle-foreground: var(--subtle-foreground);
-  --color-subtle: var(--subtle);
   --color-skeleton: var(--skeleton);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-secondary: var(--secondary);
+  --color-secondary-hover: var(--secondary-hover);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary: var(--primary);
   --color-popover-foreground: var(--popover-foreground);
@@ -254,261 +275,316 @@
 }
 
 /*
- * Inter is the only UI face. `font-heading` aliases --font-sans so marketing
- * and product stay on one family. Marketing headings (h1, h2) are Semibold.
- * Product headings keep the Title defaults (Semibold).
+ * Google Sans Flex first, then Google Sans for the letters Flex lacks: Arabic, Cyrillic, Greek,
+ * Hebrew, Thai, the scripts of India and more. Browsers download only the scripts a page shows.
+ * Chinese, Japanese and Korean are in neither, so they use the device's font, which browsers pick by
+ * `lang`. Flex must not bring a fallback of its own (see root-layout-fonts.ts), or Arial would come
+ * before Google Sans.
  */
-html,
-[data-brand-theme="marketing"],
-[data-brand-theme="product"] {
+html {
+  --font-sans: var(--font-google-sans-flex), var(--font-google-sans), sans-serif;
   --font-heading: var(--font-sans);
 }
 
-[data-brand-theme="marketing"] h1,
-[data-brand-theme="marketing"] h2 {
-  font-weight: 600;
+/* Arabic letters join, and any letter spacing pulls them apart. */
+:dir(rtl) {
+  letter-spacing: normal !important;
 }
 
 /*
- * Use semantic language metadata for locale-aware typography.
- * Apply `lang` to specific elements only when their content language differs
- * from the page-level `<html lang="...">`.
- *
- * Korean: `word-break: keep-all` avoids breaking inside words; see
- * https://developer.mozilla.org/en-US/docs/Web/CSS/word-break and
- * https://developer.mozilla.org/en-US/docs/Web/CSS/line-break
+ * Every script. All of this reads `lang`, so text in another language than the page needs its own
+ * `lang`, such as a source or a translation. Text people wrote in an unknown language has `lang=""`
+ * and keeps the size of the page.
  */
-[lang="ko"],
-[lang="ko-KR"] {
-  word-break: keep-all;
-  line-break: normal;
+@layer base {
+  /* Languages with tall or detailed letters get one pixel more: 2xs is 12px, and xs is 13px / 18px. */
+  [lang]:not([lang=""]) {
+    --text-2xs: 0.6875rem;
+    --text-2xs--line-height: calc(1 / 0.6875);
+    --text-xs: 0.75rem;
+    --text-xs--line-height: calc(1 / 0.75);
+
+    @variant larger-text {
+      --text-2xs: 0.75rem;
+      --text-2xs--line-height: calc(1 / 0.75);
+      --text-xs: 0.8125rem;
+      --text-xs--line-height: calc(1.125 / 0.8125);
+    }
+  }
+
+  /* Korean breaks between words, not inside them. */
+  [lang]:lang(ko) {
+    word-break: keep-all;
+    overflow-wrap: break-word;
+  }
+
+  /* Japanese breaks between phrases where the browser can find them. */
+  [lang]:lang(ja) {
+    word-break: normal;
+    word-break: auto-phrase;
+    overflow-wrap: break-word;
+    line-break: strict;
+  }
+
+  /* Chinese has no spaces, so it can't inherit Korean's rule on a Korean page. */
+  [lang]:is(:lang(zh), :lang(yue)) {
+    word-break: normal;
+  }
+
+  /* `truncate` cuts at the side only (see the utility), so it needs what `overflow: hidden` gave. */
+  .truncate {
+    min-width: 0;
+    min-height: 0;
+  }
+}
+
+/*
+ * A text cut off at its end keeps the marks above and below its letters. `overflow: hidden` cuts
+ * them, and Vietnamese then reads as another word.
+ */
+@utility truncate {
+  overflow-x: clip;
+  overflow-y: visible;
+}
+
+/* These scripts have no slanted letters, and spacing pulls their letters and marks apart. */
+.italic {
+  @variant larger-text {
+    font-style: normal;
+  }
+}
+[class*="tracking-"] {
+  @variant larger-text {
+    letter-spacing: normal;
+  }
 }
 
 :root,
 .light {
+  --overlay: oklch(0% 0 0 / 50%);
   color-scheme: light;
 
   --app-shell-header-height: 3.5rem;
 
-  --ds-background-100: #ffffff;
-  --ds-background-100: color(display-p3 1 1 1);
-  --ds-background-200: #fafafb;
-  --ds-background-200: color(display-p3 0.98039 0.98039 0.98396);
-  --ds-gray-100: #eff0f1;
-  --ds-gray-100: color(display-p3 0.93795 0.94105 0.94468);
-  --ds-gray-200: #dddddd;
-  --ds-gray-200: color(display-p3 0.86667 0.86667 0.86667);
-  --ds-gray-300: #c3c4c6;
-  --ds-gray-300: color(display-p3 0.7654 0.7685 0.77571);
-  --ds-gray-400: #a9abad;
-  --ds-gray-400: color(display-p3 0.66415 0.67033 0.6776);
-  --ds-gray-500: #919295;
-  --ds-gray-500: color(display-p3 0.56933 0.57242 0.58321);
-  --ds-gray-600: #6d6f72;
-  --ds-gray-600: color(display-p3 0.42886 0.43504 0.44589);
-  --ds-gray-700: #515255;
-  --ds-gray-700: color(display-p3 0.31835 0.32144 0.33224);
-  --ds-gray-800: #37383a;
-  --ds-gray-800: color(display-p3 0.21639 0.21948 0.2267);
-  --ds-gray-900: #232425;
-  --ds-gray-900: color(display-p3 0.13796 0.14105 0.14469);
-  --ds-gray-1000: #181818;
-  --ds-gray-1000: color(display-p3 0.09412 0.09412 0.09412);
-  --ds-gray-alpha-100: #1818180d;
-  --ds-gray-alpha-100: color(display-p3 0.09412 0.09412 0.09412 / 0.05);
-  --ds-gray-alpha-200: #18181814;
-  --ds-gray-alpha-200: color(display-p3 0.09412 0.09412 0.09412 / 0.08);
-  --ds-gray-alpha-300: #1818181a;
-  --ds-gray-alpha-300: color(display-p3 0.09412 0.09412 0.09412 / 0.1);
-  --ds-gray-alpha-400: #18181814;
-  --ds-gray-alpha-400: color(display-p3 0.09412 0.09412 0.09412 / 0.08);
-  --ds-gray-alpha-500: #18181836;
-  --ds-gray-alpha-500: color(display-p3 0.09412 0.09412 0.09412 / 0.21);
-  --ds-gray-alpha-600: #1818183d;
-  --ds-gray-alpha-600: color(display-p3 0.09412 0.09412 0.09412 / 0.24);
-  --ds-gray-alpha-700: #18181870;
-  --ds-gray-alpha-700: color(display-p3 0.09412 0.09412 0.09412 / 0.44);
-  --ds-gray-alpha-800: #18181882;
-  --ds-gray-alpha-800: color(display-p3 0.09412 0.09412 0.09412 / 0.51);
-  --ds-gray-alpha-900: #181818b3;
-  --ds-gray-alpha-900: color(display-p3 0.09412 0.09412 0.09412 / 0.7);
-  --ds-gray-alpha-1000: #181818e8;
-  --ds-gray-alpha-1000: color(display-p3 0.09412 0.09412 0.09412 / 0.91);
-  --ds-blue-100: #eef5ff;
-  --ds-blue-100: color(display-p3 0.93828 0.95989 0.99614);
-  --ds-blue-200: #e1ebff;
-  --ds-blue-200: color(display-p3 0.88948 0.9203 0.99272);
-  --ds-blue-300: #cfdcff;
-  --ds-blue-300: color(display-p3 0.82112 0.86112 0.98803);
-  --ds-blue-400: #9cb9f7;
-  --ds-blue-400: color(display-p3 0.6339 0.72208 0.94891);
-  --ds-blue-500: #779cf0;
-  --ds-blue-500: color(display-p3 0.49642 0.60764 0.91658);
-  --ds-blue-600: #4977e5;
-  --ds-blue-600: color(display-p3 0.3274 0.46203 0.86925);
-  --ds-blue-700: #1643d5;
-  --ds-blue-700: color(display-p3 0.13609 0.25895 0.80366);
-  --ds-blue-800: #092db7;
-  --ds-blue-800: color(display-p3 0.07771 0.17358 0.68945);
-  --ds-blue-900: #1643d5;
-  --ds-blue-900: color(display-p3 0.13609 0.25895 0.80366);
-  --ds-blue-1000: #020062;
-  --ds-blue-1000: color(display-p3 0.00645 0.00026 0.3675);
-  --ds-red-100: #ffeeef;
-  --ds-red-100: color(display-p3 0.9886 0.93565 0.93809);
-  --ds-red-200: #ffe8ea;
-  --ds-red-200: color(display-p3 0.98478 0.91299 0.91857);
-  --ds-red-300: #ffe3e4;
-  --ds-red-300: color(display-p3 0.98168 0.89413 0.89578);
-  --ds-red-400: #ffd7d6;
-  --ds-red-400: color(display-p3 0.97456 0.84897 0.84259);
-  --ds-red-500: #ffb1b3;
-  --ds-red-500: color(display-p3 0.95493 0.70716 0.70793);
-  --ds-red-600: #ff676d;
-  --ds-red-600: color(display-p3 0.92925 0.44212 0.44441);
-  --ds-red-700: #fc0035;
-  --ds-red-700: color(display-p3 0.90664 0.19744 0.24538);
-  --ds-red-800: #ea001d;
-  --ds-red-800: color(display-p3 0.84158 0.18036 0.17276);
-  --ds-red-900: #d8001b;
-  --ds-red-900: color(display-p3 0.77651 0.16328 0.15889);
-  --ds-red-1000: #47000c;
-  --ds-red-1000: color(display-p3 0.25235 0.02702 0.05524);
-  --ds-amber-100: #fff6de;
-  --ds-amber-100: color(display-p3 0.99385 0.9659 0.88025);
-  --ds-amber-200: #fff4cf;
-  --ds-amber-200: color(display-p3 0.99252 0.95834 0.82706);
-  --ds-amber-300: #fff1c1;
-  --ds-amber-300: color(display-p3 0.99055 0.94699 0.77746);
-  --ds-amber-400: #ffdc73;
-  --ds-amber-400: color(display-p3 0.97748 0.86777 0.51167);
-  --ds-amber-500: #ffc543;
-  --ds-amber-500: color(display-p3 0.96471 0.78153 0.36334);
-  --ds-amber-600: #ffa600;
-  --ds-amber-600: color(display-p3 0.95007 0.66658 0.23396);
-  --ds-amber-700: #ffae00;
-  --ds-amber-700: color(display-p3 0.95357 0.69607 0.24198);
-  --ds-amber-800: #ff9300;
-  --ds-amber-800: color(display-p3 0.94255 0.59719 0.21569);
-  --ds-amber-900: #aa4d00;
-  --ds-amber-900: color(display-p3 0.62114 0.3229 0.11346);
-  --ds-amber-1000: #561900;
-  --ds-amber-1000: color(display-p3 0.30995 0.11487 0.02963);
-  --ds-green-100: #ecfdec;
-  --ds-green-100: color(display-p3 0.93779 0.99004 0.93053);
-  --ds-green-200: #e5fce7;
-  --ds-green-200: color(display-p3 0.91492 0.98542 0.91205);
-  --ds-green-300: #d3fad1;
-  --ds-green-300: color(display-p3 0.85726 0.97582 0.83278);
-  --ds-green-400: #b9f5bc;
-  --ds-green-400: color(display-p3 0.77427 0.95417 0.75623);
-  --ds-green-500: #82eb8d;
-  --ds-green-500: color(display-p3 0.61063 0.91162 0.58955);
-  --ds-green-600: #4ce15e;
-  --ds-green-600: color(display-p3 0.47671 0.87053 0.43362);
-  --ds-green-700: #28a948;
-  --ds-green-700: color(display-p3 0.32803 0.65326 0.32839);
-  --ds-green-800: #279141;
-  --ds-green-800: color(display-p3 0.28698 0.56055 0.29124);
-  --ds-green-900: #107d32;
-  --ds-green-900: color(display-p3 0.22284 0.48278 0.23203);
-  --ds-green-1000: #003a00;
-  --ds-green-1000: color(display-p3 0.08245 0.22351 0.03958);
-  --ds-teal-100: #defffb;
-  --ds-teal-100: color(display-p3 0.89539 0.99606 0.98366);
-  --ds-teal-200: #ddfef6;
-  --ds-teal-200: color(display-p3 0.89147 0.99214 0.96546);
-  --ds-teal-300: #ccf9f1;
-  --ds-teal-300: color(display-p3 0.83497 0.97128 0.94519);
-  --ds-teal-400: #b1f7ec;
-  --ds-teal-400: color(display-p3 0.7527 0.96112 0.92539);
-  --ds-teal-500: #52f0db;
-  --ds-teal-500: color(display-p3 0.51072 0.92862 0.85944);
-  --ds-teal-600: #00e3c4;
-  --ds-teal-600: color(display-p3 0.40497 0.87699 0.77248);
-  --ds-teal-700: #00ac96;
-  --ds-teal-700: color(display-p3 0.30001 0.66432 0.59049);
-  --ds-teal-800: #00927f;
-  --ds-teal-800: color(display-p3 0.25039 0.56378 0.50001);
-  --ds-teal-900: #007f70;
-  --ds-teal-900: color(display-p3 0.21413 0.49031 0.44032);
-  --ds-teal-1000: #003f34;
-  --ds-teal-1000: color(display-p3 0.09199 0.24284 0.20557);
-  --ds-purple-100: #faf0ff;
-  --ds-purple-100: color(display-p3 0.97358 0.94251 0.99556);
-  --ds-purple-200: #f9f0ff;
-  --ds-purple-200: color(display-p3 0.97033 0.94238 0.9955);
-  --ds-purple-300: #f6e8ff;
-  --ds-purple-300: color(display-p3 0.95526 0.9117 0.99324);
-  --ds-purple-400: #f2d9ff;
-  --ds-purple-400: color(display-p3 0.9326 0.85448 0.98934);
-  --ds-purple-500: #dfa7ff;
-  --ds-purple-500: color(display-p3 0.84091 0.66376 0.97819);
-  --ds-purple-600: #c979ff;
-  --ds-purple-600: color(display-p3 0.74472 0.48927 0.97056);
-  --ds-purple-700: #a000f8;
-  --ds-purple-700: color(display-p3 0.57408 0.11014 0.93608);
-  --ds-purple-800: #8500d1;
-  --ds-purple-800: color(display-p3 0.47647 0.08452 0.78852);
-  --ds-purple-900: #7d00cc;
-  --ds-purple-900: color(display-p3 0.44756 0.07693 0.76943);
-  --ds-purple-1000: #2f004e;
-  --ds-purple-1000: color(display-p3 0.1656 0.01219 0.29307);
-  --ds-pink-100: #ffe8f6;
-  --ds-pink-100: color(display-p3 0.98478 0.91299 0.96149);
-  --ds-pink-200: #ffe8f3;
-  --ds-pink-200: color(display-p3 0.98478 0.91299 0.95074);
-  --ds-pink-300: #ffdfeb;
-  --ds-pink-300: color(display-p3 0.97926 0.87906 0.91969);
-  --ds-pink-400: #ffd3e1;
-  --ds-pink-400: color(display-p3 0.97229 0.83395 0.88073);
-  --ds-pink-500: #fdb3cc;
-  --ds-pink-500: color(display-p3 0.94901 0.71417 0.79727);
-  --ds-pink-600: #f97ea7;
-  --ds-pink-600: color(display-p3 0.91438 0.52014 0.65238);
-  --ds-pink-700: #f22782;
-  --ds-pink-700: color(display-p3 0.87239 0.24549 0.50627);
-  --ds-pink-800: #e4106e;
-  --ds-pink-800: color(display-p3 0.82041 0.19232 0.43095);
-  --ds-pink-900: #c41562;
-  --ds-pink-900: color(display-p3 0.70514 0.174 0.38288);
-  --ds-pink-1000: #460523;
-  --ds-pink-1000: color(display-p3 0.24941 0.04499 0.13559);
-  --ds-error-text: #ff676d;
-  --ds-error-text: color(display-p3 0.92925 0.44212 0.44441);
+  --ds-background-100: oklch(100% 0 0);
+  --ds-background-200: oklch(98.54% 0.0013 286.38);
+  --ds-gray-100: oklch(95.47% 0.0017 247.75);
+  --ds-gray-200: oklch(89.75% 0 0);
+  --ds-gray-300: oklch(82.01% 0.003 264.5);
+  --ds-gray-400: oklch(74.02% 0.0037 247.88);
+  --ds-gray-500: oklch(66.01% 0.0046 271.36);
+  --ds-gray-600: oklch(54.09% 0.0053 258.32);
+  --ds-gray-700: oklch(43.87% 0.0051 271.31);
+  --ds-gray-800: oklch(34.05% 0.0037 264.52);
+  --ds-gray-900: oklch(25.97% 0.0024 247.91);
+  --ds-gray-1000: oklch(20.9% 0 0);
+  --ds-gray-alpha-100: oklch(20.9% 0 0 / 0.05);
+  --ds-gray-alpha-200: oklch(20.9% 0 0 / 0.08);
+  --ds-gray-alpha-300: oklch(20.9% 0 0 / 0.1);
+  --ds-gray-alpha-400: oklch(20.9% 0 0 / 0.08);
+  --ds-gray-alpha-500: oklch(20.9% 0 0 / 0.21);
+  --ds-gray-alpha-600: oklch(20.9% 0 0 / 0.24);
+  --ds-gray-alpha-700: oklch(20.9% 0 0 / 0.44);
+  --ds-gray-alpha-800: oklch(20.9% 0 0 / 0.51);
+  --ds-gray-alpha-900: oklch(20.9% 0 0 / 0.7);
+  --ds-gray-alpha-1000: oklch(20.9% 0 0 / 0.91);
+  --ds-blue-100: oklch(96.78% 0.0154 257.19);
+  --ds-blue-200: oklch(93.86% 0.0292 264.42);
+  --ds-blue-300: oklch(89.58% 0.0502 269.26);
+  --ds-blue-400: oklch(78.71% 0.0944 264.94);
+  --ds-blue-500: oklch(70.12% 0.1305 265.17);
+  --ds-blue-600: oklch(59.44% 0.1744 264.59);
+  --ds-blue-700: oklch(46.45% 0.2269 264.71);
+  --ds-blue-800: oklch(39.49% 0.2155 264.69);
+  --ds-blue-900: oklch(46.45% 0.2269 264.71);
+  --ds-blue-1000: oklch(22.54% 0.1545 265.12);
+  --ds-red-100: oklch(96.28% 0.0185 13.38);
+  --ds-red-200: oklch(95% 0.0253 11.59);
+  --ds-red-300: oklch(93.89% 0.0309 15.25);
+  --ds-red-400: oklch(91.26% 0.0449 19.7);
+  --ds-red-500: oklch(83.5% 0.0915 17.51);
+  --ds-red-600: oklch(70.7% 0.1854 20.83);
+  --ds-red-700: oklch(62.53% 0.2524 23.07);
+  --ds-red-800: oklch(58.96% 0.24 26.6);
+  --ds-red-900: oklch(55.52% 0.2259 26.42);
+  --ds-red-1000: oklch(25.18% 0.1011 19.82);
+  --ds-amber-100: oklch(97.39% 0.0328 89.84);
+  --ds-amber-200: oklch(96.64% 0.0494 93.39);
+  --ds-amber-300: oklch(95.75% 0.0636 93.72);
+  --ds-amber-400: oklch(90.32% 0.1301 91.23);
+  --ds-amber-500: oklch(85.41% 0.154 83.5);
+  --ds-amber-600: oklch(79.45% 0.1709 71.19);
+  --ds-amber-700: oklch(80.88% 0.1704 75.35);
+  --ds-amber-800: oklch(76.19% 0.176 61.6);
+  --ds-amber-900: oklch(53.05% 0.1415 49.4);
+  --ds-amber-1000: oklch(30.93% 0.0965 40.31);
+  --ds-green-100: oklch(97.69% 0.0286 145.35);
+  --ds-green-200: oklch(96.86% 0.0367 147.77);
+  --ds-green-300: oklch(94.67% 0.0679 143.73);
+  --ds-green-400: oklch(91.48% 0.098 145.98);
+  --ds-green-500: oklch(85.39% 0.162 146.26);
+  --ds-green-600: oklch(80.35% 0.2143 145.16);
+  --ds-green-700: oklch(64.59% 0.175 147.18);
+  --ds-green-800: oklch(57.92% 0.1508 147.56);
+  --ds-green-900: oklch(51.63% 0.1443 147.77);
+  --ds-green-1000: oklch(30.19% 0.1027 142.5);
+  --ds-teal-100: oklch(97.54% 0.0344 187.72);
+  --ds-teal-200: oklch(97.13% 0.0357 179.28);
+  --ds-teal-300: oklch(94.85% 0.0473 183.31);
+  --ds-teal-400: oklch(92.68% 0.0711 183.97);
+  --ds-teal-500: oklch(86.79% 0.1339 182.55);
+  --ds-teal-600: oklch(81.94% 0.1507 178.06);
+  --ds-teal-700: oklch(66.66% 0.1215 179.29);
+  --ds-teal-800: oklch(59.1% 0.1078 179.24);
+  --ds-teal-900: oklch(53.47% 0.0965 180.75);
+  --ds-teal-1000: oklch(32.86% 0.0612 176.4);
+  --ds-purple-100: oklch(96.72% 0.0225 314.71);
+  --ds-purple-200: oklch(96.65% 0.022 312.19);
+  --ds-purple-300: oklch(94.88% 0.0339 312.43);
+  --ds-purple-400: oklch(91.73% 0.0574 314.18);
+  --ds-purple-500: oklch(81.09% 0.1338 312.69);
+  --ds-purple-600: oklch(71.6% 0.1998 309.84);
+  --ds-purple-700: oklch(56.24% 0.2914 305.45);
+  --ds-purple-800: oklch(49.29% 0.2559 305.05);
+  --ds-purple-900: oklch(47.78% 0.2505 303.3);
+  --ds-purple-1000: oklch(24.33% 0.1261 305.37);
+  --ds-pink-100: oklch(95.34% 0.0309 340.54);
+  --ds-pink-200: oklch(95.26% 0.0288 347.07);
+  --ds-pink-300: oklch(93.34% 0.0385 353.23);
+  --ds-pink-400: oklch(90.83% 0.0523 357.13);
+  --ds-pink-500: oklch(84.32% 0.0912 357.27);
+  --ds-pink-600: oklch(74.35% 0.1554 0.45);
+  --ds-pink-700: oklch(63.44% 0.238 0.96);
+  --ds-pink-800: oklch(59.52% 0.2341 4.23);
+  --ds-pink-900: oklch(53.57% 0.2063 2.91);
+  --ds-pink-1000: oklch(26.13% 0.0978 359.23);
 
-  --background: var(--ds-background-100);
+  /* Elevation: a surface's background and shadow say how far it sits above the page. */
+  --surface-bg: var(--ds-background-100);
+  --surface-raised-bg: var(--ds-background-100);
+  --surface-floating-bg: var(--ds-background-100);
+  --surface-resting-shadow: 0 1px 2px 0 oklch(20.9% 0 0 / 0.06);
+  --surface-raised-shadow:
+    0 1px 3px 0 oklch(20.9% 0 0 / 0.06), 0 6px 16px -4px oklch(20.9% 0 0 / 0.1);
+  --surface-floating-shadow:
+    0 2px 6px -1px oklch(20.9% 0 0 / 0.08), 0 16px 40px -8px oklch(20.9% 0 0 / 0.18);
+  --background: var(--surface-bg);
   --foreground: var(--ds-gray-1000);
-  --card: var(--ds-background-100);
+  --card: var(--surface-raised-bg);
   --card-foreground: var(--ds-gray-1000);
-  --popover: var(--ds-background-100);
+  --popover: var(--surface-floating-bg);
   --popover-foreground: var(--ds-gray-1000);
   --primary: var(--ds-blue-700);
-  --primary-foreground: #ffffff;
-  --primary-foreground: color(display-p3 1 1 1);
+  --primary-solid: var(--ds-blue-700);
+  --primary-solid-hover: color-mix(in oklab, var(--primary-solid) 88%, oklch(0% 0 0));
+  --primary-foreground: oklch(100% 0 0);
+  --primary-muted: var(--ds-blue-100);
+  --primary-muted-hover: var(--ds-blue-200);
+  --primary-border: var(--ds-blue-500);
   --secondary: var(--ds-gray-100);
+  --secondary-hover: color-mix(in oklab, var(--secondary) 94%, var(--ds-gray-1000));
   --secondary-foreground: var(--ds-gray-1000);
-  --muted: var(--ds-background-200);
+  /* See-through, so it stays visible on the page, cards and popovers alike. */
+  --muted: oklch(20.9% 0 0 / 0.05);
+  --muted-opaque: color-mix(in oklab, var(--ds-gray-1000) 5%, var(--ds-background-100));
+  --muted-faint: color-mix(in oklab, var(--muted) 40%, transparent);
   --muted-foreground: var(--ds-gray-800);
   --subtle-foreground: var(--ds-gray-700);
-  --subtle: var(--ds-gray-100);
   --skeleton: var(--ds-gray-200);
-  --accent: var(--ds-gray-100);
+  --accent: var(--ds-gray-alpha-200);
+  --accent-muted: var(--ds-gray-alpha-100);
   --accent-foreground: var(--ds-gray-1000);
-  --destructive: #e2162a;
-  --destructive: color(display-p3 0.81348 0.19967 0.20491);
-  --destructive-solid: #e2162a;
-  --destructive-solid: color(display-p3 0.81348 0.19967 0.20491);
-  --destructive-foreground: #ffffff;
-  --destructive-foreground: color(display-p3 1 1 1);
+  --destructive: var(--ds-red-900);
+  --destructive-solid: var(--ds-red-800);
+  --destructive-solid-hover: color-mix(in oklab, var(--destructive-solid) 88%, oklch(0% 0 0));
+  --destructive-foreground: oklch(100% 0 0);
+  --destructive-muted: var(--ds-red-100);
+  --destructive-muted-hover: var(--ds-red-200);
+  --destructive-border: var(--ds-red-500);
+  --success: var(--ds-green-900);
+  --success-solid: var(--ds-green-900);
+  --success-solid-hover: color-mix(in oklab, var(--success-solid) 88%, oklch(0% 0 0));
+  --success-foreground: oklch(100% 0 0);
+  --success-muted: var(--ds-green-100);
+  --success-muted-hover: var(--ds-green-200);
+  --success-border: var(--ds-green-500);
+  --info: var(--ds-blue-700);
+  --info-solid: var(--ds-blue-700);
+  --info-solid-hover: color-mix(in oklab, var(--info-solid) 88%, oklch(0% 0 0));
+  --info-foreground: oklch(100% 0 0);
+  --info-muted: var(--ds-blue-100);
+  --info-muted-hover: var(--ds-blue-200);
+  --info-border: var(--ds-blue-500);
+  --warning: var(--ds-amber-900);
+  --warning-solid: var(--ds-amber-700);
+  --warning-solid-hover: color-mix(in oklab, var(--warning-solid) 88%, oklch(100% 0 0));
+  --warning-foreground: oklch(20.9% 0 0);
+  --warning-muted: var(--ds-amber-100);
+  --warning-muted-hover: var(--ds-amber-200);
+  --warning-border: var(--ds-amber-500);
+  --neutral: var(--ds-gray-800);
+  --neutral-solid: var(--ds-gray-1000);
+  --neutral-solid-hover: color-mix(in oklab, var(--neutral-solid) 88%, var(--ds-background-100));
+  --neutral-foreground: var(--ds-background-100);
+  --neutral-muted: var(--ds-gray-100);
+  --neutral-muted-hover: var(--ds-gray-200);
+  --neutral-border: var(--ds-gray-alpha-400);
+  /* Categories: base = text and icons, -solid = dots and avatar fills. */
+  --category-1: var(--ds-blue-900);
+  --category-1-solid: var(--ds-blue-700);
+  --category-1-foreground: oklch(100% 0 0);
+  --category-1-muted: var(--ds-blue-100);
+  --category-1-border: var(--ds-blue-500);
+  --category-2: var(--ds-purple-900);
+  --category-2-solid: var(--ds-purple-700);
+  --category-2-foreground: oklch(100% 0 0);
+  --category-2-muted: var(--ds-purple-100);
+  --category-2-border: var(--ds-purple-500);
+  --category-3: var(--ds-pink-900);
+  --category-3-solid: var(--ds-pink-700);
+  --category-3-foreground: oklch(100% 0 0);
+  --category-3-muted: var(--ds-pink-100);
+  --category-3-border: var(--ds-pink-500);
+  --category-4: var(--ds-teal-900);
+  --category-4-solid: var(--ds-teal-700);
+  --category-4-foreground: oklch(100% 0 0);
+  --category-4-muted: var(--ds-teal-100);
+  --category-4-border: var(--ds-teal-500);
+  --category-5: var(--ds-amber-900);
+  --category-5-solid: var(--ds-amber-700);
+  --category-5-foreground: oklch(20.9% 0 0);
+  --category-5-muted: var(--ds-amber-100);
+  --category-5-border: var(--ds-amber-500);
+  --category-6: var(--ds-green-900);
+  --category-6-solid: var(--ds-green-700);
+  --category-6-foreground: oklch(100% 0 0);
+  --category-6-muted: var(--ds-green-100);
+  --category-6-border: var(--ds-green-500);
+  --category-7: var(--ds-red-900);
+  --category-7-solid: var(--ds-red-700);
+  --category-7-foreground: oklch(100% 0 0);
+  --category-7-muted: var(--ds-red-100);
+  --category-7-border: var(--ds-red-500);
+  --category-8: var(--ds-gray-900);
+  --category-8-solid: var(--ds-gray-600);
+  --category-8-foreground: oklch(100% 0 0);
+  --category-8-muted: var(--ds-gray-100);
+  --category-8-border: var(--ds-gray-alpha-400);
   --border: var(--ds-gray-alpha-400);
+  --border-faint: color-mix(in oklab, var(--border) 60%, transparent);
   --input: var(--ds-gray-alpha-400);
+  --input-border: var(--ds-gray-alpha-500);
   --ring: var(--ds-blue-900);
+  /*
+   * Series on charts, checked in every pair for color blindness and at 3:1 on the page, so any of
+   * them can be left out. No red, amber or green: those mean a status.
+   */
   --chart-1: var(--ds-blue-600);
-  --chart-2: var(--ds-green-600);
-  --chart-3: var(--ds-teal-600);
-  --chart-4: var(--ds-purple-600);
-  --chart-5: var(--ds-pink-600);
+  --chart-2: var(--ds-teal-800);
+  --chart-3: var(--ds-purple-800);
+  --chart-4: var(--ds-pink-700);
+  --chart-5: var(--ds-amber-900);
+  --chart-other: var(--ds-gray-600);
   /*
    * Match band tiers on Reports' charts, closest match darkest: one hue in steps checked apart
    * (blue 800 sits too close to 700). New work, with no match, is a grey lighter than the lightest.
@@ -518,13 +594,11 @@ html,
   --chart-band-3: var(--ds-blue-600);
   --chart-band-4: var(--ds-blue-500);
   --chart-band-new: var(--ds-gray-300);
-  --radius: 0.625rem;
   --sidebar: var(--ds-background-200);
   --sidebar-foreground: var(--ds-gray-1000);
   --sidebar-muted-foreground: var(--ds-gray-800);
   --sidebar-primary: var(--ds-blue-700);
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-primary-foreground: color(display-p3 1 1 1);
+  --sidebar-primary-foreground: oklch(100% 0 0);
   --sidebar-accent: var(--ds-gray-100);
   --sidebar-accent-foreground: var(--ds-gray-1000);
   --sidebar-border: var(--ds-gray-alpha-400);
@@ -532,237 +606,237 @@ html,
 }
 
 .dark {
+  --overlay: oklch(0% 0 0 / 70%);
   color-scheme: dark;
 
-  --ds-background-100: #181818;
-  --ds-background-100: color(display-p3 0.09412 0.09412 0.09412);
-  --ds-background-200: #181818;
-  --ds-background-200: color(display-p3 0.09412 0.09412 0.09412);
-  --ds-gray-100: #1f1f20;
-  --ds-gray-100: color(display-p3 0.12157 0.12157 0.12514);
-  --ds-gray-200: #28292a;
-  --ds-gray-200: color(display-p3 0.15757 0.16066 0.16429);
-  --ds-gray-300: #343537;
-  --ds-gray-300: color(display-p3 0.20462 0.20771 0.21493);
-  --ds-gray-400: #444547;
-  --ds-gray-400: color(display-p3 0.26737 0.27046 0.27768);
-  --ds-gray-500: #57585b;
-  --ds-gray-500: color(display-p3 0.34188 0.34497 0.35577);
-  --ds-gray-600: #6d6f72;
-  --ds-gray-600: color(display-p3 0.42886 0.43504 0.44589);
-  --ds-gray-700: #8b8c8f;
-  --ds-gray-700: color(display-p3 0.5458 0.54889 0.55968);
-  --ds-gray-800: #a9abad;
-  --ds-gray-800: color(display-p3 0.66415 0.67033 0.6776);
-  --ds-gray-900: #c9cacc;
-  --ds-gray-900: color(display-p3 0.78893 0.79203 0.79924);
-  --ds-gray-1000: #dddddd;
-  --ds-gray-1000: color(display-p3 0.86667 0.86667 0.86667);
-  --ds-gray-alpha-100: #dddddd12;
-  --ds-gray-alpha-100: color(display-p3 0.86667 0.86667 0.86667 / 0.07);
-  --ds-gray-alpha-200: #dddddd17;
-  --ds-gray-alpha-200: color(display-p3 0.86667 0.86667 0.86667 / 0.09);
-  --ds-gray-alpha-300: #dddddd21;
-  --ds-gray-alpha-300: color(display-p3 0.86667 0.86667 0.86667 / 0.13);
-  --ds-gray-alpha-400: #dddddd24;
-  --ds-gray-alpha-400: color(display-p3 0.86667 0.86667 0.86667 / 0.14);
-  --ds-gray-alpha-500: #dddddd3d;
-  --ds-gray-alpha-500: color(display-p3 0.86667 0.86667 0.86667 / 0.24);
-  --ds-gray-alpha-600: #dddddd82;
-  --ds-gray-alpha-600: color(display-p3 0.86667 0.86667 0.86667 / 0.51);
-  --ds-gray-alpha-700: #dddddd8a;
-  --ds-gray-alpha-700: color(display-p3 0.86667 0.86667 0.86667 / 0.54);
-  --ds-gray-alpha-800: #dddddd78;
-  --ds-gray-alpha-800: color(display-p3 0.86667 0.86667 0.86667 / 0.47);
-  --ds-gray-alpha-900: #dddddd9c;
-  --ds-gray-alpha-900: color(display-p3 0.86667 0.86667 0.86667 / 0.61);
-  --ds-gray-alpha-1000: #ddddddeb;
-  --ds-gray-alpha-1000: color(display-p3 0.86667 0.86667 0.86667 / 0.92);
-  --ds-blue-100: #111e3b;
-  --ds-blue-100: color(display-p3 0.07779 0.11628 0.22337);
-  --ds-blue-200: #152650;
-  --ds-blue-200: color(display-p3 0.0973 0.14728 0.30268);
-  --ds-blue-300: #192f65;
-  --ds-blue-300: color(display-p3 0.11797 0.18212 0.38217);
-  --ds-blue-400: #1d377b;
-  --ds-blue-400: color(display-p3 0.13764 0.21313 0.46531);
-  --ds-blue-500: #23459d;
-  --ds-blue-500: color(display-p3 0.16952 0.26733 0.594);
-  --ds-blue-600: #648eeb;
-  --ds-blue-600: color(display-p3 0.42733 0.55236 0.89532);
-  --ds-blue-700: #1643d5;
-  --ds-blue-700: color(display-p3 0.13609 0.25895 0.80366);
-  --ds-blue-800: #092ec2;
-  --ds-blue-800: color(display-p3 0.07924 0.17744 0.73088);
-  --ds-blue-900: #cfdcff;
-  --ds-blue-900: color(display-p3 0.82112 0.86112 0.98803);
-  --ds-blue-1000: #e8effc;
-  --ds-blue-1000: color(display-p3 0.91476 0.93636 0.98338);
-  --ds-red-100: #330a11;
-  --ds-red-100: color(display-p3 0.18198 0.05108 0.0692);
-  --ds-red-200: #440d13;
-  --ds-red-200: color(display-p3 0.24336 0.0685 0.08011);
-  --ds-red-300: #5d0e17;
-  --ds-red-300: color(display-p3 0.33327 0.08521 0.09978);
-  --ds-red-400: #6f101b;
-  --ds-red-400: color(display-p3 0.39827 0.10168 0.11813);
-  --ds-red-500: #88151f;
-  --ds-red-500: color(display-p3 0.4888 0.13049 0.13923);
-  --ds-red-600: #f32e40;
-  --ds-red-600: color(display-p3 0.87665 0.26283 0.28054);
-  --ds-red-700: #f13242;
-  --ds-red-700: color(display-p3 0.86988 0.27178 0.28695);
-  --ds-red-800: #e2162a;
-  --ds-red-800: color(display-p3 0.81348 0.19967 0.20491);
-  --ds-red-900: #ff565f;
-  --ds-red-900: color(display-p3 0.92558 0.38585 0.393);
-  --ds-red-1000: #ffe9ed;
-  --ds-red-1000: color(display-p3 0.98541 0.91676 0.92956);
-  --ds-amber-100: #2a1700;
-  --ds-amber-100: color(display-p3 0.15411 0.09356 0.01312);
-  --ds-amber-200: #361900;
-  --ds-amber-200: color(display-p3 0.19664 0.1038 0.01723);
-  --ds-amber-300: #502800;
-  --ds-amber-300: color(display-p3 0.29284 0.1648 0.03755);
-  --ds-amber-400: #5b3000;
-  --ds-amber-400: color(display-p3 0.33413 0.19658 0.0499);
-  --ds-amber-500: #703e00;
-  --ds-amber-500: color(display-p3 0.41252 0.25267 0.07236);
-  --ds-amber-600: #ed9a00;
-  --ds-amber-600: color(display-p3 0.88285 0.61847 0.21467);
-  --ds-amber-700: #ffae00;
-  --ds-amber-700: color(display-p3 0.95357 0.69607 0.24198);
-  --ds-amber-800: #ff9300;
-  --ds-amber-800: color(display-p3 0.94255 0.59719 0.21569);
-  --ds-amber-900: #ff9300;
-  --ds-amber-900: color(display-p3 0.94255 0.59719 0.21569);
-  --ds-amber-1000: #fff3d5;
-  --ds-amber-1000: color(display-p3 0.99186 0.95455 0.84768);
-  --ds-green-100: #002608;
-  --ds-green-100: color(display-p3 0.04428 0.14617 0.04633);
-  --ds-green-200: #00320b;
-  --ds-green-200: color(display-p3 0.06718 0.19257 0.06438);
-  --ds-green-300: #003a0e;
-  --ds-green-300: color(display-p3 0.08245 0.22351 0.07896);
-  --ds-green-400: #004615;
-  --ds-green-400: color(display-p3 0.10535 0.26991 0.10771);
-  --ds-green-500: #006717;
-  --ds-green-500: color(display-p3 0.16833 0.39751 0.14108);
-  --ds-green-600: #00952d;
-  --ds-green-600: color(display-p3 0.25611 0.57538 0.23654);
-  --ds-green-700: #00ac3a;
-  --ds-green-700: color(display-p3 0.30001 0.66432 0.29002);
-  --ds-green-800: #009432;
-  --ds-green-800: color(display-p3 0.25421 0.57152 0.24901);
-  --ds-green-900: #00ca50;
-  --ds-green-900: color(display-p3 0.35726 0.78032 0.37467);
-  --ds-green-1000: #d8ffe4;
-  --ds-green-1000: color(display-p3 0.87682 0.99541 0.90157);
-  --ds-teal-100: #00231b;
-  --ds-teal-100: color(display-p3 0.03855 0.13457 0.10732);
-  --ds-teal-200: #002b22;
-  --ds-teal-200: color(display-p3 0.05383 0.1655 0.13488);
-  --ds-teal-300: #003d34;
-  --ds-teal-300: color(display-p3 0.08818 0.23511 0.20488);
-  --ds-teal-400: #004035;
-  --ds-teal-400: color(display-p3 0.0939 0.24671 0.20945);
-  --ds-teal-500: #006354;
-  --ds-teal-500: color(display-p3 0.16069 0.38204 0.33139);
-  --ds-teal-600: #009e86;
-  --ds-teal-600: color(display-p3 0.27329 0.61019 0.52895);
-  --ds-teal-700: #00aa95;
-  --ds-teal-700: color(display-p3 0.29619 0.65659 0.58627);
-  --ds-teal-800: #00927f;
-  --ds-teal-800: color(display-p3 0.25039 0.56378 0.50001);
-  --ds-teal-900: #00cfb7;
-  --ds-teal-900: color(display-p3 0.3668 0.79966 0.71955);
-  --ds-teal-1000: #cbfff5;
-  --ds-teal-1000: color(display-p3 0.83715 0.9941 0.9612);
-  --ds-purple-100: #290c33;
-  --ds-purple-100: color(display-p3 0.14684 0.05384 0.19241);
-  --ds-purple-200: #341142;
-  --ds-purple-200: color(display-p3 0.18714 0.0749 0.2493);
-  --ds-purple-300: #47185e;
-  --ds-purple-300: color(display-p3 0.25632 0.10565 0.35528);
-  --ds-purple-400: #541a76;
-  --ds-purple-400: color(display-p3 0.30303 0.11735 0.44575);
-  --ds-purple-500: #642290;
-  --ds-purple-500: color(display-p3 0.3618 0.15039 0.54422);
-  --ds-purple-600: #9440d5;
-  --ds-purple-600: color(display-p3 0.53972 0.27033 0.80633);
-  --ds-purple-700: #9440d5;
-  --ds-purple-700: color(display-p3 0.53972 0.27033 0.80633);
-  --ds-purple-800: #7d2bba;
-  --ds-purple-800: color(display-p3 0.45284 0.1903 0.70304);
-  --ds-purple-900: #c472fb;
-  --ds-purple-900: color(display-p3 0.72464 0.46256 0.95468);
-  --ds-purple-1000: #fbecff;
-  --ds-purple-1000: color(display-p3 0.97421 0.92752 0.99459);
-  --ds-pink-100: #310d1e;
-  --ds-pink-100: color(display-p3 0.17549 0.06014 0.11572);
-  --ds-pink-200: #420c25;
-  --ds-pink-200: color(display-p3 0.23603 0.06445 0.14302);
-  --ds-pink-300: #571032;
-  --ds-pink-300: color(display-p3 0.31197 0.08737 0.19327);
-  --ds-pink-400: #5d0c34;
-  --ds-pink-400: color(display-p3 0.33305 0.07995 0.20096);
-  --ds-pink-500: #76063f;
-  --ds-pink-500: color(display-p3 0.42268 0.08443 0.24394);
-  --ds-pink-600: #ba0056;
-  --ds-pink-600: color(display-p3 0.66806 0.13481 0.33736);
-  --ds-pink-700: #f12b82;
-  --ds-pink-700: color(display-p3 0.86915 0.25415 0.50642);
-  --ds-pink-800: #e7006d;
-  --ds-pink-800: color(display-p3 0.83073 0.17751 0.42741);
-  --ds-pink-900: #ff4d8d;
-  --ds-pink-900: color(display-p3 0.92395 0.3574 0.55163);
-  --ds-pink-1000: #ffe9f4;
-  --ds-pink-1000: color(display-p3 0.98541 0.91676 0.95459);
-  --ds-error-text: #ff565f;
-  --ds-error-text: color(display-p3 0.92558 0.38585 0.393);
+  --ds-background-100: oklch(20.9% 0 0);
+  --ds-background-200: oklch(20.9% 0 0);
+  --ds-gray-100: oklch(23.97% 0.0019 286.26);
+  --ds-gray-200: oklch(28.03% 0.0023 247.84);
+  --ds-gray-300: oklch(32.87% 0.0038 264.52);
+  --ds-gray-400: oklch(39.02% 0.0036 264.54);
+  --ds-gray-500: oklch(46.05% 0.005 271.32);
+  --ds-gray-600: oklch(54.09% 0.0053 258.32);
+  --ds-gray-700: oklch(64.02% 0.0046 271.36);
+  --ds-gray-800: oklch(74.02% 0.0037 247.88);
+  --ds-gray-900: oklch(83.88% 0.003 264.5);
+  --ds-gray-1000: oklch(89.75% 0 0);
+  --ds-gray-alpha-100: oklch(89.75% 0 0 / 0.07);
+  --ds-gray-alpha-200: oklch(89.75% 0 0 / 0.09);
+  --ds-gray-alpha-300: oklch(89.75% 0 0 / 0.13);
+  --ds-gray-alpha-400: oklch(89.75% 0 0 / 0.14);
+  --ds-gray-alpha-500: oklch(89.75% 0 0 / 0.24);
+  --ds-gray-alpha-600: oklch(89.75% 0 0 / 0.51);
+  --ds-gray-alpha-700: oklch(89.75% 0 0 / 0.54);
+  --ds-gray-alpha-800: oklch(89.75% 0 0 / 0.47);
+  --ds-gray-alpha-900: oklch(89.75% 0 0 / 0.61);
+  --ds-gray-alpha-1000: oklch(89.75% 0 0 / 0.92);
+  --ds-blue-100: oklch(24.08% 0.0585 264.28);
+  --ds-blue-200: oklch(28.02% 0.0803 265.06);
+  --ds-blue-300: oklch(32.1% 0.0993 264.71);
+  --ds-blue-400: oklch(35.94% 0.1203 265.07);
+  --ds-blue-500: oklch(42.05% 0.149 264.72);
+  --ds-blue-600: oklch(65.89% 0.1465 264.4);
+  --ds-blue-700: oklch(46.45% 0.2269 264.71);
+  --ds-blue-800: oklch(40.9% 0.2274 264.7);
+  --ds-blue-900: oklch(89.58% 0.0502 269.26);
+  --ds-blue-1000: oklch(95.07% 0.0191 263.01);
+  --ds-red-100: oklch(22.09% 0.0657 14.42);
+  --ds-red-200: oklch(26.04% 0.0833 19.27);
+  --ds-red-300: oklch(31.38% 0.1105 20.95);
+  --ds-red-400: oklch(35.28% 0.1274 21.51);
+  --ds-red-500: oklch(40.69% 0.1485 23.22);
+  --ds-red-600: oklch(62.6% 0.2283 23);
+  --ds-red-700: oklch(62.54% 0.2238 22.89);
+  --ds-red-800: oklch(58.09% 0.2273 25.09);
+  --ds-red-900: oklch(68.49% 0.2044 21.42);
+  --ds-red-1000: oklch(95.28% 0.0245 5.08);
+  --ds-amber-100: oklch(22.53% 0.0488 70.03);
+  --ds-amber-200: oklch(25% 0.0596 58.43);
+  --ds-amber-300: oklch(32.41% 0.0771 58.54);
+  --ds-amber-400: oklch(35.74% 0.0833 60.57);
+  --ds-amber-500: oklch(41.65% 0.0957 62.22);
+  --ds-amber-600: oklch(75.17% 0.1617 71.21);
+  --ds-amber-700: oklch(80.88% 0.1704 75.35);
+  --ds-amber-800: oklch(76.19% 0.176 61.6);
+  --ds-amber-900: oklch(76.19% 0.176 61.6);
+  --ds-amber-1000: oklch(96.59% 0.0412 88.79);
+  --ds-green-100: oklch(23.41% 0.069 147.33);
+  --ds-green-200: oklch(27.61% 0.0832 146.5);
+  --ds-green-300: oklch(30.34% 0.0915 146.46);
+  --ds-green-400: oklch(34.35% 0.1015 147.21);
+  --ds-green-500: oklch(44.65% 0.141 144.86);
+  --ds-green-600: oklch(58.27% 0.179 145.8);
+  --ds-green-700: oklch(64.81% 0.1958 146.41);
+  --ds-green-800: oklch(58.04% 0.1743 146.61);
+  --ds-green-900: oklch(73.15% 0.2131 147.76);
+  --ds-green-1000: oklch(96.52% 0.0539 155.05);
+  --ds-teal-100: oklch(22.85% 0.0434 174.1);
+  --ds-teal-200: oklch(25.8% 0.0488 174.69);
+  --ds-teal-300: oklch(32.24% 0.0589 179.09);
+  --ds-teal-400: oklch(33.2% 0.0618 176.6);
+  --ds-teal-500: oklch(44.69% 0.0825 177.57);
+  --ds-teal-600: oklch(62.51% 0.1161 176.78);
+  --ds-teal-700: oklch(66.11% 0.1201 179.8);
+  --ds-teal-800: oklch(59.1% 0.1078 179.24);
+  --ds-teal-900: oklch(76.59% 0.1385 180.48);
+  --ds-teal-1000: oklch(96.15% 0.0543 182.09);
+  --ds-purple-100: oklch(22.33% 0.0781 316.33);
+  --ds-purple-200: oklch(25.95% 0.093 314.8);
+  --ds-purple-300: oklch(31.9% 0.1222 312.29);
+  --ds-purple-400: oklch(35.91% 0.1497 309.45);
+  --ds-purple-500: oklch(41.03% 0.1717 307.7);
+  --ds-purple-600: oklch(55.54% 0.2189 306.24);
+  --ds-purple-700: oklch(55.54% 0.2189 306.24);
+  --ds-purple-800: oklch(48.5% 0.21 305.81);
+  --ds-purple-900: oklch(69.84% 0.2043 309.75);
+  --ds-purple-1000: oklch(96.04% 0.0297 319.09);
+  --ds-pink-100: oklch(22.61% 0.0624 353.9);
+  --ds-pink-200: oklch(26.09% 0.086 356.7);
+  --ds-pink-300: oklch(31.14% 0.107 356.35);
+  --ds-pink-400: oklch(32.05% 0.1174 356.77);
+  --ds-pink-500: oklch(37.07% 0.1459 358.39);
+  --ds-pink-600: oklch(50.75% 0.204 4.81);
+  --ds-pink-700: oklch(63.49% 0.2346 1.05);
+  --ds-pink-800: oklch(59.71% 0.24 4.64);
+  --ds-pink-900: oklch(68.64% 0.2179 3.07);
+  --ds-pink-1000: oklch(95.48% 0.0278 345.89);
 
-  --background: var(--ds-background-100);
+  /* Elevation: a surface's background and shadow say how far it sits above the page. */
+  --surface-bg: var(--ds-background-100);
+  --surface-raised-bg: var(--ds-gray-100);
+  --surface-floating-bg: var(--ds-gray-200);
+  --surface-resting-shadow: 0 1px 2px 0 oklch(0% 0 0 / 0.4);
+  --surface-raised-shadow: 0 1px 3px 0 oklch(0% 0 0 / 0.5), 0 8px 20px -4px oklch(0% 0 0 / 0.5);
+  --surface-floating-shadow:
+    0 2px 6px -1px oklch(0% 0 0 / 0.5), 0 20px 48px -8px oklch(0% 0 0 / 0.65);
+  --background: var(--surface-bg);
   --foreground: var(--ds-gray-1000);
-  --card: var(--ds-gray-100);
+  --card: var(--surface-raised-bg);
   --card-foreground: var(--ds-gray-1000);
-  --popover: var(--ds-gray-100);
+  --popover: var(--surface-floating-bg);
   --popover-foreground: var(--ds-gray-1000);
-  --primary: var(--ds-blue-700);
-  --primary-foreground: #ffffff;
-  --primary-foreground: color(display-p3 1 1 1);
+  --primary: var(--ds-blue-600);
+  --primary-solid: var(--ds-blue-700);
+  --primary-solid-hover: color-mix(in oklab, var(--primary-solid) 88%, oklch(0% 0 0));
+  --primary-foreground: oklch(100% 0 0);
+  --primary-muted: var(--ds-blue-100);
+  --primary-muted-hover: var(--ds-blue-200);
+  --primary-border: var(--ds-blue-500);
   --secondary: var(--ds-gray-100);
+  --secondary-hover: color-mix(in oklab, var(--secondary) 94%, var(--ds-gray-1000));
   --secondary-foreground: var(--ds-gray-1000);
-  --muted: var(--ds-gray-100);
+  --muted: oklch(89.75% 0 0 / 0.05);
+  --muted-opaque: color-mix(in oklab, var(--ds-gray-1000) 5%, var(--ds-background-100));
+  --muted-faint: color-mix(in oklab, var(--muted) 40%, transparent);
   --muted-foreground: var(--ds-gray-900);
   --subtle-foreground: var(--ds-gray-800);
-  --subtle: var(--ds-gray-200);
   --skeleton: var(--ds-gray-300);
-  --accent: var(--ds-gray-200);
+  --accent: var(--ds-gray-alpha-200);
+  --accent-muted: var(--ds-gray-alpha-100);
   --accent-foreground: var(--ds-gray-1000);
   --destructive: var(--ds-red-900);
   --destructive-solid: var(--ds-red-800);
-  --destructive-foreground: #ffffff;
-  --destructive-foreground: color(display-p3 1 1 1);
+  --destructive-solid-hover: color-mix(in oklab, var(--destructive-solid) 88%, oklch(0% 0 0));
+  --destructive-foreground: oklch(100% 0 0);
+  --destructive-muted: var(--ds-red-100);
+  --destructive-muted-hover: var(--ds-red-200);
+  --destructive-border: var(--ds-red-500);
+  --success: var(--ds-green-900);
+  --success-solid: var(--ds-green-500);
+  --success-solid-hover: color-mix(in oklab, var(--success-solid) 88%, oklch(0% 0 0));
+  --success-foreground: oklch(100% 0 0);
+  --success-muted: var(--ds-green-100);
+  --success-muted-hover: var(--ds-green-200);
+  --success-border: var(--ds-green-500);
+  --info: var(--ds-blue-600);
+  --info-solid: var(--ds-blue-700);
+  --info-solid-hover: color-mix(in oklab, var(--info-solid) 88%, oklch(0% 0 0));
+  --info-foreground: oklch(100% 0 0);
+  --info-muted: var(--ds-blue-100);
+  --info-muted-hover: var(--ds-blue-200);
+  --info-border: var(--ds-blue-500);
+  --warning: var(--ds-amber-900);
+  --warning-solid: var(--ds-amber-700);
+  --warning-solid-hover: color-mix(in oklab, var(--warning-solid) 88%, oklch(100% 0 0));
+  --warning-foreground: oklch(20.9% 0 0);
+  --warning-muted: var(--ds-amber-100);
+  --warning-muted-hover: var(--ds-amber-200);
+  --warning-border: var(--ds-amber-500);
+  --neutral: var(--ds-gray-900);
+  --neutral-solid: var(--ds-gray-1000);
+  --neutral-solid-hover: color-mix(in oklab, var(--neutral-solid) 88%, var(--ds-background-100));
+  --neutral-foreground: var(--ds-background-100);
+  --neutral-muted: var(--ds-gray-200);
+  --neutral-muted-hover: var(--ds-gray-300);
+  --neutral-border: var(--ds-gray-alpha-400);
+  /* Categories: base = text and icons, -solid = dots and avatar fills. */
+  --category-1: var(--ds-blue-900);
+  --category-1-solid: var(--ds-blue-700);
+  --category-1-foreground: oklch(100% 0 0);
+  --category-1-muted: var(--ds-blue-100);
+  --category-1-border: var(--ds-blue-500);
+  --category-2: var(--ds-purple-900);
+  --category-2-solid: var(--ds-purple-700);
+  --category-2-foreground: oklch(100% 0 0);
+  --category-2-muted: var(--ds-purple-100);
+  --category-2-border: var(--ds-purple-500);
+  --category-3: var(--ds-pink-900);
+  --category-3-solid: var(--ds-pink-700);
+  --category-3-foreground: oklch(100% 0 0);
+  --category-3-muted: var(--ds-pink-100);
+  --category-3-border: var(--ds-pink-500);
+  --category-4: var(--ds-teal-900);
+  --category-4-solid: var(--ds-teal-700);
+  --category-4-foreground: oklch(100% 0 0);
+  --category-4-muted: var(--ds-teal-100);
+  --category-4-border: var(--ds-teal-500);
+  --category-5: var(--ds-amber-900);
+  --category-5-solid: var(--ds-amber-700);
+  --category-5-foreground: oklch(20.9% 0 0);
+  --category-5-muted: var(--ds-amber-100);
+  --category-5-border: var(--ds-amber-500);
+  --category-6: var(--ds-green-900);
+  --category-6-solid: var(--ds-green-700);
+  --category-6-foreground: oklch(100% 0 0);
+  --category-6-muted: var(--ds-green-100);
+  --category-6-border: var(--ds-green-500);
+  --category-7: var(--ds-red-900);
+  --category-7-solid: var(--ds-red-700);
+  --category-7-foreground: oklch(100% 0 0);
+  --category-7-muted: var(--ds-red-100);
+  --category-7-border: var(--ds-red-500);
+  --category-8: var(--ds-gray-900);
+  --category-8-solid: var(--ds-gray-600);
+  --category-8-foreground: oklch(100% 0 0);
+  --category-8-muted: var(--ds-gray-100);
+  --category-8-border: var(--ds-gray-alpha-400);
   --border: var(--ds-gray-alpha-400);
+  --border-faint: color-mix(in oklab, var(--border) 60%, transparent);
   --input: var(--ds-gray-alpha-500);
+  --input-border: var(--ds-gray-alpha-500);
   --ring: var(--ds-blue-900);
   --sidebar: var(--ds-gray-100);
   --sidebar-foreground: var(--ds-gray-1000);
   --sidebar-muted-foreground: var(--ds-gray-900);
   --sidebar-primary: var(--ds-blue-700);
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-primary-foreground: color(display-p3 1 1 1);
+  --sidebar-primary-foreground: oklch(100% 0 0);
   --sidebar-accent: var(--ds-gray-200);
   --sidebar-accent-foreground: var(--ds-gray-1000);
   --sidebar-border: var(--ds-gray-alpha-400);
   --sidebar-ring: var(--ds-blue-900);
+  /* The same series on a dark page. Amber is too bright here, so brown is a step of its own. */
+  --chart-2: var(--ds-teal-600);
+  --chart-3: var(--ds-purple-600);
+  --chart-4: var(--ds-pink-900);
+  --chart-5: oklch(54% 0.14 55);
+  --chart-other: var(--ds-gray-700);
   /*
    * The dark blue ramp is not in step order, so the tiers name their steps: closest brightest,
    * new work a grey as dim as the dimmest.
    */
   --chart-band-1: var(--ds-blue-900);
-  --chart-band-2: #9cb9f7;
-  --chart-band-2: color(display-p3 0.6339 0.72208 0.94891);
+  --chart-band-2: oklch(78.71% 0.0944 264.94);
   --chart-band-3: var(--ds-blue-600);
   --chart-band-4: var(--ds-blue-700);
   --chart-band-new: var(--ds-gray-500);
@@ -798,21 +872,320 @@ html,
   }
 }
 
-/* View Transition recipes — org workspace (instant nav + Suspense reveal) */
+/* Shared page layers, bottom to top, and motion durations. */
 :root {
+  --layer-notice: 35;
+  --layer-docked: 40;
+  --layer-panel: 45;
+  --layer-popover: 50;
   --duration-exit: 120ms;
   --duration-enter: 160ms;
-  --duration-move: 400ms;
+  --duration-feedback: 150ms;
+  --duration-move: 200ms;
+  --duration-progress: 300ms;
+  /* Named apart from Tailwind's --ease-out theme token, which this must not override. */
+  --ease-out-quint: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
-@keyframes fade {
-  from {
-    filter: blur(2px);
+@utility z-notice {
+  z-index: var(--layer-notice);
+}
+@utility z-docked {
+  z-index: var(--layer-docked);
+}
+@utility z-panel {
+  z-index: var(--layer-panel);
+}
+@utility z-popover {
+  z-index: var(--layer-popover);
+}
+/* A finger needs more room than a mouse. Makes a small control react 44px high on touch screens and
+   leaves its look alone. The sides grow little, so that two buttons beside each other don't overlap.
+   The control needs a position of its own, such as `relative`. */
+@utility touch-area {
+  @media (pointer: coarse) {
+    &::before {
+      content: "";
+      position: absolute;
+      inset-inline: min(-2px, calc((100% - 2rem) / 2));
+      top: 50%;
+      height: 100%;
+      min-height: 2.75rem;
+      translate: 0 -50%;
+    }
+  }
+}
+@utility duration-enter {
+  --tw-duration: var(--duration-enter);
+  transition-duration: var(--duration-enter);
+}
+@utility duration-exit {
+  --tw-duration: var(--duration-exit);
+  transition-duration: var(--duration-exit);
+}
+@utility duration-feedback {
+  --tw-duration: var(--duration-feedback);
+  transition-duration: var(--duration-feedback);
+}
+@utility duration-move {
+  --tw-duration: var(--duration-move);
+  transition-duration: var(--duration-move);
+}
+@utility duration-progress {
+  --tw-duration: var(--duration-progress);
+  transition-duration: var(--duration-progress);
+}
+@utility ease-out-quint {
+  --tw-ease: var(--ease-out-quint);
+  transition-timing-function: var(--ease-out-quint);
+}
+/* Fades content in when it is first inserted, e.g. when it replaces a skeleton.
+   Opacity only, so it stays on under reduced motion. */
+@utility fade-in-on-mount {
+  transition: opacity var(--duration-enter) var(--ease-out-quint);
+  @starting-style {
     opacity: 0;
   }
+}
+
+/* Opens and closes a Collapsible panel by height. Transitions, not keyframes, so a second
+   click mid-open reverses from where it is. Reduced motion keeps the fade and drops the height.
+   The panel clips only while it moves, so focus rings and shadows inside an open one stay whole.
+   flow-root keeps the content's outer margins inside the measured height. */
+@utility collapsible-panel-motion {
+  display: flow-root;
+  height: var(--collapsible-panel-height);
+  transition:
+    height var(--duration-move) var(--ease-out-quint),
+    opacity var(--duration-enter) var(--ease-out-quint),
+    overflow var(--duration-move) step-end allow-discrete;
+  &[data-starting-style],
+  &[data-ending-style] {
+    height: 0;
+    overflow: hidden;
+    opacity: 0;
+  }
+  &[data-ending-style] {
+    transition:
+      height var(--duration-exit) var(--ease-out-quint),
+      opacity var(--duration-exit) var(--ease-out-quint);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: opacity var(--duration-enter) var(--ease-out-quint);
+  }
+}
+
+/* Goes on the scroll area's root and hands the distances down to the edges. ui-sdk's own variables
+   don't inherit, and Safari doesn't restyle a child that takes them with `inherit` when they change.
+   The viewport sets these back to a constant, so scrolling never restyles the content. */
+@utility scroll-edge-root {
+  --scroll-edge-y-start: var(--scroll-area-overflow-y-start);
+  --scroll-edge-y-end: var(--scroll-area-overflow-y-end);
+  --scroll-edge-x-start: var(--scroll-area-overflow-x-start);
+  --scroll-edge-x-end: var(--scroll-area-overflow-x-end);
+}
+
+/* Scroll edges: content blurs and fades where more of it waits past the edge of a ScrollArea.
+   Used only by components/ui/scroll-area.tsx.
+
+   ui-sdk keeps the distance to each edge on the root and does not let it inherit. Each rule takes
+   it with `inherit` and grows with it, so the effect follows the finger and React never renders.
+
+   The content fades through a mask, so it works on any surface colour. */
+@utility scroll-edge-viewport {
+  --scroll-area-overflow-y-start: inherit;
+  --scroll-area-overflow-y-end: inherit;
+  --scroll-area-overflow-x-start: inherit;
+  --scroll-area-overflow-x-end: inherit;
+  --scroll-edge-y-start: 0px;
+  --scroll-edge-y-end: 0px;
+  --scroll-edge-x-start: 0px;
+  --scroll-edge-x-end: 0px;
+  --scroll-edge-size: min(--spacing(10), 20%);
+  --scroll-edge-inline: to right;
+  /* A focused or scrolled-to row stops clear of the blur. In pixels, because ui-sdk's lists read
+     this with parseFloat and would take a min() as zero. */
+  scroll-padding: --spacing(10);
+
+  &:where(:dir(rtl), [dir="rtl"], [dir="rtl"] *) {
+    --scroll-edge-inline: to left;
+  }
+
+  @media not print {
+    @media (prefers-contrast: no-preference) and (forced-colors: none) {
+      [data-overflow-y] > & {
+        --scroll-edge-mask-y: linear-gradient(
+          to bottom,
+          rgb(0 0 0 / 0.25),
+          #000 min(var(--scroll-area-overflow-y-start, 0px), var(--scroll-edge-size)),
+          #000 calc(100% - min(var(--scroll-area-overflow-y-end, 0px), var(--scroll-edge-size))),
+          rgb(0 0 0 / 0.25)
+        );
+      }
+      [data-overflow-x] > & {
+        --scroll-edge-mask-x: linear-gradient(
+          var(--scroll-edge-inline),
+          rgb(0 0 0 / 0.25),
+          #000 min(var(--scroll-area-overflow-x-start, 0px), var(--scroll-edge-size)),
+          #000 calc(100% - min(var(--scroll-area-overflow-x-end, 0px), var(--scroll-edge-size))),
+          rgb(0 0 0 / 0.25)
+        );
+      }
+      [data-overflow-y] > &,
+      [data-overflow-x] > & {
+        mask-image:
+          var(--scroll-edge-mask-y, linear-gradient(#000, #000)),
+          var(--scroll-edge-mask-x, linear-gradient(#000, #000));
+        mask-composite: intersect;
+      }
+    }
+  }
+}
+
+/* The blur over the faded content, one per edge. Two layers, weak then strong, read as one blur
+   that builds toward the edge. Each layer adds drawing cost, so don't add more. */
+@utility scroll-edge {
+  position: absolute;
+  z-index: 10;
+  pointer-events: none;
+
+  &::before,
+  &::after {
+    position: absolute;
+    inset: 0;
+    content: "";
+  }
+  &::before {
+    backdrop-filter: blur(2px);
+    mask-image: linear-gradient(var(--scroll-edge-inward), #000 40%, transparent);
+  }
+  &::after {
+    backdrop-filter: blur(6px);
+    mask-image: linear-gradient(var(--scroll-edge-inward), #000, transparent 60%);
+  }
+
+  &[data-edge^="y"] {
+    inset-inline: 0;
+    height: min(--spacing(10), 20%);
+  }
+  &[data-edge^="x"] {
+    inset-block: 0;
+    width: min(--spacing(10), 20%);
+  }
+  /* Slides in from outside the edge by the distance scrolled. */
+  &[data-edge="y-start"] {
+    --scroll-edge-inward: to bottom;
+    top: 0;
+    translate: 0 min(0px, calc(var(--scroll-edge-y-start, 0px) - 100%));
+  }
+  &[data-edge="y-end"] {
+    --scroll-edge-inward: to top;
+    bottom: 0;
+    translate: 0 max(0px, calc(100% - var(--scroll-edge-y-end, 0px)));
+  }
+  &[data-edge="x-start"] {
+    --scroll-edge-inward: to right;
+    inset-inline-start: 0;
+    translate: min(0px, calc(var(--scroll-edge-x-start, 0px) - 100%)) 0;
+    &:where(:dir(rtl), [dir="rtl"], [dir="rtl"] *) {
+      --scroll-edge-inward: to left;
+      translate: max(0px, calc(100% - var(--scroll-edge-x-start, 0px))) 0;
+    }
+  }
+  &[data-edge="x-end"] {
+    --scroll-edge-inward: to left;
+    inset-inline-end: 0;
+    translate: max(0px, calc(100% - var(--scroll-edge-x-end, 0px))) 0;
+    &:where(:dir(rtl), [dir="rtl"], [dir="rtl"] *) {
+      --scroll-edge-inward: to right;
+      translate: min(0px, calc(var(--scroll-edge-x-end, 0px) - 100%)) 0;
+    }
+  }
+
+  /* No blur is drawn at an edge with nothing past it. */
+  [data-at-y-start] > &[data-edge="y-start"],
+  [data-at-y-end] > &[data-edge="y-end"],
+  [data-at-x-start] > &[data-edge="x-start"],
+  [data-at-x-end] > &[data-edge="x-end"] {
+    display: none;
+  }
+
+  /* Less transparency: the fade stays, the blur goes. */
+  @media (prefers-reduced-transparency: reduce) {
+    &::before,
+    &::after {
+      display: none;
+    }
+  }
+  /* More contrast: text stays sharp to the edge, and a line marks where it is cut. */
+  @media (prefers-contrast: more), (forced-colors: active) {
+    translate: none !important;
+    &::before {
+      display: none;
+    }
+    &::after {
+      backdrop-filter: none;
+      mask-image: none;
+    }
+    &[data-edge="y-start"]::after {
+      border-top: 1px solid var(--foreground);
+    }
+    &[data-edge="y-end"]::after {
+      border-bottom: 1px solid var(--foreground);
+    }
+    &[data-edge="x-start"]::after {
+      border-inline-start: 1px solid var(--foreground);
+    }
+    &[data-edge="x-end"]::after {
+      border-inline-end: 1px solid var(--foreground);
+    }
+  }
+  @media print {
+    display: none;
+  }
+}
+
+/* Keeps a loading skeleton invisible for its first 300ms: a fast load never flashes it. */
+@keyframes skeleton-reveal {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes done-mark-in {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+
+@keyframes done-mark-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes done-mark-out {
   to {
-    filter: blur(0);
-    opacity: 1;
+    opacity: 0;
+  }
+}
+
+/* A `DoneMark` that goes by itself. The second animation ends when the mark is taken away, after
+   the time that `useDoneMark` puts in `--done-mark-shown`. */
+@utility done-mark-motion {
+  animation: done-mark-in var(--duration-enter) var(--ease-out-quint);
+  &[data-leaves] {
+    animation:
+      done-mark-in var(--duration-enter) var(--ease-out-quint),
+      done-mark-out var(--duration-exit) var(--ease-out-quint)
+        calc(var(--done-mark-shown) - var(--duration-exit)) forwards;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    animation-name: done-mark-fade;
+    &[data-leaves] {
+      animation-name: done-mark-fade, done-mark-out;
+    }
   }
 }
 
@@ -826,67 +1199,7 @@ html,
   }
 }
 
-@keyframes slide {
-  from {
-    translate: var(--slide-offset);
-  }
-  to {
-    translate: 0;
-  }
-}
-
-::view-transition-old(.fade-out) {
-  animation: var(--duration-exit) ease-in fade reverse;
-}
-
-::view-transition-new(.fade-in) {
-  animation: var(--duration-enter) ease-out var(--duration-exit) both fade;
-}
-
-::view-transition-old(.nav-forward) {
-  --slide-offset: -60px;
-  animation:
-    var(--duration-exit) ease-in both fade reverse,
-    var(--duration-move) ease-in-out both slide reverse;
-}
-
-::view-transition-new(.nav-forward) {
-  --slide-offset: 60px;
-  animation:
-    var(--duration-enter) ease-out var(--duration-exit) both fade,
-    var(--duration-move) ease-in-out both slide;
-}
-
-::view-transition-old(.nav-back) {
-  --slide-offset: 60px;
-  animation:
-    var(--duration-exit) ease-in both fade reverse,
-    var(--duration-move) ease-in-out both slide reverse;
-}
-
-::view-transition-new(.nav-back) {
-  --slide-offset: -60px;
-  animation:
-    var(--duration-enter) ease-out var(--duration-exit) both fade,
-    var(--duration-move) ease-in-out both slide;
-}
-
-::view-transition-group(app-shell-sidebar),
-::view-transition-group(app-shell-header),
-::view-transition-group(app-shell-footer) {
-  animation: none;
-  z-index: 100;
-}
-
-::view-transition-old(app-shell-header) {
-  display: none;
-}
-
-::view-transition-new(app-shell-header) {
-  animation: none;
-}
-
-/* Document editor canvas (components/document-editor). */
+/* Document editor canvas (packages/documents/editing-documents). */
 .document-editor-content {
   font-size: 1rem;
   line-height: 1.7;
@@ -1063,12 +1376,12 @@ html,
 
 .document-editor-content .document-suggestion-target {
   border-radius: 0.375rem;
-  background: color-mix(in oklab, var(--color-violet-500, #8b5cf6) 6%, transparent);
-  box-shadow: inset 2px 0 0 color-mix(in oklab, var(--color-violet-500, #8b5cf6) 60%, transparent);
+  background: color-mix(in oklab, var(--color-purple-700) 6%, transparent);
+  box-shadow: inset 2px 0 0 color-mix(in oklab, var(--color-purple-700) 60%, transparent);
 }
 .document-suggestion-card {
   margin: 0.25rem 0 0.75rem;
-  border: 1px solid color-mix(in oklab, var(--color-violet-500, #8b5cf6) 30%, var(--border));
+  border: 1px solid color-mix(in oklab, var(--color-purple-700) 30%, var(--border));
   border-radius: 0.75rem;
   background: var(--card);
   padding: 0.625rem 0.75rem;
@@ -1080,16 +1393,6 @@ html,
 .document-suggestion-diff {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-}
-.document-suggestion-diff ins {
-  text-decoration: none;
-  border-radius: 0.25rem;
-  background: color-mix(in oklab, var(--color-emerald-500, #10b981) 18%, transparent);
-}
-.document-suggestion-diff del {
-  border-radius: 0.25rem;
-  color: var(--muted-foreground);
-  background: color-mix(in oklab, var(--color-red-500, #ef4444) 12%, transparent);
 }
 .document-suggestion-actions {
   display: flex;
@@ -1110,7 +1413,7 @@ html,
 }
 .document-suggestion-actions button[data-action="accept"] {
   border-color: transparent;
-  background: var(--primary);
+  background: var(--primary-solid);
   color: var(--primary-foreground);
 }
 .document-suggestion-actions button:hover {
@@ -1128,17 +1431,26 @@ html,
    stacks and fans on hover; this only restyles it. */
 .toaster {
   font-family: var(--font-sans);
-  --toast-mute: color-mix(in srgb, var(--foreground) 52%, var(--card));
+  --toast-mute: color-mix(in srgb, var(--foreground) 62%, var(--card));
   --toast-wash: color-mix(in srgb, var(--foreground) 6%, var(--card));
+}
+
+/* Toasts sit above the bar for selected rows, whose actions are in the same corner. Sonner sets its
+   own distance in the style attribute, so this one has to be important. */
+body:has([data-slot="selection-bar"]) .toaster[data-y-position="bottom"] {
+  bottom: 7rem !important;
 }
 
 .toaster [data-sonner-toast][data-styled="true"] {
   gap: 12px;
-  padding: 12px 44px 12px 16px;
-  background: var(--card);
+  padding-block: 12px;
+  padding-inline: 16px 44px;
+  background: var(--popover);
   color: var(--foreground);
   border: 0;
-  box-shadow: 0 0 0 1px var(--border);
+  box-shadow:
+    0 0 0 1px var(--border),
+    var(--surface-floating-shadow);
 }
 
 .toaster [data-sonner-toast][data-styled="true"][data-expanded="false"][data-front="false"] {
@@ -1199,9 +1511,33 @@ html,
   box-shadow: 0 0 0 2px var(--ring);
 }
 
-.toaster [data-sonner-toast][data-styled="true"] [data-cancel] {
+/* Sonner has a paler background of its own in dark mode, which only a longer selector beats. */
+.toaster[data-sonner-toaster][data-sonner-theme]
+  [data-sonner-toast][data-styled="true"]
+  [data-cancel] {
   background: var(--toast-wash);
   color: inherit;
+}
+
+.toaster [data-sonner-toast][data-styled="true"]:has([data-button]) {
+  flex-wrap: wrap;
+}
+
+.toaster [data-sonner-toast][data-styled="true"]:has([data-button]) [data-content] {
+  flex: 1 1 150px;
+  min-width: 0;
+}
+
+.toaster [data-sonner-toast][data-styled="true"]:has([data-cancel]) [data-content] {
+  flex-basis: 100%;
+}
+
+.toaster [data-sonner-toast][data-styled="true"]:has([data-cancel]) [data-cancel] {
+  margin-inline-start: auto;
+}
+
+.toaster [data-sonner-toast][data-styled="true"]:has([data-cancel]) [data-action] {
+  margin-inline-start: 0;
 }
 
 .toaster [data-sonner-toast][data-styled="true"] [data-close-button] {
@@ -1244,7 +1580,9 @@ html,
   --ok: var(--ds-green-700);
   --pane-edge: var(--border);
   --signal: var(--ring);
+  --upl-r: 20px;
   --upl-refuse: var(--destructive);
+  --upl-spring: cubic-bezier(0.3, 1.36, 0.4, 1);
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -1349,7 +1687,7 @@ html,
 
 .upl-say span {
   font-size: 12px;
-  color: color-mix(in srgb, var(--fill-on, #17181a) 52%, var(--fill-slab, #ffffff));
+  color: var(--muted-foreground);
   letter-spacing: 0em;
 }
 
@@ -1542,6 +1880,164 @@ html,
   }
 }
 
+/* The rainbow that means an agent is working right now (AgentProgress, AgentLoader). Its
+   colours come from the unicorn's mane. Red and green are left out: they mean failed and passed. */
+:root {
+  --agent-rainbow-1: oklch(67% 0.2 5);
+  --agent-rainbow-2: oklch(74% 0.16 52);
+  --agent-rainbow-3: oklch(80% 0.16 90);
+  --agent-rainbow-4: oklch(69% 0.13 235);
+  --agent-rainbow-5: oklch(64% 0.18 298);
+}
+
+.dark {
+  --agent-rainbow-1: oklch(76% 0.14 5);
+  --agent-rainbow-2: oklch(84% 0.1 58);
+  --agent-rainbow-3: oklch(93% 0.14 102);
+  --agent-rainbow-4: oklch(88% 0.07 225);
+  --agent-rainbow-5: oklch(81% 0.11 300);
+}
+
+/* One stretch of rainbow repeats along the bar and slides by exactly its own length. */
+.agent-rainbow {
+  --agent-rainbow-length: 120px;
+  position: relative;
+  overflow: hidden;
+}
+
+[dir="rtl"] .agent-rainbow {
+  --agent-rainbow-length: -120px;
+}
+
+.agent-rainbow::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline: -120px 0;
+  background: repeat-x 0 0 / 120px 100%
+    linear-gradient(
+      90deg,
+      var(--agent-rainbow-1),
+      var(--agent-rainbow-2),
+      var(--agent-rainbow-3),
+      var(--agent-rainbow-4),
+      var(--agent-rainbow-5),
+      var(--agent-rainbow-1)
+    );
+  animation: agent-rainbow 2.4s linear infinite;
+}
+
+@keyframes agent-rainbow {
+  to {
+    transform: translateX(var(--agent-rainbow-length));
+  }
+}
+
+.agent-trail {
+  mask-image: linear-gradient(90deg, transparent, #000 70%);
+}
+
+[dir="rtl"] .agent-trail {
+  mask-image: linear-gradient(-90deg, transparent, #000 70%);
+}
+
+.agent-dots circle {
+  fill: var(--agent-dot-color);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: agent-dot 1.2s ease-in-out infinite both;
+  animation-delay: calc(var(--agent-dot-step) * 110ms);
+}
+
+@keyframes agent-dot {
+  0%,
+  70%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.8);
+  }
+  30% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Moves with the bar, which animates its width, so the unicorn stays at the tip. */
+.agent-rider {
+  transition: inset-inline-start var(--duration-progress) var(--ease-out-quint);
+}
+
+.agent-trot {
+  animation: agent-trot 0.42s ease-in-out infinite alternate;
+}
+
+[dir="rtl"] .agent-trot {
+  --agent-trot-tilt: -1;
+}
+
+/* One hop when the work is finished. */
+.agent-hop {
+  animation: agent-hop 0.45s var(--ease-out-quint) both;
+}
+
+@keyframes agent-hop {
+  45% {
+    transform: translateY(-8px) rotate(calc(-8deg * var(--agent-trot-tilt, 1)));
+  }
+}
+
+[dir="rtl"] .agent-hop {
+  --agent-trot-tilt: -1;
+}
+
+.agent-say {
+  animation: agent-say var(--duration-enter) var(--ease-out-quint) 120ms both;
+}
+
+@keyframes agent-say {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+
+@keyframes agent-trot {
+  from {
+    transform: translateY(1px) rotate(calc(-4deg * var(--agent-trot-tilt, 1)));
+  }
+  to {
+    transform: translateY(-2px) rotate(calc(5deg * var(--agent-trot-tilt, 1)));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .agent-rainbow::before,
+  .agent-trot,
+  .agent-hop,
+  .agent-say {
+    animation: none;
+  }
+
+  .agent-rider {
+    transition: none;
+  }
+
+  .agent-dots circle {
+    animation: none;
+  }
+
+  .agent-rainbow,
+  .agent-dots {
+    animation: agent-rest 1.6s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes agent-rest {
+  from {
+    opacity: 0.55;
+  }
+}
+
 /* A highlight sweeping through muted text while an agent is at work. */
 .agent-shimmer {
   color: transparent;
@@ -1574,8 +2070,8 @@ html,
   }
 }
 
-/* First-run explainers on empty workspace lists (WorkspaceEmptyState). Each
-   sketch loops every six seconds: the unicorn hops down one row every 0.6s and
+/* First-run explainers (FirstRun in components/ui/first-run.tsx). Each
+   sketch plays once, over six seconds: the unicorn hops down one row every 0.6s and
    the row finishes as it lands, staggered with an inline animation-delay.
    With reduced motion they rest on their finished frame. */
 @keyframes empty-state-unicorn {
@@ -1600,13 +2096,8 @@ html,
     transform: translateY(calc(var(--empty-state-row-pitch) * 2));
   }
   46%,
-  72% {
-    opacity: 1;
-    transform: translateY(calc(var(--empty-state-row-pitch) * 3));
-  }
-  80%,
   100% {
-    opacity: 0;
+    opacity: 1;
     transform: translateY(calc(var(--empty-state-row-pitch) * 3));
   }
 }
@@ -1617,12 +2108,8 @@ html,
     transform: scaleX(0);
   }
   25%,
-  78% {
-    transform: scaleX(1);
-  }
-  88%,
   100% {
-    transform: scaleX(0);
+    transform: scaleX(1);
   }
 }
 
@@ -1633,14 +2120,9 @@ html,
     transform: scale(0.5);
   }
   28%,
-  78% {
+  100% {
     opacity: 1;
     transform: scale(1);
-  }
-  88%,
-  100% {
-    opacity: 0;
-    transform: scale(0.5);
   }
 }
 
@@ -1650,33 +2132,19 @@ html,
     opacity: 1;
   }
   26%,
-  80% {
+  100% {
     opacity: 0;
-  }
-  90%,
-  100% {
-    opacity: 1;
-  }
-}
-
-@keyframes empty-state-float {
-  0%,
-  100% {
-    translate: 0 0;
-  }
-  50% {
-    translate: 0 -4px;
   }
 }
 
 .empty-state-unicorn {
   --empty-state-row-pitch: 1.875rem;
-  animation: empty-state-unicorn 6s ease-in-out infinite both;
+  animation: empty-state-unicorn 6s ease-in-out both;
 }
 
 .empty-state-fill {
   transform-origin: left;
-  animation: empty-state-fill 6s ease-in-out infinite both;
+  animation: empty-state-fill 6s ease-in-out both;
 }
 
 .empty-state-fill:dir(rtl) {
@@ -1684,23 +2152,22 @@ html,
 }
 
 .empty-state-pop {
-  animation: empty-state-pop 6s ease-out infinite both;
+  animation: empty-state-pop 6s ease-out both;
 }
 
 .empty-state-unflag {
-  animation: empty-state-unflag 6s ease-in-out infinite both;
-}
-
-.empty-state-float {
-  animation: empty-state-float 6s ease-in-out infinite;
+  animation: empty-state-unflag 6s ease-in-out both;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .empty-state-unicorn,
   .empty-state-fill,
-  .empty-state-pop,
-  .empty-state-float {
+  .empty-state-pop {
     animation: none;
+  }
+
+  .empty-state-unicorn {
+    transform: translateY(calc(var(--empty-state-row-pitch) * 3));
   }
 
   .empty-state-unflag {
@@ -1725,6 +2192,8 @@ html,
   --editor-header-py: 0.5rem;
   --editor-header-h: 2.375rem;
   --editor-status-w: 6.5rem;
+  --editor-match-w: 3.5rem;
+  --editor-index-w: 2.75rem;
   --editor-panel-px: 1rem;
   --editor-panel-py: 0.75rem;
   --editor-item-py: 0.625rem;
@@ -1741,11 +2210,38 @@ html,
   --editor-header-py: 0.25rem;
   --editor-header-h: 2rem;
   --editor-status-w: 1.125rem;
+  --editor-match-w: 3rem;
+  --editor-index-w: 2.25rem;
   --editor-panel-px: 0.5rem;
   --editor-panel-py: 0.375rem;
   --editor-item-py: 0.25rem;
   --editor-item-py-tight: 0.25rem;
   --editor-item-min-h: 1.75rem;
+}
+
+/*
+ * Source and translation text by language. A row's lines are as high as its larger language needs
+ * (`data-larger-text` on the workspace), so the source and the translation stay side by side.
+ */
+[data-larger-text][data-density="comfortable"] {
+  --editor-line-height: 1.375rem;
+}
+[data-larger-text][data-density="compact"] {
+  --editor-line-height: 1.25rem;
+}
+[data-density="comfortable"] [lang]:not([lang=""]) {
+  --editor-font-size: 0.875rem;
+
+  @variant larger-text {
+    --editor-font-size: 0.9375rem;
+  }
+}
+[data-density="compact"] [lang]:not([lang=""]) {
+  --editor-font-size: 0.8125rem;
+
+  @variant larger-text {
+    --editor-font-size: 0.875rem;
+  }
 }
 
 /*

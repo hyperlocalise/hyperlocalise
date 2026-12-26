@@ -15,12 +15,14 @@ import * as XLSX from "xlsx";
 
 import { err, fromThrowableAsync, isErr, ok, type Result } from "@/lib/primitives/result/results";
 
-import { xlsxLocaleColumn } from "./xlsx-columns";
+import { xlsxLocaleColumn, xlsxMappedTargetColumn } from "./xlsx-columns";
 import {
   isTranslatableXlsxCell,
   loadXlsxWorkbook,
+  MAX_COLUMN_INDEX,
   readXlsxEntries,
   XLSX_SHEET_SEPARATOR,
+  type XlsxCell,
   type XlsxEntry,
   type XlsxImportOptions,
   type XlsxSheet,
@@ -70,8 +72,9 @@ const XML_NAMED_ENTITIES: Record<string, string> = {
 const INVALID_XML_CHAR_PATTERN = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g;
 /** ST_Xstring decodes `_xHHHH_`; a literal match must escape its leading underscore. */
 const XSTRING_ESCAPE_PATTERN = /_(x[0-9A-Fa-f]{4}_)/g;
+/** Go refuses to read workbooks with more blank cells before used ones (xlsxMaxBlankCells). */
+const MAX_BLANK_CELLS = 5_000_000;
 const CELL_REFERENCE_PATTERN = /^([A-Z]{1,3})([1-9]\d*)$/;
-const MAX_COLUMN_INDEX = 16_383;
 
 function attributeValue(attributes: string, name: string): string | null {
   const pattern = new RegExp(String.raw`(?:^|\s)${name}\s*=\s*(?:"([^"]*)"|'([^']*)')`);
@@ -208,6 +211,55 @@ function cellWritesForSourceColumn(
   return writes;
 }
 
+/**
+ * Writes for a sheet whose import settings map the target locale to a column. Existing cells
+ * there are kept when a row has no translation, and formulas are never overwritten.
+ */
+function cellWritesForMappedColumn(
+  sheet: XlsxSheet,
+  rowKeys: ReadonlyMap<number, string>,
+  values: Readonly<Record<string, string>>,
+  targetColumn: number,
+): CellWrite[] {
+  const writes: CellWrite[] = [];
+  for (const [row, key] of rowKeys) {
+    const value = values[key];
+    if (!value || sheet.rows.get(row)?.get(targetColumn)?.hasFormula) {
+      continue;
+    }
+    writes.push({ row, column: targetColumn, text: value });
+  }
+  return writes;
+}
+
+/** Columns the import settings read keys, source text, context or length limits from. */
+function settingsRoleColumns(options: XlsxImportOptions | undefined): number[] {
+  const columns = options?.columns;
+  return [columns?.identifier, columns?.source, columns?.context, columns?.maxLength].filter(
+    (column): column is number => column != null && column >= 0,
+  );
+}
+
+/**
+ * Columns of a sheet that never receive a translation: the source, key, context and limit
+ * columns the settings map, and those its first row names unless the settings say the first
+ * row is data. Mirrors `xlsxReadColumns.roleColumns` in Go.
+ */
+function sheetRoleColumns(
+  sheet: XlsxSheet,
+  sourceColumn: number,
+  options: XlsxImportOptions | undefined,
+): number[] {
+  const header = options?.firstLineContainsHeader !== false;
+  const columns = options?.columns;
+  return [
+    columns?.source ?? (header ? sourceColumn : -1),
+    columns?.identifier ?? (header ? sheet.columns.key : -1),
+    columns?.context ?? (header ? sheet.columns.comment : -1),
+    columns?.maxLength ?? (header ? sheet.columns.maxLength : -1),
+  ].filter((column) => column >= 0);
+}
+
 /** Row keys of each sheet as its import settings key them, by zero-based row. */
 function settingsRowKeys(entries: readonly XlsxEntry[]): Map<string, Map<number, string>> {
   const bySheet = new Map<string, Map<number, string>>();
@@ -222,18 +274,73 @@ function settingsRowKeys(entries: readonly XlsxEntry[]): Map<string, Map<number,
   return bySheet;
 }
 
+/** Blank cells before used ones, counted as Go does for a whole workbook. */
+type BlankCells = { count: number };
+
+/** One past the last cell with a value in a row. */
+function usedRowLength(row: ReadonlyMap<number, XlsxCell> | undefined): number {
+  let length = 0;
+  for (const [column, cell] of row ?? []) {
+    if (cell.value !== "") {
+      length = Math.max(length, column + 1);
+    }
+  }
+  return length;
+}
+
+function countBlankCells(sheets: readonly XlsxSheet[]): BlankCells {
+  let count = 0;
+  for (const sheet of sheets) {
+    for (let index = 0; index < sheet.rowCount; index += 1) {
+      const row = sheet.rows.get(index);
+      const length = usedRowLength(row);
+      const used = [...(row?.values() ?? [])].filter((cell) => cell.value !== "").length;
+      count += length === 0 ? 1 : length - used;
+    }
+  }
+  return { count };
+}
+
+/**
+ * Where a column for another language is added: after the used columns and after the merged
+ * ranges that would hide its header or a translation. It does not go so far to the right that
+ * the blank cells before it make Go refuse to read the workbook again.
+ */
+function newTargetColumn(sheet: XlsxSheet, sourceColumn: number, blankCells: BlankCells): number {
+  const isWritten = (row: number) =>
+    row === 0 || Boolean(sheet.rows.get(row)?.get(sourceColumn)?.value);
+  let writtenRows = 0;
+  let usedCells = 0;
+  for (let row = 0; row < sheet.rowCount; row += 1) {
+    if (isWritten(row)) {
+      writtenRows += 1;
+      usedCells += usedRowLength(sheet.rows.get(row));
+    }
+  }
+  const blankCellsWith = (column: number) => blankCells.count + writtenRows * column - usedCells;
+  const column = sheet.mergedCells.freeColumn(
+    sheet.columnCount,
+    sheet.rowCount,
+    isWritten,
+    (candidate) => candidate <= MAX_COLUMN_INDEX && blankCellsWith(candidate) <= MAX_BLANK_CELLS,
+  );
+  blankCells.count = blankCellsWith(column);
+  return column;
+}
+
 function cellWritesForRows(
   sheet: XlsxSheet,
   values: Readonly<Record<string, string>>,
   sourceColumn: number,
   targetLocale: string,
+  blankCells: BlankCells,
   rowKeys: ReadonlyMap<number, string> = sheet.rowKeys,
 ): SheetPatch {
   let targetColumn = xlsxLocaleColumn(sheet.columns, targetLocale, [sourceColumn]);
   const writes: CellWrite[] = [];
   let appended: SheetPatch["appended"];
   if (targetColumn < 0) {
-    targetColumn = sheet.columnCount;
+    targetColumn = newTargetColumn(sheet, sourceColumn, blankCells);
     if (targetColumn > MAX_COLUMN_INDEX) {
       return { writes };
     }
@@ -482,15 +589,20 @@ export function patchWorksheetXml(xml: string, patch: SheetPatch): string {
 
 /**
  * Writes `values` into a copy of `template`. Multilingual sheets receive values in the
- * `targetLocale` column, appended after the last used column when row 1 has none.
+ * `targetLocale` column, appended after the last used column, and after merged ranges that
+ * would hide it, when row 1 has none.
  * Non-formula cells in an existing target column are cleared when no ready value is
  * supplied, so stale or unapproved text does not survive a patch of the original
  * workbook. Cell-layout sheets receive values in place of the source text. Empty
  * values, unknown keys, and formula cells are skipped there.
  *
- * A workbook whose import settings name a source column is keyed by those settings. A sheet
- * whose first row is a header naming the source language in that column still gets a column
- * per language; in any other sheet each value replaces the source cell its key was read from.
+ * When the import settings map `targetLocale` to a column (`columns.targets`), with or without
+ * a source column, values go into that column on every sheet that has a source column, and the
+ * source, key, context and limit columns (mapped or named by the first row) are never written.
+ * Otherwise a workbook whose import settings name a source column is keyed by those settings:
+ * a sheet whose first row is a header naming the source language in that column still gets a
+ * column per language, and in any other sheet each value replaces the source cell its key was
+ * read from.
  */
 export async function applyXlsxTranslations(input: {
   template: Uint8Array;
@@ -508,27 +620,56 @@ export async function applyXlsxTranslations(input: {
   const sourceLocale = input.sourceLocale?.trim() ? input.sourceLocale : input.targetLocale;
   // Ingest falls back to the default keys when the settings read no string at all.
   const settingsSourceColumn = input.importOptions?.columns?.source ?? null;
+  const mappedTargetColumn = xlsxMappedTargetColumn(
+    input.importOptions?.columns?.targets,
+    input.targetLocale,
+  );
+  // A mapped target column applies with or without a mapped source column, as in Go.
   const settingsEntries =
-    settingsSourceColumn === null
+    settingsSourceColumn === null && mappedTargetColumn < 0
       ? []
       : readXlsxEntries(workbook.value, sourceLocale, sourceLocale, input.importOptions);
   const settingsKeys = settingsEntries.length > 0 ? settingsRowKeys(settingsEntries) : null;
+  // A target mapped onto the source, key, context or limit column would overwrite it.
+  if (
+    mappedTargetColumn >= 0 &&
+    settingsRoleColumns(input.importOptions).includes(mappedTargetColumn)
+  ) {
+    return err({ code: "invalid_xlsx" });
+  }
 
+  const blankCells = countBlankCells(workbook.value.sheets);
   for (const sheet of workbook.value.sheets) {
     const sourceColumn = xlsxLocaleColumn(sheet.columns, sourceLocale);
+    const readSourceColumn = settingsSourceColumn ?? sourceColumn;
     let patch: SheetPatch;
-    if (settingsKeys && settingsSourceColumn !== null) {
+    if (settingsKeys && mappedTargetColumn >= 0 && readSourceColumn >= 0) {
+      if (sheetRoleColumns(sheet, sourceColumn, input.importOptions).includes(mappedTargetColumn)) {
+        return err({ code: "invalid_xlsx" });
+      }
+      const rowKeys = settingsKeys.get(sheet.name) ?? new Map<number, string>();
+      patch = {
+        writes: cellWritesForMappedColumn(sheet, rowKeys, input.values, mappedTargetColumn),
+      };
+    } else if (settingsKeys && settingsSourceColumn !== null) {
       const rowKeys = settingsKeys.get(sheet.name) ?? new Map<number, string>();
       const firstRowNamesLanguages =
         input.importOptions?.firstLineContainsHeader !== false &&
         sourceColumn === settingsSourceColumn;
       patch = firstRowNamesLanguages
-        ? cellWritesForRows(sheet, input.values, sourceColumn, input.targetLocale, rowKeys)
+        ? cellWritesForRows(
+            sheet,
+            input.values,
+            sourceColumn,
+            input.targetLocale,
+            blankCells,
+            rowKeys,
+          )
         : { writes: cellWritesForSourceColumn(rowKeys, input.values, settingsSourceColumn) };
     } else if (sourceColumn < 0) {
       patch = { writes: cellWritesForCellLayout(sheet, input.values) };
     } else {
-      patch = cellWritesForRows(sheet, input.values, sourceColumn, input.targetLocale);
+      patch = cellWritesForRows(sheet, input.values, sourceColumn, input.targetLocale, blankCells);
     }
     const partPath = parts.get(sheet.name);
     const part = partPath ? zip.file(partPath) : null;

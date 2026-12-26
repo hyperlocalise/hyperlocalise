@@ -10,28 +10,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { hasCapability } from "@/api/auth/policy";
-import { requireAppAuthContext } from "@/lib/workos/app-auth";
-import { generateAuthenticatedPageMetadata } from "@/lib/seo/authenticated-page-metadata";
+import { redirect } from "next/navigation";
 
-import { TeamsPageContent } from "./_components/teams-page-content";
-
-export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
-  return generateAuthenticatedPageMetadata(params, "teams");
-}
-
-export default function TeamsPage({ params }: { params: Promise<{ organizationSlug: string }> }) {
-  return <TeamsPageLoader params={params} />;
-}
-
-async function TeamsPageLoader({ params }: { params: Promise<{ organizationSlug: string }> }) {
+/** Teams moved into Settings; this keeps old links working. */
+export default async function TeamsPage({
+  params,
+}: {
+  params: Promise<{ organizationSlug: string }>;
+}) {
   const { organizationSlug } = await params;
-  const auth = await requireAppAuthContext({ organizationSlug });
-
-  return (
-    <TeamsPageContent
-      organizationSlug={organizationSlug}
-      canManageTeams={hasCapability(auth.membership.role, "teams:write")}
-    />
-  );
+  redirect(`/org/${organizationSlug}/settings/teams`);
 }

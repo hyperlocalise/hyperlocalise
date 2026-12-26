@@ -1,0 +1,60 @@
+load("//tools/itest:defs.bzl", "go_integration_test")
+
+# Tests need PostgreSQL and Valkey; see tools/itest.
+# gazelle:map_kind go_test go_integration_test //tools/itest:defs.bzl
+
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "projecttm",
+    srcs = [
+        "activity.go",
+        "examples.go",
+        "memory.go",
+        "memory_persist.go",
+        "persist.go",
+        "plan.go",
+        "policy.go",
+        "prepare.go",
+        "project.go",
+        "projecttm.go",
+    ],
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/filetranslation/projecttm",
+    visibility = ["//:__subpackages__"],
+    deps = [
+        "//internal/activitylog",
+        "//internal/filetranslation/promptctx",
+        "//internal/i18n/memoryadapt",
+        "//internal/i18n/memoryinterchange",
+        "//internal/i18n/segmentvalidate",
+        "//internal/memorymatch",
+        "//internal/nativeproject",
+        "//internal/projectmemory",
+        "//internal/sourcereview",
+        "//internal/synctag",
+        "@com_github_google_uuid//:uuid",
+        "@com_github_jackc_pgx_v5//:pgx",
+        "@com_github_jackc_pgx_v5//pgconn",
+    ],
+)
+
+go_integration_test(
+    name = "projecttm_test",
+    srcs = [
+        "integration_test.go",
+        "projecttm_test.go",
+    ],
+    embed = [":projecttm"],
+    deps = [
+        "//internal/filetranslation/promptctx",
+        "//internal/i18n/memoryinterchange",
+        "//internal/memorymatch",
+        "//internal/nativeproject",
+        "//internal/synctag",
+        "//internal/testenv",
+        "@com_github_google_uuid//:uuid",
+        "@com_github_jackc_pgx_v5//:pgx",
+        "@com_github_jackc_pgx_v5//pgxpool",
+        "@com_github_stretchr_testify//require",
+    ],
+)

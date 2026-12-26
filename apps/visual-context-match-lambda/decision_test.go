@@ -302,7 +302,7 @@ func TestProcessAsksDeciderAboutAmbiguousRegions(t *testing.T) {
 		}
 		worker := testWorker(t, repo, &fakeDetector{lines: rivalLines()}, registry)
 		worker.decider = decider
-		require.NoError(t, worker.Process(context.Background(), "proc-1"))
+		require.NoError(t, processError(worker, "proc-1"))
 		return repo.matches
 	}
 

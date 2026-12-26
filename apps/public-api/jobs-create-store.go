@@ -8,19 +8,17 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/nativejob"
+	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/hyperlocalise/hyperlocalise/internal/publicauth"
 	"github.com/hyperlocalise/hyperlocalise/internal/taskaudience"
 	"github.com/jackc/pgx/v5"
 )
 
-const (
-	maxOpenJobsPerOrganization = 50
-	maxJobsCreatedPerHour      = 120
-)
-
 // openingJobStatuses is the web app's OPENING_JOB_STATUSES: the statuses of an earlier job that
-// let a task that comes after it start.
-var openingJobStatuses = []string{"succeeded", "cancelled"}
+// let a task that comes after it start. Only a step marked done opens the next; a cancelled one
+// leaves it waiting.
+var openingJobStatuses = []string{"succeeded"}
 
 // createJob ports the platform's POST /api/v1/jobs. It records the job, its details, a key job's
 // strings, the job change event, and the activity event, in one transaction. It does not start
@@ -42,8 +40,14 @@ func (s *postgresStore) createJob(ctx context.Context, actor principal, input jo
 		}
 	}
 
+	if err := nativeproject.AssertNotArchived(ctx, s.pool, scope.ID); err != nil {
+		return createdJobResult{}, false, err
+	}
+
 	payload, sourceLocale, targetLocales := jobInputPayload(input, scope)
-	if err := validateJobLocales(scope, sourceLocale, targetLocales); err != nil {
+	if err := nativejob.ValidateLocales(nativejob.LocaleScope{
+		Source: scope.Source, SourceLocale: scope.SourceLocale, TargetLocales: scope.TargetLocales,
+	}, sourceLocale, targetLocales); err != nil {
 		return createdJobResult{}, false, err
 	}
 	var audience []taskAudienceEntry
@@ -81,13 +85,13 @@ func (s *postgresStore) createJob(ctx context.Context, actor principal, input jo
 		}
 		ownerID = &id
 	}
-	var sourceFile *jobSourceStoredFile
+	var sourceFile *nativejob.SourceStoredFile
 	if input.File != nil {
 		file, err := loadJobSourceFile(ctx, s.pool, actor, scope.ID, input.File.SourceFileID)
 		if err != nil {
 			return createdJobResult{}, false, err
 		}
-		format, ok := fileJobFormatOf(file.Filename)
+		format, ok := nativejob.FileFormatOf(file.Filename)
 		if !ok {
 			return createdJobResult{}, false, errJobSourceFileUnsupported
 		}
@@ -110,7 +114,10 @@ func (s *postgresStore) createJob(ctx context.Context, actor principal, input jo
 	result := createdJobResult{ID: "job_" + uuid.NewString(), Type: input.Type, Status: "queued"}
 	kind := "translation"
 	if isPersonTask {
-		result.Status, kind = "waiting_for_review", "proofread"
+		result.Status = "waiting_for_review"
+		if input.File == nil || input.File.Step == nil || *input.File.Step != "translate" {
+			kind = "proofread"
+		}
 	}
 	var afterJobID *string
 	if input.File != nil {
@@ -118,13 +125,17 @@ func (s *postgresStore) createJob(ctx context.Context, actor principal, input jo
 	}
 	errIdempotencyTaken := errors.New("idempotency key taken")
 	err = s.inTx(ctx, func(tx pgx.Tx) error {
-		if err := checkJobBudget(ctx, tx, actor.OrganizationID, isPersonTask); err != nil {
+		if err := nativejob.CheckBudget(ctx, tx, actor.OrganizationID, isPersonTask); err != nil {
 			return err
 		}
 		var versionID *string
 		if sourceFile != nil {
-			if versionID, err = ensureSourceFileVersion(ctx, tx, actor.OrganizationID, scope.ID, *sourceFile, input.File.Branch); err != nil {
+			version, err := nativejob.EnsureSourceFileVersion(ctx, tx, actor.OrganizationID, scope.ID, *sourceFile, input.File.Branch)
+			if err != nil {
 				return err
+			}
+			if version != nil {
+				versionID = &version.ID
 			}
 		}
 		if afterJobID != nil {
@@ -196,6 +207,11 @@ func (s *postgresStore) createJob(ctx context.Context, actor principal, input jo
 		}
 		if isKeyJob {
 			if err := insertKeyJobStrings(ctx, tx, actor.OrganizationID, scope.ID, result.ID, *input.Keys); err != nil {
+				return err
+			}
+		}
+		if isPersonTask {
+			if err := nativejob.RefuseTaskSharingStrings(ctx, tx, actor.OrganizationID, scope.ID, result.ID); err != nil {
 				return err
 			}
 		}
@@ -300,6 +316,9 @@ func jobInputPayload(input jobCreate, scope projectScope) (map[string]any, strin
 		for i, locale := range in.TargetLocales {
 			targetLocales[i] = projectLocaleSpelling(scope.TargetLocales, locale)
 		}
+		if in.Branch != nil && *in.Branch != defaultProjectBranch {
+			payload["branch"] = *in.Branch
+		}
 		if in.Metadata != nil {
 			// A key job is a proofread task, so it never carries another step's name.
 			metadata = make(map[string]string, len(in.Metadata))
@@ -331,202 +350,50 @@ func jobInputPayload(input jobCreate, scope projectScope) (map[string]any, strin
 	return payload, sourceLocale, targetLocales
 }
 
-// validateJobLocales ports validateJobLocalesAgainstProject: external TMS projects take the
-// provider's exact locale IDs; native projects take canonical tags the project enables.
-func validateJobLocales(scope projectScope, sourceLocale string, targetLocales []string) error {
-	duplicate := jobLocaleError{"duplicate_job_target_locales", "Target locales must be unique"}
-	if scope.Source == "external_tms" {
-		if scope.SourceLocale != nil && sourceLocale != *scope.SourceLocale {
-			return jobLocaleError{"job_source_locale_not_in_project", "Source locale must match the synced TMS project source locale"}
-		}
-		if len(scope.TargetLocales) > 0 {
-			var invalid []string
-			for _, locale := range targetLocales {
-				if !contains(scope.TargetLocales, locale) {
-					invalid = append(invalid, locale)
-				}
-			}
-			if len(invalid) > 0 {
-				return jobLocaleError{"job_target_locale_not_in_project", "Target locales must be configured on the project: " + strings.Join(invalid, ", ")}
-			}
-		}
-		if len(sortedUnique(targetLocales)) != len(targetLocales) {
-			return duplicate
-		}
-		return nil
-	}
-	source, ok := canonicalLocale(sourceLocale)
-	if !ok {
-		return jobLocaleError{"invalid_job_source_locale", "Invalid source locale"}
-	}
-	if scope.SourceLocale != nil && !strings.EqualFold(strings.TrimSpace(*scope.SourceLocale), source) {
-		return jobLocaleError{"job_source_locale_not_in_project", "Source locale must match the project source locale"}
-	}
-	seen := map[string]struct{}{}
-	for _, raw := range targetLocales {
-		target, ok := canonicalLocale(raw)
-		if !ok {
-			return jobLocaleError{"invalid_job_target_locale", "Invalid target locale: " + raw}
-		}
-		if len(scope.TargetLocales) > 0 {
-			enabled := false
-			for _, entry := range scope.TargetLocales {
-				if strings.EqualFold(strings.TrimSpace(entry), target) {
-					enabled = true
-					break
-				}
-			}
-			if !enabled {
-				return jobLocaleError{"job_target_locale_not_in_project", "Target locale is not enabled on this project: " + target}
-			}
-		}
-		if strings.EqualFold(target, source) {
-			return jobLocaleError{"job_source_in_targets", "Source locale cannot appear in target locales"}
-		}
-		key := strings.ToLower(target)
-		if _, dup := seen[key]; dup {
-			return duplicate
-		}
-		seen[key] = struct{}{}
-	}
-	return nil
-}
-
-// jobSourceStoredFile is the stored file a file job translates.
-type jobSourceStoredFile struct {
-	ID          string
-	ProjectID   *string
-	CreatedBy   *string
-	Filename    string
-	SourceKind  string
-	SHA256      string
-	SourcePath  *string
-	SourceHash  *string
-	CommitSHA   *string
-	WorkflowRun *string
-	Surface     *string
-}
-
 // loadJobSourceFile follows getStoredFileForJobScope and canAccessStoredFileWithProjectScope: a
-// file of the project, or one in no project that the token's owner may read.
-func loadJobSourceFile(ctx context.Context, db queryRower, actor principal, projectID, fileID string) (jobSourceStoredFile, error) {
-	var file jobSourceStoredFile
+// file of the project, or one in no project that the token's owner may read. A file from a
+// conversation they cannot read is not found.
+func loadJobSourceFile(ctx context.Context, db queryRower, actor principal, projectID, fileID string) (nativejob.SourceStoredFile, error) {
+	var file nativejob.SourceStoredFile
 	text := func(key string) string {
 		return `NULLIF(CASE WHEN jsonb_typeof(f.metadata->'` + key + `') = 'string' THEN trim(f.metadata->>'` + key + `') END, '')`
 	}
 	err := db.QueryRow(ctx, `SELECT f.id, f.project_id, f.created_by_user_id::text, f.filename, f.source_kind, f.sha256,
 			`+text("sourcePath")+`, `+text("sourceHash")+`, `+text("commitSha")+`, `+text("workflowRunId")+`, `+text("uploadSurface")+`
 		FROM stored_files f
-		WHERE f.id = $1 AND f.organization_id = $2 AND (f.project_id = $3 OR f.project_id IS NULL)
-		LIMIT 1`, fileID, actor.OrganizationID, projectID).Scan(&file.ID, &file.ProjectID, &file.CreatedBy, &file.Filename,
+		WHERE f.id = $3 AND f.organization_id = $1 AND (f.project_id = $4 OR f.project_id IS NULL)
+			AND NOT `+storedFileConversationHiddenPredicate(actor)+`
+		LIMIT 1`, actor.OrganizationID, actor.UserID, fileID, projectID).Scan(&file.ID, &file.ProjectID, &file.CreatedBy, &file.Filename,
 		&file.SourceKind, &file.SHA256, &file.SourcePath, &file.SourceHash, &file.CommitSHA, &file.WorkflowRun, &file.Surface)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return jobSourceStoredFile{}, errJobSourceFileNotFound
+		return nativejob.SourceStoredFile{}, errJobSourceFileNotFound
 	}
 	if err != nil {
-		return jobSourceStoredFile{}, fmt.Errorf("load job source file: %w", err)
+		return nativejob.SourceStoredFile{}, fmt.Errorf("load job source file: %w", err)
 	}
 	orgWide := isWorkspaceOperator(actor)
 	if file.ProjectID == nil && !orgWide && file.CreatedBy != nil && *file.CreatedBy != actor.UserID {
-		return jobSourceStoredFile{}, errJobSourceFileNotFound
+		return nativejob.SourceStoredFile{}, errJobSourceFileNotFound
 	}
 	return file, nil
 }
 
-// ensureSourceFileVersion ports ensureRepositorySourceFileVersionForStoredFile: the file's
-// version (on the branch, when one is named; the default branch first otherwise), or a new
-// version for an uploaded repository file that has none.
-func ensureSourceFileVersion(ctx context.Context, tx pgx.Tx, organizationID, projectID string, file jobSourceStoredFile, branch *string) (*string, error) {
-	where := newSQLFilter("v.stored_file_id = $1 AND v.organization_id = $2 AND v.project_id = $3", file.ID, organizationID, projectID)
-	if branch != nil {
-		name := normalizeBranchName(*branch)
-		if name == "" {
-			name = "main"
-		}
-		where.add("sf.branch_name = ?", name)
-	}
-	var id string
-	err := tx.QueryRow(ctx, `SELECT v.id::text FROM repository_source_file_versions v
-		JOIN repository_source_files sf ON sf.id = v.repository_source_file_id
-		WHERE `+where.sql()+`
-		ORDER BY CASE WHEN sf.branch_name = 'main' THEN 0 ELSE 1 END, v.created_at DESC, v.id DESC
-		LIMIT 1`, where.args...).Scan(&id)
-	if err == nil {
-		return &id, nil
-	}
-	if !errors.Is(err, pgx.ErrNoRows) {
-		return nil, fmt.Errorf("find source file version: %w", err)
-	}
-	if file.SourceKind != "repository_file" || file.ProjectID == nil || file.SourcePath == nil {
-		return nil, nil
-	}
-	branchName := "main"
-	if branch != nil && strings.TrimSpace(*branch) != "" {
-		branchName = strings.TrimSpace(*branch)
-	}
-	sourcePath := normalizeJobSourcePath(*file.SourcePath)
-	var sourceFileID string
-	if err := tx.QueryRow(ctx, `INSERT INTO repository_source_files (organization_id, project_id, source_path, branch_name)
-		VALUES ($1, $2, $3, $4)
-		ON CONFLICT (project_id, branch_name, source_path) DO UPDATE SET updated_at = now()
-		RETURNING id`, organizationID, *file.ProjectID, sourcePath, branchName).Scan(&sourceFileID); err != nil {
-		return nil, fmt.Errorf("upsert repository source file: %w", err)
-	}
-	sourceHash := file.SHA256
-	if file.SourceHash != nil {
-		sourceHash = *file.SourceHash
-	}
-	if err := tx.QueryRow(ctx, `INSERT INTO repository_source_file_versions
-			(repository_source_file_id, organization_id, project_id, source_path, stored_file_id, source_hash,
-			commit_sha, workflow_run_id, uploaded_by_user_id, upload_surface)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
-		RETURNING id::text`, sourceFileID, organizationID, *file.ProjectID, sourcePath, file.ID, sourceHash,
-		file.CommitSHA, file.WorkflowRun, file.CreatedBy, file.Surface).Scan(&id); err != nil {
-		return nil, fmt.Errorf("insert source file version: %w", err)
-	}
-	return &id, nil
-}
-
-// jobBudgetPersonTaskSQL is the web app's personTaskWhere (organization-operation-budget.ts): a
-// task for people starts no AI call and no sandbox while open, so it takes none of the open job
-// slots. That is a proofread or post-edit task, on a file or on chosen strings, and a translate
-// task a person holds, which only passes while it waits for review because any caller can set
-// its step. A job given to an agent or mirrored from a provider is not one. Keep the two in step.
-const jobBudgetPersonTaskSQL = `(j.assignee_type IS DISTINCT FROM 'agent'
-		AND NOT EXISTS (SELECT 1 FROM external_job_details x WHERE x.job_id = j.id)
-		AND (j.kind = 'proofread' OR (j.kind = 'translation' AND j.status = 'waiting_for_review'
-			AND COALESCE(j.input_payload->'metadata'->>'workflowTaskStep', '') = 'translate')))`
-
-// checkJobBudget ports assertOrganizationCanEnqueueTranslationJobInTransaction: at most 50 open
-// jobs (tasks for people aside) and 120 new jobs an hour per workspace.
-func checkJobBudget(ctx context.Context, tx pgx.Tx, organizationID string, isPersonTask bool) error {
-	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`,
-		"organization_job_budget:"+organizationID); err != nil {
-		return fmt.Errorf("lock job budget: %w", err)
-	}
-	var open, recent int
-	if err := tx.QueryRow(ctx, `SELECT
-			(SELECT count(*) FROM jobs j
-				WHERE j.organization_id = $1 AND j.status IN ('queued', 'running', 'waiting_for_review')
-					AND NOT `+jobBudgetPersonTaskSQL+`),
-			(SELECT count(*) FROM jobs WHERE organization_id = $1 AND created_at >= now() - interval '1 hour')`,
-		organizationID).Scan(&open, &recent); err != nil {
-		return fmt.Errorf("count job budget: %w", err)
-	}
-	if !isPersonTask && open >= maxOpenJobsPerOrganization {
-		return jobBudgetError{fmt.Sprintf("Organization has %d open jobs. Wait for jobs to finish before creating more.", open)}
-	}
-	if recent >= maxJobsCreatedPerHour {
-		return jobBudgetError{"Organization job creation rate limit exceeded. Try again later."}
-	}
-	return nil
-}
+// defaultProjectBranch is the web app's DEFAULT_PROJECT_BRANCH_NAME.
+const defaultProjectBranch = "main"
 
 // insertKeyJobStrings ports insertKeyJobKeys: the selected visible strings of the project's
-// files, at most 5,000.
+// files, at most 5,000, all on one branch. Keys and tags match on the asked branch, the default
+// one when none is given. Picked string ids already name their branch; when that is not the
+// default and none was asked for, the job records it so the editor opens there.
 func insertKeyJobStrings(ctx context.Context, tx pgx.Tx, organizationID, projectID, jobID string, input keysJobInput) error {
 	where := newSQLFilter(`organization_id = $1 AND project_id = $2 AND NOT is_hidden AND repository_source_file_id IS NOT NULL`,
 		organizationID, projectID)
+	switch {
+	case input.Branch != nil:
+		where.add("branch_name = ?", *input.Branch)
+	case input.StringIDs == nil:
+		where.add("branch_name = ?", defaultProjectBranch)
+	}
 	switch {
 	case input.StringIDs != nil:
 		where.add("id::text = ANY(?::text[])", input.StringIDs)
@@ -536,26 +403,80 @@ func insertKeyJobStrings(ctx context.Context, tx pgx.Tx, organizationID, project
 		where.add("tags @> ?::text[]", input.Tags)
 	}
 	where.args = append(where.args, maxJobStrings+1)
-	rows, err := tx.Query(ctx, fmt.Sprintf(`SELECT id::text FROM project_translation_keys WHERE %s LIMIT $%d`,
+	rows, err := tx.Query(ctx, fmt.Sprintf(`SELECT id::text, key, branch_name FROM project_translation_keys WHERE %s LIMIT $%d`,
 		where.sql(), len(where.args)), where.args...)
 	if err != nil {
 		return fmt.Errorf("select key job strings: %w", err)
 	}
-	ids, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	type keyRow struct {
+		ID     string
+		Key    string
+		Branch string
+	}
+	selected, err := pgx.CollectRows(rows, pgx.RowToStructByPos[keyRow])
 	if err != nil {
 		return fmt.Errorf("select key job strings: %w", err)
 	}
-	if len(ids) == 0 {
+	// A named key that matches no string is refused, so a typo is not silently dropped.
+	if input.Keys != nil && len(selected) <= maxJobStrings {
+		if unknown := unknownKeys(input.Keys, selected, func(row keyRow) string { return row.Key }); len(unknown) > 0 {
+			return keyJobUnknownKeysError{Keys: unknown}
+		}
+	}
+	if len(selected) == 0 {
 		return errKeyJobNoStrings
 	}
-	if len(ids) > maxJobStrings {
+	if len(selected) > maxJobStrings {
 		return errKeyJobTooManyStrings
+	}
+	ids := make([]string, len(selected))
+	for i, row := range selected {
+		if row.Branch != selected[0].Branch {
+			return errKeyJobMixedBranches
+		}
+		ids[i] = row.ID
 	}
 	if _, err := tx.Exec(ctx, `INSERT INTO translation_job_keys (job_id, translation_key_id)
 		SELECT $1, unnest($2::uuid[])`, jobID, ids); err != nil {
 		return fmt.Errorf("insert key job strings: %w", err)
 	}
+	if branch := selected[0].Branch; input.Branch == nil && branch != defaultProjectBranch {
+		if _, err := tx.Exec(ctx, `UPDATE jobs SET input_payload = coalesce(input_payload, '{}'::jsonb) || jsonb_build_object('branch', $2::text)
+			WHERE id = $1`, jobID, branch); err != nil {
+			return fmt.Errorf("record key job branch: %w", err)
+		}
+	}
 	return nil
+}
+
+// maxListedUnknownKeys is the web app's MAX_LISTED_UNKNOWN_KEYS: how many keys an unknown_keys
+// error names.
+const maxListedUnknownKeys = 50
+
+// keyJobUnknownKeysError names keys of a key job that match no visible string on its branch.
+type keyJobUnknownKeysError struct{ Keys []string }
+
+func (e keyJobUnknownKeysError) Error() string { return "key job names unknown keys" }
+
+// unknownKeys is the asked keys, in order and without repeats, that no row has, at most
+// maxListedUnknownKeys of them.
+func unknownKeys[T any](asked []string, rows []T, keyOf func(T) string) []string {
+	found := make(map[string]struct{}, len(rows))
+	for _, row := range rows {
+		found[keyOf(row)] = struct{}{}
+	}
+	var unknown []string
+	for _, key := range asked {
+		if _, ok := found[key]; ok {
+			continue
+		}
+		found[key] = struct{}{}
+		unknown = append(unknown, key)
+		if len(unknown) == maxListedUnknownKeys {
+			break
+		}
+	}
+	return unknown
 }
 
 // createdJobActivityPayload is the job_created payload. A task for people names its step, as the

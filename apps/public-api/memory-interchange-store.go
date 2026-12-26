@@ -1,22 +1,18 @@
 package main
 
 import (
-	"bytes"
 	"context"
 	"crypto/sha256"
-	"encoding/csv"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
-	"strconv"
 	"strings"
 
 	"github.com/google/uuid"
-	"github.com/hyperlocalise/hyperlocalise/internal/csvsafe"
-	editor_export "github.com/hyperlocalise/hyperlocalise/internal/i18n/editor-export"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryinterchange"
+	"github.com/hyperlocalise/hyperlocalise/internal/memoryimport"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -32,6 +28,8 @@ type memoryExportQuery struct {
 	Format       string
 	SourceLocale string
 	TargetLocale string
+	// ReviewStatus is the status exported entries have, or "" for every status.
+	ReviewStatus string
 }
 
 // interchangeFile is a serialized download.
@@ -45,6 +43,7 @@ type memoryImportInput struct {
 	Format         string
 	Content        string
 	SourceFilename *string
+	Options        memoryinterchange.ImportOptions
 }
 
 type memoryImportIssue struct {
@@ -62,6 +61,7 @@ type memoryImportResult struct {
 	TotalRead       int                 `json:"totalRead"`
 	Created         int                 `json:"created"`
 	Updated         int                 `json:"updated"`
+	Skipped         int                 `json:"skipped"`
 	Warned          int                 `json:"warned"`
 	Failed          int                 `json:"failed"`
 	HeaderSrclang   *string             `json:"headerSrclang"`
@@ -86,15 +86,6 @@ func memoryExportSlug(name string) string {
 	return out
 }
 
-// escapeMemoryCSVFormula follows go-svc's escapeGlossaryCSVFormula, which memoryinterchange's
-// CSV parser reverses on import.
-func escapeMemoryCSVFormula(value string) string {
-	if strings.HasPrefix(value, memoryinterchange.FormulaEscapePrefix) || csvsafe.HasFormulaTrigger(value) {
-		return memoryinterchange.FormulaEscapePrefix + value
-	}
-	return value
-}
-
 // exportMemoryEntries ports go-svc's exportMemoryEntries: TMX 1.4 keyed by external key, or
 // the Hyperlocalise CSV row layout.
 func (s *postgresStore) exportMemoryEntries(ctx context.Context, actor principal, memoryID string, query memoryExportQuery) (interchangeFile, error) {
@@ -102,22 +93,16 @@ func (s *postgresStore) exportMemoryEntries(ctx context.Context, actor principal
 	if err != nil {
 		return interchangeFile{}, err
 	}
-	where := newSQLFilter("memory_id = $1", memory.ID)
-	if query.SourceLocale != "" {
-		where.add("source_locale = ?", query.SourceLocale)
-	}
-	if query.TargetLocale != "" {
-		where.add("target_locale = ?", query.TargetLocale)
-	}
-	rows, err := s.pool.Query(ctx, `SELECT source_locale, target_locale, source_text, target_text, match_score, external_key
-		FROM memory_entries WHERE `+where.sql()+` ORDER BY created_at ASC, id ASC`, where.args...)
+	sqlQuery, args := memoryinterchange.ExportQuery(memory.ID, memoryinterchange.ExportFilter{
+		SourceLocale: query.SourceLocale, TargetLocale: query.TargetLocale, ReviewStatus: query.ReviewStatus,
+		TargetLocales: memory.readLocales,
+	})
+	rows, err := s.pool.Query(ctx, sqlQuery, args...)
 	if err != nil {
 		return interchangeFile{}, fmt.Errorf("list memory entries: %w", err)
 	}
 	entries, err := collectRows(rows, func(row rowScanner) (memoryinterchange.Candidate, error) {
-		var item memoryinterchange.Candidate
-		err := row.Scan(&item.SourceLocale, &item.TargetLocale, &item.SourceText, &item.TargetText, &item.MatchScore, &item.ExternalKey)
-		return item, err
+		return memoryinterchange.ScanExportRow(row)
 	})
 	if err != nil {
 		return interchangeFile{}, err
@@ -134,46 +119,23 @@ func (s *postgresStore) exportMemoryEntries(ctx context.Context, actor principal
 		slug += "-" + query.SourceLocale + "-" + query.TargetLocale
 	}
 	if query.Format == "csv" {
-		var buf bytes.Buffer
-		buf.WriteString("\ufeffsource_locale,target_locale,source_text,target_text,match_score\r\n")
-		w := csv.NewWriter(&buf)
-		w.UseCRLF = true
-		for _, row := range entries {
-			_ = w.Write([]string{
-				escapeMemoryCSVFormula(row.SourceLocale),
-				escapeMemoryCSVFormula(row.TargetLocale),
-				escapeMemoryCSVFormula(row.SourceText),
-				escapeMemoryCSVFormula(row.TargetText),
-				strconv.Itoa(row.MatchScore),
-			})
-		}
-		w.Flush()
-		if err := w.Error(); err != nil {
+		body, err := memoryinterchange.SerializeCSV(entries)
+		if err != nil {
 			return interchangeFile{}, fmt.Errorf("write memory csv: %w", err)
 		}
-		return interchangeFile{ContentType: "text/csv; charset=utf-8", Filename: slug + ".csv", Body: buf.Bytes()}, nil
-	}
-	editorRows := make([]editor_export.Row, 0, len(entries))
-	for i, row := range entries {
-		key := strconv.Itoa(i + 1)
-		if row.ExternalKey != nil && *row.ExternalKey != "" {
-			key = *row.ExternalKey
-		}
-		editorRows = append(editorRows, editor_export.Row{
-			Key: key, SourceLocale: row.SourceLocale, TargetLocale: row.TargetLocale,
-			SourceText: row.SourceText, TargetText: row.TargetText,
-		})
+		return interchangeFile{ContentType: "text/csv; charset=utf-8", Filename: slug + ".csv", Body: body}, nil
 	}
 	return interchangeFile{
 		ContentType: "application/x-tmx+xml; charset=utf-8",
 		Filename:    slug + ".tmx",
-		Body:        editor_export.SerializeTMX(editorRows),
+		Body:        memoryinterchange.SerializeTMX(entries),
 	}, nil
 }
 
 // importMemoryEntries ports go-svc's inline importMemoryEntries: each unit updates the entry
-// with the same external key (TMX tuid) or the same locale pair and normalized source text, or
-// creates one, and the run is recorded as a memory import attempt.
+// with the same external key (TMX tuid), or creates one. A unit whose source an entry already
+// holds is skipped in add mode (the default) and updates that entry in overwrite mode. Entries
+// get the import's review status. The run is recorded as a memory import attempt.
 func (s *postgresStore) importMemoryEntries(ctx context.Context, actor principal, memoryID string, input memoryImportInput) (memoryImportResult, error) {
 	memory, err := s.getMemory(ctx, actor, memoryID)
 	if err != nil {
@@ -214,17 +176,13 @@ func (s *postgresStore) importMemoryEntries(ctx context.Context, actor principal
 		return memoryImportResult{}, fmt.Errorf("begin transaction: %w", err)
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
-	for _, candidate := range candidates {
-		created, err := upsertMemoryCandidate(ctx, tx, actor, memory.ID, result.ImportBatchID, candidate)
-		if err != nil {
-			return memoryImportResult{}, err
-		}
-		if created {
-			result.Created++
-		} else {
-			result.Updated++
-		}
+	counts, err := memoryimport.Import{
+		MemoryID: memory.ID, BatchID: result.ImportBatchID, UserID: actor.UserID, Options: input.Options,
+	}.Apply(ctx, tx, candidates)
+	if err != nil {
+		return memoryImportResult{}, fmt.Errorf("save memory entries: %w", err)
 	}
+	result.Created, result.Updated, result.Skipped = counts.Created, counts.Updated, counts.Skipped
 	result.ImportAttemptID, err = recordMemoryImportAttempt(ctx, tx, actor, memory.ID, input, result)
 	if err != nil {
 		return memoryImportResult{}, err
@@ -247,83 +205,51 @@ func (s *postgresStore) importMemoryEntries(ctx context.Context, actor principal
 	return result, nil
 }
 
-func upsertMemoryCandidate(ctx context.Context, tx pgx.Tx, actor principal, memoryID, batchID string, candidate memoryinterchange.Candidate) (bool, error) {
-	normalized := memoryinterchange.NormalizeSourceText(candidate.SourceText)
-	// A stable external key wins over source-text matching, so a corrected source updates the
-	// same unit instead of colliding on the unique (memory_id, external_key) index.
-	var existingID string
-	err := tx.QueryRow(ctx, `SELECT id FROM memory_entries
-		WHERE memory_id = $1 AND (
-			($5::text IS NOT NULL AND external_key = $5)
-			OR (source_locale = $2 AND target_locale = $3 AND normalized_source_text = $4)
-		)
-		ORDER BY (external_key IS NOT DISTINCT FROM $5) DESC
-		LIMIT 1
-		FOR UPDATE`, memoryID, candidate.SourceLocale, candidate.TargetLocale, normalized, candidate.ExternalKey).Scan(&existingID)
-	if errors.Is(err, pgx.ErrNoRows) {
-		if _, err := tx.Exec(ctx, `INSERT INTO memory_entries (
-				memory_id, source_locale, target_locale, source_text, normalized_source_text, target_text,
-				match_score, provenance, created_by_user_id, import_batch_id, external_key
-			) VALUES ($1, $2, $3, $4, $5, $6, $7, 'import', $8, $9, $10)`,
-			memoryID, candidate.SourceLocale, candidate.TargetLocale, candidate.SourceText, normalized,
-			candidate.TargetText, candidate.MatchScore, actor.UserID, batchID, candidate.ExternalKey); err != nil {
-			return false, fmt.Errorf("insert memory entry: %w", err)
-		}
-		return true, nil
-	}
-	if err != nil {
-		return false, fmt.Errorf("find memory entry: %w", err)
-	}
-	if _, err := tx.Exec(ctx, `UPDATE memory_entries SET
-			source_locale = $3, target_locale = $4, source_text = $5, normalized_source_text = $6,
-			target_text = $7, match_score = $8, provenance = 'import', modified_by_user_id = $9,
-			import_batch_id = $10,
-			external_key = CASE WHEN EXISTS (
-				SELECT 1 FROM memory_entries o WHERE o.memory_id = $2 AND o.external_key = $11 AND o.id <> $1
-			) THEN external_key ELSE COALESCE($11, external_key) END,
-			version = version + 1, updated_at = now()
-		WHERE id = $1 AND memory_id = $2`,
-		existingID, memoryID, candidate.SourceLocale, candidate.TargetLocale, candidate.SourceText, normalized,
-		candidate.TargetText, candidate.MatchScore, actor.UserID, batchID, candidate.ExternalKey); err != nil {
-		return false, fmt.Errorf("update memory entry: %w", err)
-	}
-	return false, nil
-}
-
 // recordMemoryImportAttempt mirrors go-svc's persistMemoryImportAttempt, so the run shows in the
 // memory's import history.
 func recordMemoryImportAttempt(ctx context.Context, tx pgx.Tx, actor principal, memoryID string, input memoryImportInput, result memoryImportResult) (string, error) {
 	report := map[string]any{
 		"totalRead": result.TotalRead, "created": result.Created, "updated": result.Updated, "variantCreated": 0,
-		"skipped": 0, "warned": result.Warned, "failed": result.Failed, "issues": result.Issues,
+		"skipped": result.Skipped, "warned": result.Warned, "failed": result.Failed, "issues": result.Issues,
 		"headerSrclang": result.HeaderSrclang, "truncatedIssues": false,
 	}
 	counts, err := json.Marshal(report)
 	if err != nil {
 		return "", fmt.Errorf("encode import report: %w", err)
 	}
-	status := "completed"
-	if result.Failed > 0 {
-		status = "partially_successful"
+	options, err := json.Marshal(map[string]string{"reviewStatus": input.Options.ReviewStatus, "conflictMode": input.Options.ConflictMode})
+	if err != nil {
+		return "", fmt.Errorf("encode import options: %w", err)
+	}
+	status := memoryinterchange.ImportStatus(result.TotalRead, result.Failed)
+	var failureCode, failureMessage *string
+	if status == memoryinterchange.ImportStatusFailed {
+		code, message := memoryinterchange.ImportFailureCode, memoryinterchange.ImportFailureNoImportableEntries
+		failureCode, failureMessage = &code, &message
 	}
 	sum := sha256.Sum256([]byte(input.Content))
 	size := len(input.Content)
 	var attemptID string
 	if err := tx.QueryRow(ctx, `INSERT INTO memory_import_attempts (
 			organization_id, memory_id, created_by_user_id, status, format, options, source_filename,
-			source_byte_size, source_sha256, counts, header_srclang, completed_at
-		) VALUES ($1, $2, $3, $4, $5, '{}'::jsonb, $6, $7, $8, $9::jsonb, $10, now())
+			source_byte_size, source_sha256, counts, header_srclang, failure_code, failure_message, completed_at
+		) VALUES ($1, $2, $3, $4, $5, $11::jsonb, $6, $7, $8, $9::jsonb, $10, $12, $13, now())
 		RETURNING id`,
 		actor.OrganizationID, memoryID, actor.UserID, status, input.Format, input.SourceFilename, size,
-		hex.EncodeToString(sum[:]), string(counts), result.HeaderSrclang,
+		hex.EncodeToString(sum[:]), string(counts), result.HeaderSrclang, string(options),
+		failureCode, failureMessage,
 	).Scan(&attemptID); err != nil {
 		return "", fmt.Errorf("record import attempt: %w", err)
 	}
+	issues := make([]memoryinterchange.Issue, 0, len(result.Issues))
 	for _, issue := range result.Issues {
-		if _, err := tx.Exec(ctx, `INSERT INTO memory_import_attempt_diagnostics (attempt_id, severity, code, message, unit_index, tuid)
-			VALUES ($1, $2, $3, $4, $5, $6)`, attemptID, issue.Severity, issue.Code, issue.Message, issue.UnitIndex, issue.Tuid); err != nil {
-			return "", fmt.Errorf("record import diagnostic: %w", err)
-		}
+		issues = append(issues, memoryinterchange.Issue{
+			Severity: issue.Severity, Code: issue.Code, Message: issue.Message,
+			UnitIndex: issue.UnitIndex, Tuid: issue.Tuid,
+		})
+	}
+	if err := memoryimport.RecordIssues(ctx, tx, attemptID, issues); err != nil {
+		return "", fmt.Errorf("record import diagnostics: %w", err)
 	}
 	return attemptID, nil
 }

@@ -16,11 +16,12 @@ import {
   getVisibleTeamIds,
   hasOrganizationWideProjectAccess,
   ownedProjectWhere as teamOwnedProjectWhere,
+  resolveCallerProjectAccessLevel,
+  type ProjectAccessOptions,
 } from "@/api/auth/team-access";
 import { and, eq } from "drizzle-orm";
 import { validationErrorResponse } from "@/api/errors";
 import {
-  badRequestResponse,
   forbiddenResponse as sharedForbiddenResponse,
   notFoundResponse,
   type JsonContext,
@@ -29,6 +30,7 @@ import type { ApiAuthContext } from "@/api/auth/workos";
 import { db, schema } from "@/lib/database/client";
 import { createLogger, serializeErrorForLog } from "@/lib/log";
 import { getTmsProviderConnection } from "@/lib/providers/jobs/tms-provider-live";
+import { grantScopeAllowsLocale } from "@/lib/projects/access/project-grant-policy";
 import { tmsProviderLiveErrorResponse } from "@/lib/providers/jobs/tms-provider-live-error-response";
 import {
   parseProviderProjectId,
@@ -63,12 +65,6 @@ export function invalidProjectPayloadResponse(c: { json: JsonContext["json"] }) 
 
 export function projectNotFoundResponse(c: { json: JsonContext["json"] }) {
   return notFoundResponse(c, "project_not_found", "Project not found");
-}
-
-export function unsupportedProjectFileResponse(c: { json: JsonContext["json"] }, filename: string) {
-  return badRequestResponse(c, "unsupported_translation_source_file", "Unsupported source file", {
-    filename,
-  });
 }
 
 export function projectForbiddenResponse(c: { json: JsonContext["json"] }) {
@@ -248,12 +244,34 @@ export async function ownedProjectWhere(auth: ApiAuthContext, projectId: string)
   return teamOwnedProjectWhere(auth, projectId);
 }
 
-export async function getOwnedProject(auth: ApiAuthContext, projectId: string) {
-  return canAccessProject(auth, projectId);
+export async function getOwnedProject(
+  auth: ApiAuthContext,
+  projectId: string,
+  options?: ProjectAccessOptions,
+) {
+  return canAccessProject(auth, projectId, options);
 }
 
-export async function getOwnedProjectRecord(auth: ApiAuthContext, projectId: string) {
-  const accessibleProject = await canAccessProject(auth, projectId);
+/**
+ * Whether the caller may change translations in this language, in a project they already have
+ * access to. Someone there through a share, or in an owning team limited to some languages, may
+ * change those languages only. go-svc answers the same with `CanEditLocale`.
+ */
+export async function canEditProjectLocale(
+  auth: ApiAuthContext,
+  projectId: string,
+  targetLocale: string,
+) {
+  const level = await resolveCallerProjectAccessLevel(auth, projectId);
+  return level.kind === "full" || grantScopeAllowsLocale(level.scope, "edit", targetLocale);
+}
+
+export async function getOwnedProjectRecord(
+  auth: ApiAuthContext,
+  projectId: string,
+  options?: ProjectAccessOptions,
+) {
+  const accessibleProject = await canAccessProject(auth, projectId, options);
   if (!accessibleProject) {
     return null;
   }

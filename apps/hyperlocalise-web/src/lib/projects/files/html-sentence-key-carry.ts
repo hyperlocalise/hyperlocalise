@@ -25,6 +25,7 @@ import {
   htmlSplitPiecesBySentenceKey,
   remapHtmlEntriesToSentenceKeys,
 } from "./html-ingest-entries";
+import type { SyncChangeActor } from "@/lib/sync/sync-changes";
 
 type TranslationStatus = (typeof schema.projectTranslations.$inferSelect)["status"];
 
@@ -105,6 +106,8 @@ export async function carryHtmlSplitTranslationsToSentenceKeys(
     projectId: string;
     repositorySourceFileId: string;
     sourceHtml: string;
+    /** The ingest's actor; see `writeProjectTranslations`. */
+    actor: SyncChangeActor;
   },
 ): Promise<number> {
   const keys = await tx
@@ -159,6 +162,7 @@ export async function carryHtmlSplitTranslationsToSentenceKeys(
       organizationId: input.organizationId,
       translationKeyIds: values.map((value) => value.translationKeyId),
       targetLocales: values.map((value) => value.targetLocale),
+      actor: input.actor,
     },
     async (writeTx, before) => {
       const saved = await writeTx

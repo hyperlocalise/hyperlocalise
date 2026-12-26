@@ -10,7 +10,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { resolveCatFileViewCapabilities } from "@/components/content-editor/workspace/content-editor-file-view-capabilities";
+import {
+  contentEditorFileFamilyHasStrings,
+  resolveCatFileViewCapabilities,
+} from "@/components/content-editor/workspace/content-editor-file-view-capabilities";
 import { parseProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
 
 export type ContentEditorProjectSource = "native" | "external_tms";
@@ -58,8 +61,10 @@ export function isContentEditorGroupingAvailable(
     return false;
   }
 
-  return resolveCatFileViewCapabilities({
-    sourcePath,
-    providerKind: file?.provider?.kind,
-  }).availableViews.some((view) => view === "comfortable" || view === "side-by-side");
+  return contentEditorFileFamilyHasStrings(
+    resolveCatFileViewCapabilities({
+      sourcePath,
+      providerKind: file?.provider?.kind,
+    }).family,
+  );
 }

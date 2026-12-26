@@ -15,6 +15,58 @@
 import { defineMessages } from "react-intl";
 
 export const planUsageSummaryMessages = defineMessages({
+  aiCreditLabel: {
+    defaultMessage: "AI credit",
+    id: "irXfth6Sy9",
+    description: "Label on the app footer button that shows AI credit usage for the billing cycle",
+  },
+  creditUsedOfGranted: {
+    defaultMessage: "{used} / {granted}",
+    id: "1KJbsUnbXE",
+    description:
+      "Compact AI credit used against the allowance in the app footer, both money amounts",
+  },
+  creditUnavailable: {
+    defaultMessage: "Unavailable",
+    id: "W8zmu0Fll1",
+    description: "Footer AI credit value when usage could not be loaded",
+  },
+  unlimited: {
+    defaultMessage: "Unlimited",
+    id: "JErdH17XVy",
+    description: "Footer AI credit value when the plan has no fixed AI credit allowance",
+  },
+  creditThisCycle: {
+    defaultMessage: "AI credit this cycle",
+    id: "kkMgNsaiAu",
+    description: "Title of the AI credit quick view opened from the app footer",
+  },
+  creditUsedOfGrantedLong: {
+    defaultMessage: "{used} of {granted} used",
+    id: "Vkuwl4b+X7",
+    description: "AI credit used against the allowance in the quick view, both money amounts",
+  },
+  creditUsedUnlimited: {
+    defaultMessage: "{used} used",
+    id: "tB4Sg0A5vD",
+    description: "AI credit used this cycle when the plan has no fixed allowance",
+  },
+  creditRemaining: {
+    defaultMessage: "{remaining} remaining",
+    id: "gOFmKJfoMx",
+    description: "AI credit left this cycle; remaining is a money amount",
+  },
+  creditResets: {
+    defaultMessage: "Resets {date}",
+    id: "XH7xMB4L4v",
+    description: "When the AI credit allowance resets; date is a short month and day",
+  },
+  noCreditAllowance: {
+    defaultMessage:
+      "This workspace has no AI credit allowance yet. Choose a plan to use AI features.",
+    id: "RZZxSAH3Km",
+    description: "Quick view text when the workspace has no AI credit balance",
+  },
   loadingPlanUsageAriaLabel: {
     defaultMessage: "Loading plan usage",
     id: "wgpJwxQgNi",
@@ -35,39 +87,9 @@ export const planUsageSummaryMessages = defineMessages({
     id: "lYqcYOvV+9",
     description: "Plan name shown on the footer control when no plan is active",
   },
-  openPlanUsageAriaLabel: {
-    defaultMessage: "Open plan usage: {planName}",
-    id: "+54c7/3Jjq",
-    description: "Accessible label for the footer button that opens the plan usage dialog",
-  },
-  loadingWorkspacePlanTitle: {
-    defaultMessage: "Loading your workspace plan",
-    id: "kwuZYApNor",
-    description: "Dialog title while workspace plan details are loading",
-  },
-  activeWorkspacePlanTitle: {
-    defaultMessage: "Your workspace is on the {planName} plan",
-    id: "fe0NpLPPQl",
-    description: "Dialog title when the workspace has an active plan",
-  },
-  currentPlanFallback: {
-    defaultMessage: "current",
-    id: "t1mgNhpwfB",
-    description: "Fallback plan name in the active-plan dialog title when the plan name is unknown",
-  },
-  chooseWorkspacePlanTitle: {
-    defaultMessage: "Choose a plan for your workspace",
-    id: "t2bWzwhvc/",
-    description: "Dialog title when the workspace has no active plan",
-  },
-  dialogDescription: {
-    defaultMessage: "Review current usage here or open billing for complete plan details.",
-    id: "b/QXf7p3ev",
-    description: "Dialog description for the plan usage summary",
-  },
   loadError: {
-    defaultMessage: "Couldn’t load plan usage. Open billing to try again.",
-    id: "FCCakqtYG4",
+    defaultMessage: "Couldn't load plan usage. Open billing to try again.",
+    id: "6k05M3GGoc",
     description: "Error message when plan usage data fails to load",
   },
   seeAllPlans: {

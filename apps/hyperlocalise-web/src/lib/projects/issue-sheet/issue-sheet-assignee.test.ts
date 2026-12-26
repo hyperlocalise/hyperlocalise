@@ -74,6 +74,30 @@ describe("issue-sheet-assignee", () => {
     });
   });
 
+  it("reads project shares inside the caller's transaction", async () => {
+    const { identity, organization, project } = await projectFixture.createStoredProjectFixture();
+    const guestUserId = await localUserIdForOrgIdentity(
+      projectFixture.createWorkosIdentityForOrganization(identity.organization, "translator"),
+    );
+    const input = {
+      organizationId: organization.id,
+      projectId: project.id,
+      assigneeUserId: guestUserId,
+    };
+    expect(isOk(await assertAssignableIssueAssignee(input))).toBe(false);
+
+    await db.transaction(async (tx) => {
+      await tx.insert(schema.projectAccessGrants).values({
+        organizationId: organization.id,
+        projectId: project.id,
+        userId: guestUserId,
+        role: "viewer",
+      });
+      // Only this transaction sees the share so far.
+      expect(isOk(await assertAssignableIssueAssignee({ ...input, database: tx }))).toBe(true);
+    });
+  });
+
   it("rejects translators without project team membership and accepts teammates", async () => {
     const { identity, organization, project } = await projectFixture.createStoredProjectFixture();
 

@@ -108,6 +108,34 @@ describe("language group routes", () => {
     expect(again.status).toBe(404);
   });
 
+  it("canonicalises BCP-47 locale codes and refuses invalid ones", async () => {
+    const { headers, organizationSlug } = await workspace();
+
+    const created = await groupsApi.$post(
+      {
+        param: { organizationSlug },
+        json: { name: "Canonical", locales: ["fr-fr", "zh-hant-tw", "FR-FR", "pt-br"] },
+      },
+      { headers },
+    );
+    expect(created.status).toBe(201);
+    const { languageGroup } = (await created.json()) as { languageGroup: Group };
+    expect(languageGroup.locales).toEqual(["fr-FR", "zh-Hant-TW", "pt-BR"]);
+
+    const invalid = await groupsApi.$post(
+      { param: { organizationSlug }, json: { name: "Invalid", locales: ["fr", "not a locale!"] } },
+      { headers },
+    );
+    expect(invalid.status).toBe(400);
+    expect(await invalid.json()).toMatchObject({ error: "invalid_language_group_payload" });
+
+    const invalidPatch = await groupsApi[":groupId"].$patch(
+      { param: { organizationSlug, groupId: languageGroup.id }, json: { locales: ["en-"] } },
+      { headers },
+    );
+    expect(invalidPatch.status).toBe(400);
+  });
+
   it("refuses a second group of the same name and an invalid payload", async () => {
     const { headers, organizationSlug } = await workspace();
     const json = { name: "Tier 1", locales: ["fr"] };

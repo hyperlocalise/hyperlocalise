@@ -11,6 +11,8 @@
  * Version 2.0 or later.
  */
 import { generateAuthenticatedPageMetadata } from "@/lib/seo/authenticated-page-metadata";
+import { normalizeProjectId } from "@/lib/projects/identity/project-id";
+import { requireAppAuthContext } from "@/lib/workos/app-auth";
 
 import { JobsPageContent } from "../../../jobs/_components/jobs-page-content";
 
@@ -31,7 +33,10 @@ async function ProjectJobsPageLoader({
 }: {
   params: Promise<{ organizationSlug: string; projectId: string }>;
 }) {
-  const { organizationSlug, projectId } = await params;
+  const { organizationSlug, projectId: rawProjectId } = await params;
+  // Next.js leaves the colons of `ext:{provider}:{project}` encoded.
+  const projectId = normalizeProjectId(rawProjectId);
+  await requireAppAuthContext({ organizationSlug });
 
   return <JobsPageContent organizationSlug={organizationSlug} projectId={projectId} />;
 }

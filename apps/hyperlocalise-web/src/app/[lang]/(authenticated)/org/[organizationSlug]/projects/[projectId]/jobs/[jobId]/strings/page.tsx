@@ -14,16 +14,12 @@ import { redirect } from "next/navigation";
 
 import { hasCapability, isWorkspaceOperatorRole } from "@/api/auth/policy";
 import { canAccessProject } from "@/api/auth/team-access";
-import { isAiActionAllowed } from "@/api/auth/capability-guards";
+import { isAiActionAllowed, isTranslationImportAllowed } from "@/api/auth/capability-guards";
 import { isInVendorTeam, vendorHomePath } from "@/api/auth/vendor-access";
 import { normalizeProjectId } from "@/lib/projects/identity/project-id";
 import { findOwnedFileTask } from "@/lib/projects/jobs/task-access";
 import { requireAppAuthContext } from "@/lib/workos/app-auth";
-import {
-  isReleaseCatAdaptiveWorkspaceEnabled,
-  isReleaseCatDockingWorkspaceEnabled,
-  isReleaseContentEditorAllFilesEnabled,
-} from "@/lib/flags/release-flags";
+import { isReleaseContentEditorAllFilesEnabled } from "@/lib/flags/release-flags";
 import {
   parseCatWorkspaceQueueAdvancedParam,
   parseCatWorkspaceQueueFilterQualifierParam,
@@ -88,7 +84,9 @@ async function ProjectJobStringsPageLoader({
     queueAdvanced?: string;
   }>;
 }) {
-  const { organizationSlug, projectId, jobId } = await params;
+  const { organizationSlug, projectId, jobId: rawJobId } = await params;
+  // A provider job's ID has colons, which the address holds encoded (`ext%3Acrowdin%3A1%3A9`).
+  const jobId = normalizeProjectId(rawJobId);
   const {
     sourcePath,
     storedFileId,
@@ -122,6 +120,8 @@ async function ProjectJobStringsPageLoader({
       return (
         <TaskJobContentEditor
           aiSuggestionAllowed={isAiActionAllowed(auth.membership.role)}
+          // Translators change strings one at a time; reviewers and managers keep find and replace.
+          canFindReplace={auth.membership.role !== "translator"}
           organizationSlug={organizationSlug}
           projectId={task.projectId}
           jobId={jobId}
@@ -129,15 +129,18 @@ async function ProjectJobStringsPageLoader({
           initialSegmentKey={segment ?? null}
           initialQueueFilter={
             parseJobContentEditorQueueFilterParam(queueFilter) ??
-            resolveDefaultJobContentEditorQueueFilter({
-              kind: "proofread",
-              status: "waiting_for_review",
-            })
+            resolveDefaultJobContentEditorQueueFilter(
+              task.step === "translate"
+                ? {
+                    kind: "translation",
+                    status: "waiting_for_review",
+                    inputPayload: { metadata: { workflowTaskStep: "translate" } },
+                  }
+                : { kind: "proofread", status: "waiting_for_review" },
+            )
           }
           initialQueueSort={parseCatWorkspaceQueueSortParam(queueSort) ?? "file_order"}
           initialSearch={parseCatWorkspaceSearchParam(search)}
-          adaptiveWorkspaceEnabled={await isReleaseCatAdaptiveWorkspaceEnabled(auth)}
-          dockingWorkspaceEnabled={await isReleaseCatDockingWorkspaceEnabled(auth)}
         />
       );
     }
@@ -146,12 +149,9 @@ async function ProjectJobStringsPageLoader({
     }
   }
   const target = await resolveProjectResourceTarget(auth, projectId);
-  const [contentEditorAllFilesEnabled, adaptiveWorkspaceEnabled, dockingWorkspaceEnabled] =
-    await Promise.all([
-      isReleaseContentEditorAllFilesEnabled(contentEditorAllFilesProviderKindFromTarget(target)),
-      isReleaseCatAdaptiveWorkspaceEnabled(auth),
-      isReleaseCatDockingWorkspaceEnabled(auth),
-    ]);
+  const contentEditorAllFilesEnabled = await isReleaseContentEditorAllFilesEnabled(
+    contentEditorAllFilesProviderKindFromTarget(target),
+  );
 
   const initialQueueFilter = await resolveJobContentEditorInitialQueueFilter({
     auth,
@@ -175,9 +175,8 @@ async function ProjectJobStringsPageLoader({
       initialQueueFilterQualifier={parseCatWorkspaceQueueFilterQualifierParam(queueFilterQualifier)}
       initialQueueAdvanced={parseCatWorkspaceQueueAdvancedParam(queueAdvanced)}
       contentEditorAllFilesEnabled={contentEditorAllFilesEnabled}
-      adaptiveWorkspaceEnabled={adaptiveWorkspaceEnabled}
-      dockingWorkspaceEnabled={dockingWorkspaceEnabled}
       canWriteDictionaries={hasCapability(auth.membership.role, "dictionaries:write")}
+      canImportTranslations={isTranslationImportAllowed(auth.membership.role)}
       canManageAutomations={isWorkspaceOperatorRole(auth.membership.role)}
     />
   );

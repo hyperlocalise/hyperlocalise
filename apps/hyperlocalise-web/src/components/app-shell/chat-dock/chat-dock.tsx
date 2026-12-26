@@ -19,16 +19,17 @@ import { useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { createInboxApi } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-api";
-import type { InboxCurrentUser } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-types";
+import type { InboxCurrentUser } from "@/packages/inbox/following-conversations/conversation";
+import { FooterLabel } from "@/components/app-shell/footer-label";
 import { AiFeatureAction } from "@/components/billing/ai-feature-action";
 import { Button } from "@/components/ui/button";
 import { useAppShellStore } from "@/components/app-shell/store/app-shell-store-context";
 import { apiClient } from "@/lib/api-client-instance";
 import { toast } from "sonner";
 import {
-  disposeChatStreamManager,
-  getChatStreamManager,
-} from "@/components/app-shell/chat-dock/chat-stream-manager";
+  disposeChatStreamController,
+  getChatStreamController,
+} from "@/components/app-shell/chat-dock/chat-stream-controllers";
 
 import { chatDockMessages } from "./chat-dock.messages";
 import { ChatDockPanel } from "./chat-dock-panel";
@@ -84,17 +85,21 @@ export const ChatDockBridge = observer(function ChatDockBridge({
 
     const previousSlug = chatDock.organizationSlug;
     if (previousSlug && previousSlug !== organizationSlug) {
-      disposeChatStreamManager(previousSlug);
+      disposeChatStreamController(previousSlug);
     }
 
     chatDock.setOrganizationSlug(organizationSlug);
-    const streamManager = getChatStreamManager(organizationSlug, chatDock);
-    streamManager.setOnStreamFinished(async (conversationId, info) => {
+    const streamController = getChatStreamController(organizationSlug, chatDock);
+    streamController.setOnStreamFinished(async (conversationId, info) => {
       // invalidateQueries marks cache stale even when observers are unmounted; refetchQueries
       // (type: 'active') would silently skip and leave pre-stream messages until staleTime.
       await queryClient.invalidateQueries({ queryKey: messagesQueryKey(conversationId) });
       await queryClient.invalidateQueries({ queryKey: conversationsQueryKey(organizationSlug) });
-      chatDock.clearStreamSnapshot(conversationId);
+      // The server saves no message for a failed reply, so its snapshot is all that says so. The
+      // next message replaces it.
+      if (chatDock.getStreamSnapshot(conversationId)?.status !== "error") {
+        chatDock.clearStreamSnapshot(conversationId);
+      }
 
       // A stopped turn holds the queue; the user sends or edits the queued messages themselves.
       if (info.cancelled) {
@@ -112,10 +117,11 @@ export const ChatDockBridge = observer(function ChatDockBridge({
           files: next.files,
           ...next.options,
         });
+        streamController.rememberPageContext(sent?.id, next.pageContext);
         await queryClient.invalidateQueries({ queryKey: messagesQueryKey(conversationId) });
         if (sent) {
           // Not awaited: this handler runs inside the previous stream's cleanup.
-          void streamManager.start({
+          void streamController.start({
             conversationId,
             responseToMessageId: sent.id,
             text: sent.text,
@@ -124,12 +130,15 @@ export const ChatDockBridge = observer(function ChatDockBridge({
       } catch (error) {
         console.error(error);
         chatDock.requeueMessageFirst(conversationId, next);
-        toast.error(intlRef.current.formatMessage(chatDockMessages.queuedSendFailed));
+        const message = intlRef.current.formatMessage(chatDockMessages.queuedSendFailed);
+        chatDock.setLastError(conversationId, message);
+        // The dock shows it above the message box. A closed dock or another chat can't.
+        if (!chatDock.panelOpen || chatDock.activeTabId !== conversationId) toast.error(message);
       }
     });
 
     return () => {
-      streamManager.setOnStreamFinished(null);
+      streamController.setOnStreamFinished(null);
     };
   }, [chatDock, organizationSlug, queryClient]);
 
@@ -206,12 +215,15 @@ export const ChatDockFooterControls = observer(function ChatDockFooterControls({
       <AiFeatureAction organizationSlug={organizationSlug} variant="ghost">
         <Button
           type="button"
-          variant="ghost"
+          variant="secondary"
+          size="compact"
           aria-label={intl.formatMessage(chatDockMessages.newChat)}
           onClick={() => chatDock.openNewTab()}
         >
           <ChatCircleIcon data-icon="inline-start" />
-          <FormattedMessage {...chatDockMessages.newChat} />
+          <FooterLabel hideBelow="small">
+            <FormattedMessage {...chatDockMessages.newChat} />
+          </FooterLabel>
         </Button>
       </AiFeatureAction>
     );

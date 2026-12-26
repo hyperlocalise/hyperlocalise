@@ -13,14 +13,17 @@
 import { and, desc, eq, isNull, or, sql, type SQL } from "drizzle-orm";
 
 import { db, schema } from "@/lib/database/client";
+import { NEW_FILE_STORAGE_PROVIDER } from "@/lib/go-svc/go-svc-stored-file-api";
 import { normalizePlaceholderPatterns } from "@/lib/i18n/placeholder-patterns";
+import { effectivePlaceholderPatternsSql } from "@/lib/projects/files/effective-placeholder-patterns";
 import {
   DEFAULT_PROJECT_BRANCH_NAME,
   resolvedProjectBranchName,
 } from "@/lib/projects/branches/project-branch-name";
 
 import type { FileStorageAdapter } from "./types";
-import { getFileStorageAdapter } from "./get-file-storage-adapter";
+
+import { getStoredFileStore, localFileStorageAdapter } from "./stored-file-store";
 
 async function readStoredObjectBody(body: ReadableStream) {
   const arrayBuffer = await new Response(body).arrayBuffer();
@@ -62,12 +65,15 @@ type RepositorySourceFileVersionInput = {
   sourcePath: string;
   branchName?: string;
   sourceHash?: string | null;
+  /** The repository's id for the bytes (git's blob id), when the caller knows it. */
+  contentId?: string | null;
   commitSha?: string | null;
   workflowRunId?: string | null;
   uploadedByUserId?: string | null;
   uploadedByApiKeyId?: string | null;
   uploadSurface?: string | null;
   keepApprovedTranslations?: boolean;
+  deleteMissingKeys?: boolean;
   db?: DbInsertClient;
 };
 
@@ -168,8 +174,17 @@ export function storageKey(input: {
   ].join("/");
 }
 
+/**
+ * Stores a file and records it. go-svc writes the bytes to object storage and inserts the
+ * row, so the row is committed even when `db` is a transaction: a caller whose transaction
+ * fails removes it with `discardStoredFile`. Tests pass an adapter, or get the in-memory one,
+ * and write here.
+ */
 export async function createStoredFile(input: CreateStoredFileInput) {
-  const adapter = input.adapter ?? getFileStorageAdapter();
+  const adapter = localFileStorageAdapter(input.adapter);
+  if (!adapter) {
+    return createStoredFileThroughGoSvc(input);
+  }
   const id = input.id ?? createStoredFileId();
   const content = bytesFromContent(input.content);
   const key = storageKey({
@@ -223,14 +238,66 @@ export async function createStoredFile(input: CreateStoredFileInput) {
   }
 }
 
+async function createStoredFileThroughGoSvc(input: CreateStoredFileInput) {
+  const { createGoSvcServerClient } = await import("@/lib/go-svc/go-svc-server-client");
+  const created = await createGoSvcServerClient().storedFile.create({
+    id: input.id,
+    organizationId: input.organizationId,
+    projectId: input.projectId ?? null,
+    createdByUserId: input.createdByUserId ?? null,
+    sourceInteractionId: input.sourceInteractionId ?? null,
+    sourceJobId: input.sourceJobId ?? null,
+    role: input.role,
+    sourceKind: input.sourceKind,
+    filename: input.filename,
+    contentType: input.contentType,
+    metadata: input.metadata ?? {},
+    storageProvider: NEW_FILE_STORAGE_PROVIDER,
+    content: bytesFromContent(input.content),
+  });
+  const [file] = await db
+    .select()
+    .from(schema.storedFiles)
+    .where(eq(schema.storedFiles.id, created.id))
+    .limit(1);
+  if (!file) {
+    throw new Error("Failed to create stored file: no row returned.");
+  }
+  return file;
+}
+
+/**
+ * Removes a stored file a caller just created and did not keep, such as one whose
+ * transaction failed: its row, then its bytes. Best effort.
+ */
+export async function discardStoredFile(
+  file: Pick<
+    typeof schema.storedFiles.$inferSelect,
+    "id" | "organizationId" | "storageProvider" | "storageKey"
+  >,
+  options: { adapter?: FileStorageAdapter } = {},
+) {
+  await db
+    .delete(schema.storedFiles)
+    .where(
+      and(
+        eq(schema.storedFiles.id, file.id),
+        eq(schema.storedFiles.organizationId, file.organizationId),
+      ),
+    )
+    .catch(() => undefined);
+  await getStoredFileStore(options.adapter)
+    .delete(file)
+    .catch(() => undefined);
+}
+
 export async function getStoredFileContent(input: StoredFileScopeInput) {
   const file = await getStoredFileForJobScope(input);
   if (!file) {
     throw new Error(`Stored file ${input.fileId} not found`);
   }
 
-  const adapter = input.adapter ?? getFileStorageAdapter();
-  const storedObject = await adapter.get({ keyOrUrl: file.storageKey });
+  const storedObject = await getStoredFileStore(input.adapter).read(file);
   if (!storedObject) {
     throw new Error(`Stored file content for ${input.fileId} not found`);
   }
@@ -239,6 +306,21 @@ export async function getStoredFileContent(input: StoredFileScopeInput) {
     file,
     content: await readStoredObjectBody(storedObject.body),
   };
+}
+
+/** A stored file's content as a stream, for serving large files without holding them in memory. */
+export async function getStoredFileStream(input: StoredFileScopeInput) {
+  const file = await getStoredFileForJobScope(input);
+  if (!file) {
+    throw new Error(`Stored file ${input.fileId} not found`);
+  }
+
+  const storedObject = await getStoredFileStore(input.adapter).read(file);
+  if (!storedObject) {
+    throw new Error(`Stored file content for ${input.fileId} not found`);
+  }
+
+  return { file, body: storedObject.body };
 }
 
 export async function getStoredFileForJobScope(input: StoredFileScopeInput) {
@@ -281,8 +363,9 @@ export async function deleteStoredFile(input: {
     return;
   }
 
-  const adapter = input.adapter ?? getFileStorageAdapter();
-  await adapter.delete({ keyOrUrl: file.storageKey }).catch(() => undefined);
+  await getStoredFileStore(input.adapter)
+    .delete(file)
+    .catch(() => undefined);
 
   const dbClient = input.db ?? db;
   await dbClient
@@ -351,12 +434,14 @@ async function createRepositorySourceFileVersionWithDb(
       sourcePath,
       storedFileId: input.storedFile.id,
       sourceHash: input.sourceHash ?? input.storedFile.sha256,
+      contentId: input.contentId ?? null,
       commitSha: input.commitSha ?? null,
       workflowRunId: input.workflowRunId ?? null,
       uploadedByUserId: input.uploadedByUserId ?? input.storedFile.createdByUserId,
       uploadedByApiKeyId: input.uploadedByApiKeyId ?? null,
       uploadSurface: input.uploadSurface ?? null,
       keepApprovedTranslations: input.keepApprovedTranslations ?? false,
+      deleteMissingKeys: input.deleteMissingKeys ?? false,
     })
     .returning();
 
@@ -446,15 +531,24 @@ export async function getRepositorySourceFileVersionForStoredFile(input: StoredF
 
 /**
  * Custom placeholder patterns of the project file a stored file is a version of, picked the way
- * {@link getRepositorySourceFileVersionForStoredFile} picks the version. Empty when the stored file
- * is not a project file or the file has none.
+ * {@link getRepositorySourceFileVersionForStoredFile} picks the version: the file's own, or the
+ * project's when it has none. Empty when the stored file is not a project file or neither has any.
  */
 export async function getRepositorySourceFilePlaceholderPatternsForStoredFile(
   input: StoredFileScopeInput,
 ): Promise<string[]> {
   const dbClient = input.db ?? db;
+  const branchName =
+    input.branchName === undefined || input.branchName === null
+      ? null
+      : resolvedProjectBranchName(input.branchName);
   const [row] = await dbClient
-    .select({ placeholderPatterns: schema.repositorySourceFiles.placeholderPatterns })
+    .select({
+      placeholderPatterns: effectivePlaceholderPatternsSql(
+        schema.repositorySourceFiles.placeholderPatterns,
+        schema.repositorySourceFiles.projectId,
+      ),
+    })
     .from(schema.repositorySourceFileVersions)
     .innerJoin(
       schema.repositorySourceFiles,
@@ -470,6 +564,7 @@ export async function getRepositorySourceFilePlaceholderPatternsForStoredFile(
         input.projectId
           ? eq(schema.repositorySourceFileVersions.projectId, input.projectId)
           : undefined,
+        branchName ? eq(schema.repositorySourceFiles.branchName, branchName) : undefined,
       ),
     )
     .orderBy(

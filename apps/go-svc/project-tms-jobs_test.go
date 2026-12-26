@@ -2,10 +2,12 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/tmsauth"
@@ -146,6 +148,35 @@ func TestLiveCrowdinJobs(t *testing.T) {
 	require.Equal(t, http.StatusOK, files.Code, files.Body.String())
 	require.Contains(t, files.Body.String(), `"home.json"`)
 
+	t.Setenv("WORKOS_COOKIE_PASSWORD", "test-password-that-is-long-enough-for-this")
+	internal := http.NewServeMux()
+	api.registerInternal(internal)
+	send := func(token, action, jobID string) *httptest.ResponseRecorder {
+		body := `{"organizationId":"` + scope.OrganizationID + `","jobId":"` + jobID + `"}`
+		req := httptest.NewRequest(http.MethodPost, "/internal/tms/jobs/"+action, strings.NewReader(body))
+		req.Header.Set(serverCallTokenHeader, token)
+		rec := httptest.NewRecorder()
+		internal.ServeHTTP(rec, req)
+		return rec
+	}
+	require.JSONEq(t, detail.Body.String(), send(serverCallToken(), "detail", "ext:crowdin:7:10").Body.String())
+	require.Contains(t, send(serverCallToken(), "files", "ext:crowdin:7:10").Body.String(), `"home.json"`)
+	for _, test := range []struct {
+		token, action, jobID string
+		status               int
+		code                 string
+	}{
+		{"wrong", "detail", "ext:crowdin:7:10", http.StatusUnauthorized, ""},
+		{serverCallToken(), "delete", "ext:crowdin:7:10", http.StatusNotFound, "not_found"},
+		{serverCallToken(), "detail", "job_1", http.StatusBadRequest, "invalid_encoded_job_id"},
+		{serverCallToken(), "files", "ext:crowdin:7:99", http.StatusNotFound, "job_not_found"},
+		{serverCallToken(), "detail", "ext:phrase:7:10", http.StatusConflict, "provider_project_unavailable"},
+	} {
+		rec := send(test.token, test.action, test.jobID)
+		require.Equal(t, test.status, rec.Code, rec.Body.String())
+		require.Contains(t, rec.Body.String(), test.code)
+	}
+
 	created := projectMutationRequest(api, scope, http.MethodPost, scope.OrgPath("/projects/ext:crowdin:7/jobs"), map[string]any{
 		"title": "Homepage", "targetLocales": []string{"fr"}, "fileIds": []string{"1"},
 	})
@@ -274,7 +305,7 @@ func TestLiveCrowdinJobCreateForbiddenForMember(t *testing.T) {
 }
 
 func TestLiveCrowdinPartialCreate(t *testing.T) {
-	calls := 0
+	var calls atomic.Int32 // The tasks are created several at a time.
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		switch {
@@ -283,8 +314,7 @@ func TestLiveCrowdinPartialCreate(t *testing.T) {
 				"id": 7, "name": "Marketing", "sourceLanguageId": "en", "targetLanguageIds": []string{"fr", "de"},
 			}})
 		case r.URL.Path == "/projects/7/tasks" && r.Method == http.MethodPost:
-			calls++
-			if calls == 1 {
+			if calls.Add(1) == 1 {
 				_ = json.NewEncoder(w).Encode(map[string]any{"data": liveCrowdinTask(11)})
 				return
 			}
@@ -537,4 +567,29 @@ func liveCrowdinTask(id int) map[string]any {
 		"webUrl":    "https://crowdin.com/project/app/tasks/10",
 		"createdAt": "2026-07-15T10:00:00.000Z", "updatedAt": "2026-07-15T10:00:00.000Z",
 	}
+}
+
+func TestLiveCreateTargetLocales(t *testing.T) {
+	locales := func(n int) []string {
+		out := make([]string, n)
+		for i := range out {
+			out[i] = fmt.Sprintf("x-%d", i)
+		}
+		return out
+	}
+
+	got, err := liveCreateTargetLocales(locales(liveCreateLocalesMax))
+	require.NoError(t, err)
+	require.Len(t, got, 40)
+
+	_, err = liveCreateTargetLocales(locales(41))
+	var failure *projectError
+	require.ErrorAs(t, err, &failure)
+	require.Equal(t, http.StatusBadRequest, failure.status)
+	require.Equal(t, "invalid_request_body", failure.code)
+	require.Equal(t, "A job can have at most 40 target languages (got 41)", failure.message)
+
+	_, err = liveCreateTargetLocales([]string{" ", ""})
+	require.ErrorAs(t, err, &failure)
+	require.Equal(t, "Invalid create job payload", failure.message)
 }

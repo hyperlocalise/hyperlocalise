@@ -143,13 +143,14 @@ func (d ParsedDocument) ingestEntries() map[string]IngestEntry {
 		return nil
 	}
 	out := make(map[string]IngestEntry, len(d.Blocks))
-	for _, block := range d.Blocks {
+	for index, block := range d.Blocks {
 		out[block.ID] = IngestEntry{
 			Text:        block.Text,
 			Fingerprint: block.Fingerprint,
 			Path:        block.Path,
 			Kind:        string(block.Kind),
 			Format:      string(d.Format),
+			Position:    index + 1,
 		}
 	}
 	return out

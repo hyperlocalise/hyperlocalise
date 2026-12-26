@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PROJECT_ARCHIVED_ERROR, projectIsArchived } from "@/lib/projects/archived-project";
 import type { PretranslationOverride } from "@/lib/projects/pretranslation-policy";
 import { randomUUID } from "node:crypto";
 
@@ -20,7 +21,7 @@ import {
   enqueueJobCreatedActivity,
   enqueueJobFailedActivity,
 } from "@/lib/activity-log/job-automation-events";
-import { ensureAiFeaturesAllowed } from "@/lib/billing/ai-features";
+import { ensureTranslationAiFeaturesAllowed } from "@/lib/billing/ai-features";
 import { db, schema } from "@/lib/database/client";
 import { insertJobs, updateJobs } from "@/lib/job-change-events/job-writes";
 import {
@@ -34,6 +35,20 @@ import {
 } from "@/lib/file-storage/records";
 import { validateJobLocalesAgainstProject } from "@/lib/i18n/project-job-locales";
 import { isErr } from "@/lib/primitives/result/results";
+import { getRepositorySourceFileImportSettings } from "@/lib/projects/files/source-file-import-settings";
+import {
+  excelLocalesWithoutTargetColumn,
+  sourcePathImportKind,
+} from "@/lib/projects/files/source-file-import-settings-schema";
+import {
+  excelTargetColumnMissingMessage,
+  formatJobFailureReason,
+} from "@/lib/projects/jobs/job-failure-details";
+import {
+  isFileAwaitingSourceReview,
+  SOURCE_REVIEW_PENDING_CODE,
+  SOURCE_REVIEW_PENDING_FILE_MESSAGE,
+} from "@/lib/projects/source-review/source-review";
 import {
   assertOrganizationCanEnqueueTranslationJobInTransaction,
   OrganizationJobBudgetExceededError,
@@ -43,9 +58,13 @@ import {
   type SupportedTranslationFileFormat,
 } from "@/lib/translation/file-formats";
 import type { GenerationTrigger } from "@/lib/translation/generation-provenance";
+import { createLogger } from "@/lib/log";
+import { safeErrorLogFields } from "@/lib/safe-error-log-fields";
 import type { JobQueue, TranslationJobEventData } from "@/lib/workflow/types";
 
 import { nativeFileJobSourceDisplayFields } from "./native-job-source-file-display";
+
+const logger = createLogger("enqueue-file-translation-job");
 
 export type CreateFileTranslationJobInput = {
   organizationId: string;
@@ -132,6 +151,46 @@ function jobActivityActor(input: { apiKeyId?: string | null; createdByUserId?: s
   };
 }
 
+/**
+ * Refuses a translation of a workbook whose Import filters leave a target locale with no column
+ * to write to (no header row and no mapped target column): the job would fail once it ran.
+ * The app's job route uses it too, and go-svc's `checkExcelTargetColumns` refuses the same jobs.
+ */
+export async function checkExcelTargetColumns(input: {
+  organizationId: string;
+  projectId: string;
+  sourcePath: string;
+  branchName?: string;
+  sourceLocale: string;
+  targetLocales: string[];
+}): Promise<{ ok: true } | { ok: false; code: string; message: string }> {
+  if (sourcePathImportKind(input.sourcePath) !== "excel") {
+    return { ok: true };
+  }
+  const saved = await getRepositorySourceFileImportSettings({
+    organizationId: input.organizationId,
+    projectId: input.projectId,
+    sourcePath: input.sourcePath,
+    branchName: input.branchName,
+  });
+  if (!saved) {
+    return { ok: true };
+  }
+  const missing = excelLocalesWithoutTargetColumn(
+    saved.importSettings.excel,
+    input.sourceLocale,
+    input.targetLocales,
+  );
+  if (missing.length === 0) {
+    return { ok: true };
+  }
+  return {
+    ok: false,
+    code: "excel_target_column_missing",
+    message: formatJobFailureReason(excelTargetColumnMissingMessage(missing)),
+  };
+}
+
 /** Human-readable native file job title: `{filename} · {YYYY-MM-DD HH:mm}` (UTC). */
 export function buildNativeFileTranslationJobTitle(
   filename: string,
@@ -204,8 +263,12 @@ async function markFileTranslationJobEnqueueFailed(input: {
       projectId: failedJob.projectId,
       status: "failed",
     });
-  } catch {
+  } catch (error) {
     // Best-effort cleanup; preserve the original enqueue failure response.
+    logger.error(
+      { jobId: input.jobId, projectId: input.projectId, ...safeErrorLogFields(error) },
+      "unqueued file translation job could not be marked as failed",
+    );
   }
 }
 
@@ -225,6 +288,10 @@ async function enqueueFileTranslationJobEvent(input: {
 
     return { ok: true, jobId: input.jobId };
   } catch (error) {
+    logger.error(
+      { jobId: input.jobId, projectId: input.projectId, ...safeErrorLogFields(error) },
+      "file translation job could not be queued",
+    );
     await markFileTranslationJobEnqueueFailed({
       organizationId: input.organizationId,
       jobId: input.jobId,
@@ -240,8 +307,13 @@ async function enqueueFileTranslationJobEvent(input: {
   }
 }
 
+/**
+ * `startsAtOnce` refuses a file with nothing approved to translate. Without it the job waits for
+ * someone to start it, by when the source text can be approved.
+ */
 export async function createFileTranslationJob(
   input: CreateFileTranslationJobInput,
+  options: { startsAtOnce?: boolean } = {},
 ): Promise<CreateFileTranslationJobResult> {
   const findReplay = async () => {
     if (!input.idempotency) return null;
@@ -309,8 +381,16 @@ export async function createFileTranslationJob(
   if (!project) {
     return { ok: false, code: "project_not_found", message: "Project not found." };
   }
+  if (await projectIsArchived(input.projectId)) {
+    return { ok: false, ...PROJECT_ARCHIVED_ERROR };
+  }
 
-  const aiFeatures = await ensureAiFeaturesAllowed({ organizationId: input.organizationId });
+  const aiFeatures = await ensureTranslationAiFeaturesAllowed({
+    organizationId: input.organizationId,
+    projectId: input.projectId,
+    metadata: input.metadata,
+    targetLocales: input.targetLocales,
+  });
   if (!aiFeatures.ok) {
     return {
       ok: false,
@@ -375,6 +455,32 @@ export async function createFileTranslationJob(
       : null;
 
   const branchName = input.branchName?.trim() || undefined;
+  if (
+    options.startsAtOnce &&
+    (await isFileAwaitingSourceReview({
+      projectId: input.projectId,
+      storedFileId: input.sourceFileId,
+      branchName,
+    }))
+  ) {
+    return {
+      ok: false,
+      code: SOURCE_REVIEW_PENDING_CODE,
+      message: SOURCE_REVIEW_PENDING_FILE_MESSAGE,
+    };
+  }
+  const excelTargetCheck = await checkExcelTargetColumns({
+    organizationId: input.organizationId,
+    projectId: input.projectId,
+    sourcePath: sourcePathFromFile ?? sourceFile.filename,
+    branchName,
+    sourceLocale: input.sourceLocale,
+    targetLocales: input.targetLocales,
+  });
+  if (!excelTargetCheck.ok) {
+    return excelTargetCheck;
+  }
+
   const inputPayload = {
     sourceFileId: input.sourceFileId,
     fileFormat,
@@ -512,24 +618,39 @@ export async function createFileTranslationJob(
 
 class WorkflowTranslationJobIdempotencyRaceError extends Error {}
 
+/** What decides which models a stored job translates on: its metadata and its languages. */
+function storedJobModelInput(inputPayload: unknown): {
+  metadata: Record<string, unknown> | null;
+  targetLocales: string[];
+} {
+  if (!inputPayload || typeof inputPayload !== "object") {
+    return { metadata: null, targetLocales: [] };
+  }
+  const { metadata, targetLocales } = inputPayload as {
+    metadata?: unknown;
+    targetLocales?: unknown;
+  };
+  return {
+    metadata:
+      metadata && typeof metadata === "object" && !Array.isArray(metadata)
+        ? (metadata as Record<string, unknown>)
+        : null,
+    targetLocales: Array.isArray(targetLocales)
+      ? targetLocales.filter((locale) => typeof locale === "string")
+      : [],
+  };
+}
+
 export async function enqueueExistingFileTranslationJob(
   input: EnqueueExistingFileTranslationJobInput,
 ): Promise<EnqueueExistingFileTranslationJobResult> {
-  const aiFeatures = await ensureAiFeaturesAllowed({ organizationId: input.organizationId });
-  if (!aiFeatures.ok) {
-    return {
-      ok: false,
-      code: aiFeatures.error.code,
-      message: aiFeatures.error.message,
-    };
-  }
-
   const [job] = await db
     .select({
       id: schema.jobs.id,
       projectId: schema.jobs.projectId,
       kind: schema.jobs.kind,
       status: schema.jobs.status,
+      inputPayload: schema.jobs.inputPayload,
       type: schema.translationJobDetails.type,
       externalProviderKind: schema.externalJobDetails.providerKind,
     })
@@ -577,6 +698,19 @@ export async function enqueueExistingFileTranslationJob(
     };
   }
 
+  const aiFeatures = await ensureTranslationAiFeaturesAllowed({
+    organizationId: input.organizationId,
+    projectId: job.projectId,
+    ...storedJobModelInput(job.inputPayload),
+  });
+  if (!aiFeatures.ok) {
+    return {
+      ok: false,
+      code: aiFeatures.error.code,
+      message: aiFeatures.error.message,
+    };
+  }
+
   await updateJobs(db, {
     set: {
       assigneeType: "agent",
@@ -603,7 +737,7 @@ export async function enqueueExistingFileTranslationJob(
 export async function enqueueFileTranslationJob(
   input: EnqueueFileTranslationJobInput,
 ): Promise<EnqueueFileTranslationJobResult> {
-  const created = await createFileTranslationJob(input);
+  const created = await createFileTranslationJob(input, { startsAtOnce: true });
   if (!created.ok) {
     return created;
   }

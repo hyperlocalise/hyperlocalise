@@ -3,11 +3,12 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"strings"
 
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/autumn"
+	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
 )
 
 const (
@@ -91,7 +92,7 @@ func (api *billingAPI) serveBilling(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	snapshot, err := api.billingSnapshot(ctx, actor.organizationID)
+	snapshot, err := api.billingSnapshot(ctx, actor.OrganizationID)
 	if err != nil {
 		writeBillingError(w, r, "customer", err)
 		return
@@ -113,7 +114,7 @@ func (api *billingAPI) serveInvoices(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	listed, err := api.autumn.ListInvoices(ctx, autumn.ListInvoicesRequest{
-		CustomerID:  actor.organizationID,
+		CustomerID:  actor.OrganizationID,
 		Limit:       billingInvoiceLimit,
 		StartCursor: strings.TrimSpace(r.URL.Query().Get("cursor")),
 	})
@@ -167,7 +168,7 @@ func (api *billingAPI) serveCheckout(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	attached, err := api.autumn.Attach(ctx, autumn.AttachRequest{
-		CustomerID:   actor.organizationID,
+		CustomerID:   actor.OrganizationID,
 		PlanID:       planID,
 		SuccessURL:   strings.TrimSpace(body.SuccessURL),
 		RedirectMode: autumnCheckoutRedirectAlways,
@@ -210,7 +211,7 @@ func (api *billingAPI) openPortal(w http.ResponseWriter, r *http.Request) {
 	}
 	var body billingPortalBody
 	if r.ContentLength != 0 {
-		if err := decodeBillingJSON(r, &body); err != nil && err != io.EOF {
+		if err := decodeBillingJSON(r, &body); err != nil && !errors.Is(err, io.EOF) {
 			writeBillingError(w, r, "payload", billingFailure(400, "invalid_billing_payload", "Invalid billing payload"))
 			return
 		}
@@ -220,7 +221,7 @@ func (api *billingAPI) openPortal(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	opened, err := api.autumn.OpenPortal(ctx, autumn.OpenPortalRequest{
-		CustomerID: actor.organizationID,
+		CustomerID: actor.OrganizationID,
 		ReturnURL:  strings.TrimSpace(body.ReturnURL),
 	})
 	if err != nil {

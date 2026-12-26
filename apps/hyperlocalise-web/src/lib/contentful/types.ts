@@ -74,6 +74,8 @@ export type ContentfulFieldDefinition = {
     type?: string;
     linkType?: string;
   };
+  /** Rules for its values, such as `{ in: [...] }` for a list of allowed ones. */
+  validations?: Record<string, unknown>[];
 };
 
 export type ContentfulAssetLink = {
@@ -108,12 +110,17 @@ export type ContentfulAsset = {
       }
     >;
   };
+  /** Tags and taxonomy concepts. An update that leaves them out removes them. */
+  metadata?: Record<string, unknown>;
 };
 
 export type ContentfulContentType = {
   sys: {
     id: string;
   };
+  name?: string;
+  /** The id of the field that holds an entry's title. */
+  displayField?: string | null;
   fields: ContentfulFieldDefinition[];
 };
 
@@ -121,6 +128,8 @@ export type ContentfulEntry = {
   sys: {
     id: string;
     version: number;
+    /** The version that was last published. */
+    publishedVersion?: number;
     contentType?: {
       sys?: {
         id?: string;
@@ -128,6 +137,8 @@ export type ContentfulEntry = {
     };
   };
   fields: Record<string, Record<string, unknown> | undefined>;
+  /** Tags and taxonomy concepts. An update that leaves them out removes them. */
+  metadata?: Record<string, unknown>;
 };
 
 export type ContentfulTranslatableUnit = {
@@ -146,6 +157,8 @@ export type ContentfulTranslatableUnit = {
   }>;
   contentfulValueKind: "string" | "array" | "rich_text" | "json";
   embeddedAssetIds?: string[];
+  /** Target locales whose existing value we wrote for an older source and will refresh. */
+  staleLocales?: string[];
 };
 
 export type ContentfulImageUnit = {
@@ -227,6 +240,12 @@ export type ContentfulAutomationExecutionSuccess = {
   fieldsDetected: number;
   localeValuesWritten: number;
   qaFindingCount: number;
+  /** Locale values that could not be produced (translation, formatting, or asset failures). */
+  localeValuesFailed?: number;
+  /** Outdated locale values re-translated because their source changed. */
+  localeValuesRefreshed?: number;
+  /** Target locales that the space does not have. */
+  skippedLocales?: string[];
 };
 
 export function hasContentfulNoWriteback(input: {

@@ -18,6 +18,7 @@ import {
   openJobStatusValues,
   overviewTriageLookbackCutoff,
   overviewTriageLookbackDays,
+  targetLocaleLimitMessage,
   updateJobBodySchema,
 } from "./job.schema";
 
@@ -72,7 +73,7 @@ describe("createJobBodySchema kind and description", () => {
     expect(
       createJobBodySchema.safeParse({
         ...fileBase,
-        description: "x".repeat(2_049),
+        description: "a".repeat(20_001),
       }).success,
     ).toBe(false);
   });
@@ -176,5 +177,37 @@ describe("createJobBodySchema dueAt", () => {
     expect(createJobBodySchema.safeParse({ ...stringBase, dueAt: "2026-05-01" }).success).toBe(
       false,
     );
+  });
+});
+
+describe("target locale limit", () => {
+  const fileBody = (count: number) => ({
+    type: "file" as const,
+    fileInput: {
+      sourceFileId: "file_abc",
+      fileFormat: "json" as const,
+      sourceLocale: "en-US",
+      targetLocales: Array.from({ length: count }, (_, index) => `x-${index}`),
+    },
+  });
+
+  it("accepts 40 target locales", () => {
+    expect(createJobBodySchema.safeParse(fileBody(40)).success).toBe(true);
+  });
+
+  it("names the limit when there are too many", () => {
+    const parsed = createJobBodySchema.safeParse(fileBody(41));
+    expect(parsed.success).toBe(false);
+    if (!parsed.success) {
+      expect(targetLocaleLimitMessage(parsed.error)).toBe(
+        "A job can have at most 40 target languages (got 41)",
+      );
+    }
+  });
+
+  it("has no limit message for other invalid bodies", () => {
+    const parsed = createJobBodySchema.safeParse(fileBody(0));
+    expect(parsed.success).toBe(false);
+    if (!parsed.success) expect(targetLocaleLimitMessage(parsed.error)).toBeUndefined();
   });
 });

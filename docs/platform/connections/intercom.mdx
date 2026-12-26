@@ -32,7 +32,7 @@ After you select a Help Center, the editor lists that Help Center’s locale cod
    - Optional **Collection IDs** to limit import to those collections
    - **Include draft articles on import** is on by default. Uncheck it to import published articles only
    - **Existing Intercom translations**: **Only empty locales** (default), **Refresh imported locales**, or **Overwrite all locales**
-   - **Overwrite Intercom drafts when remote target is newer** is on by default. Uncheck it to keep Intercom drafts that teammates edited after the last push
+   - **Overwrite Intercom drafts when remote target is newer** is on by default. Uncheck it to keep text that teammates changed in Intercom since the last import or push
 6. Save the automation.
 
 Intercom is not a trigger type. Use a schedule or **Run now** for import. Use **Push to Intercom** for write-back.
@@ -43,7 +43,9 @@ Intercom is not a trigger type. Use a schedule or **Run now** for import. Use **
 
 Without collection IDs, import includes articles in Help Center collections and standalone articles in that Help Center. With collection IDs, import includes only articles in those collections.
 
-A later import still checks mapped target locales when the English source has not changed. If Intercom already has a title and body for a mapped locale, import can seed that copy as an approved translation. Title-only locales and empty HTML stubs are not imported. **Only empty locales** never overwrites work already in Hyperlocalise.
+Later imports bring in articles that changed, and translations that were added or changed in Intercom, also when the source article is the same. If Intercom already has a title and body for a mapped locale, import can seed that copy as an approved translation. Title-only locales and empty HTML stubs are not imported.
+
+**Only empty locales** never overwrites work already in Hyperlocalise. **Refresh imported locales** leaves a language alone once somebody works on it here, also when that work is still a draft. **Overwrite all locales** replaces it when the text in Intercom changes.
 
 Import also reads locale keys on the article. A German slot still maps when the saved Help Center list omitted `de`.
 
@@ -57,9 +59,17 @@ Import does not write translations to Intercom.
 
 1. Translate and [approve](/platform/cat) every visible string for a mapped locale, including the article title.
 2. Open an Intercom article in the Content editor. The header shows **Ingest** and **Push to Intercom** for that file. Choose **Ingest** to import the automation’s configured Help Center set, or **Push to Intercom** when at least one mapped locale is fully approved and no push is already running. Choose which mapped articles to write as Intercom drafts; the open file is selected by default. The dialog also shows the automation’s push policy for newer Intercom drafts. Hyperlocalise then opens the automation **Run History** tab so you can follow the run.
-3. Confirm Intercom shows the new locale content as **draft**. Publish in Intercom after you review those drafts.
+3. Confirm Intercom shows the new locale content as **draft**. A translation that is already published stays online, with the new draft next to it. Publish in Intercom after you review those drafts.
 
-A later push skips a locale whose approved text already matches the last successful push, unless you enable overwrite for newer Intercom drafts.
+A push leaves out what it cannot or need not write, and the run names each article and language with the reason:
+
+- The text in Intercom is already the same.
+- Not every string is approved.
+- The source article changed in Intercom. Import again, then translate the new text.
+- The article was deleted in Intercom.
+- Somebody changed the text in Intercom, and overwrite is off.
+
+The run also names the project's languages that the Help Center does not have.
 
 ## Change or remove access
 
@@ -74,6 +84,8 @@ If a Help Center is missing, confirm the Intercom workspace, region, and that yo
 - Confirm project locales map onto the Help Center locale codes (exact tags or the supported language-only aliases). Do not pair locked writing-system or regional variants.
 - If **Ingest** or **Push to Intercom** is missing, open an Intercom article. Those actions stay hidden on other files. Confirm an active Intercom automation is attached to the project and you can manage automations. Ingest stays available before any locale is push-ready.
 - If **Push to Intercom** is still missing on an Intercom file, approve every visible string for at least one mapped locale (including the title) and wait until any in-progress push finishes.
+- If Intercom no longer accepts the connection, open **Integrations**, disconnect Intercom, then connect it again.
+- If a push failed half way, push again. It adds what is missing.
 - Open **Run History** for the failed article or locale.
 
 See [Automation troubleshooting](/platform/help/automations) and [Connection troubleshooting](/platform/help/connections).

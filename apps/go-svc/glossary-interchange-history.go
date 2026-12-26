@@ -72,6 +72,10 @@ func (api *glossaryAPI) listGlossaryInterchangeRunsHandler(r *http.Request, _ gl
 		if err := rows.Scan(&row.ID, &row.Operation, &row.Format, &row.Mode, &row.Status, &row.SourceFilename, &row.ResultFilename, &row.Counts, &row.ErrorCode, &row.ErrorMessage, &row.CreatedAt, &row.CompletedAt, &row.ProcessingStartedAt, &row.ResultObjectKey, &row.BackupObjectKey); err != nil {
 			return nil, 0, err
 		}
+		if g.readLocales != nil {
+			// The error of a file that could not be read can quote terms in any language.
+			row.ErrorMessage = nil
+		}
 		runs = append(runs, map[string]any{
 			"id":                  row.ID,
 			"operation":           row.Operation,
@@ -86,8 +90,8 @@ func (api *glossaryAPI) listGlossaryInterchangeRunsHandler(r *http.Request, _ gl
 			"createdAt":           formatGlossaryTime(row.CreatedAt),
 			"processingStartedAt": formatGlossaryTimePtr(row.ProcessingStartedAt),
 			"completedAt":         formatGlossaryTimePtr(row.CompletedAt),
-			"resultReady":         row.ResultObjectKey != nil && strings.TrimSpace(*row.ResultObjectKey) != "",
-			"backupReady":         row.BackupObjectKey != nil && strings.TrimSpace(*row.BackupObjectKey) != "",
+			"resultReady":         g.readLocales == nil && row.ResultObjectKey != nil && strings.TrimSpace(*row.ResultObjectKey) != "",
+			"backupReady":         g.readLocales == nil && row.BackupObjectKey != nil && strings.TrimSpace(*row.BackupObjectKey) != "",
 		})
 	}
 	if err := rows.Err(); err != nil {

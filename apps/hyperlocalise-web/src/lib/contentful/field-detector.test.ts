@@ -12,13 +12,24 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
+import { isErr } from "@/lib/primitives/result/results";
+
 import {
   collectRichTextEmbeddedAssetIds,
   detectContentfulTranslatableFields,
+  contentfulValueText,
   formatTranslatedValueForContentful,
   replaceRichTextEmbeddedAssetIds,
 } from "./field-detector";
 import type { ContentfulContentType, ContentfulEntry } from "./types";
+
+function formatOk(input: Parameters<typeof formatTranslatedValueForContentful>[0]) {
+  const result = formatTranslatedValueForContentful(input);
+  if (isErr(result)) {
+    throw new Error(`unexpected format error: ${result.error.code}`);
+  }
+  return result.value;
+}
 
 const contentType: ContentfulContentType = {
   sys: { id: "helpCenterArticle" },
@@ -107,6 +118,69 @@ describe("contentful field detector", () => {
     expect(units[0]?.kind === "text" ? units[0].existingTranslations : []).toEqual([]);
   });
 
+  it("does not count text in another region or the source as a translation", () => {
+    const [unit] = detectContentfulTranslatableFields({
+      entry,
+      contentType,
+      sourceLocale: "en-US",
+      targetLocales: ["en-GB", "fr-FR", "fr-CA"],
+      fieldConfig: {
+        fieldMode: "configured",
+        fieldsByContentType: { helpCenterArticle: ["title"] },
+      },
+    });
+
+    expect(unit).toMatchObject({
+      kind: "text",
+      existingTranslations: [{ locale: "fr-FR", text: "Réinitialisez votre mot de passe" }],
+    });
+  });
+
+  it("re-detects a filled target locale that the caller marks as stale", () => {
+    const staleChecks: Array<Record<string, string>> = [];
+    const units = detectContentfulTranslatableFields({
+      entry,
+      contentType,
+      sourceLocale: "en-US",
+      targetLocales: ["fr-FR"],
+      fieldConfig: {
+        fieldMode: "configured",
+        fieldsByContentType: { helpCenterArticle: ["title"] },
+      },
+      isStaleTranslation: (input) => {
+        staleChecks.push(input);
+        return true;
+      },
+    });
+
+    expect(staleChecks).toEqual([
+      {
+        fieldId: "title",
+        locale: "fr-FR",
+        sourceText: "Reset your {{productName}} password",
+        existingText: "Réinitialisez votre mot de passe",
+      },
+    ]);
+    expect(units.map((unit) => unit.fieldId)).toEqual(["title"]);
+    expect(units[0]).toMatchObject({ existingTranslations: [], staleLocales: ["fr-FR"] });
+  });
+
+  it("keeps a filled target locale the caller does not mark as stale", () => {
+    const units = detectContentfulTranslatableFields({
+      entry,
+      contentType,
+      sourceLocale: "en-US",
+      targetLocales: ["fr-FR"],
+      fieldConfig: {
+        fieldMode: "configured",
+        fieldsByContentType: { helpCenterArticle: ["title"] },
+      },
+      isStaleTranslation: () => false,
+    });
+
+    expect(units).toEqual([]);
+  });
+
   it("skips non-localized fields even when explicitly configured", () => {
     const units = detectContentfulTranslatableFields({
       entry,
@@ -175,7 +249,7 @@ describe("contentful field detector", () => {
 
   it("formats tag-like arrays back into Contentful arrays", () => {
     expect(
-      formatTranslatedValueForContentful({
+      formatOk({
         sourceValue: ["one", "two"],
         translatedText: JSON.stringify(["un", "deux"]),
         valueKind: "array",
@@ -185,7 +259,7 @@ describe("contentful field detector", () => {
 
   it("does not split translated array items on commas", () => {
     expect(
-      formatTranslatedValueForContentful({
+      formatOk({
         sourceValue: ["Machine learning type I"],
         translatedText: JSON.stringify(["Maschinelles Lernen, Typ I"]),
         valueKind: "array",
@@ -216,7 +290,7 @@ describe("contentful field detector", () => {
       ],
     };
 
-    const formatted = formatTranslatedValueForContentful({
+    const formatted = formatOk({
       sourceValue,
       translatedText: JSON.stringify([
         "Premier paragraphe.",
@@ -233,6 +307,91 @@ describe("contentful field detector", () => {
         { content: [{ value: "Troisième paragraphe." }] },
       ],
     });
+  });
+
+  it("fails rich text formatting when the translation has fewer segments than text nodes", () => {
+    const sourceValue = {
+      nodeType: "document",
+      data: {},
+      content: [
+        {
+          nodeType: "paragraph",
+          data: {},
+          content: [{ nodeType: "text", value: "First.", marks: [], data: {} }],
+        },
+        {
+          nodeType: "paragraph",
+          data: {},
+          content: [{ nodeType: "text", value: "Second.", marks: [], data: {} }],
+        },
+      ],
+    };
+
+    const result = formatTranslatedValueForContentful({
+      sourceValue,
+      translatedText: JSON.stringify(["Premier."]),
+      valueKind: "rich_text",
+    });
+
+    expect(isErr(result) ? result.error : null).toEqual({
+      code: "contentful_rich_text_segment_mismatch",
+      expectedSegments: 2,
+      receivedSegments: 1,
+    });
+  });
+
+  it("fails rich text formatting when the translation has more segments than text nodes", () => {
+    const sourceValue = {
+      nodeType: "document",
+      data: {},
+      content: [
+        {
+          nodeType: "paragraph",
+          data: {},
+          content: [
+            { nodeType: "text", value: "Bold", marks: [{ type: "bold" }], data: {} },
+            { nodeType: "text", value: " and plain.", marks: [], data: {} },
+          ],
+        },
+      ],
+    };
+
+    const result = formatTranslatedValueForContentful({
+      sourceValue,
+      translatedText: JSON.stringify(["Gras", " et", " simple."]),
+      valueKind: "rich_text",
+    });
+
+    expect(isErr(result) ? result.error : null).toEqual({
+      code: "contentful_rich_text_segment_mismatch",
+      expectedSegments: 2,
+      receivedSegments: 3,
+    });
+  });
+
+  it("writes a plain-text translation into a single rich-text node", () => {
+    const sourceValue = {
+      nodeType: "document",
+      data: {},
+      content: [
+        {
+          nodeType: "paragraph",
+          data: {},
+          content: [{ nodeType: "text", value: "Only node.", marks: [], data: {} }],
+        },
+      ],
+    };
+
+    const formatted = formatOk({
+      sourceValue,
+      translatedText: "Premier.\n\nSecond.",
+      valueKind: "rich_text",
+    });
+
+    expect(formatted).toMatchObject({
+      content: [{ content: [{ value: "Premier.\n\nSecond." }] }],
+    });
+    expect(contentfulValueText(formatted)).toBe(JSON.stringify(["Premier.\n\nSecond."]));
   });
 
   it("keeps empty rich-text nodes structural instead of translating them", () => {
@@ -298,7 +457,7 @@ describe("contentful field detector", () => {
       ]),
     );
 
-    const formatted = formatTranslatedValueForContentful({
+    const formatted = formatOk({
       sourceValue,
       translatedText: JSON.stringify(["Une promenade paisible dans le parc au lever du soleil."]),
       valueKind: "rich_text",
@@ -438,7 +597,7 @@ describe("contentful field detector", () => {
       },
     });
 
-    const formatted = formatTranslatedValueForContentful({
+    const formatted = formatOk({
       sourceValue: richTextValue,
       translatedText: JSON.stringify(["Texte de légende."]),
       valueKind: "rich_text",

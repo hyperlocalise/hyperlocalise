@@ -6,8 +6,9 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/stretchr/testify/require"
 )
 
@@ -60,6 +61,7 @@ func TestSessionAccountGet(t *testing.T) {
 		require.Equal(t, false, body.NotificationPreferences["emailEnabled"])
 		require.Equal(t, "digest", body.NotificationPreferences["emailFormat"])
 		require.Nil(t, body.Preferences)
+		require.WithinDuration(t, time.Now(), body.CreatedAt, time.Hour)
 	})
 }
 
@@ -105,6 +107,13 @@ func TestSessionAccountPatchAppearancePreferences(t *testing.T) {
 	require.NoError(t, json.Unmarshal(again.Body.Bytes(), &body))
 	require.NotNil(t, body.Preferences)
 	require.Equal(t, "dark", body.Preferences.Theme)
+
+	for _, locale := range []string{"it-IT", "pt-BR", "es-ES"} {
+		saved := sessionAccountRequest(api, claims, http.MethodPatch, "/v1/me/preferences", `{"theme":"dark","locale":"`+locale+`","timezone":"UTC","hourCycle":"h23"}`)
+		require.Equal(t, http.StatusOK, saved.Code, saved.Body.String())
+		require.NoError(t, json.Unmarshal(saved.Body.Bytes(), &body))
+		require.Equal(t, locale, body.Preferences.Locale)
+	}
 
 	badLocale := sessionAccountRequest(api, claims, http.MethodPatch, "/v1/me/preferences", `{"theme":"dark","locale":"sv-SE","timezone":"UTC","hourCycle":"h23"}`)
 	require.Equal(t, http.StatusBadRequest, badLocale.Code)

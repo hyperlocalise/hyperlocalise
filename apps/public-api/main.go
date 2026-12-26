@@ -12,10 +12,14 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
+	"github.com/hyperlocalise/hyperlocalise/internal/evals"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore/s3compat"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore/vercelblob"
+	"github.com/hyperlocalise/hyperlocalise/internal/postgres"
 	"github.com/hyperlocalise/hyperlocalise/internal/publicauth"
+	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
+	"github.com/hyperlocalise/hyperlocalise/internal/workosflags"
+	"github.com/workos/workos-go/v11"
 )
 
 const (
@@ -29,7 +33,7 @@ const (
 )
 
 func main() {
-	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, nil)))
+	servicelog.Setup(serviceName)
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	if err := run(ctx); err != nil {
@@ -38,10 +42,21 @@ func main() {
 	}
 }
 
+// newFlagChecker reads WorkOS feature flags. Without a key every flag is off.
+func newFlagChecker(workosAPIKey string) workosflags.Checker {
+	if workosAPIKey == "" {
+		return workosflags.Checker{}
+	}
+	return workosflags.Checker{Client: workos.NewClient(workosAPIKey, workos.WithBaseURL(publicauth.WorkOSAPIBaseURL()))}
+}
+
 func run(ctx context.Context) error {
-	databaseURL := os.Getenv("DATABASE_URL")
+	databaseURL, err := postgres.RuntimeURLFromEnv()
+	if err != nil {
+		return fmt.Errorf("configure database: %w", err)
+	}
 	if databaseURL == "" {
-		return errors.New("DATABASE_URL is required")
+		return errors.New("DATABASE_URL or DATABASE_POOLER_URL is required")
 	}
 	pool, err := openServiceDatabase(ctx, databaseURL)
 	if err != nil {
@@ -73,34 +88,54 @@ func run(ctx context.Context) error {
 		return errors.New("PORT must be between 1 and 65535")
 	}
 	store := &postgresStore{pool: pool, autumn: autumn}
-	if store.objects, err = s3compat.RegistryFromEnv(ctx); err != nil {
+	s3Objects, err := s3compat.RegistryFromEnv(ctx)
+	if err != nil {
 		return fmt.Errorf("configure object storage: %w", err)
-	}
-	if store.glossaryImports, err = newGlossaryImportQueue(ctx); err != nil {
-		return fmt.Errorf("configure glossary import queue: %w", err)
-	}
-	if store.objects == nil || store.glossaryImports == nil {
-		slog.Warn("glossary imports disabled", "reason", "object storage or "+glossaryInterchangeQueueURLEnv+" not configured")
 	}
 	blobs, err := vercelblob.FromEnv()
 	if err != nil {
 		return fmt.Errorf("configure Vercel Blob: %w", err)
 	}
+	if blobs == nil {
+		slog.Warn("vercel blob storage disabled", "reason", "BLOB_READ_WRITE_TOKEN not configured")
+	}
+	if store.objects, err = vercelblob.RegistryFromEnv(s3Objects, blobs); err != nil {
+		return fmt.Errorf("configure stored files: %w", err)
+	}
+	if store.glossaryImports, err = newGlossaryImportQueue(ctx); err != nil {
+		return fmt.Errorf("configure glossary import queue: %w", err)
+	}
+	if store.matches, err = newScreenshotMatchQueue(ctx); err != nil {
+		return fmt.Errorf("configure screenshot match queue: %w", err)
+	}
+	if store.matches == nil {
+		slog.Warn("screenshot matching disabled", "reason", visualContextMatchQueueURLEnv+" not configured")
+	}
+	if store.objects.ObjectStorage() == nil || store.glossaryImports == nil {
+		slog.Warn("glossary imports disabled", "reason", "object storage or "+glossaryInterchangeQueueURLEnv+" not configured")
+	}
 	concurrentUploads, err := concurrentUploadsFromEnv(os.Getenv(maxConcurrentUploadsEnv))
 	if err != nil {
 		return err
+	}
+	requestsPerMinute, err := requestsPerMinuteFromEnv(os.Getenv(requestsPerMinuteEnv))
+	if err != nil {
+		return err
+	}
+	evalQueue, err := evals.PublisherFromEnv(ctx)
+	if err != nil {
+		return fmt.Errorf("configure eval queue: %w", err)
+	}
+	if evalQueue == nil {
+		slog.Warn("starting evals disabled", "reason", evals.QueueURLEnv+" not configured")
 	}
 	options := []handlerOption{
 		withReports(newPostgresReports(pool)), withAPIPool(pool), withPublicConsumers(consumerPool),
 		withPlatform(newPlatformClientFromEnv()),
 		withSourceIngestQueue(newSourceIngestQueueFromEnv()),
 		withUploadLimit(concurrentUploads),
-	}
-	if blobs != nil {
-		store.fileStores = map[string]objectstore.Store{storageProviderVercelBlob: blobs}
-		store.sourceBlobs = blobs
-	} else {
-		slog.Warn("file downloads and uploads disabled", "reason", "BLOB_READ_WRITE_TOKEN not configured")
+		withRateLimit(requestsPerMinute),
+		withEvals(pool, evalQueue, newFlagChecker(os.Getenv("WORKOS_API_KEY"))),
 	}
 	store.webhookSecrets = newWebhookSecretMinterFromEnv()
 	server := &http.Server{
@@ -111,6 +146,8 @@ func run(ctx context.Context) error {
 		WriteTimeout:      writeTimeout,
 		IdleTimeout:       idleTimeout,
 		MaxHeaderBytes:    maxHeaderBytes,
+		// TLS, header and connection errors from net/http go to the JSON log too.
+		ErrorLog: slog.NewLogLogger(slog.Default().Handler(), slog.LevelWarn),
 	}
 	finished := make(chan error, 1)
 	go func() { finished <- server.ListenAndServe() }()

@@ -1653,6 +1653,846 @@
       "when": 1796892246386,
       "tag": "0235_user_editor_layouts",
       "breakpoints": true
+    },
+    {
+      "idx": 236,
+      "version": "7",
+      "when": 1796937391898,
+      "tag": "0236_cuddly_ultron",
+      "breakpoints": true
+    },
+    {
+      "idx": 237,
+      "version": "7",
+      "when": 1796939829571,
+      "tag": "0237_screenshot_edit_mode",
+      "breakpoints": true
+    },
+    {
+      "idx": 238,
+      "version": "7",
+      "when": 1797033052226,
+      "tag": "0238_sync_row_version",
+      "breakpoints": true
+    },
+    {
+      "idx": 239,
+      "version": "7",
+      "when": 1797033054968,
+      "tag": "0239_sync_row_version_bump",
+      "breakpoints": true
+    },
+    {
+      "idx": 240,
+      "version": "7",
+      "when": 1797035259044,
+      "tag": "0240_sync_changes",
+      "breakpoints": true
+    },
+    {
+      "idx": 241,
+      "version": "7",
+      "when": 1797035261374,
+      "tag": "0241_sync_changes_triggers",
+      "breakpoints": true
+    },
+    {
+      "idx": 242,
+      "version": "7",
+      "when": 1797039912052,
+      "tag": "0242_project_icon",
+      "breakpoints": true
+    },
+    {
+      "idx": 243,
+      "version": "7",
+      "when": 1797041308751,
+      "tag": "0243_project_placeholder_patterns",
+      "breakpoints": true
+    },
+    {
+      "idx": 244,
+      "version": "7",
+      "when": 1797071224100,
+      "tag": "0244_great_namorita",
+      "breakpoints": true
+    },
+    {
+      "idx": 245,
+      "version": "7",
+      "when": 1797072730649,
+      "tag": "0245_fluffy_mongu",
+      "breakpoints": true
+    },
+    {
+      "idx": 246,
+      "version": "7",
+      "when": 1797074192149,
+      "tag": "0246_memory_entry_case_context_key",
+      "breakpoints": true
+    },
+    {
+      "idx": 247,
+      "version": "7",
+      "when": 1797076191198,
+      "tag": "0247_rainy_mastermind",
+      "breakpoints": true
+    },
+    {
+      "idx": 248,
+      "version": "7",
+      "when": 1797076195757,
+      "tag": "0248_clear_translation_source_outdated",
+      "breakpoints": true
+    },
+    {
+      "idx": 249,
+      "version": "7",
+      "when": 1797076197906,
+      "tag": "0249_plural_category_used",
+      "breakpoints": true
+    },
+    {
+      "idx": 250,
+      "version": "7",
+      "when": 1797106642123,
+      "tag": "0250_volatile_deadpool",
+      "breakpoints": true
+    },
+    {
+      "idx": 251,
+      "version": "7",
+      "when": 1797155381243,
+      "tag": "0251_project_memory_writable_template_qa",
+      "breakpoints": true
+    },
+    {
+      "idx": 252,
+      "version": "7",
+      "when": 1797155387914,
+      "tag": "0252_backfill_project_memory_writable",
+      "breakpoints": true
+    },
+    {
+      "idx": 253,
+      "version": "7",
+      "when": 1797157389580,
+      "tag": "0253_public_file_upload_idempotency_keys",
+      "breakpoints": true
+    },
+    {
+      "idx": 254,
+      "version": "7",
+      "when": 1797158956700,
+      "tag": "0254_editor_queue_file_order_index",
+      "breakpoints": true
+    },
+    {
+      "idx": 255,
+      "version": "7",
+      "when": 1797160493184,
+      "tag": "0255_robust_unicorn",
+      "breakpoints": true
+    },
+    {
+      "idx": 256,
+      "version": "7",
+      "when": 1797160872140,
+      "tag": "0256_contentful_run_item_translated_value_hash",
+      "breakpoints": true
+    },
+    {
+      "idx": 257,
+      "version": "7",
+      "when": 1797195609662,
+      "tag": "0257_thankful_apocalypse",
+      "breakpoints": true
+    },
+    {
+      "idx": 258,
+      "version": "7",
+      "when": 1797195612290,
+      "tag": "0258_content_change_events_triggers",
+      "breakpoints": true
+    },
+    {
+      "idx": 259,
+      "version": "7",
+      "when": 1797196306221,
+      "tag": "0259_dapper_lord_tyger",
+      "breakpoints": true
+    },
+    {
+      "idx": 260,
+      "version": "7",
+      "when": 1797199450355,
+      "tag": "0260_steep_lady_mastermind",
+      "breakpoints": true
+    },
+    {
+      "idx": 261,
+      "version": "7",
+      "when": 1797199497191,
+      "tag": "0261_sync_changes_triggers_without_arrays",
+      "breakpoints": true
+    },
+    {
+      "idx": 262,
+      "version": "7",
+      "when": 1797202711816,
+      "tag": "0262_gorgeous_hairball",
+      "breakpoints": true
+    },
+    {
+      "idx": 263,
+      "version": "7",
+      "when": 1797218800397,
+      "tag": "0263_nifty_johnny_storm",
+      "breakpoints": true
+    },
+    {
+      "idx": 264,
+      "version": "7",
+      "when": 1797281720092,
+      "tag": "0264_source_file_uploaded_skip_reingest",
+      "breakpoints": true
+    },
+    {
+      "idx": 265,
+      "version": "7",
+      "when": 1797282470282,
+      "tag": "0265_content_change_triggers_without_arrays",
+      "breakpoints": true
+    },
+    {
+      "idx": 266,
+      "version": "7",
+      "when": 1797387893664,
+      "tag": "0266_common_pixie",
+      "breakpoints": true
+    },
+    {
+      "idx": 267,
+      "version": "7",
+      "when": 1797392234321,
+      "tag": "0267_dictionary_word_source",
+      "breakpoints": true
+    },
+    {
+      "idx": 268,
+      "version": "7",
+      "when": 1797419846321,
+      "tag": "0268_robust_jetstream",
+      "breakpoints": true
+    },
+    {
+      "idx": 269,
+      "version": "7",
+      "when": 1797460449298,
+      "tag": "0269_curious_doctor_spectrum",
+      "breakpoints": true
+    },
+    {
+      "idx": 270,
+      "version": "7",
+      "when": 1797460473533,
+      "tag": "0270_segment_locks_follow_deletes",
+      "breakpoints": true
+    },
+    {
+      "idx": 271,
+      "version": "7",
+      "when": 1797471644641,
+      "tag": "0271_overjoyed_hairball",
+      "breakpoints": true
+    },
+    {
+      "idx": 272,
+      "version": "7",
+      "when": 1797486930201,
+      "tag": "0272_sync_clients",
+      "breakpoints": true
+    },
+    {
+      "idx": 273,
+      "version": "7",
+      "when": 1797488021684,
+      "tag": "0273_free_the_captain",
+      "breakpoints": true
+    },
+    {
+      "idx": 274,
+      "version": "7",
+      "when": 1797552282131,
+      "tag": "0274_visual_context_assets",
+      "breakpoints": true
+    },
+    {
+      "idx": 275,
+      "version": "7",
+      "when": 1797566746245,
+      "tag": "0275_moaning_vulcan",
+      "breakpoints": true
+    },
+    {
+      "idx": 276,
+      "version": "7",
+      "when": 1797569465644,
+      "tag": "0276_qa_whitespace_check",
+      "breakpoints": true
+    },
+    {
+      "idx": 277,
+      "version": "7",
+      "when": 1797569473061,
+      "tag": "0277_qa_punctuation_on_by_default",
+      "breakpoints": true
+    },
+    {
+      "idx": 278,
+      "version": "7",
+      "when": 1797573110633,
+      "tag": "0278_visual_context_preview_bundles",
+      "breakpoints": true
+    },
+    {
+      "idx": 279,
+      "version": "7",
+      "when": 1797672820281,
+      "tag": "0279_tm_master_promotion",
+      "breakpoints": true
+    },
+    {
+      "idx": 280,
+      "version": "7",
+      "when": 1797681381868,
+      "tag": "0280_visual_context_library_captures",
+      "breakpoints": true
+    },
+    {
+      "idx": 281,
+      "version": "7",
+      "when": 1797753536492,
+      "tag": "0281_wild_greymalkin",
+      "breakpoints": true
+    },
+    {
+      "idx": 282,
+      "version": "7",
+      "when": 1797888070717,
+      "tag": "0282_fine_owl",
+      "breakpoints": true
+    },
+    {
+      "idx": 283,
+      "version": "7",
+      "when": 1797894072622,
+      "tag": "0283_dictionary_match_case_and_shared_locales",
+      "breakpoints": true
+    },
+    {
+      "idx": 284,
+      "version": "7",
+      "when": 1797895682190,
+      "tag": "0284_remarkable_changeling",
+      "breakpoints": true
+    },
+    {
+      "idx": 285,
+      "version": "7",
+      "when": 1797897337442,
+      "tag": "0285_aromatic_scrambler",
+      "breakpoints": true
+    },
+    {
+      "idx": 286,
+      "version": "7",
+      "when": 1797898792121,
+      "tag": "0286_typical_micromacro",
+      "breakpoints": true
+    },
+    {
+      "idx": 287,
+      "version": "7",
+      "when": 1797899767829,
+      "tag": "0287_glossary_review_settings_and_import_preview",
+      "breakpoints": true
+    },
+    {
+      "idx": 288,
+      "version": "7",
+      "when": 1797901457197,
+      "tag": "0288_even_winter_soldier",
+      "breakpoints": true
+    },
+    {
+      "idx": 289,
+      "version": "7",
+      "when": 1797908683561,
+      "tag": "0289_usage_outbox_and_work_ledger",
+      "breakpoints": true
+    },
+    {
+      "idx": 290,
+      "version": "7",
+      "when": 1797913052420,
+      "tag": "0290_foamy_agent_zero",
+      "breakpoints": true
+    },
+    {
+      "idx": 291,
+      "version": "7",
+      "when": 1797921657916,
+      "tag": "0291_wandering_revanche",
+      "breakpoints": true
+    },
+    {
+      "idx": 292,
+      "version": "7",
+      "when": 1797934875206,
+      "tag": "0292_slippery_ultimates",
+      "breakpoints": true
+    },
+    {
+      "idx": 293,
+      "version": "7",
+      "when": 1797946430914,
+      "tag": "0293_orange_zodiak",
+      "breakpoints": true
+    },
+    {
+      "idx": 294,
+      "version": "7",
+      "when": 1797946651628,
+      "tag": "0294_silent_starhawk",
+      "breakpoints": true
+    },
+    {
+      "idx": 295,
+      "version": "7",
+      "when": 1797948151718,
+      "tag": "0295_file_translation_failure_code",
+      "breakpoints": true
+    },
+    {
+      "idx": 296,
+      "version": "7",
+      "when": 1797948431276,
+      "tag": "0296_guideline_passage_text",
+      "breakpoints": true
+    },
+    {
+      "idx": 297,
+      "version": "7",
+      "when": 1797950747312,
+      "tag": "0297_fresh_weapon_omega",
+      "breakpoints": true
+    },
+    {
+      "idx": 298,
+      "version": "7",
+      "when": 1797996871932,
+      "tag": "0298_light_spirit",
+      "breakpoints": true
+    },
+    {
+      "idx": 299,
+      "version": "7",
+      "when": 1798000743459,
+      "tag": "0299_adorable_doctor_spectrum",
+      "breakpoints": true
+    },
+    {
+      "idx": 300,
+      "version": "7",
+      "when": 1798018789618,
+      "tag": "0300_silly_namora",
+      "breakpoints": true
+    },
+    {
+      "idx": 301,
+      "version": "7",
+      "when": 1798026301287,
+      "tag": "0301_workable_swarm",
+      "breakpoints": true
+    },
+    {
+      "idx": 302,
+      "version": "7",
+      "when": 1798029557141,
+      "tag": "0302_bumpy_gunslinger",
+      "breakpoints": true
+    },
+    {
+      "idx": 303,
+      "version": "7",
+      "when": 1798078191664,
+      "tag": "0303_vengeful_harrier",
+      "breakpoints": true
+    },
+    {
+      "idx": 304,
+      "version": "7",
+      "when": 1798080953103,
+      "tag": "0304_amused_tarot",
+      "breakpoints": true
+    },
+    {
+      "idx": 305,
+      "version": "7",
+      "when": 1798080964011,
+      "tag": "0305_clear_variants_source_outdated",
+      "breakpoints": true
+    },
+    {
+      "idx": 306,
+      "version": "7",
+      "when": 1798084661097,
+      "tag": "0306_delivery_requirement",
+      "breakpoints": true
+    },
+    {
+      "idx": 307,
+      "version": "7",
+      "when": 1798086278738,
+      "tag": "0307_project_template_delivery_requirement",
+      "breakpoints": true
+    },
+    {
+      "idx": 308,
+      "version": "7",
+      "when": 1798090424126,
+      "tag": "0308_sync_change_scopes",
+      "breakpoints": true
+    },
+    {
+      "idx": 309,
+      "version": "7",
+      "when": 1798090783921,
+      "tag": "0309_sync_query_changes",
+      "breakpoints": true
+    },
+    {
+      "idx": 310,
+      "version": "7",
+      "when": 1798097249366,
+      "tag": "0310_mcp_server_allowed_tools",
+      "breakpoints": true
+    },
+    {
+      "idx": 311,
+      "version": "7",
+      "when": 1798099052327,
+      "tag": "0311_content_sync_push_waiting",
+      "breakpoints": true
+    },
+    {
+      "idx": 312,
+      "version": "7",
+      "when": 1798101201537,
+      "tag": "0312_project_memory_match_penalty",
+      "breakpoints": true
+    },
+    {
+      "idx": 313,
+      "version": "7",
+      "when": 1798101860173,
+      "tag": "0313_job_task_answers",
+      "breakpoints": true
+    },
+    {
+      "idx": 314,
+      "version": "7",
+      "when": 1798102353559,
+      "tag": "0314_sweet_microchip",
+      "breakpoints": true
+    },
+    {
+      "idx": 315,
+      "version": "7",
+      "when": 1798103760805,
+      "tag": "0315_mailchimp_imported_translation_hashes",
+      "breakpoints": true
+    },
+    {
+      "idx": 316,
+      "version": "7",
+      "when": 1798104495585,
+      "tag": "0316_glossary_ignored_terms",
+      "breakpoints": true
+    },
+    {
+      "idx": 317,
+      "version": "7",
+      "when": 1798104886689,
+      "tag": "0317_machine_translation_keys",
+      "breakpoints": true
+    },
+    {
+      "idx": 318,
+      "version": "7",
+      "when": 1798105578660,
+      "tag": "0318_lean_anthem",
+      "breakpoints": true
+    },
+    {
+      "idx": 319,
+      "version": "7",
+      "when": 1798105978721,
+      "tag": "0319_project_translation_build_pseudo",
+      "breakpoints": true
+    },
+    {
+      "idx": 320,
+      "version": "7",
+      "when": 1798106282049,
+      "tag": "0320_fixed_doctor_octopus",
+      "breakpoints": true
+    },
+    {
+      "idx": 321,
+      "version": "7",
+      "when": 1798106720140,
+      "tag": "0321_lame_sauron",
+      "breakpoints": true
+    },
+    {
+      "idx": 322,
+      "version": "7",
+      "when": 1798106940086,
+      "tag": "0322_project_due_date",
+      "breakpoints": true
+    },
+    {
+      "idx": 323,
+      "version": "7",
+      "when": 1798107646504,
+      "tag": "0323_zendesk_connections",
+      "breakpoints": true
+    },
+    {
+      "idx": 324,
+      "version": "7",
+      "when": 1798108930686,
+      "tag": "0324_report_emails",
+      "breakpoints": true
+    },
+    {
+      "idx": 325,
+      "version": "7",
+      "when": 1798112569172,
+      "tag": "0325_urgent_jobs",
+      "breakpoints": true
+    },
+    {
+      "idx": 326,
+      "version": "7",
+      "when": 1798113493276,
+      "tag": "0326_source_changed_notifications",
+      "breakpoints": true
+    },
+    {
+      "idx": 327,
+      "version": "7",
+      "when": 1798114131097,
+      "tag": "0327_failed_run_notifications",
+      "breakpoints": true
+    },
+    {
+      "idx": 328,
+      "version": "7",
+      "when": 1798114499428,
+      "tag": "0328_glossary_proposals_waiting",
+      "breakpoints": true
+    },
+    {
+      "idx": 329,
+      "version": "7",
+      "when": 1798116545549,
+      "tag": "0329_job_reference_files",
+      "breakpoints": true
+    },
+    {
+      "idx": 330,
+      "version": "7",
+      "when": 1798118408668,
+      "tag": "0330_memory_locales",
+      "breakpoints": true
+    },
+    {
+      "idx": 331,
+      "version": "7",
+      "when": 1798118568661,
+      "tag": "0331_memory_suggestion_settings",
+      "breakpoints": true
+    },
+    {
+      "idx": 332,
+      "version": "7",
+      "when": 1798118950327,
+      "tag": "0332_ai_switch",
+      "breakpoints": true
+    },
+    {
+      "idx": 333,
+      "version": "7",
+      "when": 1798119688149,
+      "tag": "0333_memory_entry_versions_usage",
+      "breakpoints": true
+    },
+    {
+      "idx": 334,
+      "version": "7",
+      "when": 1798119693178,
+      "tag": "0334_memory_entry_versions_trigger",
+      "breakpoints": true
+    },
+    {
+      "idx": 335,
+      "version": "7",
+      "when": 1798120478596,
+      "tag": "0335_saved_views",
+      "breakpoints": true
+    },
+    {
+      "idx": 336,
+      "version": "7",
+      "when": 1798121332249,
+      "tag": "0336_drop_unused_provider_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 337,
+      "version": "7",
+      "when": 1798121807877,
+      "tag": "0337_source_text_review",
+      "breakpoints": true
+    },
+    {
+      "idx": 339,
+      "version": "7",
+      "when": 1798149282088,
+      "tag": "0339_visual_context_video_suggestions",
+      "breakpoints": true
+    },
+    {
+      "idx": 340,
+      "version": "7",
+      "when": 1798150704205,
+      "tag": "0340_guideline_document_sources",
+      "breakpoints": true
+    },
+    {
+      "idx": 341,
+      "version": "7",
+      "when": 1798157681103,
+      "tag": "0341_sync_language_changes",
+      "breakpoints": true
+    },
+    {
+      "idx": 342,
+      "version": "7",
+      "when": 1798162860103,
+      "tag": "0342_notion_page_sync_states",
+      "breakpoints": true
+    },
+    {
+      "idx": 343,
+      "version": "7",
+      "when": 1798162920103,
+      "tag": "0343_prune_sync_changes_oldest_first",
+      "breakpoints": true
+    },
+    {
+      "idx": 344,
+      "version": "7",
+      "when": 1798164575778,
+      "tag": "0344_user_availability_periods",
+      "breakpoints": true
+    },
+    {
+      "idx": 345,
+      "version": "7",
+      "when": 1798170041998,
+      "tag": "0345_work_ledger_partitions_app_grant",
+      "breakpoints": true
+    },
+    {
+      "idx": 346,
+      "version": "7",
+      "when": 1798170230312,
+      "tag": "0346_scanned_pdf_texts",
+      "breakpoints": true
+    },
+    {
+      "idx": 347,
+      "version": "7",
+      "when": 1798182923915,
+      "tag": "0347_several_content_syncs",
+      "breakpoints": true
+    },
+    {
+      "idx": 348,
+      "version": "7",
+      "when": 1798186037723,
+      "tag": "0348_eval_service",
+      "breakpoints": true
+    },
+    {
+      "idx": 349,
+      "version": "7",
+      "when": 1798188793881,
+      "tag": "0349_contentful_content_sync",
+      "breakpoints": true
+    },
+    {
+      "idx": 350,
+      "version": "7",
+      "when": 1798193366691,
+      "tag": "0350_pretranslation_memory_examples",
+      "breakpoints": true
+    },
+    {
+      "idx": 351,
+      "version": "7",
+      "when": 1798196665673,
+      "tag": "0351_service_content_sync",
+      "breakpoints": true
+    },
+    {
+      "idx": 352,
+      "version": "7",
+      "when": 1798198314152,
+      "tag": "0352_notification_workspace_subjects",
+      "breakpoints": true
+    },
+    {
+      "idx": 353,
+      "version": "7",
+      "when": 1798199117316,
+      "tag": "0353_notification_choices",
+      "breakpoints": true
+    },
+    {
+      "idx": 354,
+      "version": "7",
+      "when": 1798200173476,
+      "tag": "0354_slack_direct_messages",
+      "breakpoints": true
+    },
+    {
+      "idx": 355,
+      "version": "7",
+      "when": 1798243638662,
+      "tag": "0355_job_estimated_ai_cost",
+      "breakpoints": true
+    },
+    {
+      "idx": 356,
+      "version": "7",
+      "when": 1798245761842,
+      "tag": "0356_comment_query_webhook_events",
+      "breakpoints": true
     }
   ]
 }

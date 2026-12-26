@@ -87,6 +87,16 @@ func ReadDOCXEntries(content []byte) ([]OOXMLEntry, error) {
 // MarshalDOCX writes values into a copy of template. Paragraphs without a
 // value keep their source text, and every other part is carried over.
 func MarshalDOCX(template []byte, values map[string]string) ([]byte, error) {
+	return marshalDOCX(template, values, "")
+}
+
+// MarshalDOCXForLocale is MarshalDOCX that also marks the Word file as written in targetLocale: the
+// language of its text, and right-to-left reading for a right-to-left language.
+func MarshalDOCXForLocale(template []byte, values map[string]string, targetLocale string) ([]byte, error) {
+	return marshalDOCX(template, values, targetLocale)
+}
+
+func marshalDOCX(template []byte, values map[string]string, targetLocale string) ([]byte, error) {
 	pkg, err := openOOXMLPackage(template, docxFormat)
 	if err != nil {
 		return nil, err
@@ -104,6 +114,9 @@ func MarshalDOCX(template []byte, values map[string]string) ([]byte, error) {
 		if updated := marshalOOXMLPart(part.content, root, paragraphs, part.name, values, writeDOCXText); updated != nil {
 			replacements[part.name] = updated
 		}
+	}
+	if err := setOOXMLPackageLanguage(pkg, replacements, docxFormat, targetLocale); err != nil {
+		return nil, err
 	}
 	if len(replacements) == 0 {
 		return slices.Clone(template), nil

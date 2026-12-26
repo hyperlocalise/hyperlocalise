@@ -1,0 +1,104 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+@reference "../../../app/globals.css";
+
+.markdown {
+  @apply w-full min-w-0 break-words;
+}
+
+.markdown p {
+  @apply my-6;
+}
+
+.markdown li,
+.markdown ul,
+.markdown ol {
+  @apply my-4;
+}
+
+.markdown ul {
+  @apply list-outside list-disc ps-6 marker:text-primary;
+}
+
+.markdown ol {
+  @apply list-outside list-decimal ps-6;
+}
+
+.markdown li {
+  @apply list-item;
+}
+
+.markdown h2 {
+  @apply mt-14 mb-5 scroll-mt-28 text-3xl leading-tight font-medium tracking-[-0.05em] text-foreground sm:text-[2.5rem];
+}
+
+.markdown h3 {
+  @apply mt-9 mb-5 text-2xl leading-tight font-medium tracking-tight text-foreground sm:text-[1.8125rem];
+}
+
+.markdown a {
+  @apply text-primary hover:underline focus-visible:underline;
+}
+
+.markdown img {
+  @apply rounded-3xl;
+}
+
+.markdown pre {
+  @apply my-6 overflow-x-auto rounded-lg border border-border bg-muted p-4 text-sm;
+}
+
+.markdown code {
+  @apply rounded bg-muted px-1.5 py-0.5 text-sm;
+}
+
+.markdown pre code {
+  @apply bg-transparent p-0;
+}
+
+.markdown table {
+  @apply my-6 block w-full overflow-x-auto rounded-xl border text-start text-base leading-relaxed sm:text-[1.0625rem];
+}
+
+.markdown thead {
+  @apply bg-primary-muted;
+}
+
+.markdown th {
+  @apply border-b px-5 py-4 text-start font-medium text-foreground;
+}
+
+.markdown td {
+  @apply min-w-36 border-b px-5 py-4 align-top;
+}
+
+.markdown tbody tr:last-child td {
+  @apply border-b-0;
+}
+
+.markdown > :first-child,
+.markdown blockquote p {
+  @apply mt-0;
+}
+
+.markdown blockquote {
+  @apply my-10 border-s-[3px] border-primary ps-6 text-2xl leading-snug font-medium tracking-tight text-foreground sm:text-[1.9375rem];
+}
+
+.markdown blockquote strong {
+  @apply font-medium;
+}
+
+.markdown td:first-child {
+  @apply font-medium text-foreground;
+}

@@ -14,8 +14,10 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryinterchange"
+	"github.com/hyperlocalise/hyperlocalise/internal/languagelog"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
+	"github.com/hyperlocalise/hyperlocalise/internal/synctag"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -38,8 +40,8 @@ type listedSampleProject struct {
 	metadata []byte
 }
 
-func (api *sampleWorkspaceAPI) listSampleProjects(ctx context.Context, organizationID string) ([]listedSampleProject, error) {
-	rows, err := api.pool.Query(ctx, `
+func listSampleProjects(ctx context.Context, db dictionaryDB, organizationID string) ([]listedSampleProject, error) {
+	rows, err := db.Query(ctx, `
 		select id, name, coalesce(provider_metadata, '{}'::jsonb)
 		from projects
 		where organization_id=$1 and (provider_metadata -> $2) is not null`,
@@ -60,7 +62,7 @@ func (api *sampleWorkspaceAPI) listSampleProjects(ctx context.Context, organizat
 }
 
 func (api *sampleWorkspaceAPI) status(ctx context.Context, organizationID string) (sampleWorkspaceStatus, error) {
-	projects, err := api.listSampleProjects(ctx, organizationID)
+	projects, err := listSampleProjects(ctx, api.pool, organizationID)
 	if err != nil {
 		return sampleWorkspaceStatus{}, err
 	}
@@ -72,14 +74,6 @@ func (api *sampleWorkspaceAPI) status(ctx context.Context, organizationID string
 }
 
 func (api *sampleWorkspaceAPI) seedSampleWorkspace(ctx context.Context, actor organizationActor) (sampleWorkspaceSeedResult, error) {
-	existing, err := api.listSampleProjects(ctx, actor.organizationID)
-	if err != nil {
-		return sampleWorkspaceSeedResult{}, err
-	}
-	if len(existing) > 0 {
-		return sampleWorkspaceSeedResult{}, sampleWorkspaceExists()
-	}
-
 	created, err := api.insertSampleResources(ctx, actor)
 	if err != nil {
 		return sampleWorkspaceSeedResult{}, err
@@ -90,7 +84,7 @@ func (api *sampleWorkspaceAPI) seedSampleWorkspace(ctx context.Context, actor or
 		for _, file := range project.spec.files {
 			if err := api.seedSampleFile(ctx, actor, project.id, project.spec, file); err != nil {
 				slog.ErrorContext(ctx, "sample_workspace_seed_failed", "error", err)
-				_, _ = api.removeSampleWorkspace(ctx, actor.organizationID)
+				_, _ = api.removeSampleWorkspace(ctx, actor)
 				return sampleWorkspaceSeedResult{}, err
 			}
 			fileCount++
@@ -98,7 +92,7 @@ func (api *sampleWorkspaceAPI) seedSampleWorkspace(ctx context.Context, actor or
 		}
 		if err := api.seedSampleComments(ctx, actor, project.id, project.spec); err != nil {
 			slog.ErrorContext(ctx, "sample_workspace_seed_failed", "error", err)
-			_, _ = api.removeSampleWorkspace(ctx, actor.organizationID)
+			_, _ = api.removeSampleWorkspace(ctx, actor)
 			return sampleWorkspaceSeedResult{}, err
 		}
 	}
@@ -129,6 +123,19 @@ func (api *sampleWorkspaceAPI) insertSampleResources(ctx context.Context, actor 
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
+	// Two loads at once give one set. The web app takes the same lock
+	// (src/lib/sample-workspace/sample-workspace-service.ts).
+	if _, err := tx.Exec(ctx, `select pg_advisory_xact_lock(hashtextextended($1, 0))`, "sample_workspace:"+actor.OrganizationID); err != nil {
+		return nil, err
+	}
+	existing, err := listSampleProjects(ctx, tx, actor.OrganizationID)
+	if err != nil {
+		return nil, err
+	}
+	if len(existing) > 0 {
+		return nil, sampleWorkspaceExists()
+	}
+
 	coverage := sampleLocaleCoverageJSON()
 
 	var glossaryID string
@@ -138,7 +145,7 @@ func (api *sampleWorkspaceAPI) insertSampleResources(ctx context.Context, actor 
 			control_level, locale_coverage, source
 		) values ($1,$2,$3,$4,$5,null,'org',$6::jsonb,'native')
 		returning id`,
-		actor.organizationID, actor.userID, sampleGlossary.name, sampleGlossary.description,
+		actor.OrganizationID, actor.UserID, sampleGlossary.name, sampleGlossary.description,
 		sampleSourceLocale, coverage,
 	).Scan(&glossaryID); err != nil {
 		return nil, err
@@ -151,7 +158,7 @@ func (api *sampleWorkspaceAPI) insertSampleResources(ctx context.Context, actor 
 				glossary_id, primary_term, definition, translatable, note, created_by_user_id, modified_by_user_id
 			) values ($1,$2,$3,$4,$5,$6,$6)
 			returning id`,
-			glossaryID, concept.primaryTerm, concept.definition, concept.translatable, concept.note, actor.userID,
+			glossaryID, concept.primaryTerm, concept.definition, concept.translatable, concept.note, actor.UserID,
 		).Scan(&conceptID); err != nil {
 			return nil, err
 		}
@@ -177,7 +184,7 @@ func (api *sampleWorkspaceAPI) insertSampleResources(ctx context.Context, actor 
 					glossary_id, concept_id, locale, term, source_term, target_term, status, forbidden,
 					provenance, created_by_user_id, modified_by_user_id
 				) values ($1,$2,$3,$4,$4,$4,$5,$6,'manual',$7,$7)`,
-				glossaryID, conceptID, term.locale, term.text, status, term.forbidden, actor.userID,
+				glossaryID, conceptID, term.locale, term.text, status, term.forbidden, actor.UserID,
 			); err != nil {
 				return nil, err
 			}
@@ -190,7 +197,7 @@ func (api *sampleWorkspaceAPI) insertSampleResources(ctx context.Context, actor 
 			organization_id, created_by_user_id, name, description, source, locale_coverage
 		) values ($1,$2,$3,$4,'native',$5::jsonb)
 		returning id`,
-		actor.organizationID, actor.userID, sampleMemory.name, sampleMemory.description, coverage,
+		actor.OrganizationID, actor.UserID, sampleMemory.name, sampleMemory.description, coverage,
 	).Scan(&memoryID); err != nil {
 		return nil, err
 	}
@@ -202,7 +209,7 @@ func (api *sampleWorkspaceAPI) insertSampleResources(ctx context.Context, actor 
 					memory_id, source_locale, target_locale, source_text, normalized_source_text,
 					target_text, provenance, created_by_user_id, modified_by_user_id
 				) values ($1,$2,$3,$4,$5,$6,'manual',$7,$7)`,
-				memoryID, sampleSourceLocale, locale, entry.sourceText, normalized, target, actor.userID,
+				memoryID, sampleSourceLocale, locale, entry.sourceText, normalized, target, actor.UserID,
 			); err != nil {
 				return nil, err
 			}
@@ -215,7 +222,7 @@ func (api *sampleWorkspaceAPI) insertSampleResources(ctx context.Context, actor 
 			organization_id, created_by_user_id, name, description
 		) values ($1,$2,$3,$4)
 		returning id`,
-		actor.organizationID, actor.userID, sampleDictionary.name, sampleDictionary.description,
+		actor.OrganizationID, actor.UserID, sampleDictionary.name, sampleDictionary.description,
 	).Scan(&dictionaryID); err != nil {
 		return nil, err
 	}
@@ -230,7 +237,7 @@ func (api *sampleWorkspaceAPI) insertSampleResources(ctx context.Context, actor 
 					library_id, locale, word, word_normalized, created_by_user_id
 				) values ($1,$2,$3,$4,$5)
 				on conflict do nothing`,
-				dictionaryID, locale, normalized.word, normalized.folded, actor.userID,
+				dictionaryID, locale, normalized.word, normalized.folded, actor.UserID,
 			); err != nil {
 				return nil, err
 			}
@@ -261,8 +268,8 @@ func (api *sampleWorkspaceAPI) insertSampleResources(ctx context.Context, actor 
 			targets = append(targets, target.locale)
 		}
 		projectID, err := nativeproject.Create(ctx, tx, nativeproject.Actor{
-			OrganizationID:  actor.organizationID,
-			UserID:          actor.userID,
+			OrganizationID:  actor.OrganizationID,
+			UserID:          actor.UserID,
 			CanReadAllTeams: true,
 		}, nativeproject.Input{
 			Name:               spec.name,
@@ -280,7 +287,7 @@ func (api *sampleWorkspaceAPI) insertSampleResources(ctx context.Context, actor 
 			insert into project_spellcheck_word_libraries (organization_id, project_id, library_id, priority)
 			values ($1,$2,$3,0)
 			on conflict do nothing`,
-			actor.organizationID, projectID, dictionaryID,
+			actor.OrganizationID, projectID, dictionaryID,
 		); err != nil {
 			return nil, err
 		}
@@ -288,7 +295,7 @@ func (api *sampleWorkspaceAPI) insertSampleResources(ctx context.Context, actor 
 			update projects
 			set provider_metadata = coalesce(provider_metadata, '{}'::jsonb) || $2::jsonb, updated_by_user_id=$3, updated_at=now()
 			where id=$1 and organization_id=$4`,
-			projectID, metadata, actor.userID, actor.organizationID,
+			projectID, metadata, actor.UserID, actor.OrganizationID,
 		); err != nil {
 			return nil, err
 		}
@@ -351,7 +358,7 @@ func (api *sampleWorkspaceAPI) seedSampleFile(
 	storageURL := storedFileID
 
 	if api.objects != nil {
-		objectKey := fmt.Sprintf("sample-workspace/%s/%s/%s/%s", actor.organizationID, projectID, storedFileID, filename)
+		objectKey := fmt.Sprintf("sample-workspace/%s/%s/%s/%s", actor.OrganizationID, projectID, storedFileID, filename)
 		ref, _, err := api.objects.Put(ctx, objectstore.PutInput{
 			Key:         objectKey,
 			Body:        bytes.NewReader(content),
@@ -379,13 +386,16 @@ func (api *sampleWorkspaceAPI) seedSampleFile(
 			api.deleteSampleObject(ctx, storageProvider, storageKey)
 		}
 	}()
+	if err := synctag.Tag(ctx, tx, synctag.UserOrSystem(actor.UserID)); err != nil {
+		return err
+	}
 
 	if _, err := tx.Exec(ctx, `
 		insert into stored_files (
 			id, organization_id, project_id, created_by_user_id, role, source_kind,
 			storage_provider, storage_key, storage_url, filename, content_type, byte_size, sha256
 		) values ($1,$2,$3,$4,'source','repository_file',$5,$6,$7,$8,'application/json',$9,$10)`,
-		storedFileID, actor.organizationID, projectID, actor.userID,
+		storedFileID, actor.OrganizationID, projectID, actor.UserID,
 		storageProvider, storageKey, storageURL, filename, len(content), hex.EncodeToString(sum[:]),
 	); err != nil {
 		return err
@@ -396,7 +406,7 @@ func (api *sampleWorkspaceAPI) seedSampleFile(
 		insert into repository_source_files (organization_id, project_id, source_path, branch_name)
 		values ($1,$2,$3,'main')
 		returning id`,
-		actor.organizationID, projectID, file.sourcePath,
+		actor.OrganizationID, projectID, file.sourcePath,
 	).Scan(&sourceFileID); err != nil {
 		return err
 	}
@@ -406,8 +416,8 @@ func (api *sampleWorkspaceAPI) seedSampleFile(
 			source_hash, uploaded_by_user_id, upload_surface, ingest_state, ingested_at
 		) values ($1,$2,$3,$4,$5,$6,$7,$8,'ingested',now())
 		returning id`,
-		sourceFileID, actor.organizationID, projectID, file.sourcePath, storedFileID,
-		hex.EncodeToString(sum[:]), actor.userID, sampleUploadSurface,
+		sourceFileID, actor.OrganizationID, projectID, file.sourcePath, storedFileID,
+		hex.EncodeToString(sum[:]), actor.UserID, sampleUploadSurface,
 	).Scan(&versionID); err != nil {
 		return err
 	}
@@ -437,8 +447,8 @@ func (api *sampleWorkspaceAPI) seedSampleFile(
 				source_text, normalized_source_text, context, max_length
 			) values ($1,$2,$3,$4,'main',$5,$6,$7,$8)
 			returning id`,
-			actor.organizationID, projectID, sourceFileID, entry.key, entry.text,
-			memoryinterchange.NormalizeSourceText(entry.text), contextValue, maxLength,
+			actor.OrganizationID, projectID, sourceFileID, entry.key, entry.text,
+			memoryinterchange.FoldSourceText(entry.text), contextValue, maxLength,
 		).Scan(&keyID); err != nil {
 			return err
 		}
@@ -458,7 +468,7 @@ func (api *sampleWorkspaceAPI) seedSampleFile(
 			var reviewedAt any
 			if status == "approved" {
 				origin = "human"
-				reviewedBy = actor.userID
+				reviewedBy = actor.UserID
 				reviewedAt = time.Now().UTC()
 			}
 			if _, err := tx.Exec(ctx, `
@@ -467,7 +477,7 @@ func (api *sampleWorkspaceAPI) seedSampleFile(
 					provenance, origin, reviewed_by_user_id, reviewed_at
 				) values ($1,$2,$3,$4,$5,$6::project_translation_status,'import',$7::text::project_translation_origin,$8,$9)
 				on conflict (translation_key_id, target_locale) do nothing`,
-				actor.organizationID, projectID, keyID, target.locale, text, status, origin, reviewedBy, reviewedAt,
+				actor.OrganizationID, projectID, keyID, target.locale, text, status, origin, reviewedBy, reviewedAt,
 			); err != nil {
 				return err
 			}
@@ -508,21 +518,23 @@ func (api *sampleWorkspaceAPI) seedSampleComments(ctx context.Context, actor org
 	if err := rows.Err(); err != nil {
 		return err
 	}
-	for _, comment := range spec.comments {
-		keyID := keyIDs[comment.key]
-		if keyID == "" {
-			continue
+	return synctag.InTx(ctx, api.pool, synctag.UserOrSystem(actor.UserID), func(tx pgx.Tx) error {
+		for _, comment := range spec.comments {
+			keyID := keyIDs[comment.key]
+			if keyID == "" {
+				continue
+			}
+			if _, err := tx.Exec(ctx, `
+				insert into project_translation_comments (
+					organization_id, project_id, translation_key_id, target_locale, type, text, author_user_id
+				) values ($1,$2,$3,$4,'comment',$5,$6)`,
+				actor.OrganizationID, projectID, keyID, comment.locale, comment.text, actor.UserID,
+			); err != nil {
+				return err
+			}
 		}
-		if _, err := api.pool.Exec(ctx, `
-			insert into project_translation_comments (
-				organization_id, project_id, translation_key_id, target_locale, type, text, author_user_id
-			) values ($1,$2,$3,$4,'comment',$5,$6)`,
-			actor.organizationID, projectID, keyID, comment.locale, comment.text, actor.userID,
-		); err != nil {
-			return err
-		}
-	}
-	return nil
+		return nil
+	})
 }
 
 func readSampleMarker(metadata []byte) sampleWorkspaceMarker {
@@ -556,8 +568,9 @@ func uniqueIDs(lists ...[]string) []string {
 	return ids
 }
 
-func (api *sampleWorkspaceAPI) removeSampleWorkspace(ctx context.Context, organizationID string) (int, error) {
-	projects, err := api.listSampleProjects(ctx, organizationID)
+func (api *sampleWorkspaceAPI) removeSampleWorkspace(ctx context.Context, actor organizationActor) (int, error) {
+	organizationID := actor.OrganizationID
+	projects, err := listSampleProjects(ctx, api.pool, organizationID)
 	if err != nil {
 		return 0, err
 	}
@@ -607,8 +620,19 @@ func (api *sampleWorkspaceAPI) removeSampleWorkspace(ctx context.Context, organi
 		return 0, err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
+	// Deleting the projects cascades to their keys, translations and comments.
+	if err := synctag.Tag(ctx, tx, synctag.UserOrSystem(actor.UserID)); err != nil {
+		return 0, err
+	}
 
 	if err := deleteByIDs(ctx, tx, `delete from projects where organization_id=$1 and id = any($2)`, organizationID, projectIDs); err != nil {
+		return 0, err
+	}
+	// Real projects can use the sample glossary and memory too, and these links have no foreign key.
+	if err := deleteByIDs(ctx, tx, `delete from project_glossaries where organization_id=$1 and glossary_id = any($2)`, organizationID, glossaryIDs); err != nil {
+		return 0, err
+	}
+	if err := deleteByIDs(ctx, tx, `delete from project_memories where organization_id=$1 and memory_id = any($2)`, organizationID, memoryIDs); err != nil {
 		return 0, err
 	}
 	if err := deleteByIDs(ctx, tx, `delete from glossaries where organization_id=$1 and id = any($2)`, organizationID, glossaryIDs); err != nil {
@@ -619,6 +643,17 @@ func (api *sampleWorkspaceAPI) removeSampleWorkspace(ctx context.Context, organi
 	}
 	if err := deleteByIDs(ctx, tx, `delete from spellcheck_word_libraries where organization_id=$1 and id = any($2)`, organizationID, dictionaryIDs); err != nil {
 		return 0, err
+	}
+	log := languagelog.Log{OrganizationID: organizationID, UserID: actor.UserID}
+	for _, id := range glossaryIDs {
+		if err := log.Glossary(ctx, tx, id); err != nil {
+			return 0, err
+		}
+	}
+	for _, id := range dictionaryIDs {
+		if err := log.Dictionary(ctx, tx, id); err != nil {
+			return 0, err
+		}
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return 0, err

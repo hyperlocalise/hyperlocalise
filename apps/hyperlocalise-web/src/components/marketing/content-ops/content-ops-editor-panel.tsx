@@ -18,7 +18,10 @@ import { XIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { HeroFrameLoadingShell } from "@/components/marketing/hero-frame-mesh-stage";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
+import { Title } from "@/components/ui/typography";
+import { Row } from "@/components/ui/layout/row";
 
 import {
   CONTENT_OPS_EDITOR_WORKSPACE_CLASSNAME,
@@ -70,32 +73,38 @@ function EditorIssuesOverlay() {
   return (
     <section
       aria-label={intl.formatMessage(contentOpsMockStageMessages.editorIssuesPanelTitle)}
-      className="absolute inset-x-4 bottom-4 z-20 flex max-h-[16rem] flex-col overflow-hidden rounded-xl border border-border bg-background shadow-2xl shadow-black/15 sm:inset-x-auto sm:right-4 sm:w-[24rem]"
+      className="absolute inset-x-4 bottom-4 z-20 flex max-h-[16rem] flex-col overflow-hidden rounded-xl border border-border bg-background shadow-floating sm:inset-x-auto sm:end-4 sm:w-[24rem]"
     >
       <header className="flex h-10 shrink-0 items-center gap-2 border-b border-border px-3">
-        <h3 className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
-          <FormattedMessage {...contentOpsMockStageMessages.editorIssuesPanelTitle} />
-        </h3>
-        <button
-          type="button"
-          className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground"
-          aria-hidden
-          tabIndex={-1}
+        <Title
+          tagName="h3"
+          minWidth="0"
+          flexSize="grow"
+          lineClamp={1}
+          size="xxsmall"
+          weight="medium"
+          tone="content"
         >
+          <FormattedMessage {...contentOpsMockStageMessages.editorIssuesPanelTitle} />
+        </Title>
+        <Button type="button" variant="quiet" size="icon-compact" aria-hidden tabIndex={-1}>
           <XIcon className="size-3.5" />
-        </button>
+        </Button>
       </header>
       <ul className="min-h-0 flex-1 space-y-2 overflow-y-auto p-2">
         {issues.map((issue) => (
-          <li key={issue.id} className="rounded-lg border border-border/70 bg-muted/20 px-3 py-2.5">
-            <div className="flex items-start justify-between gap-2">
+          <li
+            key={issue.id}
+            className="rounded-lg border border-border-faint bg-muted-faint px-3 py-2.5"
+          >
+            <Row spacing="1u" alignX="spaceBetween" alignY="start">
               <span className="font-mono text-[10px] font-medium text-muted-foreground">
                 {issue.identifier}
               </span>
-              <span className="shrink-0 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-medium text-amber-800 dark:text-amber-200">
+              <span className="shrink-0 rounded-full bg-warning-muted px-2 py-0.5 text-[10px] font-medium text-warning">
                 {issue.status}
               </span>
-            </div>
+            </Row>
             <p className="mt-1 text-xs font-medium text-foreground">{issue.title}</p>
             <p className="mt-0.5 text-[11px] text-muted-foreground">{issue.detail}</p>
           </li>

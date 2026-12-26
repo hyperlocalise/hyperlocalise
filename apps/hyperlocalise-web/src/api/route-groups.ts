@@ -10,7 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { createJobTemplateRoutes } from "@/api/routes/job-template/job-template.route";
+import { createAiActionCostRoutes } from "@/api/routes/ai-action-cost/ai-action-cost.route";
+import { createAccountSyncsRoutes } from "./routes/account-syncs/account-syncs.route";
 import { createPublicJobTemplateRoutes } from "@/api/routes/job-template/public-job-template.route";
 import { Hono } from "hono";
 
@@ -18,10 +19,6 @@ import type { FileStorageAdapter } from "@/lib/file-storage/types";
 import type {
   EngineSetupQueue,
   JobQueue,
-  ProviderAgentCommentQueue,
-  ProviderAgentQaQueue,
-  ProviderAgentTranslationQueue,
-  ProviderAgentWritebackQueue,
   TranslationFileImportQueue,
   TranslationJobEventData,
   ProjectContentSyncQueue,
@@ -29,39 +26,20 @@ import type {
 } from "@/lib/workflow/types";
 import { createEngineSetupQueue } from "@/workflows/adapters";
 
-import { createAgentEmailRoutes } from "./routes/agent-email/agent-email.route";
 import { createAgentSlackRoutes } from "./routes/agent-slack/agent-slack.route";
 import { createSlackConnectRoutes } from "./routes/slack-connect/slack-connect.route";
 import { authRoutes } from "./routes/auth/auth.route";
 import { createConversationRoutes } from "./routes/conversation/conversation.route";
 import { createCanvaConnectionRoutes } from "./routes/canva-connection/canva-connection.route";
-import { createFigmaConnectionRoutes } from "./routes/figma-connection/figma-connection.route";
-import { createSanityConnectionRoutes } from "./routes/sanity-connection/sanity-connection.route";
-import { createGoogleDriveRoutes } from "./routes/google-drive/google-drive.route";
 import { createContentfulConnectionRoutes } from "./routes/contentful-connection/contentful-connection.route";
-import { createWebflowConnectionRoutes } from "./routes/webflow-connection/webflow-connection.route";
-import { createStoryblokConnectionRoutes } from "./routes/storyblok-connection/storyblok-connection.route";
+import { createZendeskConnectionRoutes } from "./routes/zendesk-connection/zendesk-connection.route";
 import { createMcpServerConnectionRoutes } from "./routes/mcp-server-connection/mcp-server-connection.route";
-import { createAhrefsConnectionRoutes } from "./routes/ahrefs-connection/ahrefs-connection.route";
-import { createBrazeRoutes } from "./routes/braze/braze.route";
-import { createLoopsRoutes } from "./routes/loops/loops.route";
-import { createCustomerIoRoutes } from "./routes/customer-io/customer-io.route";
-import { createHubspotRoutes } from "./routes/hubspot/hubspot.route";
-import { createLinearRoutes } from "./routes/linear/linear.route";
-import { createMailchimpRoutes } from "./routes/mailchimp/mailchimp.route";
-import { createIterableRoutes } from "./routes/iterable/iterable.route";
 import { createSemrushConnectionRoutes } from "./routes/semrush-connection/semrush-connection.route";
 import { createZernioConnectionRoutes } from "./routes/zernio-connection/zernio-connection.route";
-import { createIntercomConnectionRoutes } from "./routes/intercom-connection/intercom-connection.route";
-import { createGlossaryRoutes } from "./routes/glossary/glossary.route";
 import { createSampleWorkspaceRoutes } from "./routes/sample-workspace/sample-workspace.route";
 import { createEngineSetupRoutes } from "./routes/engine-setup/engine-setup.route";
-import { createMemoryRoutes } from "./routes/memory/memory.route";
 import { createGithubInstallationRoutes } from "./routes/github-installation/github-installation.route";
-import { createBitbucketRoutes } from "./routes/bitbucket/bitbucket.route";
 import { createGitlabRoutes } from "./routes/gitlab/gitlab.route";
-import { createIntercomRoutes } from "./routes/intercom/intercom.route";
-import { createSanityRoutes } from "./routes/sanity/sanity.route";
 import { createWorkspaceJobRoutes } from "./routes/project/job.route";
 import { createProjectRoutes } from "./routes/project/project.route";
 import { createProviderCredentialRoutes } from "./routes/provider-credential/provider-credential.route";
@@ -70,6 +48,7 @@ import { createPublicTranslationSourceRoutes } from "./routes/public-files/publi
 import { createPublicImageRoutes } from "./routes/public-images/public-images.route";
 import { createPublicJobRoutes } from "./routes/public-jobs/public-jobs.route";
 import { createPublicTranslationRoutes } from "./routes/public-translations/public-translations.route";
+import { createSlackDirectMessagesRoutes } from "./routes/slack-direct-messages/slack-direct-messages.route";
 import { createSlackOAuthRoutes } from "./routes/slack-oauth/slack-oauth.route";
 import { createFileRoutes } from "./routes/file/file.route";
 import { createAutomationAssistantRoutes } from "./routes/workspace-automation/automation-assistant.route";
@@ -81,18 +60,12 @@ import { createVisualWorkflowBatchRoutes } from "./routes/visual-workflow-batche
 import { createVisualWorkflowScopeRoutes } from "./routes/visual-workflow-scope/visual-workflow-scope.route";
 import { createExternalTmsProviderCredentialRoutes } from "./routes/external-tms-provider-credential/external-tms-provider-credential.route";
 import { createTmsProviderRoutes } from "./routes/tms-provider/tms-provider.route";
-import { createTmsAgentAutomationRoutes } from "./routes/tms-agent-automation/tms-agent-automation.route";
 import { createTmsDashboardSummaryRoutes } from "./routes/tms-dashboard-summary/tms-dashboard-summary.route";
 import { createWebhookEndpointRoutes } from "./routes/webhook-endpoint/webhook-endpoint.route";
-import { createCdnDestinationRoutes } from "./routes/cdn-destination/cdn-destination.route";
 import { createHumanApprovalRoutes } from "./routes/human-approval/human-approval.route";
 
 export type OrgScopedRouteOptions = {
   jobQueue: JobQueue<TranslationJobEventData>;
-  providerAgentTranslationQueue: ProviderAgentTranslationQueue;
-  providerAgentQaQueue: ProviderAgentQaQueue;
-  providerAgentCommentQueue: ProviderAgentCommentQueue;
-  providerAgentWritebackQueue: ProviderAgentWritebackQueue;
   fileStorageAdapter?: FileStorageAdapter;
   translationFileImportQueue?: TranslationFileImportQueue;
   translationQaScanQueue?: TranslationQaScanQueue;
@@ -113,23 +86,14 @@ export function createAuthRoutes() {
 
 export function createPublicApiRoutes(options: PublicApiRouteOptions) {
   return new Hono()
-    .route(
-      "/files",
-      createPublicFileRoutes({
-        deferAfterResponse: options.deferAfterResponse,
-        fileStorageAdapter: options.fileStorageAdapter,
-      }),
-    )
+    .route("/files", createPublicFileRoutes())
     .route("/jobs", createPublicJobRoutes(options))
     .route("/job-templates", createPublicJobTemplateRoutes({ jobQueue: options.jobQueue }))
-    .route("/projects", createPublicTranslationRoutes())
     .route(
       "/projects",
-      createPublicTranslationSourceRoutes({
-        deferAfterResponse: options.deferAfterResponse,
-        fileStorageAdapter: options.fileStorageAdapter,
-      }),
+      createPublicTranslationRoutes({ fileStorageAdapter: options.fileStorageAdapter }),
     )
+    .route("/projects", createPublicTranslationSourceRoutes())
     .route(
       "/projects",
       createPublicImageRoutes({ fileStorageAdapter: options.fileStorageAdapter }),
@@ -151,21 +115,18 @@ export function createOrgInboxRoutes(options: OrgScopedRouteOptions) {
 export function createOrgKnowledgeRoutes(
   options: Pick<OrgScopedRouteOptions, "fileStorageAdapter" | "engineSetupQueue"> = {},
 ) {
-  return new Hono()
-    .route(
-      "/engine-setup",
-      createEngineSetupRoutes({
-        engineSetupQueue: options.engineSetupQueue ?? createEngineSetupQueue(),
-      }),
-    )
-    .route("/glossaries", createGlossaryRoutes())
-    .route("/translation-memories", createMemoryRoutes());
+  return new Hono().route(
+    "/engine-setup",
+    createEngineSetupRoutes({
+      engineSetupQueue: options.engineSetupQueue ?? createEngineSetupQueue(),
+    }),
+  );
 }
 
 export function createOrgProjectsRoutes(options: OrgScopedRouteOptions) {
   return new Hono()
     .route("/projects", createProjectRoutes(options))
-    .route("/jobs", createWorkspaceJobRoutes({ jobQueue: options.jobQueue }))
+    .route("/jobs", createWorkspaceJobRoutes())
     .route("/files", createFileRoutes({ fileStorageAdapter: options.fileStorageAdapter }))
     .route("/automations/assistant", createAutomationAssistantRoutes())
     .route(
@@ -177,19 +138,13 @@ export function createOrgProjectsRoutes(options: OrgScopedRouteOptions) {
     .route("/visual-workflow-batches", createVisualWorkflowBatchRoutes())
     .route("/visual-workflow-scope", createVisualWorkflowScopeRoutes())
     .route("/language-groups", createLanguageGroupRoutes())
-    .route("/job-templates", createJobTemplateRoutes({ jobQueue: options.jobQueue }));
+    .route("/ai-action-costs", createAiActionCostRoutes());
 }
 
-export function createOrgTmsRoutes(options: OrgScopedRouteOptions) {
+export function createOrgTmsRoutes() {
   return new Hono()
     .route("/external-tms-provider-credential", createExternalTmsProviderCredentialRoutes())
-    .route(
-      "/tms-provider",
-      createTmsProviderRoutes({
-        providerAgentTranslationQueue: options.providerAgentTranslationQueue,
-      }),
-    )
-    .route("/tms-agent-automation", createTmsAgentAutomationRoutes())
+    .route("/tms-provider", createTmsProviderRoutes())
     .route("/tms-dashboard-summary", createTmsDashboardSummaryRoutes())
     .route("/provider-credential", createProviderCredentialRoutes());
 }
@@ -197,36 +152,21 @@ export function createOrgTmsRoutes(options: OrgScopedRouteOptions) {
 export function createOrgIntegrationsRoutes() {
   return new Hono()
     .route("/contentful-connections", createContentfulConnectionRoutes())
-    .route("/webflow-connections", createWebflowConnectionRoutes())
+    .route("/zendesk-connections", createZendeskConnectionRoutes())
+    .route("/account-syncs", createAccountSyncsRoutes())
     .route("/mcp-server-connections", createMcpServerConnectionRoutes())
-    .route("/storyblok-connections", createStoryblokConnectionRoutes())
     .route("/semrush-connections", createSemrushConnectionRoutes())
     .route("/zernio-connections", createZernioConnectionRoutes())
-    .route("/ahrefs-connections", createAhrefsConnectionRoutes())
-    .route("/braze", createBrazeRoutes())
-    .route("/loops", createLoopsRoutes())
-    .route("/customer-io", createCustomerIoRoutes())
-    .route("/hubspot", createHubspotRoutes())
-    .route("/mailchimp", createMailchimpRoutes())
-    .route("/linear", createLinearRoutes())
-    .route("/iterable", createIterableRoutes())
-    .route("/intercom-connections", createIntercomConnectionRoutes())
-    .route("/canva-connections", createCanvaConnectionRoutes())
-    .route("/figma-connections", createFigmaConnectionRoutes())
-    .route("/sanity-connections", createSanityConnectionRoutes())
-    .route("/google-drive", createGoogleDriveRoutes());
+    .route("/canva-connections", createCanvaConnectionRoutes());
 }
 
 export function createOrgAgentsRoutes() {
   return new Hono()
-    .route("/agent-email", createAgentEmailRoutes())
     .route("/agent-slack", createAgentSlackRoutes())
     .route("/slack-connect", createSlackConnectRoutes())
+    .route("/slack-direct-messages", createSlackDirectMessagesRoutes())
     .route("/github-installation", createGithubInstallationRoutes())
-    .route("/gitlab", createGitlabRoutes())
-    .route("/bitbucket", createBitbucketRoutes())
-    .route("/intercom", createIntercomRoutes())
-    .route("/sanity", createSanityRoutes());
+    .route("/gitlab", createGitlabRoutes());
 }
 
 export function createOrgWorkspaceRoutes(
@@ -234,7 +174,6 @@ export function createOrgWorkspaceRoutes(
 ) {
   return new Hono()
     .route("/webhook-endpoints", createWebhookEndpointRoutes())
-    .route("/cdn-destinations", createCdnDestinationRoutes())
     .route(
       "/sample-workspace",
       createSampleWorkspaceRoutes({ fileStorageAdapter: options.fileStorageAdapter }),
@@ -246,7 +185,7 @@ export function createOrgScopedAppRoutes(options: OrgScopedRouteOptions) {
     .route("/", createOrgInboxRoutes(options))
     .route("/", createOrgKnowledgeRoutes(options))
     .route("/", createOrgProjectsRoutes(options))
-    .route("/", createOrgTmsRoutes(options))
+    .route("/", createOrgTmsRoutes())
     .route("/", createOrgIntegrationsRoutes())
     .route("/", createOrgAgentsRoutes())
     .route("/", createOrgWorkspaceRoutes(options));

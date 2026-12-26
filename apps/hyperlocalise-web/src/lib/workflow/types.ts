@@ -21,6 +21,8 @@ export type JobEventData<Kind extends string, Type extends string = string> = {
 
 export type TranslationJobEventData = JobEventData<"translation", "string" | "file" | "keys"> & {
   knowledgeMemoryEnabled?: boolean;
+  /** File jobs: run only these of the job's languages, for a retry of the ones left. */
+  targetLocales?: string[];
 };
 
 export type ReviewJobEventData = JobEventData<"review", "native">;
@@ -101,33 +103,14 @@ export type GithubPullRequestReviewTask = {
 
 export type GithubPullRequestReviewQueue = JobQueue<GithubPullRequestReviewTask>;
 
-export type ProviderAgentTranslationEventData = {
-  agentRunId: string;
+export type IssueAgentReplyEventData = {
+  replyId: string;
   organizationId: string;
+  /** Which try this is. A later retry makes the earlier one stop. */
+  attempt: number;
 };
 
-export type ProviderAgentTranslationQueue = JobQueue<ProviderAgentTranslationEventData>;
-
-export type ProviderAgentQaEventData = {
-  agentRunId: string;
-  organizationId: string;
-};
-
-export type ProviderAgentQaQueue = JobQueue<ProviderAgentQaEventData>;
-
-export type ProviderAgentCommentEventData = {
-  agentRunId: string;
-  organizationId: string;
-};
-
-export type ProviderAgentCommentQueue = JobQueue<ProviderAgentCommentEventData>;
-
-export type ProviderAgentWritebackEventData = {
-  agentRunId: string;
-  organizationId: string;
-};
-
-export type ProviderAgentWritebackQueue = JobQueue<ProviderAgentWritebackEventData>;
+export type IssueAgentReplyQueue = JobQueue<IssueAgentReplyEventData>;
 
 export type GithubRepositoryAutomationQueue = JobQueue<{
   jobId: string;
@@ -177,9 +160,23 @@ export type TranslationFileImportEventData = {
   importStatus?: "approve_changed" | "approved" | "needs_review";
   /** Name of the uploaded file. An XLIFF upload is read as XLIFF whatever the source format. */
   translationFilename?: string;
+  /**
+   * Set for a file a person uploads: hidden, locked and equal-to-source strings and approved
+   * translations are skipped unless these allow them.
+   */
+  protections?: { allowEqualToSource?: boolean; overwriteApproved?: boolean };
 };
 
 export type TranslationFileImportQueue = JobQueue<TranslationFileImportEventData>;
+
+/** A project translation build to render and zip in the background. */
+export type TranslationBuildEventData = {
+  organizationId: string;
+  projectId: string;
+  buildId: string;
+};
+
+export type TranslationBuildQueue = JobQueue<TranslationBuildEventData>;
 
 /** Pre-rendered Issue Sheet Inbox email for the Resend delivery workflow. */
 export type IssueNotificationEmailEventData = {

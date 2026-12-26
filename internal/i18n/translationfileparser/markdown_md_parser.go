@@ -210,6 +210,7 @@ func collectMarkdownBodyCandidates(content []byte, baseOffset int) []markdownSpa
 	root := standardMarkdownParser.Parse(content)
 	candidates := []markdownSpanCandidate{}
 	seen := map[string]struct{}{}
+	paths := newMarkdownPaths()
 
 	_ = ast.Walk(root, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
 		if !entering {
@@ -218,16 +219,16 @@ func collectMarkdownBodyCandidates(content []byte, baseOffset int) []markdownSpa
 
 		switch typed := n.(type) {
 		case *extast.Table:
-			appendTableCandidates(&candidates, seen, typed, content, baseOffset)
+			appendTableCandidates(&candidates, seen, paths, typed, content, baseOffset)
 			return ast.WalkSkipChildren, nil
 		case *ast.Heading, *ast.Paragraph:
-			appendBlockLineCandidates(&candidates, seen, n, baseOffset)
+			appendBlockLineCandidates(&candidates, seen, paths, n, baseOffset)
 		case *ast.CodeBlock, *ast.HTMLBlock:
 			return ast.WalkSkipChildren, nil
 		case *extast.Strikethrough:
 			// Wraps inline content; walk into children.
 		case *extast.DefinitionTerm, *extast.DefinitionDescription:
-			appendBlockLineCandidates(&candidates, seen, n, baseOffset)
+			appendBlockLineCandidates(&candidates, seen, paths, n, baseOffset)
 		case *extast.FootnoteDefinition:
 			return ast.WalkSkipChildren, nil
 		}
@@ -246,7 +247,7 @@ func markdownBlockSource(node ast.Node) []textm.Segment {
 	return block.Source()
 }
 
-func appendBlockLineCandidates(out *[]markdownSpanCandidate, seen map[string]struct{}, node ast.Node, baseOffset int) {
+func appendBlockLineCandidates(out *[]markdownSpanCandidate, seen map[string]struct{}, paths markdownPaths, node ast.Node, baseOffset int) {
 	segments := markdownBlockSource(node)
 	if len(segments) == 0 {
 		return
@@ -255,17 +256,17 @@ func appendBlockLineCandidates(out *[]markdownSpanCandidate, seen map[string]str
 	for i, segment := range segments {
 		start := baseOffset + segment.Start
 		stop := baseOffset + trimMarkdownSegmentStop(segment)
-		appendMarkdownCandidate(out, seen, start, stop, markdownNodePath(node, i))
+		appendMarkdownCandidate(out, seen, start, stop, paths.path(node, i))
 	}
 }
 
-func appendTableCandidates(out *[]markdownSpanCandidate, seen map[string]struct{}, table *extast.Table, content []byte, baseOffset int) {
+func appendTableCandidates(out *[]markdownSpanCandidate, seen map[string]struct{}, paths markdownPaths, table *extast.Table, content []byte, baseOffset int) {
 	rowIndex := 0
 	for child := table.FirstChild(); child != nil; child = child.NextSibling() {
 		switch typed := child.(type) {
 		case *extast.TableHeader:
 			if start, stop, ok := markdownTableRowSpan(typed, content, baseOffset); ok {
-				appendMarkdownCandidate(out, seen, start, stop, markdownNodePath(typed, 0))
+				appendMarkdownCandidate(out, seen, start, stop, paths.path(typed, 0))
 			}
 		case *extast.TableBody:
 			for row := typed.FirstChild(); row != nil; row = row.NextSibling() {
@@ -274,7 +275,7 @@ func appendTableCandidates(out *[]markdownSpanCandidate, seen map[string]struct{
 					continue
 				}
 				if start, stop, ok := markdownTableRowSpan(tableRow, content, baseOffset); ok {
-					appendMarkdownCandidate(out, seen, start, stop, markdownNodePath(table, 0)+"/row["+strconv.Itoa(rowIndex)+"]") // BOLT OPTIMIZATION: Use string concatenation and strconv.Itoa instead of fmt.Sprintf
+					appendMarkdownCandidate(out, seen, start, stop, paths.path(table, 0)+"/row["+strconv.Itoa(rowIndex)+"]") // BOLT OPTIMIZATION: Use string concatenation and strconv.Itoa instead of fmt.Sprintf
 				}
 				rowIndex++
 			}
@@ -345,7 +346,17 @@ func findMarkdownLineStop(content []byte, idx int) int {
 	return idx
 }
 
-func markdownNodePath(node ast.Node, lineIndex int) string {
+// markdownPaths builds the paths that key Markdown blocks. It numbers all children of a parent
+// at once, so a document with many blocks does not count each block's earlier siblings again.
+type markdownPaths struct {
+	ordinals map[ast.Node]int
+}
+
+func newMarkdownPaths() markdownPaths {
+	return markdownPaths{ordinals: map[ast.Node]int{}}
+}
+
+func (p markdownPaths) path(node ast.Node, lineIndex int) string {
 	// BOLT OPTIMIZATION: Append to slice and reverse to avoid O(N^2) prepending allocations.
 	var parts []string
 	for current := node; current != nil; current = current.Parent() {
@@ -353,7 +364,7 @@ func markdownNodePath(node ast.Node, lineIndex int) string {
 			break
 		}
 		// BOLT OPTIMIZATION: Use string concatenation and strconv.Itoa instead of fmt.Sprintf.
-		parts = append(parts, current.Kind().String()+"["+strconv.Itoa(markdownSiblingOrdinal(current))+"]")
+		parts = append(parts, current.Kind().String()+"["+strconv.Itoa(p.ordinal(current))+"]")
 	}
 	slices.Reverse(parts)
 	if lineIndex >= 0 {
@@ -362,14 +373,21 @@ func markdownNodePath(node ast.Node, lineIndex int) string {
 	return strings.Join(parts, "/")
 }
 
-func markdownSiblingOrdinal(node ast.Node) int {
-	ordinal := 0
-	for sibling := node.PreviousSibling(); sibling != nil; sibling = sibling.PreviousSibling() {
-		if sibling.Kind() == node.Kind() {
-			ordinal++
-		}
+// ordinal is how many earlier siblings have the node's kind.
+func (p markdownPaths) ordinal(node ast.Node) int {
+	if ordinal, ok := p.ordinals[node]; ok {
+		return ordinal
 	}
-	return ordinal
+	parent := node.Parent()
+	if parent == nil {
+		return 0
+	}
+	byKind := map[ast.NodeKind]int{}
+	for sibling := parent.FirstChild(); sibling != nil; sibling = sibling.NextSibling() {
+		p.ordinals[sibling] = byKind[sibling.Kind()]
+		byKind[sibling.Kind()]++
+	}
+	return p.ordinals[node]
 }
 
 func protectStandardMarkdownInlineSyntax(segment string) (string, map[string]string, string) {

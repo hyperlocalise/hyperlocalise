@@ -12,78 +12,70 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useMemo, useRef } from "react";
-import {
-  ArrowLeftIcon,
-  DotsThreeIcon,
-  DownloadSimpleIcon,
-  PlusIcon,
-  TextTIcon,
-  TrashIcon,
-  UploadSimpleIcon,
-  XIcon,
-} from "@phosphor-icons/react";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { useFailureNotice } from "@/components/ui/failure-notice";
+import { SelectionResultNotice, useSelectionResult } from "@/components/ui/selection-result";
+import { Grid } from "@/components/ui/layout/grid";
+import { useEffect, useMemo, useState } from "react";
+import { DownloadSimpleIcon, ListPlusIcon, UploadSimpleIcon } from "@phosphor-icons/react";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
-import { FormattedMessage, useIntl } from "react-intl";
+import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
 
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Spinner } from "@/components/ui/spinner";
-import { TypographyH1, TypographyP } from "@/components/ui/typography";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Title, TypographyP } from "@/components/ui/typography";
+import { useRemovedRow } from "@/hooks/use-removed-row";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { useOrgRouter } from "@/lib/navigation/use-org-router";
-import { normalizeSpellcheckWord } from "@/lib/spellcheck-dictionary/normalize-word";
-import { createDictionaryClient } from "@/lib/spellcheck-dictionary/client";
-
-import { ProjectChips } from "../../../_components/project-chips";
-import type { ApiDictionary } from "../../_components/dictionary-list";
 import {
-  DictionariesPageStoreProvider,
-  useDictionariesPageStore,
-} from "../../store/dictionaries-store-context";
-import { dictionaryDetailMessages } from "./dictionary-detail-page-content.messages";
+  createDictionaryClient,
+  type DictionaryRecord,
+  type DictionaryWord,
+} from "@/lib/spellcheck-dictionary/client";
+import { chunkItems } from "@/lib/spellcheck-dictionary/normalize-word";
 
-const DICTIONARY_WORDS_PAGE_SIZE = 200;
+import {
+  DictionaryStatusBanner,
+  type DictionaryStatus,
+} from "@/packages/dictionaries/editing-dictionaries/dictionary-status";
+import {
+  DictionaryDetailStoreProvider,
+  useDictionaryDetailStore,
+} from "../store/dictionary-detail-store-context";
+import { DictionaryHeader } from "@/packages/dictionaries/editing-dictionaries/dictionary-header";
+import { DictionaryWordForm } from "@/packages/dictionaries/adding-words/dictionary-word-form";
+import { WorkspaceDictionaryActivitySheet } from "./workspace-dictionary-activity-sheet";
+import { DictionaryAddManyDialog } from "@/packages/dictionaries/adding-words/dictionary-add-many-dialog";
+import { DictionaryDeleteDialog } from "@/packages/dictionaries/editing-dictionaries/dictionary-delete-dialog";
+import { dictionaryDetailMessages as messages } from "./dictionary-detail-page-content.messages";
+import { DictionaryEditDetailsDialog } from "@/packages/dictionaries/editing-dictionaries/dictionary-edit-details-dialog";
+import { DictionaryImportDialog } from "@/packages/dictionaries/adding-words/dictionary-import-dialog";
+import { dictionaryImportMessages } from "@/packages/dictionaries/adding-words/dictionary-import.messages";
+import type { DictionaryImportRunner } from "@/packages/dictionaries/adding-words/dictionary-word-input";
+import { DictionaryImportResult } from "@/packages/dictionaries/adding-words/dictionary-import-result";
+import { DictionaryLocalePicker } from "@/packages/dictionaries/editing-dictionaries/dictionary-locale-picker";
+import {
+  DictionaryProjectsPanel,
+  type DictionaryPanelProject,
+  type DictionaryProjectLinks,
+} from "@/packages/dictionaries/editing-dictionaries/dictionary-projects-panel";
+import { dictionaryVariantGroups } from "@/packages/dictionaries/editing-dictionaries/dictionary-variants";
+import { DictionaryVariantsPanel } from "@/packages/dictionaries/editing-dictionaries/dictionary-variants-panel";
+import { DictionaryWordsPanel } from "@/packages/dictionaries/editing-dictionaries/dictionary-words-panel";
 
-type DictionaryWord = {
-  id: string;
-  locale: string;
-  word: string;
-  createdAt: string;
-};
-
-type DictionaryProject = {
-  projectId: string;
-  projectName: string;
-  priority: number;
-};
-
-type ProjectOption = {
-  id: string;
-  name: string;
-};
+const DICTIONARY_WORDS_PAGE_SIZE = 50;
+const SEARCH_DELAY_MS = 250;
+const wordKey = (word: DictionaryWord) => word.id;
+const panelProjectKey = (project: DictionaryPanelProject) => project.id;
+const FALLBACK_LOCALE = "en-US";
+/** go-svc refuses a bulk action on more words than this at once. */
+const BULK_WORDS_MAX = 500;
 
 export function DictionaryDetailPageContent({
   organizationSlug,
@@ -95,129 +87,180 @@ export function DictionaryDetailPageContent({
   canWriteDictionaries: boolean;
 }) {
   return (
-    <DictionariesPageStoreProvider organizationSlug={organizationSlug}>
+    <DictionaryDetailStoreProvider key={`${organizationSlug}/${dictionaryId}`}>
       <DictionaryDetailPageView
+        organizationSlug={organizationSlug}
         dictionaryId={dictionaryId}
         canWriteDictionaries={canWriteDictionaries}
       />
-    </DictionariesPageStoreProvider>
+    </DictionaryDetailStoreProvider>
   );
 }
 
+function useDebounced<T>(value: T, delay: number): T {
+  const [debounced, setDebounced] = useState(value);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebounced(value), delay);
+    return () => window.clearTimeout(timer);
+  }, [value, delay]);
+  return debounced;
+}
+
+function downloadBlob(body: Blob, fileName: string) {
+  const href = URL.createObjectURL(body);
+  const link = document.createElement("a");
+  link.href = href;
+  link.download = fileName;
+  link.click();
+  URL.revokeObjectURL(href);
+}
+
 const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
+  organizationSlug,
   dictionaryId,
   canWriteDictionaries,
 }: {
+  organizationSlug: string;
   dictionaryId: string;
   canWriteDictionaries: boolean;
 }) {
   const intl = useIntl();
+  /** One place for each group of buttons, so a failure shows next to the one that was pressed. */
+  const headerFailure = useFailureNotice();
+  const exportFailure = useFailureNotice();
+  const addWordFailure = useFailureNotice();
+  const wordsFailure = useFailureNotice();
+  const bulkFailure = useFailureNotice();
+  const assignFailure = useFailureNotice();
+  const variantsFailure = useFailureNotice();
+  const deleteFailure = useFailureNotice();
+  const headerMark = useDoneMark();
+  const addedMark = useDoneMark();
+  const wordMark = useDoneMark();
+  const addManyResult = useSelectionResult();
+  const bulkResult = useSelectionResult();
   const router = useOrgRouter();
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
   const dictionaryClient = useMemo(() => createDictionaryClient(goSvcClient), [goSvcClient]);
-  const store = useDictionariesPageStore();
-  const organizationSlug = store.organizationSlug;
-  const locale = store.detailLocale;
-  const word = store.detailWord;
-  const importInputRef = useRef<HTMLInputElement>(null);
+  const store = useDictionaryDetailStore();
+  const param = { organizationSlug, dictionaryId };
   const dictionariesHref = `/org/${organizationSlug}/dictionaries`;
+  const projectLinks: DictionaryProjectLinks = {
+    project: ({ projectId, ...link }) => (
+      <OrgNavLink href={`/org/${organizationSlug}/projects/${projectId}`} {...link} />
+    ),
+    allProjects: (link) => <OrgNavLink href={`/org/${organizationSlug}/projects`} {...link} />,
+  };
+  const query = useDebounced(store.searchQuery.trim(), SEARCH_DELAY_MS);
+
+  /** Runs a request and turns its failure into readable text. */
+  async function call<T>(request: () => Promise<T>, fallback: MessageDescriptor): Promise<T> {
+    try {
+      return await request();
+    } catch (error) {
+      throw new Error(goSvcErrorMessage(error, intl.formatMessage(fallback)), { cause: error });
+    }
+  }
 
   const dictionaryQuery = useQuery({
     queryKey: ["spellcheck-dictionary", organizationSlug, dictionaryId],
-    queryFn: async () => {
-      try {
-        const response = await dictionaryClient.get({
-          param: { organizationSlug, dictionaryId },
-        });
-        return response.dictionary as ApiDictionary;
-      } catch (error) {
-        throw new Error(
-          goSvcErrorMessage(error, intl.formatMessage(dictionaryDetailMessages.loadFailed)),
-          { cause: error },
-        );
-      }
-    },
+    queryFn: async () =>
+      (await call(() => dictionaryClient.get({ param }), messages.loadFailed)).dictionary,
   });
+  const dictionary = dictionaryQuery.data;
+  const status: DictionaryStatus = dictionary?.status ?? "active";
+  const canEdit = canWriteDictionaries && status !== "archived";
+  const localeCounts = dictionary?.localeCounts ?? [];
+
+  const projectsQuery = useQuery({
+    queryKey: ["dictionary-projects", organizationSlug, dictionaryId],
+    queryFn: async () =>
+      (await call(() => dictionaryClient.projects({ param }), messages.loadFailed)).projects ?? [],
+  });
+  const projects = projectsQuery.data ?? [];
+
+  const workspaceProjectsQuery = useQuery({
+    queryKey: ["dictionary-available-projects", organizationSlug],
+    queryFn: async () =>
+      (await call(() => goSvcClient.project.list(organizationSlug), messages.loadFailed))
+        .projects ?? [],
+  });
+  const workspaceProjects = workspaceProjectsQuery.data ?? [];
+  const attachedIds = new Set(projects.map((project) => project.projectId));
+  const attachedProjects = workspaceProjects.filter((project) => attachedIds.has(project.id));
+  const projectLocales = attachedProjects.flatMap((project) => [
+    ...(project.sourceLocale ? [project.sourceLocale] : []),
+    ...(project.targetLocales ?? []),
+  ]);
+
+  const locale = store.locale || localeCounts[0]?.locale || projectLocales[0] || FALLBACK_LOCALE;
+  const localeTotal = localeCounts.find((entry) => entry.locale === locale)?.count ?? 0;
+
+  const sharedLocales = dictionary?.sharedLocales ?? [];
+  const variantGroups = dictionaryVariantGroups({
+    localeCounts,
+    projectLocales,
+    sharedLocales,
+    selectedLocale: locale,
+  });
+  const sharedVariants =
+    variantGroups.find((group) => group.shared && group.base === locale)?.variants ?? null;
 
   const wordsQuery = useInfiniteQuery({
-    queryKey: ["dictionary-words", organizationSlug, dictionaryId, locale],
+    queryKey: ["dictionary-words", organizationSlug, dictionaryId, locale, query, store.sort],
+    enabled: dictionaryQuery.isSuccess,
     initialPageParam: 0,
     queryFn: async ({ pageParam }) => {
-      try {
-        const response = await dictionaryClient.words({
-          param: { organizationSlug, dictionaryId },
-          query: {
-            locale,
-            limit: String(DICTIONARY_WORDS_PAGE_SIZE),
-            offset: String(pageParam),
-          },
-        });
-        return {
-          words: (response.words ?? []) as DictionaryWord[],
-          total: Number(response.total ?? 0),
-          offset: pageParam,
-        };
-      } catch (error) {
-        throw new Error(
-          goSvcErrorMessage(error, intl.formatMessage(dictionaryDetailMessages.loadFailed)),
-          { cause: error },
-        );
-      }
+      const response = await call(
+        () =>
+          dictionaryClient.words({
+            param,
+            query: {
+              locale,
+              q: query,
+              sort: store.sort,
+              limit: String(DICTIONARY_WORDS_PAGE_SIZE),
+              offset: String(pageParam),
+            },
+          }),
+        messages.loadFailed,
+      );
+      return { words: response.words ?? [], total: Number(response.total ?? 0), offset: pageParam };
     },
     getNextPageParam: (lastPage) => {
       const nextOffset = lastPage.offset + lastPage.words.length;
       return nextOffset < lastPage.total ? nextOffset : undefined;
     },
+    // A search or sort keeps the rows it had until the new ones arrive. Another locale's never stay.
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey[3] === locale ? previous : undefined,
   });
-  const dictionaryWords = useMemo(
+  const words = useMemo(
     () => wordsQuery.data?.pages.flatMap((page) => page.words) ?? [],
     [wordsQuery.data?.pages],
   );
-  const totalWords = wordsQuery.data?.pages[0]?.total ?? 0;
-
-  const projectsQuery = useQuery({
-    queryKey: ["dictionary-projects", organizationSlug, dictionaryId],
-    queryFn: async () => {
-      try {
-        const response = await dictionaryClient.projects({
-          param: { organizationSlug, dictionaryId },
-        });
-        return (response.projects ?? []) as DictionaryProject[];
-      } catch (error) {
-        throw new Error(
-          goSvcErrorMessage(error, intl.formatMessage(dictionaryDetailMessages.loadFailed)),
-          { cause: error },
-        );
+  const removedWord = useRemovedRow(words, wordKey, `${locale} ${query} ${store.sort}`);
+  const matchingTotal = wordsQuery.data?.pages[0]?.total ?? 0;
+  const wordsLoadError = dictionaryQuery.isLoadingError
+    ? // The words wait for the dictionary, so load that first.
+      {
+        more: false,
+        retrying: dictionaryQuery.isFetching,
+        onRetry: () => void dictionaryQuery.refetch(),
       }
-    },
-  });
+    : wordsQuery.isError
+      ? {
+          more: wordsQuery.isFetchNextPageError,
+          retrying: wordsQuery.isFetching,
+          onRetry: () =>
+            void (wordsQuery.isFetchNextPageError
+              ? wordsQuery.fetchNextPage()
+              : wordsQuery.refetch()),
+        }
+      : null;
 
-  const availableProjectsQuery = useQuery({
-    queryKey: ["dictionary-available-projects", organizationSlug],
-    enabled: canWriteDictionaries,
-    queryFn: async () => {
-      try {
-        const body = await goSvcClient.project.list(organizationSlug);
-        return (body.projects ?? []) as ProjectOption[];
-      } catch (error) {
-        throw new Error(
-          goSvcErrorMessage(error, intl.formatMessage(dictionaryDetailMessages.loadFailed)),
-          { cause: error },
-        );
-      }
-    },
-  });
-
-  const attachedIds = useMemo(
-    () => new Set((projectsQuery.data ?? []).map((project) => project.projectId)),
-    [projectsQuery.data],
-  );
-  const availableProjects = (availableProjectsQuery.data ?? []).filter(
-    (project) => !attachedIds.has(project.id),
-  );
-
-  const invalidateDictionary = async () => {
+  async function invalidateDictionary() {
     await Promise.all([
       queryClient.invalidateQueries({
         queryKey: ["spellcheck-dictionary", organizationSlug, dictionaryId],
@@ -228,444 +271,655 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
       queryClient.invalidateQueries({
         queryKey: ["dictionary-projects", organizationSlug, dictionaryId],
       }),
+      queryClient.invalidateQueries({
+        queryKey: ["dictionary-activity", organizationSlug, dictionaryId],
+      }),
       queryClient.invalidateQueries({ queryKey: ["spellcheck-dictionaries", organizationSlug] }),
     ]);
-  };
+  }
 
   const addWord = useMutation({
-    mutationFn: async () => {
-      const parsed = normalizeSpellcheckWord(word);
-      if (!parsed) {
-        throw new Error(intl.formatMessage(dictionaryDetailMessages.wordRequired));
-      }
-      try {
-        await dictionaryClient.addWord({
-          param: { organizationSlug, dictionaryId },
-          json: { locale: locale.trim(), word: parsed.word },
-        });
-      } catch (error) {
-        throw new Error(
-          goSvcErrorMessage(error, intl.formatMessage(dictionaryDetailMessages.addFailed)),
-          { cause: error },
-        );
-      }
+    onMutate: addWordFailure.clear,
+    mutationFn: ({ word, wordLocale }: { word: string; wordLocale: string }) =>
+      call(
+        () => dictionaryClient.addWord({ param, json: { locale: wordLocale, word } }),
+        messages.addFailed,
+      ),
+    onSuccess: async (_, { word }) => {
+      await invalidateDictionary();
+      addedMark.show(intl.formatMessage(doneMarkMessages.added));
+      wordMark.show(intl.formatMessage(doneMarkMessages.added), word);
     },
-    onSuccess: async () => {
-      store.clearDetailWord();
+    onError: (error) => addWordFailure.show(intl.formatMessage(messages.addFailed), error),
+  });
+
+  /** Puts removed words back; used by Undo. */
+  const restoreWords = useMutation({
+    onMutate: wordsFailure.clear,
+    mutationFn: ({ restore, wordLocale }: { restore: DictionaryWord[]; wordLocale: string }) =>
+      call(async () => {
+        for (const matchCase of [false, true]) {
+          const entries = restore.filter((entry) => (entry.matchCase ?? false) === matchCase);
+          if (entries.length === 0) continue;
+          await dictionaryClient.importWords({
+            param,
+            json: {
+              locale: wordLocale,
+              content: entries.map((entry) => entry.word).join("\n"),
+              origin: "paste",
+              ...(matchCase ? { matchCase } : {}),
+            },
+          });
+        }
+      }, messages.restoreWordsFailed),
+    onSuccess: async (_, { restore }) => {
+      await invalidateDictionary();
+      removedWord.clear();
+      bulkResult.clear();
+      wordMark.show(
+        intl.formatMessage(doneMarkMessages.restored),
+        restore.map((entry) => entry.word),
+      );
+    },
+    onError: (error) => wordsFailure.show(intl.formatMessage(messages.restoreWordsFailed), error),
+  });
+
+  const removeWord = useMutation({
+    onMutate: wordsFailure.clear,
+    mutationFn: (entry: DictionaryWord) =>
+      call(
+        () => dictionaryClient.removeWord({ param: { ...param, wordId: entry.id } }),
+        messages.removeFailed,
+      ),
+    onSuccess: async (_, entry) => {
+      removedWord.remove(entry, intl.formatMessage(doneMarkMessages.removed), { canUndo: true });
       await invalidateDictionary();
     },
-    onError: (error) => {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : intl.formatMessage(dictionaryDetailMessages.addFailed),
-      );
+    onError: (error) => wordsFailure.show(intl.formatMessage(messages.removeFailed), error),
+  });
+
+  const setMatchCase = useMutation({
+    onMutate: wordsFailure.clear,
+    mutationFn: ({ entry, matchCase }: { entry: DictionaryWord; matchCase: boolean }) =>
+      call(
+        () =>
+          dictionaryClient.updateWord({
+            param: { ...param, wordId: entry.id },
+            json: { matchCase },
+          }),
+        messages.matchCaseFailed,
+      ),
+    onSuccess: invalidateDictionary,
+    onError: (error) => wordsFailure.show(intl.formatMessage(messages.matchCaseFailed), error),
+  });
+
+  const setSharedLocales = useMutation({
+    onMutate: variantsFailure.clear,
+    mutationFn: (next: string[]) =>
+      call(
+        () => dictionaryClient.update({ param, json: { sharedLocales: next } }),
+        messages.updateFailed,
+      ),
+    onSuccess: invalidateDictionary,
+    onError: (error) => variantsFailure.show(intl.formatMessage(messages.updateFailed), error),
+  });
+
+  const bulkWords = useMutation({
+    onMutate: () => {
+      bulkFailure.clear();
+      bulkResult.clear();
+    },
+    mutationFn: async ({
+      wordIds,
+      ...input
+    }: {
+      action: "delete" | "move";
+      wordIds: string[];
+      locale?: string;
+    }) => {
+      const totals = { deleted: 0, moved: 0, skipped: 0 };
+      for (const chunk of chunkItems(wordIds, BULK_WORDS_MAX)) {
+        const result = await call(
+          () => dictionaryClient.bulkWords({ param, json: { ...input, wordIds: chunk } }),
+          messages.bulkFailed,
+        );
+        totals.deleted += result.deleted ?? 0;
+        totals.moved += result.moved ?? 0;
+        totals.skipped += result.skipped ?? 0;
+      }
+      return totals;
+    },
+    // Also after a failure: the requests before it have changed their words.
+    onSettled: invalidateDictionary,
+    onError: (error) => bulkFailure.show(intl.formatMessage(messages.bulkFailed), error),
+  });
+
+  async function bulkDelete(wordIds: string[]) {
+    const removed = words.filter((entry) => wordIds.includes(entry.id));
+    const wordLocale = locale;
+    const result = await bulkWords.mutateAsync({ action: "delete", wordIds });
+    bulkResult.show({
+      title: intl.formatMessage(messages.wordsRemoved, {
+        count: result.deleted,
+        locale: wordLocale,
+      }),
+      action: {
+        label: intl.formatMessage(doneMarkMessages.undo),
+        onClick: () => restoreWords.mutate({ restore: removed, wordLocale }),
+      },
+    });
+  }
+
+  async function bulkMove(wordIds: string[], target: string) {
+    const result = await bulkWords.mutateAsync({ action: "move", wordIds, locale: target });
+    bulkResult.show({
+      title:
+        result.moved > 0
+          ? intl.formatMessage(messages.wordsMoved, { count: result.moved, locale: target })
+          : undefined,
+      reasons:
+        result.skipped > 0
+          ? [intl.formatMessage(messages.wordsMovedSkipped, { count: result.skipped })]
+          : [],
+    });
+  }
+
+  const updateDictionary = useMutation({
+    onMutate: () => {
+      headerFailure.clear();
+      deleteFailure.clear();
+    },
+    mutationFn: (json: { name?: string; description?: string; status?: DictionaryStatus }) =>
+      call(() => dictionaryClient.update({ param, json }), messages.updateFailed),
+    onSuccess: async () => {
+      store.closeDialog();
+      await invalidateDictionary();
+      headerMark.show(intl.formatMessage(doneMarkMessages.saved));
+    },
+    onError: (error, json) => {
+      // The dialog for the name and description shows its own.
+      if (!json.status) return;
+      const place = store.dialog === "delete" ? deleteFailure : headerFailure;
+      place.show(intl.formatMessage(messages.updateFailed), error);
     },
   });
 
-  const deleteWord = useMutation({
-    mutationFn: async (wordId: string) => {
-      try {
-        await dictionaryClient.removeWord({
-          param: { organizationSlug, dictionaryId, wordId },
-        });
-      } catch (error) {
-        throw new Error(
-          goSvcErrorMessage(error, intl.formatMessage(dictionaryDetailMessages.addFailed)),
-          { cause: error },
-        );
-      }
+  const duplicateDictionary = useMutation({
+    onMutate: headerFailure.clear,
+    mutationFn: (source: DictionaryRecord) =>
+      call(
+        () =>
+          dictionaryClient.duplicate({
+            param,
+            json: { name: intl.formatMessage(messages.copyName, { name: source.name }) },
+          }),
+        messages.duplicateFailed,
+      ),
+    onSuccess: async (response) => {
+      await queryClient.invalidateQueries({
+        queryKey: ["spellcheck-dictionaries", organizationSlug],
+      });
+      router.push(`${dictionariesHref}/${response.dictionary.id}`);
     },
-    onSuccess: invalidateDictionary,
-    onError: (error) => {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : intl.formatMessage(dictionaryDetailMessages.addFailed),
-      );
-    },
-  });
-
-  const importWords = useMutation({
-    mutationFn: async (content: string) => {
-      try {
-        await dictionaryClient.importWords({
-          param: { organizationSlug, dictionaryId },
-          json: { locale: locale.trim(), content },
-        });
-      } catch (error) {
-        throw new Error(
-          goSvcErrorMessage(error, intl.formatMessage(dictionaryDetailMessages.importFailed)),
-          { cause: error },
-        );
-      }
-    },
-    onSuccess: invalidateDictionary,
-    onError: (error) => {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : intl.formatMessage(dictionaryDetailMessages.importFailed),
-      );
-    },
+    onError: (error) => headerFailure.show(intl.formatMessage(messages.duplicateFailed), error),
   });
 
   const attachProject = useMutation({
-    mutationFn: async (projectId: string) => {
-      try {
-        await dictionaryClient.attachProject({
-          param: { organizationSlug, dictionaryId },
-          json: { projectId },
-        });
-      } catch (error) {
-        throw new Error(
-          goSvcErrorMessage(error, intl.formatMessage(dictionaryDetailMessages.attachFailed)),
-          { cause: error },
-        );
-      }
-    },
+    onMutate: assignFailure.clear,
+    mutationFn: (projectId: string) =>
+      call(
+        () => dictionaryClient.attachProject({ param, json: { projectId } }),
+        messages.attachFailed,
+      ),
     onSuccess: invalidateDictionary,
-    onError: (error) => {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : intl.formatMessage(dictionaryDetailMessages.attachFailed),
-      );
-    },
+    onError: (error) => assignFailure.show(intl.formatMessage(messages.attachFailed), error),
   });
 
+  const panelProjects = useMemo(
+    () =>
+      (projectsQuery.data ?? []).map((project) => ({
+        id: project.projectId,
+        name: project.projectName,
+        icon: project.projectIcon,
+        priority: project.priority,
+        rank: project.rank,
+        dictionaryCount: project.dictionaryCount,
+      })),
+    [projectsQuery.data],
+  );
+  const removedProject = useRemovedRow<DictionaryPanelProject>(panelProjects, panelProjectKey);
+  const projectDone = useDoneMark();
+
   const detachProject = useMutation({
-    mutationFn: async (projectId: string) => {
-      try {
-        await dictionaryClient.detachProject({
-          param: { organizationSlug, dictionaryId, projectId },
-        });
-      } catch (error) {
-        throw new Error(
-          goSvcErrorMessage(error, intl.formatMessage(dictionaryDetailMessages.attachFailed)),
-          { cause: error },
-        );
-      }
+    onMutate: assignFailure.clear,
+    mutationFn: (project: DictionaryPanelProject) =>
+      call(
+        () => dictionaryClient.detachProject({ param: { ...param, projectId: project.id } }),
+        messages.detachFailed,
+      ),
+    onSuccess: async (_, project) => {
+      removedProject.remove(project, intl.formatMessage(doneMarkMessages.removed), {
+        canUndo: true,
+      });
+      await invalidateDictionary();
     },
-    onSuccess: invalidateDictionary,
-    onError: (error) => {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : intl.formatMessage(dictionaryDetailMessages.attachFailed),
-      );
+    onError: (error) => assignFailure.show(intl.formatMessage(messages.detachFailed), error),
+  });
+
+  const restoreProject = useMutation({
+    onMutate: assignFailure.clear,
+    mutationFn: (project: DictionaryPanelProject) =>
+      call(
+        // With its priority, so it returns to the same place in the project's order.
+        () =>
+          dictionaryClient.attachProject({
+            param,
+            json: { projectId: project.id, priority: project.priority },
+          }),
+        messages.attachFailed,
+      ),
+    onSuccess: async (_, project) => {
+      await invalidateDictionary();
+      removedProject.clear();
+      projectDone.show(intl.formatMessage(doneMarkMessages.restored), project.id);
     },
+    onError: (error) => assignFailure.show(intl.formatMessage(messages.attachFailed), error),
   });
 
   const deleteDictionary = useMutation({
-    mutationFn: async () => {
-      try {
-        await dictionaryClient.remove({
-          param: { organizationSlug, dictionaryId },
-        });
-      } catch (error) {
-        throw new Error(
-          goSvcErrorMessage(
-            error,
-            intl.formatMessage(dictionaryDetailMessages.deleteDictionaryFailed),
-          ),
-          { cause: error },
-        );
-      }
-    },
+    onMutate: deleteFailure.clear,
+    mutationFn: () =>
+      call(() => dictionaryClient.remove({ param }), messages.deleteDictionaryFailed),
     onSuccess: async () => {
       await queryClient.invalidateQueries({
         queryKey: ["spellcheck-dictionaries", organizationSlug],
       });
-      toast.success(intl.formatMessage(dictionaryDetailMessages.dictionaryDeleted));
-      store.setDeleteDictionaryDialogOpen(false);
+      // oxlint-disable-next-line hyperlocalise/no-success-toast -- The page closes with it.
+      toast.success(intl.formatMessage(messages.dictionaryDeleted));
+      store.closeDialog();
       router.push(dictionariesHref);
     },
-    onError: (error) => toast.error(error.message),
+    onError: (error) =>
+      deleteFailure.show(intl.formatMessage(messages.deleteDictionaryFailed), error),
   });
 
-  async function exportWords() {
+  function importRunner(origin: "file" | "paste", fileName?: string): DictionaryImportRunner {
+    return async (chunk, { dryRun }) =>
+      (
+        await call(
+          () =>
+            dictionaryClient.importWords({
+              param,
+              json: {
+                locale: chunk.locale,
+                content: chunk.content,
+                dryRun,
+                origin,
+                ...(fileName ? { fileName } : {}),
+              },
+            }),
+          origin === "file"
+            ? dictionaryImportMessages.importFailed
+            : dictionaryImportMessages.addManyFailed,
+        )
+      ).import;
+  }
+
+  async function exportWords(allLocales: boolean) {
+    const failure = allLocales ? headerFailure : exportFailure;
+    failure.clear();
     try {
       const response = await dictionaryClient.exportWords({
-        param: { organizationSlug, dictionaryId },
-        query: { locale: locale.trim() },
+        param,
+        query: allLocales ? {} : { locale },
       });
       const body = await response.blob.text();
-      const blob = new Blob([body], { type: response.contentType ?? "text/plain;charset=utf-8" });
-      const href = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = href;
-      link.download = `${locale.trim() || "dictionary"}.txt`;
-      link.click();
-      URL.revokeObjectURL(href);
+      const type =
+        response.contentType ??
+        (allLocales ? "text/csv;charset=utf-8" : "text/plain;charset=utf-8");
+      const base = allLocales ? (dictionary?.name ?? "dictionary") : locale;
+      downloadBlob(new Blob([body], { type }), `${base}.${allLocales ? "csv" : "txt"}`);
     } catch (error) {
-      toast.error(
-        goSvcErrorMessage(error, intl.formatMessage(dictionaryDetailMessages.exportFailed)),
+      const title = intl.formatMessage(
+        allLocales ? messages.exportAllFailed : messages.exportFailed,
       );
+      failure.show(title, goSvcErrorMessage(error, title));
     }
   }
 
-  const dictionary = dictionaryQuery.data;
-  const localeLabel = locale.trim() || "—";
+  const moveLocales = [
+    ...new Set([...localeCounts.map((entry) => entry.locale), ...projectLocales]),
+  ].filter((candidate) => candidate !== locale);
 
   return (
-    <main className="mx-auto flex w-full max-w-7xl flex-col gap-6">
-      <section className="flex flex-col gap-3">
-        <div className="flex items-center justify-between gap-2">
-          <Button
-            nativeButton={false}
-            render={<OrgNavLink href={dictionariesHref} />}
-            variant="ghost"
-            size="sm"
-            className="-ms-2 text-muted-foreground"
+    <Box
+      tagName="main"
+      centered
+      width="full"
+      maxWidth="page"
+      display="flex"
+      flexDirection="column"
+      spacing="3u"
+      data-testid={dictionary ? "page-dictionary" : undefined}
+    >
+      <DictionaryHeader
+        dictionary={dictionary ?? null}
+        isLoading={dictionaryQuery.isLoading}
+        loadError={dictionaryQuery.isError ? dictionaryQuery.error.message : null}
+        backLink={<OrgNavLink href={dictionariesHref} />}
+        status={status}
+        localeCounts={localeCounts}
+        locale={locale}
+        canWrite={canWriteDictionaries}
+        saving={updateDictionary.isPending}
+        duplicating={duplicateDictionary.isPending}
+        deleting={deleteDictionary.isPending}
+        done={headerMark.markAt()}
+        failure={headerFailure.notice}
+        onLocaleChange={(next) => store.setLocale(next)}
+        onStatusChange={(next) => updateDictionary.mutate({ status: next })}
+        onEditDetails={() => store.setDialogOpen("edit", true)}
+        onDuplicate={() => dictionary && duplicateDictionary.mutate(dictionary)}
+        onExport={() => void exportWords(true)}
+        onShowActivity={() => store.setDialogOpen("activity", true)}
+        onDelete={() => store.setDialogOpen("delete", true)}
+      />
+
+      {dictionary && status !== "active" ? (
+        <DictionaryStatusBanner
+          status={status}
+          projectNames={projectsQuery.data?.map((project) => project.projectName) ?? null}
+          wordCount={dictionary.wordCount}
+          canChange={canWriteDictionaries}
+          pending={updateDictionary.isPending}
+          onActivate={() => updateDictionary.mutate({ status: "active" })}
+        />
+      ) : null}
+
+      <Grid
+        columns={{ base: 1, extraLarge: ["fill", { min: "15rem", max: "17.5rem" }] }}
+        spacing="3u"
+      >
+        <section className="grid min-w-0 content-start gap-4">
+          <Box display="grid" spacing="0.5u">
+            <Title tagName="h2" typographyRole="section-title" tone="content">
+              <FormattedMessage {...messages.wordsTitle} />
+            </Title>
+            <TypographyP size="small" tone="subtle">
+              <FormattedMessage
+                {...(canEdit ? messages.localeHelp : messages.readOnlyLocaleHelp)}
+              />
+            </TypographyP>
+          </Box>
+          <Box
+            display="flex"
+            flexWrap="wrap"
+            alignY="center"
+            alignX="spaceBetween"
+            spacing="1.5u"
+            borderRadius="panel"
+            border="standard"
+            background="muted"
+            paddingX="2u"
+            paddingY="1.5u"
           >
-            <ArrowLeftIcon data-icon="inline-start" />
-            <FormattedMessage {...dictionaryDetailMessages.backToDictionaries} />
-          </Button>
-          {canWriteDictionaries && dictionary ? (
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                aria-label={intl.formatMessage(dictionaryDetailMessages.moreActions)}
-                className="inline-flex size-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-              >
-                <DotsThreeIcon className="size-5" weight="bold" />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuGroup>
-                  <DropdownMenuItem
-                    variant="destructive"
-                    onClick={() => store.setDeleteDictionaryDialogOpen(true)}
-                    disabled={deleteDictionary.isPending}
+            <DictionaryLocalePicker
+              locale={locale}
+              localeCounts={localeCounts}
+              projectLocales={projectLocales}
+              onChange={(next) => {
+                store.setLocale(next);
+                store.setSearchQuery("");
+              }}
+            />
+            <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
+              {canEdit ? (
+                <>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => store.setDialogOpen("add-many", true)}
                   >
-                    <TrashIcon />
-                    <FormattedMessage {...dictionaryDetailMessages.deleteDictionary} />
-                  </DropdownMenuItem>
-                </DropdownMenuGroup>
-              </DropdownMenuContent>
-            </DropdownMenu>
+                    <ListPlusIcon data-icon="inline-start" />
+                    <FormattedMessage {...messages.addMany} />
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => store.setDialogOpen("import", true)}
+                  >
+                    <UploadSimpleIcon data-icon="inline-start" />
+                    <FormattedMessage {...messages.importWords} />
+                  </Button>
+                </>
+              ) : null}
+              <Button type="button" variant="outline" onClick={() => void exportWords(false)}>
+                <DownloadSimpleIcon data-icon="inline-start" />
+                <FormattedMessage {...messages.exportWords} />
+              </Button>
+            </Row>
+          </Box>
+
+          {exportFailure.notice}
+          {addManyResult.shown ? (
+            <SelectionResultNotice result={addManyResult.shown} onDismiss={addManyResult.clear} />
           ) : null}
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <TextTIcon className="size-5 text-muted-foreground" />
-          {dictionary ? (
-            <Badge variant="outline">
-              {intl.formatMessage(dictionaryDetailMessages.wordCount, {
-                count: dictionary.wordCount,
-              })}
-            </Badge>
+
+          {canEdit ? (
+            <DictionaryWordForm
+              word={store.newWord}
+              onWordChange={(word) => store.setNewWord(word)}
+              pending={addWord.isPending}
+              done={addedMark.labelAt()}
+              failure={addWordFailure.notice}
+              onAdd={(word) =>
+                addWord.mutate(
+                  { word, wordLocale: locale },
+                  { onSuccess: () => store.setNewWord("") },
+                )
+              }
+            />
+          ) : status === "archived" && canWriteDictionaries ? (
+            <TypographyP size="small" tone="subtle">
+              <FormattedMessage {...messages.archivedReadOnly} />
+            </TypographyP>
           ) : null}
-        </div>
-        {dictionary ? (
-          <TypographyH1 className="text-3xl md:text-4xl" weight="bold">
-            {dictionary.name}
-          </TypographyH1>
-        ) : dictionaryQuery.isLoading ? (
-          <Skeleton className="h-10 w-64" />
-        ) : null}
-        {dictionaryQuery.isError ? (
-          <TypographyP className="text-destructive" size="small">
-            {dictionaryQuery.error instanceof Error
-              ? dictionaryQuery.error.message
-              : intl.formatMessage(dictionaryDetailMessages.loadFailed)}
-          </TypographyP>
-        ) : null}
-        <TypographyP className="max-w-3xl leading-6" size="small" tone="subtle">
-          {dictionary?.description ||
-            intl.formatMessage(dictionaryDetailMessages.descriptionFallback)}
-        </TypographyP>
-        <ProjectChips
-          projects={(projectsQuery.data ?? []).map((project) => ({
-            id: project.projectId,
-            name: project.projectName,
-          }))}
-          assignable={availableProjects.map((project) => ({ id: project.id, name: project.name }))}
-          loaded={projectsQuery.isSuccess}
+
+          {wordsFailure.notice}
+          <DictionaryWordsPanel
+            locale={locale}
+            words={words}
+            total={matchingTotal}
+            localeTotal={localeTotal}
+            loading={
+              dictionaryQuery.isLoading ||
+              wordsQuery.isLoading ||
+              // Finding nothing for the last search says nothing about this one.
+              (wordsQuery.isPlaceholderData && words.length === 0)
+            }
+            loadError={wordsLoadError}
+            canEdit={canEdit}
+            query={store.searchQuery}
+            sort={store.sort}
+            onQueryChange={(value) => store.setSearchQuery(value)}
+            onSortChange={(value) => store.setSort(value)}
+            onRemove={(entry) => removeWord.mutate(entry)}
+            removing={removeWord.isPending}
+            removed={removedWord}
+            onRestore={(entry) =>
+              restoreWords.mutate({ restore: [entry], wordLocale: entry.locale })
+            }
+            restoring={restoreWords.isPending}
+            done={wordMark}
+            sharedVariants={sharedVariants}
+            onMatchCaseChange={(entry, matchCase) => setMatchCase.mutate({ entry, matchCase })}
+            matchCasePending={setMatchCase.isPending}
+            moveLocales={moveLocales}
+            onBulkDelete={bulkDelete}
+            onBulkMove={bulkMove}
+            bulkPending={
+              bulkWords.isPending
+                ? {
+                    action: bulkWords.variables.action,
+                    count: bulkWords.variables.wordIds.length,
+                  }
+                : null
+            }
+            bulkFailure={bulkFailure.notice}
+            bulkResult={bulkResult}
+            hasMore={wordsQuery.hasNextPage}
+            loadingMore={wordsQuery.isFetchingNextPage}
+            pageSize={DICTIONARY_WORDS_PAGE_SIZE}
+            onLoadMore={() => void wordsQuery.fetchNextPage()}
+          />
+        </section>
+
+        <DictionaryProjectsPanel
+          links={projectLinks}
+          wordCount={dictionary?.wordCount ?? 0}
+          removed={removedProject}
+          done={projectDone}
+          assignable={workspaceProjects
+            // A project that shows Undo comes back with that button.
+            .filter((project) => !attachedIds.has(project.id) && !removedProject.markAt(project.id))
+            .map((project) => ({
+              id: project.id,
+              name: project.name,
+              icon: project.icon,
+              localeCount: new Set([
+                ...(project.sourceLocale ? [project.sourceLocale] : []),
+                ...(project.targetLocales ?? []),
+              ]).size,
+            }))}
+          workspaceHasProjects={workspaceProjects.length > 0}
+          loading={projectsQuery.isPending}
+          loadError={
+            projectsQuery.isError
+              ? {
+                  retrying: projectsQuery.isFetching,
+                  onRetry: () => void projectsQuery.refetch(),
+                }
+              : null
+          }
+          assignableLoading={workspaceProjectsQuery.isPending}
+          assignableLoadError={
+            workspaceProjectsQuery.isLoadingError
+              ? {
+                  retrying: workspaceProjectsQuery.isFetching,
+                  onRetry: () => void workspaceProjectsQuery.refetch(),
+                }
+              : null
+          }
           canManage={canWriteDictionaries}
           assigning={attachProject.isPending}
           removing={detachProject.isPending}
+          restoring={restoreProject.isPending}
+          failure={assignFailure.notice}
           onAssign={(projectId) => attachProject.mutate(projectId)}
-          onRemove={(projectId) => detachProject.mutate(projectId)}
-          labels={{
-            usedIn: intl.formatMessage(dictionaryDetailMessages.usedInLabel),
-            empty: intl.formatMessage(dictionaryDetailMessages.emptyProjects),
-            assign: intl.formatMessage(dictionaryDetailMessages.assignProject),
-            noAssignable: intl.formatMessage(dictionaryDetailMessages.noAssignableProjects),
-            remove: (name) => intl.formatMessage(dictionaryDetailMessages.removeProject, { name }),
-          }}
-        />
-      </section>
-
-      <section className="grid gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-baseline gap-2">
-            <TypographyP size="small" weight="medium" tone="content">
-              <FormattedMessage {...dictionaryDetailMessages.wordsTitle} />
-            </TypographyP>
-            {wordsQuery.isSuccess ? (
-              <TypographyP size="xsmall" tone="subtle">
-                {intl.formatMessage(dictionaryDetailMessages.localeWordCount, {
-                  count: totalWords,
-                  locale: localeLabel,
-                })}
-              </TypographyP>
-            ) : null}
-          </div>
-          <div className="flex items-center gap-2">
-            {canWriteDictionaries ? (
-              <>
-                <input
-                  ref={importInputRef}
-                  type="file"
-                  accept=".txt,text/plain"
-                  className="hidden"
-                  onChange={(event) => {
-                    const file = event.currentTarget.files?.[0];
-                    event.currentTarget.value = "";
-                    if (!file) return;
-                    void file.text().then((content) => importWords.mutate(content));
-                  }}
-                />
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={importWords.isPending}
-                  onClick={() => importInputRef.current?.click()}
-                >
-                  {importWords.isPending ? (
-                    <Spinner data-icon="inline-start" />
-                  ) : (
-                    <UploadSimpleIcon data-icon="inline-start" />
-                  )}
-                  <FormattedMessage {...dictionaryDetailMessages.importWords} />
-                </Button>
-              </>
-            ) : null}
-            <Button type="button" variant="outline" onClick={() => void exportWords()}>
-              <DownloadSimpleIcon data-icon="inline-start" />
-              <FormattedMessage {...dictionaryDetailMessages.exportWords} />
-            </Button>
-          </div>
-        </div>
-
-        {canWriteDictionaries ? (
-          <form
-            className="flex flex-wrap items-center gap-2"
-            onSubmit={(event) => {
-              event.preventDefault();
-              addWord.mutate();
-            }}
-          >
-            <Input
-              aria-label={intl.formatMessage(dictionaryDetailMessages.localeLabel)}
-              value={locale}
-              onChange={(event) => store.setDetailLocale(event.target.value)}
-              placeholder={intl.formatMessage(dictionaryDetailMessages.localePlaceholder)}
-              className="w-28 font-mono text-xs"
-            />
-            <Input
-              aria-label={intl.formatMessage(dictionaryDetailMessages.wordLabel)}
-              value={word}
-              onChange={(event) => store.setDetailWord(event.target.value)}
-              placeholder={intl.formatMessage(dictionaryDetailMessages.wordPlaceholder)}
-              className="min-w-48 flex-1 sm:max-w-sm"
-            />
-            <Button type="submit" disabled={addWord.isPending || !word.trim()}>
-              <PlusIcon data-icon="inline-start" />
-              <FormattedMessage {...dictionaryDetailMessages.addWord} />
-            </Button>
-          </form>
-        ) : (
-          <Input
-            aria-label={intl.formatMessage(dictionaryDetailMessages.localeLabel)}
-            value={locale}
-            onChange={(event) => store.setDetailLocale(event.target.value)}
-            placeholder={intl.formatMessage(dictionaryDetailMessages.localePlaceholder)}
-            className="w-28 font-mono text-xs"
+          onRemove={(project) => detachProject.mutate(project)}
+          onRestore={(project) => restoreProject.mutate(project)}
+        >
+          <DictionaryVariantsPanel
+            groups={variantGroups}
+            canEdit={canEdit}
+            pending={setSharedLocales.isPending}
+            failure={variantsFailure.notice}
+            onChange={(base, shared) =>
+              setSharedLocales.mutate(
+                shared ? [...sharedLocales, base] : sharedLocales.filter((entry) => entry !== base),
+              )
+            }
           />
-        )}
-
-        {dictionaryWords.length === 0 && wordsQuery.isSuccess ? (
-          <div className="rounded-lg border border-dashed border-border px-4 py-10 text-center">
-            <TypographyP size="small" tone="subtle">
-              {intl.formatMessage(dictionaryDetailMessages.emptyWords, { locale: localeLabel })}
-            </TypographyP>
-          </div>
-        ) : (
-          <ul className="flex flex-wrap gap-1.5">
-            {dictionaryWords.map((entry) => (
-              <li
-                key={entry.id}
-                className="inline-flex h-7 items-center gap-1 rounded-md border border-border bg-muted/30 ps-2.5 pe-1 text-sm text-foreground"
-              >
-                <span className="max-w-64 truncate">{entry.word}</span>
-                {canWriteDictionaries ? (
-                  <button
-                    type="button"
-                    aria-label={intl.formatMessage(dictionaryDetailMessages.deleteWord, {
-                      word: entry.word,
-                    })}
-                    disabled={deleteWord.isPending}
-                    onClick={() => deleteWord.mutate(entry.id)}
-                    className="inline-flex size-5 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                  >
-                    <XIcon className="size-3" weight="bold" />
-                  </button>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        )}
-        {wordsQuery.hasNextPage ? (
-          <div>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={wordsQuery.isFetchingNextPage}
-              onClick={() => void wordsQuery.fetchNextPage()}
-            >
-              <FormattedMessage {...dictionaryDetailMessages.loadMore} />
-            </Button>
-          </div>
-        ) : null}
-      </section>
+        </DictionaryProjectsPanel>
+      </Grid>
 
       {dictionary ? (
-        <AlertDialog
-          open={store.deleteDictionaryDialogOpen}
-          onOpenChange={(open) => {
-            if (!deleteDictionary.isPending) {
-              store.setDeleteDictionaryDialogOpen(open);
+        <>
+          <DictionaryEditDetailsDialog
+            open={store.dialog === "edit"}
+            onOpenChange={(open) => store.setDialogOpen("edit", open)}
+            name={dictionary.name}
+            description={dictionary.description}
+            pending={updateDictionary.isPending}
+            error={
+              updateDictionary.isError && !updateDictionary.variables?.status
+                ? updateDictionary.error.message
+                : null
             }
-          }}
-        >
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>
-                <FormattedMessage {...dictionaryDetailMessages.confirmDeleteDictionaryTitle} />
-              </AlertDialogTitle>
-              <AlertDialogDescription>
-                {intl.formatMessage(dictionaryDetailMessages.confirmDeleteDictionaryDescription, {
-                  dictionaryName: dictionary.name,
-                })}
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel disabled={deleteDictionary.isPending}>
-                <FormattedMessage {...dictionaryDetailMessages.cancel} />
-              </AlertDialogCancel>
-              <Button
-                variant="destructive"
-                disabled={deleteDictionary.isPending}
-                onClick={() => deleteDictionary.mutate()}
-              >
-                {deleteDictionary.isPending ? <Spinner /> : <TrashIcon />}
-                <FormattedMessage {...dictionaryDetailMessages.deleteDictionary} />
-              </Button>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+            onSave={(values) => updateDictionary.mutate(values)}
+          />
+          <DictionaryAddManyDialog
+            open={store.dialog === "add-many"}
+            onOpenChange={(open) => store.setDialogOpen("add-many", open)}
+            locale={locale}
+            run={importRunner("paste")}
+            onDone={(summary) => {
+              store.closeDialog();
+              addManyResult.show({
+                title: intl.formatMessage(dictionaryImportMessages.addManyDone, {
+                  count: summary.imported,
+                  locale,
+                }),
+              });
+              void invalidateDictionary();
+            }}
+            onPartlySaved={() => void invalidateDictionary()}
+          />
+          <DictionaryImportDialog
+            open={store.dialog === "import"}
+            onOpenChange={(open) => store.setDialogOpen("import", open)}
+            locale={locale}
+            existingLocales={localeCounts.map((entry) => entry.locale)}
+            run={(fileName) => importRunner("file", fileName)}
+            onDone={(summary, fileName) => {
+              store.finishImport(summary, fileName);
+              void invalidateDictionary();
+            }}
+            onPartlySaved={() => void invalidateDictionary()}
+          />
+          <WorkspaceDictionaryActivitySheet
+            open={store.dialog === "activity"}
+            onOpenChange={(open) => store.setDialogOpen("activity", open)}
+            organizationSlug={organizationSlug}
+            dictionaryId={dictionaryId}
+            dictionaryName={dictionary.name}
+          />
+          {store.importResult ? (
+            <DictionaryImportResult
+              summary={store.importResult.summary}
+              fileName={store.importResult.fileName}
+              onDismiss={() => store.dismissImportResult()}
+            />
+          ) : null}
+          <DictionaryDeleteDialog
+            open={store.dialog === "delete"}
+            onOpenChange={(open) => {
+              store.setDialogOpen("delete", open);
+              if (!open) deleteFailure.clear();
+            }}
+            dictionaryName={dictionary.name}
+            wordCount={dictionary.wordCount}
+            status={status}
+            projects={
+              projectsQuery.isSuccess
+                ? projects.map((project) => project.projectName)
+                : projectsQuery.isError
+                  ? "failed"
+                  : "loading"
+            }
+            archiving={updateDictionary.isPending}
+            deleting={deleteDictionary.isPending}
+            failure={deleteFailure.notice}
+            // A press that lands while the dialog fades out must not run anything.
+            onArchive={() => {
+              if (store.dialog === "delete") updateDictionary.mutate({ status: "archived" });
+            }}
+            onDelete={() => {
+              if (store.dialog === "delete") deleteDictionary.mutate();
+            }}
+          />
+        </>
       ) : null}
-    </main>
+    </Box>
   );
 });

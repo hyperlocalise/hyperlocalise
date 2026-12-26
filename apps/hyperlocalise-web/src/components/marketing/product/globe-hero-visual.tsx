@@ -19,6 +19,7 @@ import { siGithub } from "simple-icons";
 import { Globe } from "@/components/ui/globe";
 
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
 
 type IntegrationCard = {
   id: string;
@@ -75,7 +76,7 @@ function FloatingCard({
   return (
     <motion.div
       className={cn(
-        "absolute flex items-center gap-2.5 rounded-2xl border border-border/60 bg-background/80 px-3 py-2.5 shadow-lg backdrop-blur-sm",
+        "absolute flex items-center gap-2.5 rounded-2xl border border-border-faint bg-background/80 px-3 py-2.5 shadow-floating backdrop-blur-sm",
         card.position,
       )}
       initial={{ opacity: 0, scale: 0.85 }}
@@ -95,7 +96,7 @@ function FloatingCard({
         },
       }}
     >
-      <div className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border/60 bg-muted/40 p-1.5">
+      <div className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border-faint bg-muted-faint p-1.5">
         {card.type === "simple-icon" && card.icon ? (
           <svg role="img" viewBox="0 0 24 24" className="size-full fill-foreground">
             <path d={card.icon.path} />
@@ -120,7 +121,7 @@ function ConcentricCircles({ shouldReduceMotion }: { shouldReduceMotion: boolean
       {[1, 2].map((i) => (
         <motion.div
           key={i}
-          className="absolute rounded-full border border-primary/20 dark:border-primary/30"
+          className="absolute rounded-full border border-primary-border"
           style={{
             width: `${70 + i * 24}%`,
             height: `${70 + i * 24}%`,
@@ -132,7 +133,7 @@ function ConcentricCircles({ shouldReduceMotion }: { shouldReduceMotion: boolean
             ease: "linear",
           }}
         >
-          <div className="absolute -top-1 left-1/2 size-1.5 -translate-x-1/2 rounded-full bg-primary/50 dark:bg-primary/70" />
+          <div className="absolute -top-1 left-1/2 size-1.5 -translate-x-1/2 rounded-full bg-primary-solid/50" />
         </motion.div>
       ))}
     </div>
@@ -143,15 +144,15 @@ export function GlobeHeroVisual() {
   const shouldReduceMotion = useReducedMotion();
 
   return (
-    <div className="relative flex shrink-0 items-center justify-center">
-      <div className="pointer-events-none absolute inset-0 rounded-full bg-primary/5 blur-3xl" />
+    <Box position="relative" display="flex" flexSize="fixed" alignY="center" alignX="center">
+      <div className="pointer-events-none absolute inset-0 rounded-full bg-primary-muted blur-3xl" />
       <ConcentricCircles shouldReduceMotion={shouldReduceMotion} />
       <div className="relative z-10 h-[300px] w-[300px] sm:h-[420px] sm:w-[420px] lg:h-[520px] lg:w-[520px]">
-        <Globe className="absolute inset-0 h-full w-full" />
+        <Globe />
       </div>
       {CARDS.map((card) => (
         <FloatingCard key={card.id} card={card} shouldReduceMotion={shouldReduceMotion} />
       ))}
-    </div>
+    </Box>
   );
 }

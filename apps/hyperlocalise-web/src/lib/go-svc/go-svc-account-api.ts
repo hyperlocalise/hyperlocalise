@@ -24,6 +24,8 @@ export type SessionAccount = {
   lastName: string | null;
   notificationPreferences: UserNotificationPreferences;
   preferences: UserPreferences | null;
+  /** When the person signed up. Missing from a service that is a version behind. */
+  createdAt?: string;
 };
 
 export type UpdateSessionProfileBody = {
@@ -44,6 +46,36 @@ export type SaveEditorLayoutBody = {
   hiddenViews: readonly string[];
 };
 
+/** Where a workspace is created from, recorded for analytics. */
+export type WorkspaceCreatedSource = "onboarding" | "another_workspace";
+
+export type CreateWorkspaceBody = {
+  name: string;
+  source: WorkspaceCreatedSource;
+};
+
+export type CreatedWorkspace = {
+  id: string;
+  name: string;
+  slug: string | null;
+  workosOrganizationId: string;
+};
+
+/** When someone is away or has time for more work. The same shape as `AvailabilityPeriod`. */
+export type AccountAvailabilityPeriod = {
+  id: string;
+  kind: "away" | "has_time";
+  /** The first and the last day, as ISO days in the person's own time zone. */
+  startsOn: string;
+  endsOn: string;
+  isNow: boolean;
+};
+
+export type AddAvailabilityBody = Pick<
+  AccountAvailabilityPeriod,
+  "kind" | "startsOn" | "endsOn"
+> & { timezone: string };
+
 export class GoSvcAccountApi {
   constructor(private readonly request: GoSvcRequest) {}
 
@@ -59,12 +91,46 @@ export class GoSvcAccountApi {
     });
   }
 
+  /** Creates a workspace with the signed-in person as its admin. */
+  async createWorkspace(body: CreateWorkspaceBody, options: GoSvcRequestOptions = {}) {
+    const { organization } = await this.request.json<{ organization: CreatedWorkspace }>(
+      "/v1/organizations",
+      { method: "POST", body, ...options },
+    );
+    return organization;
+  }
+
   updatePreferences(body: UserPreferences, options: GoSvcRequestOptions = {}) {
     return this.request.json<SessionAccount>("/v1/me/preferences", {
       method: "PATCH",
       body,
       ...options,
     });
+  }
+
+  /** The person's own periods that are not over, in every workspace. */
+  async availability(options: GoSvcRequestOptions = {}) {
+    const { periods } = await this.request.json<{ periods: AccountAvailabilityPeriod[] }>(
+      "/v1/me/availability",
+      options,
+    );
+    return periods;
+  }
+
+  async addAvailability(body: AddAvailabilityBody, options: GoSvcRequestOptions = {}) {
+    const { periods } = await this.request.json<{ periods: AccountAvailabilityPeriod[] }>(
+      "/v1/me/availability",
+      { method: "POST", body, ...options },
+    );
+    return periods;
+  }
+
+  async deleteAvailability(periodId: string, options: GoSvcRequestOptions = {}) {
+    const { periods } = await this.request.json<{ periods: AccountAvailabilityPeriod[] }>(
+      `/v1/me/availability/${encodeURIComponent(periodId)}`,
+      { method: "DELETE", ...options },
+    );
+    return periods;
   }
 
   async getEditorLayout(family: UserEditorLayoutFamily, options: GoSvcRequestOptions = {}) {

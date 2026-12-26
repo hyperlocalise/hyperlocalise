@@ -21,8 +21,9 @@ export const blogMessages = defineMessages({
     description: "Title for the marketing blog index page",
   },
   indexTagline: {
-    defaultMessage: "Building in the open — localisation, AI agents, and lessons from the road.",
-    id: "o0BB3/QSVT",
+    defaultMessage:
+      "Product news, engineering notes and practical guides for teams working across languages.",
+    id: "uSLnbzbcQ5",
     description: "Tagline under the blog index page title",
   },
   indexEmptyState: {
@@ -31,9 +32,36 @@ export const blogMessages = defineMessages({
     description: "Empty state on the blog index when there are no published posts",
   },
   relatedPostsTitle: {
-    defaultMessage: "Related posts",
-    id: "jhwzOupLZL",
+    defaultMessage: "Related articles",
+    id: "T4irs19vqc",
     description: "Heading for related blog posts on a blog post page",
+  },
+  latest: { defaultMessage: "Latest articles", id: "P2QsVyYw1G", description: "Blog · latest" },
+  allPosts: { defaultMessage: "All posts", id: "L92oegVhaZ", description: "Blog · allPosts" },
+  allArticles: {
+    defaultMessage: "All articles",
+    id: "CMvtHwPX2R",
+    description: "Blog · allArticles",
+  },
+  read: { defaultMessage: "Read article", id: "iWAhPGRWir", description: "Blog · read" },
+  showMore: {
+    defaultMessage: "Show more articles",
+    id: "DxoPA6inZN",
+    description: "Blog · showMore",
+  },
+  count: {
+    defaultMessage:
+      "Showing {shown, number} of {total, plural, one {# article} other {# articles}}",
+    id: "5TwoHBHunw",
+    description: "Blog · count",
+  },
+  contents: { defaultMessage: "In this article", id: "ZBZw48igrv", description: "Blog · contents" },
+  copy: { defaultMessage: "Copy link", id: "C4L9zo96d4", description: "Blog · copy" },
+  copied: { defaultMessage: "Link copied", id: "/svLCkk3Mw", description: "Blog · copied" },
+  copyError: {
+    defaultMessage: "Couldn't copy the link",
+    id: "hXWaOrinJD",
+    description: "Blog · copyError",
   },
   coverImageAlt: {
     defaultMessage: "Cover image for {title}",

@@ -10,9 +10,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { ApiJob } from "../../../jobs/_components/jobs-page-view";
-import type { ProjectListRow } from "../../_components/project-list";
+import { toProgressPercent } from "@/lib/projects/locale-progress/project-locale-progress";
+import type { ApiJob } from "../../../jobs/_components/job-row";
+import type { ProjectListRow } from "@/packages/projects/tracking-projects/project-list";
 import type { ProjectLocaleProgressRow } from "@/api/routes/project/project.schema";
+import type { ProjectSourceChanges } from "@/lib/go-svc/go-svc-project-api";
 
 export const projectOverviewFixture: ProjectListRow = {
   id: "project_website",
@@ -183,3 +185,124 @@ export const projectOverviewJobsFixture: ApiJob[] = [
     externalSyncState: null,
   },
 ];
+
+export const projectOverviewBranchesFixture = [
+  { name: "main", title: null },
+  { name: "release/holiday", title: "Holiday release" },
+];
+
+export const projectOverviewSetupFixture: ProjectListRow = {
+  ...projectOverviewFixture,
+  targetLocales: [],
+  openJobCount: 0,
+};
+
+export const projectOverviewApprovedLocaleProgressFixture: ProjectLocaleProgressRow[] =
+  projectOverviewLocaleProgressFixture.map((row) => ({
+    ...row,
+    translationProgress: 100,
+    approvalProgress: 100,
+    words: { total: row.words.total, translated: row.words.total, approved: row.words.total },
+    phrases: {
+      total: row.phrases.total,
+      translated: row.phrases.total,
+      approved: row.phrases.total,
+    },
+  }));
+
+const MANY_LOCALES = [
+  "ar-SA",
+  "bg-BG",
+  "cs-CZ",
+  "da-DK",
+  "de-DE",
+  "el-GR",
+  "es-ES",
+  "es-MX",
+  "et-EE",
+  "fi-FI",
+  "fr-CA",
+  "fr-FR",
+  "he-IL",
+  "hi-IN",
+  "hr-HR",
+  "hu-HU",
+  "id-ID",
+  "it-IT",
+  "ja-JP",
+  "ko-KR",
+  "lt-LT",
+  "lv-LV",
+  "nb-NO",
+  "nl-NL",
+  "pl-PL",
+  "pt-BR",
+  "pt-PT",
+  "ro-RO",
+  "ru-RU",
+  "sk-SK",
+  "sv-SE",
+  "tr-TR",
+];
+
+export const projectOverviewManyLocaleProgressFixture: ProjectLocaleProgressRow[] =
+  MANY_LOCALES.map((locale, index) => {
+    const translated = (index * 37) % 121;
+    const approved = Math.min(translated, (index * 23) % 121);
+    return {
+      locale,
+      translationProgress: toProgressPercent(translated, 120),
+      approvalProgress: toProgressPercent(approved, 120),
+      words: { total: 120, translated, approved },
+      phrases: {
+        total: 40,
+        translated: Math.round(translated / 3),
+        approved: Math.round(approved / 3),
+      },
+      lastActivityAt: null,
+    };
+  });
+
+export const projectOverviewAgentJobsFixture: ApiJob[] = [
+  {
+    ...projectOverviewJobsFixture[0]!,
+    id: "job_agent_homepage",
+    status: "running",
+    assigneeType: "agent",
+    lastError: null,
+    sourceFilename: "homepage.json",
+    externalTargetLocales: ["de-DE", "es-ES"],
+    updatedAt: new Date(Date.now() - 2 * 60 * 1000).toISOString(),
+  },
+];
+
+export const projectOverviewSourceChangesFixture: ProjectSourceChanges = {
+  firstImport: false,
+  strings: 5,
+  newStrings: 2,
+  changedStrings: 3,
+  words: 24,
+  files: [
+    {
+      sourcePath: "locales/en/cart.json",
+      newStrings: 1,
+      changedStrings: 1,
+      words: 9,
+      versionIds: ["7f0f3c54-6f53-4c0e-9a53-0a4a3a3c1a01"],
+      untranslatedLocales: ["de-DE"],
+    },
+    {
+      sourcePath: "locales/en/checkout.json",
+      newStrings: 1,
+      changedStrings: 2,
+      words: 15,
+      versionIds: ["7f0f3c54-6f53-4c0e-9a53-0a4a3a3c1a02"],
+      untranslatedLocales: ["de-DE", "es-ES"],
+    },
+  ],
+  locales: [
+    { locale: "fr-FR", untranslatedStrings: 0, untranslatedWords: 0, outdatedStrings: 3 },
+    { locale: "de-DE", untranslatedStrings: 5, untranslatedWords: 24, outdatedStrings: 0 },
+    { locale: "es-ES", untranslatedStrings: 2, untranslatedWords: 11, outdatedStrings: 1 },
+  ],
+};

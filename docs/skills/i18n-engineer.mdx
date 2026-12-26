@@ -1,0 +1,49 @@
+---
+title: "Build a localisable feature"
+sidebarTitle: "i18n-engineer"
+description: "Use i18n-engineer to write messages, handle plural forms and format values with the tools your project already uses."
+---
+
+```bash
+npx skills add hyperlocalise/hyperlocalise --skill i18n-engineer
+```
+
+## When to use it
+
+Use `i18n-engineer` when you build a feature or fix an existing one. The agent follows a nearby message through extraction and rendering. It uses the same conventions for your new copy, including errors and accessible labels.
+
+## Example — show the remaining file count
+
+Imagine you assemble a sentence from a number, a noun and a fixed ending.
+
+```js
+const label = count + " " + (count === 1 ? "file" : "files") + " remaining"
+```
+
+This gives translators no way to move the count or change the verb. In a project that uses ICU MessageFormat 1, the agent can move the whole sentence into a single message.
+
+```json
+{
+    "files.remaining": "{count, plural, =0 {No files remain} one {# file remains} other {# files remain}}"
+}
+```
+
+Pass the numeric count to the formatter. The exact match `=0` gives you a custom empty state. The locale decides which grammatical category applies to other numbers.
+
+| Count | English output |
+| --- | --- |
+| 0 | No files remain |
+| 1 | 1 file remains |
+| 12 | 12 files remain |
+
+For gettext or native mobile resources, the agent uses the project's own plural mechanism. Ask it to exercise the branches in a second locale and report which checks it ran.
+
+## Prompts to try
+
+```text
+Use i18n-engineer to build a file upload summary. Include the empty state, retry errors and screen reader announcement.
+```
+
+```text
+Use i18n-engineer to fix the billing date display. Keep calendar dates stable when the user changes time zones.
+```

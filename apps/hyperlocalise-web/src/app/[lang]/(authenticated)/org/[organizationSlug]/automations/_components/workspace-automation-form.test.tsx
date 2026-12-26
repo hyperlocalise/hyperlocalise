@@ -41,9 +41,15 @@ vi.mock("next/link", () => ({
   default: ({ children }: { children: ReactNode }) => children,
 }));
 
-vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
-  useGoSvcClient: () => ({ client: null, loading: true }),
-}));
+vi.mock("@/lib/go-svc/use-go-svc-client", async () => {
+  const { GoSvcClient } = await import("@/lib/go-svc/go-svc-client");
+  const client = new GoSvcClient({
+    // Same origin as the page, so happy-dom sends no preflight request.
+    baseUrl: window.location.origin,
+    getAccessToken: async () => "token",
+  });
+  return { useGoSvcClient: () => ({ client, loading: false }) };
+});
 
 const server = setupServer(
   ...automationEditorMswHandlers,
@@ -152,7 +158,9 @@ describe("WorkspaceAutomationEditor Bitbucket repo tool", () => {
       errors: { bitbucketRepository: "Connect Bitbucket in Integrations before using it." },
     });
 
-    expect(await screen.findByText("acme/docs")).toBeTruthy();
+    // The options stay in the page, hidden, so look at the trigger instead of the text.
+    const repository = await screen.findByRole("combobox", { name: "Repository" });
+    await waitFor(() => expect(repository.textContent).toContain("acme/docs"));
     expect(screen.getByText("Connect Bitbucket in Integrations before using it.")).toBeTruthy();
   });
 

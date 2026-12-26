@@ -1,5 +1,12 @@
-go_binary(
-    name = "visual-context-match",
+load("//tools/itest:defs.bzl", "go_integration_test")
+
+# Tests need PostgreSQL and Valkey; see tools/itest.
+# gazelle:map_kind go_test go_integration_test //tools/itest:defs.bzl
+
+load("@rules_go//go:def.bzl", "go_binary", "go_library")
+
+go_library(
+    name = "visual-context-match-lambda_lib",
     srcs = [
         "contract.go",
         "decision.go",
@@ -8,8 +15,70 @@ go_binary(
         "matcher.go",
         "repository.go",
         "textract.go",
+        "video.go",
+        "video-repository.go",
         "worker.go",
     ],
     importpath = "github.com/hyperlocalise/hyperlocalise/apps/visual-context-match-lambda",
+    visibility = ["//visibility:private"],
+    deps = [
+        "//internal/aipolicy",
+        "//internal/aisdk",
+        "//internal/objectstore",
+        "//internal/objectstore/s3compat",
+        "//internal/secretsmanager",
+        "//internal/servicelog",
+        "//internal/servicelog/lambdalog",
+        "@com_github_aws_aws_lambda_go//events",
+        "@com_github_aws_aws_lambda_go//lambda",
+        "@com_github_aws_aws_sdk_go_v2//aws",
+        "@com_github_aws_aws_sdk_go_v2_config//:config",
+        "@com_github_aws_aws_sdk_go_v2_service_secretsmanager//:secretsmanager",
+        "@com_github_aws_aws_sdk_go_v2_service_textract//:textract",
+        "@com_github_aws_aws_sdk_go_v2_service_textract//types",
+        "@com_github_aws_smithy_go//:smithy-go",
+        "@com_github_google_uuid//:uuid",
+        "@com_github_jackc_pgx_v5//:pgx",
+        "@com_github_jackc_pgx_v5//pgxpool",
+        "@org_golang_x_image//webp",
+        "@org_golang_x_sync//errgroup",
+    ],
+)
+
+go_binary(
+    name = "visual-context-match-lambda",
+    embed = [":visual-context-match-lambda_lib"],
     visibility = ["//visibility:public"],
+)
+
+go_integration_test(
+    name = "visual-context-match-lambda_test",
+    srcs = [
+        "decision_test.go",
+        "image_test.go",
+        "log_test.go",
+        "main_test.go",
+        "matcher_test.go",
+        "repository_test.go",
+        "video_test.go",
+        "worker_test.go",
+    ],
+    embed = [":visual-context-match-lambda_lib"],
+    deps = [
+        "//internal/aipolicy",
+        "//internal/aisdk",
+        "//internal/objectstore",
+        "//internal/objectstore/memory",
+        "//internal/servicelog/lambdalog",
+        "//internal/testenv",
+        "@com_github_aws_aws_lambda_go//events",
+        "@com_github_aws_aws_sdk_go_v2//aws",
+        "@com_github_aws_aws_sdk_go_v2_service_textract//:textract",
+        "@com_github_aws_aws_sdk_go_v2_service_textract//types",
+        "@com_github_aws_smithy_go//:smithy-go",
+        "@com_github_google_uuid//:uuid",
+        "@com_github_hugosmits86_nativewebp//:nativewebp",
+        "@com_github_jackc_pgx_v5//pgxpool",
+        "@com_github_stretchr_testify//require",
+    ],
 )

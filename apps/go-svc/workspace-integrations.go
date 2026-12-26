@@ -111,7 +111,7 @@ func (api *workspaceIntegrationsAPI) actor(ctx context.Context, claims AuthClaim
 	if err != nil {
 		return workspaceIntegrationsActor{}, mapOrganizationAccessError(err, workspaceIntegrationsFailure)
 	}
-	return workspaceIntegrationsActor(resolved), nil
+	return workspaceIntegrationsActor{userID: resolved.UserID, organizationID: resolved.OrganizationID, role: resolved.Role}, nil
 }
 
 type githubInstallationRecord struct {

@@ -42,6 +42,7 @@ import {
   parseDomainRoute,
   parseHyperlabRoute,
   parseProjectRoute,
+  parseContentEditorRoute,
   parseTeamRoute,
   stripAppLocalePrefix,
 } from "./navigation-config";
@@ -124,6 +125,19 @@ describe("navigation-config", () => {
         projectId,
       }),
     ).toBe(false);
+  });
+});
+
+describe("workspace rail navigation", () => {
+  it("keeps Projects and Domains active inside a project or domain", () => {
+    expect(isNavigationItemActive("/org/acme/projects", "/org/acme/projects")).toBe(true);
+    expect(isNavigationItemActive("/en/org/acme/projects/proj_1/files", "/org/acme/projects")).toBe(
+      true,
+    );
+    expect(isNavigationItemActive("/org/acme/domains/dom_1/keywords", "/org/acme/domains")).toBe(
+      true,
+    );
+    expect(isNavigationItemActive("/org/acme/project-templates", "/org/acme/projects")).toBe(false);
   });
 });
 
@@ -258,13 +272,16 @@ describe("path builders", () => {
     expect(items.map((item) => [item.label, item.href])).toEqual([
       ["Overview", "/org/acme/projects/proj_1"],
       ["Files", "/org/acme/projects/proj_1/files"],
+      ["Sync", "/org/acme/projects/proj_1/sync"],
       ["Content Editor", "/org/acme/projects/proj_1/strings"],
       ["Branches", "/org/acme/projects/proj_1/branches"],
+      ["Releases", "/org/acme/projects/proj_1/releases"],
+      ["Automations", "/org/acme/projects/proj_1/automations"],
       ["QA", "/org/acme/projects/proj_1/qa"],
+      ["Screenshots", "/org/acme/projects/proj_1/screenshots"],
       ["Guideline", "/org/acme/projects/proj_1/knowledge"],
       ["Jobs", "/org/acme/projects/proj_1/jobs"],
       ["Queries", "/org/acme/projects/proj_1/issue-sheet"],
-      ["Automations", "/org/acme/projects/proj_1/automations"],
       ["Reports", "/org/acme/projects/proj_1/reports"],
       ["Settings", "/org/acme/projects/proj_1/settings"],
     ]);
@@ -280,24 +297,43 @@ describe("path builders", () => {
   it("builds project navigation groups scoped to the project", () => {
     const groups = buildProjectNavigationGroups("acme", "proj_1", intl);
 
-    expect(groups.map((group) => group.label)).toEqual([
-      undefined,
-      "Content Studio",
-      "Workspace",
-      undefined,
+    expect(groups.map((group) => [group.label, group.collapsible])).toEqual([
+      [undefined, undefined],
+      ["Content Studio", false],
+      ["Delivery", undefined],
+      ["Review", undefined],
+      ["Management", undefined],
+      [undefined, undefined],
     ]);
-    expect(groups[0]?.items.map((item) => item.label)).toEqual(["Overview"]);
-    expect(groups[1]?.items.map((item) => item.label)).toEqual(["Files", "Content Editor"]);
-    expect(groups[2]?.items.map((item) => item.label)).toEqual([
-      "Branches",
-      "QA",
-      "Guideline",
-      "Jobs",
-      "Queries",
-      "Automations",
-      "Reports",
+    expect(groups.map((group) => group.items.map((item) => item.label))).toEqual([
+      ["Overview"],
+      ["Files", "Sync", "Content Editor"],
+      ["Branches", "Releases", "Automations"],
+      ["QA", "Screenshots", "Guideline"],
+      ["Jobs", "Queries", "Reports"],
+      ["Settings"],
     ]);
-    expect(groups[3]?.items.map((item) => item.label)).toEqual(["Settings"]);
+  });
+
+  it("keeps native-only items out of external TMS project groups", () => {
+    const groups = buildProjectNavigationGroups("acme", "ext:crowdin:1", intl);
+
+    expect(groups.map((group) => [group.label, group.items.map((item) => item.label)])).toEqual([
+      [undefined, ["Overview"]],
+      ["Content Studio", ["Files", "Content Editor"]],
+      ["Delivery", ["Automations"]],
+      ["Review", ["Guideline"]],
+      ["Management", ["Jobs", "Queries"]],
+      [undefined, ["Settings"]],
+    ]);
+  });
+
+  it("keeps Releases out of external TMS project navigation", () => {
+    const labels = buildProjectNavigationItems("acme", "ext:crowdin:1", intl).map(
+      (item) => item.label,
+    );
+
+    expect(labels).not.toContain("Releases");
   });
 
   it("builds domain navigation items scoped to the linked domain", () => {
@@ -311,6 +347,12 @@ describe("path builders", () => {
       ["Prompt explorer", "/org/acme/domains/ld_1/prompts"],
       ["Search Console", "/org/acme/domains/ld_1/search-console"],
       ["Localisation audit", "/org/acme/domains/ld_1/audit"],
+    ]);
+    // These get their data from DataForSEO. The rest of Domains is on for every workspace.
+    expect(items.filter((item) => item.featureFlagKey).map((item) => item.label)).toEqual([
+      "Overview",
+      "Keyword research",
+      "Rank tracking",
     ]);
   });
 
@@ -380,16 +422,16 @@ describe("parseProjectRoute", () => {
 describe("parseTeamRoute", () => {
   it("returns null for empty and non-team routes", () => {
     expect(parseTeamRoute(null)).toBeNull();
-    expect(parseTeamRoute("/org/acme/teams")).toBeNull();
+    expect(parseTeamRoute("/org/acme/settings/teams")).toBeNull();
     expect(parseTeamRoute("/org/acme/projects/proj_1")).toBeNull();
   });
 
   it("parses team detail routes", () => {
-    expect(parseTeamRoute("/org/acme/teams/team_1")).toEqual({
+    expect(parseTeamRoute("/org/acme/settings/teams/team_1")).toEqual({
       organizationSlug: "acme",
       teamId: "team_1",
     });
-    expect(parseTeamRoute("/en/org/acme/teams/team_1")).toEqual({
+    expect(parseTeamRoute("/en/org/acme/settings/teams/team_1")).toEqual({
       organizationSlug: "acme",
       teamId: "team_1",
     });
@@ -461,7 +503,7 @@ describe("parseHyperlabRoute", () => {
 
 describe("buildTeamPath", () => {
   it("encodes team ids in the path", () => {
-    expect(buildTeamPath("acme", "team_1")).toBe("/org/acme/teams/team_1");
+    expect(buildTeamPath("acme", "team_1")).toBe("/org/acme/settings/teams/team_1");
   });
 });
 
@@ -554,6 +596,24 @@ describe("buildProjectNavigationItems", () => {
     expect(guidelineItem?.featureFlagKey).toBe(WORKSPACE_KNOWLEDGE_FLAG);
   });
 
+  it("leaves the Guideline items out for people who do not manage guidelines", () => {
+    const audience = { showGuideline: false };
+    for (const groups of [
+      buildGlobalNavigationGroups("acme", intl, audience),
+      buildProjectNavigationGroups("acme", "proj_1", intl, audience),
+    ]) {
+      const labels = groups.flatMap((group) => group.items).map((item) => item.label);
+      expect(labels).toContain("Overview");
+      expect(labels).not.toContain("Guideline");
+    }
+    // Guideline is the only Review page of a project in another TMS, so the group goes too.
+    expect(
+      buildProjectNavigationGroups("acme", "ext:crowdin:1", intl, audience).map(
+        (group) => group.label,
+      ),
+    ).not.toContain("Review");
+  });
+
   it("includes an Automations item gated by the workspace automations flag", () => {
     const items = buildProjectNavigationItems("acme", "proj_1", intl);
     const automationsItem = items.find((item) => item.label === "Automations");
@@ -591,22 +651,6 @@ describe("isNavigationItemActive", () => {
 
   it("ignores the hash fragment on the item href", () => {
     expect(isNavigationItemActive("/org/acme/settings", "/org/acme/settings#profile")).toBe(true);
-  });
-
-  it("keeps the projects list inactive on project detail routes", () => {
-    expect(isNavigationItemActive("/org/acme/projects", "/org/acme/projects")).toBe(true);
-    expect(isNavigationItemActive("/org/acme/projects/proj_1", "/org/acme/projects")).toBe(false);
-    expect(isNavigationItemActive("/org/acme/projects/proj_1/files", "/org/acme/projects")).toBe(
-      false,
-    );
-  });
-
-  it("keeps the domains list inactive on domain detail routes", () => {
-    expect(isNavigationItemActive("/org/acme/domains", "/org/acme/domains")).toBe(true);
-    expect(isNavigationItemActive("/org/acme/domains/ld_1", "/org/acme/domains")).toBe(false);
-    expect(isNavigationItemActive("/org/acme/domains/ld_1/keywords", "/org/acme/domains")).toBe(
-      false,
-    );
   });
 
   it("keeps domain overview active state exact", () => {
@@ -688,5 +732,26 @@ describe("isOrganizationSettingsPath", () => {
     expect(isOrganizationSettingsPath("/org/acme/projects/proj_1/settings")).toBe(false);
     expect(isOrganizationSettingsPath("/org/acme/members")).toBe(false);
     expect(isOrganizationSettingsPath(null)).toBe(false);
+  });
+});
+
+describe("parseContentEditorRoute", () => {
+  it.each([
+    "/org/acme/projects/proj_1/strings",
+    "/en/org/acme/projects/ext%3Acrowdin%3A123/strings/",
+    "/org/acme/projects/proj_1/files/content-editor",
+    "/org/acme/projects/proj_1/jobs/job_1/strings",
+  ])("recognizes editor workspace %s", (pathname) => {
+    expect(parseContentEditorRoute(pathname)).not.toBeNull();
+  });
+
+  it.each([
+    null,
+    "/org/acme/projects/proj_1/files",
+    "/org/acme/projects/proj_1/jobs/job_1",
+    "/org/acme/projects/strings/settings",
+    "/org/acme/projects/proj_1/strings-extra",
+  ])("does not treat %s as an editor", (pathname) => {
+    expect(parseContentEditorRoute(pathname)).toBeNull();
   });
 });

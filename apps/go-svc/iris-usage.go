@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/autumn"
+	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
 )
 
 // Iris charges AI credit through Autumn and records every charge in usage_events, the ledger
@@ -129,7 +129,7 @@ func (api *irisGenerationAPI) charge(ctx context.Context, scope irisOrgScope, ch
 			append(logArgs, "cost_usd", charge.CostUSD, "charged_usd", res.Value)...)
 	}
 	if err == nil {
-		if err := api.settleCharge(chargeCtx, charge.OperationKey, res.Value, trackErr); err != nil {
+		if err := api.settleCharge(chargeCtx, charge.OperationKey, res.ChargedUSD(), trackErr); err != nil {
 			slog.WarnContext(chargeCtx, "iris_usage_settle_failed", append(logArgs, "error", err)...)
 		}
 	}

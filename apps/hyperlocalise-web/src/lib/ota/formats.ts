@@ -49,8 +49,36 @@ function escapeXml(value: string): string {
     .replaceAll("'", "&apos;");
 }
 
-function androidResourceName(key: string): string {
+/** The `<string name>` a key is written under in an Android bundle. */
+export function androidResourceName(key: string): string {
   return key.replaceAll(/[./]/g, "_");
+}
+
+export type AndroidResourceNameCollision = {
+  /** The Android resource name two or more keys map to. */
+  name: string;
+  /** The keys that map to it, sorted. */
+  keys: string[];
+};
+
+/**
+ * Keys that would share one Android resource name (`a.b`, `a/b` and `a_b` all become `a_b`).
+ * An Android bundle with such keys would silently ship only one of them.
+ */
+export function findAndroidResourceNameCollisions(
+  keys: Iterable<string>,
+): AndroidResourceNameCollision[] {
+  const keysByName = new Map<string, Set<string>>();
+  for (const key of keys) {
+    const name = androidResourceName(key);
+    const named = keysByName.get(name) ?? new Set<string>();
+    named.add(key);
+    keysByName.set(name, named);
+  }
+  return [...keysByName.entries()]
+    .filter(([, named]) => named.size > 1)
+    .map(([name, named]) => ({ name, keys: [...named].sort() }))
+    .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
 }
 
 function escapeIosString(value: string): string {

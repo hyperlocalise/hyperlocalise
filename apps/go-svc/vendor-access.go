@@ -18,10 +18,11 @@ import (
 // A vendor is a person in a vendor team (publicauth.VendorTeamMemberSQL). Whatever their role,
 // they reach nothing in the workspace but their own tasks. Every route refuses a vendor unless
 // its handler resolves the actor with resolveOrganizationActorAllowingVendorIf, and each handler
-// that does must limit a vendor to the post-edit and proofread tasks on a file that they own:
+// that does must limit a vendor to the translate, post-edit and proofread tasks on a file that
+// they own:
 // the job list and the task's page for open and waiting tasks, the editor for open tasks only,
-// in the task's file and languages, and Inbox notifications about tasks they own
-// (notificationAccessSQL in notifications.go). Within those, their role decides what they may do.
+// in the task's file and languages, and Inbox notifications about tasks they own or may
+// claim (notificationAccessSQL in notifications.go). Within those, their role decides what they may do.
 //
 // A vendor team's manager also sees the tasks given to that team, and hands each one to a person
 // in the team (managedTeamTaskSQL).
@@ -31,14 +32,6 @@ import (
 //
 // The web app keeps the same rule in src/api/auth/vendor-access.ts and
 // src/lib/projects/jobs/task-access.ts. Keep them in step.
-
-// ownedFileTaskSQL matches a post-edit or proofread task on one file that the person owns and
-// that is open or, with includeWaiting, still waiting for an earlier job. The jobs row is aliased
-// j; the arguments are the positions of the organization id and the person's user id.
-func ownedFileTaskSQL(organizationArg, userArg int, includeWaiting bool) string {
-	return fmt.Sprintf(`(j.organization_id = $%d and j.owner_user_id = $%d and %s)`,
-		organizationArg, userArg, fileTaskSQL(includeWaiting))
-}
 
 // managedTeamTaskSQL matches an open or waiting post-edit or proofread task on one file that was
 // given to a vendor team the person manages (team role manager): the team is in its audience. A
@@ -64,124 +57,6 @@ func vendorVisibleJobSQL(organizationArg, userArg int) string {
 	return "(" + vendorJobSQL(organizationArg, userArg) + " or " + availableTaskSQL(organizationArg, userArg) + ")"
 }
 
-// fileTaskSQL matches a post-edit or proofread task on one file (aliased j) that is open or, with
-// includeWaiting, still waiting for an earlier job. Both steps are stored as proofread jobs.
-func fileTaskSQL(includeWaiting bool) string {
-	status := "j.status = 'waiting_for_review'"
-	if includeWaiting {
-		status = "(j.status = 'waiting_for_review' or (j.status = 'queued' and j.after_job_id is not null))"
-	}
-	return `j.kind = 'proofread'
-            and (j.assignee_type is null or j.assignee_type <> 'agent')
-            and coalesce(j.input_payload->>'sourceFileId', '') <> ''
-            and not exists (select 1 from external_job_details vx where vx.job_id = j.id)
-            and ` + status
-}
-
-// taskFileJoinSQL joins a job (aliased j) to the one file it is on: the file, on its branch, of
-// the upload the job was made for. A stored file can have uploads on several branches (creating
-// or merging a branch copies them), so the stored file id alone does not name a branch. A job
-// saved without that upload falls back to an upload of its stored file on the job's own branch.
-// The file is the same whatever upload names it, and the editor opens its latest one. Keep in
-// step with `taskFileVersionIdSql` in apps/hyperlocalise-web/src/lib/projects/jobs/task-access.ts.
-const taskFileJoinSQL = `join translation_job_details tjd on tjd.job_id = j.id
-        join repository_source_file_versions tv on tv.id = coalesce(tjd.source_file_version_id, (
-                select fv.id
-                from repository_source_file_versions fv
-                join repository_source_files ff on ff.id = fv.repository_source_file_id
-                where fv.organization_id = j.organization_id and fv.project_id = j.project_id
-                    and fv.stored_file_id = j.input_payload->>'sourceFileId'
-                    and ff.branch_name = coalesce(nullif(j.input_payload->>'branch', ''), 'main')
-                order by fv.created_at desc, fv.id desc
-                limit 1))
-            and tv.organization_id = j.organization_id and tv.project_id = j.project_id
-        join repository_source_files sf on sf.id = tv.repository_source_file_id`
-
-// editorTaskFile is one file a person reaches through open tasks they own, with the languages
-// those tasks cover. A language maps to true when one of the tasks is a proofread task.
-type editorTaskFile struct {
-	sourcePath, branch string
-	proofreadByLocale  map[string]bool
-}
-
-// editorTaskScope limits a person who reaches a project through their own open tasks, and not
-// through the team rule, to those tasks' files and languages.
-type editorTaskScope struct {
-	files []editorTaskFile
-}
-
-func (s *editorTaskScope) file(sourcePath, branch string) *editorTaskFile {
-	for i := range s.files {
-		if s.files[i].sourcePath == sourcePath && s.files[i].branch == branch {
-			return &s.files[i]
-		}
-	}
-	return nil
-}
-
-func (s *editorTaskScope) allowsFile(sourcePath, branch string) bool {
-	return s.file(sourcePath, branch) != nil
-}
-
-func (s *editorTaskScope) allows(sourcePath, branch, locale string) bool {
-	file := s.file(sourcePath, branch)
-	if file == nil {
-		return false
-	}
-	_, ok := file.proofreadByLocale[locale]
-	return ok
-}
-
-// loadEditorTaskScope reads the files and languages of the open tasks the person owns in the
-// project. It returns nil when they own none.
-func loadEditorTaskScope(ctx context.Context, db dictionaryDB, organizationID, userID, projectID string) (*editorTaskScope, error) {
-	rows, err := db.Query(ctx, `
-        select sf.source_path, sf.branch_name,
-            coalesce(j.input_payload->'targetLocales', '[]'::jsonb),
-            coalesce(j.input_payload->'metadata'->>'workflowTaskStep', '')
-        from jobs j
-        `+taskFileJoinSQL+`
-        where j.project_id = $3 and `+ownedFileTaskSQL(1, 2, false),
-		organizationID, userID, projectID)
-	if err != nil {
-		return nil, fmt.Errorf("load task scope: %w", err)
-	}
-	defer rows.Close()
-	scope := &editorTaskScope{}
-	for rows.Next() {
-		var sourcePath, branch, step string
-		var rawLocales []byte
-		if err := rows.Scan(&sourcePath, &branch, &rawLocales, &step); err != nil {
-			return nil, fmt.Errorf("scan task scope: %w", err)
-		}
-		var locales []string
-		if err := json.Unmarshal(rawLocales, &locales); err != nil {
-			// A task whose saved languages cannot be read opens nothing.
-			continue
-		}
-		file := scope.file(sourcePath, branch)
-		if file == nil {
-			scope.files = append(scope.files, editorTaskFile{sourcePath: sourcePath, branch: branch, proofreadByLocale: map[string]bool{}})
-			file = &scope.files[len(scope.files)-1]
-		}
-		for _, locale := range locales {
-			locale = strings.TrimSpace(locale)
-			if locale == "" {
-				continue
-			}
-			// "edit" is a post-edit task; anything else on a proofread job is a proofread task.
-			file.proofreadByLocale[locale] = file.proofreadByLocale[locale] || step != "edit"
-		}
-	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate task scope: %w", err)
-	}
-	if len(scope.files) == 0 {
-		return nil, nil
-	}
-	return scope, nil
-}
-
 // editorScopeRule says where a route opened to task-scoped people names its file and
 // language, so the request can be held to the task before the handler runs. A route without a
 // rule is closed to them.
@@ -197,7 +72,14 @@ const (
 	editorScopeBodyFile
 	// The body is a list of segments, each with a sourcePath, and a list of targetLocales.
 	editorScopeTargets
+	// The route reads only what applies to the whole project, so any open task there opens it for
+	// a member of the workspace. It stays closed to a vendor.
+	editorScopeProject
 )
+
+func (rule editorScopeRule) allowsVendor() bool {
+	return rule != editorScopeClosed && rule != editorScopeProject
+}
 
 func editorScopeDenied() error {
 	// Also what a person with another open task in the project gets once this one has ended.
@@ -220,8 +102,10 @@ func checkEditorTaskScope(r *http.Request, rule editorScopeRule, rawBody []byte,
 		return editorScopeDenied()
 	}
 	switch rule {
+	case editorScopeProject:
+		return nil
 	case editorScopeQuery:
-		if !scope.allows(trimEditorCat(query.Get("sourcePath")), branch, trimEditorCat(query.Get("targetLocale"))) {
+		if !scope.Allows(trimEditorCat(query.Get("sourcePath")), branch, trimEditorCat(query.Get("targetLocale"))) {
 			return editorScopeDenied()
 		}
 		return nil
@@ -246,12 +130,12 @@ func checkEditorTaskScope(r *http.Request, rule editorScopeRule, rawBody []byte,
 			return editorScopeDenied()
 		}
 		if rule == editorScopeBodyFile {
-			if !scope.allowsFile(sourcePath, branch) {
+			if !scope.AllowsFile(sourcePath, branch) {
 				return editorScopeDenied()
 			}
 			return nil
 		}
-		if !scope.allows(sourcePath, branch, trimEditorCat(body.TargetLocale)) {
+		if !scope.Allows(sourcePath, branch, trimEditorCat(body.TargetLocale)) {
 			return editorScopeDenied()
 		}
 		return nil
@@ -270,7 +154,7 @@ func checkEditorTaskScope(r *http.Request, rule editorScopeRule, rawBody []byte,
 		}
 		for _, segment := range body.Segments {
 			for _, locale := range body.TargetLocales {
-				if !scope.allows(trimEditorCat(segment.SourcePath), branch, trimEditorCat(locale)) {
+				if !scope.Allows(trimEditorCat(segment.SourcePath), branch, trimEditorCat(locale)) {
 					return editorScopeDenied()
 				}
 			}
@@ -318,6 +202,8 @@ func redactJobForVendor(job *jobWithProjectRecord) {
 	job.CreatedByUserID = nil
 	// Who else may claim the task is the workspace's business.
 	job.Audience = json.RawMessage(`[]`)
+	job.DeclinedBy = nil
+	job.Files = nil
 	// Vendors cannot cancel, and the rest of the chain is the workspace's business.
 	job.LaterOpenJobCount = nil
 	job.OutcomeKind = nil
@@ -326,6 +212,7 @@ func redactJobForVendor(job *jobWithProjectRecord) {
 	job.WorkflowRunID = nil
 	job.InteractionID = nil
 	job.ContextSnapshot = nil
+	job.GenerationModel = nil
 	job.ReviewCriteria = nil
 	job.ReviewConfig = nil
 	var payload map[string]json.RawMessage

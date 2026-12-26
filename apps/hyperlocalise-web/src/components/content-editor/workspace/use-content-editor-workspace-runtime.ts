@@ -12,12 +12,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useCallback, useEffect, useMemo } from "react";
-import { computed } from "mobx";
+import { useContentEditorFailures } from "@/packages/content-editor/showing-failures/failures";
+import { mergePluralSuggestion } from "@/packages/strings/showing-messages/plural-forms";
+import { useCallback, useEffect, useLayoutEffect, useMemo } from "react";
 import { useIntl } from "react-intl";
 
-import type { ContentEditorQueueFilter } from "@/components/content-editor/queue/content-editor-queue-filter";
-import { buildCatSegmentShareUrl } from "@/components/content-editor/segment/content-editor-segment-share-link";
+import type { ContentEditorQueueFilter } from "@/packages/content-editor/filtering-strings/queue-filter";
+import { buildCatSegmentShareUrl } from "@/packages/strings/describing-strings/share-link";
 import type {
   ContentEditorWorkspaceDependencies,
   ContentEditorWorkspaceEditing,
@@ -29,8 +30,9 @@ import type {
 import type {
   ContentEditorSegment,
   ContentEditorTranslationMemoryMatch,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 
+import { contentEditorWorkspaceViewMessages } from "./content-editor-workspace.messages";
 import type { ContentEditorWorkspaceOrchestrator } from "./content-editor-workspace-orchestrator";
 import {
   ContentEditorIntelligenceController,
@@ -43,6 +45,7 @@ import {
 import {
   ContentEditorNavigationController,
   type ContentEditorNavigationControllerPorts,
+  type NextUntranslatedMiss,
 } from "./controllers/content-editor-navigation-controller";
 import {
   ContentEditorReviewController,
@@ -66,7 +69,11 @@ export interface UseCatWorkspaceRuntimeInput {
   canLookupFreshContext?: boolean;
   /** When true, Next at the loaded-page boundary should fetch more queue rows. */
   hasMoreQueue?: boolean;
-  onLoadMoreQueue?: () => void;
+  onLoadMoreQueue?: () => boolean | void;
+  /** Names the queue's file, sort, search and filters; see the navigation controller. */
+  queueIdentity?: string;
+  /** Finds the next untranslated string below the loaded rows. */
+  findNextUntranslated?: ContentEditorNavigationControllerPorts["findNextUntranslated"];
   /** Saves layouts to the signed-in account; without it they stay in this browser. */
   layoutServer?: ContentEditorLayoutServer | null;
 }
@@ -84,15 +91,30 @@ export function useContentEditorWorkspaceRuntime({
   canLookupFreshContext = true,
   hasMoreQueue = false,
   onLoadMoreQueue,
+  queueIdentity,
+  findNextUntranslated,
   layoutServer = null,
 }: UseCatWorkspaceRuntimeInput) {
   const intl = useIntl();
-  const queueFilter = queueFilterProp ?? store.queueFilter;
   const usesServerQueueFilter = Boolean(onQueueFilterChange);
+
+  // The store holds the filter the queue, the panel and the controllers read. Hosts that
+  // filter on the server own it, so their value is copied in before the browser paints.
+  useLayoutEffect(() => {
+    store.queue.setUsesServerFilter(usesServerQueueFilter);
+  }, [store, usesServerQueueFilter]);
+
+  useLayoutEffect(() => {
+    if (queueFilterProp !== undefined && store.queue.filter !== queueFilterProp) {
+      store.queue.setFilter(queueFilterProp);
+    }
+  }, [queueFilterProp, store]);
 
   const validateFormat = serviceOverrides?.validateFormat;
   const runQaChecks = serviceOverrides?.runQaChecks;
   const lookupSegmentContext = serviceOverrides?.lookupSegmentContext;
+  const lookupSegmentConcordance = serviceOverrides?.lookupSegmentConcordance;
+  const lookupSyncedGlossaryTerms = serviceOverrides?.lookupSyncedGlossaryTerms;
   const lookupSegmentVisualContext = serviceOverrides?.lookupSegmentVisualContext;
   const generateAiRecommendation = serviceOverrides?.generateAiRecommendation;
 
@@ -108,12 +130,6 @@ export function useContentEditorWorkspaceRuntime({
   const canLookupContext = Boolean(lookupSegmentContext) && canLookupFreshContext;
   const canLoadVisualContext = Boolean(lookupSegmentVisualContext);
   const canUseAiRecommendation = Boolean(generateAiRecommendation);
-  const queueView = useMemo(
-    () => computed(() => store.getQueuePanelSegments(queueFilter, usesServerQueueFilter)),
-    [store, queueFilter, usesServerQueueFilter],
-  );
-  const queuePanelSegments = queueView.get();
-
   const intelligencePorts = useMemo<ContentEditorIntelligenceControllerPorts>(
     () => ({
       intl,
@@ -123,52 +139,83 @@ export function useContentEditorWorkspaceRuntime({
   );
   const intelligenceController = useMemo(
     () => new ContentEditorIntelligenceController(store, intelligencePorts),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `configure` below passes later ports
     [store],
   );
 
+  const failures = useContentEditorFailures();
   const reviewPorts = useMemo<ContentEditorReviewControllerPorts>(
     () => ({
       intl,
       services: serviceOverrides,
       review: reviewOverrides,
+      failures,
       loadConcordance: (segmentId) => intelligenceController.loadConcordance(segmentId),
-      queueFilter,
-      usesServerQueueFilter,
     }),
-    [
-      intelligenceController,
-      intl,
-      queueFilter,
-      reviewOverrides,
-      serviceOverrides,
-      usesServerQueueFilter,
-    ],
+    [failures, intelligenceController, intl, reviewOverrides, serviceOverrides],
   );
   const reviewController = useMemo(
     () => new ContentEditorReviewController(store, reviewPorts),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `configure` below passes later ports
     [store],
+  );
+
+  const onNextUntranslatedMissed = useCallback(
+    (miss: NextUntranslatedMiss) => {
+      switch (miss.reason) {
+        case "none":
+          failures.results.tellOnPage(
+            intl.formatMessage(contentEditorWorkspaceViewMessages.nextUntranslatedNone),
+          );
+          return;
+        case "not_reached":
+          failures.results.tellOnPage(
+            intl.formatMessage(contentEditorWorkspaceViewMessages.nextUntranslatedNotReached, {
+              count: miss.rowsRead,
+            }),
+          );
+          return;
+        case "too_far":
+          failures.results.tellOnPage(
+            intl.formatMessage(contentEditorWorkspaceViewMessages.nextUntranslatedTooFar, {
+              count: miss.rowsAhead,
+            }),
+            onQueueFilterChange && {
+              label: intl.formatMessage(contentEditorWorkspaceViewMessages.nextUntranslatedShowAll),
+              onClick: () => {
+                failures.results.clear();
+                onQueueFilterChange("untranslated");
+              },
+            },
+          );
+      }
+    },
+    [failures, intl, onQueueFilterChange],
   );
 
   const navigationPorts = useMemo<ContentEditorNavigationControllerPorts>(
     () => ({
-      queueFilter,
-      usesServerQueueFilter,
       hasMoreQueue,
       onLoadMoreQueue,
+      queueIdentity,
+      findNextUntranslated,
+      onNextUntranslatedMissed,
       navigation: { onSelectSegment, onPreviousSegment, onNextSegment },
     }),
     [
+      findNextUntranslated,
       hasMoreQueue,
       onLoadMoreQueue,
       onNextSegment,
+      onNextUntranslatedMissed,
       onPreviousSegment,
       onSelectSegment,
-      queueFilter,
-      usesServerQueueFilter,
+      queueIdentity,
     ],
   );
   const navigationController = useMemo(
     () => new ContentEditorNavigationController(store, navigationPorts),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `configure` below passes later ports
     [store],
   );
 
@@ -230,6 +277,19 @@ export function useContentEditorWorkspaceRuntime({
       const locale = store.getSegmentView(segmentId)?.targetLocale;
       return Boolean(locale && store.groupVariants.routeText(segmentId, locale, text));
     };
+    // A suggestion that lacks plural forms the target needs keeps the forms already written.
+    const withPluralFormsKept = (segmentId: string, suggestion: string) => {
+      const segment = store.getSegmentView(segmentId);
+      return segment
+        ? mergePluralSuggestion(
+            segment.sourceText,
+            segment.messageFormat,
+            segment.targetText,
+            suggestion,
+            segment.targetLocale,
+          )
+        : suggestion;
+    };
     const editing: ContentEditorWorkspaceEditing = {
       onTargetChange: (segmentId: string, value: string) => {
         store.setTargetText(segmentId, value);
@@ -245,13 +305,14 @@ export function useContentEditorWorkspaceRuntime({
           return;
         }
         if (!sendTextToGroupVariant(segmentId, aiSuggestion)) {
-          editing.onTargetChange(segmentId, aiSuggestion);
+          editing.onTargetChange(segmentId, withPluralFormsKept(segmentId, aiSuggestion));
         }
         onUseAiSuggestion?.(segmentId);
       },
       onUseTmMatch: (segmentId: string, match: ContentEditorTranslationMemoryMatch) => {
+        store.firstStrings.complete("memory-match");
         if (sendTextToGroupVariant(segmentId, match.targetText)) return;
-        editing.onTargetChange(segmentId, match.targetText);
+        editing.onTargetChange(segmentId, withPluralFormsKept(segmentId, match.targetText));
       },
       ...(editingOverrides?.onTreatAsImage
         ? { onTreatAsImage: editingOverrides.onTreatAsImage }
@@ -301,8 +362,8 @@ export function useContentEditorWorkspaceRuntime({
           }
         : {}),
       onAddComment: (segmentId, input) => reviewController.addComment(segmentId, input),
-      onResolveComment: (segmentId, commentId) =>
-        reviewController.resolveComment(segmentId, commentId),
+      onResolveComment: (segmentId, commentId, options) =>
+        reviewController.resolveComment(segmentId, commentId, options),
       onAskQuestion: async (segmentId: string, options?: { forceRefresh?: boolean }) => {
         await onAskQuestion?.(segmentId, options);
         const receivedFreshContext = await intelligenceController.askQuestion(segmentId, options);
@@ -316,7 +377,12 @@ export function useContentEditorWorkspaceRuntime({
       onExplainGuideline: (segmentId, check) => reviewController.explainGuideline(segmentId, check),
       onSkip: reviewController.skip.bind(reviewController),
       ...(reviewOverrides?.onAddToIssueSheet
-        ? { onAddToIssueSheet: reviewOverrides.onAddToIssueSheet }
+        ? {
+            onAddToIssueSheet: (segmentId: string) =>
+              reviewOverrides.onAddToIssueSheet?.(segmentId, {
+                onQueryCreated: () => store.firstStrings.complete("query"),
+              }),
+          }
         : {}),
       ...(reviewOverrides?.onSetLocked
         ? {
@@ -332,10 +398,13 @@ export function useContentEditorWorkspaceRuntime({
       review,
       services: {
         generateAiRecommendation,
+        lookupSegmentConcordance,
+        lookupSyncedGlossaryTerms,
         validateFormat,
         runQaChecks,
       },
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the overrides it reads are listed
   }, [
     editingOverrides?.onRegenerateImage,
     editingOverrides?.onEditImage,
@@ -346,6 +415,8 @@ export function useContentEditorWorkspaceRuntime({
     editingOverrides?.onUploadVisualContext,
     generateAiRecommendation,
     intelligenceController,
+    lookupSegmentConcordance,
+    lookupSyncedGlossaryTerms,
     navigationController,
     onAskQuestion,
     onReviewInSequence,
@@ -379,6 +450,10 @@ export function useContentEditorWorkspaceRuntime({
   const handleBulkUnhide = useCallback(() => reviewController.bulkUnhide(), [reviewController]);
   const handleBulkLock = useCallback(() => reviewController.bulkLock(), [reviewController]);
   const handleBulkUnlock = useCallback(() => reviewController.bulkUnlock(), [reviewController]);
+  const handleBulkApproveSource = useCallback(
+    () => reviewController.bulkApproveSource(),
+    [reviewController],
+  );
   const handleSetLocked = useCallback(
     (segmentIds: string[], isLocked: boolean) => reviewController.setLocked(segmentIds, isLocked),
     [reviewController],
@@ -403,11 +478,11 @@ export function useContentEditorWorkspaceRuntime({
 
   return {
     shell: store.shellState,
-    queueSegments: queuePanelSegments,
+    queueSegments: store.queuePanelSegments,
     selectedSegment: store.selectedSegmentView ?? null,
     dependencies,
-    dirtySegmentIds: store.dirtySegmentIds,
-    queueFilter,
+    dirtySegmentIds: store.segments.dirtySegmentIds,
+    queueFilter: store.queue.filter,
     handleQueueFilterChange,
     handleBulkApprove,
     handleBulkSkip,
@@ -415,6 +490,7 @@ export function useContentEditorWorkspaceRuntime({
     handleBulkUnhide,
     handleBulkLock,
     handleBulkUnlock,
+    handleBulkApproveSource,
     handleSetLocked,
     resolvedBuildSegmentShareUrl,
     canLookupContext,
@@ -422,5 +498,9 @@ export function useContentEditorWorkspaceRuntime({
     canUseAiRecommendation,
     handleReloadConcordance: (segmentId: string) =>
       intelligenceController.reloadConcordance(segmentId),
+    handleLoadVisualContextPreview: (revisionId: string) =>
+      intelligenceController.loadVisualContextPreview(revisionId),
+    handleLoadVisualContextVideo: (revisionId: string, targetLocale: string) =>
+      intelligenceController.loadVisualContextVideo(revisionId, targetLocale),
   };
 }

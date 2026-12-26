@@ -25,7 +25,7 @@ describe("readJobFailureDetails", () => {
   it("prefers lastError and reads leftover locales from the outcome", () => {
     expect(
       readJobFailureDetails({
-        lastError: "translating the json file failed. This is usually temporary — try again.",
+        lastError: "translating the json file failed. This is usually temporary. Try again.",
         outcomePayload: {
           code: "file_translation_failed",
           message: "ignored when lastError is present",
@@ -34,11 +34,20 @@ describe("readJobFailureDetails", () => {
         },
       }),
     ).toEqual({
-      reason: "translating the json file failed. This is usually temporary — try again.",
+      reason: "translating the json file failed. This is usually temporary. Try again.",
       failedLocales: ["ja-JP", "ko-KR"],
       followUpJobId: "job_followup",
       code: "file_translation_failed",
+      cause: null,
     });
+  });
+
+  it("reads why most strings failed", () => {
+    expect(
+      readJobFailureDetails({
+        outcomePayload: { code: "file_translation_failed", cause: "model_rate_limited" },
+      }),
+    ).toMatchObject({ code: "file_translation_failed", cause: "model_rate_limited" });
   });
 
   it("reads a partial-success outcome when lastError is empty", () => {
@@ -56,6 +65,7 @@ describe("readJobFailureDetails", () => {
       failedLocales: ["ja-JP"],
       followUpJobId: "job_retry",
       code: null,
+      cause: null,
     });
   });
 
@@ -70,6 +80,7 @@ describe("readJobFailureDetails", () => {
       failedLocales: [],
       followUpJobId: null,
       code: null,
+      cause: null,
     });
     expect(
       readJobFailureDetails({
@@ -86,6 +97,7 @@ describe("readJobFailureDetails", () => {
       failedLocales: [" ja-JP ", "ja-JP"],
       followUpJobId: null,
       code: "leftover_locales",
+      cause: null,
     });
   });
 
@@ -98,16 +110,17 @@ describe("readJobFailureDetails", () => {
           failedLocales: ["ja-JP"],
           followUpJobId: "job_retry",
           message:
-            "the translation environment disconnected mid-run. This is usually temporary — try again.",
+            "the translation environment disconnected mid-run. This is usually temporary. Try again.",
           code: "sandbox_timeout",
         },
       }),
     ).toEqual({
       reason:
-        "the translation environment disconnected mid-run. This is usually temporary — try again.",
+        "the translation environment disconnected mid-run. This is usually temporary. Try again.",
       failedLocales: ["ja-JP"],
       followUpJobId: "job_retry",
       code: "sandbox_timeout",
+      cause: null,
     });
   });
 });
@@ -116,9 +129,9 @@ describe("job failure display helpers", () => {
   it("capitalizes the stored reason for the UI", () => {
     expect(
       formatJobFailureReason(
-        "translating the json file failed. This is usually temporary — try again.",
+        "translating the json file failed. This is usually temporary. Try again.",
       ),
-    ).toBe("Translating the json file failed. This is usually temporary — try again.");
+    ).toBe("Translating the json file failed. This is usually temporary. Try again.");
   });
 
   it("appends leftover locales to the persisted failure message", () => {
@@ -134,6 +147,7 @@ describe("job failure display helpers", () => {
         failedLocales: [],
         followUpJobId: "job_retry",
         code: null,
+        cause: null,
       }),
     ).toBe(true);
     expect(
@@ -144,6 +158,7 @@ describe("job failure display helpers", () => {
           failedLocales: [],
           followUpJobId: "job_retry",
           code: null,
+          cause: null,
         },
       ),
     ).toBe(true);
@@ -156,21 +171,23 @@ describe("job failure display helpers", () => {
         failedLocales: ["ja-JP"],
         followUpJobId: null,
         code: null,
+        cause: null,
       }),
     ).toBe(true);
   });
 
-  it("shows failure details only on agent-assigned jobs", () => {
+  it("shows failure details on every job that no person owns", () => {
     const details = {
       reason: "translating the json file failed.",
       failedLocales: ["ja-JP"],
       followUpJobId: null,
       code: "file_translation_failed",
+      cause: null,
     };
 
     expect(isAgentAssignedJob({ assigneeType: "agent" })).toBe(true);
     expect(shouldShowJobFailureDetails({ assigneeType: "agent" }, details)).toBe(true);
     expect(shouldShowJobFailureDetails({ assigneeType: "user" }, details)).toBe(false);
-    expect(shouldShowJobFailureDetails({ assigneeType: null }, details)).toBe(false);
+    expect(shouldShowJobFailureDetails({ assigneeType: null }, details)).toBe(true);
   });
 });

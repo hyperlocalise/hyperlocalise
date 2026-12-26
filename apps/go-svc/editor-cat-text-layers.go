@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/autumn"
+	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -132,7 +132,7 @@ func (api *editorCatAPI) handleProjectImageTextLayersJSON(
 		writeEditorCatError(w, r, "origin_guard", editorCatFailure(403, "forbidden", "Cross-origin request denied"))
 		return
 	}
-	if api.pool == nil {
+	if api.Pool == nil {
 		writeEditorCatError(w, r, "availability", editorCatFailure(503, "editor_unavailable", "Editor service unavailable"))
 		return
 	}
@@ -172,13 +172,13 @@ func (api *editorCatAPI) getProjectImageTextLayers(w http.ResponseWriter, r *htt
 }
 
 func (api *editorCatAPI) postProjectImageTextLayers(r *http.Request, actor editorCatActor, project editorCatProject, file editorCatStoredAssetFile) (any, int, error) {
-	if !actor.canEdit() {
+	if !actor.CanEdit() {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
 	if api.ai == nil || api.ai.text == nil {
 		return nil, 0, editorCatFailure(503, "provider_unavailable", "Translation is not configured (set AI_GATEWAY_API_KEY or OPENAI_API_KEY)")
 	}
-	if status, code, message, ok := api.ai.ensureAIAllowed(r.Context(), actor.organizationID); !ok {
+	if status, code, message, ok := api.ai.ensureAIAllowed(r.Context(), actor.OrganizationID, project.ID); !ok {
 		return nil, 0, editorCatFailure(status, code, message)
 	}
 	existing := readEditorCatImageTextLayers(file.Metadata, file.SHA256)
@@ -188,7 +188,7 @@ func (api *editorCatAPI) postProjectImageTextLayers(r *http.Request, actor edito
 	if file.ByteSize > editorCatTextLayerImageBytesLimit {
 		return nil, 0, editorCatFailure(400, "image_too_large", "Text extraction supports images up to 20 MB.")
 	}
-	content, _, _, err := api.readEditorCatStoredFileForProject(r.Context(), actor.organizationID, project.ID, file.ID)
+	content, _, _, err := api.readEditorCatStoredFileForProject(r.Context(), actor.OrganizationID, project.ID, file.ID)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -213,7 +213,7 @@ func (api *editorCatAPI) postProjectImageTextLayers(r *http.Request, actor edito
 	if !updated {
 		return nil, 0, editorCatFailure(409, "text_layers_conflict", "Text layers changed. Reload before trying again.")
 	}
-	api.ai.charge(r.Context(), irisOrgScope{OrganizationID: actor.organizationID, UserID: actor.userID, Role: actor.role}, irisCharge{
+	api.ai.charge(r.Context(), irisOrgScope{OrganizationID: actor.OrganizationID, UserID: actor.UserID, Role: actor.Role}, irisCharge{
 		OperationKey: irisOperationKey("editor-cat-image-text-layers:" + file.ID),
 		Source:       "image_text_extraction",
 		Track: autumn.TrackTokensRequest{
@@ -222,7 +222,7 @@ func (api *editorCatAPI) postProjectImageTextLayers(r *http.Request, actor edito
 			OutputTokens: reply.OutputTokens,
 			Properties: map[string]any{
 				"feature":    "image_text_extraction",
-				"user_id":    actor.userID,
+				"user_id":    actor.UserID,
 				"project_id": project.ID,
 				"file_id":    file.ID,
 			},
@@ -232,7 +232,7 @@ func (api *editorCatAPI) postProjectImageTextLayers(r *http.Request, actor edito
 }
 
 func (api *editorCatAPI) patchProjectImageTextLayers(r *http.Request, actor editorCatActor, _ editorCatProject, file editorCatStoredAssetFile) (any, int, error) {
-	if !actor.canEdit() {
+	if !actor.CanEdit() {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
 	var layers editorCatImageTextLayers
@@ -324,7 +324,7 @@ func (api *editorCatAPI) resolveEditorCatImageTextLayerFile(ctx context.Context,
 	}
 	var project editorCatProject
 	var err error
-	if actor.isVendor() {
+	if actor.IsVendor() {
 		project, err = api.resolveEditorCatVendorProjectAsset(ctx, actor, r.PathValue("projectId"), fileID)
 	} else {
 		project, err = api.resolveEditorCatTeamProjectAsset(ctx, actor, r.PathValue("projectId"), fileID)
@@ -333,12 +333,12 @@ func (api *editorCatAPI) resolveEditorCatImageTextLayerFile(ctx context.Context,
 		return editorCatProject{}, editorCatStoredAssetFile{}, err
 	}
 	var file editorCatStoredAssetFile
-	err = api.pool.QueryRow(ctx, `
+	err = api.Pool.QueryRow(ctx, `
         select id, organization_id, coalesce(project_id::text, ''), content_type, coalesce(sha256, ''), byte_size,
                coalesce(metadata, '{}'::jsonb)
         from stored_files
         where id=$1 and organization_id=$2
-        limit 1`, fileID, actor.organizationID,
+        limit 1`, fileID, actor.OrganizationID,
 	).Scan(&file.ID, &file.OrganizationID, &file.ProjectID, &file.ContentType, &file.SHA256, &file.ByteSize, &file.Metadata)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return editorCatProject{}, editorCatStoredAssetFile{}, editorCatFailure(404, "file_not_found", "File not found")
@@ -371,7 +371,7 @@ func (api *editorCatAPI) writeEditorCatImageTextLayers(ctx context.Context, file
 	}
 	var tag int64
 	if expectRevision == nil {
-		err = api.pool.QueryRow(ctx, `
+		err = api.Pool.QueryRow(ctx, `
             update stored_files
             set metadata = jsonb_set(coalesce(metadata, '{}'::jsonb), '{imageTextLayers}', $4::jsonb),
                 updated_at = now()
@@ -381,7 +381,7 @@ func (api *editorCatAPI) writeEditorCatImageTextLayers(ctx context.Context, file
 			file.ID, file.OrganizationID, file.SHA256, string(encoded), string(priorLayer),
 		).Scan(&tag)
 	} else {
-		err = api.pool.QueryRow(ctx, `
+		err = api.Pool.QueryRow(ctx, `
             update stored_files
             set metadata = jsonb_set(coalesce(metadata, '{}'::jsonb), '{imageTextLayers}', $4::jsonb),
                 updated_at = now()

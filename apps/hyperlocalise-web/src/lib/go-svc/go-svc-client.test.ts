@@ -64,6 +64,32 @@ describe("GoSvcClient", () => {
     expect(new Headers(init.headers).get("cookie")).toBeNull();
   });
 
+  it("applies a job template with its idempotency key, and previews one with dryRun", async () => {
+    const application = { template: { id: "t1", revision: 1 }, chains: [], jobCount: 0 };
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(Response.json({ application }, { status: 201 }))
+      .mockResolvedValueOnce(Response.json({ application }));
+    const client = clientWith(fetchMock);
+    const body = { projectId: "project_1", sourceFileIds: ["file_1"] };
+
+    await client.jobTemplate.apply("acme", "t1", body, { idempotencyKey: "key-1" });
+    await client.jobTemplate.apply("acme", "t1", body, { dryRun: true });
+
+    const [applyUrl, applyInit] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(applyUrl).toBe(`${DEFAULT_GO_SVC_BASE_URL}/v1/orgs/acme/job-templates/t1/apply`);
+    expect(applyInit.method).toBe("POST");
+    expect(JSON.parse(applyInit.body as string)).toEqual(body);
+    const headers = new Headers(applyInit.headers);
+    expect(headers.get("idempotency-key")).toBe("key-1");
+    expect(headers.get("authorization")).toBe("Bearer access-token");
+    const [previewUrl, previewInit] = fetchMock.mock.calls[1] as [string, RequestInit];
+    expect(previewUrl).toBe(
+      `${DEFAULT_GO_SVC_BASE_URL}/v1/orgs/acme/job-templates/t1/apply?dryRun=true`,
+    );
+    expect(new Headers(previewInit.headers).get("idempotency-key")).toBeNull();
+  });
+
   it("resolves a fresh access token for every request", async () => {
     const fetchMock = vi
       .fn()
@@ -114,6 +140,57 @@ describe("GoSvcClient", () => {
     expect(init.body).toBe('{"name":"Reviewers","slug":"reviewers"}');
   });
 
+  it("calls the native project branch routes with the branch name as one path segment", async () => {
+    const branch = { id: "branch-1", name: "feature/checkout" };
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(Response.json({ branches: [], canManage: true }))
+      .mockResolvedValueOnce(Response.json({ branches: [{ name: "main", title: null }] }))
+      .mockResolvedValueOnce(Response.json({ branch }, { status: 201 }))
+      .mockResolvedValueOnce(Response.json({ branch }))
+      .mockResolvedValueOnce(Response.json({ branch }))
+      .mockResolvedValueOnce(Response.json({ changes: [] }))
+      .mockResolvedValueOnce(Response.json({ branch }))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+    const client = clientWith(fetchMock);
+
+    await client.projectBranch.list("acme", "project-1");
+    await client.projectBranch.pickerOptions("acme", "project-1");
+    await client.projectBranch.create("acme", "project-1", {
+      name: "feature/checkout",
+      baseBranchName: "main",
+    });
+    await client.projectBranch.update("acme", "project-1", "feature/checkout", {
+      isProtected: true,
+    });
+    await client.projectBranch.sync("acme", "project-1", "feature/checkout", {
+      strategy: "use_base",
+    });
+    await client.projectBranch.previewMerge("acme", "project-1", "feature/checkout");
+    await client.projectBranch.merge("acme", "project-1", "feature/checkout", {
+      strategy: "use_branch",
+      propagateRemovals: true,
+    });
+    await client.projectBranch.delete("acme", "project-1", "feature/checkout");
+
+    const base = `${DEFAULT_GO_SVC_BASE_URL}/v1/orgs/acme/projects/project-1`;
+    const calls = fetchMock.mock.calls as Array<[string, RequestInit]>;
+    expect(calls.map(([url, init]) => [init.method ?? "GET", url])).toEqual([
+      ["GET", `${base}/branches`],
+      ["GET", `${base}/files/branches`],
+      ["POST", `${base}/branches`],
+      ["PATCH", `${base}/branches/feature%2Fcheckout`],
+      ["POST", `${base}/branches/feature%2Fcheckout/sync`],
+      ["GET", `${base}/branches/feature%2Fcheckout/merge`],
+      ["POST", `${base}/branches/feature%2Fcheckout/merge`],
+      ["DELETE", `${base}/branches/feature%2Fcheckout`],
+    ]);
+    expect(JSON.parse(calls[6][1].body as string)).toEqual({
+      strategy: "use_branch",
+      propagateRemovals: true,
+    });
+  });
+
   it("lists, creates, reads, updates, and deletes native projects", async () => {
     const fetchMock = vi
       .fn()
@@ -144,6 +221,8 @@ describe("GoSvcClient", () => {
         }),
       )
       .mockResolvedValueOnce(Response.json({ files: [] }))
+      .mockResolvedValueOnce(Response.json({ files: [] }))
+      .mockResolvedValueOnce(Response.json({ locales: [] }))
       .mockResolvedValueOnce(Response.json({ files: [] }));
     const client = clientWith(fetchMock);
 
@@ -155,7 +234,7 @@ describe("GoSvcClient", () => {
     });
     await client.project.get("acme", "project/1");
     await client.project.update("acme", "project/1", { name: "Docs" });
-    await client.project.delete("acme", "project/1");
+    await client.project.delete("acme", "project/1", "Docs");
     await client.project.localeProgress("acme", "project/1");
     await client.project.openJobCount("acme", "project/1");
     await client.project.contentEditorBehavior("acme", "project/1");
@@ -165,6 +244,8 @@ describe("GoSvcClient", () => {
     });
     await client.project.files("acme", "project/1", { limit: 500, search: "home" });
     await client.project.workspaceFiles("acme", { limit: 100 });
+    await client.project.localeProgress("acme", "project/1", { branch: "feature/a" });
+    await client.project.fileProgress("acme", "project/1", "fr-FR", { branch: " " });
 
     expect(fetchMock.mock.calls[0][0]).toBe(`${DEFAULT_GO_SVC_BASE_URL}/v1/orgs/acme/projects`);
     expect((fetchMock.mock.calls[1][1] as RequestInit).method).toBe("POST");
@@ -173,6 +254,9 @@ describe("GoSvcClient", () => {
     );
     expect((fetchMock.mock.calls[3][1] as RequestInit).method).toBe("PATCH");
     expect((fetchMock.mock.calls[4][1] as RequestInit).method).toBe("DELETE");
+    expect((fetchMock.mock.calls[4][1] as RequestInit).body).toBe(
+      JSON.stringify({ confirmName: "Docs" }),
+    );
     expect(fetchMock.mock.calls[5][0]).toBe(
       `${DEFAULT_GO_SVC_BASE_URL}/v1/orgs/acme/projects/project%2F1/locale-progress`,
     );
@@ -191,6 +275,12 @@ describe("GoSvcClient", () => {
     );
     expect(fetchMock.mock.calls[11][0]).toBe(
       `${DEFAULT_GO_SVC_BASE_URL}/v1/orgs/acme/workspace-files?limit=100`,
+    );
+    expect(fetchMock.mock.calls[12][0]).toBe(
+      `${DEFAULT_GO_SVC_BASE_URL}/v1/orgs/acme/projects/project%2F1/locale-progress?branch=feature%2Fa`,
+    );
+    expect(fetchMock.mock.calls[13][0]).toBe(
+      `${DEFAULT_GO_SVC_BASE_URL}/v1/orgs/acme/projects/project%2F1/file-progress?locale=fr-FR`,
     );
   });
 
@@ -516,6 +606,62 @@ describe("GoSvcClient", () => {
     );
   });
 
+  it("looks up the next untranslated string next to the queue it belongs to", async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(Response.json({ nextUntranslated: null }));
+
+    await expect(
+      clientWith(fetchMock).cat.nextUntranslated("acme", "project_1", {
+        sourcePath: "a.json",
+        targetLocale: "fr",
+        offset: 50,
+      }),
+    ).resolves.toEqual({ nextUntranslated: null });
+
+    expect(fetchMock.mock.calls[0][0]).toBe(
+      `${DEFAULT_GO_SVC_BASE_URL}/v1/orgs/acme/projects/project_1/files/detail/cat/queue/next-untranslated?sourcePath=a.json&targetLocale=fr&offset=50`,
+    );
+  });
+
+  it("splits and joins segments, and reads what a refused edit would discard", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        Response.json({
+          segments: [
+            { externalStringId: "k1", key: "p#2#srx.0", sourceText: "One. " },
+            { externalStringId: "k2", key: "p#2#srx.1", sourceText: "Two." },
+          ],
+          removedExternalStringIds: ["k0"],
+        }),
+      )
+      .mockResolvedValueOnce(
+        Response.json({
+          segments: [{ externalStringId: "k1", key: "p#1#join.p#2", sourceText: "One.¶Two." }],
+          removedExternalStringIds: ["k2"],
+        }),
+      );
+    const client = clientWith(fetchMock);
+
+    const split = await client.cat.splitSegment("acme", "project-1", "k0", {
+      sourcePath: "brochure.docx",
+      externalStringId: "k0",
+      offset: 5,
+    });
+    expect(split.segments.map((segment) => segment.key)).toEqual(["p#2#srx.0", "p#2#srx.1"]);
+    expect(fetchMock.mock.calls[0][0]).toBe(
+      `${DEFAULT_GO_SVC_BASE_URL}/v1/orgs/acme/projects/project-1/files/detail/cat/segments/k0/split`,
+    );
+
+    const joined = await client.cat.joinSegmentWithNext("acme", "project-1", "k1", {
+      sourcePath: "brochure.docx",
+      externalStringId: "k1",
+    });
+    expect(fetchMock.mock.calls[1][0]).toBe(
+      `${DEFAULT_GO_SVC_BASE_URL}/v1/orgs/acme/projects/project-1/files/detail/cat/segments/k1/join-next`,
+    );
+    expect(joined.removedExternalStringIds).toEqual(["k2"]);
+  });
+
   it("downloads glossary import backups under the import-reports path", async () => {
     const fetchMock = vi.fn().mockResolvedValue(
       new Response("backup", {
@@ -550,6 +696,24 @@ describe("GoSvcClient", () => {
     expect(fetchMock.mock.calls[0][0]).toBe(
       `${DEFAULT_GO_SVC_BASE_URL}/v1/orgs/acme/activity-logs?eventTypes=project_created&eventTypes=project_deleted&range=30d`,
     );
+  });
+
+  it("sends a glossary import's exact size with its upload request", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(Response.json({ reportId: "report-1" }, { status: 201 }));
+    const body = {
+      format: "csv" as const,
+      sourceFilename: "terms.csv",
+      contentType: "text/csv",
+      byteSize: 12,
+    };
+    await clientWith(fetchMock).glossary.importUpload("acme", "glossary-1", body);
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe(
+      `${DEFAULT_GO_SVC_BASE_URL}/v1/orgs/acme/glossaries/glossary-1/concepts/import/uploads`,
+    );
+    expect(JSON.parse(init.body as string)).toEqual(body);
   });
 
   it("nests resource methods such as glossary.create", async () => {
@@ -728,6 +892,7 @@ describe("GoSvcClient", () => {
         format: "tmx",
         sourceFilename: "memory.tmx",
         contentType: "application/xml",
+        byteSize: 6,
       }),
     ).resolves.toMatchObject({ attemptId: "attempt-1", status: "upload_pending" });
     await expect(
@@ -741,9 +906,42 @@ describe("GoSvcClient", () => {
       `${DEFAULT_GO_SVC_BASE_URL}/v1/orgs/acme/translation-memories/memory-1/entries/import/uploads`,
     );
     expect((fetchMock.mock.calls[0][1] as RequestInit).method).toBe("POST");
+    expect(JSON.parse((fetchMock.mock.calls[0][1] as RequestInit).body as string)).toMatchObject({
+      byteSize: 6,
+    });
     expect(fetchMock.mock.calls[1][0]).toBe(
       `${DEFAULT_GO_SVC_BASE_URL}/v1/orgs/acme/translation-memories/memory-1/entries/import`,
     );
+    expect((fetchMock.mock.calls[1][1] as RequestInit).method).toBe("POST");
+  });
+
+  it("sends memory import options and the export review status", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(Response.json({ attemptId: "attempt-1", status: "queued" }))
+      .mockResolvedValueOnce(Response.json({ attemptId: "export-1", status: "queued" }));
+    const client = clientWith(fetchMock);
+
+    await client.memory.entries.queueImport("acme", "memory-1", {
+      attemptId: "attempt-1",
+      mode: "preview",
+      reviewStatus: "approved",
+      conflictMode: "overwrite",
+    });
+    expect(JSON.parse((fetchMock.mock.calls[0][1] as RequestInit).body as string)).toEqual({
+      attemptId: "attempt-1",
+      mode: "preview",
+      reviewStatus: "approved",
+      conflictMode: "overwrite",
+    });
+
+    await client.memory.entries.createExport("acme", "memory-1", {
+      format: "tmx",
+      reviewStatus: "all",
+    });
+    const exportUrl = new URL(fetchMock.mock.calls[1][0] as string);
+    expect(exportUrl.pathname).toBe("/v1/orgs/acme/translation-memories/memory-1/entries/export");
+    expect(exportUrl.searchParams.get("reviewStatus")).toBe("all");
     expect((fetchMock.mock.calls[1][1] as RequestInit).method).toBe("POST");
   });
 
@@ -832,6 +1030,18 @@ describe("GoSvcClient", () => {
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(url).toBe(`${DEFAULT_GO_SVC_BASE_URL}/v1/orgs/acme%20%2F%20eu/overview/metrics`);
     expect(init.method).toBe("GET");
+  });
+
+  it("asks for what is left in the given overview tasks", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(Response.json({ workload: [] }));
+    const client = clientWith(fetchMock);
+
+    await client.overview.workload("acme", ["job_1", "job_2"]);
+
+    const [url] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe(
+      `${DEFAULT_GO_SVC_BASE_URL}/v1/orgs/acme/overview/workload?job=job_1&job=job_2`,
+    );
   });
 
   it("deletes issue-sheet resources with encoded path segments", async () => {
@@ -980,7 +1190,9 @@ describe("GoSvcClient", () => {
       .mockResolvedValueOnce(new Response(null, { status: 204 }))
       .mockResolvedValueOnce(Response.json({ files: [] }))
       .mockResolvedValueOnce(Response.json({ comments: [] }))
-      .mockResolvedValueOnce(Response.json({ members: [] }));
+      .mockResolvedValueOnce(Response.json({ members: [] }))
+      .mockResolvedValueOnce(Response.json({ projects: [] }))
+      .mockResolvedValueOnce(Response.json({ localeReadiness: {} }));
     const client = clientWith(fetchMock);
 
     await client.tms.listJobs("acme", { mine: true, recent: false });
@@ -997,6 +1209,8 @@ describe("GoSvcClient", () => {
     await client.tms.listJobFiles("acme", "ext:crowdin:7:10");
     await client.tms.listJobComments("acme", "ext:crowdin:7:10");
     await client.tms.listProjectMembers("acme", "ext:crowdin:7");
+    await client.tms.listProjects("acme");
+    await client.tms.getLocaleReadiness("acme", "ext:crowdin:7", "fr");
 
     expect(fetchMock.mock.calls.map(([url, init]) => [url, (init as RequestInit).method])).toEqual([
       [`${DEFAULT_GO_SVC_BASE_URL}/v1/orgs/acme/tms/jobs?mine=true&recent=false`, "GET"],
@@ -1009,6 +1223,34 @@ describe("GoSvcClient", () => {
       [`${DEFAULT_GO_SVC_BASE_URL}/v1/orgs/acme/jobs/ext%3Acrowdin%3A7%3A10/files`, "GET"],
       [`${DEFAULT_GO_SVC_BASE_URL}/v1/orgs/acme/jobs/ext%3Acrowdin%3A7%3A10/comments`, "GET"],
       [`${DEFAULT_GO_SVC_BASE_URL}/v1/orgs/acme/projects/ext%3Acrowdin%3A7/members`, "GET"],
+      [`${DEFAULT_GO_SVC_BASE_URL}/v1/orgs/acme/tms/projects`, "GET"],
+      [
+        `${DEFAULT_GO_SVC_BASE_URL}/v1/orgs/acme/projects/ext%3Acrowdin%3A7/locale-readiness?languageId=fr`,
+        "GET",
+      ],
+    ]);
+  });
+
+  it("lists the connected TMS's glossaries and translation memories through go-svc", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        Response.json({ glossaries: [], pagination: { offset: 25, limit: 25, hasMore: false } }),
+      )
+      .mockResolvedValueOnce(Response.json({ translationMemories: [] }));
+    const client = clientWith(fetchMock);
+
+    await client.tms.listGlossaries("acme", {
+      limit: 25,
+      offset: 25,
+      orderBy: "name asc",
+      filter: undefined,
+    });
+    await client.tms.listTranslationMemories("acme", "p.1");
+
+    expect(fetchMock.mock.calls.map(([url]) => String(url).replaceAll("%20", "+"))).toEqual([
+      `${DEFAULT_GO_SVC_BASE_URL}/v1/orgs/acme/tms/live-glossaries?limit=25&offset=25&orderBy=name+asc`,
+      `${DEFAULT_GO_SVC_BASE_URL}/v1/orgs/acme/tms/live-translation-memories?externalProjectId=p.1`,
     ]);
   });
 

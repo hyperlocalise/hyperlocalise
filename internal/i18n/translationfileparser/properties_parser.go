@@ -342,7 +342,7 @@ func (d propertiesDocument) render(values map[string]string) []byte {
 		out.WriteByte('\n')
 	}
 	for _, key := range missing {
-		out.WriteString(encodeJavaPropertiesKey(key))
+		out.WriteString(d.escapeForFile(encodeJavaPropertiesKey(key)))
 		out.WriteByte('=')
 		out.WriteString(d.encodeValue(values[key]))
 		out.WriteByte('\n')
@@ -353,7 +353,12 @@ func (d propertiesDocument) render(values map[string]string) []byte {
 // encodeValue escapes a value for this file, spelling non-ASCII characters as
 // \uXXXX escapes when the file must stay ASCII-safe.
 func (d propertiesDocument) encodeValue(value string) string {
-	encoded := encodeJavaPropertiesValue(value)
+	return d.escapeForFile(encodeJavaPropertiesValue(value))
+}
+
+// escapeForFile takes an already-escaped key or value and spells its non-ASCII
+// characters as \uXXXX escapes when the file must stay ASCII-safe.
+func (d propertiesDocument) escapeForFile(encoded string) string {
 	if !d.escapeNonASCII || isASCII([]byte(encoded)) {
 		return encoded
 	}
@@ -364,16 +369,7 @@ func (d propertiesDocument) encodeValue(value string) string {
 			b.WriteRune(r)
 			continue
 		}
-		if r > 0xFFFF {
-			// encodeJavaPropertiesValue already wrote these as surrogate escapes.
-			b.WriteRune(r)
-			continue
-		}
-		b.WriteString(`\u`)
-		b.WriteByte(hexDigits[(r>>12)&0xF])
-		b.WriteByte(hexDigits[(r>>8)&0xF])
-		b.WriteByte(hexDigits[(r>>4)&0xF])
-		b.WriteByte(hexDigits[r&0xF])
+		writeJavaPropertiesUnicodeEscape(&b, r)
 	}
 	return b.String()
 }
@@ -384,10 +380,18 @@ func (d propertiesDocument) encodeOutput(rendered string) []byte {
 		return []byte(rendered)
 	}
 	out := make([]byte, 0, len(rendered))
+	var escaped strings.Builder
 	for _, r := range rendered {
-		// Template text came from ISO-8859-1 bytes and new values are escaped to
-		// ASCII, so every rune fits in a byte.
-		out = append(out, byte(r))
+		// Template text came from ISO-8859-1 bytes and new keys and values are
+		// escaped to ASCII, so every rune should fit in a byte. Escape anything
+		// that does not rather than truncating it to its low byte.
+		if r <= 0xFF {
+			out = append(out, byte(r))
+			continue
+		}
+		escaped.Reset()
+		writeJavaPropertiesUnicodeEscape(&escaped, r)
+		out = append(out, escaped.String()...)
 	}
 	return out
 }
@@ -725,6 +729,19 @@ func encodeJavaPropertiesValue(s string) string {
 		leadingSpace = false
 	}
 	return b.String()
+}
+
+// writeJavaPropertiesUnicodeEscape writes r as one \uXXXX escape, or as a
+// surrogate pair of escapes when it is outside the Basic Multilingual Plane.
+func writeJavaPropertiesUnicodeEscape(b *strings.Builder, r rune) {
+	if writeJavaPropertiesEscapedRune(b, r) {
+		return
+	}
+	b.WriteString(`\u`)
+	b.WriteByte(hexDigits[(r>>12)&0xF])
+	b.WriteByte(hexDigits[(r>>8)&0xF])
+	b.WriteByte(hexDigits[(r>>4)&0xF])
+	b.WriteByte(hexDigits[r&0xF])
 }
 
 func writeJavaPropertiesEscapedRune(b *strings.Builder, r rune) bool {

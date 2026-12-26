@@ -36,10 +36,10 @@ export type NativeProjectFixture = {
 export type IssueSheetBulkFixture = {
   organizationSlug: string;
   projectId: string;
-  issueTitles: [string, string];
+  issueTitles: readonly [string, string];
 };
 
-async function resolveIdentityOrganizationAndUser(identity: EmulatorIdentity) {
+export async function resolveIdentityOrganizationAndUser(identity: EmulatorIdentity) {
   const [organization] = await db
     .select({ id: schema.organizations.id, slug: schema.organizations.slug })
     .from(schema.organizations)
@@ -60,12 +60,13 @@ async function resolveIdentityOrganizationAndUser(identity: EmulatorIdentity) {
     throw new Error(`E2E user not found for WorkOS user ${identity.workosUserId}`);
   }
 
-  return { organization, user };
+  return { organization: { id: organization.id, slug: organization.slug }, user };
 }
 
 export async function provisionNativeProjectFixture(
   identity: EmulatorIdentity,
   namePrefix = "E2E Project",
+  locales: { sourceLocale?: string; targetLocales?: string[] } = {},
 ): Promise<NativeProjectFixture> {
   const { organization, user } = await resolveIdentityOrganizationAndUser(identity);
   const team = await ensureDefaultWorkspaceTeam(organization.id);
@@ -80,8 +81,8 @@ export async function provisionNativeProjectFixture(
     name: projectName,
     description: "",
     translationContext: "",
-    sourceLocale: "en-US",
-    targetLocales: ["fr-FR"],
+    sourceLocale: locales.sourceLocale ?? "en-US",
+    targetLocales: locales.targetLocales ?? ["fr-FR"],
   });
 
   return {

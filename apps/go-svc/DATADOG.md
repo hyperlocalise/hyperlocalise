@@ -8,7 +8,7 @@ Controlled here:
 
 - Datadog tracer setup and the OpenTelemetry bridge used by the route-safe middleware (`telemetry.go`, `telemetry_middleware.go`).
 - The Orchestrion tool manifest and ECS compile-time instrumentation (`orchestrion.tool.go`, `Dockerfile.ecs`).
-- The `dd.trace_id` / `dd.span_id` / `dd.service` / `dd.env` / `dd.version` log correlation fields (`telemetry_log_handler.go`).
+- The `dd.trace_id` / `dd.span_id` / `dd.service` / `dd.env` / `dd.version` log correlation fields (`internal/servicelog/handler.go`, shared with public-api).
 
 External to this repo — there is no Terraform, Kubernetes, or Datadog pipeline configuration checked in anywhere in this monorepo:
 
@@ -24,11 +24,11 @@ Set `DD_TRACE_AGENT_URL` to the Datadog Agent's APM intake endpoint and keep `DD
 
 ## Data-safety rules
 
-Unchanged from the existing tracing guarantees documented in the README: span attributes stay limited to `http.request.method`, `http.route` (the matched route template, never a concrete organization slug or project ID), and `http.response.status_code`. Logs keep the same bounded-route (`requestLogPath`) and redaction-by-omission behavior this repo already had — the correlation handler only *adds* `dd.*` fields to a log record; it never changes, removes, or rewrites any existing field. Do not add span attributes or log fields carrying request/response bodies, the `Authorization` header, cookies, or any other customer-supplied content.
+Unchanged from the existing tracing guarantees documented in the README: span attributes stay limited to `http.request.method`, `http.route` (the matched route template, never a concrete organization slug or project ID), and `http.response.status_code`. Logs keep the same bounded-route (`requestLogPath`) and redaction-by-omission behavior this repo already had — the correlation handler only *adds* `dd.*` fields and the record IDs given to `servicelog.Identify` (organization, project, file, job) to a log record; it never changes a field a handler logged. When Orchestrion also adds a trace and span ID, only one pair is kept. Do not add span attributes or log fields carrying request/response bodies, the `Authorization` header, cookies, or any other customer-supplied content.
 
 ## Verification
 
-**Verifiable in this repo**: the correlation mechanism itself — see `telemetry_log_handler_test.go` and the end-to-end test in `request_log_test.go` — via `go test ./apps/go-svc/...`.
+**Verifiable in this repo**: the correlation mechanism itself — see `internal/servicelog/handler_test.go` and the end-to-end test in `request_log_test.go` — via `go test ./internal/servicelog ./apps/go-svc`.
 
 **Must be verified after deployment**, since the Datadog Agent endpoint and Datadog log pipeline are external to this repo:
 

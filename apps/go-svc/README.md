@@ -1,8 +1,8 @@
 # go-svc
 
-Go backend service that runs beside the Next.js app on Vercel. It owns spellcheck dictionary CRUD, native glossary and translation-memory CRUD, project issue-sheet (core + social), org activity-log reads, workspace billing (Autumn snapshot, checkout, portal, invoices, resource-usage) and session account (`/v1/me`), native job list/detail/status reads, native CAT editor APIs, personal API key management, database-backed public translation download and job reads, and powers CAT segment validation (format, length, and Hunspell spelling checks) and Domains lifecycle management and research through DataForSEO (`internal/dataforseo`). Google Search Console calls `internal/gsc`. Autumn entitlement checks and usage tracking live in `internal/autumn`.
+Go backend service that runs beside the Next.js app on Vercel. It owns spellcheck dictionary CRUD, native glossary and translation-memory CRUD, project issue-sheet (core + social), org activity-log reads, workspace billing (Autumn snapshot, checkout, portal, invoices, resource-usage) and session account (`/v1/me`), native job list/detail/status reads, native CAT editor APIs, personal API key management, database-backed public job reads and task writes (claim, complete, release, analyse again), public file routes (source upload, stored-file and translated-file downloads, translation as source) and public media, and powers CAT segment validation (format, length, and Hunspell spelling checks) and Domains lifecycle management and research through DataForSEO (`internal/dataforseo`). Google Search Console calls `internal/gsc`. Autumn entitlement checks and usage tracking live in `internal/autumn`.
 
-Public browser routes are served at `https://api.hyperlocalise.com/v1/...` from `GoSvcClient` callers (Bearer token, CORS). The Next.js server calls `/v1/...` or `/ofrep/...` at the same origin via `GO_SVC_URL` (typically `https://api.hyperlocalise.com` in production).
+Public browser routes are served at `https://api.hyperlocalise.com/v1/...` from `GoSvcClient` callers (Bearer token, CORS). The Next.js server calls `/v1/...` or `/ofrep/...` at the same origin via `NEXT_PUBLIC_API_BASE_URL` (typically `https://api.hyperlocalise.com` in production).
 
 ## Environment variables
 
@@ -21,18 +21,20 @@ These must match the web app's WorkOS configuration. Without them, valid session
 | `WORKOS_API_KEY` | WorkOS API key (`sk_test_...` or `sk_live_...`). |
 | `WORKOS_CLIENT_ID` | Client ID of the environment's default WorkOS application (`client_...`). Required to verify session access tokens (JWKS and `iss`) and to refresh sealed sessions. |
 
+`WORKOS_COOKIE_PASSWORD` also signs **delegated user tokens** (`delegated-user-token.go`). The web app's hosted MCP server has no WorkOS session to pass on, so it mints one per request, naming one person and one workspace, and sends it as the Bearer token. go-svc then applies that person's own permissions. A token lasts at most five minutes and works only on `/v1/orgs/{organizationSlug}/...` routes of its workspace. Both apps must have the same `WORKOS_COOKIE_PASSWORD`.
+
 ### Optional
 
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `PORT` | `8080` | HTTP listen port. |
-| `HUNSPELL_DICT_DIR` | `/usr/share/hunspell` | Directory containing Hunspell `.aff` / `.dic` files. The container image bundles dictionaries at the default path. |
+| `HUNSPELL_DICT_DIR` | `/usr/share/hunspell` | Directory containing Hunspell `.aff` / `.dic` files. The container image bundles dictionaries at the default path. Each one is loaded when its language is first checked; all 30 together take about 700 MB of memory. |
 | `WORKOS_COOKIE_DOMAIN` | _(unset)_ | Cookie `Domain` attribute when setting a refreshed session cookie. Leave unset for host-only cookies. |
 | `WORKOS_API_HOSTNAME` | `api.workos.com` | WorkOS API host used for session refresh and JWKS (`/sso/jwks/{client_id}`). Point at the WorkOS emulator in local e2e. |
 | `WORKOS_API_HTTPS` | `true` | Set `false` for the local emulator. |
 | `WORKOS_API_PORT` | _(unset)_ | Optional port for a non-default WorkOS API host. |
-| `DATABASE_URL` | _(unset)_ | Postgres URL shared with the web app. Required for dictionary, glossary, translation-memory, team, member, issue-sheet, public translation download, public job read, and Hyperlab OFREP evaluate routes. |
-| `WORKOS_AUTHKIT_DOMAIN` | _(unset)_ | AuthKit domain without a scheme (for example `your-app.authkit.app`). Sets the Agent Registration JWT issuer (`https://{domain}`) and JWKS (`https://{domain}/.well-known/jwks.json`) for the public translation download and job reads. When unset, agent bearer tokens are rejected with 401; `X-API-Key` tokens still work. |
+| `DATABASE_URL` | _(unset)_ | Postgres URL shared with the web app. Required for dictionary, glossary, translation-memory, team, member, issue-sheet, public job read, and Hyperlab OFREP evaluate routes. |
+| `WORKOS_AUTHKIT_DOMAIN` | _(unset)_ | AuthKit domain without a scheme (for example `your-app.authkit.app`). Sets the Agent Registration JWT issuer (`https://{domain}`) and JWKS (`https://{domain}/.well-known/jwks.json`) for the public job routes. When unset, agent bearer tokens are rejected with 401; `X-API-Key` tokens still work. |
 | `HYPERLOCALISE_PUBLIC_APP_URL` | _(unset)_ | Public web app URL (for example `https://hyperlocalise.com`). Its origin adds `{origin}/api/v1` and `{origin}/mcp` to the accepted Agent Registration JWT audiences (alongside `WORKOS_CLIENT_ID`) and is used in the `WWW-Authenticate` resource-metadata URL. When unset, the challenge falls back to the request origin. `internal/tmsauth` uses it to mint TMS tokens when `HYPERLOCALISE_WEB_INTERNAL_URL` is unset. |
 | `HYPERLOCALISE_WEB_INTERNAL_URL` | `HYPERLOCALISE_PUBLIC_APP_URL` | Web app origin for `POST /api/internal/tms/access-token`. go-svc sends `X-Go-Svc-Research-Token` (HMAC of `go-svc-research` keyed by `WORKOS_COOKIE_PASSWORD`) and receives a short-lived TMS header. |
 | `VALKEY_ENDPOINT` | _(unset)_ | Valkey hostname. When set without `VALKEY_URL`, go-svc builds a URL from this endpoint, `VALKEY_PORT`, and `VALKEY_TLS`. |
@@ -43,6 +45,9 @@ These must match the web app's WorkOS configuration. Without them, valid session
 | `VALKEY_USERNAME` | _(unset)_ | Optional username overlaid on `VALKEY_URL` or used with `VALKEY_ADDR`. |
 | `VALKEY_PASSWORD` | _(unset)_ | Optional password overlaid on `VALKEY_URL` or used with `VALKEY_ADDR`. |
 | `AUTUMN_API_KEY` | _(unset)_ | Autumn secret key. Required for issue-sheet routes (`queries-board` gate). Fail-closed when unset. |
+| `AUTUMN_API_URL` | `https://api.useautumn.com` | Autumn API address. Set it only to use a local stand-in. |
+| `BILLING_SVC_URL` | _(unset)_ | Address of the billing service. When set with `BILLING_SVC_SECRET`, go-svc delivers the usage outbox and answers `/internal/billing/authorize`. When both are unset, recorded usage waits in `usage_outbox`. Setting only one stops the service at startup. |
+| `BILLING_SVC_SECRET` | _(unset)_ | Signs requests to the billing service. One of the service's `BILLING_SIGNING_SECRETS`, at least 32 characters. |
 | `GA_MEASUREMENT_PROTOCOL_API_SECRET` | _(unset)_ | GA4 Measurement Protocol secret. When set, new seat creation emits `seat_added` after the membership transaction commits. No-ops when unset. |
 
 Example Go usage:
@@ -321,9 +326,11 @@ Every log record written while a request span is active carries five top-level s
 | `dd.env` | `DD_ENV` — the same source as `deployment.environment.name` above | `DD_ENV` is set |
 | `dd.version` | `DD_VERSION` — the same source as `service.version` above | `DD_VERSION` is set |
 
-Enrichment happens in one `slog.Handler` wrapper (`telemetry_log_handler.go`) installed as the default logger in `main.go`. It reads `dd.service`/`dd.env`/`dd.version` from the same `loadServiceResourceInfo()` helper `initTelemetry` uses for the trace Resource (`telemetry.go`), so the log fields and the trace's resource attributes can never diverge. `dd.trace_id`/`dd.span_id` are added only when the log call's `context.Context` carries a valid span — startup/background logs never get fabricated IDs, and the existing JSON shape, redaction-by-omission behavior, and bounded-route (`requestLogPath`) handling are unchanged; the handler only adds fields, never removes or rewrites existing ones.
+Enrichment happens in one `slog.Handler` wrapper (`internal/servicelog/handler.go`, shared with public-api) installed as the default logger in `main.go`. It reads `dd.service`/`dd.env`/`dd.version` from the same `servicelog.LoadResource()` helper `initTelemetry` uses for the trace Resource (`telemetry.go`), so the log fields and the trace's resource attributes can never diverge. `dd.trace_id`/`dd.span_id` are added only when the log call's `context.Context` carries a valid span — startup/background logs never get fabricated IDs, and the existing JSON shape, redaction-by-omission behavior, and bounded-route (`requestLogPath`) handling are unchanged; the handler only adds fields, never removes or rewrites existing ones.
 
-IDs are emitted using Datadog's native trace context and are available to both Orchestrion-created spans and the route middleware through the Datadog/OpenTelemetry bridge. See [`DATADOG.md`](./DATADOG.md) for the Datadog-side setup and post-deploy verification checklist.
+To trace a customer report, every line written for a workspace route also carries `organization_id` (from `resolveOrganizationActor`) and the IDs in the path, such as `project_id`, `job_id` and `glossary_id` (`servicelog.IdentifyPath`). Editor requests add `source_file_id`. A path value that is not one of our own IDs, such as a slug or an external TMS project ID, is left out. Add other IDs with `servicelog.Identify`.
+
+Trace and span IDs are emitted using Datadog's native trace context and are available to both Orchestrion-created spans and the route middleware through the Datadog/OpenTelemetry bridge. See [`DATADOG.md`](./DATADOG.md) for the Datadog-side setup and post-deploy verification checklist.
 
 ## Local development
 
@@ -363,7 +370,7 @@ Optional:
 ACTIVITY_LOG_QUEUE_URL='https://sqs.us-east-1.amazonaws.com/.../activity-log'
 # Enables asynchronous glossary import/export publishing and checks the queue in /health.
 GLOSSARY_INTERCHANGE_QUEUE_URL='https://sqs.us-east-1.amazonaws.com/.../glossary-interchange'
-# Accept Agent Registration JWTs on the public translation download.
+# Accept Agent Registration JWTs on public job reads.
 WORKOS_AUTHKIT_DOMAIN='your-app.authkit.app'
 HYPERLOCALISE_PUBLIC_APP_URL='http://localhost:3000'
 HYPERLOCALISE_WEB_INTERNAL_URL='http://localhost:3000'  # TMS token mint
@@ -382,6 +389,20 @@ set -a && source apps/go-svc/.env && set +a
 go run ./apps/go-svc
 ```
 
+### Measure spell check
+
+`make spellcheck-quality` checks about 438,000 words of published translations (this
+repository's own, Home Assistant's and Django's) and prints, for each language, how
+many correct words are flagged and how many made-up typos are missed, next to the
+saved results in `testdata/spellcheck-quality.csv`. Run it by hand before and after
+changing a dictionary, a word list in `internal/i18n/spellcheck/words` or a rule in
+`internal/i18n/spellcheck/rules.go`, and save the new results with
+`make spellcheck-quality UPDATE=1`. It needs `libhunspell-dev` and
+`pkg-config`, and downloads about 150 MB the first time. CI does not run it.
+
+`make bench-spellcheck` times the same checks for one page of a QA scan, for each
+language and for 8 and 30 languages together. It also needs `hunspell`.
+
 Listens on `http://localhost:8080` by default (`PORT` overrides).
 
 ### Web app
@@ -389,7 +410,6 @@ Listens on `http://localhost:8080` by default (`PORT` overrides).
 In `apps/hyperlocalise-web/.env`:
 
 ```bash
-GO_SVC_URL=http://127.0.0.1:8080
 NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:8080
 ```
 
@@ -407,7 +427,7 @@ When configured, Valkey and PostgreSQL health objects report `status` as
 dependency is not configured, its status is `disabled` and no timing is
 reported. The endpoint remains an HTTP 200 liveness check.
 
-The web app reaches go-svc through `GO_SVC_URL`. Server-call routes (`/internal/*`, object storage and guideline search) require a service token (`X-Go-Svc-Research-Token`) in addition to the WorkOS session cookie. The Next.js server computes and sends that header. In production, ECS injects queue URLs from infrastructure outputs; the service does not resolve SSM parameters itself. A configured queue publisher reports `ok` or `unavailable` in `/health`; a missing queue URL is reported as `disabled`.
+The web app reaches go-svc through `NEXT_PUBLIC_API_BASE_URL`. Server-call routes (`/internal/*`, object storage and guideline search) require a service token (`X-Go-Svc-Research-Token`) in addition to the WorkOS session cookie. The Next.js server computes and sends that header. In production, ECS injects queue URLs from infrastructure outputs; the service does not resolve SSM parameters itself. A configured queue publisher reports `ok` or `unavailable` in `/health`; a missing queue URL is reported as `disabled`.
 
 Application deploys use the infra-owned task-definition ARN in
 `/hyperlocalise/prod/ecs/go-svc/task_definition_arn` as their base revision.
@@ -436,7 +456,6 @@ For tracing, the ECS task definition sets `DD_TRACE_AGENT_URL`, `DD_TRACE_ENABLE
 |--------|------|------|-------------|
 | `GET` | `/health` | No | Liveness probe with activity-log queue, Valkey, and PostgreSQL connectivity status and round-trip times |
 | `POST` | `/v1/validate/segment` | WorkOS session cookie or Bearer access token | Validate a CAT segment (format, length, spelling) |
-| `GET` | `/v1/projects/{projectId}/translations/download` | `X-API-Key` personal access token or Agent Registration Bearer JWT, plus `files:read` | Download one source file's translations for a locale as JSON |
 | `GET` | `/v1/jobs/latest` | `X-API-Key` personal access token or Agent Registration Bearer JWT, plus `jobs:read` | Latest succeeded file translation job for a project source path |
 | `GET` | `/v1/jobs/{jobId}` | `X-API-Key` personal access token or Agent Registration Bearer JWT, plus `jobs:read` | One job with its stored output file metadata |
 | `GET` | `/v1/jobs/{jobId}/status` | `X-API-Key` personal access token or Agent Registration Bearer JWT, plus `jobs:read` | One job's kind and lifecycle status |
@@ -473,7 +492,8 @@ read-side preview.
 | GET | `/tms/projects` | Live projects from the workspace's connected TMS |
 | GET | `/tms/jobs` | Live Crowdin jobs from the connected TMS (`mine`, `recent`) |
 | GET | `/projects/{projectId}/files` | Native repository files, or the TMS file tree for `ext:` ids |
-| GET | `/projects/{projectId}/file-progress?locale=` | Per-file translation and approval progress for one locale |
+| GET | `/projects/{projectId}/file-progress?locale=` | Per-file translation and approval progress and word counts for one locale, or for all target locales together without `locale` (native projects) |
+| GET | `/projects/{projectId}/source-changes?branch=` | Native strings added or changed since the last content sync or upload, per file, and what is left to translate of them per locale |
 | GET | `/projects/{projectId}/members` | Live Crowdin project members for `ext:` ids |
 | GET | `/workspace-files` | Native repository files across every accessible project |
 
@@ -507,41 +527,9 @@ for these source locales.
 
 ## Public translation download
 
-`GET /v1/projects/{projectId}/translations/download?sourcePath=...&locale=...`
-builds and downloads a source file's translations from PostgreSQL.
-
-**Authentication.** Supply either a personal access token in `X-API-Key` or a
-WorkOS Agent Registration bearer JWT. The token must include `files:read`, and
-access is limited by the owner's current organization role and team membership.
-Unknown, revoked, and ownerless personal access tokens return the same 401
-response. Membership is verified through WorkOS; lookup failures return 503.
-
-**Response.** The project must be accessible to the authenticated user:
-workspace-wide for `admin` and `localization_manager`, otherwise through team
-membership. Projects without a team are treated as belonging to the default
-team.
-
-Every source key is included. Missing, rejected, and blank translations fall
-back to the source text, as does visible `needs_review` text that repeats a
-multi-word source. There is no key limit.
-
-The response is formatted as two-space-indented JSON with a trailing newline
-and served as `application/json; charset=utf-8` with an attachment filename
-derived from the source path and locale. All source formats are returned with a
-JSON body while retaining their original file extension.
-
-| Status | `error` | When |
-|--------|---------|------|
-| 400 | `invalid_translation_payload` | `sourcePath` or `locale` is missing, invalid, too long, or repeated |
-| 404 | `project_not_found` | Project id is invalid or the project is not accessible |
-| 404 | `source_file_not_found` | No source file exists at the requested path |
-| 404 | `translations_not_found` | The source file has no translation keys |
-| 501 | `not_implemented` | Lottie or Excel translation download is not supported |
-| 503 | `workos_membership_lookup_failed` | WorkOS membership could not be verified |
-
-Lottie sources (`.lottie`, or `.json` containing only Lottie text keys) are not
-supported because native download does not use Blob storage. Responses include
-`Cache-Control: no-store`.
+go-svc does not serve `GET /v1/projects/{projectId}/translations/download`. The public API
+(`apps/public-api`, `https://public-api.hyperlocalise.com`) forwards it to the web app, which
+writes each file in its own format.
 
 ## Public job reads
 
@@ -595,10 +583,11 @@ Session-authenticated job reads under `/v1/orgs/{organizationSlug}/...` (also `/
 | GET | `/jobs/{jobId}/files` | Live Crowdin or Smartling job files |
 | GET | `/jobs/{jobId}/comments` | Live Crowdin task comments |
 | GET | `/jobs/{jobId}/events` | List a native job's progress events, oldest first (newest 500) |
-| POST | `/jobs/{jobId}/retry` | Re-queue a failed native translation job (Iris desktop; web parity) |
-| POST | `/jobs/{jobId}/cancel` | Cancel an open native job |
+| POST | `/jobs/{jobId}/retry` | Re-queue a queued or failed native translation job and have the web app start its workflow. `scope=remaining` runs only the languages that did not finish, and is refused with `job_languages_finished` when all did; without it the whole job runs again. `retriedLocales` names the languages |
+| POST | `/jobs/{jobId}/cancel` | Cancel an open native job; `cascade=true` also cancels the unfinished jobs after it |
 | POST | `/jobs/{jobId}/mark-failed` | Mark an agent job failed |
-| POST | `/jobs/{jobId}/mark-done` | Finish an open task job (vendors may call when assignee) |
+| POST | `/jobs/{jobId}/reopen` | Put a task that was marked done back to open, for a manager or the job's creator. An opened step after it waits again (`requeuedLaterJobIds`); a finished or cancelled one refuses it with `later_step_finished` |
+| POST | `/jobs/{jobId}/mark-done` | Finish an open task. Stops on must-fix QA findings, and on open queries unless `acknowledgeOpenQueries=true`. Vendors may finish a task they own |
 
 **Access:** Admins and localization managers can read all organization jobs. Other roles are restricted to accessible project teams, with unassigned projects belonging to the default team. `relationship=assigned` allows organization-wide discovery of assigned jobs.
 
@@ -662,6 +651,8 @@ All paths below are relative to `/v1/orgs/{organizationSlug}/projects/{projectId
 | Method | Path | Operation |
 |--------|------|-----------|
 | GET | `/files/detail/cat/queue` | Paginated native CAT queue |
+| GET | `/files/detail/cat/queue/next-untranslated` | ID and position of the first untranslated string from `offset` on, with the queue's parameters; `null` when there is none |
+| GET | `/files/detail/cat/offline-size` | Iris: about how much space a file takes offline in one `targetLocale`, with its ID and string count. `sourcePath=*` lists every file on the branch |
 | GET | `/files/detail/cat` | Same payload as queue (`contentEditorFile`) |
 | GET | `/files/detail/cat/activity-logs` | File-segment activity for a source path |
 | GET | `/files/detail/cat/segments/{id}/target` | Segment translation |
@@ -669,6 +660,7 @@ All paths below are relative to `/v1/orgs/{organizationSlug}/projects/{projectId
 | POST | `/files/detail/cat/translations` | Save draft or approved translation |
 | POST | `/files/detail/cat/document/parse-back` | Map an edited Markdown or HTML document to changed segment targets |
 | POST, PATCH | `/files/detail/cat/translations/status` | Update translation status |
+| POST | `/files/detail/cat/segments/{id}/send-back` | Reviewer sends a translated string back to its translator: rejected, reason posted as a comment, `sent_back` notification |
 | POST | `/files/detail/cat/comments` | Add a comment |
 | PATCH | `/files/detail/cat/comments/{id}/resolve` | Resolve a legacy native issue comment |
 | POST | `/files/detail/cat/concordance` | Native glossary + TM lookup |
@@ -681,6 +673,11 @@ All paths below are relative to `/v1/orgs/{organizationSlug}/projects/{projectId
 | POST | `/files/detail/cat/visual-context/screenshots/{id}/bindings` | Bind a screenshot to a native string |
 | DELETE | `/files/detail/cat/visual-context/screenshots/{id}/bindings/{bindingId}` | Remove a string binding |
 | DELETE | `/files/detail/cat/visual-context/screenshots/{id}` | Delete a screenshot and its bindings |
+| POST | `/files/detail/cat/visual-context/captures/revisions/{id}/finalize` | Check an uploaded capture and mark it ready. A video must be an MP4 of at most 200 MB that browsers play; the optional body `{"poster": "<base64 JPEG>"}` (1 MB) is its still image. `422 visual_context_video_invalid` lists the problem |
+| GET | `/files/detail/cat/visual-context/captures/revisions/{id}/video` | A ready video's signed URLs, its string time ranges and its caption cues; `targetLocale` picks the cues' translation |
+| POST | `/files/detail/cat/visual-context/captures/revisions/{id}/ranges` | Record that a string is on screen: `{translationKeyId, startMs, endMs}` |
+| DELETE | `/files/detail/cat/visual-context/captures/revisions/{id}/ranges/{rangeId}` | Remove a time range |
+| PUT | `/files/detail/cat/visual-context/captures/{id}/captions` | Choose the SRT or WebVTT source file that captions a video: `{sourcePath}`, `null` for none |
 | POST | `/files/detail/cat/strings/hidden` | Hide or unhide keys |
 | POST | `/files/detail/cat/strings/locked` | Lock or unlock segments |
 | POST | `/files/detail/cat/segments/{id}/max-length` | Set key max length |
@@ -690,7 +687,7 @@ All paths below are relative to `/v1/orgs/{organizationSlug}/projects/{projectId
 | POST | `/projects/{projectId}/assets/{fileId}/frame-text` | Extract on-screen text from a video frame PNG |
 | GET | `/projects/{projectId}/files/translations/download` | Generated Office, PDF, or HTML file from segment translations (`sourcePath`, `locale`) |
 | POST | `/files/detail/cat/images/upload` | Replace a localized file variant with uploaded bytes: images, video, or whole document/office files (multipart, up to 32 MB) |
-| POST | `/files/detail/cat/images/edit` | Targeted AI image edit on a file-backed variant (`image-edit`, multipart) |
+| POST | `/files/detail/cat/images/edit` | Targeted AI image edit on a file-backed variant (`image-edit`, multipart). The optional `baseFileId` is the stored file the edit was drawn on; `409 stale_base` when another one is stored now |
 | POST | `/files/detail/cat/segments/{id}/treat-as-image` | Toggle image-URL content kind |
 | POST | `/files/detail/cat/segments/{id}/treat-as-video` | Toggle video-URL content kind |
 | POST | `/files/string-context` | Cached repository context only (`cachedOnly: true`) |
@@ -750,6 +747,19 @@ Body: `{organizationId, projectId, fileKey, nodeId, name, figmaUrl, contentType,
 
 go-svc writes the image to object storage and replaces any screenshot for the same `(projectId, fileKey, nodeId)`, with its bindings. It sets each bound key's `design_url` to `figmaUrl` when the key has none or already points to Figma. The CAT `visual-context` lookup returns `figmaUrl` on synced screenshots.
 
+### Figma plugin routes (`/v1/figma/...`)
+
+The Figma plugin calls these from its window with the credentials it uses on the web app: `X-Hyperlocalise-Access-Token` (OAuth) or `X-Hyperlocalise-Connection-Token`. Sessions, Bearer tokens and API keys do not work here, and the plugin's credentials work nowhere else.
+
+- The error codes match the web app: `figma_connection_token_required`, `figma_access_token_invalid`, `figma_connection_not_found`, `figma_api_key_not_found` (401), `figma_connection_disabled`, `figma_api_key_missing_permissions` (403).
+- An access token acts for the person who signed in. A connection token acts for the creator of the connection's API key. `403 organization_access_denied` when they left the workspace.
+- go-svc asks the web app to check an access token (`POST /api/internal/figma/access-token`), because the stored digests are keyed by `PROVIDER_CREDENTIALS_MASTER_KEY`. `503 figma_auth_unavailable` when the web app does not answer.
+- CORS allows the plugin's origins (`null` and figma.com) on this prefix only, without credentials.
+
+`POST /v1/figma/projects/{projectId}/visual-context/previews?branch=` stores one frame's `.hlpreview.zip`. The body is the archive (`application/zip`, at most 25 MB) with `source.type` `figma`. It registers, stores and finalizes a capture revision in one call. It updates the one capture on the branch with the same screen, locale, viewport and variant, whatever its source instance; otherwise it makes one with source instance `figma`. The same bytes again return the existing revision, with the same warnings.
+
+It returns `{"preview": {captureId, revisionId, unresolved, warnings}}`, `201` for a new revision and `200` for an existing one. Refusals: `403 project_edit_forbidden`, `409 protected_branch`, `413 visual_context_upload_too_large`, `422 visual_context_bundle_invalid` with `details.problems`, and `501 provider_cat_deferred` for a project of another TMS.
+
 ### TMS access tokens
 
 Connected TMS CAT still stays on Hono (`provider_cat_deferred`). go-svc can call a TMS API directly by minting a short-lived credential from the web app, which remains the vault:
@@ -771,7 +781,7 @@ req.Header.Set(token.HeaderName, token.HeaderValue)
 
 The web route is `POST /api/internal/tms/access-token`. It accepts the same service token as go-svc `/internal/*` routes. Browser health checks stay on Hono.
 
-Authenticated requests must include either the `wos-session` cookie from a signed-in Hyperlocalise user or `Authorization: Bearer` with that session's WorkOS access-token JWT. go-svc verifies Bearer tokens against the WorkOS JWKS and `iss` for `WORKOS_CLIENT_ID` (`sub` is the user, `sid` is required). Tokens from any application in the environment are accepted (the web app and Iris desktop each have their own); `client_id` and `aud` are not checked. Agent JWTs are not accepted. If both a cookie and a Bearer token are present, the cookie wins. Server-call routes also require `X-Go-Svc-Research-Token`, an HMAC-SHA256 hex digest of `go-svc-research` keyed by `WORKOS_COOKIE_PASSWORD`. The browser cannot mint that header; only the web app should call these endpoints via `GO_SVC_URL`.
+Authenticated requests must include either the `wos-session` cookie from a signed-in Hyperlocalise user or `Authorization: Bearer` with that session's WorkOS access-token JWT. go-svc verifies Bearer tokens against the WorkOS JWKS and `iss` for `WORKOS_CLIENT_ID` (`sub` is the user, `sid` is required). Tokens from any application in the environment are accepted (the web app and Iris desktop each have their own); `client_id` and `aud` are not checked. Agent JWTs are not accepted. If both a cookie and a Bearer token are present, the cookie wins. Server-call routes also require `X-Go-Svc-Research-Token`, an HMAC-SHA256 hex digest of `go-svc-research` keyed by `WORKOS_COOKIE_PASSWORD`. The browser cannot mint that header; only the web app should call these endpoints, from its server.
 
 Browser callers from `https://hyperlocalise.com` and `https://hyperlocalize.com` (and `www`) may call session-auth `/v1` routes on `https://api.hyperlocalise.com`. Those origins receive CORS headers; mutating requests that carry the `wos-session` cookie from other origins are rejected. Cookieless `Authorization: Bearer` mutations (Iris desktop, web `GoSvcClient`) skip that origin guard because CSRF is a cookie attack. Same-host `/api/go-svc` rewrites still pass the origin guard. Extra origins can be listed in `GO_SVC_CORS_ORIGINS`. CORS does not allow credentials: the web `GoSvcClient` sends a Bearer token and omits cookies.
 
@@ -832,6 +842,30 @@ Add more locations by listing their IDs and adding their corresponding variables
 multiple locations can use the same provider. Leave both `OBJECT_STORAGE_LOCATIONS`
 and `OBJECT_STORAGE_DEFAULT_LOCATION` unset to disable object storage.
 
+**Stored file provider.** Flows that used Vercel Blob before (project files and imports, chat and
+automation files, and files the web app creates) can store new files in object storage or in Vercel
+Blob (`BLOB_READ_WRITE_TOKEN`, `FILE_STORAGE_ACCESS`). A request that creates a file picks with
+`storageProvider`: `s3` or `vercel_blob`. The web app sends `s3`, so its uploads need object storage
+configured. For a request that names none, `STORED_FILES_DEFAULT_LOCATION` picks: a location ID, or
+`vercel_blob`. Unset means `OBJECT_STORAGE_DEFAULT_LOCATION`, or Vercel Blob when no
+object storage is configured. Reads, links and deletes always use the provider in the file's
+`storage_provider`, so keep both configured while rows name them. Every other module, and any new
+one, uses object storage only. public-api reads the same variables. See
+[the decision](../../docs/adr/2026-12-14-stored-file-providers-design.md).
+
+**Staged uploads.** `POST /v1/orgs/{organizationSlug}/uploads` signs a PUT of exactly
+`byteSize` bytes to a key under `staged/` in the upload provider. Vercel Blob only caps the size
+while uploading; the claim rejects any other size. go-svc moves the file out
+when a feature claims it, and does not delete files that are never claimed. Every bucket used
+as the default location needs a lifecycle rule that expires objects with the prefix `staged/`
+after 1 day. An upload can be claimed for 2 hours, so the rule does not remove one still in
+use. This repository does not create the rule: add it in S3 or R2 before the bucket takes
+uploads. Vercel Blob has no such rule, so unclaimed files stay there until they are deleted.
+
+Public web chat visitors are not signed in, so the web app checks them and starts their uploads
+through `POST /internal/uploads` (service token, `web_chat_image` only). The `uploadId` names the
+visitor, and `POST /internal/uploads/claim` must name the same one.
+
 The default controls new uploads through `PUT /v1/storage/object`. Reads, deletes,
 and signed requests use the recorded `locationId`. Bundle publishers select their
 location explicitly. Do not repoint an existing location ID at another bucket;
@@ -874,9 +908,15 @@ Guideline documents are uploaded under `/v1/orgs/{org}/guidelines/documents` and
 or text up to 25 MB; PNG/JPEG only when `GUIDELINE_IMAGE_UPLOADS_ENABLED=true`).
 `GET` list supports `limit` (default 50, max 200) and opaque `cursor` pagination
 via `nextCursor`.
+Listing, opening and downloading documents, and reading their project
+assignments, need the `admin` or `localization_manager` role, like the writes.
+Other members get 403: guidelines reach them through checks and through the
+editor's `GET .../projects/{projectId}/files/detail/cat/guidance`, which returns
+only the documents in scope for that project.
 Uploads need object storage and `GUIDELINE_INGEST_SQS_QUEUE_URL`; without the
 queue they return 503. The `guideline-ingest` Lambda extracts and indexes each
-document, and `POST /internal/guidelines/sweep` republishes lost messages.
+document, and `POST /internal/guidelines/sweep` republishes lost messages and
+fails documents that never finish.
 
 Org-scoped assignment uses `guideline_document_projects`: a document
 applies to a project only when listed, so an unassigned org-wide document
@@ -948,6 +988,12 @@ browser normalizes it on every read. `PUT` replaces the family's row and stamps
 `updatedAt` with the server's clock; the browser keeps `localStorage` as a cache
 and the newer `updatedAt` wins. Popout windows are not saved.
 
+Availability lives in `user_availability_periods`: days someone is `away` or
+`has_time`, first and last day included, in the time zone they said it in. It
+belongs to the account, so every workspace sees the same. The lists people
+choose from (members, assignable owners, a vendor team's members) carry the
+periods that last now or start within 14 days as `availability`.
+
 | Method | Path | Operation |
 |--------|------|-----------|
 | GET | `/v1/me` | Local user row plus notification and appearance preferences |
@@ -955,6 +1001,9 @@ and the newer `updatedAt` wins. Popout windows are not saved.
 | PATCH | `/v1/me/preferences` | Replace the caller's appearance preferences |
 | GET | `/v1/me/editor-layouts/{family}` | `{ layout }` (`{ family, model, hiddenViews, updatedAt }`), or `{ layout: null }` |
 | PUT | `/v1/me/editor-layouts/{family}` | `{ model, hiddenViews }`: save the family's layout; returns `{ layout }` |
+| GET | `/v1/me/availability` | `{ periods }` that are not over, the earliest first |
+| POST | `/v1/me/availability` | `{ kind, startsOn, endsOn, timezone }`: add one; returns `{ periods }` |
+| DELETE | `/v1/me/availability/{periodId}` | Remove one; returns `{ periods }` |
 | DELETE | `/v1/me` | Refuse destructive delete (`409`) |
 
 ## Account setup
@@ -1002,7 +1051,7 @@ Counts are calculated from PostgreSQL:
 - `seats`: all `organization_memberships` rows, including pending invitations.
 - `projects`: projects where `is_active = true`.
 - `automations`: non-archived `workspace_automations`, including paused automations.
-- `integrations`: TMS provider credentials, GitHub installations, enabled Contentful connections, and enabled connectors.
+- `integrations`: TMS provider credentials, GitHub installations, enabled Contentful and Webflow connections, and enabled connectors. Storyblok connections are not counted.
 
 ### Sync
 
@@ -1032,8 +1081,34 @@ Cross-origin browser mutations are rejected with `403 forbidden`.
 
 ```bash
 go test ./apps/go-svc -run 'BillingResourceUsage|WorkspaceResourceSync'
-go test ./apps/go-svc/internal/autumn -run HTTPStatus
+go test ./internal/autumn -run HTTPStatus
 ```
+
+## Integrations
+
+Settings, connections and content pickers for connected providers, under
+`/v1/orgs/{organizationSlug}`. Credentials stay in WorkOS Pipes: go-svc asks for one per request
+and never stores or logs it. Reads need `integrations:read` and writes `integrations:write`,
+except where the table says otherwise.
+
+| Path | Operation |
+|------|-----------|
+| `/pipes`, `/pipes/{provider}` | Status, availability, sign-in URL, API key, disconnect |
+| `/pipes/{braze,customer-io,iterable,loops}/settings` | Read and save settings. A save tests the key with the provider first and stores nothing when the test fails |
+| `/pipes/google-drive/...` | Shared drives, folder contents, and the folders a workspace imports from |
+| `/braze`, `/customer-io`, `/iterable`, `/hubspot`, `/mailchimp` | Content pickers |
+| `/webflow-connections`, `/storyblok-connections` | Connections, site or space discovery, validation |
+| `/sanity`, `/intercom` | Sanity token and content pickers, Intercom help centers |
+| `/bitbucket` | The workspace's one shared connection and its repositories. The token is issued on behalf of the admin who connected it |
+| `/linear` | Teams, and issues from QA findings. Needs `reviews:approve` |
+| `/figma-connections`, `/agent-email` | Writes need `provider_credentials:write` |
+
+Enabling a Webflow or Storyblok connection checks the plan's `integrations` limit under the same
+advisory lock as the web app (`integration-limits.go`). Without `AUTUMN_API_KEY` the limit is 2.
+Webflow connections count towards the limit; Storyblok connections do not.
+
+Integrations that encrypt credentials with `PROVIDER_CREDENTIALS_MASTER_KEY` (Contentful, Semrush,
+Zernio, MCP servers, GitLab, Canva, AI providers) stay in the web app.
 
 ## Reports
 
@@ -1063,6 +1138,7 @@ Requires workspace authentication and `DATABASE_URL`.
 | POST | `/reports/time-entries` | `jobs:write` | Log time on a native task; priced by an hourly line only (`400 native_job_required`) |
 | PATCH | `/reports/time-entries/{id}` | `jobs:write`, and the entry is the caller's own or they have `billing:write` | Change an entry's minutes, day and note; its cost follows |
 | DELETE | `/reports/time-entries/{id}` | Own, or `billing:write` | Void an entry and its cost |
+| POST | `/internal/billing/authorize` | Service token | Asks the billing service whether expensive work may start, for the web app. The body and answer are `AuthorizeRequest` and `AuthorizeResponse` from `proto/billing/v1` as protobuf JSON. `503 billing_unavailable` means there is no answer |
 | POST | `/internal/reports/{kind}` | Service token | The MCP `get_report` tool: `{organizationId, userId, query}` (query values as text, or numbers and booleans) answered as `activity`, `words` (with its chart), `time`, `ai` or `costs` for that member, with `summary` and `stillUpdating` |
 
 **Access control:** `billing:read` (admins and localization managers) sees reports and money; the internal route applies the named member's own access (workspace, billing); writes hold locks (the task row, and `pg_advisory_xact_lock(hashtext('reporting-rate-card:<workspace>:<name>'))` for a card) and write the same `reporting_audit` rows; `billing:write` (admins) changes rate cards, budgets and pricing; `jobs:write` logs time. Project visibility follows team membership, with organization-wide access for admins and localization managers; a filter for a project the viewer cannot open reads nothing.
@@ -1104,6 +1180,23 @@ mutations write `member_invited`, `member_invite_resent`, `member_role_changed`,
 Removing or demoting an admin, or an admin leaving, needs another admin who has
 accepted their invitation; the check holds its lock until WorkOS has removed the
 membership.
+
+## Company sign-in
+
+SSO, domains and user sync (SCIM) of an Enterprise workspace. WorkOS holds the setup. These routes read it and open its Admin Portal.
+
+| Method | Path | Authorization | Response |
+|--------|------|---------------|----------|
+| GET | `/sign-in` | `workspace:manage` (admin) | `200 {"signIn": {"available": true, "domains": [], "singleSignOn": [], "userSync": []}}` |
+| POST | `/sign-in/portal-link` | `workspace:manage` | `201 {"url": "..."}` |
+
+Each item has `id`, `name` and `status`: `active`, `pending` or `problem`. `available` is false when the plan is not Enterprise and nothing is connected yet.
+
+POST accepts `step`: `domains`, `single_sign_on` or `user_sync`. The link works for five minutes and returns to the settings page.
+
+- `400 invalid_sign_in_payload`: Unknown step.
+- `403 enterprise_plan_required`: The plan does not include it.
+- `503 sign_in_unavailable`: WorkOS is not configured.
 
 ## Workspace settings
 
@@ -1151,7 +1244,13 @@ PATCH returns `redirectTo` after a slug change. The Go API does not update brows
 
 ### Integration tests
 
-PostgreSQL integration tests require explicit configuration:
+Bazel starts a fresh PostgreSQL (with the Drizzle migrations applied) and Valkey for each test target, so these need no setup. Run them as a regular user; PostgreSQL refuses to start as root:
+
+```bash
+bazel test //apps/go-svc:go-svc_test --test_arg=-test.run='TestWorkspaceSettings|TestWorkspaceIdentity'
+```
+
+With `go test`, point them at your own services:
 
 ```bash
 GO_SVC_INTEGRATION=1 \
@@ -1248,7 +1347,7 @@ All paths below are relative to `/v1/orgs/{organizationSlug}`:
 | GET, POST | `/dictionaries` | List or create libraries |
 | GET, PATCH, DELETE | `/dictionaries/{dictionaryId}` | Read, update, or delete a library |
 | GET, POST | `/dictionaries/{dictionaryId}/words` | List or add words |
-| DELETE | `/dictionaries/{dictionaryId}/words/{wordId}` | Delete a word |
+| PATCH, DELETE | `/dictionaries/{dictionaryId}/words/{wordId}` | Turn Match case on or off, or delete a word |
 | POST | `/dictionaries/{dictionaryId}/words/import` | Import newline-delimited words |
 | GET | `/dictionaries/{dictionaryId}/words/export` | Export words for a locale |
 | GET, POST | `/dictionaries/{dictionaryId}/projects` | List or attach projects |
@@ -1359,20 +1458,29 @@ All paths below are relative to `/v1/orgs/{organizationSlug}`:
 
 | Method | Path | Operation |
 |--------|------|-----------|
-| GET, POST | `/glossaries` | List or create native glossaries |
+| GET, POST | `/glossaries` | List (`projectId`, `locale`, `source`, `sort`; `unfilteredTotal` counts every glossary the caller can see) or create native glossaries |
 | GET, PATCH, DELETE | `/glossaries/{glossaryId}` | Read, update, or delete |
 | GET, POST | `/glossaries/{glossaryId}/projects` | List or attach projects |
+| PUT | `/glossaries/{glossaryId}/projects` | Attach, detach and reorder projects in one transaction |
 | DELETE | `/glossaries/{glossaryId}/projects/{projectId}` | Detach a project |
 | POST | `/glossaries/{glossaryId}/export` | Queue an asynchronous CSV, TBX, or XLSX export |
 | GET | `/glossaries/{glossaryId}/import-reports` | List import/export runs (`limit`, `cursor`, optional `operation`, `status`) |
 | GET | `/glossaries/{glossaryId}/import-reports/{reportId}` | Import report JSON |
 | GET | `/glossaries/{glossaryId}/import-reports/{reportId}/backup` | Download a completed replace-import backup |
+| POST | `/glossaries/{glossaryId}/import-reports/{reportId}/inspect` | Read an uploaded import file's layout, columns and suggested `columnMapping` before it is queued |
+| POST | `/glossaries/{glossaryId}/import-reports/{reportId}/commit` | Import a completed preview without a second upload; repeating it returns the same run |
 | GET, POST | `/glossaries/{glossaryId}/concepts` | List or create concepts |
 | GET | `/glossaries/{glossaryId}/concepts/page` | Cursor-paginated concepts |
 | GET | `/glossaries/{glossaryId}/concepts/authors` | Distinct concept/term authors |
-| GET | `/glossaries/{glossaryId}/concepts/history` | Glossary history events |
-| POST | `/glossaries/{glossaryId}/concepts/import/uploads` | Create a signed import upload |
-| POST | `/glossaries/{glossaryId}/concepts/import` | Finalize and queue an asynchronous CSV/TBX/XLSX import |
+| GET | `/glossaries/{glossaryId}/concepts/history` | Glossary history events; filter by concept, person, category, language and date |
+| GET | `/glossaries/{glossaryId}/concepts/history/actors` | People in the history, for the filter |
+| GET | `/glossaries/{glossaryId}/concepts/history/export` | The filtered history as CSV |
+| GET | `/glossaries/{glossaryId}/concepts/{conceptId}/history/{eventId}/snapshot` | The concept as it was after an event |
+| POST | `/glossaries/{glossaryId}/concepts/{conceptId}/history/{eventId}/restore` | Put back the values from before an event |
+| GET, POST | `/glossaries/{glossaryId}/proposals` | List open proposals or propose a term |
+| POST | `/glossaries/{glossaryId}/proposals/review` | Approve or reject proposals; proposers get an inbox notification |
+| POST | `/glossaries/{glossaryId}/concepts/import/uploads` | Create a signed import upload of exactly `byteSize` bytes (required, up to 25 MB) |
+| POST | `/glossaries/{glossaryId}/concepts/import` | Finalize and queue an asynchronous CSV/TBX/XLSX import; `mode: "preview"` with `previewForMode` stores what it would change, and `columnMapping` reads files with one column per language |
 | GET | `/glossaries/{glossaryId}/import-reports/{reportId}/download` | Get a signed export download URL |
 | GET, PATCH, DELETE | `/glossaries/{glossaryId}/concepts/{conceptId}` | Concept CRUD |
 | GET, POST | `/glossaries/{glossaryId}/concepts/{conceptId}/terms` | List or create terms |
@@ -1387,8 +1495,8 @@ All paths below are relative to `/v1/orgs/{organizationSlug}`:
 | POST | `/translation-memories/{memoryId}/entries/import` | Import CSV/TMX inline (always applies) |
 | POST | `/translation-memories/{memoryId}/entries/promote-from-project` | Promote approved project translations |
 | GET | `/translation-memories/{memoryId}/entries/review-summary` | Pending, rejected and same-as-source counts |
-| POST | `/translation-memories/{memoryId}/entries/bulk-review` | Approve or reject up to 100 entries (`entries[].version` must match, else `409 stale_memory_entry`) |
-| POST | `/translation-memories/{memoryId}/entries/bulk-delete` | Delete up to 100 entries |
+| POST | `/translation-memories/{memoryId}/entries/bulk-review` | Approve or reject up to 100 `entries` (`entries[].version` must match, else `409 stale_memory_entry`), or every entry matching `filters`. With `filters`, an optional `limit` (1–2000) reviews one batch and returns `hasMore` |
+| POST | `/translation-memories/{memoryId}/entries/bulk-delete` | Delete up to 100 `entryIds`, or every entry matching `filters`. With `filters`, an optional `limit` (1–2000) deletes one batch and returns `hasMore`, so the client can loop under the 30s request timeout |
 | GET | `/translation-memories/{memoryId}/import-attempts` | List import attempts |
 | GET | `/translation-memories/{memoryId}/import-attempts/{attemptId}` | Attempt + diagnostics |
 | GET | `.../import-attempts/{attemptId}/report` | JSON report download |

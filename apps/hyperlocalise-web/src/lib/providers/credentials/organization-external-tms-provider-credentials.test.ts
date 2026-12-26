@@ -24,6 +24,7 @@ import { db, schema } from "@/lib/database/client";
 import { isErr } from "@/lib/primitives/result/results";
 import {
   decryptCrowdinOAuthTokenBundle,
+  deleteOrganizationExternalTmsProviderCredential,
   mapCrowdinOAuthTokenResponse,
   mapLokaliseOAuthTokenResponse,
   mapPhraseOAuthTokenResponse,
@@ -34,8 +35,8 @@ import {
   upsertOrganizationExternalTmsProviderCredential,
   upsertPhraseOAuthProviderCredential,
 } from "@/lib/providers/credentials/organization-external-tms-provider-credentials";
-import { EXAMPLE_CROWDIN_ENTERPRISE_API_BASE_URL } from "@/lib/providers/adapters/crowdin/crowdin-test-urls";
 import { crowdinAuth } from "@/lib/providers/adapters/crowdin/crowdin-auth";
+import { uniqueTestProjectIdentifier } from "@/lib/projects/issue-identifier/test-project-identifier";
 
 const fixture = createAuthTestFixture();
 
@@ -265,6 +266,65 @@ describe("organization external TMS provider credentials", () => {
       expect(JSON.parse(secretMaterial)).toEqual({ kind: "crowdin_pat" });
     });
 
+    it("deactivates the provider's synced projects when the connection is deleted", async () => {
+      const identity = fixture.createWorkosIdentityWithRole("admin");
+      await fixture.authHeadersFor(identity);
+      const authContext = globalThis.__testApiAuthContext!;
+      const organizationId = authContext.organization.localOrganizationId;
+
+      const credential = await upsertCrowdinPatProviderCredential({
+        organizationId,
+        userId: authContext.user.localUserId,
+        role: "admin",
+        displayName: "Crowdin Production",
+        baseUrl: "https://crowdin.test/api/v2",
+      });
+      const syncedProjectId = `ext:crowdin:${organizationId}-synced`;
+      const nativeProjectId = `${organizationId}-native`;
+      await db.insert(schema.projects).values([
+        {
+          id: syncedProjectId,
+          identifier: uniqueTestProjectIdentifier(),
+          organizationId,
+          createdByUserId: authContext.user.localUserId,
+          name: "Synced",
+          source: "external_tms",
+          externalProviderKind: "crowdin",
+          externalProjectId: "synced",
+          externalProviderCredentialId: credential.id,
+        },
+        {
+          id: nativeProjectId,
+          identifier: uniqueTestProjectIdentifier(),
+          organizationId,
+          createdByUserId: authContext.user.localUserId,
+          name: "Native",
+        },
+      ]);
+
+      await expect(
+        deleteOrganizationExternalTmsProviderCredential({
+          organizationId,
+          role: "admin",
+          providerKind: "crowdin",
+        }),
+      ).resolves.toBe(credential.id);
+
+      const projects = await db
+        .select({
+          id: schema.projects.id,
+          isActive: schema.projects.isActive,
+        })
+        .from(schema.projects)
+        .where(eq(schema.projects.organizationId, organizationId));
+      expect(Object.fromEntries(projects.map((project) => [project.id, project.isActive]))).toEqual(
+        {
+          [syncedProjectId]: false,
+          [nativeProjectId]: true,
+        },
+      );
+    });
+
     it("removes Crowdin user connections when switching between OAuth and PAT mode", async () => {
       vi.useFakeTimers();
       vi.setSystemTime(new Date("2026-01-01T00:00:00.000Z"));
@@ -450,7 +510,7 @@ describe("organization external TMS provider credentials", () => {
         providerKind: "crowdin",
         displayName: "Crowdin",
         secretMaterial: "legacy-shared-token",
-        baseUrl: EXAMPLE_CROWDIN_ENTERPRISE_API_BASE_URL,
+        baseUrl: "https://crowdin.test/api/v2",
       });
       const fetchMock = vi.fn(async () => new Response("{}", { status: 200 }));
 

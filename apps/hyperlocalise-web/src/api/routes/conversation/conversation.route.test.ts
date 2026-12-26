@@ -15,7 +15,7 @@ import "dotenv/config";
 import { randomInt } from "node:crypto";
 
 import type { UIMessage } from "ai";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { createApp } from "@/api/app";
@@ -741,6 +741,22 @@ describe("conversation creation", () => {
 });
 
 describe("chat turn runs", () => {
+  /**
+   * Makes this person the chat's owner: chats are private to the sender of the first user
+   * message. Tests start the turn as an admin, then hand the chat to a person without that power.
+   */
+  async function setChatOwner(conversationId: string, email: string) {
+    await db
+      .update(schema.interactionMessages)
+      .set({ senderEmail: email })
+      .where(
+        and(
+          eq(schema.interactionMessages.interactionId, conversationId),
+          eq(schema.interactionMessages.senderType, "user"),
+        ),
+      );
+  }
+
   async function createChatConversation(options?: {
     identity?: ReturnType<typeof createWorkosIdentity>;
     projectId?: string;
@@ -1041,19 +1057,29 @@ describe("chat turn runs", () => {
     const translator = createWorkosIdentityForOrganization(admin.organization, "translator");
     const memberHeaders = await authHeadersFor(member);
     const translatorHeaders = await authHeadersFor(translator);
+    const [memberUserId, translatorUserId] = await Promise.all([
+      getLocalUserId(member.user.workosUserId),
+      getLocalUserId(translator.user.workosUserId),
+    ]);
     await Promise.all([
-      ensureTeamMembership({
-        teamId: projectBody.project.teamId,
-        userId: await getLocalUserId(member.user.workosUserId),
-      }),
-      ensureTeamMembership({
-        teamId: projectBody.project.teamId,
-        userId: await getLocalUserId(translator.user.workosUserId),
-      }),
+      ensureTeamMembership({ teamId: projectBody.project.teamId, userId: memberUserId }),
+      ensureTeamMembership({ teamId: projectBody.project.teamId, userId: translatorUserId }),
     ]);
 
     const toolOutputUrl = `${chatUrl}/messages/${agentMessage!.id}/tool-outputs/call_1`;
 
+    // A teammate on the project who did not start the chat does not learn it exists.
+    for (const url of [`${chatUrl}/run`, toolOutputUrl]) {
+      const response = await app.request(url, { headers: translatorHeaders });
+      expect(response.status).toBe(404);
+      const body = await response.json();
+      expect(body).toEqual({ error: "not_found" });
+      expect(JSON.stringify(body)).not.toContain("secret plan");
+      expect(JSON.stringify(body)).not.toContain("other-project listings");
+    }
+
+    // A member who started the chat can open it, but not its run or tool outputs.
+    await setChatOwner(conversationId, member.user.email);
     const memberRun = await app.request(`${chatUrl}/run`, { headers: memberHeaders });
     expect(memberRun.status).toBe(403);
     const memberRunBody = await memberRun.json();
@@ -1066,6 +1092,7 @@ describe("chat turn runs", () => {
     expect(memberToolBody).toEqual({ error: "forbidden" });
     expect(JSON.stringify(memberToolBody)).not.toContain("other-project listings");
 
+    await setChatOwner(conversationId, translator.user.email);
     const translatorRun = await app.request(`${chatUrl}/run`, { headers: translatorHeaders });
     expect(translatorRun.status).toBe(200);
     await expect(translatorRun.json()).resolves.toMatchObject({
@@ -1090,7 +1117,7 @@ describe("chat turn runs", () => {
       project: { id: string; teamId: string };
     };
 
-    const { chatUrl, startTurn } = await createChatConversation({
+    const { chatUrl, startTurn, conversationId } = await createChatConversation({
       identity: admin,
       projectId: projectBody.project.id,
     });
@@ -1103,6 +1130,7 @@ describe("chat turn runs", () => {
       teamId: projectBody.project.teamId,
       userId: await getLocalUserId(member.user.workosUserId),
     });
+    await setChatOwner(conversationId, member.user.email);
 
     const memberTurn = await app.request(chatUrl, {
       method: "POST",

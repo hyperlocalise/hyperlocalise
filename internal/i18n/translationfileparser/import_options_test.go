@@ -294,3 +294,46 @@ func TestParseImportOptionsJSON(t *testing.T) {
 		t.Fatal("expected json options")
 	}
 }
+
+func TestExcelLocalesWithoutTargetColumn(t *testing.T) {
+	t.Parallel()
+
+	noHeader, header := false, true
+	source, context, frColumn := 0, 1, 3
+	cases := []struct {
+		name string
+		opts ExcelImportOptions
+		want []string
+	}{
+		{"no scheme", ExcelImportOptions{}, nil},
+		{
+			"header row appends a column",
+			ExcelImportOptions{FirstLineContainsHeader: &header, Columns: ExcelColumnScheme{Source: &source}},
+			nil,
+		},
+		{
+			"scheme without the header box reads a header row",
+			ExcelImportOptions{Columns: ExcelColumnScheme{Source: &source}},
+			nil,
+		},
+		{
+			"no header row and no target column",
+			ExcelImportOptions{FirstLineContainsHeader: &noHeader, Columns: ExcelColumnScheme{Source: &source, Context: &context}},
+			[]string{"fr-FR", "de"},
+		},
+		{
+			"no header row with a target column for the language",
+			ExcelImportOptions{
+				FirstLineContainsHeader: &noHeader,
+				Columns:                 ExcelColumnScheme{Source: &source, Targets: map[string]int{"fr": frColumn}},
+			},
+			[]string{"de"},
+		},
+	}
+	for _, tc := range cases {
+		got := tc.opts.LocalesWithoutTargetColumn("en", []string{"en", "fr-FR", "de"})
+		if !reflect.DeepEqual(got, tc.want) {
+			t.Fatalf("%s: got %v want %v", tc.name, got, tc.want)
+		}
+	}
+}

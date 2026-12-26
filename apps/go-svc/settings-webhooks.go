@@ -1,11 +1,14 @@
 package main
 
 import (
+	"bytes"
 	"errors"
+	"io"
 	"net/http"
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/webhookendpoint"
@@ -29,6 +32,7 @@ func (api *settingsAPI) registerWebhookEndpoints(route func(string, string, sett
 	route("DELETE "+path+"/{endpointId}", webhookWriteCapability, api.deleteWebhookEndpoint)
 	route("POST "+path+"/{endpointId}/rotate-secret", webhookWriteCapability, api.rotateWebhookSecret)
 	route("GET "+path+"/{endpointId}/deliveries", webhookReadCapability, api.listWebhookDeliveries)
+	route("POST "+path+"/{endpointId}/deliveries/{deliveryId}/redeliver", webhookWriteCapability, api.redeliverWebhookDelivery)
 }
 
 func (api *settingsAPI) webhookStore() webhookendpoint.Store {
@@ -45,6 +49,14 @@ func mapWebhookError(err error) error {
 		return settingsBadRequest("webhook_url_invalid", "Use an HTTPS URL on a public host.")
 	case errors.Is(err, webhookendpoint.ErrProjectNotFound):
 		return settingsBadRequest("webhook_project_not_found", "Choose a project in this workspace.")
+	case errors.Is(err, webhookendpoint.ErrDeliveryNotFound):
+		return settingsFailure(http.StatusNotFound, "webhook_delivery_not_found", "Webhook delivery not found")
+	case errors.Is(err, webhookendpoint.ErrDeliveryPending):
+		return settingsFailure(http.StatusConflict, "webhook_delivery_pending", "This delivery is still being sent.")
+	case errors.Is(err, webhookendpoint.ErrDeliveryNotRedelivered):
+		return settingsFailure(http.StatusConflict, "webhook_delivery_not_redeliverable", "Test events cannot be sent again.")
+	case errors.Is(err, webhookendpoint.ErrEndpointDisabled):
+		return settingsFailure(http.StatusConflict, "webhook_endpoint_disabled", "Turn the endpoint on before sending again.")
 	case errors.Is(err, webhookendpoint.ErrSecretEncryptionFailed):
 		// The web route answers 500 here; the cause is already logged by the request logger.
 		return &settingsError{status: http.StatusInternalServerError, code: "webhook_secret_encryption_failed", message: settingsInternalMessage}
@@ -61,7 +73,7 @@ func webhookEndpointPathID(r *http.Request) (string, error) {
 }
 
 func (api *settingsAPI) listWebhookEndpoints(r *http.Request, actor organizationActor) (any, int, error) {
-	items, err := api.webhookStore().List(r.Context(), actor.organizationID)
+	items, err := api.webhookStore().List(r.Context(), actor.OrganizationID)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -84,7 +96,7 @@ func (api *settingsAPI) createWebhookEndpoint(r *http.Request, actor organizatio
 	if err != nil {
 		return nil, 0, err
 	}
-	created, err := api.webhookStore().Create(r.Context(), actor.organizationID, actor.userID, input)
+	created, err := api.webhookStore().Create(r.Context(), actor.OrganizationID, actor.UserID, input)
 	if err != nil {
 		return nil, 0, mapWebhookError(err)
 	}
@@ -139,7 +151,7 @@ func (api *settingsAPI) updateWebhookEndpoint(r *http.Request, actor organizatio
 	if err != nil {
 		return nil, 0, err
 	}
-	item, err := api.webhookStore().Update(r.Context(), actor.organizationID, endpointID, patch)
+	item, err := api.webhookStore().Update(r.Context(), actor.OrganizationID, endpointID, patch)
 	if err != nil {
 		return nil, 0, mapWebhookError(err)
 	}
@@ -250,7 +262,7 @@ func (api *settingsAPI) deleteWebhookEndpoint(r *http.Request, actor organizatio
 	if err != nil {
 		return nil, 0, err
 	}
-	if err := api.webhookStore().Delete(r.Context(), actor.organizationID, endpointID); err != nil {
+	if err := api.webhookStore().Delete(r.Context(), actor.OrganizationID, endpointID); err != nil {
 		return nil, 0, mapWebhookError(err)
 	}
 	api.publishActivity(r.Context(), actor, "webhook_endpoint_deleted", webhookTargetKind, endpointID,
@@ -263,13 +275,66 @@ func (api *settingsAPI) rotateWebhookSecret(r *http.Request, actor organizationA
 	if err != nil {
 		return nil, 0, err
 	}
-	secret, err := api.webhookStore().RotateSecret(r.Context(), actor.organizationID, endpointID)
+	grace, err := parseWebhookRotateBody(r)
+	if err != nil {
+		return nil, 0, err
+	}
+	rotated, err := api.webhookStore().RotateSecret(r.Context(), actor.OrganizationID, endpointID, grace)
 	if err != nil {
 		return nil, 0, mapWebhookError(err)
 	}
 	api.publishActivity(r.Context(), actor, "webhook_endpoint_secret_rotated", webhookTargetKind, endpointID,
 		map[string]any{"resourceId": endpointID})
-	return map[string]any{"secret": secret}, http.StatusOK, nil
+	return rotated, http.StatusOK, nil
+}
+
+// parseWebhookRotateBody reads the optional grace period. An empty or blank body, whatever its
+// headers, keeps the old secret signing for webhookendpoint.DefaultSecretGracePeriod.
+func parseWebhookRotateBody(r *http.Request) (time.Duration, error) {
+	if r.Body == nil {
+		return webhookendpoint.DefaultSecretGracePeriod, nil
+	}
+	raw, err := io.ReadAll(r.Body)
+	if err != nil {
+		if isRequestBodyTooLarge(err) {
+			return 0, settingsFailure(http.StatusRequestEntityTooLarge, "payload_too_large", "Request body is too large")
+		}
+		return 0, settingsBadRequest("invalid_webhook_rotation_payload", "Request body must be valid JSON")
+	}
+	if len(bytes.TrimSpace(raw)) == 0 {
+		return webhookendpoint.DefaultSecretGracePeriod, nil
+	}
+	r.Body = io.NopCloser(bytes.NewReader(raw))
+	var body struct {
+		GracePeriodSeconds *int64 `json:"gracePeriodSeconds"`
+	}
+	if err := decodeSettingsBody(r, &body, "invalid_webhook_rotation_payload"); err != nil {
+		return 0, err
+	}
+	if body.GracePeriodSeconds == nil {
+		return webhookendpoint.DefaultSecretGracePeriod, nil
+	}
+	maxSeconds := int64(webhookendpoint.MaxSecretGracePeriod / time.Second)
+	if *body.GracePeriodSeconds < 0 || *body.GracePeriodSeconds > maxSeconds {
+		return 0, settingsBadRequest("invalid_webhook_rotation_payload", "gracePeriodSeconds must be between 0 and 604800")
+	}
+	return time.Duration(*body.GracePeriodSeconds) * time.Second, nil
+}
+
+func (api *settingsAPI) redeliverWebhookDelivery(r *http.Request, actor organizationActor) (any, int, error) {
+	endpointID, err := webhookEndpointPathID(r)
+	if err != nil {
+		return nil, 0, err
+	}
+	deliveryID, err := webhookendpoint.ParseDeliveryID(r.PathValue("deliveryId"))
+	if err != nil {
+		return nil, 0, mapWebhookError(err)
+	}
+	item, err := api.webhookStore().Redeliver(r.Context(), actor.OrganizationID, endpointID, deliveryID)
+	if err != nil {
+		return nil, 0, mapWebhookError(err)
+	}
+	return map[string]any{"webhookDelivery": item}, http.StatusAccepted, nil
 }
 
 func (api *settingsAPI) listWebhookDeliveries(r *http.Request, actor organizationActor) (any, int, error) {
@@ -285,7 +350,7 @@ func (api *settingsAPI) listWebhookDeliveries(r *http.Request, actor organizatio
 		}
 		limit = min(parsed, 100)
 	}
-	items, err := api.webhookStore().Deliveries(r.Context(), actor.organizationID, endpointID, limit)
+	items, err := api.webhookStore().Deliveries(r.Context(), actor.OrganizationID, endpointID, limit)
 	if err != nil {
 		return nil, 0, mapWebhookError(err)
 	}

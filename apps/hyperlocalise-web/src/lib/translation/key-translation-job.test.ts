@@ -36,6 +36,8 @@ const mocks = vi.hoisted(() => ({
   enqueueAgentTranslationActivities: vi.fn(async (_input: unknown) => []),
   validateSegment: vi.fn(),
   reuseFileTranslationMemoryEntries: vi.fn(),
+  acceptsImages: true,
+  engine: "llm" as "llm" | "machine_translation",
   glossaryTerms: [] as Array<{
     sourceTerm: string;
     targetTerm: string;
@@ -52,9 +54,11 @@ vi.mock("@/lib/translation/generation", async (importOriginal) => ({
     async resolve() {
       return {
         ok: true,
+        engine: mocks.engine,
         project: { name: "Shop", translationContext: "" },
         modelId: "openai/gpt-5",
         credentialSource: "gateway",
+        acceptsImages: mocks.acceptsImages,
         translateStringJob: mocks.translateStringJob,
       };
     }
@@ -90,9 +94,10 @@ vi.mock("@/lib/translation/file-memory", () => ({
 }));
 vi.mock("@/lib/flags/workspace-flags", () => ({
   resolveWorkspaceKnowledgeFlag: async () => true,
+  resolveWorkspaceTranslateVisualContextFlag: async () => false,
 }));
 vi.mock("@/lib/translation/generation-provenance-store", () => ({
-  recordJobGenerationProvenance: mocks.recordJobGenerationProvenance,
+  recordModelGenerationProvenance: mocks.recordJobGenerationProvenance,
 }));
 vi.mock("@/lib/billing/usage-control", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/billing/usage-control")>()),
@@ -101,11 +106,14 @@ vi.mock("@/lib/billing/usage-control", async (importOriginal) => ({
 }));
 
 import { StringTranslationOutputError } from "@/lib/translation/generation";
+import { MachineTranslationStringError } from "@/lib/translation/machine-translation-string-engine";
 
 import {
+  countKeyJobCharacters,
   captureKeyTranslationAnalysis,
   chargeFailedKeyTranslationRun,
   completeKeyTranslationJob,
+  isShortUiString,
   joinStringContext,
   MAX_REPOSITORY_CONTEXT_PROMPT_LENGTH,
   planKeyTranslationJob,
@@ -128,6 +136,8 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
+  mocks.acceptsImages = true;
+  mocks.engine = "llm";
   mocks.translateStringJob.mockReset();
   mocks.completeAndTrackBillableUsage.mockReset();
   mocks.trackAiCreditUsageInAutumn.mockReset();
@@ -146,14 +156,18 @@ type KeySpec = {
   key: string;
   sourceText?: string;
   isHidden?: boolean;
-  translations?: Record<string, { text: string; status: "needs_review" | "approved" | "draft" }>;
+  translations?: Record<
+    string,
+    { text: string; status: "approved" | "draft" | "needs_review" | "rejected" }
+  >;
   lockedIn?: string[];
 };
 
 async function createJob(
   specs: KeySpec[],
   overwriteUnapproved = false,
-  placeholderPatterns: string[] = [],
+  /** The file's own patterns; null uses the project's. */
+  placeholderPatterns: string[] | null = null,
   pretranslation?: PretranslationOverride,
 ) {
   const { organization, project } = await projectFixture.createStoredProjectFixture();
@@ -308,6 +322,31 @@ describe("planKeyTranslationJob", () => {
     expect(
       plan!.items.find((item) => item.translationKeyId === ids.approved)?.targetLocales,
     ).toEqual(["de-DE"]);
+  });
+
+  it("plans rejected translations again only for a job that takes them as untranslated", async () => {
+    const { jobId, projectId, ids } = await createJob([
+      { key: "rejected", translations: { "fr-FR": { text: "Non", status: "rejected" } } },
+      { key: "draft", translations: { "fr-FR": { text: "Brouillon", status: "draft" } } },
+    ]);
+    const plannedFor = async (key: string) =>
+      (await planKeyTranslationJob({ jobId, projectId }))!.items.find(
+        (item) => item.translationKeyId === ids[key],
+      )?.targetLocales;
+
+    expect(await plannedFor("rejected")).toEqual(["de-DE"]);
+    await db
+      .update(schema.jobs)
+      .set({
+        inputPayload: {
+          sourceLocale: "en-US",
+          targetLocales: ["fr-FR", "de-DE"],
+          replaceRejected: true,
+        },
+      })
+      .where(eq(schema.jobs.id, jobId));
+    expect(await plannedFor("rejected")).toEqual(["fr-FR", "de-DE"]);
+    expect(await plannedFor("draft")).toEqual(["de-DE"]);
   });
 
   it("plans a Needs review copy of a multi-word source again, but not a one-word copy", async () => {
@@ -535,6 +574,7 @@ describe("key jobs and the project's pre-translation settings", () => {
       organizationId: job.organizationId,
       sourceLocale: "en-US",
       overwriteUnapproved: false,
+      replaceRejected: plan!.replaceRejected,
       knowledgeMemoryEnabled: false,
       strictTerminology: plan!.strictTerminology,
       pretranslation: plan!.pretranslation,
@@ -552,13 +592,39 @@ describe("key jobs and the project's pre-translation settings", () => {
     memoryFor({});
     echoModel();
     const match = { score: 85, normalizedText: "text fuzzy" };
+    const [fuzzyKey] = await db
+      .select({ sourceText: schema.projectTranslationKeys.sourceText })
+      .from(schema.projectTranslationKeys)
+      .where(eq(schema.projectTranslationKeys.id, ids.fuzzy!));
 
-    await runBatch(job, [ids.fuzzy!, ids.none!], { "fr-FR": { [ids.fuzzy!]: match } });
+    await runBatch(job, [ids.fuzzy!, ids.none!], {
+      "fr-FR": { [ids.fuzzy!]: { ...match, sourceText: fuzzyKey!.sourceText } },
+    });
 
     const call = mocks.reuseFileTranslationMemoryEntries.mock.calls.find(
       ([input]) => input.targetLocale === "fr-FR",
     )![0];
     expect(call.fuzzyMatches).toEqual(new Map([[call.sourceEntries[ids.fuzzy!], match]]));
+  });
+
+  it("drops a fuzzy match scored for a source text the string no longer has", async () => {
+    const job = await createJob([{ key: "changed" }], false, [], { memoryThreshold: 80 });
+    const { ids } = job;
+    memoryFor({});
+    echoModel();
+    const match = { score: 85, normalizedText: "save file", sourceText: "Save file" };
+    await db
+      .update(schema.projectTranslationKeys)
+      .set({ sourceText: "Delete file" })
+      .where(eq(schema.projectTranslationKeys.id, ids.changed!));
+
+    await runBatch(job, [ids.changed!], { "fr-FR": { [ids.changed!]: match } });
+
+    const call = mocks.reuseFileTranslationMemoryEntries.mock.calls.find(
+      ([input]) => input.targetLocale === "fr-FR",
+    )![0];
+    expect(call.sourceEntries[ids.changed!]).toBe("Delete file");
+    expect(call.fuzzyMatches).toEqual(new Map());
   });
 
   it("plans with the project's settings and the job's changes on top", async () => {
@@ -644,6 +710,127 @@ describe("key jobs and the project's pre-translation settings", () => {
     expect(mocks.enqueueAgentTranslationActivities).toHaveBeenCalledWith(
       expect.objectContaining({ segmentId: ids.exact, modelId: null, nextStatus: "approved" }),
     );
+  });
+
+  it("leaves an exact match that replaces a rejected text for review, unlocked", async () => {
+    const pretranslation = { confirmExactMatches: true, lockExactMatches: true };
+    const job = await createJob(
+      [
+        { key: "rejected", translations: { "fr-FR": { text: "Non", status: "rejected" } } },
+        { key: "empty" },
+      ],
+      false,
+      [],
+      pretranslation,
+    );
+    await db
+      .update(schema.jobs)
+      .set({
+        inputPayload: {
+          sourceLocale: "en-US",
+          targetLocales: ["fr-FR"],
+          replaceRejected: true,
+          pretranslation,
+        },
+      })
+      .where(eq(schema.jobs.id, job.jobId));
+    const { ids } = job;
+    memoryFor({
+      "fr-FR": {
+        [ids.rejected!]: { text: "Oui", score: 100 },
+        [ids.empty!]: { text: "Vide", score: 100 },
+      },
+    });
+    echoModel();
+
+    await runBatch(job, [ids.rejected!, ids.empty!]);
+
+    await expect(readTranslation(ids.rejected!, "fr-FR")).resolves.toMatchObject({
+      text: "Oui",
+      status: "needs_review",
+    });
+    expect(await readLockedLocales(ids.rejected!)).toEqual([]);
+    expect(mocks.enqueueAgentTranslationActivities).toHaveBeenCalledWith(
+      expect.objectContaining({ segmentId: ids.rejected, nextStatus: "needs_review" }),
+    );
+    await expect(readTranslation(ids.empty!, "fr-FR")).resolves.toMatchObject({
+      status: "approved",
+    });
+    expect(await readLockedLocales(ids.empty!)).toEqual(["fr-FR"]);
+  });
+
+  it("confirms in-context matches, keeps fuzzy ones for review, and labels memory fills as memory", async () => {
+    const job = await createJob(
+      [{ key: "close.button" }, { key: "fuzzy" }, { key: "none" }],
+      false,
+      [],
+      {
+        memoryThreshold: 80,
+        confirmExactMatches: true,
+      },
+    );
+    const { ids } = job;
+    memoryFor({
+      "fr-FR": {
+        [ids["close.button"]!]: { text: "Fermer", score: 101 },
+        [ids.fuzzy!]: { text: "Fuzzy FR", score: 99 },
+      },
+    });
+    echoModel();
+
+    await runBatch(job, [ids["close.button"]!, ids.fuzzy!, ids.none!]);
+
+    // Each string is looked up with its key and context note, for in-context matches.
+    const call = mocks.reuseFileTranslationMemoryEntries.mock.calls.find(
+      ([input]) => input.targetLocale === "fr-FR",
+    )![0];
+    expect(call.sourceContexts?.[ids["close.button"]!]).toEqual({
+      segmentKey: "close.button",
+      context: null,
+    });
+    await expect(readTranslation(ids["close.button"]!, "fr-FR")).resolves.toMatchObject({
+      text: "Fermer",
+      status: "approved",
+      origin: "memory",
+    });
+    // A 99% match is fuzzy: filled for review, never confirmed.
+    await expect(readTranslation(ids.fuzzy!, "fr-FR")).resolves.toMatchObject({
+      text: "Fuzzy FR",
+      status: "needs_review",
+      origin: "memory",
+    });
+    await expect(readTranslation(ids.none!, "fr-FR")).resolves.toMatchObject({
+      status: "needs_review",
+      origin: "machine",
+    });
+  });
+
+  it.each([
+    ["counts the characters each language needs beyond exact memory matches", true, 3 * 2 + 4],
+    ["counts nothing when AI fill is off", false, 0],
+  ])("%s", async (_name, aiFill, expected) => {
+    const job = await createJob(
+      [
+        { key: "none", sourceText: "Two" },
+        { key: "exact", sourceText: "Four" },
+      ],
+      false,
+      [],
+      { aiFill },
+    );
+    memoryFor({ "fr-FR": { [job.ids.exact!]: { text: "Quatre", score: 100 } } });
+    const plan = await planKeyTranslationJob({ jobId: job.jobId, projectId: job.projectId });
+
+    await expect(
+      countKeyJobCharacters({
+        organizationId: job.organizationId,
+        jobId: job.jobId,
+        projectId: job.projectId,
+        sourceLocale: "en-US",
+        pretranslation: plan!.pretranslation,
+        items: plan!.items,
+      }),
+    ).resolves.toBe(expected);
   });
 
   it("leaves what the memory did not fill for people when AI fill is off", async () => {
@@ -743,6 +930,72 @@ describe("translateKeyBatch when things change mid-run", () => {
     });
   });
 
+  async function editSource(translationKeyId: string, sourceText: string) {
+    await db
+      .update(schema.projectTranslationKeys)
+      .set({ sourceText, normalizedSourceText: sourceText.toLowerCase() })
+      .where(eq(schema.projectTranslationKeys.id, translationKeyId));
+  }
+
+  it("drops a model answer for an empty target when the source changes mid-run", async () => {
+    const job = await createJob([{ key: "a", sourceText: "Save" }, { key: "b" }]);
+    const plan = await planKeyTranslationJob({ jobId: job.jobId, projectId: job.projectId });
+    mocks.translateStringJob.mockImplementation(
+      async (input: { jobInput: { translationKeyId: string } }) => {
+        if (input.jobInput.translationKeyId === job.ids.a) {
+          await editSource(job.ids.a!, "Save and close");
+        }
+        return { translations: [{ locale: "fr-FR", text: "Enregistrer" }] };
+      },
+    );
+
+    const result = await translateKeyBatch(
+      batchInput(job, plan!.plannedAt, [job.ids.a!, job.ids.b!]),
+    );
+
+    await expect(readTranslation(job.ids.a!, "fr-FR")).resolves.toBeUndefined();
+    await expect(readTranslation(job.ids.b!, "fr-FR")).resolves.toMatchObject({
+      text: "Enregistrer",
+    });
+    expect(result).toMatchObject({
+      translated: { "fr-FR": 1 },
+      stale: { "fr-FR": 1 },
+      failed: {},
+    });
+    expect(mocks.recordCompletions).toHaveBeenCalledOnce();
+  });
+
+  it("neither approves nor locks an exact memory match once the source changes mid-run", async () => {
+    const job = await createJob([{ key: "a", sourceText: "Save" }], false, [], {
+      confirmExactMatches: true,
+      lockExactMatches: true,
+      aiFill: false,
+    });
+    const plan = await planKeyTranslationJob({ jobId: job.jobId, projectId: job.projectId });
+    mocks.reuseFileTranslationMemoryEntries.mockImplementation(async () => {
+      await editSource(job.ids.a!, "Save draft");
+      return {
+        prefilled: { [job.ids.a!]: "Enregistrer" },
+        matchesByKey: {},
+        scoresByKey: { [job.ids.a!]: 100 },
+      };
+    });
+
+    const result = await translateKeyBatch({
+      ...batchInput(job, plan!.plannedAt, [job.ids.a!]),
+      pretranslation: plan!.pretranslation,
+    });
+
+    await expect(readTranslation(job.ids.a!, "fr-FR")).resolves.toBeUndefined();
+    const locks = await db
+      .select({ id: schema.projectContentEditorSegmentLocks.id })
+      .from(schema.projectContentEditorSegmentLocks)
+      .where(eq(schema.projectContentEditorSegmentLocks.externalStringId, job.ids.a!));
+    expect(locks).toEqual([]);
+    expect(result).toMatchObject({ translated: {}, stale: { "fr-FR": 1 }, failed: {} });
+    expect(result.memory).toBeUndefined();
+  });
+
   it("stops without calling the model or writing once the job is cancelled", async () => {
     const job = await createJob([{ key: "a" }, { key: "b" }]);
     const plan = await planKeyTranslationJob({ jobId: job.jobId, projectId: job.projectId });
@@ -772,6 +1025,186 @@ describe("translateKeyBatch when things change mid-run", () => {
       new Map([["de-DE", '"Ein viel zu langer Text" is 24 characters; it must be at most 10.']]),
     );
   }
+
+  it("sends the bound screenshot with short strings only, on the retry too", async () => {
+    const job = await createJob([
+      { key: "save", sourceText: "Save" },
+      { key: "home", sourceText: "Home" },
+      { key: "long", sourceText: "Your changes are saved when you leave this page" },
+    ]);
+    const plan = await planKeyTranslationJob({ jobId: job.jobId, projectId: job.projectId });
+    const visual = {
+      data: new Uint8Array([1, 2, 3]),
+      mediaType: "image/png" as const,
+      screenshotId: "shot_1",
+      marker: { left: 10, top: 80, width: 20, height: 5 },
+      figmaFrame: null,
+    };
+    const loadVisualContext = vi.fn(async (request: { translationKeyIds: readonly string[] }) => {
+      // "Home" has no screenshot that could be read.
+      return new Map(
+        request.translationKeyIds.filter((id) => id === job.ids.save).map((id) => [id, visual]),
+      );
+    });
+    const usage = { inputTokens: 10, outputTokens: 5, totalTokens: 15 };
+    mocks.translateStringJob
+      .mockImplementation(async (request: { jobInput: { targetLocales: string[] } }) => ({
+        translations: request.jobInput.targetLocales.map((locale) => ({ locale, text: "Ok" })),
+        tokenUsage: usage,
+      }))
+      .mockRejectedValueOnce(tooLong(usage));
+
+    await translateKeyBatch({
+      ...batchInput(job, plan!.plannedAt, []),
+      items: [job.ids.save!, job.ids.home!, job.ids.long!].map((translationKeyId) => ({
+        translationKeyId,
+        targetLocales: ["fr-FR", "de-DE"],
+      })),
+      visualContextEnabled: async () => true,
+      loadVisualContext,
+    });
+
+    expect(loadVisualContext).toHaveBeenCalledTimes(1);
+    expect([...loadVisualContext.mock.calls[0]![0].translationKeyIds].sort()).toEqual(
+      [job.ids.save!, job.ids.home!].sort(),
+    );
+    const calls = mocks.translateStringJob.mock.calls.map(
+      ([call]) => call as { jobInput: { translationKeyId: string }; visualContext: unknown },
+    );
+    const sent = (id: string) =>
+      calls.filter((call) => call.jobInput.translationKeyId === id).map((c) => c.visualContext);
+    expect(sent(job.ids.save!).length).toBeGreaterThanOrEqual(1);
+    expect(sent(job.ids.home!).length).toBeGreaterThanOrEqual(1);
+    expect(sent(job.ids.save!).every((value) => value === visual)).toBe(true);
+    expect(sent(job.ids.home!).every((value) => value === null)).toBe(true);
+    expect(sent(job.ids.long!).every((value) => value === null)).toBe(true);
+    // One answer came back in part and its string was retried with what it was first sent.
+    expect(calls.length).toBe(4);
+  });
+
+  it("sends no screenshot when the workspace has it off", async () => {
+    const job = await createJob([{ key: "save", sourceText: "Save" }]);
+    const plan = await planKeyTranslationJob({ jobId: job.jobId, projectId: job.projectId });
+    const loadVisualContext = vi.fn(async () => new Map());
+    mocks.translateStringJob.mockResolvedValue({
+      translations: [{ locale: "fr-FR", text: "Enregistrer" }],
+      tokenUsage: null,
+    });
+
+    await translateKeyBatch({
+      ...batchInput(job, plan!.plannedAt, [job.ids.save!]),
+      visualContextEnabled: async () => false,
+      loadVisualContext,
+    });
+
+    expect(loadVisualContext).not.toHaveBeenCalled();
+    expect(mocks.translateStringJob.mock.calls[0]![0]).toMatchObject({ visualContext: null });
+  });
+
+  it("sends no screenshot to a workspace model that takes no images", async () => {
+    mocks.acceptsImages = false;
+    const job = await createJob([{ key: "save", sourceText: "Save" }]);
+    const plan = await planKeyTranslationJob({ jobId: job.jobId, projectId: job.projectId });
+    const loadVisualContext = vi.fn(async () => new Map());
+    mocks.translateStringJob.mockResolvedValue({
+      translations: [{ locale: "fr-FR", text: "Enregistrer" }],
+      tokenUsage: null,
+    });
+
+    await translateKeyBatch({
+      ...batchInput(job, plan!.plannedAt, [job.ids.save!]),
+      visualContextEnabled: async () => true,
+      loadVisualContext,
+    });
+
+    expect(loadVisualContext).not.toHaveBeenCalled();
+    expect(mocks.translateStringJob.mock.calls[0]![0]).toMatchObject({ visualContext: null });
+  });
+
+  it("retries on text alone when the call with a screenshot fails", async () => {
+    const job = await createJob([{ key: "save", sourceText: "Save" }]);
+    const plan = await planKeyTranslationJob({ jobId: job.jobId, projectId: job.projectId });
+    const visual = {
+      data: new Uint8Array([1, 2, 3]),
+      mediaType: "image/png" as const,
+      screenshotId: "shot_1",
+      marker: { left: 10, top: 80, width: 20, height: 5 },
+      figmaFrame: null,
+    };
+    mocks.translateStringJob
+      .mockRejectedValueOnce(new Error("model does not support image input"))
+      .mockResolvedValueOnce({
+        translations: [{ locale: "fr-FR", text: "Enregistrer" }],
+        tokenUsage: null,
+      });
+
+    const result = await translateKeyBatch({
+      ...batchInput(job, plan!.plannedAt, [job.ids.save!]),
+      visualContextEnabled: async () => true,
+      loadVisualContext: async () => new Map([[job.ids.save!, visual]]),
+    });
+
+    const sent = mocks.translateStringJob.mock.calls.map(
+      ([call]) => (call as { visualContext: unknown }).visualContext,
+    );
+    expect(sent).toEqual([visual, null]);
+    expect(result.translated["fr-FR"]).toBe(1);
+    expect(result.failed["fr-FR"]).toBeUndefined();
+  });
+
+  it("never asks Lara again, and counts the characters it saved once", async () => {
+    mocks.engine = "machine_translation";
+    const job = await createJob([{ key: "a" }, { key: "b" }], true);
+    const plan = await planKeyTranslationJob({ jobId: job.jobId, projectId: job.projectId });
+    mocks.translateStringJob.mockImplementation(
+      async ({ jobInput }: { jobInput: { translationKeyId: string } }) => {
+        if (jobInput.translationKeyId === job.ids.b) {
+          throw new MachineTranslationStringError([
+            { locale: "fr-FR", cause: "model_rate_limited" },
+            { locale: "de-DE", cause: "model_language_unsupported" },
+          ]);
+        }
+        return {
+          translations: [
+            { locale: "fr-FR", text: "Bonjour" },
+            { locale: "de-DE", text: "Kaputt" },
+          ],
+          laraCharacters: { lara: { "fr-FR": 12, "de-DE": 12 } },
+        };
+      },
+    );
+    mocks.validateSegment.mockImplementation(async (body: { targetLocale: string }) => ({
+      checks:
+        body.targetLocale === "de-DE" ? [{ id: "icu", status: "fail", message: "broken" }] : [],
+    }));
+    const input = {
+      ...batchInput(job, plan!.plannedAt, []),
+      overwriteUnapproved: true,
+      items: [job.ids.a!, job.ids.b!].map((translationKeyId) => ({
+        translationKeyId,
+        targetLocales: ["fr-FR", "de-DE"],
+      })),
+    };
+
+    const result = await translateKeyBatch(input);
+
+    expect(mocks.translateStringJob).toHaveBeenCalledTimes(2);
+    expect(result).toMatchObject({
+      translated: { "fr-FR": 1 },
+      failed: { "fr-FR": 1, "de-DE": 2 },
+      failureCounts: {
+        "fr-FR": { model_rate_limited: 1 },
+        "de-DE": { validation_failed: 1, model_language_unsupported: 1 },
+      },
+      tokenUsage: null,
+      laraCharacters: { lara: { "fr-FR": 12 } },
+    });
+
+    // A repeated step saves the string again without counting it again.
+    const repeated = await translateKeyBatch(input);
+    expect(repeated.translated).toEqual({ "fr-FR": 1 });
+    expect(repeated.laraCharacters).toBeUndefined();
+  });
 
   it("keeps the usable languages of a partly unusable answer and retries the rest once", async () => {
     const job = await createJob([{ key: "a" }]);
@@ -819,6 +1252,7 @@ describe("translateKeyBatch when things change mid-run", () => {
     expect(mocks.translateStringJob).toHaveBeenCalledTimes(2);
     expect(result.translated).toEqual({ "fr-FR": 1 });
     expect(result.failed).toEqual({ "de-DE": 1 });
+    expect(result.failureCounts).toEqual({ "de-DE": { answer_rejected: 1 } });
     expect(result.tokenUsage).toMatchObject({ totalTokens: 30 });
   });
 
@@ -853,7 +1287,7 @@ describe("translateKeyBatch when things change mid-run", () => {
     expect(result.translated).toEqual({});
     expect(result.failed).toEqual({ "fr-FR": 1 });
     expect(warn).toHaveBeenCalledWith(
-      "[key-translation-job] answer rejected after the retry",
+      "[key-translation-job] answer rejected on the last attempt",
       expect.objectContaining({ locale: "fr-FR", reason: "copy_of_source" }),
     );
     await expect(readTranslation(job.ids.a!, "fr-FR")).resolves.toBeUndefined();
@@ -953,6 +1387,7 @@ describe("translateKeyBatch when things change mid-run", () => {
 
     expect(mocks.translateStringJob).toHaveBeenCalledTimes(2);
     expect(result.failed).toEqual({ "fr-FR": 1 });
+    expect(result.failureCounts).toEqual({ "fr-FR": { validation_failed: 1 } });
     await expect(readTranslation(job.ids.a!, "fr-FR")).resolves.toBeUndefined();
   });
 
@@ -975,7 +1410,7 @@ describe("translateKeyBatch when things change mid-run", () => {
     const plan = await planKeyTranslationJob({ jobId: job.jobId, projectId: job.projectId });
     mocks.translateStringJob
       .mockRejectedValueOnce(tooLong({ inputTokens: 10, outputTokens: 5, totalTokens: 15 }))
-      .mockRejectedValueOnce(new Error("rate limited"));
+      .mockRejectedValueOnce(Object.assign(new Error("SECRET"), { statusCode: 429 }));
 
     const result = await translateKeyBatch({
       ...batchInput(job, plan!.plannedAt, []),
@@ -984,6 +1419,7 @@ describe("translateKeyBatch when things change mid-run", () => {
 
     expect(result.translated).toEqual({ "fr-FR": 1 });
     expect(result.failed).toEqual({ "de-DE": 1 });
+    expect(result.failureCounts).toEqual({ "de-DE": { model_rate_limited: 1 } });
     expect(result.tokenUsage).toMatchObject({ totalTokens: 15 });
     await expect(readTranslation(job.ids.a!, "fr-FR")).resolves.toMatchObject({ text: "Bonjour" });
   });
@@ -1028,6 +1464,47 @@ describe("translateKeyBatch when things change mid-run", () => {
     await expect(readTranslation(job.ids.a!, "fr-FR")).resolves.toMatchObject({
       text: "Payez ⟦AMOUNT1⟧ maintenant",
     });
+  });
+
+  it("uses the project's custom placeholders for a file without its own", async () => {
+    const job = await createJob([{ key: "a", sourceText: "Pay ⟦AMOUNT1⟧ now" }]);
+    await db
+      .update(schema.projects)
+      .set({ placeholderPatterns: ["⟦[A-Z]+\\d+⟧"] })
+      .where(eq(schema.projects.id, job.projectId));
+    const plan = await planKeyTranslationJob({ jobId: job.jobId, projectId: job.projectId });
+    mocks.translateStringJob.mockResolvedValueOnce({
+      translations: [{ locale: "fr-FR", text: "Payez ⟦AMOUNT1⟧ maintenant" }],
+    });
+
+    const result = await translateKeyBatch(batchInput(job, plan!.plannedAt, [job.ids.a!]));
+
+    expect(result.translated).toEqual({ "fr-FR": 1 });
+    const [first] = mocks.translateStringJob.mock.calls.map(
+      ([call]) => call as { jobInput: { context?: string } },
+    );
+    expect(first!.jobInput.context).toContain("such as ⟦AMOUNT1⟧.");
+  });
+
+  it("ignores the project's custom placeholders for a file that turned them off", async () => {
+    const job = await createJob([{ key: "a", sourceText: "Pay ⟦AMOUNT1⟧ now" }], false, []);
+    await db
+      .update(schema.projects)
+      .set({ placeholderPatterns: ["⟦[A-Z]+\\d+⟧"] })
+      .where(eq(schema.projects.id, job.projectId));
+    const plan = await planKeyTranslationJob({ jobId: job.jobId, projectId: job.projectId });
+    mocks.translateStringJob.mockResolvedValueOnce({
+      translations: [{ locale: "fr-FR", text: "Payez maintenant" }],
+    });
+
+    const result = await translateKeyBatch(batchInput(job, plan!.plannedAt, [job.ids.a!]));
+
+    expect(result.translated).toEqual({ "fr-FR": 1 });
+    expect(mocks.translateStringJob).toHaveBeenCalledTimes(1);
+    const [first] = mocks.translateStringJob.mock.calls.map(
+      ([call]) => call as { jobInput: { context?: string } },
+    );
+    expect(first!.jobInput.context ?? "").not.toContain("⟦AMOUNT1⟧.");
   });
 
   it("makes no retry call once the job is cancelled", async () => {
@@ -1080,6 +1557,49 @@ describe("chargeFailedKeyTranslationRun", () => {
       jobId: "job_1",
     });
     expect(mocks.completeAndTrackBillableUsage).not.toHaveBeenCalled();
+  });
+});
+
+describe("Lara usage of a key job", () => {
+  it.each(["completed", "cancelled"])("is recorded once per language when %s", async (ending) => {
+    mocks.completeAndTrackBillableUsage.mockResolvedValue(ok({ status: "tracking_succeeded" }));
+    const { jobId, projectId, organizationId } = await createJob([{ key: "a" }]);
+    const run = {
+      jobId,
+      projectId,
+      organizationId,
+      workflowRunId: "run_1",
+      tokenUsage: null,
+      laraCharacters: { lara: { "fr-FR": 12, "de-DE": 30 } },
+    };
+    const finish = () =>
+      ending === "completed"
+        ? completeKeyTranslationJob({
+            ...run,
+            madeModelCalls: true,
+            outcome: {
+              kind: "key_translation_result",
+              stringCount: 1,
+              translated: {},
+              failed: {},
+            },
+          })
+        : chargeFailedKeyTranslationRun({ ...run, reason: "cancelled" });
+    await finish();
+    await finish();
+
+    const rows = await db
+      .select({ key: schema.usageOutbox.operationKey, payload: schema.usageOutbox.payload })
+      .from(schema.usageOutbox)
+      .where(eq(schema.usageOutbox.organizationId, organizationId))
+      .orderBy(schema.usageOutbox.operationKey);
+    expect(
+      rows.map(({ key, payload }) => [key, (payload as { quantity: string }).quantity]),
+    ).toEqual([
+      [`job:${jobId}:run:run_1:lara:de-DE`, "30"],
+      [`job:${jobId}:run:run_1:lara:fr-FR`, "12"],
+    ]);
+    expect(mocks.trackAiCreditUsageInAutumn).not.toHaveBeenCalled();
   });
 });
 
@@ -1159,5 +1679,16 @@ describe("completeKeyTranslationJob", () => {
       .from(schema.jobs)
       .where(eq(schema.jobs.id, jobId));
     expect(stored?.status).toBe("running");
+  });
+});
+
+describe("isShortUiString", () => {
+  it("counts words, not placeholders, up to three", () => {
+    expect(isShortUiString("Save", "en-US")).toBe(true);
+    expect(isShortUiString("Sign in now", "en-US")).toBe(true);
+    expect(isShortUiString("Hello {name}", "en-US")).toBe(true);
+    expect(isShortUiString("Save your work first", "en-US")).toBe(false);
+    expect(isShortUiString("{count}", "en-US")).toBe(false);
+    expect(isShortUiString("   ", "en-US")).toBe(false);
   });
 });

@@ -28,13 +28,18 @@ export type JsonSourceTextOutcome =
  * stay as they were. Keys are flattened the way the JSON importer flattens them (`a.b`, `a[0]`;
  * a FormatJS catalog by message id, for its `defaultMessage`), trimmed as the importer trims them. `shouldWrite` can hold back a key
  * given the text the file has for it.
+ *
+ * `content` may be a plain `Uint8Array`: a workflow step gets a `Buffer` argument back as one, and
+ * its own `toString` would give the byte values, not the text.
  */
 export function writeJsonSourceText(
-  content: Buffer,
+  content: Uint8Array,
   texts: Record<string, string>,
   shouldWrite: (key: string, fileText: string) => boolean = () => true,
 ): JsonSourceTextOutcome {
-  const source = content.toString("utf8");
+  const source = Buffer.from(content.buffer, content.byteOffset, content.byteLength).toString(
+    "utf8",
+  );
   const parsed = parseSlots(source);
   if (!parsed) {
     return { kind: "unreadable" };

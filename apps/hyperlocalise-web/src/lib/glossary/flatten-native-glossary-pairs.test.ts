@@ -12,6 +12,7 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
+import { sourceContainsTerm } from "./validate-glossary-terms-in-translation";
 import {
   flattenNativeConceptTermsToPairs,
   type NativeConceptGroup,
@@ -83,6 +84,49 @@ describe("flattenNativeConceptTermsToPairs", () => {
         targetTerm: "caisse",
         targetLocale: "fr",
         status: "not_recommended",
+        forbidden: true,
+      }),
+    ]);
+  });
+
+  it("accepts admitted terms on the preferred pair and falls back to the language's terms", () => {
+    const concepts: NativeConceptGroup[] = [
+      {
+        conceptId: "concept-1",
+        glossaryId: "glossary-1",
+        glossaryName: "Commerce",
+        translatable: true,
+        terms: [
+          baseTerm({ id: "source-1", locale: "en", term: "account", status: "preferred" }),
+          baseTerm({ id: "de-preferred", locale: "de", term: "Konto", status: "preferred" }),
+          baseTerm({ id: "de-admitted", locale: "de", term: "Account", status: "admitted" }),
+          baseTerm({
+            id: "de-deprecated",
+            locale: "de",
+            term: "Zugang",
+            status: "not_recommended",
+          }),
+        ],
+      },
+    ];
+
+    const pairs = flattenNativeConceptTermsToPairs({
+      concepts,
+      sourceLocale: "en-US",
+      targetLocales: ["de-DE"],
+    });
+
+    expect(pairs).toEqual([
+      expect.objectContaining({
+        sourceTerm: "account",
+        targetTerm: "Konto",
+        targetLocale: "de-DE",
+        forbidden: false,
+        acceptedTargetTerms: ["Account"],
+      }),
+      expect.objectContaining({
+        targetTerm: "Zugang",
+        targetLocale: "de-DE",
         forbidden: true,
       }),
     ]);
@@ -244,6 +288,43 @@ describe("flattenNativeConceptTermsToPairs", () => {
     expect(pairs.map((pair) => pair.glossaryId)).toEqual(["glossary-high", "glossary-low"]);
   });
 
+  it("applies priority only to text the higher-priority term matches", () => {
+    const concept = (glossaryId: string, term: string, target: string, caseSensitive: boolean) => ({
+      conceptId: glossaryId,
+      glossaryId,
+      glossaryName: glossaryId,
+      translatable: true,
+      terms: [
+        baseTerm({ id: `${glossaryId}-en`, locale: "en", term, caseSensitive }),
+        baseTerm({ id: `${glossaryId}-fr`, locale: "fr", term: target, status: "preferred" }),
+      ],
+    });
+    const targets = (concepts: NativeConceptGroup[], sourceText: string) =>
+      flattenNativeConceptTermsToPairs({
+        concepts,
+        sourceLocale: "en",
+        targetLocales: ["fr"],
+        glossaryPriority: new Map([
+          ["brand", 0],
+          ["food", 1],
+        ]),
+      })
+        .filter((pair) => sourceContainsTerm(sourceText, pair))
+        .map((pair) => pair.targetTerm);
+
+    const narrowWins = [
+      concept("brand", "Apple", "Apple", true),
+      concept("food", "apple", "pomme", false),
+    ];
+    expect(targets(narrowWins, "Eat an apple")).toEqual(["pomme"]);
+    expect(targets(narrowWins, "Buy an Apple")).toEqual(["Apple"]);
+    const broadWins = [
+      concept("brand", "Apple", "Apple", false),
+      concept("food", "apple", "pomme", true),
+    ];
+    expect(targets(broadWins, "Eat an apple")).toEqual(["Apple"]);
+  });
+
   it("sorts required target pairs before forbidden alternatives", () => {
     const concepts: NativeConceptGroup[] = [
       {
@@ -277,6 +358,37 @@ describe("flattenNativeConceptTermsToPairs", () => {
     });
 
     expect(pairs.map((pair) => pair.targetTerm)).toEqual(["paiement", "caisse"]);
+  });
+
+  it("uses the other term and bans an admitted term that is marked forbidden", () => {
+    const pairs = flattenNativeConceptTermsToPairs({
+      concepts: [
+        {
+          conceptId: "concept-1",
+          glossaryId: "glossary-1",
+          glossaryName: "Commerce",
+          translatable: true,
+          terms: [
+            baseTerm({ id: "source-1", locale: "en", term: "cart", status: "preferred" }),
+            baseTerm({
+              id: "target-banned",
+              locale: "fr",
+              term: "chariot",
+              status: "admitted",
+              forbidden: true,
+            }),
+            baseTerm({ id: "target-usable", locale: "fr", term: "panier", status: "admitted" }),
+          ],
+        },
+      ],
+      sourceLocale: "en",
+      targetLocales: ["fr"],
+    });
+
+    expect(pairs).toEqual([
+      expect.objectContaining({ targetTerm: "panier", forbidden: false }),
+      expect.objectContaining({ targetTerm: "chariot", forbidden: true }),
+    ]);
   });
 
   it("marks a stored forbidden flag even when status is preferred", () => {

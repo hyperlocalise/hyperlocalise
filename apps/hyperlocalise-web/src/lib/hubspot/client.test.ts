@@ -419,6 +419,35 @@ describe("hubspot message templates", () => {
     expect(JSON.stringify(document)).toContain("template default the editor shows");
   });
 
+  it("reads the draft of a post in another language, and when it was last changed", async () => {
+    const post = { id: "post-1", name: "Launch", language: "en" };
+    const client = createHubspotContentClientFromSdk(
+      sdkWith(async ({ path }) => {
+        const isDraft = path.endsWith("/draft");
+        return jsonResponse(200, {
+          ...post,
+          ...(path.includes("post-fr") && {
+            id: "post-fr",
+            language: "fr",
+            translatedFromId: "post-1",
+          }),
+          postBody: isDraft ? "<p>Court</p>" : "<p>Un texte plus long</p>",
+          updated: isDraft ? "2026-11-03T00:00:00Z" : "2026-11-02T00:00:00Z",
+        });
+      }),
+    );
+
+    const updatedAt = "2026-11-03T00:00:00Z";
+    expect(await client.getBlogPost("post-fr")).toMatchObject({
+      postBody: "<p>Court</p>",
+      updatedAt,
+    });
+    expect(await client.getBlogPost("post-1")).toMatchObject({
+      postBody: "<p>Un texte plus long</p>",
+      updatedAt,
+    });
+  });
+
   it("creates an unpublished blog post draft when the blog settings have that language", async () => {
     const calls: ApiCall[] = [];
     const client = createHubspotContentClientFromSdk(
@@ -639,5 +668,49 @@ describe("hubspot message templates", () => {
       backgroundColor: "#ffffff",
       emailBodyWidth: "600",
     });
+  });
+
+  it("clones an email straight into the target language", async () => {
+    const calls: ApiCall[] = [];
+    let sdkCloneCalled = false;
+    const base = sdkWith(async (opts) => {
+      calls.push(opts);
+      return jsonResponse(201, { id: 99, clonedFrom: "42", language: "fr" });
+    });
+    const client = createHubspotContentClientFromSdk({
+      ...base,
+      marketing: {
+        emails: {
+          marketingEmailsApi: {
+            clone: async () => {
+              sdkCloneCalled = true;
+              return { id: "1" };
+            },
+          },
+        },
+        forms: { formsApi: {} },
+      },
+    } as unknown as HubspotSdk);
+
+    await expect(
+      client.cloneEmail({ id: "42", cloneName: "Welcome [fr-FR]", language: "fr" }),
+    ).resolves.toEqual({ id: "99" });
+    expect(sdkCloneCalled).toBe(false);
+    expect(calls).toEqual([
+      {
+        method: "POST",
+        path: "/marketing/v3/emails/clone",
+        body: { id: "42", cloneName: "Welcome [fr-FR]", language: "fr" },
+      },
+    ]);
+  });
+
+  it("fails the email clone when HubSpot rejects it", async () => {
+    const client = createHubspotContentClientFromSdk(
+      sdkWith(async () => jsonResponse(400, { message: "bad language" })),
+    );
+    await expect(
+      client.cloneEmail({ id: "42", cloneName: "Welcome [xx]", language: "xx" }),
+    ).rejects.toThrow("hubspot_email_clone_failed:400");
   });
 });

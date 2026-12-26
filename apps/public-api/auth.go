@@ -12,6 +12,8 @@ type entitlements struct {
 	Queries bool `json:"queries"`
 	// QueriesUnknown means the plan could not be checked, so Queries routes answer 503, not 403.
 	QueriesUnknown bool `json:"-"`
+	// QueriesErr is why the plan could not be checked, for the access line.
+	QueriesErr error `json:"-"`
 }
 
 type principal struct {

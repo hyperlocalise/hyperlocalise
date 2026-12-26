@@ -25,8 +25,14 @@ import {
 import { renderWithContentEditorProviders } from "@/components/content-editor/shared/content-editor-test-utils";
 
 import { ContentEditorWorkspaceContainer } from "./content-editor-workspace-container";
+import { markContentEditorFirstRunSeen } from "./store/content-editor-guidance-store.fixture";
 
 // The multilingual table loads each cell's translation through this hook.
+// The grid view builds a go-svc client for the Match % column; these tests render no AuthKit provider.
+vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
+  useGoSvcClient: () => ({ client: null, loading: false, accessToken: undefined }),
+}));
+
 vi.mock("@/components/content-editor/project-file/use-content-editor-segment-target", () => ({
   useContentEditorSegmentTarget: () => ({
     data: { text: "", isApproved: false },
@@ -57,6 +63,9 @@ vi.mock("@tanstack/react-virtual", async (importOriginal) => {
 const SEGMENT_KEYS = contentEditorSegmentsFixture
   .filter((segment) => ["seg-01", "seg-02", "seg-03"].includes(segment.id))
   .map((segment) => segment.key);
+
+/** Layouts that list strings: the grid, and every language. */
+const LIST_LAYOUTS = ["sidebars", "all-languages"] as const;
 
 function renderWorkspace(
   props: Partial<Parameters<typeof ContentEditorWorkspaceContainer>[0]> = {},
@@ -90,13 +99,15 @@ describe("ContentEditorWorkspaceContainer selection", () => {
     viewportHeight = 900;
     localStorage.clear();
     localStorage.setItem("content-editor-queue:selection-mode:v1", "true");
+    // The first-run card is a modal; these tests are about the workspace behind it.
+    markContentEditorFirstRunSeen();
   });
 
-  it.each(["comfortable", "side-by-side", "multilingual"] as const)(
+  it.each(LIST_LAYOUTS)(
     "ticks strings one by one and with Select all loaded in the %s layout",
-    async (viewMode) => {
+    async (layoutPreset) => {
       const user = userEvent.setup();
-      renderWorkspace({ initialViewMode: viewMode, review: { onBulkLock: vi.fn() } });
+      renderWorkspace({ layoutPreset, review: { onBulkLock: vi.fn() } });
 
       const firstBox = await screen.findByRole("checkbox", { name: `Select ${SEGMENT_KEYS[0]}` });
       await user.click(firstBox);
@@ -113,13 +124,13 @@ describe("ContentEditorWorkspaceContainer selection", () => {
     },
   );
 
-  it.each(["comfortable", "side-by-side", "multilingual"] as const)(
+  it.each(LIST_LAYOUTS)(
     "ticks loaded strings that are scrolled out of view in the %s layout",
-    async (viewMode) => {
+    async (layoutPreset) => {
       const user = userEvent.setup();
       viewportHeight = 120;
       renderWorkspace({
-        initialViewMode: viewMode,
+        layoutPreset,
         initialState: createContentEditorWorkspaceState({ selectedSegmentId: "seg-01" }),
       });
       const drawn = (await screen.findAllByRole("checkbox", { name: /^Select / })).length;
@@ -134,11 +145,11 @@ describe("ContentEditorWorkspaceContainer selection", () => {
     },
   );
 
-  it.each(["comfortable", "side-by-side", "multilingual"] as const)(
+  it.each(LIST_LAYOUTS)(
     "ticks and unticks a range with Shift-click in the %s layout",
-    async (viewMode) => {
+    async (layoutPreset) => {
       const user = userEvent.setup();
-      renderWorkspace({ initialViewMode: viewMode, review: { onBulkLock: vi.fn() } });
+      renderWorkspace({ layoutPreset, review: { onBulkLock: vi.fn() } });
       const box = (index: number) =>
         screen.getByRole("checkbox", { name: `Select ${SEGMENT_KEYS[index]}` });
       const shiftClick = async (element: HTMLElement) => {
@@ -190,10 +201,10 @@ describe("ContentEditorWorkspaceContainer selection", () => {
     expect(box(2)).toBeChecked();
   });
 
-  it("does not approve with Ctrl+Enter in Comfortable while a ticked string's box has focus", async () => {
+  it("does not approve with Ctrl+Enter while a ticked string's box has focus", async () => {
     const user = userEvent.setup();
     const onApprove = vi.fn().mockResolvedValue("reviewed");
-    renderWorkspace({ initialViewMode: "comfortable", review: { onApprove } });
+    renderWorkspace({ layoutPreset: "sidebars", review: { onApprove } });
 
     await waitFor(() =>
       expect(screen.getByRole("button", { name: /Approve/i })).not.toBeDisabled(),

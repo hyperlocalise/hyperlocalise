@@ -1,0 +1,343 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { MessageText } from "@/packages/strings/showing-messages/message-text";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { SubtitlesSlashIcon } from "@phosphor-icons/react";
+import { FormattedMessage, useIntl } from "react-intl";
+
+import { Button } from "@/components/ui/button";
+import { LoadError } from "@/components/ui/load-error";
+import { FileKindIcon } from "@/components/ui/file-kind-icon";
+import { FormDialog } from "@/components/ui/form-dialog";
+import { MiddleCutText } from "@/components/ui/middle-cut-text";
+import { PropertyMenu } from "@/components/ui/property-menu";
+import { Box } from "@/components/ui/layout/box";
+import { Column } from "@/components/ui/layout/column";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text, Title } from "@/components/ui/typography";
+import { Skeleton } from "@/components/ui/skeleton";
+import type {
+  ProjectCaptureVideo,
+  ProjectCaptureVideoRange,
+} from "@/packages/screenshots/describing-screenshots/capture";
+import { formatVideoTime } from "@/packages/screenshots/describing-screenshots/video-time";
+import { List, ListItem } from "@/components/ui/list";
+import { Row } from "@/components/ui/layout/row";
+import { LockedNote } from "@/components/ui/locked";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { ViewOnlyFields } from "@/components/ui/view-only-fields";
+
+import { StringSearch } from "@/packages/screenshots/managing-captures/capture-bindings-dialog";
+import { SectionHeading } from "./laying-out/section-heading";
+import { captureVideoDialogMessages as messages } from "./capture-video-dialog.messages";
+import {
+  CaptureVideoSuggestions,
+  type CaptureVideoSuggestionsProps,
+} from "./capture-video-suggestions";
+import { parseVideoTimeRange, VideoTimeRangeFields } from "./video-time-range";
+import type { ProjectScreenshotKeyOption } from "@/packages/screenshots/matching-strings/match-strings-dialog";
+
+export type CaptureVideoDialogProps = {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  name: string;
+  video: ProjectCaptureVideo | undefined;
+  isLoading: boolean;
+  isError: boolean;
+  /** Loads the video again, with fresh links. */
+  onReload: () => void;
+  /** The person can manage and the capture is on the branch being viewed. */
+  canChange: boolean;
+  /** A main capture listed on a version branch. */
+  inherited: boolean;
+  /** A change is being saved. Changes are saved one at a time. */
+  isSaving: boolean;
+  /** The `notice` of `useFailureNotice`, shown above the buttons. */
+  failure?: ReactNode;
+  /** The search for strings in the recording. Leave it out until it has loaded. */
+  suggestions?: Pick<
+    CaptureVideoSuggestionsProps,
+    "search" | "progress" | "onSearch" | "onStop" | "onAccept" | "onDismiss"
+  >;
+  onAddRange: (range: { translationKeyId: string; startMs: number; endMs: number }) => void;
+  onRemoveRange: (rangeId: string) => void;
+  onSetCaptions: (sourcePath: string | null) => void;
+  onSearchKeys: (search: string, signal: AbortSignal) => Promise<ProjectScreenshotKeyOption[]>;
+};
+
+/** A recording with the strings visible in it and the subtitle file that plays over it. */
+export function CaptureVideoDialog(props: CaptureVideoDialogProps) {
+  const { open, onOpenChange, name, video, isLoading, isError, canChange, inherited } = props;
+  return (
+    <FormDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      size="2xl"
+      title={<FormattedMessage {...messages.title} values={{ name }} />}
+      description={<FormattedMessage {...messages.description} />}
+      showDescription
+      failure={props.failure}
+      closeOnly={<FormattedMessage {...messages.close} />}
+    >
+      <Rows spacing="3u">
+        {isError ? (
+          <LoadError
+            size="compact"
+            title={<FormattedMessage {...messages.loadFailed} />}
+            onRetry={props.onReload}
+          />
+        ) : isLoading || !video ? (
+          <Skeleton shape="control" width="full" aspectRatio="16/9" />
+        ) : (
+          <>
+            {!canChange ? (
+              <LockedNote kind="viewOnly">
+                <FormattedMessage {...(inherited ? messages.inherited : messages.readOnly)} />
+              </LockedNote>
+            ) : null}
+            <VideoStrings {...props} key={video.revisionId} video={video} />
+            <ViewOnlyFields when={!canChange}>
+              <VideoCaptions {...props} video={video} />
+            </ViewOnlyFields>
+          </>
+        )}
+      </Rows>
+    </FormDialog>
+  );
+}
+
+type LoadedProps = CaptureVideoDialogProps & { video: ProjectCaptureVideo };
+
+function VideoStrings(props: LoadedProps) {
+  const { video, canChange, isSaving, onAddRange, onReload } = props;
+  const intl = useIntl();
+  const player = useRef<HTMLVideoElement>(null);
+  const [unplayable, setUnplayable] = useState(false);
+  const [times, setTimes] = useState({ start: "0:00", end: "" });
+  useEffect(() => setUnplayable(false), [video.videoUrl]);
+
+  const range = parseVideoTimeRange(times, video.durationMs);
+  const seek = (ms: number) => {
+    if (player.current) player.current.currentTime = ms / 1000;
+  };
+  const currentTime = () => formatVideoTime(Math.round((player.current?.currentTime ?? 0) * 1000));
+
+  return (
+    <>
+      <div className="overflow-hidden rounded-lg border bg-black">
+        <video
+          ref={player}
+          src={video.videoUrl}
+          poster={video.posterUrl ?? undefined}
+          aria-label={intl.formatMessage(messages.playerLabel)}
+          controls
+          playsInline
+          preload="metadata"
+          className="block max-h-[40vh] w-full"
+          onError={() => setUnplayable(true)}
+        />
+      </div>
+      {unplayable ? (
+        <Row
+          spacing="1.5u"
+          alignY="center"
+          textSize="small"
+          textTone="critical"
+          width="auto"
+          role="status"
+        >
+          <FormattedMessage {...messages.videoUnavailable} />
+          <Button size="sm" variant="outline" onClick={onReload}>
+            <FormattedMessage {...messages.retry} />
+          </Button>
+        </Row>
+      ) : null}
+
+      {canChange && props.suggestions ? (
+        <CaptureVideoSuggestions
+          {...props.suggestions}
+          durationMs={video.durationMs}
+          isSaving={isSaving}
+          onSeek={seek}
+          currentTime={currentTime}
+          onSearchKeys={props.onSearchKeys}
+        />
+      ) : null}
+
+      <Rows tagName="section" spacing="1u">
+        <SectionHeading title={messages.rangesTitle} help={messages.rangesHelp} />
+        {video.ranges.length === 0 ? (
+          <Text size="small" tone="subtle">
+            <FormattedMessage {...messages.rangesEmpty} />
+          </Text>
+        ) : (
+          <List variant="divided" density="compact" frame="outline">
+            {video.ranges.map((item) => (
+              <RangeRow key={item.id} {...props} range={item} onSeek={seek} />
+            ))}
+          </List>
+        )}
+        {canChange ? (
+          <Box
+            display="flex"
+            flexDirection="column"
+            spacing="1u"
+            borderRadius="medium"
+            border="standard"
+            padding="1.5u"
+          >
+            <Title tagName="h4" typographyRole="group-title">
+              <FormattedMessage {...messages.addTitle} />
+            </Title>
+            <VideoTimeRangeFields
+              value={times}
+              onChange={setTimes}
+              durationMs={video.durationMs}
+              currentTime={currentTime}
+            />
+            <StringSearch
+              initial=""
+              disabled={isSaving || range === null}
+              onSearchKeys={props.onSearchKeys}
+              onPick={(translationKeyId) => {
+                if (range) onAddRange({ translationKeyId, ...range });
+              }}
+            />
+          </Box>
+        ) : null}
+      </Rows>
+    </>
+  );
+}
+
+function RangeRow({
+  range,
+  canChange,
+  isSaving,
+  onRemoveRange,
+  onSeek,
+}: LoadedProps & { range: ProjectCaptureVideoRange; onSeek: (ms: number) => void }) {
+  const intl = useIntl();
+  const times = { start: formatVideoTime(range.startMs), end: formatVideoTime(range.endMs) };
+  return (
+    <ListItem>
+      <Row spacing="1u" alignY="center">
+        <Button
+          size="compact"
+          variant="outline"
+          font="mono"
+          aria-label={intl.formatMessage(messages.seekTo, times)}
+          onClick={() => onSeek(range.startMs)}
+        >
+          <FormattedMessage {...messages.timeRange} values={times} />
+        </Button>
+        <Column alignY="center">
+          <Tooltip whenTruncated>
+            <TooltipTrigger render={<Text lineClamp={1} size="small" />}>
+              <MessageText text={range.sourceText} />
+            </TooltipTrigger>
+            <TooltipContent>{range.sourceText}</TooltipContent>
+          </Tooltip>
+          <Text lineClamp={1} font="mono" size="xsmall" tone="subtle">
+            {range.sourcePath ? `${range.sourcePath} · ` : ""}
+            {range.key}
+          </Text>
+        </Column>
+        {canChange ? (
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={isSaving}
+            aria-label={intl.formatMessage(messages.removeLabel, {
+              text: range.sourceText,
+              start: times.start,
+            })}
+            onClick={() => onRemoveRange(range.id)}
+          >
+            <FormattedMessage {...messages.remove} />
+          </Button>
+        ) : null}
+      </Row>
+    </ListItem>
+  );
+}
+
+function VideoCaptions({ video, isSaving, onSetCaptions }: LoadedProps) {
+  const intl = useIntl();
+  const { captions } = video;
+  // The chosen file stays an option when it is hidden from Files.
+  const files =
+    captions && !video.captionFiles.includes(captions.sourcePath)
+      ? [captions.sourcePath, ...video.captionFiles]
+      : video.captionFiles;
+  return (
+    <Rows tagName="section" spacing="1u">
+      <SectionHeading title={messages.captionsTitle} help={messages.captionsHelp} />
+      {files.length === 0 ? (
+        <Text size="small" tone="subtle">
+          <FormattedMessage {...messages.captionsNoFiles} />
+        </Text>
+      ) : (
+        <Row spacing="0" alignX="start">
+          <PropertyMenu
+            name={intl.formatMessage(messages.captionsTitle)}
+            value={
+              captions ? (
+                <MiddleCutText>{captions.sourcePath}</MiddleCutText>
+              ) : (
+                <FormattedMessage {...messages.captionsNone} />
+              )
+            }
+            icon={
+              captions ? (
+                <FileKindIcon path={captions.sourcePath} size="small" />
+              ) : (
+                <SubtitlesSlashIcon />
+              )
+            }
+            empty={!captions}
+            searchPlaceholder={intl.formatMessage(messages.captionsSearch)}
+            disabled={isSaving}
+            onClear={captions ? () => onSetCaptions(null) : undefined}
+            width="2xl"
+            showCaret
+            groups={[
+              {
+                id: "files",
+                options: files.map((file) => ({
+                  value: file,
+                  label: file,
+                  cutLabel: "middle",
+                  icon: <FileKindIcon path={file} size="small" />,
+                  checked: file === captions?.sourcePath,
+                  onSelect: () => onSetCaptions(file),
+                })),
+              },
+            ]}
+          />
+        </Row>
+      )}
+      {captions ? (
+        captions.status === "unavailable" ? (
+          <Text size="xsmall" tone="critical" role="status">
+            <FormattedMessage {...messages.captionsUnavailable} />
+          </Text>
+        ) : (
+          <Text size="xsmall" tone="subtle">
+            <FormattedMessage {...messages.captionsCues} values={{ count: captions.cues.length }} />
+          </Text>
+        )
+      ) : null}
+    </Rows>
+  );
+}

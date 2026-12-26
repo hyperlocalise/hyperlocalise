@@ -12,7 +12,14 @@
  */
 import type { TranslationOrigin } from "@/lib/projects/translations/translation-origin-rule";
 
-export const contentEditorFilteredExportFormats = ["csv", "tmx", "xlf", "xliff", "xlsx"] as const;
+export const contentEditorFilteredExportFormats = [
+  "csv",
+  "docx",
+  "tmx",
+  "xlf",
+  "xliff",
+  "xlsx",
+] as const;
 
 export type ContentEditorFilteredExportFormat = (typeof contentEditorFilteredExportFormats)[number];
 
@@ -31,10 +38,11 @@ export type ContentEditorFilteredExportRow = {
 
 export const maxCatFilteredExportSegments = 5_000;
 
-export const catBilingualImportAccept = ".csv,.tmx,.xlf,.xliff,.xlsx";
+export const catBilingualImportAccept = ".csv,.docx,.tmx,.xlf,.xliff,.xlsx";
 
 const bilingualFormatByExtension: Record<string, ContentEditorFilteredExportFormat> = {
   csv: "csv",
+  docx: "docx",
   tmx: "tmx",
   xlf: "xlf",
   xliff: "xliff",

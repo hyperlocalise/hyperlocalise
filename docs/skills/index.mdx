@@ -1,0 +1,55 @@
+---
+title: "Localisation skills for coding agents"
+sidebarTitle: "Overview"
+description: "Find internationalisation bugs, stress-test translated screens and give translators context from your codebase."
+---
+
+A button and a ticket status can both say “Open” in English. In French, the button might say “Ouvrir” and the status “Ouvert”. If they share a translation key, your catalogue can look complete while one screen says the wrong thing.
+
+These skills help your coding agent trace messages from source code to the screen. The six engineering and localisation skills work with your existing framework, without a Hyperlocalise account or CLI. The seventh helps you use Hyperlocalise CLI.
+
+## Install the skills
+
+Run the [skills installer](https://skills.sh) in your project. Select the skills and coding agents you want to use.
+
+```bash
+npx skills add hyperlocalise/hyperlocalise
+```
+
+Each page also has a command to install just that skill. Open your project in your agent and try a prompt like this one.
+
+```text
+Use audit-i18n to trace the checkout flow from cart to receipt.
+Show me the first three problems a French-speaking customer would hit.
+Include file locations and leave the code unchanged.
+```
+
+## Choose a skill
+
+<CardGroup cols={2}>
+    <Card title="i18n-engineer" icon="code" href="/skills/i18n-engineer">
+        Build a feature with translatable messages, plural rules and locale-aware formatting.
+    </Card>
+    <Card title="audit-i18n" icon="magnifying-glass" href="/skills/audit-i18n">
+        Find where users will see missing translations or incorrect values across a product.
+    </Card>
+    <Card title="review-i18n" icon="code-pull-request" href="/skills/review-i18n">
+        Catch regressions in a pull request before you merge it.
+    </Card>
+    <Card title="break-localisation" icon="expand" href="/skills/break-localisation">
+        Try long labels, right-to-left layouts and mixed scripts on a running screen.
+    </Card>
+    <Card title="add-context" icon="comment" href="/skills/add-context">
+        Turn call sites into translator notes and spot keys that carry two meanings.
+    </Card>
+    <Card title="improve-i18n" icon="list-check" href="/skills/improve-i18n">
+        Turn recurring issues into small fixes your team can pick up independently.
+    </Card>
+    <Card title="hyperlocalise" icon="terminal" href="/skills/hyperlocalise">
+        Configure Hyperlocalise CLI, check catalogues and preview a sync.
+    </Card>
+</CardGroup>
+
+## Try a release review
+
+Start with [audit-i18n](/skills/audit-i18n) to find the riskiest customer journey. Give that journey to [break-localisation](/skills/break-localisation) to reproduce failures. Then ask [improve-i18n](/skills/improve-i18n) for a fix plan that includes a test for each failure.

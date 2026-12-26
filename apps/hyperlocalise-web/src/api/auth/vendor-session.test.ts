@@ -173,18 +173,17 @@ describe("a vendor's session", () => {
     signIn(vendor);
     const base = `http://localhost/api/orgs/${vendor.organization.slug}`;
 
-    for (const path of ["/projects", "/jobs/job_1", "/glossaries", "/tms-provider/connection"]) {
+    for (const path of ["/projects", "/jobs/job_1", "/tms-provider/connection"]) {
       const response = await app.request(`${base}${path}`, { headers: sessionHeaders });
       expect(response.status, path).toBe(403);
       await expect(response.json()).resolves.toMatchObject({ error: "forbidden" });
     }
 
-    const markDone = await app.request(`${base}/jobs/job_that_is_not_theirs/mark-done`, {
-      method: "POST",
+    // A listed route lets them through to its own check, which hides what is not theirs.
+    const asset = await app.request(`${base}/projects/project_not_theirs/assets/file_1`, {
       headers: sessionHeaders,
     });
-    expect(markDone.status).toBe(404);
-    await expect(markDone.json()).resolves.toMatchObject({ error: "job_not_found" });
+    expect(asset.status).toBe(404);
   });
 
   it("does not shut the person out of another workspace where they are in no vendor team", async () => {

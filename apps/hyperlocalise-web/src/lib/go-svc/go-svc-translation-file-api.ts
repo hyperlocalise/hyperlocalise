@@ -13,6 +13,7 @@
 import type {
   ExtractTranslationFileRequest,
   GoSvcRequestOptions,
+  ReadTranslationFileResponse,
   RenderTranslationFileRequest,
 } from "./go-svc-client.types";
 import type { GoSvcRequest } from "./go-svc-request";
@@ -40,11 +41,19 @@ export class GoSvcTranslationFileApi {
     input: { source: Uint8Array; request: ExtractTranslationFileRequest },
     options: GoSvcRequestOptions = {},
   ): Promise<unknown> {
-    const body = await this.request.json<{ entries?: unknown }>(
+    return (await this.read(input, options)).entries;
+  }
+
+  /** {@link extract}, with the translations and locks that a Trados or memoQ file holds. */
+  async read(
+    input: { source: Uint8Array; request: ExtractTranslationFileRequest },
+    options: GoSvcRequestOptions = {},
+  ): Promise<ReadTranslationFileResponse> {
+    const body = await this.request.json<Partial<ReadTranslationFileResponse> | null>(
       "/internal/translation-files/extract",
       { method: "POST", body: translationFileForm(input.source, input.request), ...options },
     );
-    return body?.entries ?? {};
+    return { ...body, entries: body?.entries ?? {} };
   }
 }
 

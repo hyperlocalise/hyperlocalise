@@ -1,6 +1,6 @@
 # sanity-plugin-hyperlocalise
 
-A plugin for **Sanity Studio v3+** that integrates with Hyperlocalise to translate Sanity documents.
+A plugin for **Sanity Studio v6 and v7** (React 19) that integrates with Hyperlocalise to translate Sanity documents.
 
 This plugin requires either the [Sanity document internationalization plugin](https://www.sanity.io/plugins/document-internationalization) or the [Sanity field-level internationalization plugin](https://github.com/sanity-io/sanity-plugin-internationalized-array).
 

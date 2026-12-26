@@ -11,42 +11,73 @@
  * Version 2.0 or later.
  */
 import type {
+  CreateGlossaryProposalBody,
   GlossaryConcept,
   GlossaryConceptPageQuery,
+  GlossaryConceptSnapshot,
+  GlossaryDetailResponse,
   GlossaryExportQuery,
+  GlossaryHistoryActor,
+  GlossaryHistoryFilters,
+  GlossaryIgnoredTerm,
+  GlossaryImportColumnTarget,
+  GlossaryImportInspection,
+  GlossaryImportMode,
   GlossaryInterchangeReport,
   GlossaryInterchangeRunsResponse,
   GlossaryUploadSession,
   GlossaryProject,
+  GlossaryProposal,
+  GlossaryProposalSource,
   GlossaryRecord,
+  GlossarySaveProjectsBody,
+  GlossarySort,
   GlossaryTerm,
+  GlossaryTermCandidatesQuery,
+  GlossaryTermCandidatesResponse,
   GlossaryTermPageQuery,
   GoSvcPageQuery,
   GoSvcRecord,
   GoSvcRequestOptions,
+  GlossaryUpdateBody,
+  ReviewGlossaryProposalsBody,
+  TmsGlossariesResponse,
 } from "./go-svc-client.types";
 import { orgPath, type GoSvcRequest } from "./go-svc-request";
+
+type GlossaryImportStart = { reportId: string; operation: "import"; status: string };
 
 export class GoSvcGlossaryApi {
   readonly projects: GoSvcGlossaryProjectsApi;
   readonly concepts: GoSvcGlossaryConceptsApi;
   readonly terms: GoSvcGlossaryTermsApi;
+  readonly proposals: GoSvcGlossaryProposalsApi;
+  readonly termCandidates: GoSvcGlossaryTermCandidatesApi;
 
   constructor(private readonly request: GoSvcRequest) {
     this.projects = new GoSvcGlossaryProjectsApi(request);
     this.concepts = new GoSvcGlossaryConceptsApi(request);
     this.terms = new GoSvcGlossaryTermsApi(request);
+    this.proposals = new GoSvcGlossaryProposalsApi(request);
+    this.termCandidates = new GoSvcGlossaryTermCandidatesApi(request);
   }
 
   list(
     organizationSlug: string,
-    query: GoSvcPageQuery & { search?: string; source?: "native" | "external_tms" } = {},
+    query: GoSvcPageQuery & {
+      search?: string;
+      source?: "native" | "external_tms";
+      projectId?: string;
+      locale?: string;
+      sort?: GlossarySort;
+    } = {},
     options: GoSvcRequestOptions = {},
   ) {
-    return this.request.json<{ glossaries: GlossaryRecord[]; total: number }>(
-      orgPath(organizationSlug, "glossaries"),
-      { query, ...options },
-    );
+    return this.request.json<{
+      glossaries: GlossaryRecord[];
+      total: number;
+      unfilteredTotal?: number;
+    }>(orgPath(organizationSlug, "glossaries"), { query, ...options });
   }
 
   create(
@@ -69,7 +100,7 @@ export class GoSvcGlossaryApi {
   }
 
   get(organizationSlug: string, glossaryId: string, options: GoSvcRequestOptions = {}) {
-    return this.request.json<{ glossary: GlossaryRecord; canContribute: boolean }>(
+    return this.request.json<GlossaryDetailResponse>(
       orgPath(organizationSlug, "glossaries", glossaryId),
       options,
     );
@@ -78,10 +109,10 @@ export class GoSvcGlossaryApi {
   update(
     organizationSlug: string,
     glossaryId: string,
-    body: { name?: string; description?: string; sourceLocale?: string },
+    body: GlossaryUpdateBody,
     options: GoSvcRequestOptions = {},
   ) {
-    return this.request.json<{ glossary: GlossaryRecord; canContribute: boolean }>(
+    return this.request.json<GlossaryDetailResponse>(
       orgPath(organizationSlug, "glossaries", glossaryId),
       { method: "PATCH", body, ...options },
     );
@@ -167,7 +198,13 @@ export class GoSvcGlossaryApi {
   importUpload(
     organizationSlug: string,
     glossaryId: string,
-    body: { format: "csv" | "tbx" | "xlsx"; sourceFilename: string; contentType: string },
+    body: {
+      format: "csv" | "tbx" | "xlsx";
+      sourceFilename: string;
+      contentType: string;
+      /** Exact size of the upload; the signed PUT accepts nothing else. */
+      byteSize: number;
+    },
     options: GoSvcRequestOptions = {},
   ) {
     return this.request.json<GlossaryUploadSession>(
@@ -181,8 +218,8 @@ export class GoSvcGlossaryApi {
     glossaryId: string,
     body: {
       reportId: string;
-      mode?: "preview" | "create" | "update" | "merge" | "replace";
-      previewForMode?: "create" | "update" | "merge" | "replace";
+      mode?: "preview" | GlossaryImportMode;
+      previewForMode?: GlossaryImportMode;
       strictLocale?: boolean;
       localeMapping?: Record<string, string>;
       /**
@@ -190,11 +227,65 @@ export class GoSvcGlossaryApi {
        * Defaults to true; send false to keep such entries apart.
        */
       deduplicate?: boolean;
+      /** What each column holds, for a CSV or XLSX file with one column per language. */
+      columnMapping?: Record<string, GlossaryImportColumnTarget>;
     },
     options: GoSvcRequestOptions = {},
   ) {
-    return this.request.json<{ reportId: string; operation: "import"; status: string }>(
+    return this.request.json<GlossaryImportStart>(
       orgPath(organizationSlug, "glossaries", glossaryId, "concepts", "import"),
+      { method: "POST", body, ...options },
+    );
+  }
+
+  /** Reads the columns and languages of an uploaded file whose import has not started. */
+  importInspect(
+    organizationSlug: string,
+    glossaryId: string,
+    reportId: string,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<GlossaryImportInspection>(
+      orgPath(organizationSlug, "glossaries", glossaryId, "import-reports", reportId, "inspect"),
+      { method: "POST", ...options },
+    );
+  }
+
+  /** Imports what a completed preview showed. Doing it again returns the same run. */
+  importCommit(
+    organizationSlug: string,
+    glossaryId: string,
+    reportId: string,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<GlossaryImportStart>(
+      orgPath(organizationSlug, "glossaries", glossaryId, "import-reports", reportId, "commit"),
+      { method: "POST", ...options },
+    );
+  }
+
+  /** The glossaries of the workspace's connected TMS. */
+  tmsGlossaries(organizationSlug: string, options: GoSvcRequestOptions = {}) {
+    return this.request.json<TmsGlossariesResponse>(
+      orgPath(organizationSlug, "tms", "glossaries"),
+      options,
+    );
+  }
+
+  importFromTms(
+    organizationSlug: string,
+    glossaryId: string,
+    body: {
+      credentialId: string;
+      externalId: string;
+      mode?: "preview" | GlossaryImportMode;
+      previewForMode?: GlossaryImportMode;
+      deduplicate?: boolean;
+    },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<GlossaryImportStart>(
+      orgPath(organizationSlug, "glossaries", glossaryId, "concepts", "import", "from-tms"),
       { method: "POST", body, ...options },
     );
   }
@@ -258,6 +349,19 @@ export class GoSvcGlossaryProjectsApi {
     );
   }
 
+  /** Attaches, detaches and reorders in one save: either all of it applies or none. */
+  save(
+    organizationSlug: string,
+    glossaryId: string,
+    body: GlossarySaveProjectsBody,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ projects: GlossaryProject[] }>(
+      orgPath(organizationSlug, "glossaries", glossaryId, "projects"),
+      { method: "PUT", body, ...options },
+    );
+  }
+
   detach(
     organizationSlug: string,
     glossaryId: string,
@@ -267,6 +371,117 @@ export class GoSvcGlossaryProjectsApi {
     return this.request.empty(
       orgPath(organizationSlug, "glossaries", glossaryId, "projects", projectId),
       { method: "DELETE", ...options },
+    );
+  }
+}
+
+export class GoSvcGlossaryProposalsApi {
+  constructor(private readonly request: GoSvcRequest) {}
+
+  list(
+    organizationSlug: string,
+    glossaryId: string,
+    query: GoSvcPageQuery & {
+      locale?: string;
+      source?: GlossaryProposalSource;
+      search?: string;
+    } = {},
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ proposals: GlossaryProposal[]; total: number }>(
+      orgPath(organizationSlug, "glossaries", glossaryId, "proposals"),
+      { query, ...options },
+    );
+  }
+
+  create(
+    organizationSlug: string,
+    glossaryId: string,
+    body: CreateGlossaryProposalBody,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ proposal: GlossaryProposal }>(
+      orgPath(organizationSlug, "glossaries", glossaryId, "proposals"),
+      { method: "POST", body, ...options },
+    );
+  }
+
+  review(
+    organizationSlug: string,
+    glossaryId: string,
+    body: ReviewGlossaryProposalsBody,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{
+      reviewedTermIds: string[];
+      skippedTermIds: string[];
+      proposalCount: number;
+    }>(orgPath(organizationSlug, "glossaries", glossaryId, "proposals", "review"), {
+      method: "POST",
+      body,
+      ...options,
+    });
+  }
+}
+
+/** Terms found in the source text of a glossary's projects. */
+export class GoSvcGlossaryTermCandidatesApi {
+  constructor(private readonly request: GoSvcRequest) {}
+
+  find(
+    organizationSlug: string,
+    glossaryId: string,
+    query: GlossaryTermCandidatesQuery = {},
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<GlossaryTermCandidatesResponse>(
+      orgPath(organizationSlug, "glossaries", glossaryId, "term-candidates"),
+      { query, ...options },
+    );
+  }
+
+  ignored(organizationSlug: string, glossaryId: string, options: GoSvcRequestOptions = {}) {
+    return this.request.json<{ terms: GlossaryIgnoredTerm[] }>(
+      orgPath(organizationSlug, "glossaries", glossaryId, "term-candidates", "ignored"),
+      options,
+    );
+  }
+
+  /** Adds each term as a new concept, or proposes it when the person can't review. */
+  accept(
+    organizationSlug: string,
+    glossaryId: string,
+    terms: readonly string[],
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ added: number; skipped: number; proposed: boolean }>(
+      orgPath(organizationSlug, "glossaries", glossaryId, "term-candidates", "accept"),
+      { method: "POST", body: { terms }, ...options },
+    );
+  }
+
+  /** Keeps the terms out of later searches. */
+  ignore(
+    organizationSlug: string,
+    glossaryId: string,
+    terms: readonly string[],
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ ignored: number }>(
+      orgPath(organizationSlug, "glossaries", glossaryId, "term-candidates", "ignore"),
+      { method: "POST", body: { terms }, ...options },
+    );
+  }
+
+  restore(
+    organizationSlug: string,
+    glossaryId: string,
+    terms: readonly string[],
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ restored: number }>(
+      orgPath(organizationSlug, "glossaries", glossaryId, "term-candidates", "restore"),
+      { method: "POST", body: { terms }, ...options },
     );
   }
 }
@@ -297,11 +512,12 @@ export class GoSvcGlossaryConceptsApi {
     organizationSlug: string,
     glossaryId: string,
     conceptId: string,
+    query: { includeTerms?: boolean } = {},
     options: GoSvcRequestOptions = {},
   ) {
     return this.request.json<{ concept: GlossaryConcept }>(
       orgPath(organizationSlug, "glossaries", glossaryId, "concepts", conceptId),
-      options,
+      { query, ...options },
     );
   }
 
@@ -352,12 +568,77 @@ export class GoSvcGlossaryConceptsApi {
   history(
     organizationSlug: string,
     glossaryId: string,
-    query: { cursor?: string; limit?: number; conceptId?: string; eventType?: string } = {},
+    query: GlossaryHistoryFilters & { cursor?: string; limit?: number } = {},
     options: GoSvcRequestOptions = {},
   ) {
     return this.request.json<GoSvcRecord>(
       orgPath(organizationSlug, "glossaries", glossaryId, "concepts", "history"),
       { query, ...options },
+    );
+  }
+
+  historyActors(organizationSlug: string, glossaryId: string, options: GoSvcRequestOptions = {}) {
+    return this.request.json<{ actors: GlossaryHistoryActor[] }>(
+      orgPath(organizationSlug, "glossaries", glossaryId, "concepts", "history", "actors"),
+      options,
+    );
+  }
+
+  historyExport(
+    organizationSlug: string,
+    glossaryId: string,
+    query: GlossaryHistoryFilters = {},
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.download(
+      orgPath(organizationSlug, "glossaries", glossaryId, "concepts", "history", "export"),
+      { query, ...options },
+    );
+  }
+
+  /** The concept as it was right after a history event. */
+  historySnapshot(
+    organizationSlug: string,
+    glossaryId: string,
+    conceptId: string,
+    eventId: string,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<GlossaryConceptSnapshot>(
+      orgPath(
+        organizationSlug,
+        "glossaries",
+        glossaryId,
+        "concepts",
+        conceptId,
+        "history",
+        eventId,
+        "snapshot",
+      ),
+      options,
+    );
+  }
+
+  /** Puts back what one history event changed. */
+  historyRestore(
+    organizationSlug: string,
+    glossaryId: string,
+    conceptId: string,
+    eventId: string,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ concept: GlossaryConcept }>(
+      orgPath(
+        organizationSlug,
+        "glossaries",
+        glossaryId,
+        "concepts",
+        conceptId,
+        "history",
+        eventId,
+        "restore",
+      ),
+      { method: "POST", ...options },
     );
   }
 

@@ -133,7 +133,7 @@ func newEvalRunCmd() *cobra.Command {
 	cmd.Flags().StringVar(&o.promptFile, "prompt-file", "", "path to prompt file override")
 	cmd.Flags().StringVar(&o.prompt, "prompt", "", "inline prompt override")
 	cmd.Flags().StringVar(&o.evalProvider, "eval-provider", "", "provider for evaluation: an LLM provider (defaults to openai), or with --eval-judge decision: auto (default), gemini or gateway")
-	cmd.Flags().StringVar(&o.evalModel, "eval-model", "", "model for evaluation (defaults to gpt-5.2, or google/gemini-decision-1 with --eval-judge decision)")
+	cmd.Flags().StringVar(&o.evalModel, "eval-model", "", "model for evaluation (defaults to gpt-5.2, or google/gemini-decision-2 with --eval-judge decision)")
 	cmd.Flags().StringVar(&o.judge, "eval-judge", "", "judge mode: llm (default) or decision (weighted rubric on a decision model, one call per case; overrides the eval set's judge.mode)")
 	cmd.Flags().BoolVar(&o.judgeRationale, "eval-rationale", false, "with --eval-judge decision, add a per-dimension rationale to each judge result")
 	cmd.Flags().StringVar(&o.evalPromptFile, "eval-prompt-file", "", "path to evaluation prompt file override")

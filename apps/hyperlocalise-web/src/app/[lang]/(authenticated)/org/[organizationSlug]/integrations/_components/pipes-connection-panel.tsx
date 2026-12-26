@@ -1,5 +1,3 @@
-"use client";
-
 /*
  * Copyright (c) 2026 Hyperlocalise Pty Ltd
  *
@@ -12,24 +10,29 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useMemo, useState } from "react";
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useAccessToken } from "@workos-inc/authkit-nextjs/components";
-import { Pipes, WorkOsWidgets } from "@workos-inc/widgets";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { IntegrationLogo } from "@/components/integration-logo/integration-logo";
+import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
+import { PipesWidget } from "@/components/pipes-widget/pipes-widget";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
+import { EditOnly } from "@/components/ui/view-only-fields";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { resolveWorkspaceIntegrationSummary } from "@/lib/integrations/workspace-integrations";
 import type { PipesProviderSlug } from "@/lib/pipes/providers";
+import { closeReturnedSignInWindow } from "@/lib/pipes/sign-in-window";
 import type { PipesConnectionStatus } from "@/lib/pipes/types";
+import { CollapsibleIntegrationRow } from "@/packages/integrations/browsing-integrations/integration-row";
+import { reconnectHintMessages } from "@/packages/integrations/browsing-integrations/reconnect-hint.messages";
 
-import { IntegrationLogo } from "./integration-logo";
-import { CollapsibleIntegrationRow } from "./integration-row";
+import { useAccountSyncs } from "./use-account-syncs";
 import { pipesConnectionPanelMessages } from "./pipes-connection-panel.messages";
-import { SimpleBrandIcon } from "./simple-brand-icon";
-
-import "@radix-ui/themes/styles.css";
-import "@workos-inc/widgets/styles.css";
 
 export function usePipesProviderAvailability(
   organizationSlug: string,
@@ -43,7 +46,7 @@ export function usePipesProviderAvailability(
         const { availability } = await goSvcClient.pipes.availability(organizationSlug, provider);
         return availability;
       } catch {
-        throw new Error("Failed to load Pipes availability");
+        throw new Error("Couldn't load Pipes availability");
       }
     },
     staleTime: 60_000,
@@ -85,22 +88,20 @@ export function PipesConnectionPanel({
   organizationSlug,
   provider,
   disabled,
-  isLast = false,
   name,
   description,
 }: {
   organizationSlug: string;
   provider: PipesProviderSlug;
   disabled?: boolean;
-  isLast?: boolean;
   /** Replaces the provider's usual name, for example to tell a per-member sign-in apart. */
   name?: string;
   /** Replaces the provider's usual description, for example to say it isn't in use. */
   description?: string;
 }) {
   const intl = useIntl();
-  const queryClient = useQueryClient();
   const { getAccessToken, loading: accessTokenLoading } = useAccessToken();
+  const syncs = useAccountSyncs(organizationSlug, provider);
   const [expanded, setExpanded] = useState(false);
   const statusQuery = usePipesStatus(organizationSlug, provider, expanded);
   const summary = useMemo(
@@ -108,6 +109,8 @@ export function PipesConnectionPanel({
     [intl, provider],
   );
   const providerName = summary?.name ?? provider;
+
+  useEffect(() => closeReturnedSignInWindow(provider), [provider]);
 
   const isConnected = Boolean(statusQuery.data?.connected);
   const needsReauthorization = Boolean(statusQuery.data?.needsReauthorization);
@@ -130,29 +133,27 @@ export function PipesConnectionPanel({
         summary?.logoSrc ? (
           <IntegrationLogo src={summary.logoSrc} />
         ) : summary?.icon ? (
-          <SimpleBrandIcon icon={summary.icon} colored={isConnected} />
+          <SimpleBrandIcon icon={summary.icon} colored />
         ) : null
       }
       isConnected={isConnected}
+      state={needsReauthorization ? "sign-in-expired" : isConnected ? "connected" : null}
+      syncs={syncs}
       userIsAdmin={!disabled}
       expanded={expanded}
       onExpandedChange={setExpanded}
       isLoading={statusQuery.isLoading || accessTokenLoading}
-      isLast={isLast}
     >
-      <div className="flex flex-col gap-3">
+      <Rows spacing="1.5u">
         {needsReauthorization ? (
-          <p className="text-xs text-muted-foreground">
-            <FormattedMessage
-              {...pipesConnectionPanelMessages.reconnectHint}
-              values={{ providerName }}
-            />
-          </p>
+          <Text size="small" tone="subtle">
+            <FormattedMessage {...reconnectHintMessages.reconnectHint} values={{ providerName }} />
+          </Text>
         ) : null}
-        <WorkOsWidgets queryClient={queryClient}>
-          <Pipes authToken={resolvePipesAuthToken} filter={{ slugs: [provider] }} />
-        </WorkOsWidgets>
-      </div>
+        <EditOnly>
+          <PipesWidget provider={provider} authToken={resolvePipesAuthToken} />
+        </EditOnly>
+      </Rows>
     </CollapsibleIntegrationRow>
   );
 }

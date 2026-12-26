@@ -12,7 +12,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/stretchr/testify/require"
 )
 
@@ -269,9 +269,10 @@ func TestProjectJobReadsShape(t *testing.T) {
 	jobID := "job_" + uuid.NewString()
 	_, err := f.scope.Pool.Exec(t.Context(), `
         insert into jobs (id, organization_id, project_id, created_by_user_id, owner_user_id, assignee_type, kind, status,
-            input_payload, outcome_payload, last_error, workflow_run_id, context_snapshot, created_at, updated_at, completed_at)
+            input_payload, outcome_payload, last_error, workflow_run_id, context_snapshot, created_at, updated_at, completed_at, generation_provenance)
         values ($1, $2, $3, $4, $4, 'user', 'translation', 'failed', '{"sourceText": "Hi", "targetLocales": ["fr"]}',
-            '{"error": "x"}', 'boom', 'wrun_1', '{"k": [1, 2]}', $5, $5, $5)`,
+            '{"error": "x"}', 'boom', 'wrun_1', '{"k": [1, 2]}', $5, $5, $5,
+            '{"model": {"provider": "lara", "model": "lara", "credentialSource": "gateway"}, "customInstructions": false}')`,
 		jobID, f.scope.OrganizationID, f.scope.ProjectID, f.scope.UserID, created)
 	require.NoError(t, err)
 	for _, statement := range []string{
@@ -284,7 +285,7 @@ func TestProjectJobReadsShape(t *testing.T) {
 		require.NoError(t, err)
 	}
 	record := `"id":"` + jobID + `","organizationId":"` + f.scope.OrganizationID + `","projectId":"` + f.scope.ProjectID + `",
-        "createdByUserId":"` + f.scope.UserID + `","ownerUserId":"` + f.scope.UserID + `","ownerTeamId":null,"assigneeType":"user",
+        "createdByUserId":"` + f.scope.UserID + `","ownerUserId":"` + f.scope.UserID + `","ownerTeamId":null,"ownerAcceptedAt":null,"assigneeType":"user",
         "kind":"translation","type":"string","status":"failed","inputPayload":{"sourceText":"Hi","targetLocales":["fr"]},
         "outcomeKind":"error","outcomePayload":{"error":"x"},"lastError":"boom","workflowRunId":"wrun_1","interactionId":null,
         "contextSnapshot":{"k":[1,2]},"reviewCriteria":"tone","reviewTargetLocale":"fr","reviewConfig":{"strict":true},
@@ -293,7 +294,8 @@ func TestProjectJobReadsShape(t *testing.T) {
         "externalProviderKind":null,"externalJobId":null,"externalTaskId":null,"externalStatus":null,"externalTitle":null,
         "externalDueDate":null,"externalTargetLocales":null,"externalAssignedUsers":null,"externalUrl":null,
         "externalSyncState":null,"externalProviderPayload":null,"linkedJobId":null,"afterJobId":null,"assignmentMode":"direct","audience":[],
-        "createdAt":"2026-01-02T03:04:05.123Z","updatedAt":"2026-01-02T03:04:05.123Z","completedAt":"2026-01-02T03:04:05.123Z","dueAt":null,
+        "createdAt":"2026-01-02T03:04:05.123Z","updatedAt":"2026-01-02T03:04:05.123Z","completedAt":"2026-01-02T03:04:05.123Z","dueAt":null,"urgent":false,"urgentFileCount":0,
+        "generationModel":{"provider":"lara","model":"lara","credentialSource":"gateway"},
         "sourceFilename":null,"sourcePath":null`
 
 	rec := f.get(t, f.projectPath(f.scope.ProjectID, "/"+jobID))
@@ -587,7 +589,9 @@ func TestOrgJobReadsShape(t *testing.T) {
 	require.Contains(t, detail.Job, "afterJobId")
 	require.Nil(t, detail.Job["afterJobId"])
 	require.Equal(t, float64(0), detail.Job["laterOpenJobCount"])
-	require.Len(t, detail.Job, 49)
+	require.Contains(t, detail.Job, "ownerAcceptedAt")
+	require.Nil(t, detail.Job["ownerAcceptedAt"])
+	require.Len(t, detail.Job, 53)
 
 	requireProjectJobsError(t, f.get(t, "/jobs/"+url.PathEscape(mirrorID)), http.StatusNotFound, "job_not_found", "Job not found")
 }
@@ -770,6 +774,49 @@ func TestOrgJobsListFiltersAndVisibility(t *testing.T) {
 	require.JSONEq(t, `{"error":"invalid_job_query","message":"Invalid job query parameters","details":{"issues":[
         {"path":["status"],"message":"Invalid option: expected one of \"queued\"|\"running\"|\"succeeded\"|\"failed\"|\"waiting_for_review\"|\"cancelled\""},
         {"path":["limit"],"message":"Invalid input: expected int, received number"}]}}`, rec.Body.String())
+}
+
+func TestOrgJobsListSearch(t *testing.T) {
+	f := newProjectJobsFixture(t, "admin")
+	job := func(kind, payload string) string {
+		return mustProjectJob(t, f.scope, projectJobSeed{kind: kind, inputPayload: payload})
+	}
+	titled := job("translation", `{"metadata":{"title":"Spring checkout copy"}}`)
+	text := job("translation", `{"sourceText":"Proceed to payment"}`)
+	named := job("translation", `{"sourceFileId":"file_x","metadata":{"sourceFilename":"home.json","sourcePath":"web/home.json"}}`)
+	storedFileID := mustJobSourceStoredFile(t, f.scope, "pricing.json", `{}`)
+	mustJobSourceVersion(t, f.scope, storedFileID, "marketing/pricing.json", time.Now())
+	stored := job("translation", `{"sourceFileId":"`+storedFileID+`"}`)
+	review := job("review", `{}`)
+	_, err := f.scope.Pool.Exec(t.Context(), `insert into review_job_details (job_id, criteria, target_locale, config) values ($1, 'brand tone', 'fr', '{}')`, review)
+	require.NoError(t, err)
+
+	search := func(text, rest string) []string {
+		return decodeProjectJobIDs(t, f.get(t, "/jobs?search="+url.QueryEscape(text)+rest))
+	}
+	require.Equal(t, []string{titled}, search("copy SPRING", ""))
+	require.Equal(t, []string{text}, search("payment", ""))
+	require.Equal(t, []string{named}, search("web/home", ""))
+	require.Equal(t, []string{stored}, search("marketing/pricing", ""))
+	require.Equal(t, []string{review}, search("brand tone", ""))
+	require.Equal(t, []string{titled}, search(titled, ""))
+	require.Empty(t, search("spring payment", ""))
+	require.Empty(t, search("%", ""))
+	require.Empty(t, search("spring", "&status=failed"))
+	require.Len(t, search(" ", ""), 5)
+
+	// An older match is found however many newer jobs there are.
+	_, err = f.scope.Pool.Exec(t.Context(), `update jobs set updated_at = now() - interval '1 year' where id = $1`, titled)
+	require.NoError(t, err)
+	require.Equal(t, []string{titled}, search("spring", "&limit=1"))
+}
+
+func TestOrgJobsListSearchHidesFieldsFromVendors(t *testing.T) {
+	require.Contains(t, jobNameSearchSQL(projectActor{role: "admin"}), "sourceText")
+	vendor := projectActor{role: "translator", vendor: true}
+	for _, field := range []string{"sourceText", "r.criteria", "scope"} {
+		require.NotContains(t, jobNameSearchSQL(vendor), field)
+	}
 }
 
 func TestOrgJobDetailErrors(t *testing.T) {

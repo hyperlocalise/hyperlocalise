@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
@@ -21,12 +22,11 @@ const (
 	liveCreateTitleMax       = 256
 	liveCreateDescriptionMax = 2048
 	liveCreateLocaleMax      = 32
-	liveCreateLocalesMax     = 20
+	liveCreateLocalesMax     = 40
 	liveCreateFileIDMax      = 128
 	liveCreateFileIDsMax     = 100
 	liveCreateAssigneesMax   = 50
 	liveCreateAssigneeIDMax  = 128
-	liveJobCommentIDPrefix   = "crowdin:task-comment:"
 )
 
 type liveJobRecord struct {
@@ -104,6 +104,8 @@ type liveUpdateJobBody struct {
 	Title                   *string                `json:"title"`
 	Description             optionalNullableString `json:"description"`
 	AssigneeExternalUserIDs *[]string              `json:"assigneeExternalUserIds"`
+	// DueDate is an RFC 3339 time. A due date can be moved but not removed.
+	DueDate *string `json:"dueDate"`
 }
 
 type liveUpdateDescriptionBody struct {
@@ -238,7 +240,7 @@ func (api *projectAPI) liveJobDetail(r *http.Request, actor projectActor, id liv
 	if err != nil {
 		return nil, 0, err
 	}
-	job, err := api.getLiveJobDetail(ctx, operator, conn, id, taskID)
+	job, err := api.getLiveJobDetail(ctx, operator, conn, id, taskID, liveProviderFailure)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -255,7 +257,7 @@ func (api *projectAPI) liveJobStatus(r *http.Request, actor projectActor, id liv
 	if err != nil {
 		return nil, 0, err
 	}
-	detail, err := api.getLiveJobDetail(ctx, operator, conn, id, taskID)
+	detail, err := api.getLiveJobDetail(ctx, operator, conn, id, taskID, liveProviderFailure)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -314,6 +316,46 @@ func (api *projectAPI) liveProjectMembersHandler(r *http.Request, actor projectA
 	return map[string]any{"members": records}, http.StatusOK, nil
 }
 
+// liveLocaleReadinessHandler serves GET …/projects/ext:…/locale-readiness: how
+// far the project is translated per language, or in ?languageId= alone.
+func (api *projectAPI) liveLocaleReadinessHandler(r *http.Request, actor projectActor) (any, int, error) {
+	if !actor.canReadJobs() {
+		return nil, 0, projectForbidden()
+	}
+	id, live := parseLiveProjectID(r.PathValue("projectId"))
+	if !live {
+		return nil, 0, projectNotFound()
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), tmsLiveRequestTimeout)
+	defer cancel()
+	operator, conn, err := api.liveJobOperator(ctx, actor, &id)
+	if err != nil {
+		return nil, 0, err
+	}
+	if !tmscatalog.JobFeaturesFor(conn.ProviderKind).LocaleReadiness {
+		return nil, 0, projectFailure(http.StatusNotImplemented, "provider_locale_readiness_unsupported", "Language progress is not available for "+conn.ProviderKind)
+	}
+	readiness, err := operator.LocaleReadiness(ctx, id.externalProjectID, r.URL.Query().Get("languageId"))
+	if err != nil {
+		return nil, 0, liveProviderFailure(conn, err)
+	}
+	return map[string]any{"localeReadiness": readiness}, http.StatusOK, nil
+}
+
+// liveCreateTargetLocales trims and dedupes a create request's target locales. Too many is refused
+// with a message that names the limit.
+func liveCreateTargetLocales(raw []string) ([]string, error) {
+	locales := uniqueTrimmed(raw, liveCreateLocaleMax)
+	if len(locales) > liveCreateLocalesMax {
+		return nil, projectFailure(http.StatusBadRequest, "invalid_request_body",
+			fmt.Sprintf("A job can have at most %d target languages (got %d)", liveCreateLocalesMax, len(locales)))
+	}
+	if len(locales) == 0 {
+		return nil, projectFailure(http.StatusBadRequest, "invalid_request_body", "Invalid create job payload")
+	}
+	return locales, nil
+}
+
 func (api *projectAPI) projectJobsCreateHandler(r *http.Request, actor projectActor) (any, int, error) {
 	id, live := parseLiveProjectID(r.PathValue("projectId"))
 	if !live {
@@ -339,9 +381,9 @@ func (api *projectAPI) projectJobsCreateHandler(r *http.Request, actor projectAc
 	default:
 		return nil, 0, projectFailure(http.StatusBadRequest, "invalid_request_body", "Invalid create job payload")
 	}
-	locales := uniqueTrimmed(body.TargetLocales, liveCreateLocaleMax)
-	if len(locales) == 0 || len(locales) > liveCreateLocalesMax {
-		return nil, 0, projectFailure(http.StatusBadRequest, "invalid_request_body", "Invalid create job payload")
+	locales, err := liveCreateTargetLocales(body.TargetLocales)
+	if err != nil {
+		return nil, 0, err
 	}
 	fileIDs := uniqueTrimmed(body.FileIDs, liveCreateFileIDMax)
 	if len(fileIDs) == 0 || len(fileIDs) > liveCreateFileIDsMax {
@@ -405,12 +447,46 @@ func (api *projectAPI) projectJobsCreateHandler(r *http.Request, actor projectAc
 	return map[string]any{"jobs": jobs}, http.StatusCreated, nil
 }
 
+// canEditLiveJob: Crowdin checks the member's own connection, so writing jobs
+// is enough. Smartling edits go through the workspace's shared credential, which
+// only those who manage integrations may use to write.
+func (a projectActor) canEditLiveJob(providerKind string) bool {
+	if strings.EqualFold(providerKind, "smartling") {
+		return a.canManageAnyJob()
+	}
+	return a.canWriteJobs()
+}
+
+// liveJobEditFailure refuses fields the connected TMS can't change.
+func liveJobEditFailure(conn tmsConnection, update tmscatalog.TaskUpdate) error {
+	features := tmscatalog.JobFeaturesFor(conn.ProviderKind)
+	message := ""
+	switch {
+	case !features.Edit:
+		message = "Job field edits are not supported for " + conn.ProviderKind + "."
+	case update.HasAssignees && !features.Assignees:
+		message = "Assignee updates are not supported for " + conn.ProviderKind + " jobs."
+	case update.DueDate != nil && !features.DueDate:
+		message = "Due date updates are not supported for " + conn.ProviderKind + " jobs."
+	default:
+		return nil
+	}
+	return projectFailure(http.StatusBadRequest, "unsupported_job_field_update", message)
+}
+
+func liveJobCommentID(providerKind, externalID string) string {
+	if strings.EqualFold(providerKind, "lokalise") {
+		return "lokalise:key-comment:" + externalID
+	}
+	return providerKind + ":task-comment:" + externalID
+}
+
 func (api *projectAPI) orgJobUpdateHandler(r *http.Request, actor projectActor) (any, int, error) {
 	job, ok := parseLiveJobID(r.PathValue("jobId"))
 	if !ok {
 		return nil, 0, projectFailure(http.StatusNotImplemented, "job_update_deferred", "Updating native jobs is not available on this server")
 	}
-	if !actor.canWriteJobs() {
+	if !actor.canEditLiveJob(job.providerKind) {
 		return nil, 0, projectForbidden()
 	}
 	var body liveUpdateJobBody
@@ -445,12 +521,18 @@ func (api *projectAPI) orgJobUpdateHandler(r *http.Request, actor projectActor) 
 		}
 		body.AssigneeExternalUserIDs = &ids
 	}
-	if body.Title == nil && !body.Description.Present && body.AssigneeExternalUserIDs == nil {
-		return nil, 0, projectFailure(http.StatusBadRequest, "invalid_job_update", "At least one of title, description, or assigneeExternalUserIds is required")
+	if body.DueDate != nil {
+		if _, err := time.Parse(time.RFC3339, *body.DueDate); err != nil {
+			return nil, 0, projectFailure(http.StatusBadRequest, "invalid_job_update", "dueDate must be an RFC 3339 date and time")
+		}
+	}
+	if body.Title == nil && !body.Description.Present && body.AssigneeExternalUserIDs == nil && body.DueDate == nil {
+		return nil, 0, projectFailure(http.StatusBadRequest, "invalid_job_update", "At least one of title, description, assigneeExternalUserIds, or dueDate is required")
 	}
 	return api.updateLiveJob(r, actor, job, tmscatalog.TaskUpdate{
 		Title:        body.Title,
 		Description:  description,
+		DueDate:      body.DueDate,
 		AssigneeIDs:  derefStrings(body.AssigneeExternalUserIDs),
 		HasAssignees: body.AssigneeExternalUserIDs != nil,
 	})
@@ -461,7 +543,7 @@ func (api *projectAPI) orgJobDescriptionHandler(r *http.Request, actor projectAc
 	if !ok {
 		return nil, 0, projectFailure(http.StatusNotImplemented, "job_update_deferred", "Updating native jobs is not available on this server")
 	}
-	if !actor.canWriteJobs() {
+	if !actor.canEditLiveJob(job.providerKind) {
 		return nil, 0, projectForbidden()
 	}
 	var body liveUpdateDescriptionBody
@@ -550,8 +632,8 @@ func (api *projectAPI) updateLiveJob(r *http.Request, actor projectActor, job li
 	if err != nil {
 		return nil, 0, err
 	}
-	if update.HasAssignees && !tmscatalog.JobFeaturesFor(conn.ProviderKind).Assignees {
-		return nil, 0, projectFailure(http.StatusBadRequest, "unsupported_job_field_update", "Assignee updates are not supported for Smartling jobs.")
+	if err := liveJobEditFailure(conn, update); err != nil {
+		return nil, 0, err
 	}
 	updated, err := operator.UpdateTask(ctx, job.externalProjectID, job.externalJobID, update)
 	if err != nil {
@@ -585,26 +667,38 @@ func (api *projectAPI) liveJobFiles(r *http.Request, actor projectActor, id live
 	if err != nil {
 		return nil, 0, err
 	}
+	files, err := listLiveJobFiles(ctx, operator, conn, id, taskID, liveProviderFailure)
+	if err != nil {
+		return nil, 0, err
+	}
+	return map[string]any{"files": files}, http.StatusOK, nil
+}
+
+// tmsFailureFunc turns a TMS's error into the answer of a route.
+type tmsFailureFunc func(tmsConnection, error) error
+
+// listLiveJobFiles are the project's files that a job covers, in the job's order.
+func listLiveJobFiles(ctx context.Context, operator tmscatalog.JobOperator, conn tmsConnection, id liveProjectID, taskID string, fail tmsFailureFunc) ([]liveFileRecord, error) {
 	task, err := operator.GetTask(ctx, id.externalProjectID, taskID)
 	if err != nil {
-		return nil, 0, liveProviderFailure(conn, err)
+		return nil, fail(conn, err)
 	}
 	if task == nil {
-		return nil, 0, projectJobNotFound()
+		return nil, projectJobNotFound()
 	}
 	if len(task.FileIDs) == 0 {
-		return map[string]any{"files": []liveFileRecord{}}, http.StatusOK, nil
+		return []liveFileRecord{}, nil
 	}
 	project, err := operator.GetProject(ctx, id.externalProjectID)
 	if err != nil {
-		return nil, 0, liveProviderFailure(conn, err)
+		return nil, fail(conn, err)
 	}
 	if project == nil {
-		return map[string]any{"files": []liveFileRecord{}}, http.StatusOK, nil
+		return []liveFileRecord{}, nil
 	}
 	files, err := operator.ListFiles(ctx, *project, "", liveJobFilesListLimit)
 	if err != nil {
-		return nil, 0, liveProviderFailure(conn, err)
+		return nil, fail(conn, err)
 	}
 	byID := map[string]tmscatalog.File{}
 	for _, file := range files {
@@ -619,7 +713,7 @@ func (api *projectAPI) liveJobFiles(r *http.Request, actor projectActor, id live
 		}
 		records = append(records, liveFile(conn.ProviderKind, id.externalProjectID, file, now))
 	}
-	return map[string]any{"files": records}, http.StatusOK, nil
+	return records, nil
 }
 
 func (api *projectAPI) liveJobComments(r *http.Request, actor projectActor, id liveProjectID, taskID string) (any, int, error) {
@@ -645,7 +739,7 @@ func (api *projectAPI) liveJobComments(r *http.Request, actor projectActor, id l
 	records := make([]liveJobCommentRecord, 0, len(comments))
 	for _, comment := range comments {
 		records = append(records, liveJobCommentRecord{
-			ID:                liveJobCommentIDPrefix + comment.ID,
+			ID:                liveJobCommentID(conn.ProviderKind, comment.ID),
 			ExternalCommentID: comment.ID,
 			UserID:            comment.UserID,
 			TaskID:            comment.TaskID,
@@ -773,17 +867,17 @@ func (api *projectAPI) listLiveProjectJobs(ctx context.Context, actor projectAct
 	return jobs, nil
 }
 
-func (api *projectAPI) getLiveJobDetail(ctx context.Context, operator tmscatalog.JobOperator, conn tmsConnection, id liveProjectID, taskID string) (liveJobDetailRecord, error) {
+func (api *projectAPI) getLiveJobDetail(ctx context.Context, operator tmscatalog.JobOperator, conn tmsConnection, id liveProjectID, taskID string, fail tmsFailureFunc) (liveJobDetailRecord, error) {
 	task, err := operator.GetTask(ctx, id.externalProjectID, taskID)
 	if err != nil {
-		return liveJobDetailRecord{}, liveProviderFailure(conn, err)
+		return liveJobDetailRecord{}, fail(conn, err)
 	}
 	if task == nil {
 		return liveJobDetailRecord{}, projectJobNotFound()
 	}
 	project, err := operator.GetProject(ctx, id.externalProjectID)
 	if err != nil {
-		return liveJobDetailRecord{}, liveProviderFailure(conn, err)
+		return liveJobDetailRecord{}, fail(conn, err)
 	}
 	name := "Unknown project"
 	if project != nil {

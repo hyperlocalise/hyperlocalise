@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import { Rows } from "@/components/ui/layout/rows";
-import { TypographyH2, TypographyP } from "@/components/ui/typography";
+import { Title, TypographyP } from "@/components/ui/typography";
 
 import { PricingModelsBrowser } from "./pricing-models-browser";
 import type { PricingModelsSectionContent } from "./pricing-page-content";
@@ -24,13 +24,15 @@ export function PricingModelsSection({ heading, subcopy, ...browser }: PricingMo
       <Rows spacing="6u">
         <div className="max-w-2xl">
           <Rows spacing="1.5u">
-            <TypographyH2
-              className="pb-0 text-3xl leading-tight tracking-[-0.03em] text-balance sm:text-4xl md:text-4xl"
+            <Title
               id="pricing-models-heading"
+              wrapStyle="balance"
+              tagName="h2"
+              typographyRole="marketing-subsection"
             >
               {heading}
-            </TypographyH2>
-            <TypographyP className="text-pretty sm:text-lg" tone="subtle">
+            </Title>
+            <TypographyP size="large" wrapStyle="pretty" tone="subtle">
               {subcopy}
             </TypographyP>
           </Rows>

@@ -14,11 +14,11 @@ import { createHash } from "node:crypto";
 
 import { and, desc, eq, inArray, or, sql } from "drizzle-orm";
 
+import { isProjectWriteAllowed } from "@/api/auth/capability-guards";
 import type { ApiAuthContext } from "@/api/auth/workos";
 import { buildAccessibleJobsWhere, buildAccessibleProjectsWhere } from "@/api/auth/team-access";
 import { db, schema } from "@/lib/database/client";
 import type { FileStorageAdapter } from "@/lib/file-storage/types";
-import { getFileStorageAdapter } from "@/lib/file-storage/get-file-storage-adapter";
 import {
   createRepositorySourceFileVersion,
   createStoredFile,
@@ -29,6 +29,7 @@ import { figmaProjectLocalesMatch, isProjectSourceLocale } from "@/lib/figma/fig
 import { canonicalizeLocale } from "@/lib/i18n/locales";
 import { validateJobLocalesAgainstProject } from "@/lib/i18n/project-job-locales";
 import { isErr } from "@/lib/primitives/result/results";
+import { PROJECT_ARCHIVED_ERROR, projectIsArchived } from "@/lib/projects/archived-project";
 import { enqueueSourceFileIngestAfterUpload } from "@/lib/projects/files/source-file-ingest";
 import {
   isSourceFileIngestInProgress,
@@ -70,6 +71,11 @@ import type {
   FigmaSourcePullPage,
   StartFigmaLocalizationResult,
 } from "./types";
+import {
+  keepDeliverableTranslations,
+  loadProjectDeliveryRequirement,
+  requiresApproval,
+} from "@/lib/projects/delivery/delivery-requirement";
 
 type PublicJobOutputFile = {
   fileId: string;
@@ -245,6 +251,8 @@ async function loadFigmaEditorTranslationsBySourcePaths(input: {
   projectId: string;
   locales: string[];
   sourcePaths: string[];
+  /** Leave out what the project's delivery requirement holds back. */
+  deliverableOnly?: boolean;
 }): Promise<Map<string, Record<string, string>>> {
   const locales = [...new Set(input.locales.map((locale) => locale.trim()).filter(Boolean))];
   const sourcePaths = [...new Set(input.sourcePaths.filter((path) => path.trim().length > 0))];
@@ -253,8 +261,10 @@ async function loadFigmaEditorTranslationsBySourcePaths(input: {
     return result;
   }
 
-  const rows = await db
+  const saved = await db
     .select({
+      id: schema.projectTranslations.id,
+      status: schema.projectTranslations.status,
       key: schema.projectTranslationKeys.key,
       text: schema.projectTranslations.text,
       locale: schema.projectTranslations.targetLocale,
@@ -277,6 +287,13 @@ async function loadFigmaEditorTranslationsBySourcePaths(input: {
         inArray(schema.repositorySourceFiles.sourcePath, sourcePaths),
       ),
     );
+  const rows = input.deliverableOnly
+    ? await keepDeliverableTranslations({
+        organizationId: input.organizationId,
+        projectId: input.projectId,
+        rows: saved,
+      })
+    : saved;
 
   for (const row of rows) {
     if (row.text.trim().length === 0 || !isFigmaStampSegmentKey(row.key)) {
@@ -298,12 +315,14 @@ async function loadFigmaEditorTranslationsBySourcePath(input: {
   projectId: string;
   locale: string;
   sourcePath: string;
+  deliverableOnly?: boolean;
 }): Promise<Record<string, string>> {
   const batched = await loadFigmaEditorTranslationsBySourcePaths({
     organizationId: input.organizationId,
     projectId: input.projectId,
     locales: [input.locale],
     sourcePaths: [input.sourcePath],
+    deliverableOnly: input.deliverableOnly,
   });
   return batched.get(figmaEditorTranslationLookupKey(input.locale, input.sourcePath)) ?? {};
 }
@@ -315,6 +334,8 @@ async function mergeFigmaTranslationsWithEditor(input: {
   jobTranslations: Record<string, Record<string, string>>;
   targetLocales: string[];
   sourceByKey?: Record<string, string>;
+  /** A string's text may fill others with the same source. */
+  shareBySource: boolean;
 }): Promise<Record<string, Record<string, string>>> {
   const localeSet = new Set<string>([
     ...Object.keys(input.jobTranslations),
@@ -329,10 +350,15 @@ async function mergeFigmaTranslationsWithEditor(input: {
         projectId: input.projectId,
         locale,
         sourcePath: input.sourcePath,
+        deliverableOnly: true,
       });
       const jobForLocale = input.jobTranslations[locale] ?? {};
       let merged = mergeFigmaPullTranslations(editor, jobForLocale, input.sourceByKey);
-      if (input.sourceByKey && countNonEmptyTranslations(input.sourceByKey) > 0) {
+      if (
+        input.shareBySource &&
+        input.sourceByKey &&
+        countNonEmptyTranslations(input.sourceByKey) > 0
+      ) {
         merged = propagateFigmaTranslationsBySharedSource(input.sourceByKey, merged);
       }
       if (countNonEmptyTranslations(merged) > 0) {
@@ -521,6 +547,32 @@ function figmaJobSelectFields() {
   };
 }
 
+/** An uploaded page's texts by key, or null when the file is gone or damaged. */
+async function loadFigmaSourceByKey(input: {
+  organizationId: string;
+  projectId: string;
+  sourceFileId: string | null;
+}): Promise<Record<string, string> | null> {
+  if (!input.sourceFileId) {
+    return null;
+  }
+  try {
+    const { content } = await getStoredFileContent({
+      organizationId: input.organizationId,
+      projectId: input.projectId,
+      fileId: input.sourceFileId,
+    });
+    const parsed = JSON.parse(content.toString("utf8")) as Record<string, unknown>;
+    return Object.fromEntries(
+      Object.entries(parseTranslationFile(parsed)).filter(
+        ([key, value]) => isFigmaStampSegmentKey(key) && value.trim().length > 0,
+      ),
+    );
+  } catch {
+    return null;
+  }
+}
+
 async function toFigmaPageJob(input: {
   job: FigmaJobSnapshot;
   organizationId: string;
@@ -545,27 +597,19 @@ async function toFigmaPageJob(input: {
   if (figmaJobHasPullableTranslations(status)) {
     const jobSourceLocale = readJobSourceLocale(input.job.inputPayload);
     const sourceFileId = getJobInputPayloadString(input.job.inputPayload, "sourceFileId");
-    let sourceByKey: Record<string, string> = {};
-    if (sourceFileId) {
-      try {
-        const { content } = await getStoredFileContent({
-          organizationId: input.organizationId,
-          projectId,
-          fileId: sourceFileId,
-        });
-        const parsed = JSON.parse(content.toString("utf8")) as Record<string, unknown>;
-        const sourceFile = parseTranslationFile(parsed);
-        for (const [key, value] of Object.entries(sourceFile)) {
-          if (isFigmaStampSegmentKey(key) && value.trim().length > 0) {
-            sourceByKey[key] = value;
-          }
-        }
-      } catch {
-        sourceByKey = {};
-      }
-    }
+    const sourceByKey =
+      (await loadFigmaSourceByKey({
+        organizationId: input.organizationId,
+        projectId,
+        sourceFileId,
+      })) ?? {};
 
-    const outputFiles = publicJobOutputFiles(input.job) ?? [];
+    // The job's own files hold text no one approved, and a text copied to another string with the
+    // same source would skip that string's reviews.
+    const holdsBack = requiresApproval(
+      await loadProjectDeliveryRequirement({ organizationId: input.organizationId, projectId }),
+    );
+    const outputFiles = holdsBack ? [] : (publicJobOutputFiles(input.job) ?? []);
     const jobTranslations =
       outputFiles.length > 0
         ? await loadTranslationsByLocale({
@@ -582,6 +626,7 @@ async function toFigmaPageJob(input: {
       jobTranslations,
       targetLocales,
       sourceByKey,
+      shareBySource: !holdsBack,
     });
 
     if (jobSourceLocale && countNonEmptyTranslations(sourceByKey) > 0) {
@@ -664,9 +709,16 @@ export async function collectFigmaPage(input: {
   keepApprovedTranslations?: boolean;
   fileStorageAdapter?: FileStorageAdapter;
 }): Promise<CollectFigmaPageResult> {
+  if (!isProjectWriteAllowed(input.auth.membership.role)) {
+    throw new Error("source_upload_forbidden");
+  }
+
   const project = await getAccessibleFigmaProject(input.auth, input.projectId);
   if (!project) {
     throw new Error("figma_project_not_found");
+  }
+  if (await projectIsArchived(project.id)) {
+    throw new Error(PROJECT_ARCHIVED_ERROR.code);
   }
 
   const organizationId = input.auth.organization.localOrganizationId;
@@ -685,7 +737,7 @@ export async function collectFigmaPage(input: {
   const fileBody = JSON.stringify(translationFile, null, 2);
   const sourceHash = createHash("sha256").update(fileBody).digest("hex");
   const keyMetadata = buildFigmaKeyMetadata(input.segments, translationFile, input.tags);
-  const adapter = input.fileStorageAdapter ?? getFileStorageAdapter();
+  const adapter = input.fileStorageAdapter;
   const filename = buildFigmaPageFileName({
     pageName: input.pageName,
     pageId: input.pageId,
@@ -1514,38 +1566,29 @@ export async function pullFigmaTranslationsForPage(input: {
     projectId: project.id,
     locale: requestedLocale,
   });
-  if (job) {
-    const pageJob = await toFigmaPageJob({ job, organizationId });
-    if (pickTranslationsForLocale(pageJob.translationsByLocale, requestedLocale)) {
-      return sliceFigmaPageJobForLocale(pageJob, requestedLocale);
-    }
-  }
-
   const collected = await findLatestFigmaCollectedPage({
     auth: input.auth,
     fileKey: input.fileKey,
     pageId: input.pageId,
     projectId: project.id,
   });
+  const pageJob = job ? await toFigmaPageJob({ job, organizationId }) : null;
+  const jobSourceFileId = job && getJobInputPayloadString(job.inputPayload, "sourceFileId");
+  if (pageJob && (!collected || collected.sourceFileId === jobSourceFileId)) {
+    if (pickTranslationsForLocale(pageJob.translationsByLocale, requestedLocale)) {
+      return sliceFigmaPageJobForLocale(pageJob, requestedLocale);
+    }
+  }
   if (!collected) {
     return { jobId: null, status: "not_found" };
   }
 
-  let sourceByKey: Record<string, string> = {};
-  try {
-    const { content } = await getStoredFileContent({
-      organizationId,
-      projectId: project.id,
-      fileId: collected.sourceFileId,
-    });
-    const parsed = JSON.parse(content.toString("utf8")) as Record<string, unknown>;
-    const sourceFile = parseTranslationFile(parsed);
-    for (const [key, value] of Object.entries(sourceFile)) {
-      if (isFigmaStampSegmentKey(key) && value.trim().length > 0) {
-        sourceByKey[key] = value;
-      }
-    }
-  } catch {
+  const sourceByKey = await loadFigmaSourceByKey({
+    organizationId,
+    projectId: project.id,
+    sourceFileId: collected.sourceFileId,
+  });
+  if (!sourceByKey) {
     return { jobId: null, status: "not_found" };
   }
 
@@ -1554,11 +1597,30 @@ export async function pullFigmaTranslationsForPage(input: {
     projectId: project.id,
     locale: requestedLocale,
     sourcePath: collected.sourcePath,
+    deliverableOnly: true,
   });
-  const merged = propagateFigmaTranslationsBySharedSource(
-    sourceByKey,
-    mergeFigmaPullTranslations(editor, {}, sourceByKey),
+  const holdsBack = requiresApproval(
+    await loadProjectDeliveryRequirement({ organizationId, projectId: project.id }),
   );
+  // The page was uploaded again after its last job, maybe under another name. What the job has for
+  // a string still holds while the string's source text is the same.
+  const earlier: Record<string, string> = {};
+  if (pageJob) {
+    const jobSourceByKey = await loadFigmaSourceByKey({
+      organizationId,
+      projectId: project.id,
+      sourceFileId: jobSourceFileId,
+    });
+    const jobTranslations =
+      pickTranslationsForLocale(pageJob.translationsByLocale, requestedLocale) ?? {};
+    for (const [key, text] of Object.entries(jobTranslations)) {
+      if (jobSourceByKey?.[key] !== undefined && jobSourceByKey[key] === sourceByKey[key]) {
+        earlier[key] = text;
+      }
+    }
+  }
+  const pulled = mergeFigmaPullTranslations(editor, earlier, sourceByKey);
+  const merged = holdsBack ? pulled : propagateFigmaTranslationsBySharedSource(sourceByKey, pulled);
   if (countNonEmptyTranslations(merged) === 0) {
     return { jobId: null, status: "not_found" };
   }

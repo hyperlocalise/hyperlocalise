@@ -404,4 +404,5 @@ Current rules:
 - `internal/i18n/storage/poeditor`: POEditor adapter
 - `internal/i18n/storage/lokalise`: Lokalise adapter
 - `internal/i18n/storage/smartling`: Smartling adapter
+- `internal/tmsapi`: Crowdin, Phrase, Lokalise and Smartling HTTP clients, shared with go-svc
 - `apps/cli/internal/i18n/lockfile`: optional CLI checkpoints (not source of truth)

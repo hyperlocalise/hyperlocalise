@@ -17,6 +17,7 @@ import {
   localizedImageOutputFilename,
 } from "@/lib/agents/image-localization";
 import { regenerateImageFromAttachment } from "@/lib/agents/image-generation";
+import { extractImageText } from "@/lib/agents/image-text-extraction";
 import { mediaLocalizationOperationKey } from "@/lib/billing/media-localization-operation-key";
 import { ManagedAiCreditAccessError } from "@/lib/billing/managed-ai-credit";
 import { db, schema } from "@/lib/database/client";
@@ -26,9 +27,12 @@ import {
   writeProjectTranslations,
 } from "@/lib/projects/translations/project-translation-revisions";
 import { createStoredFile } from "@/lib/file-storage/records";
+import { imageTextFromRegions } from "@/lib/projects/files/image-translation-context";
+import { loadProjectImageTranslationContextLines } from "@/lib/projects/files/image-translation-context-loader";
 import { fetchImageBytesFromUrl } from "@/lib/projects/files/image-variant-service";
 import { publicMediaAssetUrl, publicMediaMetadata } from "@/lib/projects/files/public-media";
 import { err, ok, type Result } from "@/lib/primitives/result/results";
+import { tagSyncChanges, userOrSystemSyncActor } from "@/lib/sync/sync-changes";
 
 export const IMAGE_URL_CONTENT_KIND = "image_url" as const;
 
@@ -55,6 +59,8 @@ export async function setTranslationKeyTreatAsImage(input: {
   projectId: string;
   translationKeyId: string;
   treatAsImage: boolean;
+  /** The person changing the key. */
+  actorUserId: string;
 }): Promise<Result<typeof schema.projectTranslationKeys.$inferSelect, ImageUrlContentKindError>> {
   const [key] = await db
     .select()
@@ -79,11 +85,14 @@ export async function setTranslationKeyTreatAsImage(input: {
     delete metadata.contentKind;
   }
 
-  const [updated] = await db
-    .update(schema.projectTranslationKeys)
-    .set({ metadata, updatedAt: new Date() })
-    .where(eq(schema.projectTranslationKeys.id, key.id))
-    .returning();
+  const [updated] = await db.transaction(async (tx) => {
+    await tagSyncChanges(tx, { actor: { actorKind: "user", actorUserId: input.actorUserId } });
+    return tx
+      .update(schema.projectTranslationKeys)
+      .set({ metadata, updatedAt: new Date() })
+      .where(eq(schema.projectTranslationKeys.id, key.id))
+      .returning();
+  });
 
   if (!updated) {
     return err({ code: "key_not_found" });
@@ -100,6 +109,7 @@ export async function localizeImageUrlTranslation(input: {
   sourceLocale?: string | null;
   origin?: string | null;
   instructions?: string | null;
+  contextLines?: readonly (string | null | undefined)[];
   actorUserId?: string | null;
   force?: boolean;
   signal?: AbortSignal;
@@ -161,6 +171,26 @@ export async function localizeImageUrlTranslation(input: {
     });
   }
 
+  const contextLines =
+    input.contextLines ??
+    (await loadProjectImageTranslationContextLines({
+      organizationId: input.organizationId,
+      projectId: input.projectId,
+      targetLocale: input.targetLocale,
+      sourceLocale: input.sourceLocale,
+      readSourceText: async () => {
+        const regions = await extractImageText({
+          content: fetched.value.content,
+          contentType: fetched.value.contentType,
+          organizationId: input.organizationId,
+          projectId: input.projectId,
+          fileId: key.id,
+          signal: input.signal,
+        });
+        return regions.ok ? imageTextFromRegions(regions.value) : "";
+      },
+    }));
+
   const prompt = buildImageLocalizationPrompt({
     attachment: {
       type: "image",
@@ -171,6 +201,7 @@ export async function localizeImageUrlTranslation(input: {
     sourceLocale: input.sourceLocale,
     targetLocale: input.targetLocale,
     instructions: input.instructions,
+    contextLines: [...contextLines],
   });
 
   let localized: { image: Buffer; mimeType: string };
@@ -181,6 +212,7 @@ export async function localizeImageUrlTranslation(input: {
       prompt,
       {
         organizationId: input.organizationId,
+        projectId: input.projectId,
         operationKey: mediaLocalizationOperationKey(
           `image-localization:url:${input.projectId}:${input.translationKeyId}:${input.targetLocale}`,
         ),
@@ -240,19 +272,19 @@ export async function localizeImageUrlTranslation(input: {
   });
 
   const metadata = { ...key.metadata, contentKind: IMAGE_URL_CONTENT_KIND };
-  await db
-    .update(schema.projectTranslationKeys)
-    .set({ metadata, updatedAt: new Date() })
-    .where(eq(schema.projectTranslationKeys.id, key.id));
-
   const translation = await writeProjectTranslations(
     db,
     {
       organizationId: input.organizationId,
       translationKeyIds: [key.id],
       targetLocales: [input.targetLocale],
+      actor: { actorKind: "agent", actorUserId: input.actorUserId ?? null },
     },
     async (tx, before) => {
+      await tx
+        .update(schema.projectTranslationKeys)
+        .set({ metadata, updatedAt: new Date() })
+        .where(eq(schema.projectTranslationKeys.id, key.id));
       const [translation] = await tx
         .insert(schema.projectTranslations)
         .values({
@@ -385,19 +417,19 @@ export async function replaceImageUrlTranslationBytes(input: {
   });
 
   const metadata = { ...key.metadata, contentKind: IMAGE_URL_CONTENT_KIND };
-  await db
-    .update(schema.projectTranslationKeys)
-    .set({ metadata, updatedAt: new Date() })
-    .where(eq(schema.projectTranslationKeys.id, key.id));
-
   const translation = await writeProjectTranslations(
     db,
     {
       organizationId: input.organizationId,
       translationKeyIds: [key.id],
       targetLocales: [input.targetLocale],
+      actor: userOrSystemSyncActor(input.actorUserId),
     },
     async (tx, before) => {
+      await tx
+        .update(schema.projectTranslationKeys)
+        .set({ metadata, updatedAt: new Date() })
+        .where(eq(schema.projectTranslationKeys.id, key.id));
       const [translation] = await tx
         .insert(schema.projectTranslations)
         .values({

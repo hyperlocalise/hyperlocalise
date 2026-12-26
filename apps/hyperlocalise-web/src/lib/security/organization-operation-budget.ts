@@ -42,7 +42,7 @@ async function lockOrganizationJobBudget(tx: DatabaseTransaction, organizationId
  * with a step in its metadata, which any caller can set, so it only passes while it waits for
  * review: no AI translation job is ever in that status. A job given to an agent, or mirrored from
  * a provider (an agent run can start on it), is not one. The Go public API has the same rule in
- * `jobBudgetPersonTaskSQL` (`apps/public-api/jobs-create-store.go`): keep the two in step.
+ * `budgetPersonTaskSQL` (`internal/nativejob/budget.go`): keep the two in step.
  */
 function personTaskWhere(client: DatabaseClient) {
   return and(

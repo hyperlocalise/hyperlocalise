@@ -23,6 +23,7 @@ import { isErr } from "@/lib/primitives/result/results";
 import { decryptProviderCredential } from "@/lib/security/provider-credential-crypto";
 import { withPublicHttpFetch } from "@/lib/security/public-http-fetch";
 
+import { webhookEventTypesInclude } from "./webhook-event-types";
 import { buildWebhookHeaders } from "./webhook-signing";
 
 const logger = createLogger("outbound-webhooks");
@@ -98,7 +99,7 @@ export function nextWebhookAttemptDelayMs(attemptCount: number): number | null {
 
 export function webhookEndpointAcceptsEvent(
   endpoint: Pick<WebhookEndpointRow, "eventTypes" | "projectId" | "disabledAt">,
-  event: Pick<JobChangeEventRecord, "type" | "projectId">,
+  event: { type: string; projectId: string | null },
 ): boolean {
   if (endpoint.disabledAt) {
     return false;
@@ -106,12 +107,21 @@ export function webhookEndpointAcceptsEvent(
   if (endpoint.projectId && endpoint.projectId !== event.projectId) {
     return false;
   }
-  return endpoint.eventTypes.length === 0 || endpoint.eventTypes.includes(event.type);
+  return webhookEventTypesInclude(endpoint.eventTypes, event.type);
 }
 
+/** An event to send to the workspace's endpoints: a job change or a content change. */
+export type OutboundWebhookEvent = {
+  id: string;
+  organizationId: string;
+  projectId: string | null;
+  type: string;
+  payload: Record<string, unknown>;
+};
+
 /** Queues one delivery per matching endpoint. Safe to repeat for the same event. */
-export async function enqueueWebhookDeliveriesForEvent(
-  event: JobChangeEventRecord,
+export async function enqueueWebhookDeliveries(
+  event: OutboundWebhookEvent,
   database: Pick<typeof db, "select" | "insert"> = db,
 ): Promise<number> {
   const endpoints = await database
@@ -128,7 +138,6 @@ export async function enqueueWebhookDeliveriesForEvent(
     return 0;
   }
 
-  const payload = toJobChangeEventPayload(event);
   const inserted = await database
     .insert(schema.webhookDeliveries)
     .values(
@@ -137,7 +146,7 @@ export async function enqueueWebhookDeliveriesForEvent(
         endpointId: endpoint.id,
         eventId: event.id,
         eventType: event.type,
-        payload,
+        payload: event.payload,
       })),
     )
     .onConflictDoNothing({
@@ -147,8 +156,38 @@ export async function enqueueWebhookDeliveriesForEvent(
   return inserted.length;
 }
 
+/** Queues one delivery of a job change per matching endpoint. Safe to repeat for the same event. */
+export async function enqueueWebhookDeliveriesForEvent(
+  event: JobChangeEventRecord,
+  database: Pick<typeof db, "select" | "insert"> = db,
+): Promise<number> {
+  return enqueueWebhookDeliveries(
+    {
+      id: event.id,
+      organizationId: event.organizationId,
+      projectId: event.projectId,
+      type: event.type,
+      payload: toJobChangeEventPayload(event),
+    },
+    database,
+  );
+}
+
 function decryptEndpointSecret(endpoint: WebhookEndpointRow): string | null {
   const result = decryptProviderCredential(endpoint.secret);
+  return isErr(result) ? null : result.value;
+}
+
+/** The secret a rotation replaced, while its grace period runs; null after, or if unreadable. */
+function decryptPreviousEndpointSecret(endpoint: WebhookEndpointRow, now: Date): string | null {
+  if (
+    !endpoint.previousSecret ||
+    !endpoint.previousSecretExpiresAt ||
+    endpoint.previousSecretExpiresAt.getTime() <= now.getTime()
+  ) {
+    return null;
+  }
+  const result = decryptProviderCredential(endpoint.previousSecret);
   return isErr(result) ? null : result.value;
 }
 
@@ -235,6 +274,7 @@ export async function attemptWebhookDelivery(input: {
     const body = JSON.stringify(input.delivery.payload);
     const headers = buildWebhookHeaders({
       secret,
+      previousSecret: decryptPreviousEndpointSecret(input.endpoint, new Date()),
       messageId: input.delivery.id,
       timestampSeconds: Math.floor(Date.now() / 1000),
       body,

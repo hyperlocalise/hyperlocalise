@@ -23,7 +23,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
-import type { JobChangeEventType } from "@/lib/job-change-events/job-change-events-contract";
+import type { WebhookEventType } from "@/lib/outbound-webhooks/webhook-event-types";
 import type { EncryptedProviderCredential } from "@/lib/security/provider-credential-crypto";
 
 import { organizations, users } from "./organizations";
@@ -36,8 +36,9 @@ export const webhookDeliveryStatusEnum = pgEnum("webhook_delivery_status", [
 ]);
 
 /**
- * A URL a workspace registered to receive signed job change events. An empty `eventTypes` list
- * means every event type; `projectId` narrows deliveries to one project.
+ * A URL a workspace registered to receive signed job and content change events. An empty
+ * `eventTypes` list means every job event (content events must be listed); `projectId` narrows
+ * deliveries to one project.
  */
 export const webhookEndpoints = pgTable(
   "webhook_endpoints",
@@ -49,12 +50,18 @@ export const webhookEndpoints = pgTable(
     url: text("url").notNull(),
     description: text("description"),
     eventTypes: jsonb("event_types")
-      .$type<JobChangeEventType[]>()
+      .$type<WebhookEventType[]>()
       .notNull()
       .default(sql`'[]'::jsonb`),
     projectId: text("project_id"),
     // HMAC signing secret, encrypted with the provider credentials master key.
     secret: jsonb("secret").$type<EncryptedProviderCredential>().notNull(),
+    /**
+     * The secret a rotation replaced, encrypted the same way. Deliveries are signed with it too
+     * until `previousSecretExpiresAt`, so receivers can switch secrets without dropping events.
+     */
+    previousSecret: jsonb("previous_secret").$type<EncryptedProviderCredential>(),
+    previousSecretExpiresAt: timestamp("previous_secret_expires_at", { withTimezone: true }),
     createdByUserId: uuid("created_by_user_id").references(() => users.id, {
       onDelete: "set null",
     }),
@@ -85,7 +92,7 @@ export const webhookDeliveries = pgTable(
     endpointId: uuid("endpoint_id")
       .notNull()
       .references(() => webhookEndpoints.id, { onDelete: "cascade" }),
-    // The job change event delivered; null for a test event sent from settings.
+    // The job or content change event delivered; null for a test event sent from settings.
     eventId: uuid("event_id"),
     eventType: text("event_type").notNull(),
     payload: jsonb("payload").$type<Record<string, unknown>>().notNull(),

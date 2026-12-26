@@ -168,3 +168,75 @@ func TestMentionSuggestionsInvalidQuery(t *testing.T) {
 	require.Equal(t, http.StatusBadRequest, rec.Code)
 	require.Contains(t, rec.Body.String(), "invalid_mention_suggestions_query")
 }
+
+func TestMentionSuggestionsUsersInProject(t *testing.T) {
+	api, scope := notificationsTestAPI(t, "admin")
+	teamID := scope.MustTeam(t, "team-a", "Team A", "")
+	otherTeamID := scope.MustTeam(t, "team-b", "Team B", "")
+	mustSetProjectTeam(t, scope, scope.ProjectID, teamID)
+	onProject := mustAssignableOrgMember(t, scope, teamID)
+	outsider := mustAssignableOrgMember(t, scope, otherTeamID)
+
+	suggested := func(query string) []string {
+		rec := notificationsServe(api, scope.WorkOSUserID, issueSheetAuthedRequest(http.MethodGet, scope.OrgPath("/mentions"+query), ""))
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		var resp struct {
+			MentionSuggestions struct {
+				Users []struct {
+					UserID string `json:"userId"`
+				} `json:"users"`
+			} `json:"mentionSuggestions"`
+		}
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
+		ids := []string{}
+		for _, user := range resp.MentionSuggestions.Users {
+			ids = append(ids, user.UserID)
+		}
+		return ids
+	}
+	require.ElementsMatch(t, []string{scope.UserID, onProject}, suggested("?projectId="+scope.ProjectID))
+	require.ElementsMatch(t, []string{scope.UserID, onProject, outsider}, suggested(""), "without a project everyone is offered")
+}
+
+func TestMentionSuggestionsGroups(t *testing.T) {
+	suggest := func(t *testing.T, role string) (int, []map[string]any) {
+		api, scope := notificationsTestAPI(t, role)
+		team := scope.MustTeam(t, "team-a", "Team A", "member")
+		mustSetProjectTeam(t, scope, scope.ProjectID, team)
+		teammate := mustAssignableOrgMember(t, scope, team)
+		// Someone on the project is in this team, and the caller is not.
+		reviewers := scope.MustTeam(t, "reviewers", "Reviewers", "")
+		_, err := scope.Pool.Exec(t.Context(), `insert into team_memberships (team_id, user_id, role) values ($1, $2, 'member')`, reviewers, teammate)
+		require.NoError(t, err)
+		// Nobody of this one can open the project.
+		mustAssignableOrgMember(t, scope, scope.MustTeam(t, "elsewhere", "Elsewhere", ""))
+		mustVendorTeam(t, scope, mustAssignableOrgMember(t, scope, team))
+
+		req := issueSheetAuthedRequest(http.MethodGet, scope.OrgPath("/mentions?projectId="+scope.ProjectID), "")
+		rec := notificationsServe(api, scope.WorkOSUserID, req)
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		var resp struct {
+			MentionSuggestions struct {
+				EveryoneCount int              `json:"everyoneCount"`
+				Teams         []map[string]any `json:"teams"`
+			} `json:"mentionSuggestions"`
+		}
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
+		return resp.MentionSuggestions.EveryoneCount, resp.MentionSuggestions.Teams
+	}
+	names := func(teams []map[string]any) []string {
+		out := make([]string, 0, len(teams))
+		for _, team := range teams {
+			require.EqualValues(t, 1, team["memberCount"], "the caller is not counted")
+			out = append(out, team["name"].(string))
+		}
+		return out
+	}
+
+	everyone, teams := suggest(t, "admin")
+	require.Equal(t, 1, everyone)
+	require.Equal(t, []string{"Reviewers", "Team A"}, names(teams))
+	everyone, teams = suggest(t, "member")
+	require.Equal(t, 1, everyone)
+	require.Equal(t, []string{"Team A"}, names(teams), "no names of teams the caller has nothing to do with")
+}

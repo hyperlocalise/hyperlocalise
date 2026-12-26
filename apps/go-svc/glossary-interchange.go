@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/glossaryimport"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 )
 
@@ -21,6 +22,7 @@ type glossaryImportUploadRequest struct {
 	Format         string  `json:"format"`
 	SourceFilename *string `json:"sourceFilename"`
 	ContentType    *string `json:"contentType"`
+	ByteSize       *int64  `json:"byteSize"`
 }
 
 type glossaryImportFinalizeRequest struct {
@@ -30,6 +32,9 @@ type glossaryImportFinalizeRequest struct {
 	StrictLocale   *bool             `json:"strictLocale"`
 	LocaleMapping  map[string]string `json:"localeMapping"`
 	Deduplicate    *bool             `json:"deduplicate"`
+	// ColumnMapping says what each column of a CSV or XLSX file with one column per language
+	// holds, by the column names the inspect route returns.
+	ColumnMapping map[string]glossaryimport.Target `json:"columnMapping"`
 }
 
 type glossaryInterchangeDownloadResponse struct {
@@ -49,6 +54,10 @@ func normalizeGlossaryInterchangeFormat(format string) (string, error) {
 	}
 }
 
+func glossaryImportSizeFailure() error {
+	return glossaryFailure(413, "glossary_import_upload_too_large", "The glossary import upload is empty or exceeds the 25 MB limit")
+}
+
 func (api *glossaryAPI) createGlossaryImportUploadHandler(r *http.Request, actor glossaryActor, g glossaryRecord) (any, int, error) {
 	if err := api.requireConceptWrite(r.Context(), actor, g); err != nil {
 		return nil, 0, err
@@ -57,12 +66,18 @@ func (api *glossaryAPI) createGlossaryImportUploadHandler(r *http.Request, actor
 		return nil, 0, glossaryFailure(503, "object_storage_unavailable", "Glossary object storage is unavailable")
 	}
 	var payload glossaryImportUploadRequest
-	if err := readGlossaryBody(r, []string{"format", "sourceFilename", "contentType"}, &payload); err != nil {
+	if err := readGlossaryBody(r, []string{"format", "sourceFilename", "contentType", "byteSize"}, &payload); err != nil {
 		return nil, 0, err
 	}
 	format, err := normalizeGlossaryInterchangeFormat(payload.Format)
 	if err != nil {
 		return nil, 0, err
+	}
+	if payload.ByteSize == nil {
+		return nil, 0, glossaryFailure(400, "glossary_import_byte_size_required", "byteSize is required")
+	}
+	if *payload.ByteSize <= 0 || *payload.ByteSize > glossaryInterchangeMaxBytes {
+		return nil, 0, glossaryImportSizeFailure()
 	}
 	runID := uuid.NewString()
 	location := api.objects.DefaultLocationID()
@@ -75,7 +90,7 @@ func (api *glossaryAPI) createGlossaryImportUploadHandler(r *http.Request, actor
 	if payload.ContentType != nil && strings.TrimSpace(*payload.ContentType) != "" {
 		contentType = strings.TrimSpace(*payload.ContentType)
 	}
-	signed, err := signer.PresignUpload(r.Context(), objectstore.Upload{Key: key, ContentType: contentType, IfAbsent: true}, glossaryInterchangeUploadTTL)
+	signed, err := signer.PresignUpload(r.Context(), objectstore.Upload{Key: key, ContentType: contentType, ContentLength: *payload.ByteSize, IfAbsent: true}, glossaryInterchangeUploadTTL)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -100,31 +115,39 @@ func (api *glossaryAPI) importGlossaryConceptsAsync(r *http.Request, actor gloss
 		return nil, 0, err
 	}
 	var payload glossaryImportFinalizeRequest
-	if err := readGlossaryBody(r, []string{"reportId", "mode", "previewForMode", "strictLocale", "localeMapping", "deduplicate"}, &payload); err != nil {
+	if err := readGlossaryBody(r, []string{"reportId", "mode", "previewForMode", "strictLocale", "localeMapping", "deduplicate", "columnMapping"}, &payload); err != nil {
 		return nil, 0, err
 	}
 	if !validGlossaryID(payload.ReportID) {
 		return nil, 0, invalidGlossary()
 	}
-	mode := "merge"
-	if payload.Mode != nil && strings.TrimSpace(*payload.Mode) != "" {
-		mode = strings.TrimSpace(*payload.Mode)
-	}
-	switch mode {
-	case "preview", "create", "update", "merge", "replace":
-	default:
-		return nil, 0, invalidGlossary()
-	}
-	options, err := json.Marshal(map[string]any{
-		"mode": mode, "previewForMode": payload.PreviewForMode,
-		"strictLocale": payload.StrictLocale, "localeMapping": payload.LocaleMapping,
-		"deduplicate": glossaryImportDeduplicateEnabled(payload.Deduplicate),
-	})
+	mode, err := glossaryImportMode(payload.Mode)
 	if err != nil {
 		return nil, 0, err
 	}
 	var format, location, key string
 	err = api.pool.QueryRow(r.Context(), `select format, source_object_location, source_object_key from glossary_import_runs where id=$1 and organization_id=$2 and glossary_id=$3 and created_by_user_id=$4 and operation='import' and status='upload_pending'`, payload.ReportID, actor.organizationID, g.ID, actor.userID).Scan(&format, &location, &key)
+	if err != nil {
+		return nil, 0, err
+	}
+	proposal, err := contributorProposal(actor, g)
+	if err != nil {
+		return nil, 0, err
+	}
+	optionValues := map[string]any{
+		"mode": mode, "previewForMode": payload.PreviewForMode,
+		"strictLocale": payload.StrictLocale, "localeMapping": payload.LocaleMapping,
+		"deduplicate": glossaryImportDeduplicateEnabled(payload.Deduplicate),
+		"contributor": proposal != nil,
+	}
+	if len(payload.ColumnMapping) > 0 {
+		mapping, err := glossaryImportColumnMapping(format, payload.ColumnMapping, g.SourceLocale)
+		if err != nil {
+			return nil, 0, err
+		}
+		optionValues["columnMapping"] = mapping
+	}
+	options, err := json.Marshal(optionValues)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -140,7 +163,7 @@ func (api *glossaryAPI) importGlossaryConceptsAsync(r *http.Request, actor gloss
 		return nil, 0, glossaryFailure(409, "glossary_import_upload_missing", "The glossary import upload has not completed")
 	}
 	if info.Size <= 0 || info.Size > glossaryInterchangeMaxBytes {
-		return nil, 0, glossaryFailure(413, "glossary_import_upload_too_large", "The glossary import upload is empty or exceeds the 25 MB limit")
+		return nil, 0, glossaryImportSizeFailure()
 	}
 	updated, err := api.pool.Exec(r.Context(), `update glossary_import_runs set mode=$2, options=$3::jsonb, status='queued' where id=$1 and status='upload_pending'`, payload.ReportID, mode, options)
 	if err != nil {
@@ -204,12 +227,22 @@ func (api *glossaryAPI) createGlossaryExportHandler(r *http.Request, actor gloss
 }
 
 func (api *glossaryAPI) getGlossaryInterchangeDownloadHandler(r *http.Request, actor glossaryActor, g glossaryRecord) (any, int, error) {
+	reportID := r.PathValue("reportId")
+	if !validGlossaryID(reportID) {
+		return nil, 0, missingGlossary()
+	}
+	if g.readLocales != nil {
+		return nil, 0, glossaryLanguagesLimited()
+	}
 	if api.objects == nil {
 		return nil, 0, glossaryFailure(503, "object_storage_unavailable", "Glossary object storage is unavailable")
 	}
 	var operation, status, location, key string
 	var filename *string
-	err := api.pool.QueryRow(r.Context(), `select operation, status, result_object_location, result_object_key, result_filename from glossary_import_runs where id=$1 and glossary_id=$2 and organization_id=$3`, r.PathValue("reportId"), g.ID, actor.organizationID).Scan(&operation, &status, &location, &key, &filename)
+	err := api.pool.QueryRow(r.Context(), `select operation, status, result_object_location, result_object_key, result_filename from glossary_import_runs where id=$1 and glossary_id=$2 and organization_id=$3`, reportID, g.ID, actor.organizationID).Scan(&operation, &status, &location, &key, &filename)
+	if isNoRows(err) {
+		return nil, 0, missingGlossary()
+	}
 	if err != nil {
 		return nil, 0, err
 	}

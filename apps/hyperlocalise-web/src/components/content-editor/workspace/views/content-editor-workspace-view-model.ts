@@ -10,20 +10,42 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { ContentEditorSegmentCheckHandler } from "@/components/content-editor/segment/content-editor-segment-checkbox";
+import { isServerQueueFilter } from "@/packages/content-editor/filtering-strings/queue-filter";
+import { isContentEditorSegmentReadOnly } from "@/packages/strings/describing-strings/read-only";
+import type { ContentEditorSegmentCheckHandler } from "@/packages/content-editor/changing-strings/string-checkbox";
+import type { ContentEditorStringQueries } from "@/components/content-editor/intelligence/content-editor-details-section-views";
 import type { ContentEditorIntelligencePanelProps } from "@/components/content-editor/intelligence/content-editor-intelligence-panel";
-import { resolveCatLinkedIssueTranslationKeyId } from "@/components/content-editor/issues/content-editor-linked-issue-translation-key";
-import { isContentEditorAssetContentKind } from "@/components/content-editor/shared/content-editor-content-kind";
+import { resolveCatLinkedIssueTranslationKeyId } from "@/packages/content-editor/linking-queries/linkable-strings";
+import { isContentEditorAssetContentKind } from "@/packages/strings/describing-strings/content-kind";
 import { isNativeContentEditorProviderKind } from "@/components/content-editor/shared/content-editor-native-project";
 import type {
   ContentEditorFormatCheck,
   ContentEditorSegment,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
+
+import {
+  actionableFormatChecks,
+  worstActionableFormatCheckStatus,
+} from "@/packages/content-editor/showing-checks/check-fixes";
 
 import { resolveCatFileViewCapabilities } from "../content-editor-file-view-capabilities";
+import {
+  concordanceFailedCheckId,
+  contextLookupFailedCheckId,
+} from "../controllers/content-editor-lookup-failure-checks";
+import {
+  hasNotRecommendedGlossaryTerm,
+  isCatGlossaryConceptVisibleForTargetLocale,
+} from "@/packages/content-editor/using-glossaries/glossary-concepts";
+import type { ContentEditorPanelCount } from "@/packages/content-editor/arranging-panels/panel-badge";
 import type { ContentEditorWorkspaceOrchestrator } from "../content-editor-workspace-orchestrator";
+import type { ContentEditorRowSelectGesture } from "@/packages/content-editor/editing-side-by-side/rows-on-screen";
 import type { ContentEditorWorkspaceViewInputs } from "../store/content-editor-workspace-view-inputs-store";
 import { resolveSegmentIntelligenceForDisplay } from "../store/content-editor-workspace-store-utils";
+import type {
+  HtmlPreviewStringLookup,
+  HtmlPreviewStringText,
+} from "@/lib/visual-context/html-preview-text";
 
 /*
  * Read-only selectors over the workspace stores. Views call them while rendering, so an
@@ -41,14 +63,9 @@ export function readViewInputs(store: Workspace): ContentEditorWorkspaceViewInpu
   return inputs;
 }
 
-/** True on a wide side-by-side layout, where the Details tools follow the grid's focus. */
+/** True while the docked grid is on screen, where the Details tools follow the grid's focus. */
 export function isSideBySideDesktop(store: Workspace) {
-  return store.ui.viewMode === "side-by-side" && !store.viewInputs.isCompact;
-}
-
-/** True when the desktop workspace renders through the docking host, which lays out the tools. */
-export function isDockedWorkspace(store: Workspace) {
-  return store.ui.dockingWorkspaceEnabled && !store.viewInputs.isCompact;
+  return store.showsGrid;
 }
 
 /** Where the selected string sits in the queue, and whether there is one before or after it. */
@@ -68,7 +85,17 @@ export function selectEditorNavigation(store: Workspace) {
       : selectedSegmentIndex >= 0
         ? selectedSegmentIndex + 1
         : 1);
-  const totalSegments = hasMoreQueue ? null : (queuePagination?.totalCount ?? queueSegments.length);
+  // The server counts every string its filter matches, loaded or not, when the host filters on
+  // the server and the filter is one the server knows. A filter only this browser applies
+  // (Skipped, Unsaved) reaches the server as All, so it is counted from the loaded rows.
+  const { filter, usesServerFilter } = store.queue;
+  const serverCountsQueue = filter === "all" || (usesServerFilter && isServerQueueFilter(filter));
+  const totalSegments =
+    queuePagination && serverCountsQueue
+      ? queuePagination.totalCount
+      : hasMoreQueue
+        ? null
+        : queueSegments.length;
   const hasPreviousSegment = segmentPosition > 1;
   const hasNextSegment =
     Boolean(hasMoreQueue) ||
@@ -80,13 +107,30 @@ export function selectEditorNavigation(store: Workspace) {
 
 export function selectSegmentIntelligence(store: Workspace, segmentId: string) {
   const { shell } = readViewInputs(store);
-  return resolveSegmentIntelligenceForDisplay(
+  const intelligence = resolveSegmentIntelligenceForDisplay(
     { intelligence: shell.intelligence, segmentIntelligence: shell.segmentIntelligence },
     segmentId,
   );
+  if (!selectPanelLocaleFocus(store, segmentId)) {
+    return intelligence;
+  }
+  // The followed cell's language: its own TM and glossary, and no suggestion for the file's.
+  const concordance = store.panelLocale.entry?.concordance;
+  return {
+    ...intelligence,
+    glossaryTerms: concordance?.glossaryTerms ?? [],
+    glossaryConcepts: concordance?.glossaryConcepts ?? [],
+    translationMemoryMatches: concordance?.translationMemoryMatches ?? [],
+    translationMemoryFragments: concordance?.translationMemoryFragments ?? [],
+    aiSuggestion: undefined,
+    aiReasoning: undefined,
+  };
 }
 
 export function selectSegmentFormatChecks(store: Workspace, segmentId: string) {
+  if (selectPanelLocaleFocus(store, segmentId)) {
+    return store.panelLocale.entry?.formatChecks ?? [];
+  }
   const { shell } = readViewInputs(store);
   return shell.segmentFormatChecks?.[segmentId] ?? shell.formatChecks;
 }
@@ -107,16 +151,18 @@ export function selectAiRecommendationFailure(
 /** What the open file lets the person do. */
 export function selectWorkspacePermissions(store: Workspace) {
   const { shell, dependencies } = readViewInputs(store);
-  const canApprove = shell.fileContext.canEditTranslations !== false;
+  const canEdit = shell.fileContext.canEditTranslations !== false;
+  const canApprove = canEdit && shell.fileContext.canApproveTranslations !== false;
   const canAddComment = shell.fileContext.canAddComments === true;
   const isNativeProject = isNativeContentEditorProviderKind(shell.fileContext.providerKind);
   return {
+    canEdit,
     canApprove,
     canAddComment,
     isNativeProject,
     supportsIssueComments: shell.fileContext.providerKind === "crowdin" && canAddComment,
     canUploadVisualContext:
-      isNativeProject && Boolean(dependencies.editing.onUploadVisualContext) && canApprove,
+      isNativeProject && Boolean(dependencies.editing.onUploadVisualContext) && canEdit,
   };
 }
 
@@ -147,10 +193,186 @@ export function selectToggleSegmentChecked(store: Workspace): ContentEditorSegme
     );
 }
 
+/** Cmd/Ctrl-click and Shift-click on a row, over the queue in the order every layout lists it. */
+export function selectRowSelectGesture(
+  store: Workspace,
+): (segmentId: string, gesture: ContentEditorRowSelectGesture) => void {
+  const { queueSegments } = readViewInputs(store);
+  return (segmentId, gesture) =>
+    store.checkSegmentFromRowGesture(
+      segmentId,
+      gesture,
+      queueSegments.map((segment) => segment.id),
+    );
+}
+
 /** The string the Details tools describe: the grid's focus side by side, else the selection. */
 export function selectDetailsSegment(store: Workspace): ContentEditorSegment | null {
   const { selectedSegment } = readViewInputs(store);
-  return isSideBySideDesktop(store) ? (store.intelligenceSegmentView ?? null) : selectedSegment;
+  const segment = isSideBySideDesktop(store)
+    ? (store.intelligenceSegmentView ?? null)
+    : selectedSegment;
+  const focus = segment ? selectPanelLocaleFocus(store, segment.id) : null;
+  // A Multilingual cell in another language: the tools describe that translation.
+  return segment && focus
+    ? { ...segment, targetLocale: focus.locale, targetText: store.panelLocale.text }
+    : segment;
+}
+
+/**
+ * The Multilingual cell the tool panels follow, while Multilingual is on screen and the cell
+ * is in a language other than the file's. With `segmentId`, only when the cell is that string's.
+ */
+export function selectPanelLocaleFocus(store: Workspace, segmentId?: string) {
+  const focus = store.panelLocale.focus;
+  if (!focus || focus.locale === store.fileContext.targetLocale) {
+    return null;
+  }
+  if (!store.showsMultilingual || (segmentId !== undefined && segmentId !== focus.segmentId)) {
+    return null;
+  }
+  return focus;
+}
+
+/** Whether the TM and glossary of the string the tools show are still loading. */
+export function selectIsConcordanceLoading(store: Workspace, segmentId: string) {
+  return selectPanelLocaleFocus(store, segmentId)
+    ? (store.panelLocale.entry?.concordanceLoading ?? true)
+    : store.isLoadingConcordance;
+}
+
+/** Whether the QA checks of the string the tools show are running. */
+export function selectIsCheckingFormat(store: Workspace, segmentId: string) {
+  return selectPanelLocaleFocus(store, segmentId)
+    ? (store.panelLocale.entry?.checking ?? false)
+    : store.intelligenceState.isRunningFormatChecks || store.intelligenceState.isValidating;
+}
+
+/**
+ * Whether the string's last TM and glossary lookup failed. A followed Multilingual cell shows
+ * another language, whose lookup reports its own failures.
+ */
+export function selectIsConcordanceFailed(store: Workspace, segmentId: string) {
+  if (selectPanelLocaleFocus(store, segmentId)) {
+    return false;
+  }
+  const checks = store.intelligenceState.segmentFormatChecks[segmentId] ?? [];
+  return checks.some((check) => check.id === concordanceFailedCheckId(segmentId));
+}
+
+/** Why the string's last context lookup failed. A lookup that succeeds clears it. */
+export function selectContextLookupError(store: Workspace, segmentId: string) {
+  const checks = store.intelligenceState.segmentFormatChecks[segmentId] ?? [];
+  return checks.find((check) => check.id === contextLookupFailedCheckId(segmentId))?.message;
+}
+
+/** Fetches the string's TM and glossary again, for the language the tools show. */
+export function selectReloadConcordance(store: Workspace, segmentId: string) {
+  const inputs = readViewInputs(store);
+  if (selectPanelLocaleFocus(store, segmentId)) {
+    return () => {
+      const segment = selectDetailsSegment(store);
+      if (segment) {
+        void store.panelLocaleController.load(segment, inputs.dependencies.services, {
+          force: true,
+        });
+      }
+    };
+  }
+  return inputs.onReloadConcordance ? () => inputs.onReloadConcordance!(segmentId) : undefined;
+}
+
+/** Writes text into the followed Multilingual cell and saves it; the save re-runs its QA. */
+function writePanelLocaleText(store: Workspace, segment: ContentEditorSegment, text: string) {
+  const inputs = readViewInputs(store);
+  const focus = selectPanelLocaleFocus(store, segment.id);
+  const save = inputs.multilingual?.onSaveTranslation;
+  if (!focus || !save) {
+    return;
+  }
+  const original = store.getSegmentView(segment.id) ?? segment;
+  void store.panelLocaleController.saveText(text, (value) =>
+    save(original, focus.locale, value, store.panelLocale.entry?.formatChecks),
+  );
+}
+
+/**
+ * Whether the open string's source text can be edited: the project allows it and you may.
+ * Undefined before the workspace has a string, so nothing is hidden while it loads.
+ */
+export function selectCanEditSourceText(store: Workspace, canEdit: boolean): boolean | undefined {
+  if (!store.viewInputs.inputs) {
+    return undefined;
+  }
+  const segment = selectDetailsSegment(store);
+  if (!segment) {
+    return undefined;
+  }
+  return canEdit && Boolean(segment.sourceTextEditable);
+}
+
+/**
+ * What a panel holds for the string the Details tools follow, shown on its tab or rail
+ * icon so people see it without opening the panel. Null for panels with nothing to count.
+ */
+export function selectViewBadge(store: Workspace, viewId: string): ContentEditorPanelCount | null {
+  // Tabs can render before the workspace view syncs its inputs; there is no string yet.
+  if (!store.viewInputs.inputs) {
+    return null;
+  }
+  const segment = selectDetailsSegment(store);
+  if (!segment) {
+    return null;
+  }
+  const badge = (count: number, tone: ContentEditorPanelCount["tone"]) =>
+    count > 0 ? { count, tone } : null;
+
+  switch (viewId) {
+    case "qa": {
+      const issues = actionableFormatChecks(selectSegmentFormatChecks(store, segment.id));
+      const worst = worstActionableFormatCheckStatus(issues);
+      return badge(issues.length, worst === "fail" ? "alert" : "warning");
+    }
+    case "comments": {
+      if (selectPanelLocaleFocus(store, segment.id)) {
+        // The cell's language: counted once the Comments panel has loaded them.
+        const count = store.panelLocale.entry?.commentCount;
+        return count === undefined ? null : badge(count, "count");
+      }
+      return badge(
+        store.segments.comments.get(segment.id)?.length ?? segment.comments?.length ?? 0,
+        "count",
+      );
+    }
+    case "tm": {
+      if (selectIsConcordanceLoading(store, segment.id)) {
+        return null;
+      }
+      const { translationMemoryMatches: matches = [], translationMemoryFragments: fragments = [] } =
+        selectSegmentIntelligence(store, segment.id);
+      const hasFullMatch = matches.some((match) => match.matchPercent >= 100);
+      return badge(matches.length + fragments.length, hasFullMatch ? "success" : "count");
+    }
+    case "queries":
+      return badge(store.segments.openIssueCounts.get(segment.id) ?? 0, "count");
+    case "glossary": {
+      // The Glossary panel lists only the concepts with a term in this language, so the count does too.
+      const concepts = (selectSegmentIntelligence(store, segment.id).glossaryConcepts ?? []).filter(
+        (concept) => isCatGlossaryConceptVisibleForTargetLocale(concept, segment.targetLocale),
+      );
+      return badge(
+        concepts.length,
+        concepts.some(hasNotRecommendedGlossaryTerm) ? "alert" : "count",
+      );
+    }
+    case "visual":
+      return badge(
+        selectSegmentIntelligence(store, segment.id).visualContext?.screenshots?.length ?? 0,
+        "count",
+      );
+    default:
+      return null;
+  }
 }
 
 /** The file family of the open string, which decides which views apply to it. */
@@ -192,19 +414,27 @@ export function selectDetailsPanelProps(
     organizationSlug: inputs.organizationSlug,
     projectId: inputs.projectId,
     isLookingUpContext,
+    contextLookupError: selectContextLookupError(store, segment.id),
+    stringQueries: selectStringQueries(store, segment),
     isConcordanceLoading: store.isLoadingConcordance,
-    isVisualContextLoading: store.isLoadingVisualContext,
-    showAgentContext: store.revealedAgentContextSegmentIds.has(store.selectedSegmentId),
+    isConcordanceFailed: selectIsConcordanceFailed(store, segment.id),
+    onRetryConcordance: selectReloadConcordance(store, segment.id),
+    isVisualContextLoading: store.intelligenceState.isLoadingVisualContext,
+    showAgentContext: store.intelligenceState.revealedAgentContextSegmentIds.has(
+      store.queue.selectedSegmentId,
+    ),
     showVisualContext: inputs.showVisualContext ?? false,
-    canUploadVisualContext: permissions.canUploadVisualContext && !segment.isLocked,
+    canUploadVisualContext:
+      permissions.canUploadVisualContext && !isContentEditorSegmentReadOnly(segment),
     isUploadingVisualContext: store.viewInputs.uploadingVisualContextSegmentIds.has(segment.id),
     onUploadVisualContext: uploadVisualContext
       ? (file: File) => uploadVisualContext(segment.id, file)
       : undefined,
     showMaxLengthEditor: permissions.isNativeProject,
     isMaxLengthSaving: inputs.isMaxLengthSaving ?? false,
-    canEditTranslations: permissions.canApprove,
-    isTranslationLocked: Boolean(segment.isLocked),
+    canEditTranslations: permissions.canEdit,
+    isTranslationLocked: isContentEditorSegmentReadOnly(segment),
+    isSourceLocked: Boolean(segment.isLocked || segment.outsideTask),
     canLookupFreshContext: canLookupContext,
     canTriggerFindContext:
       canLookupContext &&
@@ -224,8 +454,101 @@ export function selectDetailsPanelProps(
       ? (maxLength) => editing.onSetMaxLength!(segment.id, maxLength)
       : undefined,
     onTmSegmentMutated: () => inputs.onReloadConcordance?.(segment.id),
-    scrollToTm: store.ui.adaptiveWorkspaceEnabled && store.ui.isTranslatorPersona,
+    loadVisualContextPreview: inputs.onLoadVisualContextPreview,
+    loadVisualContextVideo: inputs.onLoadVisualContextVideo,
+    lookupPreviewString: selectPreviewStringLookup(store, segment.targetLocale),
+    ...(selectPanelLocaleFocus(store, segment.id)
+      ? {
+          // The followed Multilingual cell: TM, Insert and reloads act on its language.
+          isConcordanceLoading: selectIsConcordanceLoading(store, segment.id),
+          onUseTmMatch: (match: { targetText: string }) => {
+            store.firstStrings.complete("memory-match");
+            writePanelLocaleText(store, segment, match.targetText);
+          },
+          onInsertCharacter: isContentEditorAssetContentKind(segment.contentKind)
+            ? undefined
+            : (character: string) =>
+                writePanelLocaleText(store, segment, `${store.panelLocale.text}${character}`),
+          onTmSegmentMutated: selectReloadConcordance(store, segment.id),
+        }
+      : {}),
   };
+}
+
+/** The string's queries, for asking the team about it. Undefined where the project has none. */
+function selectStringQueries(
+  store: Workspace,
+  segment: ContentEditorSegment,
+): ContentEditorStringQueries | undefined {
+  const { organizationSlug, projectId } = readViewInputs(store);
+  if (!organizationSlug || !projectId || !selectIssueStringLink(store, segment).stringLink) {
+    return undefined;
+  }
+  return {
+    openCount: store.segments.openIssueCounts.get(segment.id) ?? 0,
+    onOpen: () => store.showTool("queries"),
+    onAsk: selectWorkspacePermissions(store).canAddComment
+      ? () => store.viewInputs.setNewIssueOpen(true)
+      : undefined,
+  };
+}
+
+const previewStringLookups = new WeakMap<Workspace, Map<string, HtmlPreviewStringLookup>>();
+
+/**
+ * Finds the loaded string a rendered preview node shows, by key and, when the node names
+ * one, file. A key in several loaded files without a file named matches none: the preview
+ * keeps the captured text rather than guess. Reads the editor's current text, unsaved
+ * drafts included, so an observer re-renders the preview as they change. Strings in other
+ * languages than the file's have no loaded translation and show their source.
+ */
+export function selectPreviewStringLookup(
+  store: Workspace,
+  targetLocale: string,
+): HtmlPreviewStringLookup {
+  // One lookup per workspace and locale, so the details panel gets the same function on
+  // every render. It reads everything at call time.
+  let byLocale = previewStringLookups.get(store);
+  if (!byLocale) {
+    byLocale = new Map();
+    previewStringLookups.set(store, byLocale);
+  }
+  const cached = byLocale.get(targetLocale);
+  if (cached) return cached;
+  const lookup: HtmlPreviewStringLookup = (key, sourcePath) => {
+    // The index is a computed on the queue: it is rebuilt when rows change, not on each
+    // keystroke, and an observer reading it does not track every row.
+    const fileSourcePath = store.fileContext.sourcePath;
+    let match: string | undefined;
+    for (const candidate of store.queue.segmentsByKey.get(key) ?? []) {
+      if (sourcePath && (candidate.sourcePath ?? fileSourcePath) !== sourcePath) continue;
+      if (match !== undefined) return undefined;
+      match = candidate.id;
+    }
+    if (match === undefined) return undefined;
+    const meta = store.queue.segmentMeta.get(match);
+    if (!meta) return undefined;
+    const ownLocale = targetLocale === store.fileContext.targetLocale;
+    // A queued string whose target has not been fetched has no text yet, not an empty one.
+    const target = ownLocale ? store.targetState(match) : undefined;
+    const text: HtmlPreviewStringText = {
+      sourceText: meta.sourceText,
+      targetText: ownLocale ? (target?.targetText ?? null) : "",
+    };
+    return text;
+  };
+  byLocale.set(targetLocale, lookup);
+  return lookup;
+}
+
+/** Whether queries are kept about the project's strings here. Undefined before the inputs sync. */
+export function selectHasQueries(store: Workspace): boolean | undefined {
+  const { inputs } = store.viewInputs;
+  return inputs
+    ? Boolean(inputs.nativeIssuesEnabled) &&
+        Boolean(inputs.organizationSlug && inputs.projectId) &&
+        selectWorkspacePermissions(store).isNativeProject
+    : undefined;
 }
 
 /** The native issue link for a string, when the project tracks issues per key. */

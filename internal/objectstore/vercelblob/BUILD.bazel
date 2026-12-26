@@ -1,0 +1,30 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "vercelblob",
+    srcs = [
+        "env.go",
+        "presign.go",
+        "registry.go",
+        "store.go",
+    ],
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/objectstore/vercelblob",
+    visibility = ["//:__subpackages__"],
+    deps = ["//internal/objectstore"],
+)
+
+go_test(
+    name = "vercelblob_test",
+    srcs = [
+        "env_test.go",
+        "presign_test.go",
+        "registry_test.go",
+        "store_test.go",
+    ],
+    embed = [":vercelblob"],
+    deps = [
+        "//internal/objectstore",
+        "//internal/objectstore/memory",
+        "@com_github_stretchr_testify//require",
+    ],
+)

@@ -2,13 +2,13 @@ package main
 
 import (
 	"context"
-	"os"
 	"strconv"
 	"strings"
 	"testing"
 
 	"github.com/aws/aws-lambda-go/events"
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
 )
@@ -24,14 +24,8 @@ type matchFixture struct {
 
 func newMatchFixture(t *testing.T) matchFixture {
 	t.Helper()
-	url := strings.TrimSpace(os.Getenv("DATABASE_URL"))
-	if url == "" {
-		t.Skip("set DATABASE_URL to run visual context match database tests")
-	}
 	ctx := t.Context()
-	pool, err := pgxpool.New(ctx, url)
-	require.NoError(t, err)
-	t.Cleanup(pool.Close)
+	pool := testenv.NewPool(t)
 	require.NoError(t, pool.Ping(ctx))
 	suffix := uuid.NewString()
 	f := matchFixture{
@@ -242,6 +236,62 @@ func TestPgMatchRepositoryCompleteProcessKeepsManualBindings(t *testing.T) {
 	require.Equal(t, processID, *matchProcess)
 }
 
+func TestPgMatchRepositoryRelocationMovesKeptBindingsAndFlagsMissing(t *testing.T) {
+	f := newMatchFixture(t)
+	moved := f.key(t, "cart.title", "Cart", false)
+	f.bind(t, f.screenshotID, moved, "manual", 0)
+	gone := f.key(t, "cart.gone", "Gone", false)
+	f.bind(t, f.screenshotID, gone, "manual", 0)
+	// Bound elsewhere and hidden: a normal run skips it, a relocation run must not.
+	hidden := f.key(t, "cart.hidden", "Hidden", true)
+	f.bind(t, f.screenshotID, hidden, "auto", 0)
+	f.bind(t, f.otherShotID, hidden, "manual", 0)
+	// Visible strings the screenshot does not bind: a relocation run never adds them.
+	unbound := f.key(t, "cart.unbound", "Unbound", false)
+	elsewhere := f.key(t, "cart.elsewhere", "Elsewhere", false)
+	f.bind(t, f.otherShotID, elsewhere, "auto", 30)
+	processID := f.process(t, f.screenshotID, "queued", nil, nil)
+	f.exec(t, `update project_visual_context_match_processes set relocate_bindings=true where id=$1`, processID)
+	process, ok, err := f.repo.ClaimProcess(t.Context(), processID)
+	require.NoError(t, err)
+	require.True(t, ok)
+	require.True(t, process.RelocateBindings)
+
+	candidates, err := f.repo.LoadCandidates(t.Context(), process, 2)
+	require.NoError(t, err)
+	require.Len(t, candidates, 2)
+	// The unbound string and the one bound only elsewhere stay out, whatever the scope says.
+	process.TranslationKeyIDs = []string{unbound}
+	all, err := f.repo.LoadCandidates(t.Context(), process, 100)
+	require.NoError(t, err)
+	require.ElementsMatch(t, []string{moved, gone, hidden}, candidateIDs(all))
+	process.TranslationKeyIDs = nil
+
+	_, err = f.repo.CompleteProcess(t.Context(), process, 3, []stringMatch{
+		{KeyIDs: []string{moved}, Marker: markerPercent{Left: 40, Top: 30, Width: 20, Height: 5}},
+		{KeyIDs: []string{hidden}, Marker: markerPercent{Left: 10, Top: 10, Width: 10, Height: 5}},
+	})
+	require.NoError(t, err)
+
+	var left float64
+	var source string
+	var missing bool
+	require.NoError(t, f.pool.QueryRow(t.Context(), `select marker_left, source, missing_from_image from project_visual_context_bindings where screenshot_id=$1 and translation_key_id=$2`, f.screenshotID, moved).Scan(&left, &source, &missing))
+	require.Equal(t, "manual", source)
+	require.InDelta(t, 40, left, 0.0001)
+	require.False(t, missing)
+
+	require.NoError(t, f.pool.QueryRow(t.Context(), `select marker_left, source, missing_from_image from project_visual_context_bindings where screenshot_id=$1 and translation_key_id=$2`, f.screenshotID, gone).Scan(&left, &source, &missing))
+	require.Equal(t, "manual", source)
+	require.InDelta(t, 1, left, 0.0001)
+	require.True(t, missing)
+
+	var missingCount *int
+	require.NoError(t, f.pool.QueryRow(t.Context(), `select missing_strings_count from project_visual_context_match_processes where id=$1`, processID).Scan(&missingCount))
+	require.NotNil(t, missingCount)
+	require.Equal(t, 1, *missingCount)
+}
+
 func TestPgMatchRepositoryCompleteWithoutMatchesAndFail(t *testing.T) {
 	f := newMatchFixture(t)
 	processID := f.process(t, f.screenshotID, "queued", nil, nil)
@@ -289,4 +339,34 @@ func TestHandleRunsMatchWorkerAgainstDatabase(t *testing.T) {
 	require.Equal(t, "failed", status)
 	require.Equal(t, 1, attempts)
 	require.Equal(t, errorCodeScreenshotNotReady, *errorCode)
+}
+
+func TestPgMatchRepositoryLoadCandidatesKeepsBranchScreenshotsOnTheirBranch(t *testing.T) {
+	f := newMatchFixture(t)
+	mainKey := f.key(t, "home.title", "Welcome", false)
+	branchKey := uuid.NewString()
+	f.exec(t, `insert into project_translation_keys (id, organization_id, project_id, key, source_text, normalized_source_text, branch_name)
+		values ($1, $2, $3, 'home.title', 'Welcome', 'welcome', 'feature')`, branchKey, f.organizationID, f.projectID)
+	var branchID string
+	require.NoError(t, f.pool.QueryRow(t.Context(), `insert into project_branches (organization_id, project_id, name)
+		values ($1, $2, 'feature') returning id::text`, f.organizationID, f.projectID).Scan(&branchID))
+	f.exec(t, `update project_visual_context_screenshots set branch_id = $2 where id = $1`, f.otherShotID, branchID)
+
+	process, ok, err := f.repo.ClaimProcess(t.Context(), f.process(t, f.otherShotID, "queued", nil, nil))
+	require.NoError(t, err)
+	require.True(t, ok)
+	require.NotNil(t, process.BranchName)
+	require.Equal(t, "feature", *process.BranchName)
+	candidates, err := f.repo.LoadCandidates(t.Context(), process, 100)
+	require.NoError(t, err)
+	require.Equal(t, []string{branchKey}, candidateIDs(candidates))
+
+	// A main screenshot matches across the project, as it did before branches had screenshots.
+	process, ok, err = f.repo.ClaimProcess(t.Context(), f.process(t, f.screenshotID, "queued", nil, nil))
+	require.NoError(t, err)
+	require.True(t, ok)
+	require.Nil(t, process.BranchName)
+	candidates, err = f.repo.LoadCandidates(t.Context(), process, 100)
+	require.NoError(t, err)
+	require.ElementsMatch(t, []string{mainKey, branchKey}, candidateIDs(candidates))
 }

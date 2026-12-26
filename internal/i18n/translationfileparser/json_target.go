@@ -60,7 +60,14 @@ func resetUnmarshalTarget(out any) {
 // the template has them; a key the template spells with dots stays flat. A Lottie
 // template is written as Lottie. With pruneKeys, string fields outside it are dropped.
 // Comments and trailing commas of JSONC are not kept.
+// The template's byte order mark and Windows line endings are kept.
 func MarshalJSONTarget(path string, template []byte, values map[string]string, pruneKeys map[string]struct{}) ([]byte, error) {
+	return keepTextLayout(template, func(plain []byte) ([]byte, error) {
+		return marshalJSONTarget(path, plain, values, pruneKeys)
+	})
+}
+
+func marshalJSONTarget(path string, template []byte, values map[string]string, pruneKeys map[string]struct{}) ([]byte, error) {
 	var payload map[string]any
 	if err := unmarshalJSONForPath(path, template, &payload); err != nil {
 		return nil, fmt.Errorf("decode template %q: %w", path, err)
@@ -330,8 +337,11 @@ type jsonPathCursor struct {
 // setExistingKey sets the string the parser reads as key, walking the template the way
 // flattenJSON names its strings: a map key joins its parent with a dot and an array item
 // adds [i]. A map key may itself hold dots or brackets, so each place the key could split
-// is tried. It reports false when the template has no string by that name.
-func setExistingKey(node any, key, value string) bool {
+// is tried. The parser reads map keys in sorted order and the last string by a name wins, so
+// the longest map key is tried first. unprefixed tells that node's strings are read without a
+// parent name, as at the root and in objects with an empty name there. It reports false when
+// the template has no string by that name.
+func setExistingKey(node any, key, value string, unprefixed bool) bool {
 	switch typed := node.(type) {
 	case map[string]any:
 		if existing, ok := typed[key]; ok {
@@ -340,10 +350,13 @@ func setExistingKey(node any, key, value string) bool {
 				return true
 			}
 		}
-		for i := 1; i < len(key); i++ {
+		for i := len(key) - 1; i >= 0; i-- {
 			var rest string
 			switch key[i] {
 			case '.':
+				if i == 0 && unprefixed {
+					continue
+				}
 				rest = key[i+1:]
 			case '[':
 				rest = key[i:]
@@ -351,15 +364,18 @@ func setExistingKey(node any, key, value string) bool {
 				continue
 			}
 			child, ok := typed[key[:i]]
-			if !ok || rest == "" {
+			if !ok {
 				continue
 			}
 			if _, isArray := child.([]any); isArray != (key[i] == '[') {
 				continue
 			}
-			if setExistingKey(child, rest, value) {
+			if setExistingKey(child, rest, value, false) {
 				return true
 			}
+		}
+		if unnamed, ok := typed[""].(map[string]any); ok && unprefixed {
+			return setExistingKey(unnamed, key, value, true)
 		}
 	case []any:
 		if !strings.HasPrefix(key, "[") {
@@ -382,11 +398,11 @@ func setExistingKey(node any, key, value string) bool {
 			}
 		case strings.HasPrefix(rest, "."):
 			if _, isMap := typed[index].(map[string]any); isMap {
-				return setExistingKey(typed[index], rest[1:], value)
+				return setExistingKey(typed[index], rest[1:], value, false)
 			}
 		case strings.HasPrefix(rest, "["):
 			if _, isArray := typed[index].([]any); isArray {
-				return setExistingKey(typed[index], rest, value)
+				return setExistingKey(typed[index], rest, value, false)
 			}
 		}
 	}
@@ -394,7 +410,7 @@ func setExistingKey(node any, key, value string) bool {
 }
 
 func setNestedValue(payload map[string]any, dottedKey, value string) {
-	if setExistingKey(payload, dottedKey, value) {
+	if setExistingKey(payload, dottedKey, value, true) {
 		return
 	}
 

@@ -103,7 +103,7 @@ func TestUploadRoutesAreLimitedAfterAuthentication(t *testing.T) {
 	limiter := newUploadLimiter(1)
 	limiter.wait = time.Millisecond
 	limiter.slots <- struct{}{}
-	p := resourcePrincipal("files:write", "glossaries:write", "translation-memories:write", "translations:approve")
+	p := resourcePrincipal("files:write", "projects:write", "glossaries:write", "translation-memories:write", "translations:approve")
 	auth := authFunc(func(_ context.Context, token string) (principal, error) {
 		if token != "good" {
 			return principal{}, errUnauthorized

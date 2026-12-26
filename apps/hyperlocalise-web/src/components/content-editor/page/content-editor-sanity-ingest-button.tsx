@@ -14,7 +14,7 @@
  */
 import { siSanity } from "simple-icons";
 
-import { SimpleBrandIcon } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/simple-brand-icon";
+import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
 import type { ContentEditorPageNavigationGuardRef } from "@/components/content-editor/workspace/content-editor-page-navigation-guard";
 import { isContentEditorAllFilesSourcePath } from "@/lib/projects/content-editor-all-files";
 import { isSanityCatSourcePath } from "@/lib/sanity/segment-file";

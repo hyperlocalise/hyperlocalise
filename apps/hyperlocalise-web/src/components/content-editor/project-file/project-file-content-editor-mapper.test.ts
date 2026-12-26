@@ -18,6 +18,7 @@ import { getIntlShape } from "@/lib/app-i18n/intl";
 import { createCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-orchestrator";
 
 import {
+  narrowToLinkedSegment,
   projectFileCatToWorkspaceState,
   formatCheckForSegment,
   resolveCatFileIdentity,
@@ -68,6 +69,36 @@ function contentEditorFile(
     ...overrides,
   };
 }
+
+describe("narrowToLinkedSegment", () => {
+  it("keeps only the string a link names, by key or id", () => {
+    const file = contentEditorFile({
+      segments: [
+        ...contentEditorFile().segments,
+        {
+          externalStringId: "prefix-string",
+          key: "auth.signIn.title.short",
+          sourceText: "Sign in",
+          context: null,
+          type: "text",
+        },
+      ],
+    });
+
+    expect(narrowToLinkedSegment(file, "auth.signIn.title").segments.map((s) => s.key)).toEqual([
+      "auth.signIn.title",
+    ]);
+    expect(narrowToLinkedSegment(file, " issue-string ").segments.map((s) => s.key)).toEqual([
+      "dashboard.pendingReviews",
+    ]);
+  });
+
+  it("leaves the file as it is when no loaded row is the linked string", () => {
+    const file = contentEditorFile();
+    expect(narrowToLinkedSegment(file, "missing.key")).toBe(file);
+    expect(narrowToLinkedSegment(file, null)).toBe(file);
+  });
+});
 
 describe("projectFileCatToWorkspaceState", () => {
   it("omits Intercom callout fence segments from the queue", () => {
@@ -321,6 +352,30 @@ describe("projectFileCatToWorkspaceState", () => {
     expect(state.segmentIntelligence?.["limited-string"]?.maxLength).toBe(24);
   });
 
+  it("keeps a merged row's own limit apart from the limit of its other copies", () => {
+    const state = projectFileCatToWorkspaceState(
+      contentEditorFile({
+        segments: [
+          {
+            externalStringId: "merged-string",
+            key: "hero.cta",
+            sourceText: "Get started",
+            context: null,
+            type: "text",
+            maxLength: 14,
+            occurrenceCount: 2,
+            otherCopiesMaxLength: 8,
+          },
+        ],
+      }),
+      "en-US",
+      testIntl,
+    );
+
+    expect(state.segmentIntelligence?.["merged-string"]?.maxLength).toBe(14);
+    expect(state.queueSegments[0]?.otherCopiesMaxLength).toBe(8);
+  });
+
   it("maps isHidden from CAT segments into queue state", () => {
     const state = projectFileCatToWorkspaceState(
       contentEditorFile({
@@ -488,7 +543,7 @@ describe("ContentEditorWorkspaceOrchestrator lazy segment ingest", () => {
     });
     const state = projectFileCatToWorkspaceState(file, "en-US", testIntl);
     const store = createCatWorkspace(state);
-    const untouchedSegment = store.getQueuePanelSegments("all", false)[1];
+    const untouchedSegment = store.queuePanelSegments[1];
 
     store.applySegmentTarget("segment-with-detail", {
       text: "Dang nhap vao khong gian lam viec",
@@ -502,8 +557,8 @@ describe("ContentEditorWorkspaceOrchestrator lazy segment ingest", () => {
       targetText: "Dang nhap vao khong gian lam viec",
       status: "needs_review",
     });
-    expect(store.segmentIntelligence?.["segment-with-detail"]?.segmentType).toBe("text");
-    expect(store.getQueuePanelSegments("all", false)[1]).toEqual(untouchedSegment);
+    expect(store.intelligenceState.bySegment?.["segment-with-detail"]?.segmentType).toBe("text");
+    expect(store.queuePanelSegments[1]).toEqual(untouchedSegment);
   });
 
   it("ignores target updates for segments that are not in the queue", () => {
@@ -526,7 +581,7 @@ describe("ContentEditorWorkspaceOrchestrator lazy comments ingest", () => {
     const store = createCatWorkspace(
       projectFileCatToWorkspaceState(contentEditorFile(), "en-US", testIntl),
     );
-    const untouchedSegment = store.getQueuePanelSegments("all", false)[0];
+    const untouchedSegment = store.queuePanelSegments[0];
 
     store.applySegmentComments("issue-string", [
       {
@@ -548,7 +603,7 @@ describe("ContentEditorWorkspaceOrchestrator lazy comments ingest", () => {
       },
     ]);
 
-    expect(store.getQueuePanelSegments("all", false)[0]).toEqual(untouchedSegment);
+    expect(store.queuePanelSegments[0]).toEqual(untouchedSegment);
     expect(store.getSegmentView("issue-string")).toMatchObject({
       id: "issue-string",
       hasOpenIssues: false,
@@ -579,7 +634,7 @@ describe("ContentEditorWorkspaceOrchestrator lazy comments ingest", () => {
 
     store.applySegmentComments("missing-segment", []);
 
-    expect(store.segmentComments.has("missing-segment")).toBe(false);
+    expect(store.segments.comments.has("missing-segment")).toBe(false);
   });
 });
 

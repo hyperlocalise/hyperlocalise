@@ -12,21 +12,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { FailureNotice } from "@/components/ui/failure-notice";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
+import { useIntl } from "react-intl";
 
 import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { apiClient } from "@/lib/api-client-instance";
 import { readApiResponseError } from "@/lib/api-error";
 import {
@@ -34,8 +24,8 @@ import {
   resolvedProjectBranchName,
 } from "@/lib/projects/branches/project-branch-name";
 
-import { projectFileDeleteDialogMessages as messages } from "./project-file-delete-dialog.messages";
-import { TrashIcon } from "@phosphor-icons/react";
+import { FileDeleteDialog } from "@/packages/files/changing-files/file-delete-dialog";
+import { fileDeleteDialogMessages as messages } from "@/packages/files/changing-files/file-delete-dialog.messages";
 
 export function ProjectFileDeleteDialog({
   open,
@@ -78,60 +68,31 @@ export function ProjectFileDeleteDialog({
     onSuccess: async () => {
       onOpenChange(false);
       onDeleted?.(file);
-      toast.success(intl.formatMessage(messages.deleted, { filename }));
       await queryClient.invalidateQueries({
         queryKey: ["project-files", organizationSlug, projectId],
       });
     },
-    onError: (error) => {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : intl.formatMessage(messages.deleteFailed, { filename }),
-      );
-    },
   });
 
   return (
-    <AlertDialog
+    <FileDeleteDialog
       open={open}
-      onOpenChange={(nextOpen) => {
-        if (!deleteFile.isPending) {
-          onOpenChange(nextOpen);
-        }
+      onOpenChange={(next) => {
+        onOpenChange(next);
+        if (!next) deleteFile.reset();
       }}
-    >
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>
-            <FormattedMessage {...messages.title} values={{ filename }} />
-          </AlertDialogTitle>
-          <AlertDialogDescription>
-            {branchName === DEFAULT_PROJECT_BRANCH_NAME ? (
-              <FormattedMessage {...messages.description} />
-            ) : (
-              <FormattedMessage {...messages.branchDescription} values={{ branch: branchName }} />
-            )}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={deleteFile.isPending}>
-            <FormattedMessage {...messages.cancel} />
-          </AlertDialogCancel>
-          <AlertDialogAction
-            variant="destructive"
-            disabled={deleteFile.isPending}
-            onClick={() => deleteFile.mutate()}
-          >
-            <TrashIcon data-icon="inline-start" />
-            {deleteFile.isPending ? (
-              <FormattedMessage {...messages.deleting} />
-            ) : (
-              <FormattedMessage {...messages.confirm} />
-            )}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+      filename={filename}
+      branchName={branchName === DEFAULT_PROJECT_BRANCH_NAME ? null : branchName}
+      pending={deleteFile.isPending}
+      failure={
+        deleteFile.error ? (
+          <FailureNotice
+            title={intl.formatMessage(messages.deleteFailed, { filename })}
+            reason={deleteFile.error.message}
+          />
+        ) : null
+      }
+      onConfirm={() => deleteFile.mutate()}
+    />
   );
 }

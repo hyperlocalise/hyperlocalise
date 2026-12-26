@@ -12,6 +12,10 @@
  */
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
+import type { BitbucketRepositories } from "@/lib/go-svc/go-svc-dev-tools-api";
+
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
+
 import { createInboxApi } from "./inbox-api";
 
 const FILE_ONLY_CONVERSATION_TEXT = "Please translate the attached source file.";
@@ -21,10 +25,12 @@ function stubInboxApiClient() {
   const sendMessagePost = vi.fn();
   const listGithubRepositoriesGet = vi.fn();
   const listGitlabProjectsGet = vi.fn();
-  const listBitbucketRepositoriesGet = vi.fn(async () =>
-    jsonResponse({ connected: false, repositories: [] }, 200),
-  );
+  const listBitbucketRepositories = vi.fn(async (): Promise<BitbucketRepositories> => ({
+    connected: false,
+    repositories: [],
+  }));
   const listConversations = vi.fn();
+  const getConversation = vi.fn();
   const listMessages = vi.fn();
   const listJobs = vi.fn();
   return {
@@ -32,12 +38,15 @@ function stubInboxApiClient() {
     sendMessagePost,
     listGithubRepositoriesGet,
     listGitlabProjectsGet,
-    listBitbucketRepositoriesGet,
+    bitbucketReads: { listBitbucketRepositories },
+    listBitbucketRepositories,
     listConversations,
+    getConversation,
     listMessages,
     listJobs,
     conversationReads: {
       list: listConversations,
+      get: getConversation,
       listMessages,
       listJobs,
     },
@@ -56,9 +65,6 @@ function stubInboxApiClient() {
             },
             gitlab: {
               projects: { $get: listGitlabProjectsGet },
-            },
-            bitbucket: {
-              repositories: { $get: listBitbucketRepositoriesGet },
             },
           },
         },
@@ -166,7 +172,8 @@ describe("createInboxApi FormData", () => {
   });
 
   it("merges GitHub repositories and GitLab projects into chat repository options", async () => {
-    const { client, listGithubRepositoriesGet, listGitlabProjectsGet } = stubInboxApiClient();
+    const { client, bitbucketReads, listGithubRepositoriesGet, listGitlabProjectsGet } =
+      stubInboxApiClient();
     listGithubRepositoriesGet.mockResolvedValue(
       jsonResponse(
         {
@@ -199,7 +206,7 @@ describe("createInboxApi FormData", () => {
       ),
     );
 
-    const api = createInboxApi(client);
+    const api = createInboxApi(client, undefined, bitbucketReads);
     await expect(api.listChatRepositories("acme")).resolves.toEqual([
       {
         archived: false,
@@ -229,21 +236,17 @@ describe("createInboxApi Bitbucket repositories", () => {
       client,
       listGithubRepositoriesGet,
       listGitlabProjectsGet,
-      listBitbucketRepositoriesGet,
+      listBitbucketRepositories,
+      bitbucketReads,
     } = stubInboxApiClient();
     listGithubRepositoriesGet.mockResolvedValue(jsonResponse({ error: "forbidden" }, 403));
     listGitlabProjectsGet.mockResolvedValue(jsonResponse({ projects: [] }, 200));
-    listBitbucketRepositoriesGet.mockResolvedValue(
-      jsonResponse(
-        {
-          connected: true,
-          repositories: [{ uuid: "{repo-uuid}", fullName: "acme/web", mainBranch: "main" }],
-        },
-        200,
-      ),
-    );
+    listBitbucketRepositories.mockResolvedValue({
+      connected: true,
+      repositories: [{ uuid: "{repo-uuid}", fullName: "acme/web", mainBranch: "main" }],
+    });
 
-    const api = createInboxApi(client);
+    const api = createInboxApi(client, undefined, bitbucketReads);
     await expect(api.listChatRepositories("acme")).resolves.toEqual([
       {
         archived: false,
@@ -262,15 +265,16 @@ describe("createInboxApi Bitbucket repositories", () => {
       client,
       listGithubRepositoriesGet,
       listGitlabProjectsGet,
-      listBitbucketRepositoriesGet,
+      listBitbucketRepositories,
+      bitbucketReads,
     } = stubInboxApiClient();
     listGithubRepositoriesGet.mockResolvedValue(jsonResponse({ error: "unavailable" }, 503));
     listGitlabProjectsGet.mockResolvedValue(jsonResponse({ error: "unavailable" }, 503));
-    listBitbucketRepositoriesGet.mockResolvedValue(
-      jsonResponse({ error: "bitbucket_unavailable" }, 503),
-    );
+    listBitbucketRepositories.mockRejectedValue(new Error("bitbucket_unavailable"));
 
-    await expect(createInboxApi(client).listChatRepositories("acme")).rejects.toThrow();
+    await expect(
+      createInboxApi(client, undefined, bitbucketReads).listChatRepositories("acme"),
+    ).rejects.toThrow();
   });
 
   it("sends the Bitbucket provider with a selected repository", async () => {
@@ -309,6 +313,80 @@ describe("createInboxApi Bitbucket repositories", () => {
 describe("createInboxApi conversation reads", () => {
   afterEach(() => {
     vi.restoreAllMocks();
+  });
+
+  it("loads one conversation by id with its participant and last message", async () => {
+    const { client, conversationReads, getConversation } = stubInboxApiClient();
+    getConversation.mockResolvedValue({
+      conversation: {
+        id: "conv_1",
+        organizationId: "org_1",
+        projectId: null,
+        source: "chat_ui",
+        title: "Translate docs",
+        sourceThreadId: null,
+        lastMessageAt: "2026-03-04T05:07:00.000Z",
+        createdAt: "2026-03-04T05:06:07.891Z",
+        updatedAt: "2026-03-04T05:07:00.000Z",
+        status: "active",
+      },
+      messages: [
+        {
+          id: "msg_1",
+          interactionId: "conv_1",
+          senderType: "user",
+          senderEmail: "ada@example.com",
+          text: "Please translate",
+          parts: null,
+          attachments: null,
+          createdAt: "2026-03-04T05:06:07.891Z",
+        },
+        {
+          id: "msg_2",
+          interactionId: "conv_1",
+          senderType: "agent",
+          senderEmail: null,
+          text: "Done",
+          parts: null,
+          attachments: null,
+          createdAt: "2026-03-04T05:07:00.000Z",
+        },
+      ],
+    });
+
+    const api = createInboxApi(client, conversationReads);
+    await expect(api.getConversation("acme", "conv_1")).resolves.toEqual({
+      id: "conv_1",
+      title: "Translate docs",
+      source: "chat_ui",
+      status: "active",
+      projectId: null,
+      lastMessageAt: "2026-03-04T05:07:00.000Z",
+      createdAt: "2026-03-04T05:06:07.891Z",
+      participantEmail: "ada@example.com",
+      lastMessage: { text: "Done", senderType: "agent", createdAt: "2026-03-04T05:07:00.000Z" },
+    });
+    expect(getConversation).toHaveBeenCalledWith("acme", "conv_1");
+  });
+
+  it("returns null when go-svc does not find the conversation", async () => {
+    const { client, conversationReads, getConversation } = stubInboxApiClient();
+    getConversation.mockRejectedValue(
+      new GoSvcClientError({ code: "not_found", message: "not_found", status: 404 }),
+    );
+
+    const api = createInboxApi(client, conversationReads);
+    await expect(api.getConversation("acme", "conv_private")).resolves.toBeNull();
+  });
+
+  it("still throws other conversation read failures", async () => {
+    const { client, conversationReads, getConversation } = stubInboxApiClient();
+    getConversation.mockRejectedValue(
+      new GoSvcClientError({ code: "internal_error", message: "boom", status: 500 }),
+    );
+
+    const api = createInboxApi(client, conversationReads);
+    await expect(api.getConversation("acme", "conv_1")).rejects.toThrow();
   });
 
   it("loads conversations, messages, and jobs from go-svc", async () => {

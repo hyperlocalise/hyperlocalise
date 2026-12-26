@@ -10,9 +10,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { createIntl } from "react-intl";
 import { describe, expect, it } from "vite-plus/test";
 
-import { getJobName, taskDetailSummary, type ApiJob } from "./jobs-page-view";
+import { formatJobTime, getJobName, type ApiJob } from "./job-row";
+import { getJobDisplayStatusMessage } from "./jobs-page-view.messages";
 
 function createJob(overrides: Partial<ApiJob> = {}): ApiJob {
   return {
@@ -89,58 +91,48 @@ describe("getJobName", () => {
   });
 });
 
-describe("taskDetailSummary", () => {
-  it("includes unfinished locales on a partially succeeded file job", () => {
-    const summary = taskDetailSummary(
-      createJob({
-        assigneeType: "agent",
-        status: "succeeded",
-        outcomePayload: {
-          outputFiles: [{ locale: "de-DE" }],
-          failedLocales: ["ja-JP"],
-          followUpJobId: "job_retry",
-        },
-      }),
-    );
+describe("getJobDisplayStatusMessage", () => {
+  const label = (job: Partial<ApiJob>) => getJobDisplayStatusMessage(createJob(job)).defaultMessage;
+  const translateTask = {
+    kind: "translation" as const,
+    assigneeType: "user" as const,
+    inputPayload: { sourceFileId: "file_1", metadata: { workflowTaskStep: "translate" } },
+  };
+  const proofreadTask = { kind: "proofread" as const, assigneeType: null };
 
-    expect(summary).toContain("Unfinished: ja-JP");
+  it("names a person's task by where it is in their work", () => {
+    expect(
+      label({ ...proofreadTask, status: "queued", afterJobId: "job_1" } as Partial<ApiJob>),
+    ).toBe("Waiting");
+    expect(label({ ...proofreadTask, status: "waiting_for_review", ownerUserId: null })).toBe(
+      "Open",
+    );
+    expect(label({ ...translateTask, status: "waiting_for_review", ownerUserId: "user_1" })).toBe(
+      "To do",
+    );
+    expect(label({ ...translateTask, status: "succeeded" })).toBe("Done");
+    expect(label({ ...proofreadTask, status: "cancelled" })).toBe("Cancelled");
   });
 
-  it("appends the stored failure reason for failed jobs", () => {
-    const summary = taskDetailSummary(
-      createJob({
-        assigneeType: "agent",
-        status: "failed",
-        lastError: "translating the json file failed. This is usually temporary — try again.",
-        inputPayload: {
-          sourceFileId: "file_abc",
-          targetLocales: ["ja-JP", "ko-KR"],
-        },
-        outcomePayload: {
-          failedLocales: ["ja-JP"],
-        },
-      }),
+  it("keeps the job statuses for AI jobs and jobs mirrored from a provider", () => {
+    expect(label({ kind: "translation", status: "queued" })).toBe("Queued");
+    expect(label({ kind: "translation", status: "succeeded" })).toBe("Succeeded");
+    expect(label({ ...translateTask, assigneeType: "agent", status: "succeeded" })).toBe(
+      "Succeeded",
     );
-
-    expect(summary).toContain(
-      "Translating the json file failed. This is usually temporary — try again.",
-    );
-    expect(summary).toContain("Unfinished: ja-JP");
+    expect(
+      label({ ...proofreadTask, status: "waiting_for_review", externalProviderKind: "crowdin" }),
+    ).toBe("Waiting for review");
   });
+});
 
-  it("does not append failure details for human-assigned jobs", () => {
-    const summary = taskDetailSummary(
-      createJob({
-        assigneeType: "user",
-        status: "failed",
-        lastError: "Marked failed by user",
-        inputPayload: {
-          sourceFileId: "file_abc",
-          targetLocales: ["ja-JP"],
-        },
-      }),
-    );
+describe("formatJobTime", () => {
+  const spanish = createIntl({ locale: "es-ES" });
+  const now = Date.parse("2026-06-01T00:00:00Z");
 
-    expect(summary).not.toContain("Marked failed by user");
+  it("speaks the chosen language, and counts far due dates in months and years", () => {
+    expect(formatJobTime("2026-06-02T00:00:00Z", spanish, now)).toBe("mañana");
+    expect(formatJobTime("2026-08-01T00:00:00Z", spanish, now)).toBe("dentro de 2 meses");
+    expect(formatJobTime("2028-06-01T00:00:00Z", spanish, now)).toBe("dentro de 2 años");
   });
 });

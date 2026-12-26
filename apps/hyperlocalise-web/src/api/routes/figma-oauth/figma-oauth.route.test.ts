@@ -85,15 +85,13 @@ async function createConnectedWorkspace() {
   const { apiKey } = await apiKeyFixture.createOwnedApiKey(identity, {
     name: "Figma OAuth key",
   });
-  const projectResponse = await projectFixture.createProjectViaApi(identity);
-  const projectBody = (await projectResponse.json()) as { project: { id: string } };
+  await projectFixture.createProjectViaApi(identity);
   const created = await createFigmaConnection({
     organizationId: auth.organization.localOrganizationId,
     userId: auth.user.localUserId,
     displayName: "Figma OAuth",
     apiKeyId: apiKey.id,
   });
-  projectBody;
 
   return { auth, created, identity };
 }

@@ -14,8 +14,8 @@
 
 import { useQuery } from "@tanstack/react-query";
 
-import { apiClient } from "@/lib/api-client-instance";
-import { readApiError } from "@/lib/api-error";
+import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
 /** A job template a project or project template can preselect. */
 export type JobTemplateOption = { id: string; name: string };
@@ -28,19 +28,17 @@ export function useJobTemplateOptions(
   organizationSlug: string,
   options: { enabled?: boolean; errorMessage: string },
 ) {
+  const { client } = useGoSvcClient();
   return useQuery({
     queryKey: jobTemplateOptionsQueryKey(organizationSlug),
     enabled: options.enabled ?? true,
-    queryFn: async (): Promise<JobTemplateOption[]> => {
-      const response = await apiClient.api.orgs[":organizationSlug"]["job-templates"].$get({
-        param: { organizationSlug },
-        query: {},
-      });
-      if (!response.ok) {
-        throw new Error(await readApiError(response, options.errorMessage));
+    queryFn: async ({ signal }): Promise<JobTemplateOption[]> => {
+      try {
+        const body = await client.jobTemplate.list(organizationSlug, { signal });
+        return body.jobTemplates.map((template) => ({ id: template.id, name: template.name }));
+      } catch (error) {
+        throw new Error(goSvcErrorMessage(error, options.errorMessage), { cause: error });
       }
-      const body = await response.json();
-      return body.jobTemplates.map((template) => ({ id: template.id, name: template.name }));
     },
   });
 }

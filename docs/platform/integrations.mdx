@@ -9,13 +9,17 @@ Connect the systems that hold your content or provide tools for your workflows. 
 | --- | --- |
 | GitHub repositories and events | [Connect GitHub](/platform/connections/github) |
 | Intercom Help Center articles | [Localize Intercom Help Center articles](/platform/connections/intercom) |
+| Zendesk help center articles | [Localize Zendesk help center articles](/platform/connections/zendesk) |
 | Braze | [Localize Braze](/platform/connections/braze) (Email Templates or Campaigns & Canvas) |
 | HubSpot | [Localize HubSpot](/platform/connections/hubspot) (emails, forms, blog posts, landing pages, and website pages). Connect HubSpot from **Integrations**, then use **Translate HubSpot content**. |
 | Mailchimp | [Localize Mailchimp](/platform/connections/mailchimp) (regular campaigns; HTML user templates only). Connect Mailchimp from **Integrations**, then use **Translate Mailchimp content**. |
-| Linear | [Connect Linear](/platform/connections/linear). Connect Linear from **Integrations** by signing in to your Linear account. |
+| Linear | [Connect Linear](/platform/connections/linear). Connect Linear from **Integrations** or a QA page by signing in to your Linear account. |
+| Jira | [Connect Jira](/platform/connections/jira). Connect Jira Cloud from **Integrations**, a QA page or a query by signing in to your Atlassian account. |
 | Iterable | [Localize Iterable](/platform/connections/iterable) (email, in-app, push, SMS, and snippets) |
 | Contentful | [Localize Contentful](/platform/connections/contentful) (entries translated on publish and written back as drafts) |
 | Google Drive | [Google Drive](/integrations/google-drive) (Docs, Sheets, Slides, and supported files in chosen folders) |
+| Notion pages and databases | [Translate Notion pages](/platform/connections/notion-pages) (each translation is a page of its own) |
+| Notion style guides | [Use Notion pages as guidelines](/platform/connections/notion) (a linked page stays up to date) |
 | Slack | [Slack](#slack) (an agent in mentions and DMs, plus automation and workflow notifications) |
 | Canva | [Localize Canva](/platform/connections/canva) |
 | Figma | [Localize Figma](/platform/connections/figma) |
@@ -62,9 +66,9 @@ Connected GitLab projects can be used as repository context in chat: select a pr
 
 An admin or localization manager connects the workspace to GitLab under **Integrations → GitLab** → **Add connection**: give it a name, choose **GitLab.com** or **Your company's GitLab server** (with its `https` address), and enter an access token. Hyperlocalise checks the address and the token before saving, and checks each connection again whenever you open the row. Syncing files with GitLab needs a connection.
 
-- A workspace can hold several connections, each with its own token. Chat and automations use the **default** one; each project's **Sync** settings pick the connection to run with. Mark another connection as the default with **Use for chat and automations**.
+- A workspace can hold several connections, each with its own token. Chat and automations use the **default** one; each project sync picks the connection to run with. Mark another connection as the default with **Use for chat and automations**.
 - Everyone in the workspace reaches whatever a connection's token can reach. GitLab has no per-project switch like GitHub's, so choose each token with care: on GitLab.com, a project or group access token, or a dedicated account that belongs only to the projects to sync; on your own server, a token from a non-admin user. Give the token's user or group the **Developer** role on the projects to sync: Reporter can only pull, and Guest can't read files at all. Give it the `api` scope to send merge requests; with `read_api` and `read_repository` only, syncs pull and each run says translations weren't sent. Set an expiry. When you open the row, each connection's line says whether its token can send or only pull, when it expires, and warns when it can read no projects. A connection used by a few projects can carry a token that reaches only their repositories; anyone who can change a project's settings can still pick any of the workspace's connections for its sync.
-- **Change** replaces a connection's name, address or token (the token is always entered again); project syncs that use it follow the change. **Remove** asks you to confirm and says how many project syncs use the connection; those syncs stop until they are given another connection in the project's Sync settings. Removing the default makes the oldest remaining connection the default; removing the last one sends chat and automations back to members' own GitLab.com sign-ins.
+- **Change** replaces a connection's name, address or token (the token is always entered again); project syncs that use it follow the change. **Disconnect** asks you to confirm and says how many project syncs use the connection; those syncs stop until they are given another connection on the project's **Sync** page. Removing the default makes the oldest remaining connection the default; removing the last one sends chat and automations back to members' own GitLab.com sign-ins.
 - Paste links from the default connection's GitLab into chat; links from another GitLab server get a reply saying they aren't used.
 - Automations name a project by its path, so pointing the default connection at another server, or removing it, points them at the new default, or back at their authors' own GitLab.com sign-ins. Project syncs and visual workflow Content sync steps also remember the project's id and refuse to run when the path on the new connection names another project. When the default's server address changes, chats stop using projects from the old one.
 - A company server must be reachable from the internet. Hyperlocalise reaches it only from
@@ -73,7 +77,7 @@ An admin or localization manager connects the workspace to GitLab under **Integr
 
 ### Your own GitLab.com sign-in
 
-While the workspace has no GitLab connection, an admin or localization manager can sign in with their own GitLab.com account from the **GitLab.com sign-in** row below the GitLab row. It serves chat and the automations that person creates; it can't sync files. Once the workspace connects GitLab, the row stays only for people whose own sign-in is stored, marked as not in use, so they can remove it; their sign-ins come back into use if the workspace connection is removed.
+While the workspace has no GitLab connection, an admin or localization manager can sign in with their own GitLab.com account from the **GitLab.com sign-in** row under **Source control**. It serves chat and the automations that person creates; it can't sync files. Once the workspace connects GitLab, the row stays only for people whose own sign-in is stored, marked as not in use, so they can remove it; their sign-ins come back into use if the workspace connection is removed.
 
 
 ## Bitbucket
@@ -111,8 +115,11 @@ To let an automation call tools on an external MCP server:
 
 1. Open **Integrations** → **MCP Server**.
 2. Enter a display name, HTTPS endpoint, transport (`http` or `sse`), and the required authentication.
-3. Save and validate the connection.
-4. Add the **MCP Server** tool to an automation and select the connection.
+3. Select **Save**. Platform asks the server for its tools and lists them.
+4. Tick the tools automations may use, then select **Save tools**. Nothing is ticked at first, and an automation can call only the ticked tools. Some tools change data on the server, so tick only what your automations need.
+5. Add the **MCP Server** tool to an automation and select the connection. Say in the automation's instructions what it should look up or do on the server.
+
+To change the list later, open the server in **Integrations** and select **Choose tools**. A run fails with a reason when no tool is ticked, or when the server can't be reached or refuses the sign-in.
 
 This connects Platform to an external server. To connect an agent such as Cursor to Platform, use the [hosted MCP server](/platform/mcp) instead.
 
@@ -126,7 +133,7 @@ An admin or localization manager connects Slack from **Integrations** with **Con
 
 ### Slack Connect
 
-The Slack Connect invitation on workspace **Overview**, when available, creates a shared support channel with the Hyperlocalise team. It is separate from the Slack integration. See [Contact support](/platform/help/contact-support).
+The Slack Connect invitation, which **Overview** can show while you set up a new workspace, creates a shared support channel with the Hyperlocalise team. It is separate from the Slack integration. See [Contact support](/platform/help/contact-support).
 
 ## API keys and tokens
 
@@ -134,7 +141,7 @@ Manage organization keys and personal tokens in [Settings](/platform/settings). 
 
 ## Translation management systems
 
-Connect supported Crowdin, Lokalise, Phrase Strings, or Smartling workflows through
+Connect supported Crowdin, Lokalise, Phrase, or Smartling workflows through
 [Platform TMS integrations](/platform/tms). For repository and CI operations, use
 the [all-in-one Hyperlocalise CLI](/cli/storage/overview). Provider-specific
 commands and Platform connections have separate capabilities and credentials.

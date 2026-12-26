@@ -17,7 +17,6 @@ import {
   buildLocaleProgressRow,
   emptyLocaleProgressRow,
   findLocaleProgressRecord,
-  localeBadgeCode,
   remainingCount,
   toProgressPercent,
 } from "./project-locale-progress";
@@ -52,14 +51,6 @@ describe("remainingCount", () => {
   });
 });
 
-describe("localeBadgeCode", () => {
-  it("uses the language subtag", () => {
-    expect(localeBadgeCode("vi-VN")).toBe("VI");
-    expect(localeBadgeCode("fr-FR")).toBe("FR");
-    expect(localeBadgeCode("zh-Hant-TW")).toBe("ZH");
-  });
-});
-
 describe("findLocaleProgressRecord", () => {
   it("matches Crowdin language ids to BCP-47 tags", () => {
     const records = { vi: { translationProgress: 14 } };
@@ -68,6 +59,20 @@ describe("findLocaleProgressRecord", () => {
       value: { translationProgress: 14 },
     });
     expect(findLocaleProgressRecord(records, "fr-FR")).toBeUndefined();
+  });
+
+  it("never uses a sibling region's record", () => {
+    const records = { "pt-PT": { translationProgress: 90 }, "es-ES": { translationProgress: 10 } };
+    expect(findLocaleProgressRecord(records, "pt-BR")).toBeUndefined();
+    expect(findLocaleProgressRecord(records, "pt")).toBeUndefined();
+    expect(findLocaleProgressRecord(records, "pt-PT")).toEqual({
+      key: "pt-PT",
+      value: { translationProgress: 90 },
+    });
+    expect(findLocaleProgressRecord({ es: { translationProgress: 5 } }, "es-MX")).toEqual({
+      key: "es",
+      value: { translationProgress: 5 },
+    });
   });
 });
 

@@ -17,7 +17,7 @@ These are the fixed limits in Hyperlocalise Platform. Plan limits, such as seats
 | Image pasted in the editor | 10 MB |
 | Issue sheet import | CSV, XLS, or XLSX up to 2 MB and 2,000 rows |
 | Google Drive file | 100 MB |
-| Custom placeholder patterns | 20 patterns per file, 200 characters each |
+| Custom placeholder patterns | 20 patterns per project or file, 200 characters each |
 
 When a file is too large, split it into smaller files, for example one file per feature or page.
 
@@ -25,18 +25,18 @@ When a file is too large, split it into smaller files, for example one file per 
 
 | What | Limit |
 | --- | --- |
-| Translation memory import | 100 MB per CSV or TMX file |
+| Translation memory import | 100 MB per TMX, XLIFF, XLSX, or CSV file |
 | Very long segments | Not stored in translation memory, because they cannot be reused as exact matches |
 | Pre-translation match threshold | 50% to 100% |
 
-Split a large TMX into several files to import it.
+Split a large file into several files to import it.
 
 ## Dictionaries
 
 | What | Limit |
 | --- | --- |
 | Words per dictionary | 20,000 |
-| Word length | 64 characters, no spaces |
+| Word or phrase length | 64 characters |
 | Accepted words a project checks per locale | 5,000, across all its dictionaries |
 
 ## Jobs and strings
@@ -60,6 +60,7 @@ Split a large TMX into several files to import it.
 
 | What | Limit |
 | --- | --- |
+| Requests to `public-api.hyperlocalise.com` | 1,200 a minute for each token. Responses show the budget in `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset`. Over it, requests return `429 rate_limited`. |
 | Reports | 30 requests a minute, in bursts of 10 |
 | Jobs per hour | A workspace can start a limited number of jobs each hour. A request that needs more returns `429 organization_job_budget_exceeded`. |
 | CDN content | Cached for one hour. Poll no more often than every 15 minutes. |

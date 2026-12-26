@@ -184,6 +184,12 @@ export function formatActionError(error: unknown): string {
         return "That language is not in the project. Reload languages or update project settings.";
       case "figma_project_not_found":
         return "That project is no longer available. Choose another project.";
+      case "project_not_found":
+        return "You do not have access to that project in Hyperlocalise. Choose another project.";
+      case "project_edit_forbidden":
+        return "You need permission to edit this project. Ask a workspace admin.";
+      case "organization_access_denied":
+        return "The account behind this connection no longer has access to the workspace. Connect again.";
       case "figma_api_key_unauthorized":
         return "The API key for this Figma connection is invalid or missing permissions.";
       case "figma_locales_failed":

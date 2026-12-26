@@ -6,9 +6,13 @@ const (
 	// JevModelID is TypeSafe AI's Jev decision model on AI Gateway. Text and
 	// JSON state only.
 	JevModelID = "typesafe-ai/jev"
-	// GeminiDecisionModelID is Google's Gemini Decision 1 model on AI Gateway.
+	// GeminiDecision1ModelID selects Google's original decision model.
+	GeminiDecision1ModelID = "google/gemini-decision-1"
+	// GeminiDecision2ModelID selects Google's latest decision model.
+	GeminiDecision2ModelID = "google/gemini-decision-2"
+	// GeminiDecisionModelID is the default Gemini decision model.
 	// It accepts image state parts in addition to text and JSON.
-	GeminiDecisionModelID = "google/gemini-decision-1"
+	GeminiDecisionModelID = GeminiDecision2ModelID
 )
 
 // QuestionType is a typed decision question kind.

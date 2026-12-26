@@ -45,7 +45,7 @@ async function ProjectCreateAutomationPageLoader({
   ]);
 
   if (!automationsEnabled) {
-    return <FeatureTeaserPage feature="automations" scope="project" />;
+    return <FeatureTeaserPage feature="automations" />;
   }
 
   // Workflows belong to the workspace, so a project starts agents alone.

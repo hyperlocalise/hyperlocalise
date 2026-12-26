@@ -42,6 +42,8 @@ export type GitLabArchiveOutput = {
   revision: string;
   archive: Buffer;
   fileCount: number;
+  /** Clone depth go-svc used: 1 when recent history did not fit its `.git` limit. */
+  depth: number;
 };
 
 type ForwardResponseBody = {
@@ -54,6 +56,7 @@ type ArchiveResponseBody = {
   revision: string;
   archiveBase64: string;
   fileCount: number;
+  depth?: number;
 };
 
 export type GitLabEgressInput = {
@@ -97,13 +100,14 @@ export class GoSvcGitlabApi {
   }
 
   async archive(input: GitLabArchiveInput): Promise<GitLabArchiveOutput> {
+    const requestedDepth = input.depth ?? 1;
     const body = await this.request.json<ArchiveResponseBody>("/internal/gitlab/archive", {
       method: "POST",
       body: {
         baseUrl: input.baseUrl,
         repositoryFullName: input.repositoryFullName,
         revision: input.revision,
-        depth: input.depth ?? 1,
+        depth: requestedDepth,
         accessToken: input.accessToken,
       },
       signal: input.signal,
@@ -112,6 +116,7 @@ export class GoSvcGitlabApi {
       revision: body.revision,
       archive: decodeBase64(body.archiveBase64),
       fileCount: body.fileCount,
+      depth: typeof body.depth === "number" ? body.depth : requestedDepth,
     };
   }
 

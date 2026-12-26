@@ -1,0 +1,23 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "qaenforce",
+    srcs = ["qaenforce.go"],
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/i18n/qaenforce",
+    visibility = ["//:__subpackages__"],
+    deps = [
+        "//internal/i18n/qavalidate",
+        "//internal/i18n/segmentvalidate",
+        "//internal/qapolicy",
+    ],
+)
+
+go_test(
+    name = "qaenforce_test",
+    srcs = ["qaenforce_test.go"],
+    embed = [":qaenforce"],
+    deps = [
+        "//internal/i18n/segmentvalidate",
+        "@com_github_stretchr_testify//require",
+    ],
+)

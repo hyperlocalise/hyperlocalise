@@ -40,6 +40,7 @@ export default async function TermsPage({ params }: TermsPageProps) {
 
   return (
     <LegalPage
+      data-testid="page-terms"
       locale={locale}
       eyebrow="Legal"
       title="Terms of service"

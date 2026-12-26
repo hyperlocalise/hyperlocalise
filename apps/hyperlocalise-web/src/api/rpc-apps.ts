@@ -17,7 +17,6 @@ import {
   createOrgAgentsRoutes,
   createOrgInboxRoutes,
   createOrgIntegrationsRoutes,
-  createOrgKnowledgeRoutes,
   createOrgProjectsRoutes,
   createOrgTmsRoutes,
   createOrgWorkspaceRoutes,
@@ -50,10 +49,6 @@ function createOrgInboxRpcApp() {
     .route("/orgs/:organizationSlug", createOrgInboxRoutes(rpcOrgRouteOptions));
 }
 
-function createOrgKnowledgeRpcApp() {
-  return new Hono().basePath("/api").route("/orgs/:organizationSlug", createOrgKnowledgeRoutes());
-}
-
 function createOrgProjectsRpcApp() {
   return new Hono()
     .basePath("/api")
@@ -61,9 +56,7 @@ function createOrgProjectsRpcApp() {
 }
 
 function createOrgTmsRpcApp() {
-  return new Hono()
-    .basePath("/api")
-    .route("/orgs/:organizationSlug", createOrgTmsRoutes(rpcOrgRouteOptions));
+  return new Hono().basePath("/api").route("/orgs/:organizationSlug", createOrgTmsRoutes());
 }
 
 function createOrgIntegrationsRpcApp() {
@@ -83,7 +76,6 @@ function createOrgWorkspaceRpcApp() {
 export type AuthRpcAppType = ReturnType<typeof createAuthRpcApp>;
 export type V1RpcAppType = ReturnType<typeof createV1RpcApp>;
 export type OrgInboxRpcAppType = ReturnType<typeof createOrgInboxRpcApp>;
-export type OrgKnowledgeRpcAppType = ReturnType<typeof createOrgKnowledgeRpcApp>;
 export type OrgProjectsRpcAppType = ReturnType<typeof createOrgProjectsRpcApp>;
 export type OrgTmsRpcAppType = ReturnType<typeof createOrgTmsRpcApp>;
 export type OrgIntegrationsRpcAppType = ReturnType<typeof createOrgIntegrationsRpcApp>;

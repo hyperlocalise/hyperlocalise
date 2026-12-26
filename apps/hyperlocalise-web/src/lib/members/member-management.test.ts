@@ -55,7 +55,7 @@ describe("member-management", () => {
   it("maps roles to member table badge variants", () => {
     expect(getRoleBadgeVariant("admin")).toBe("outline");
     expect(getRoleBadgeVariant("member")).toBe("outline");
-    expect(getRoleBadgeClassName("admin")).toContain("grove");
+    expect(getRoleBadgeClassName("admin")).toContain("bg-success-muted");
     expect(getRoleBadgeClassName("localization_manager")).toContain("bg-muted");
     expect(getRoleBadgeClassName("reviewer")).toContain("bg-transparent");
   });

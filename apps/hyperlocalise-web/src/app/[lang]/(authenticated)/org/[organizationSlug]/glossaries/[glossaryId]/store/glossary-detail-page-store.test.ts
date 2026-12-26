@@ -10,15 +10,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-// @vitest-environment happy-dom
-
 import { describe, expect, it } from "vite-plus/test";
 
-import {
-  EMPTY_CONCEPT_FILTER_DRAFT,
-  GlossaryDetailPageStore,
-  modifiedFromIso,
-} from "./glossary-detail-page-store";
+import { GlossaryDetailPageStore, parseGlossaryDetailTab } from "./glossary-detail-page-store";
 
 function createStore() {
   return new GlossaryDetailPageStore("acme", "glo_1");
@@ -31,86 +25,9 @@ describe("GlossaryDetailPageStore", () => {
     expect(store.conceptHref("con_1")).toBe("/org/acme/glossaries/glo_1/concepts/con_1");
   });
 
-  it("resets pagination when search or sort changes", () => {
-    const store = createStore();
-    store.goToNextConceptPage("cursor-2");
-    expect(store.conceptCursor).toBe("cursor-2");
-
-    store.setConceptSearch("checkout");
-    expect(store.conceptSearch).toBe("checkout");
-    expect(store.conceptCursor).toBeUndefined();
-    expect(store.conceptCursorStack).toEqual([]);
-
-    store.goToNextConceptPage("cursor-2");
-    store.toggleConceptSort();
-    expect(store.conceptSort).toBe("desc");
-    expect(store.conceptCursor).toBeUndefined();
-  });
-
-  it("walks concept pages forward and back", () => {
-    const store = createStore();
-    store.goToNextConceptPage("page-2");
-    store.goToNextConceptPage("page-3");
-    expect(store.conceptCursor).toBe("page-3");
-    expect(store.conceptCursorStack).toEqual(["", "page-2"]);
-
-    store.goToPreviousConceptPage();
-    expect(store.conceptCursor).toBe("page-2");
-    store.goToPreviousConceptPage();
-    expect(store.conceptCursor).toBeUndefined();
-    store.goToPreviousConceptPage();
-    expect(store.conceptCursor).toBeUndefined();
-  });
-
-  it("applies filter-dialog drafts and counts active filters", () => {
-    const now = Date.parse("2026-10-17T00:00:00.000Z");
-    const store = createStore();
-    store.openFilterDialog();
-    store.updateFilterDraft("locale", "fr-FR");
-    store.updateFilterDraft("modified", "24h");
-    store.updateFilterDraft("linguisticStatus", "preferred");
-    store.updateFilterDraft("author", "all");
-    expect(store.filterDraftIsEmpty).toBe(false);
-
-    store.applyConceptFilters(now);
-    expect(store.filterDialogOpen).toBe(false);
-    expect(store.conceptLocale).toBe("fr-FR");
-    expect(store.conceptModified).toBe("24h");
-    expect(store.conceptLinguisticStatus).toBe("preferred");
-    expect(store.conceptAuthor).toBe("");
-    expect(store.conceptModifiedFrom).toBe(modifiedFromIso("24h", now));
-    expect(store.activeDropdownFilterCount).toBe(3);
-    expect(store.activeFilterCount).toBe(3);
-    expect(store.canExportFiltered).toBe(true);
-    expect(store.filteredExportLocales).toEqual(["fr-FR"]);
-
-    store.setConceptSearch("pay");
-    expect(store.activeFilterCount).toBe(4);
-
-    store.clearAllConceptFilters();
-    expect(store.conceptSearch).toBe("");
-    expect(store.conceptLocale).toBe("");
-    expect(store.conceptModifiedFrom).toBeUndefined();
-    expect(store.activeFilterCount).toBe(0);
-    expect(store.canExportFiltered).toBe(false);
-  });
-
-  it("resets only the draft when clearing the filter dialog", () => {
-    const store = createStore();
-    store.openFilterDialog();
-    store.updateFilterDraft("locale", "de-DE");
-    store.applyConceptFilters();
-    store.openFilterDialog();
-    store.updateFilterDraft("partOfSpeech", "noun");
-    store.clearFilterDraft();
-
-    expect(store.filterDraft).toEqual(EMPTY_CONCEPT_FILTER_DRAFT);
-    expect(store.conceptLocale).toBe("de-DE");
-  });
-
   it("opens export on the filtered scope when filters are active", () => {
     const store = createStore();
-    store.setConceptSearch("checkout");
+    store.concepts.setSearch("checkout");
     store.openExportDialog();
     expect(store.exportDialogOpen).toBe(true);
     expect(store.exportScope).toBe("filtered");
@@ -131,34 +48,23 @@ describe("GlossaryDetailPageStore", () => {
     });
   });
 
-  it("tracks name-draft save eligibility and escape revert", () => {
+  it("exports the locale picked in the Filter menu, but not the term status", () => {
     const store = createStore();
-    store.syncNameDraft("Brand terms");
-    expect(store.canSaveName("Brand terms")).toBe(false);
-
-    store.setNameDraft("  Brand glossary  ");
-    expect(store.trimmedNameDraft()).toBe("Brand glossary");
-    expect(store.canSaveName("Brand terms")).toBe(true);
-
-    store.revertNameDraft("Brand terms");
-    expect(store.nameDraft).toBe("Brand terms");
-    expect(store.consumeSkipNameBlurSave()).toBe(true);
-    expect(store.consumeSkipNameBlurSave()).toBe(false);
+    store.concepts.setUsageStatus("forbidden");
+    expect(store.canExportFiltered).toBe(false);
+    store.concepts.toggleFilter("locale", "fr-FR");
+    expect(store.canExportFiltered).toBe(true);
+    expect(store.filteredExportLocales).toEqual(["fr-FR"]);
+    store.concepts.clearAllFilters();
+    expect(store.canExportFiltered).toBe(false);
   });
 
-  it("resets import dialog chrome when it closes", () => {
-    const store = createStore();
-    const file = new File(["term"], "terms.csv", { type: "text/csv" });
-    store.setImportDialogOpen(true);
-    store.setImportFile(file);
-    expect(store.importDeduplicate).toBe(true);
-    store.setImportDeduplicate(false);
-    store.setImportDiagnostics([{ severity: "error", code: "bad_row", message: "Invalid" }]);
-
-    store.setImportDialogOpen(false);
-    expect(store.importDialogOpen).toBe(false);
-    expect(store.importFile).toBeNull();
-    expect(store.importDeduplicate).toBe(true);
-    expect(store.importDiagnostics).toEqual([]);
+  it("keeps the open tab in the address and falls back to Concepts", () => {
+    const store = new GlossaryDetailPageStore("acme", "glossary-1");
+    expect(store.tabHref("concepts")).toBe("/org/acme/glossaries/glossary-1");
+    expect(store.tabHref("proposals")).toBe("/org/acme/glossaries/glossary-1?tab=proposals");
+    expect(parseGlossaryDetailTab("settings")).toBe("settings");
+    expect(parseGlossaryDetailTab("nope")).toBe("concepts");
+    expect(parseGlossaryDetailTab(null)).toBe("concepts");
   });
 });

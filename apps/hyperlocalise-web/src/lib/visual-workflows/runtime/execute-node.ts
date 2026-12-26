@@ -12,9 +12,16 @@
  */
 import { validateContentSyncConfig } from "@/lib/agents/content-sync/content-sync-config";
 import { executeContentSyncConfig } from "@/lib/agents/content-sync/execute-content-sync";
-import { ensureAiFeaturesAllowed } from "@/lib/billing/ai-features";
+import { AI_DISABLED_CODE, aiDisabledMessage } from "@/lib/ai/ai-disabled";
+import {
+  AI_FEATURES_CHECK_FAILED_CODE,
+  type AiFeaturesError,
+  ensureAiFeaturesAllowed,
+} from "@/lib/billing/ai-features";
 import { db, schema } from "@/lib/database/client";
-import { isErr } from "@/lib/primitives/result/results";
+import { createLogger } from "@/lib/log";
+import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
+import { safeErrorLogFields } from "@/lib/safe-error-log-fields";
 import { readBoundedResponseBody, withPublicHttpFetch } from "@/lib/security/public-http-fetch";
 
 import type { CanonicalVisualWorkflowNode } from "../schema/types";
@@ -23,6 +30,10 @@ import { runPickAssigneeAction } from "./assignment-actions";
 import { executeLogicVisualWorkflowNode } from "./execute-logic-node";
 import { executeFileConvertNode, executeFileReadNode, executeFileWriteNode } from "./file-nodes";
 import type { VisualWorkflowNodeExecutionResult } from "./execution-result";
+import {
+  runCreatePullRequestAction,
+  type CreatePullRequestProviderAdapter,
+} from "./create-pull-request-action";
 import { resolveVisualWorkflowTemplate } from "./expressions";
 import {
   appendQueryParams,
@@ -46,8 +57,11 @@ import {
   runUpdateJobAction,
 } from "./localization-actions";
 import { runApplyJobTemplateAction } from "./job-template-actions";
+import { executeTmsNode } from "./tms/execute-tms-node";
+import { runCreateIssueAction } from "./create-issue-action";
 import { runNotifyEmailAction, runNotifySlackAction } from "./notify-actions";
 import { runListReviewWorkAction } from "./review-work-actions";
+import { runPromoteToMasterTmAction } from "./promote-to-master-tm-node";
 import { implicitBatchWorkScope } from "./implicit-batch-scope";
 import {
   runScopedCheckProgressAction,
@@ -59,9 +73,44 @@ import {
 export type { VisualWorkflowNodeExecutionResult } from "./execution-result";
 
 import { and, eq } from "drizzle-orm";
-import { z } from "zod";
 import { WORKFLOW_LIMITS } from "./limits";
+
+const logger = createLogger("visual-workflow-execute-node");
+
 const MAX_HTTP_BODY_CHARS = 8_000;
+
+/** The gate of a step that sends its input to a model, whichever projects the input came from. */
+async function ensureStepMayUseAi(input: {
+  node: CanonicalVisualWorkflowNode;
+  context: VisualWorkflowExecutionContext;
+  organizationId: string;
+  visualWorkflowId?: string;
+  visualWorkflowRunId?: string;
+}): Promise<Result<void, AiFeaturesError>> {
+  // The workspace's switch, plan and credit.
+  const aiFeatures = await ensureAiFeaturesAllowed({
+    organizationId: input.organizationId,
+    projectId: null,
+  });
+  if (isErr(aiFeatures)) return aiFeatures;
+  try {
+    const { readStepAiDisabledBy } = await import("./step-ai-policy");
+    const disabledBy = await readStepAiDisabledBy({ ...input, config: input.node.config });
+    return disabledBy
+      ? err({ code: AI_DISABLED_CODE, message: aiDisabledMessage(disabledBy) })
+      : ok(undefined);
+  } catch (error) {
+    // The database error names the query; the run only shows that the check failed.
+    logger.error(
+      { runId: input.visualWorkflowRunId, ...safeErrorLogFields(error) },
+      "workflow AI access check failed",
+    );
+    return err({
+      code: AI_FEATURES_CHECK_FAILED_CODE,
+      message: "Unable to verify AI feature access.",
+    });
+  }
+}
 
 export async function executeVisualWorkflowNode(input: {
   node: CanonicalVisualWorkflowNode;
@@ -72,6 +121,7 @@ export async function executeVisualWorkflowNode(input: {
   signal?: AbortSignal;
   inputsResolved?: boolean;
   idempotencyKey?: string;
+  createPullRequestAdapter?: CreatePullRequestProviderAdapter;
 }): Promise<VisualWorkflowNodeExecutionResult> {
   const { node, context } = input;
   const text = (value: string) =>
@@ -278,6 +328,25 @@ export async function executeVisualWorkflowNode(input: {
         contextOverrides: node.config.contextOverrides,
         signal: input.signal,
       });
+    case "action.create_pull_request":
+      return runCreatePullRequestAction({
+        adapter: input.createPullRequestAdapter,
+        provider: node.config.provider,
+        organizationId: input.organizationId,
+        idempotencyKey: input.idempotencyKey,
+        connectionId: text(node.config.connectionId).trim(),
+        repositoryId: text(node.config.repositoryId).trim(),
+        repositoryFullName: text(node.config.repositoryFullName).trim(),
+        headRef: text(node.config.headRef).trim(),
+        baseRef: text(node.config.baseRef).trim(),
+        changeReference: text(node.config.changeReference).trim(),
+        title: text(node.config.title),
+        description: text(node.config.description),
+        draft: node.config.draft,
+        reviewers: list(node.config.reviewers),
+        labels: list(node.config.labels),
+        signal: input.signal,
+      });
     case "action.create_task": {
       const targetLocales = list(node.config.targetLocales);
       const configuredScope = node.config.scope;
@@ -376,6 +445,7 @@ export async function executeVisualWorkflowNode(input: {
       return runApplyJobTemplateAction({
         organizationId: input.organizationId,
         idempotencyKey: input.idempotencyKey,
+        visualWorkflowId: input.visualWorkflowId,
         templateId: node.config.templateId,
         templateRevision: node.config.templateRevision,
         projectId: text(node.config.projectId).trim(),
@@ -463,6 +533,12 @@ export async function executeVisualWorkflowNode(input: {
         organizationId: input.organizationId,
         projectId: text(node.config.projectId).trim(),
         pathPrefix: text(node.config.pathPrefix),
+      });
+    case "action.promote_to_master_tm":
+      return runPromoteToMasterTmAction({
+        organizationId: input.organizationId,
+        projectId: text(node.config.projectId).trim(),
+        targetLocale: text(node.config.targetLocale),
       });
     case "action.list_review_work":
       return runListReviewWorkAction({
@@ -561,6 +637,10 @@ export async function executeVisualWorkflowNode(input: {
         taskIds: list(node.config.taskIds),
         preTranslationId: text(node.config.preTranslationId),
       });
+    case "action.tms_create_job":
+    case "action.tms_check_progress":
+    case "action.tms_get_translations":
+      return executeTmsNode({ ...input, config: node.config, text, list });
     case "action.content_sync": {
       const projectId = text(node.config.projectId).trim();
       const connectionId = text(node.config.connectionId).trim();
@@ -583,7 +663,8 @@ export async function executeVisualWorkflowNode(input: {
         providerFolder: text(node.config.providerFolder).trim(),
         projectFolder,
         branch: text(node.config.branch ?? "").trim(),
-        pathTemplate: text(node.config.pathTemplate ?? "").trim(),
+        // `{{locale}}` is the sync's own placeholder, not a workflow expression: taken as written.
+        pathTemplate: (node.config.pathTemplate ?? "").trim(),
       });
       if (isErr(syncValidation)) {
         return {
@@ -622,14 +703,9 @@ export async function executeVisualWorkflowNode(input: {
         workflowId,
         runId: input.visualWorkflowRunId ?? input.idempotencyKey ?? crypto.randomUUID(),
         syncConfig: syncValidation.value,
-        // A GitLab or Bitbucket step keeps one review of its own; two steps in a workflow must
-        // not rebuild each other's branch. GitHub steps keep their branch per run.
-        ...(syncValidation.value.provider === "gitlab" ||
-        syncValidation.value.provider === "bitbucket"
-          ? {
-              pullRequestBranchKey: `workflow-${workflowId}-${node.id.replace(/[^A-Za-z0-9_-]/g, "-")}`,
-            }
-          : {}),
+        // Each step keeps one review of its own, updated in place on every run; two steps in a
+        // workflow must not rebuild each other's branch.
+        pullRequestBranchKey: `workflow-${workflowId}-${node.id.replace(/[^A-Za-z0-9_-]/g, "-")}`,
       });
       if (isErr(result)) {
         return {
@@ -670,15 +746,24 @@ export async function executeVisualWorkflowNode(input: {
         message: humanText(node.config.message).trim(),
         send: node.config.send,
       });
+    case "action.create_issue":
+      return runCreateIssueAction({
+        organizationId: input.organizationId,
+        workosUserId: node.config.workosUserId?.trim(),
+        signal: input.signal,
+        tracker: node.config.tracker,
+        destination: text(node.config.destination).trim(),
+        title: humanText(node.config.title).trim(),
+        description: humanText(node.config.description).trim(),
+        priority: node.config.priority,
+      });
     case "ai.agent": {
       const prompt = text(node.config.prompt).trim();
       if (!prompt) {
         return { ok: false, error: { code: "missing_prompt", message: "AI prompt is required." } };
       }
 
-      const aiFeatures = await ensureAiFeaturesAllowed({
-        organizationId: input.organizationId,
-      });
+      const aiFeatures = await ensureStepMayUseAi(input);
       if (isErr(aiFeatures)) {
         return {
           ok: false,
@@ -706,9 +791,7 @@ export async function executeVisualWorkflowNode(input: {
       });
     }
     case "ai.decide": {
-      const aiFeatures = await ensureAiFeaturesAllowed({
-        organizationId: input.organizationId,
-      });
+      const aiFeatures = await ensureStepMayUseAi(input);
       if (isErr(aiFeatures)) {
         return {
           ok: false,

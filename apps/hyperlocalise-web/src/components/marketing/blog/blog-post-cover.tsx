@@ -20,9 +20,10 @@ type BlogPostCoverProps = {
   alt: string;
   className?: string;
   priority?: boolean;
+  sizes?: string;
 };
 
-export function BlogPostCover({ post, lang, alt, className, priority }: BlogPostCoverProps) {
+export function BlogPostCover({ post, lang, alt, className, priority, sizes }: BlogPostCoverProps) {
   const src = getBlogPostCoverUrl(post, lang);
   const isDynamicCover = !post.coverImage || /^https?:\/\//.test(post.coverImage);
 
@@ -31,7 +32,8 @@ export function BlogPostCover({ post, lang, alt, className, priority }: BlogPost
       alt={alt}
       className={className}
       height={630}
-      priority={priority}
+      preload={priority}
+      sizes={sizes}
       src={src}
       unoptimized={isDynamicCover}
       width={1200}

@@ -1,4 +1,4 @@
-load("@rules_go//go:def.bzl", "go_library")
+load("@rules_go//go:def.bzl", "go_library", "go_test")
 
 go_library(
     name = "i18nconfig",
@@ -17,4 +17,16 @@ go_library(
         "@com_github_tidwall_jsonc//:jsonc",
         "@in_gopkg_yaml_v3//:yaml_v3",
     ],
+)
+
+go_test(
+    name = "i18nconfig_test",
+    srcs = [
+        "i18n_scout_test.go",
+        "i18n_test.go",
+        "locale_mapping_test.go",
+        "translation_test.go",
+        "version_test.go",
+    ],
+    embed = [":i18nconfig"],
 )

@@ -79,8 +79,8 @@ export function getCompanyPageCopy(locale: string) {
       }),
       intl.formatMessage({
         defaultMessage:
-          "Working as a Localisation Engineer at Canva — a product used by millions around the world — Minh saw firsthand that localisation wasn't simply about translating software. It was one of the highest-leverage investments a company could make. Every new language unlocked new customers, stronger engagement, and deeper trust. More importantly, it allowed people to use technology in a language and culture that felt like home.",
-        id: "8Y+UNS2n64",
+          "Working as a Localisation Engineer at Canva, a product used by millions around the world, Minh saw firsthand that localisation wasn't simply about translating software. It was one of the highest-leverage investments a company could make. Every new language unlocked new customers, stronger engagement, and deeper trust. More importantly, it allowed people to use technology in a language and culture that felt like home.",
+        id: "UTrUn+bPHF",
         description: "Second paragraph of the founders note on the company page",
       }),
       intl.formatMessage({

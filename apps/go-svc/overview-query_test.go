@@ -149,11 +149,12 @@ func TestRequestLogPathOverview(t *testing.T) {
 
 func TestParseOverviewProjectIDs(t *testing.T) {
 	require.Empty(t, parseOverviewProjectIDs(nil))
-	require.Equal(t, []string{"ext:crowdin:oldest", "ext:crowdin:older"}, parseOverviewProjectIDs([]string{
+	require.Equal(t, []string{"ext:crowdin:oldest", "ext:crowdin:older", "ext:crowdin:newer"}, parseOverviewProjectIDs([]string{
 		" ext:crowdin:oldest ",
 		"",
 		"ext:crowdin:oldest",
 		"ext:crowdin:older",
+		"ext:crowdin:newer",
 		"ext:crowdin:newest",
 	}))
 }

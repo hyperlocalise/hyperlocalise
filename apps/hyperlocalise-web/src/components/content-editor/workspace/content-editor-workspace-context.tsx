@@ -17,15 +17,15 @@ import { createContext, useContext, useMemo, type ReactNode } from "react";
 import type {
   ContentEditorQueueFilter,
   ContentEditorQueueSort,
-} from "@/components/content-editor/queue/content-editor-queue-filter";
-import type { ContentEditorWorkspaceState } from "@/components/content-editor/shared/types";
+} from "@/packages/content-editor/filtering-strings/queue-filter";
+import type { ContentEditorWorkspaceState } from "@/packages/strings/describing-strings/string-types";
 
 import {
   ContentEditorWorkspaceOrchestrator,
   createCatWorkspace,
   type CreateCatWorkspaceOptions,
 } from "./content-editor-workspace-orchestrator";
-import type { ContentEditorWorkspaceViewMode } from "./content-editor-workspace-view-mode";
+import type { ContentEditorLayoutPresetId } from "@/packages/content-editor/arranging-panels/starting-layouts";
 
 export const ContentEditorWorkspaceContext =
   createContext<ContentEditorWorkspaceOrchestrator | null>(null);
@@ -33,29 +33,37 @@ export const ContentEditorWorkspaceContext =
 export function ContentEditorWorkspaceProvider({
   initialState,
   initialSegmentKeyOrId,
-  initialViewMode,
+  layoutPreset,
   initialQueueFilter,
   initialQueueSort,
   initialSearch,
+  usesServerQueueFilter = false,
   children,
 }: {
   initialState: ContentEditorWorkspaceState;
   initialSegmentKeyOrId?: string | null;
-  initialViewMode?: ContentEditorWorkspaceViewMode;
+  layoutPreset?: ContentEditorLayoutPresetId;
   initialQueueFilter?: ContentEditorQueueFilter;
   initialQueueSort?: ContentEditorQueueSort;
   initialSearch?: string;
+  /** The host filters the queue on the server, so the first render lists its page as is. */
+  usesServerQueueFilter?: boolean;
   children: ReactNode;
 }) {
   const store = useMemo(
     () => {
       const options: CreateCatWorkspaceOptions | undefined =
-        initialViewMode || initialQueueFilter || initialQueueSort || initialSearch
+        layoutPreset ||
+        initialQueueFilter ||
+        initialQueueSort ||
+        initialSearch ||
+        usesServerQueueFilter
           ? {
-              ...(initialViewMode ? { initialViewMode } : {}),
+              ...(layoutPreset ? { layoutPreset } : {}),
               ...(initialQueueFilter ? { initialQueueFilter } : {}),
               ...(initialQueueSort ? { initialQueueSort } : {}),
               ...(initialSearch ? { initialSearch } : {}),
+              ...(usesServerQueueFilter ? { usesServerQueueFilter } : {}),
             }
           : undefined;
       return createCatWorkspace(initialState, initialSegmentKeyOrId, options);
@@ -79,6 +87,26 @@ export function useContentEditorWorkspace() {
   }
 
   return store;
+}
+
+/** The queue's rows, filter, search and tick boxes, for views that read nothing else. */
+export function useContentEditorQueueStore() {
+  return useContentEditorWorkspace().queue;
+}
+
+/** Drafts, comments and pending writes. */
+export function useContentEditorSegmentStore() {
+  return useContentEditorWorkspace().segments;
+}
+
+/** Checks, AI suggestions, context and their loading flags. */
+export function useContentEditorIntelligenceStore() {
+  return useContentEditorWorkspace().intelligenceState;
+}
+
+/** Progress of the running bulk action. */
+export function useContentEditorBulkActionStore() {
+  return useContentEditorWorkspace().bulk;
 }
 
 export function useOptionalCatWorkspace() {

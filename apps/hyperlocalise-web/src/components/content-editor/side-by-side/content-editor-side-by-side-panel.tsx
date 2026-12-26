@@ -12,213 +12,98 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { ArrowLeftIcon, ArrowRightIcon, FileIcon } from "@phosphor-icons/react";
+import { ContentEditorWorkspaceQueueEmptyState } from "@/components/content-editor/queue/content-editor-workspace-queue-filters";
+import { Skeleton } from "@/components/ui/skeleton";
 import { observer } from "mobx-react-lite";
-import { useCallback, useMemo } from "react";
-import { FormattedMessage, useIntl } from "react-intl";
+import { useCallback, useMemo, type ComponentProps } from "react";
+import { FormattedMessage } from "react-intl";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/primitives/cn";
 
-import type { ContentEditorSegmentCheckHandler } from "@/components/content-editor/segment/content-editor-segment-checkbox";
-import { resolveContentEditorQueueEmptyCopy } from "@/components/content-editor/queue/content-editor-queue-empty-copy";
-import { ContentEditorQueueSkeletonList } from "@/components/content-editor/queue/content-editor-queue-skeleton-list";
-import type { ContentEditorQueueFilter } from "@/components/content-editor/queue/content-editor-queue-filter";
-import type { ContentEditorQueuePagination } from "@/components/content-editor/queue/content-editor-queue-panel";
+import type { ContentEditorSegmentCheckHandler } from "@/packages/content-editor/changing-strings/string-checkbox";
+import { resolveContentEditorQueueEmptyCopy } from "@/packages/content-editor/browsing-strings/no-strings-reason";
+import { isContentEditorQueueFiltered } from "@/packages/content-editor/filtering-strings/no-strings";
+import { ContentEditorQueueSkeletonList } from "@/packages/content-editor/browsing-strings/string-list-skeleton";
 import {
-  contentEditorQueuePanelMessages,
-  contentEditorSideBySidePanelMessages,
-} from "@/components/content-editor/shared/content-editor.messages";
-import { isContentEditorAssetContentKind } from "@/components/content-editor/shared/content-editor-content-kind";
+  isQueueTagSearchEnabled,
+  type ContentEditorQueueFilter,
+} from "@/packages/content-editor/filtering-strings/queue-filter";
+import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
+import type { ContentEditorQueuePagination } from "@/packages/content-editor/browsing-strings/string-list-panel";
+import { stringListMessages } from "@/packages/content-editor/browsing-strings/string-list.messages";
 import { isSourceFileIngestInProgress } from "@/lib/projects/files/source-file-ingest-state";
 import type {
   ContentEditorFormatCheck,
   ContentEditorSegment,
-  ContentEditorSegmentCommentInput,
   ContentEditorSegmentIntelligence,
   ContentEditorTranslationMemoryMatch,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
+import { ContentEditorWorkspaceNewStringsNotice } from "@/components/content-editor/queue/content-editor-new-strings-notice";
 import { ContentEditorDensityPrompt } from "@/components/content-editor/workspace/content-editor-density-prompt";
 import { ContentEditorPanelErrorBoundary } from "@/components/content-editor/workspace/content-editor-panel-error-boundary";
 import { ContentEditorRowSizeMenu } from "@/components/content-editor/workspace/content-editor-row-size-menu";
 import { useContentEditorWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
-import { ContentEditorSideBySideResizableLayout } from "@/components/content-editor/workspace/content-editor-workspace-resizable-layout";
-import { getLocaleFlagEmoji } from "@/lib/i18n/locales";
+import { Text } from "@/components/ui/typography";
+import { Box } from "@/components/ui/layout/box";
 
+import { ContentEditorSideBySideVirtualList } from "@/packages/content-editor/editing-side-by-side/row-list";
 import {
-  SIDE_BY_SIDE_CHECK_AREA_CLASS_NAME,
-  SIDE_BY_SIDE_GRID_CLASS_NAME,
-  SIDE_BY_SIDE_SELECTION_GRID_CLASS_NAME,
-  SIDE_BY_SIDE_SOURCE_AREA_CLASS_NAME,
-  SIDE_BY_SIDE_STATUS_AREA_CLASS_NAME,
-  SIDE_BY_SIDE_TARGET_AREA_CLASS_NAME,
-} from "./content-editor-side-by-side-grid";
-import { ContentEditorSideBySideIntelligencePanel } from "./content-editor-side-by-side-intelligence-panel";
-import { ContentEditorSideBySideVirtualList } from "./content-editor-side-by-side-virtual-list";
+  ContentEditorSideBySideColumnHeader,
+  ContentEditorSideBySideToolbar,
+} from "@/packages/content-editor/editing-side-by-side/side-by-side-header";
+import { ContentEditorSectionErrorBoundary } from "@/components/content-editor/workspace/content-editor-section-error-boundary";
 
-function LocaleTag({ locale }: { locale?: string }) {
-  if (!locale) {
-    return null;
-  }
-  const flag = getLocaleFlagEmoji(locale);
-  return (
-    <span className="inline-flex items-center gap-1 rounded bg-muted px-1 py-px font-mono text-[10px] font-normal tracking-normal normal-case">
-      {flag ? <span aria-hidden="true">{flag}</span> : null}
-      {locale}
-    </span>
-  );
-}
+import { ContentEditorWorkspaceSideBySideRow } from "./content-editor-workspace-side-by-side-row";
 
-function SideBySideColumnHeader({
-  sourceLocale,
-  targetLocale,
-  showSelection = false,
-  compact = false,
-}: {
-  sourceLocale?: string;
-  targetLocale?: string;
-  showSelection?: boolean;
-  compact?: boolean;
-}) {
-  return (
-    <div
-      className={cn(
-        showSelection ? SIDE_BY_SIDE_SELECTION_GRID_CLASS_NAME : SIDE_BY_SIDE_GRID_CLASS_NAME,
-        "shrink-0 border-b border-border bg-muted/30 px-(--editor-cell-px) py-(--editor-header-py) text-xs font-medium tracking-wide text-muted-foreground uppercase",
-      )}
-    >
-      {showSelection ? <span className={SIDE_BY_SIDE_CHECK_AREA_CLASS_NAME} /> : null}
-      {/* Compact's status column is a dot wide: its name stays for screen readers. */}
-      <p
-        className={cn(
-          SIDE_BY_SIDE_STATUS_AREA_CLASS_NAME,
-          "hidden @3xl:block",
-          compact && "@3xl:sr-only",
-        )}
-      >
-        <FormattedMessage {...contentEditorSideBySidePanelMessages.statusColumn} />
-      </p>
-      <p className={cn(SIDE_BY_SIDE_SOURCE_AREA_CLASS_NAME, "flex items-center gap-1.5")}>
-        <span>
-          <FormattedMessage {...contentEditorSideBySidePanelMessages.sourceColumn} />
-        </span>
-        <LocaleTag locale={sourceLocale} />
-      </p>
-      <p className={cn(SIDE_BY_SIDE_TARGET_AREA_CLASS_NAME, "flex items-center gap-1.5")}>
-        <span>
-          <FormattedMessage {...contentEditorSideBySidePanelMessages.translationColumn} />
-        </span>
-        <LocaleTag locale={targetLocale} />
-      </p>
-    </div>
-  );
-}
+/** One row that fails says so in its place, and the others stay. */
+const renderRow = (props: ComponentProps<typeof ContentEditorWorkspaceSideBySideRow>) => (
+  <ContentEditorSectionErrorBoundary
+    section="sideBySide.row"
+    className="mx-4 my-2"
+    resetKeys={[props.segment.id, props.segment.targetText]}
+  >
+    <ContentEditorWorkspaceSideBySideRow {...props} />
+  </ContentEditorSectionErrorBoundary>
+);
 
-function SideBySideFileToolbar({
-  filename,
-  totalCount,
-  position,
-  onPrevious,
-  onNext,
-}: {
-  filename?: string;
-  totalCount: number | null;
-  position: number;
-  onPrevious?: () => void;
-  onNext?: () => void;
-}) {
-  const intl = useIntl();
-  return (
-    <div className="flex shrink-0 items-center gap-2 border-b border-border px-4 py-2">
-      <FileIcon className="size-4 shrink-0 text-muted-foreground" />
-      <p className="min-w-0 truncate text-sm font-medium" title={filename}>
-        {filename}
-      </p>
-      {totalCount !== null ? (
-        <Badge variant="outline" className="shrink-0 font-mono tabular-nums">
-          <FormattedMessage
-            {...contentEditorSideBySidePanelMessages.stringCount}
-            values={{ count: totalCount }}
-          />
-        </Badge>
-      ) : null}
-      <div className="ms-auto flex shrink-0 items-center gap-1">
-        <ContentEditorRowSizeMenu className="me-1" />
-        <Button
-          type="button"
-          variant="outline"
-          size="icon-sm"
-          className="size-7"
-          disabled={!onPrevious}
-          onClick={onPrevious}
-          aria-label={intl.formatMessage(contentEditorSideBySidePanelMessages.previousString)}
+export const ContentEditorSideBySidePanelSkeleton = observer(
+  function ContentEditorSideBySidePanelSkeleton() {
+    const { fileContext, ui } = useContentEditorWorkspace();
+    return (
+      <div className="@container flex h-full min-h-0 min-w-0 flex-col overflow-hidden">
+        <Box
+          display="flex"
+          flexSize="fixed"
+          alignY="center"
+          border="bottom"
+          paddingX="2u"
+          paddingY="1u"
         >
-          <ArrowLeftIcon className="size-3.5" />
-        </Button>
-        <p className="min-w-14 text-center font-mono text-xs text-muted-foreground tabular-nums">
-          <FormattedMessage
-            {...contentEditorSideBySidePanelMessages.segmentPosition}
-            values={{ position, total: totalCount ?? "…" }}
-          />
-        </p>
-        <Button
-          type="button"
-          variant="outline"
-          size="icon-sm"
-          className="size-7"
-          disabled={!onNext}
-          onClick={onNext}
-          aria-label={intl.formatMessage(contentEditorSideBySidePanelMessages.nextString)}
-        >
-          <ArrowRightIcon className="size-3.5" />
-        </Button>
+          <Skeleton shape="tile" height={7} width={32} />
+        </Box>
+        <ContentEditorSideBySideColumnHeader
+          sourceLocale={fileContext.sourceLocale}
+          targetLocale={fileContext.targetLocale}
+          compact={ui.density === "compact"}
+          showSegmentNumbers={ui.showSegmentNumbers}
+          showTmMatch={ui.showTmMatchColumn}
+        />
+        <Box display="flex" minHeight="0" flexSize="grow" flexDirection="column">
+          <ContentEditorQueueSkeletonList className="px-4 py-3" />
+        </Box>
       </div>
-    </div>
-  );
-}
-
-export function ContentEditorSideBySidePanelSkeleton({
-  className,
-  sourceLocale,
-  targetLocale,
-}: {
-  className?: string;
-  sourceLocale?: string;
-  targetLocale?: string;
-}) {
-  return (
-    <ContentEditorSideBySideResizableLayout
-      className={cn("bg-background", className)}
-      editor={
-        <div className="@container flex h-full min-h-0 min-w-0 flex-col overflow-hidden">
-          <SideBySideColumnHeader sourceLocale={sourceLocale} targetLocale={targetLocale} />
-          <div className="flex min-h-0 flex-1 flex-col">
-            <ContentEditorQueueSkeletonList className="px-4 py-3" />
-          </div>
-        </div>
-      }
-      intelligence={<div className="flex h-full min-h-0 flex-col bg-background" />}
-    />
-  );
-}
+    );
+  },
+);
 
 export const ContentEditorSideBySidePanel = observer(function ContentEditorSideBySidePanel({
   segments,
   focusedSegmentId,
-  intelligenceSegment,
-  intelligence,
   dirtySegmentIds,
   loadingSegmentIds,
   canEditTranslations,
-  canAddComment,
-  supportsIssueComments,
-  isCommentsLoading,
   isPostingComment,
-  isResolvingComment,
-  resolvingCommentId,
-  commentPostError,
   isLookingUpContext,
   isApproving = false,
   isSavingDraft = false,
@@ -234,16 +119,13 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
   formatChecks = [],
   segmentFormatChecks,
   formatCheckLoadingSegmentIds,
-  isConcordanceLoading,
-  isVisualContextLoading,
-  showAgentContext,
-  showVisualContext,
-  canUploadVisualContext = false,
-  isUploadingVisualContext = false,
-  onUploadVisualContext,
-  canLookupFreshContext,
   search = "",
   queueFilter = "all",
+  queueFilterQualifier,
+  queueAdvanced,
+  onResetFilters,
+  organizationSlug,
+  projectId,
   isFetchingPage = false,
   isTranslationViewLoading = false,
   pagination = null,
@@ -251,6 +133,7 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
   onLoadMoreQueue,
   checkedSegmentIds,
   onToggleSegmentChecked,
+  onRowSelectGesture,
   showSelection = false,
   hasPreviousSegment,
   hasNextSegment,
@@ -270,36 +153,19 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
   onRegenerateImage,
   onUploadImage,
   onToggleLocked,
-  onAskQuestion,
-  onRefreshContext,
   onUseTmMatch,
-  onAddComment,
-  onResolveComment,
-  showMaxLengthEditor = false,
-  isMaxLengthSaving = false,
-  onSetMaxLength,
+  showTmMatchColumn,
+  tmMatchPercentBySegmentId,
   primaryActionLabel,
   segmentShareUrl = null,
-  showDetailsPane = true,
   className,
-  organizationSlug,
-  projectId,
-  onTmSegmentMutated,
 }: {
   segments: ContentEditorSegment[];
   focusedSegmentId: string;
-  intelligenceSegment: ContentEditorSegment | null;
-  intelligence: ContentEditorSegmentIntelligence | null;
   dirtySegmentIds?: ReadonlySet<string>;
   loadingSegmentIds?: ReadonlySet<string>;
   canEditTranslations: boolean;
-  canAddComment: boolean;
-  supportsIssueComments: boolean;
-  isCommentsLoading: boolean;
   isPostingComment: boolean;
-  isResolvingComment: boolean;
-  resolvingCommentId: string | null;
-  commentPostError?: string;
   isLookingUpContext: boolean;
   isApproving?: boolean;
   isSavingDraft?: boolean;
@@ -316,23 +182,25 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
   formatChecks?: ContentEditorFormatCheck[];
   segmentFormatChecks?: Record<string, ContentEditorFormatCheck[]>;
   formatCheckLoadingSegmentIds?: ReadonlySet<string>;
-  isConcordanceLoading: boolean;
-  isVisualContextLoading: boolean;
-  showAgentContext: boolean;
-  showVisualContext: boolean;
-  canUploadVisualContext?: boolean;
-  isUploadingVisualContext?: boolean;
-  onUploadVisualContext?: (segmentId: string, file: File) => void | Promise<void>;
-  canLookupFreshContext: boolean;
   search?: string;
   queueFilter?: ContentEditorQueueFilter;
+  queueFilterQualifier?: string;
+  queueAdvanced?: ContentEditorAdvancedQueueFilter;
+  /** Turns off the filter, search and tags, from the empty state. */
+  onResetFilters?: () => void;
+  /** Name the member or job of a "Translated by" filter in the empty state. */
+  organizationSlug?: string;
+  projectId?: string;
   isFetchingPage?: boolean;
   isTranslationViewLoading?: boolean;
   pagination?: ContentEditorQueuePagination | null;
   hasMoreQueue?: boolean;
-  onLoadMoreQueue?: () => void;
+  onLoadMoreQueue?: () => boolean | void;
   checkedSegmentIds?: ReadonlySet<string>;
   onToggleSegmentChecked?: ContentEditorSegmentCheckHandler;
+  onRowSelectGesture?: ComponentProps<
+    typeof ContentEditorSideBySideVirtualList
+  >["onRowSelectGesture"];
   showSelection?: boolean;
   hasPreviousSegment?: boolean;
   hasNextSegment?: boolean;
@@ -352,28 +220,14 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
   onRegenerateImage?: (segmentId: string) => void;
   onUploadImage?: (segmentId: string, file: File) => void;
   onToggleLocked?: (segmentId: string) => void | Promise<void>;
-  onAskQuestion?: () => void;
-  onRefreshContext?: () => void;
   onUseTmMatch?: (segmentId: string, match: ContentEditorTranslationMemoryMatch) => void;
-  onAddComment?: (
-    segmentId: string,
-    input: ContentEditorSegmentCommentInput,
-  ) => void | Promise<void>;
-  onResolveComment?: (segmentId: string, commentId: string) => void | Promise<void>;
-  showMaxLengthEditor?: boolean;
-  isMaxLengthSaving?: boolean;
-  onSetMaxLength?: (maxLength: number | null) => void | Promise<void>;
+  showTmMatchColumn?: boolean;
+  tmMatchPercentBySegmentId?: ReadonlyMap<string, number>;
   primaryActionLabel?: string;
   segmentShareUrl?: string | null;
-  /** False when the docking workspace shows the Details tools in their own tabs. */
-  showDetailsPane?: boolean;
   className?: string;
-  organizationSlug?: string;
-  projectId?: string;
-  onTmSegmentMutated?: () => void;
 }) {
   const store = useContentEditorWorkspace();
-  const intelligenceSegmentId = store.intelligenceSegmentId;
   const handleVisibleRangeChange = useCallback(
     (range: { visibleSegmentIds: string[]; loadSegmentIds: string[] }) =>
       store.ui.setSideBySideViewport(range),
@@ -381,9 +235,16 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
   );
 
   const loadedCount = segments.length;
-  const hasActiveFilter = queueFilter !== "all";
-  const hasSearch = search.trim().length > 0;
   const fileContext = store.fileContext;
+  const activeFilters = {
+    queueFilter,
+    search,
+    queueFilterQualifier,
+    queueAdvanced,
+    tagsShown: isQueueTagSearchEnabled(fileContext.providerKind),
+  };
+  const hasSearch = search.trim().length > 0;
+  const hasActiveFilter = isContentEditorQueueFiltered({ ...activeFilters, search: "" });
   const emptyCopy = resolveContentEditorQueueEmptyCopy({
     hasSearch,
     hasActiveFilter,
@@ -405,9 +266,11 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
       ? (segments[focusedIndex]?.index ?? focusedIndex + 1)
       : (pagination?.offset ?? 0) + 1;
   const totalSegments = pagination?.totalCount ?? (hasMoreQueue ? null : segments.length);
+  const showTmMatch = showTmMatchColumn ?? store.ui.showTmMatchColumn;
   const editor = (
     <div className="@container flex h-full min-h-0 min-w-0 flex-col overflow-hidden">
-      <SideBySideFileToolbar
+      <ContentEditorSideBySideToolbar
+        rowSizeMenu={<ContentEditorRowSizeMenu />}
         filename={fileContext.filename || fileContext.sourcePath}
         totalCount={totalSegments}
         position={segmentPosition}
@@ -415,21 +278,29 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
         onNext={hasNextSegment ? onNextSegment : undefined}
       />
       <ContentEditorDensityPrompt />
-      <SideBySideColumnHeader
+      <ContentEditorWorkspaceNewStringsNotice />
+      <ContentEditorSideBySideColumnHeader
         sourceLocale={fileContext.sourceLocale}
         targetLocale={fileContext.targetLocale}
         showSelection={showSelection && Boolean(onToggleSegmentChecked)}
         compact={store.ui.density === "compact"}
+        showSegmentNumbers={store.ui.showSegmentNumbers}
+        showTmMatch={showTmMatch}
       />
 
-      <div className="flex min-h-0 flex-1 flex-col">
+      <Box display="flex" minHeight="0" flexSize="grow" flexDirection="column">
         {isTranslationViewLoading && segments.length === 0 ? (
           <ContentEditorQueueSkeletonList className="px-(--editor-cell-px) py-(--editor-row-py)" />
         ) : segments.length === 0 ? (
-          <div className="flex flex-1 items-center justify-center gap-2 px-4 py-8 text-sm text-muted-foreground">
-            {showExtractingSpinner ? <Spinner /> : null}
-            <FormattedMessage {...emptyCopy.message} values={emptyCopy.values} />
-          </div>
+          <ContentEditorWorkspaceQueueEmptyState
+            className="py-8"
+            copy={emptyCopy}
+            showSpinner={showExtractingSpinner}
+            filters={activeFilters}
+            onReset={onResetFilters}
+            organizationSlug={organizationSlug}
+            projectId={projectId}
+          />
         ) : (
           <ContentEditorPanelErrorBoundary
             scope="editor"
@@ -478,138 +349,60 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
               checkedSegmentIds={checkedSegmentIds}
               showSelection={showSelection}
               onToggleSegmentChecked={onToggleSegmentChecked}
+              onRowSelectGesture={onRowSelectGesture}
               hasMore={hasMoreQueue}
               isLoadingMore={isFetchingPage}
               onNearEnd={onLoadMoreQueue}
               density={store.ui.density}
               oneLine={store.ui.oneLine}
+              showSegmentNumbers={store.ui.showSegmentNumbers}
+              showTmMatchColumn={showTmMatch}
+              tmMatchPercentBySegmentId={tmMatchPercentBySegmentId}
+              renderRow={renderRow}
             />
           </ContentEditorPanelErrorBoundary>
         )}
 
-        <div className="flex shrink-0 items-center justify-between border-t border-border px-4 py-2 text-xs text-muted-foreground">
-          <p>
+        <Box
+          display="flex"
+          flexSize="fixed"
+          alignY="center"
+          alignX="spaceBetween"
+          border="top"
+          paddingX="2u"
+          paddingY="1u"
+          textSize="xsmall"
+          textTone="subtle"
+        >
+          <Text size="inherit">
             <FormattedMessage
-              {...contentEditorQueuePanelMessages.paginationSummary}
+              {...stringListMessages.paginationSummary}
               values={{
                 count: loadedCount,
                 more: hasMoreQueue ? "+" : "",
               }}
             />
-          </p>
+          </Text>
           {hasMoreQueue && onLoadMoreQueue ? (
             <Button
               variant="ghost"
-              size="sm"
-              className="h-7 px-2 text-xs"
+              size="compact"
               onClick={onLoadMoreQueue}
-              disabled={isFetchingPage}
+              pending={isFetchingPage}
             >
-              {isFetchingPage ? <Spinner className="size-3.5" /> : null}
-              <FormattedMessage {...contentEditorQueuePanelMessages.loadMore} />
+              <FormattedMessage {...stringListMessages.loadMore} />
             </Button>
           ) : (
-            <span />
+            <Text tagName="span" size="inherit" />
           )}
-        </div>
-      </div>
+        </Box>
+      </Box>
     </div>
   );
 
-  if (!showDetailsPane) {
-    return (
-      <div className={cn("flex h-full min-h-0 min-w-0 flex-col bg-background", className)}>
-        {editor}
-      </div>
-    );
-  }
-
   return (
-    <ContentEditorSideBySideResizableLayout
-      className={cn("bg-background", className)}
-      intelligenceCollapsed={store.ui.detailsPanelCollapsed}
-      onIntelligenceCollapsedChange={(collapsed) => store.ui.setDetailsPanelCollapsed(collapsed)}
-      editor={editor}
-      intelligence={
-        <ContentEditorPanelErrorBoundary scope="intelligence" resetKeys={[intelligenceSegmentId]}>
-          <ContentEditorSideBySideIntelligencePanel
-            segment={intelligenceSegment}
-            intelligence={intelligence}
-            isLookingUpContext={isLookingUpContext}
-            isApproving={isApproving}
-            isSavingDraft={isSavingDraft}
-            isAiSuggestionLoading={isAiSuggestionLoading}
-            isFormatChecksLoading={isFormatChecksLoading}
-            formatChecks={formatChecks}
-            explainingGuidelineCheckId={explainingGuidelineCheckId}
-            onExplainGuideline={
-              onExplainGuideline && intelligenceSegment
-                ? (check) => onExplainGuideline(intelligenceSegmentId, check)
-                : undefined
-            }
-            isConcordanceLoading={isConcordanceLoading}
-            isVisualContextLoading={isVisualContextLoading}
-            showAgentContext={showAgentContext}
-            showVisualContext={showVisualContext}
-            canUploadVisualContext={canUploadVisualContext}
-            isUploadingVisualContext={isUploadingVisualContext}
-            onUploadVisualContext={
-              onUploadVisualContext && intelligenceSegment
-                ? (file) => onUploadVisualContext(intelligenceSegmentId, file)
-                : undefined
-            }
-            canEditTranslations={canEditTranslations}
-            canLookupFreshContext={canLookupFreshContext}
-            canAddComment={canAddComment}
-            supportsIssueComments={supportsIssueComments}
-            isCommentsLoading={isCommentsLoading}
-            isPostingComment={isPostingComment}
-            isResolvingComment={isResolvingComment}
-            resolvingCommentId={resolvingCommentId}
-            commentPostError={commentPostError}
-            onAskQuestion={onAskQuestion}
-            onRefreshContext={onRefreshContext}
-            onUseTmMatch={
-              onUseTmMatch && intelligenceSegment
-                ? (match) => onUseTmMatch(intelligenceSegmentId, match)
-                : undefined
-            }
-            onInsertCharacter={
-              intelligenceSegment &&
-              !isContentEditorAssetContentKind(intelligenceSegment.contentKind)
-                ? (character) =>
-                    onTargetChange(
-                      intelligenceSegmentId,
-                      `${intelligenceSegment.targetText}${character}`,
-                    )
-                : undefined
-            }
-            onAddComment={
-              onAddComment && intelligenceSegment
-                ? (input) => onAddComment(intelligenceSegmentId, input)
-                : undefined
-            }
-            onResolveComment={
-              onResolveComment && intelligenceSegment
-                ? (commentId) => onResolveComment(intelligenceSegmentId, commentId)
-                : undefined
-            }
-            onOpenIssueSheet={
-              onAddToIssueSheet && intelligenceSegment
-                ? () => onAddToIssueSheet(intelligenceSegmentId)
-                : undefined
-            }
-            showMaxLengthEditor={showMaxLengthEditor}
-            isMaxLengthSaving={isMaxLengthSaving}
-            onSetMaxLength={onSetMaxLength}
-            placement="right"
-            organizationSlug={organizationSlug}
-            projectId={projectId}
-            onTmSegmentMutated={onTmSegmentMutated}
-            className="h-full"
-          />
-        </ContentEditorPanelErrorBoundary>
-      }
-    />
+    <div className={cn("flex h-full min-h-0 min-w-0 flex-col bg-background", className)}>
+      {editor}
+    </div>
   );
 });

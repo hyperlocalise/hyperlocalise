@@ -12,18 +12,22 @@
  */
 import { describe, it } from "vite-plus/test";
 
+import { navUserMessages } from "@/components/app-shell/nav-user.messages";
+
 import { E2E_DEFAULT_LOCALE, e2eUrl } from "../constants";
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
+import { uiPattern, uiText } from "../helpers/ui-text";
 
 describe("sign out", () => {
   useE2eBrowser();
 
+  // @journey people.signin.out
   it("clears the session from the account menu and returns to sign-in", async () => {
     const page = getE2ePage();
     await loginAsAdmin(page);
 
-    await page.getByRole("button", { name: /Open account menu/i }).click();
-    await page.getByRole("menuitem", { name: "Log out" }).click();
+    await page.getByRole("button", { name: uiPattern(navUserMessages.openAccountMenu) }).click();
+    await page.getByRole("menuitem", { name: uiText(navUserMessages.logOut) }).click();
 
     await page.waitForURL(
       (url) => !url.pathname.includes("/org/") && !url.pathname.includes("/auth/sign-out"),

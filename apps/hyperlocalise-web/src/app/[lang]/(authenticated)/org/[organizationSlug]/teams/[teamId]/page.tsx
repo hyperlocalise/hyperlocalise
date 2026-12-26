@@ -10,38 +10,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { hasCapability } from "@/api/auth/policy";
-import { requireAppAuthContext } from "@/lib/workos/app-auth";
-import { generateAuthenticatedPageMetadata } from "@/lib/seo/authenticated-page-metadata";
+import { redirect } from "next/navigation";
 
-import { TeamDetailPageContent } from "../_components/team-detail-page-content";
-
-export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
-  return generateAuthenticatedPageMetadata(params, "teamDetail");
-}
-
-export default function TeamDetailPage({
-  params,
-}: {
-  params: Promise<{ organizationSlug: string; teamId: string }>;
-}) {
-  return <TeamDetailPageLoader params={params} />;
-}
-
-async function TeamDetailPageLoader({
+/** Teams moved into Settings; this keeps old links working. */
+export default async function TeamDetailPage({
   params,
 }: {
   params: Promise<{ organizationSlug: string; teamId: string }>;
 }) {
   const { organizationSlug, teamId } = await params;
-  const auth = await requireAppAuthContext({ organizationSlug });
-
-  return (
-    <TeamDetailPageContent
-      organizationSlug={organizationSlug}
-      teamId={teamId}
-      canManageTeams={hasCapability(auth.membership.role, "teams:write")}
-      currentUserWorkosId={auth.user.workosUserId}
-    />
-  );
+  redirect(`/org/${organizationSlug}/settings/teams/${encodeURIComponent(teamId)}`);
 }

@@ -15,13 +15,13 @@
 import type {
   ProjectFileContentEditorQueueFilter,
   ProjectFileContentEditorQueueSort,
-} from "@/api/routes/project/project.schema";
-import type { ContentEditorFormatMessageIntl } from "@/components/content-editor/message-format/content-editor-message-format-i18n";
+} from "@/lib/projects/content-editor/queue-filter-schema";
+import type { ContentEditorFormatMessageIntl } from "@/packages/strings/showing-messages/message-format-i18n";
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import { collectCatFilteredExportRows } from "@/components/content-editor/project-file/content-editor-filtered-export-collect";
 import { isErr } from "@/lib/primitives/result/results";
 import {
-  serializeAdvancedQueueFilter,
+  advancedQueueFilterRequestParam,
   type ContentEditorAdvancedQueueFilter,
 } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 import {
@@ -32,6 +32,7 @@ import { serializeEditorFilteredExportViaGoSvc } from "@/lib/projects/content-ed
 
 import { projectFileCatApiMessages } from "./project-file-content-editor-api.messages";
 
+/** Downloads the strings of the list. `truncated` tells that more strings match than the file holds. */
 export async function downloadProjectFileContentEditorExport(input: {
   goSvcClient: GoSvcClient;
   organizationSlug: string;
@@ -48,8 +49,12 @@ export async function downloadProjectFileContentEditorExport(input: {
   externalResourceId?: string | null;
   resourceType?: "file" | "key";
   sourcePaths?: string | null;
+  /** Native projects read targets in batches, as the editor does. */
+  batchNativeTargets?: boolean;
+  /** Export only this string, by key or id: the list shows a linked string alone. */
+  onlySegment?: string | null;
   intl: ContentEditorFormatMessageIntl;
-}) {
+}): Promise<{ exported: number; truncated: boolean }> {
   const collected = await collectCatFilteredExportRows({
     organizationSlug: input.organizationSlug,
     projectId: input.projectId,
@@ -60,10 +65,12 @@ export async function downloadProjectFileContentEditorExport(input: {
     queueFilter: input.queueFilter,
     queueSort: input.queueSort,
     queueFilterQualifier: input.queueFilterQualifier,
-    queueAdvanced: serializeAdvancedQueueFilter(input.queueAdvanced),
+    queueAdvanced: advancedQueueFilterRequestParam(input.queueAdvanced),
     externalResourceId: input.externalResourceId,
     resourceType: input.resourceType,
     sourcePaths: input.sourcePaths,
+    batchNativeTargets: input.batchNativeTargets,
+    onlySegment: input.onlySegment,
     intl: input.intl,
     goSvcClient: input.goSvcClient,
   });
@@ -104,7 +111,5 @@ export async function downloadProjectFileContentEditorExport(input: {
   anchor.remove();
   URL.revokeObjectURL(objectUrl);
 
-  if (collected.truncated) {
-    console.warn(`Filtered export truncated at ${collected.rows.length} segments (server limit).`);
-  }
+  return { exported: collected.rows.length, truncated: collected.truncated };
 }

@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { isProjectMutationAllowed } from "@/api/auth/capability-guards";
 import { generateAuthenticatedPageMetadata } from "@/lib/seo/authenticated-page-metadata";
 import { requireAppAuthContext } from "@/lib/workos/app-auth";
 
@@ -35,6 +36,7 @@ async function ProjectsPageLoader({ params }: { params: Promise<{ organizationSl
   return (
     <ProjectsPageContent
       organizationSlug={organizationSlug}
+      canEditProjects={isProjectMutationAllowed(auth.membership.role)}
       canManageTemplates={auth.capabilities.includes("workspace:update")}
     />
   );

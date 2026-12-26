@@ -17,6 +17,8 @@ import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
+import { EmptyScene } from "@/components/ui/empty-scene";
+import { Text, Title } from "@/components/ui/typography";
 import { SUPPORT_EMAIL } from "@/lib/support-contact";
 
 type NotFoundRecoveryProps = {
@@ -41,41 +43,34 @@ export function NotFoundRecovery({
   dashboardHref,
 }: NotFoundRecoveryProps) {
   return (
-    <main className="flex min-h-dvh w-full items-center justify-center bg-background px-4 py-12 text-foreground">
-      <Empty className="max-w-xl border border-border bg-card px-6 py-12 shadow-sm sm:px-12">
-        <EmptyHeader className="max-w-md">
-          <p
-            aria-hidden="true"
-            className="font-heading text-7xl font-semibold tracking-[-0.04em] text-muted-foreground tabular-nums sm:text-8xl"
-          >
+    <main
+      className="flex min-h-dvh w-full items-center justify-center bg-background px-4 py-12 text-foreground"
+      data-testid="page-not-found"
+    >
+      <Empty frame="card">
+        <EmptyHeader>
+          <EmptyScene scene="lost" />
+          <Text aria-hidden="true" size="small" weight="medium" tone="subtle">
             {statusCode}
-          </p>
-          <h1 className="font-heading text-2xl font-semibold text-balance">{title}</h1>
-          <EmptyDescription className="max-w-md text-pretty">{description}</EmptyDescription>
+          </Text>
+          <Title tagName="h1" typographyRole="page-title" wrapStyle="balance">
+            {title}
+          </Title>
+          <EmptyDescription>{description}</EmptyDescription>
         </EmptyHeader>
 
-        <EmptyContent className="max-w-md gap-3 sm:flex-row sm:justify-center">
-          <Button
-            className="w-full sm:w-auto"
-            nativeButton={false}
-            render={<Link href={homeHref} />}
-          >
+        <EmptyContent>
+          <Button width="full-on-mobile" render={<Link href={homeHref} />}>
             <HouseIcon data-icon="inline-start" />
             {homeLabel}
           </Button>
-          <Button
-            className="w-full sm:w-auto"
-            variant="outline"
-            nativeButton={false}
-            render={<Link href={dashboardHref} />}
-          >
+          <Button width="full-on-mobile" variant="outline" render={<Link href={dashboardHref} />}>
             <SquaresFourIcon data-icon="inline-start" />
             {dashboardLabel}
           </Button>
           <Button
-            className="w-full sm:w-auto"
+            width="full-on-mobile"
             variant="ghost"
-            nativeButton={false}
             render={<a href={`mailto:${SUPPORT_EMAIL}`} />}
           >
             <HeadsetIcon data-icon="inline-start" />

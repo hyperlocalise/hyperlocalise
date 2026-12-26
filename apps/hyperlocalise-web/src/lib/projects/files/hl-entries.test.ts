@@ -12,7 +12,12 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { entriesFromHlOutput, parseHlEntriesJson } from "./hl-entries";
+import {
+  entriesByStoredKey,
+  entriesFromHlOutput,
+  fileKeysByStoredKey,
+  parseHlEntriesJson,
+} from "./hl-entries";
 
 describe("parseHlEntriesJson", () => {
   it("accepts mixed plain strings and enriched entry objects", () => {
@@ -44,6 +49,28 @@ describe("parseHlEntriesJson", () => {
     ).toEqual({
       "md.Heading[0]": { text: "Title", fingerprint: "abc", path: "Heading[0]", kind: "body" },
     });
+  });
+});
+
+describe("file order", () => {
+  it("numbers the entries __hl_order lists and carries the place onto source entries", () => {
+    const payload = parseHlEntriesJson({
+      "md.p.10": "Tenth",
+      "md.p.2": { text: "Second", context: "intro" },
+      unlisted: "No order",
+      __hl_order: ["md.p.2", "gone", "md.p.10", 7],
+    });
+
+    expect(payload).toEqual({
+      "md.p.10": { text: "Tenth", position: 2 },
+      "md.p.2": { text: "Second", context: "intro", position: 1 },
+      unlisted: "No order",
+    });
+    expect(entriesFromHlOutput(payload)).toEqual([
+      { key: "md.p.10", text: "Tenth", context: null, type: "string", position: 2 },
+      { key: "md.p.2", text: "Second", context: "intro", type: "string", position: 1 },
+      { key: "unlisted", text: "No order", context: null, type: "string" },
+    ]);
   });
 });
 
@@ -226,5 +253,32 @@ describe("entriesFromHlOutput", () => {
         maxLength: 24,
       },
     ]);
+  });
+});
+
+describe("entriesByStoredKey", () => {
+  it("trims keys as ingest does, such as a msgid that ends in a line break", () => {
+    expect(entriesByStoredKey({ "Hello\n": "Bonjour\n", save: "Enregistrer" })).toEqual({
+      Hello: "Bonjour\n",
+      save: "Enregistrer",
+    });
+  });
+
+  it("keeps the entry already spelled as the stored key", () => {
+    expect(entriesByStoredKey({ Hello: "Salut", "Hello\n": "Bonjour\n" })).toEqual({
+      Hello: "Salut",
+    });
+  });
+});
+
+describe("fileKeysByStoredKey", () => {
+  it("names only the keys the project stores trimmed", () => {
+    expect(fileKeysByStoredKey({ "Done\n": "Done", Cancel: "Cancel" })).toEqual({
+      Done: "Done\n",
+    });
+  });
+
+  it("leaves a stored key to the entry that is spelled the same", () => {
+    expect(fileKeysByStoredKey({ "Done\n": "Done", Done: "Done" })).toEqual({});
   });
 });

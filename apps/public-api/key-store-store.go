@@ -8,13 +8,16 @@ import (
 	"strings"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/keymeta"
+	"github.com/hyperlocalise/hyperlocalise/internal/nativejob"
+	"github.com/hyperlocalise/hyperlocalise/internal/projectmemory"
+	"github.com/hyperlocalise/hyperlocalise/internal/sourcereview"
 	"github.com/jackc/pgx/v5"
 )
 
 const (
 	maxSelectedStrings  = 1000
 	maxJobStrings       = 5000
-	maxJobTargetLocales = 20
+	maxJobTargetLocales = 40
 	maxTagFilters       = 10
 	keyJobOpenStatus    = "waiting_for_review"
 )
@@ -115,7 +118,8 @@ func (s *postgresStore) bulkUpdateStrings(ctx context.Context, actor principal, 
 
 // reviewChange is a batch review decision. Send to review moves approved translations back to
 // needs_review, as a source text change does. Approve approves translations waiting for review
-// and non-empty drafts; rejected ones and texts over the string's max length stay.
+// and non-empty drafts; rejected ones, texts over the string's max length and strings whose source
+// text waits for review stay.
 type reviewChange int
 
 const (
@@ -128,7 +132,7 @@ const (
 // alone.
 func (s *postgresStore) reviewTranslations(ctx context.Context, actor principal, projectID string, sel stringSelector, locales []string, change reviewChange) (int, error) {
 	moved := 0
-	err := s.withNativeProject(ctx, actor, projectID, func(tx pgx.Tx, scope projectScope) error {
+	err := s.withSharedNativeProject(ctx, actor, projectID, func(tx pgx.Tx, scope projectScope) error {
 		resolved := locales
 		if len(locales) > 0 {
 			resolved = make([]string, len(locales))
@@ -139,6 +143,11 @@ func (s *postgresStore) reviewTranslations(ctx context.Context, actor principal,
 				}
 				resolved[i] = spelling
 			}
+		}
+		// Approving and sending back to review are both review decisions. With no locales named,
+		// the change reaches every language, which a grant must cover in full.
+		if err := scope.requireLocales(projectGrantApprove, resolved); err != nil {
+			return err
 		}
 		where := newSQLFilter("k.organization_id = $1 AND k.project_id = $2", actor.OrganizationID, scope.ID)
 		sel.apply(where)
@@ -154,13 +163,19 @@ func (s *postgresStore) reviewTranslations(ctx context.Context, actor principal,
 		}
 		from := `t.status = 'approved'`
 		set := `status = 'needs_review', reviewed_by_user_id = NULL, reviewed_at = NULL`
+		// Rows that fail a must-fix QA check are left as they are, like rows over their max length.
+		excluded := []string{}
 		if change == reviewApprove {
 			from = `t.status IN ('needs_review', 'draft') AND trim(t.text) <> ''
 				AND NOT EXISTS (
 					SELECT 1 FROM project_translation_keys mk
 					WHERE mk.id = t.translation_key_id AND mk.max_length > 0 AND char_length(t.text) > mk.max_length
+				)
+				AND NOT EXISTS (
+					SELECT 1 FROM project_translation_keys wk
+					WHERE wk.id = t.translation_key_id AND ` + sourcereview.AwaitsSQL("wk") + `
 				)`
-			set = `status = 'approved', reviewed_by_user_id = $5::uuid, reviewed_at = now()`
+			set = `status = 'approved', reviewed_by_user_id = $6::uuid, reviewed_at = now()`
 		}
 		match := `t.organization_id = $1 AND t.project_id = $2 AND t.translation_key_id = ANY($3::uuid[])
 			AND ` + from + ` AND (cardinality($4::text[]) = 0 OR t.target_locale = ANY($4::text[]))
@@ -168,16 +183,70 @@ func (s *postgresStore) reviewTranslations(ctx context.Context, actor principal,
 				SELECT 1 FROM project_cat_segment_locks l
 				WHERE l.organization_id = t.organization_id AND l.project_id = t.project_id
 					AND l.external_string_id = t.translation_key_id::text AND l.target_locale = t.target_locale
-			)`
+			) AND NOT (t.id = ANY($5::uuid[]))`
+		if change == reviewApprove {
+			excluded, err = mustFixApprovalExclusions(ctx, tx, match, actor.OrganizationID, scope.ID, keyIDs, resolved)
+			if err != nil {
+				return err
+			}
+		}
+		var approvedIDs []string
+		if change == reviewApprove {
+			rows, err := tx.Query(ctx, `SELECT t.id::text FROM project_translations t WHERE `+match,
+				actor.OrganizationID, scope.ID, keyIDs, resolved, excluded)
+			if err != nil {
+				return fmt.Errorf("list approved translations: %w", err)
+			}
+			if approvedIDs, err = pgx.CollectRows(rows, pgx.RowTo[string]); err != nil {
+				return fmt.Errorf("read approved translations: %w", err)
+			}
+		}
 		count, err := moveTranslations(ctx, tx, match, set,
-			actor.OrganizationID, scope.ID, keyIDs, resolved, actor.UserID)
+			actor.OrganizationID, scope.ID, keyIDs, resolved, excluded, actor.UserID)
 		if err != nil {
 			return fmt.Errorf("review translations: %w", err)
 		}
 		moved = int(count)
+		// Approved text goes into the project's writable memories; a memory failure never fails
+		// the review.
+		projectmemory.WriteApprovedTranslationsBestEffort(ctx, tx, actor.OrganizationID, scope.ID, approvedIDs)
 		return nil
 	})
 	return moved, err
+}
+
+// mustFixApprovalExclusions lists the matched translations that fail a must-fix QA check.
+func mustFixApprovalExclusions(ctx context.Context, tx pgx.Tx, match, organizationID, projectID string, keyIDs, locales []string) ([]string, error) {
+	rows, err := tx.Query(ctx, `SELECT t.id, t.translation_key_id, t.target_locale, t.text
+		FROM project_translations t WHERE `+match,
+		organizationID, projectID, keyIDs, locales, []string{})
+	if err != nil {
+		return nil, fmt.Errorf("list approval candidates: %w", err)
+	}
+	var ids []string
+	var candidates []mustFixRow
+	for rows.Next() {
+		var id string
+		var row mustFixRow
+		if err := rows.Scan(&id, &row.keyID, &row.locale, &row.text); err != nil {
+			rows.Close()
+			return nil, fmt.Errorf("scan approval candidate: %w", err)
+		}
+		ids = append(ids, id)
+		candidates = append(candidates, row)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("read approval candidates: %w", err)
+	}
+	failures, err := mustFixFailures(ctx, tx, organizationID, projectID, candidates)
+	if err != nil {
+		return nil, err
+	}
+	excluded := []string{}
+	for i := range failures {
+		excluded = append(excluded, ids[i])
+	}
+	return excluded, nil
 }
 
 // keyJobScope is an accessible key job, locked for the rest of the transaction.
@@ -260,13 +329,20 @@ func (s *postgresStore) listJobStrings(ctx context.Context, actor principal, job
 }
 
 // addJobStrings adds the selected visible strings in the files of the job's project and
-// returns how many were new to the job.
+// returns how many were new to the job. A key job holds strings of one branch only, so strings
+// of another branch are left out. Strings already in another unfinished task of the same step and
+// language are refused, as they are when the job is made.
 func (s *postgresStore) addJobStrings(ctx context.Context, actor principal, jobID string, sel stringSelector) (int, error) {
 	added := 0
 	err := s.withKeyJob(ctx, actor, jobID, true, func(tx pgx.Tx, scope keyJobScope) error {
 		// Hidden strings and strings in no file are left out; the content editor can't show them.
 		where := newSQLFilter("k.organization_id = $1 AND k.project_id = $2 AND NOT k.is_hidden AND k.repository_source_file_id IS NOT NULL",
 			actor.OrganizationID, scope.ProjectID)
+		branch, err := keyJobBranch(ctx, tx, scope.JobID)
+		if err != nil {
+			return err
+		}
+		where.add("k.branch_name = ?", branch)
 		sel.apply(where)
 		if err := requireSelectionWithin(ctx, tx, where, maxJobStrings); err != nil {
 			if errors.Is(err, errTooManyStringsSelected) {
@@ -290,9 +366,28 @@ func (s *postgresStore) addJobStrings(ctx context.Context, actor principal, jobI
 		if total > maxJobStrings {
 			return errKeyJobTooManyStrings
 		}
+		if err := nativejob.RefuseTaskSharingStrings(ctx, tx, actor.OrganizationID, scope.ProjectID, scope.JobID); err != nil {
+			return err
+		}
 		return touchJob(ctx, tx, scope.JobID)
 	})
 	return added, err
+}
+
+// keyJobBranch is the branch whose strings a key job holds. A job that records none, or main, may
+// predate the recorded branch, so the strings it holds decide.
+func keyJobBranch(ctx context.Context, tx pgx.Tx, jobID string) (string, error) {
+	var branch string
+	if err := tx.QueryRow(ctx, `SELECT coalesce(
+			nullif(nullif(btrim(j.input_payload->>'branch'), ''), $2),
+			(SELECT k.branch_name FROM translation_job_keys jk
+				JOIN project_translation_keys k ON k.id = jk.translation_key_id
+				WHERE jk.job_id = j.id LIMIT 1),
+			$2)
+		FROM jobs j WHERE j.id = $1`, jobID, defaultProjectBranch).Scan(&branch); err != nil {
+		return "", fmt.Errorf("read key job branch: %w", err)
+	}
+	return branch, nil
 }
 
 func (s *postgresStore) removeJobStrings(ctx context.Context, actor principal, jobID string, sel stringSelector) (int, error) {
@@ -407,7 +502,7 @@ func (s *postgresStore) removeJobLocale(ctx context.Context, actor principal, jo
 // localeIn returns the spelling of raw in locales. Job create stores the project's spelling;
 // this matches "en-us" to "en-US" the same way.
 func localeIn(locales []string, raw string) (string, bool) {
-	canonical, ok := canonicalLocale(raw)
+	canonical, ok := nativejob.CanonicalLocale(raw)
 	needle := raw
 	if ok {
 		needle = canonical
@@ -437,6 +532,12 @@ func (s *postgresStore) changeJobLocales(ctx context.Context, actor principal, j
 					'{targetLocales}', to_jsonb($2::text[])), updated_at = now()
 				WHERE id = $1`, scope.JobID, next); err != nil {
 				return fmt.Errorf("update job locales: %w", err)
+			}
+			// Only an added language can clash with another task; a removed one never does.
+			if len(next) > len(scope.TargetLocales) {
+				if err := nativejob.RefuseTaskSharingStrings(ctx, tx, actor.OrganizationID, scope.ProjectID, scope.JobID); err != nil {
+					return err
+				}
 			}
 			scope.TargetLocales = next
 		}

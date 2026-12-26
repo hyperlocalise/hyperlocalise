@@ -19,6 +19,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { renderWithContentEditorProviders } from "@/components/content-editor/shared/content-editor-test-utils";
 import { createContentEditorWorkspaceState } from "@/components/content-editor/shared/content-editor.fixture";
 import { ContentEditorWorkspaceProvider } from "@/components/content-editor/workspace/content-editor-workspace-context";
+import { shortcutStore } from "@/components/ui/shortcuts/shortcut-store";
 
 import { ContentEditorOverflowMenu } from "./content-editor-overflow-menu";
 
@@ -56,5 +57,39 @@ describe("ContentEditorOverflowMenu", () => {
     expect(
       screen.queryByRole("menuitem", { name: "Import bilingual file…" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("offers find and replace, and its shortcut, only with find and replace handlers", async () => {
+    const user = userEvent.setup();
+    const findReplace = {
+      scopes: ["file"] as const,
+      preview: vi.fn(),
+      apply: vi.fn(),
+    } as unknown as NonNullable<Parameters<typeof ContentEditorOverflowMenu>[0]["findReplace"]>;
+
+    const { unmount } = renderOverflowMenu({ findReplace });
+    await user.click(screen.getByRole("button", { name: "More actions" }));
+    expect(screen.getByRole("menuitem", { name: /^Find and replace…/ })).toBeInTheDocument();
+    unmount();
+
+    // A translator's editor has no handlers: no menu item, and the shortcut opens nothing.
+    renderOverflowMenu();
+    await user.keyboard("{Control>}{Shift>}h{/Shift}{/Control}");
+    await user.keyboard("{Meta>}{Shift>}h{/Shift}{/Meta}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "More actions" }));
+    expect(screen.queryByRole("menuitem", { name: /^Find and replace…/ })).not.toBeInTheDocument();
+  });
+
+  it("opens the app's shortcut list", async () => {
+    const user = userEvent.setup();
+    renderOverflowMenu();
+    expect(shortcutStore.helpOpen).toBe(false);
+
+    await user.click(screen.getByRole("button", { name: "More actions" }));
+    await user.click(screen.getByRole("menuitem", { name: /^Keyboard shortcuts/ }));
+
+    expect(shortcutStore.helpOpen).toBe(true);
+    shortcutStore.setHelpOpen(false);
   });
 });

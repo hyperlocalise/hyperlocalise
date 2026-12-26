@@ -1,0 +1,216 @@
+---
+title: "Writing to synced tables"
+description: "What every write to a Harmonia synced table must do, and the list of code paths that write them today."
+---
+
+Harmonia sends every change to the synced tables to open pages and to Iris. These are the synced tables:
+
+| Table | Entity kind in `sync_changes` |
+| --- | --- |
+| `project_translations` | `translation` |
+| `project_translation_keys` | `translation_key` |
+| `project_translation_comments` | `translation_comment` |
+| `project_cat_segment_locks` | `segment_lock` |
+| `issue_sheet_issues`, with its `issue_sheet_row_values` | `query` |
+| `issue_sheet_comments` | `query_reply` |
+| `glossary_concepts` and `glossary_terms` | `glossary_concept` |
+| `spellcheck_word_libraries` and `spellcheck_word_library_words` | `dictionary` |
+| `project_glossaries` and `project_spellcheck_word_libraries` | `reset`, with the `language` family |
+
+Only the first four have triggers. For the others, see [Queries and replies](#queries-and-replies) and [Glossaries and dictionaries](#glossaries-and-dictionaries). For the first four, database triggers write the change log, `sync_changes`, so every write reaches clients without code changes. A trigger cannot see who made a write, though, and it cannot apply the business rules. Before you add or change a write to one of these tables, check the three rules below.
+
+## 1. Say who made the write
+
+Call the sync tag helper once inside the transaction, before its first write to a synced table. The log's `actor_kind`, `actor_user_id` and `operation_id` columns read the tag, so every delta the feed sends names its actor, including key changes, comments, segment locks, tombstones and reset markers.
+
+**Go** (`internal/synctag`):
+
+```go
+err := pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
+    if err := synctag.Tag(ctx, tx, synctag.UserOrSystem(actor.userID)); err != nil {
+        return err
+    }
+    _, err := tx.Exec(ctx, `update project_translation_keys set is_hidden = true where id = $1`, keyID)
+    return err
+})
+```
+
+**TypeScript** (`src/lib/sync/sync-changes.ts`):
+
+```ts
+await db.transaction(async (tx) => {
+  await tagSyncChanges(tx, { actor: { actorKind: "user", actorUserId: userId } });
+  await tx.update(schema.projectTranslationKeys).set({ isHidden: true }).where(eq(schema.projectTranslationKeys.id, keyId));
+});
+```
+
+`writeProjectTranslations` takes the actor in its scope and tags for you.
+
+- The tag is transaction-local. A statement that runs on the pool with no transaction loses it, so wrap a one-statement write in a transaction.
+- A later tag in the same transaction replaces the earlier one for later writes.
+- Choose the actor kind:
+
+| Actor kind | Use it for | `actor_user_id` |
+| --- | --- | --- |
+| `user` | A person in the editor, the web app, an MCP tool or the public API with their key | Required |
+| `agent` | An AI agent, a translation job or a review job | The person who started it, when known |
+| `system` | File ingest, repository sync, imports, branch sync, backfills, cache fills | The person who started it, when known |
+
+If no tag is set, the feed falls back to the translation revision the same transaction wrote for the row. A write that has neither reaches clients with no attribution.
+
+## 2. Write a translation revision
+
+A change to a translation's text or status writes a row to `project_translation_revisions` in the same transaction, with the actor and the operation id. Conflict resolution and undo read it. Use `writeProjectTranslations` and `recordProjectTranslationRevisions` in the web app, `recordEditorCatRevision` in go-svc, and `recordTranslationRevision` in the public API.
+
+## 3. Apply the shared rules
+
+- **Segment locks.** A person's write to a translation must refuse a locked segment, and a job or sync must leave it as it is. Check `project_cat_segment_locks` inside the transaction, after locking the key rows. In the web app, use `listLockedSegments` or `translationSegmentNotLocked` (`project-translation-revisions.ts`) in the `writeProjectTranslations` callback.
+- **Source changes.** A change to a key's `source_text` marks its translations `source_outdated`. Unless the project or version keeps approved translations, it also sends approved translations back to `needs_review`, with a revision.
+- **No `TRUNCATE`, no replica sessions.** They skip row triggers. A bulk write over the reset threshold sets `bulk` on its tag instead, and clients re-snapshot.
+
+## Queries and replies
+
+No trigger watches these tables. A writer records its own change, in the same transaction, and names the actor there:
+
+- **Go:** `internal/querylog`. Prefer the functions in `internal/queries`, which apply the rules, save and record.
+- **TypeScript:** `src/lib/sync/query-changes.ts`.
+
+Record a query after a change to its row or to one of its column values. Deleting a query records only the query, and clients drop its replies. Deleting a reply records every reply under it. A deleted column, or more than 5000 queries at once, records a reset, and clients load the project's queries again.
+
+A forgotten record is not caught by the database: other people then see the change only after their page reads REST again.
+
+| Writer | Where |
+| --- | --- |
+| Create, change, delete and bulk changes, column values, columns, replies, CSV import | go-svc `issue-sheet-*.go`, `issue-org-bulk.go` |
+| Queries from QA findings and glossary proposals, the agent's replies | go-svc `qa-report-promote.go`, `glossary-proposals.go`, `issue-comment-agent-reply.go` |
+| Create, reply and status from a client's queue | Harmonia, `internal/harmoniaservice/mutate-queries.go` |
+| Branch merge and delete | `internal/nativeproject/branch-queries.go` |
+| MCP tools, agents and the sample workspace | Web app, `src/lib/projects/issue-sheet` |
+
+## Glossaries and dictionaries
+
+These tables have no triggers either. A writer records its own change, in the same transaction:
+
+- **Go:** `internal/languagelog`.
+- **TypeScript:** `src/lib/sync/language-changes.ts`.
+
+| After a change to | Record |
+| --- | --- |
+| A concept or its terms, also when deleted | The concept. `appendGlossaryHistory` in go-svc, `appendAddedGlossaryConceptsHistory` for accepted term candidates, and `appendGlossaryHistoryEvent` in the web app do it for every event with a concept. |
+| Many concepts at once: an import, a deleted glossary, a new source language | A reset of the glossary |
+| A dictionary's words, status or shared languages, also when deleted | The dictionary |
+| A project's glossaries, dictionaries, their order, or the project's source language | A reset of the project's `language` family |
+
+A new glossary, dictionary or project made in one transaction needs no record: nobody follows it yet. Crowdin and other external glossaries do not sync. go-svc also caches glossaries by `glossaries.updated_at`, so a writer outside go-svc must move it.
+
+| Writer | Where |
+| --- | --- |
+| Concepts, terms, proposals, restores, CSV import, projects, settings, deletion | go-svc `glossary-*.go` |
+| Words, settings, projects, deletion | go-svc `dictionary-*.go` |
+| A project's source language | go-svc `project-mutations.go` |
+| Removing the sample workspace | go-svc `sample-workspace-seed.go`, web app `sample-workspace-service.ts` |
+| Large imports | `apps/glossary-interchange-lambda` |
+| Terms from the API and the CLI | `apps/public-api/tms-items-store.go` |
+| MCP tools and engine setup | Web app, `src/lib/glossary/native-glossary.ts` |
+
+## Writers
+
+Every code path that writes a synced table today, and how it meets the rules. **Tx** is the function that opens the transaction and tags it. Translation writes not marked otherwise write a revision.
+
+### go-svc
+
+| Writer | Tables | Actor | Locks | Source rule |
+| --- | --- | --- | --- | --- |
+| `saveTranslation`, `applyReplace` (`editor-cat-mutations.go`, `editor-cat-replace.go`) | translations | user | Checked in the transaction | n/a |
+| `updateTranslationStatus` | translations | user | Checked before the transaction | n/a |
+| `restoreSegmentRevision`, `undoOperation` (`editor-cat-revisions.go`) | translations | user | Checked in the transaction | n/a |
+| `setSourceText` (`editor-cat-source-text.go`) | keys, translations | user | Refuses any locked locale | Applied |
+| `setHidden`, `setMaxLength`, `setContentKind`, `setTags`, `setDesignURL` | keys | user | n/a | n/a |
+| `upsertImageUrlTranslation` (`editor-cat-images.go`) | keys, translations | user | Checked on the key id, before the AI call and in the transaction | n/a |
+| `saveComment`, `resolveComment`, `setCommentThreadResolved` | comments | user | n/a | n/a |
+| `setLocked` | segment locks | user | n/a | n/a |
+| `applyFigmaVisualContextSync` (`figma-visual-context.go`) | keys (`design_url`) | system | n/a | n/a |
+| `fillNativeSourceWordCounts` (`project-locale-progress.go`) | keys (`source_word_count`) | Untagged: the version trigger ignores this column, so it logs no change | n/a | n/a |
+| `seedSampleFile`, `seedSampleComments`, `removeSampleWorkspace` (`sample-workspace-seed.go`) | all | user | n/a | n/a. Seeds write no revision |
+| Project delete (`project-mutations.go`) | all, by cascade | user | n/a | n/a |
+| `bulkDeleteJobs` (`project-org-job-bulk.go`) | translations (`source_job_id` set to null) | user | n/a | n/a |
+
+### Branches (`internal/nativeproject/branches.go`)
+
+go-svc and the public API both call these.
+
+| Writer | Tables | Actor | Locks | Source rule |
+| --- | --- | --- | --- | --- |
+| `CreateBranch` (clone) | keys, translations | user | n/a (copy) | n/a. A clone writes no revision |
+| `MergeBranch` | keys, translations, comments | user, or system when no person | A locked segment on the target keeps its translation | Applied. Locked translations stay approved, as on import |
+| `SyncBranch` | keys, translations | system | A locked segment on the branch keeps its translation | Applied. Locked translations stay approved, as on import |
+| `DeleteBranch` | all, by cascade | user | n/a | n/a |
+
+### Public API (`apps/public-api`)
+
+Every write runs in `withNativeProject`, which tags the API key's user.
+
+| Writer | Tables | Locks | Source rule |
+| --- | --- | --- | --- |
+| `createString`, `upsertString`, `updateString`, `bulkUpdateStrings` | keys | Checked when source text changes | Applied |
+| `deleteString`, `deleteSourceFile`, `deleteProject` | all, by cascade | Checked for `deleteString` | n/a |
+| `putTranslation`, `reviewTranslations` | translations | Checked | n/a |
+| `deleteTranslation` | translations | Checked | n/a. Its revisions go with it |
+| `saveBilingualTranslations` | translations | Checked | n/a |
+| Figma attachment link and unlink (`figma-attachments-store.go`) | keys (`design_url`) | n/a | n/a |
+
+### Web app (`apps/hyperlocalise-web`)
+
+| Writer | Tables | Actor | Locks | Source rule |
+| --- | --- | --- | --- | --- |
+| Source file ingest, `reconcileSourceFileTranslationKeys`, `settleUnchangedSourceFile` | keys, translations | system, with the uploader's id | Skipped for the needs-review rule. HTML trim and carry do not check | Applied |
+| Repository sync hide and unhide (`execute-gitlab-content-sync.ts`) | keys | system | n/a | n/a |
+| `importApprovedTranslationsFromEntries` (file, bilingual and integration imports) | translations | user, or system | Checked for a person's upload; not for integrations | n/a |
+| `persistFileJobTranslations` | translations | agent | Checked in each batch's transaction | n/a |
+| `lockApprovedTranslations` (job auto-lock of exact matches) | segment locks | system | n/a | n/a |
+| `persistStringJobTranslations` | translations | agent | Checked in the transaction | n/a |
+| `persistKeyJobTranslations` (`key-translation-job.ts`) | translations, and segment locks as system | agent | Checked | n/a |
+| `executeNativeReviewJob` (`review-job-queued-function.ts`) | translations | agent | Checked in the transaction | n/a |
+| Editor and MCP `saveTranslation`, `updateTranslationStatus` (`native-content-editor-service.ts`) | translations | user | Checked by the route | n/a |
+| Image and video URL translations (`image-url-translation-service.ts`, `video-url-translation-service.ts`) | keys, translations | agent with the user for a regenerate; user for an upload | Checked by the route | n/a |
+| `setKeyMaxLength`, `setKeysHidden`, treat as image or video | keys | user | n/a | n/a |
+| `addTagsToFigmaKeys` (`figma-key-tags.ts`) | keys | system | n/a | n/a |
+| Comments (`native-content-editor-comment-service.ts`) | comments | user | n/a | n/a |
+| `setCatSegmentLocks` (`content-editor-segment-lock-service.ts`) | segment locks | user | n/a | n/a |
+| Sample workspace (`sample-workspace-service.ts`) | all | system with the user's id; user for its removal | n/a | n/a |
+| Project delete with glossary guard, source file delete | all, by cascade | user | n/a | n/a |
+| `backfillTranslationOrigins` | translations (`origin`) | system | n/a | n/a. Writes no revision |
+| `seed-local-db.ts`, `sync-log-drizzle-writer.ts` (dev and tests only) | keys, translations | system | n/a | n/a |
+
+The Lambdas do not write synced tables.
+
+### Database triggers
+
+| Trigger | Tables | Actor |
+| --- | --- | --- |
+| `*_delete_segment_locks` on `project_translation_keys`, `repository_source_files` and `projects` | segment locks | The deleting transaction's tag |
+
+`project_cat_segment_locks` has no foreign key to what it locks, because `project_id` can be an external TMS id and `external_string_id` can be a key id, a file id or a file path. These triggers remove a native project's locks when their rows go, whatever deletes them: a key's locks with the key, a file's with the file (a path lock, such as `image:hero.png`, with the last branch's copy), and every lock with the project. A TMS project's locks stay until the organization is deleted.
+
+## Exempt and open gaps
+
+These paths skip a rule. Each is either exempt, with the reason, or an open gap to fix.
+
+**Exempt:**
+
+- **Revisions on clones, seeds and backfills.** A branch clone copies rows that already have history on their own branch. Sample seeds create new rows with no earlier state. The origin backfill changes only `origin`, not text or status. The sync tag names the actor in each case.
+- **`deleteTranslation` in the public API.** Revisions cascade with the translation, and the tombstone carries the tag.
+- **Jobs that keep approved translations.** Translation jobs never overwrite an approved translation, and the editor locks approved segments by default.
+- **Branch merge and sync skip locked segments instead of refusing.** A merge or sync carries many strings at once, and one locked segment should not block the rest. The locked segment keeps the receiving branch's translation, as a file job leaves it, and its approved translation stays approved after a source change, as on import.
+
+**Open gaps:**
+
+- Changing or deleting a string records no change for its queries, so a synced query keeps the old source text, or names the deleted string, until its next change. The web page of a query about a string reads REST once a minute for this.
+- HTML trim and sentence carry during ingest, and integration imports, do not check segment locks.
+
+## Add a writer
+
+1. Tag the transaction with the right actor.
+2. Write a revision if you change translation text or status.
+3. Apply the lock check and the source-change rule, or add the path to the exempt list with the reason.
+4. Add the path to the tables above.

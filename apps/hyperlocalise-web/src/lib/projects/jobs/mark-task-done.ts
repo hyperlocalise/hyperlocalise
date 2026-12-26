@@ -119,6 +119,8 @@ export async function markTaskDone(input: {
       assigneeType: schema.jobs.assigneeType,
       inputPayload: schema.jobs.inputPayload,
     },
+    // The change event names who marked it done, so they are not told about their own action.
+    actorUserId: input.actorUserId,
   });
 
   if (!done) {

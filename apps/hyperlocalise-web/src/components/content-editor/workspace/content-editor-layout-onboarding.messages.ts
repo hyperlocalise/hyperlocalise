@@ -28,12 +28,6 @@ export const contentEditorLayoutOnboardingMessages = defineMessages({
     description:
       "Content editor: text under the title of the first-run card that offers starting layouts",
   },
-  pickerChoice: {
-    defaultMessage: "{name}: {hint}",
-    id: "NzOzVmGk5P",
-    description:
-      "Content editor: accessible name of a starting layout on the first-run card. {name} is the layout's name and {hint} says when it fits",
-  },
   tourCenterTitle: {
     defaultMessage: "This is where you translate",
     id: "NtbpfOImxq",
@@ -57,14 +51,14 @@ export const contentEditorLayoutOnboardingMessages = defineMessages({
     description: "Content editor layout tour, step 2: how to switch, tuck away and move panels",
   },
   tourLayoutTitle: {
-    defaultMessage: "Change everything from Layout",
-    id: "P4lZ2wXXGE",
-    description: "Content editor layout tour, step 3: title pointing at the Layout button",
+    defaultMessage: "Change everything from View",
+    id: "kC76M7LFYi",
+    description: "Content editor layout tour, step 3: title pointing at the View menu button",
   },
   tourLayoutBody: {
     defaultMessage: "Starting layouts, row size, hidden panels and reset are all here.",
-    id: "/20MPik6l5",
-    description: "Content editor layout tour, step 3: what the Layout menu holds",
+    id: "z/EiSgbKFQ",
+    description: "Content editor layout tour, step 3: what the View menu holds",
   },
   skipTour: {
     defaultMessage: "Skip tour",

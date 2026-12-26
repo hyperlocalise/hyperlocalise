@@ -244,6 +244,7 @@ describe("loadMcpProjectStatus", () => {
       projectId: project.id,
       translationKeyIds: [hidden!.id],
       isHidden: true,
+      actor: { actorKind: "system" },
     });
 
     const countInput = {
@@ -270,7 +271,7 @@ describe("loadMcpProjectStatus", () => {
       {
         locale: "fr-FR",
         total,
-        translated: total - untranslated,
+        translated: needsReview + approved,
         untranslated,
         needsReview,
         approved,
@@ -281,14 +282,14 @@ describe("loadMcpProjectStatus", () => {
       locale: "fr-FR",
       total: 4,
       translated: 2,
-      untranslated: 2,
+      untranslated: 1,
       needsReview: 1,
       approved: 1,
       hidden: 1,
     });
-    expect(status.locales[0]!.translated + status.locales[0]!.untranslated).toBe(
-      status.locales[0]!.total,
-    );
+    expect(
+      status.locales[0]!.translated + status.locales[0]!.untranslated + status.locales[0]!.hidden,
+    ).toBe(status.locales[0]!.total);
   });
 
   it("scopes optional file rows to the requested source path", async () => {

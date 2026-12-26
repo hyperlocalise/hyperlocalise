@@ -12,25 +12,23 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { ContentEditorMultilingualConfig } from "@/components/content-editor/multilingual/content-editor-multilingual-table";
+import { ContentEditorWorkspacePageFailure } from "@/components/content-editor/failures/content-editor-workspace-page-failure";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import {
+  ContentEditorRowMenuProvider,
+  type ContentEditorRowMenuSelectionActions,
+} from "@/packages/content-editor/editing-side-by-side/row-context-menu";
+import type { ContentEditorMultilingualConfig } from "@/components/content-editor/multilingual/content-editor-multilingual-config";
+import { reaction } from "mobx";
 import { observer } from "mobx-react-lite";
 import { useEffect, useLayoutEffect } from "react";
 import { FormattedMessage } from "react-intl";
 
 import type { ProjectFileContentEditorQueueFile } from "@/api/routes/project/project.schema";
 import type { ContentEditorSegmentFileIdentityLookupRef } from "@/components/content-editor/project-file/use-content-editor-mutations";
-import type { CatBilingualImportHandler } from "@/lib/projects/content-editor/content-editor-bilingual-import";
+import type { CatBilingualImportHandler } from "@/packages/content-editor/importing-and-exporting/bilingual-import";
+import type { ContentEditorFindReplaceHandlers } from "@/packages/content-editor/replacing-text/find-replace";
 import type { ContentEditorFilteredExportFormat } from "@/lib/projects/content-editor/content-editor-filtered-export";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 
 import type {
   ContentEditorWorkspaceDependencies,
@@ -40,7 +38,7 @@ import type {
 import type {
   ContentEditorQueueFilter,
   ContentEditorQueueSort,
-} from "@/components/content-editor/queue/content-editor-queue-filter";
+} from "@/packages/content-editor/filtering-strings/queue-filter";
 import { useOptionalUserPreferences } from "@/components/user-preferences/user-preferences-provider";
 import { ContentEditorQueueToolbarConnected } from "@/components/content-editor/queue/content-editor-queue-toolbar-connected";
 import { contentEditorWorkspaceContainerMessages } from "@/components/content-editor/shared/content-editor.messages";
@@ -48,7 +46,7 @@ import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-ed
 import type {
   ContentEditorSegment,
   ContentEditorWorkspaceState,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 
 import { ContentEditorQueryBridge } from "./bridge/content-editor-query-bridge";
 import { ContentEditorChatDockPageContextBridge } from "./content-editor-chat-dock-page-context-bridge";
@@ -62,18 +60,24 @@ import {
 } from "./content-editor-workspace-context";
 import type { ContentEditorWorkspaceOrchestrator } from "./content-editor-workspace-orchestrator";
 import type { ContentEditorPageNavigationGuardRef } from "./content-editor-page-navigation-guard";
-import type { ContentEditorWorkspaceViewMode } from "./content-editor-workspace-view-mode";
-import { ContentEditorWorkspaceViewModeSync } from "./content-editor-workspace-view-mode-sync";
 import { ContentEditorRowPreferencesSync } from "./content-editor-row-preferences";
+import { ContentEditorFirstStrings } from "./content-editor-first-strings";
 import { ContentEditorTipsSync } from "./content-editor-tips-sync";
-import { useContentEditorWorkspaceRuntime } from "./use-content-editor-workspace-runtime";
+import {
+  useContentEditorWorkspaceRuntime,
+  type UseCatWorkspaceRuntimeInput,
+} from "./use-content-editor-workspace-runtime";
+import type { ContentEditorLayoutPresetId } from "@/packages/content-editor/arranging-panels/starting-layouts";
 import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react";
 
 export interface ContentEditorWorkspaceContainerProps {
   multilingual?: ContentEditorMultilingualConfig;
   initialState: ContentEditorWorkspaceState;
-  /** Overrides persisted view-mode preference for this workspace instance. */
-  initialViewMode?: ContentEditorWorkspaceViewMode;
+  /**
+   * Opens every file on this starting layout and leaves this browser's saved layouts alone,
+   * for demos and stories that need one arrangement.
+   */
+  layoutPreset?: ContentEditorLayoutPresetId;
   queueSnapshot?: ContentEditorWorkspaceState | null;
   lazySegment?: {
     organizationSlug: string;
@@ -117,7 +121,9 @@ export interface ContentEditorWorkspaceContainerProps {
   isMaxLengthSaving?: boolean;
   queuePagination?: ContentEditorWorkspaceViewProps["queuePagination"];
   hasMoreQueue?: boolean;
-  onLoadMoreQueue?: () => void;
+  onLoadMoreQueue?: () => boolean | void;
+  queueIdentity?: string;
+  findNextUntranslated?: UseCatWorkspaceRuntimeInput["findNextUntranslated"];
   initialSegmentKeyOrId?: string | null;
   buildSegmentShareUrl?: (segment: ContentEditorSegment) => string | null;
   canLookupFreshContext?: boolean;
@@ -128,21 +134,9 @@ export interface ContentEditorWorkspaceContainerProps {
   isDownloadingFilteredView?: boolean;
   onImportBilingualFile?: CatBilingualImportHandler;
   isImportingBilingualFile?: boolean;
+  findReplace?: ContentEditorFindReplaceHandlers;
   /** Stable identity for the open file/locale. Changing this resets workspace data only. */
   fileScopeKey?: string;
-  /**
-   * When true, the adaptive workspace persona switcher (Translator / Designer / Reviewer)
-   * is visible and the UI auto-detects the persona from the file's content family.
-   *
-   * Controlled by the `release-content-editor-adaptive-workspace` feature flag.
-   * Defaults to false — off for all users until enabled via Flags Explorer.
-   */
-  adaptiveWorkspaceEnabled?: boolean;
-  /**
-   * When true, the desktop workspace renders through the dockable workspace host with a
-   * layout saved per file family. Controlled by `release-content-editor-docking-workspace`.
-   */
-  dockingWorkspaceEnabled?: boolean;
 }
 
 const ContentEditorWorkspaceContainerObserver = observer(
@@ -183,6 +177,8 @@ const ContentEditorWorkspaceContainerObserver = observer(
     queuePagination,
     hasMoreQueue,
     onLoadMoreQueue,
+    queueIdentity,
+    findNextUntranslated,
     buildSegmentShareUrl,
     canLookupFreshContext,
     onPageLimitChange,
@@ -191,9 +187,8 @@ const ContentEditorWorkspaceContainerObserver = observer(
     isDownloadingFilteredView = false,
     onImportBilingualFile,
     isImportingBilingualFile = false,
+    findReplace,
     fileScopeKey,
-    adaptiveWorkspaceEnabled = false,
-    dockingWorkspaceEnabled = false,
   }: ContentEditorWorkspaceContainerProps & { store: ContentEditorWorkspaceOrchestrator }) {
     const userPreferences = useOptionalUserPreferences();
     const controller = useContentEditorWorkspaceRuntime({
@@ -209,14 +204,10 @@ const ContentEditorWorkspaceContainerObserver = observer(
       canLookupFreshContext,
       hasMoreQueue,
       onLoadMoreQueue,
+      queueIdentity,
+      findNextUntranslated,
       layoutServer: userPreferences?.editorLayouts ?? null,
     });
-
-    useEffect(() => {
-      if (queueFilter !== undefined && store.queue.filter !== queueFilter) {
-        store.queue.setFilter(queueFilter);
-      }
-    }, [queueFilter, store]);
 
     useEffect(() => {
       if (queueSort !== undefined && store.queue.sort !== queueSort) {
@@ -238,18 +229,6 @@ const ContentEditorWorkspaceContainerObserver = observer(
       store.ui.setTranslationViewLoading(Boolean(isTranslationViewLoading));
     }, [isTranslationViewLoading, store]);
 
-    useLayoutEffect(() => {
-      store.ui.setMultilingualViewAvailable(Boolean(multilingual));
-    }, [multilingual, store]);
-
-    useLayoutEffect(() => {
-      store.ui.setAdaptiveWorkspaceEnabled(Boolean(adaptiveWorkspaceEnabled));
-    }, [adaptiveWorkspaceEnabled, store]);
-
-    useLayoutEffect(() => {
-      store.ui.setDockingWorkspaceEnabled(Boolean(dockingWorkspaceEnabled));
-    }, [dockingWorkspaceEnabled, store]);
-
     // Cache hits make the query look ready before ContentEditorQueryBridge writes the
     // snapshot. Block bulk targets until both the query and the store agree.
     const isQueueBulkBlocked =
@@ -258,20 +237,123 @@ const ContentEditorWorkspaceContainerObserver = observer(
     // Until the store is reset for this file, its selected segment is the previous file's.
     const isFileScopeSynced = !fileScopeKey || store.fileScopeKey === fileScopeKey;
 
+    const bulkActions = {
+      onBulkApprove:
+        store.fileContext.canApproveTranslations !== false
+          ? () => {
+              if (isQueueBulkBlocked) {
+                return;
+              }
+              void controller.handleBulkApprove();
+            }
+          : undefined,
+      onBulkSkip: () => {
+        if (isQueueBulkBlocked) {
+          return;
+        }
+        void controller.handleBulkSkip();
+      },
+      onBulkHide: review?.onBulkHide
+        ? () => {
+            if (isQueueBulkBlocked) {
+              return;
+            }
+            void controller.handleBulkHide();
+          }
+        : undefined,
+      onBulkUnhide: review?.onBulkUnhide
+        ? () => {
+            if (isQueueBulkBlocked) {
+              return;
+            }
+            void controller.handleBulkUnhide();
+          }
+        : undefined,
+      onBulkLock:
+        review?.onBulkLock || review?.onSetLocked
+          ? () => {
+              if (isQueueBulkBlocked) {
+                return;
+              }
+              void controller.handleBulkLock();
+            }
+          : undefined,
+      onBulkUnlock:
+        review?.onBulkUnlock || review?.onSetLocked
+          ? () => {
+              if (isQueueBulkBlocked) {
+                return;
+              }
+              void controller.handleBulkUnlock();
+            }
+          : undefined,
+      onBulkApproveSource: review?.onBulkApproveSource
+        ? () => {
+            if (isQueueBulkBlocked) {
+              return;
+            }
+            void controller.handleBulkApproveSource();
+          }
+        : undefined,
+      onBulkCreateTask: review?.onCreateKeyTask
+        ? () => {
+            if (isQueueBulkBlocked) {
+              return;
+            }
+            review.onCreateKeyTask?.([...store.queue.checkedSegmentIds], () =>
+              store.clearChecked(),
+            );
+          }
+        : undefined,
+      onBulkEditTags: review?.onEditKeyTags
+        ? () => {
+            if (isQueueBulkBlocked) {
+              return;
+            }
+            review.onEditKeyTags?.([...store.queue.checkedSegmentIds], () => store.clearChecked());
+          }
+        : undefined,
+    };
+
+    const rowMenuSelection: ContentEditorRowMenuSelectionActions = {
+      getCheckedSegmentIds: () => store.queue.checkedSegmentIds,
+      checkForRowMenu: (segmentId) => store.checkSegmentForRowMenu(segmentId),
+      releaseRowMenu: () => store.releaseRowMenu(),
+      clearChecked: () => store.clearChecked(),
+      approve: bulkActions.onBulkApprove,
+      hide: bulkActions.onBulkHide,
+      unhide: bulkActions.onBulkUnhide,
+      lock: bulkActions.onBulkLock,
+      unlock: bulkActions.onBulkUnlock,
+      approveSource: bulkActions.onBulkApproveSource,
+      editLabels: bulkActions.onBulkEditTags,
+      createTask: bulkActions.onBulkCreateTask,
+    };
+
     return (
       <>
         <ContentEditorChatDockPageContextBridge projectId={lazySegment?.projectId} />
         <ContentEditorRowPreferencesSync />
         <ContentEditorTipsSync />
+        <ContentEditorFirstStrings />
         {onPageLimitChange ? (
-          <ContentEditorWorkspaceViewModeSync onPageLimitChange={onPageLimitChange} />
+          <ContentEditorPageLimitSync store={store} onPageLimitChange={onPageLimitChange} />
         ) : null}
         <ContentEditorFileScopeSync
           store={store}
           fileScopeKey={fileScopeKey}
-          sourcePath={lazySegment?.sourcePath ?? store.fileContext.sourcePath}
+          // The store still describes the previous file here, so the new snapshot comes first.
+          sourcePath={
+            lazySegment?.sourcePath ??
+            queueSnapshot?.fileContext.sourcePath ??
+            store.fileContext.sourcePath
+          }
           sourceLocale={store.fileContext.sourceLocale}
-          targetLocale={lazySegment?.targetLocale ?? store.fileContext.targetLocale}
+          targetLocale={
+            lazySegment?.targetLocale ??
+            queueSnapshot?.fileContext.targetLocale ??
+            store.fileContext.targetLocale
+          }
         />
         <ContentEditorQueryBridge
           snapshot={queueSnapshot ?? null}
@@ -280,6 +362,7 @@ const ContentEditorWorkspaceContainerObserver = observer(
         {lazySegment ? (
           <ContentEditorWorkspaceLazySegmentSync
             {...lazySegment}
+            fileScopeKey={fileScopeKey}
             enabled={lazySegment.enabled && isFileScopeSynced}
           />
         ) : null}
@@ -314,173 +397,127 @@ const ContentEditorWorkspaceContainerObserver = observer(
               }
               store.selectAllVisible(controller.queueSegments.map((segment) => segment.id));
             }}
-            onBulkApprove={() => {
-              if (isQueueBulkBlocked) {
-                return;
-              }
-              void controller.handleBulkApprove();
-            }}
-            onBulkSkip={() => {
-              if (isQueueBulkBlocked) {
-                return;
-              }
-              void controller.handleBulkSkip();
-            }}
-            onBulkHide={
-              review?.onBulkHide
-                ? () => {
-                    if (isQueueBulkBlocked) {
-                      return;
-                    }
-                    void controller.handleBulkHide();
-                  }
-                : undefined
-            }
-            onBulkUnhide={
-              review?.onBulkUnhide
-                ? () => {
-                    if (isQueueBulkBlocked) {
-                      return;
-                    }
-                    void controller.handleBulkUnhide();
-                  }
-                : undefined
-            }
-            onBulkLock={
-              review?.onBulkLock || review?.onSetLocked
-                ? () => {
-                    if (isQueueBulkBlocked) {
-                      return;
-                    }
-                    void controller.handleBulkLock();
-                  }
-                : undefined
-            }
-            onBulkUnlock={
-              review?.onBulkUnlock || review?.onSetLocked
-                ? () => {
-                    if (isQueueBulkBlocked) {
-                      return;
-                    }
-                    void controller.handleBulkUnlock();
-                  }
-                : undefined
-            }
-            onBulkCreateTask={
-              review?.onCreateKeyTask
-                ? () => {
-                    if (isQueueBulkBlocked) {
-                      return;
-                    }
-                    review.onCreateKeyTask?.([...store.checkedSegmentIds], () =>
-                      store.clearChecked(),
-                    );
-                  }
-                : undefined
-            }
-            onBulkEditTags={
-              review?.onEditKeyTags
-                ? () => {
-                    if (isQueueBulkBlocked) {
-                      return;
-                    }
-                    review.onEditKeyTags?.([...store.checkedSegmentIds], () =>
-                      store.clearChecked(),
-                    );
-                  }
-                : undefined
-            }
+            {...bulkActions}
             onDownloadFilteredView={onDownloadFilteredView}
             isDownloadingFilteredView={isDownloadingFilteredView}
             onImportBilingualFile={onImportBilingualFile}
             isImportingBilingualFile={isImportingBilingualFile}
-            adaptiveWorkspaceEnabled={adaptiveWorkspaceEnabled}
+            findReplace={findReplace}
           />
         </ContentEditorPanelErrorBoundary>
+        <ContentEditorWorkspacePageFailure />
 
         <ContentEditorPanelErrorBoundary
           scope="workspace"
           className={className}
           resetKeys={[
-            store.selectedSegmentId,
+            store.queue.selectedSegmentId,
             controller.queueFilter,
             queueSearch,
             queuePagination?.offset,
-            store.ui.viewMode,
           ]}
         >
-          <ContentEditorWorkspaceView
-            multilingual={multilingual}
-            shell={controller.shell}
-            queueSegments={controller.queueSegments}
-            selectedSegment={controller.selectedSegment}
-            dependencies={controller.dependencies}
-            canLookupContext={controller.canLookupContext}
-            showVisualContext={controller.canLoadVisualContext}
-            canUseAiRecommendation={controller.canUseAiRecommendation}
-            className={className}
-            queueSearch={queueSearch}
-            isQueueFetchingPage={isQueueFetchingPage}
-            isQueueListLoading={resolvedQueueListLoading}
-            isQueueDataPending={isQueueBulkBlocked}
-            isImageBusy={isImageBusy}
-            isImageGenerating={isImageGenerating}
-            generatingImageSegmentId={generatingImageSegmentId}
-            isMaxLengthSaving={isMaxLengthSaving}
-            queuePagination={queuePagination}
-            hasMoreQueue={hasMoreQueue}
-            onLoadMoreQueue={onLoadMoreQueue}
-            queueFilter={controller.queueFilter}
-            buildSegmentShareUrl={controller.resolvedBuildSegmentShareUrl}
-            organizationSlug={lazySegment?.organizationSlug}
-            projectId={lazySegment?.projectId}
-            nativeIssuesEnabled={nativeIssuesEnabled}
-            onReloadConcordance={(segmentId) => {
-              void controller.handleReloadConcordance(segmentId);
-            }}
-          />
+          <ContentEditorRowMenuProvider value={rowMenuSelection}>
+            <ContentEditorWorkspaceView
+              multilingual={multilingual}
+              shell={controller.shell}
+              queueSegments={controller.queueSegments}
+              selectedSegment={controller.selectedSegment}
+              dependencies={controller.dependencies}
+              canLookupContext={controller.canLookupContext}
+              showVisualContext={controller.canLoadVisualContext}
+              canUseAiRecommendation={controller.canUseAiRecommendation}
+              className={className}
+              queueSearch={queueSearch}
+              isQueueFetchingPage={isQueueFetchingPage}
+              isQueueListLoading={resolvedQueueListLoading}
+              isQueueDataPending={isQueueBulkBlocked}
+              isImageBusy={isImageBusy}
+              isImageGenerating={isImageGenerating}
+              generatingImageSegmentId={generatingImageSegmentId}
+              isMaxLengthSaving={isMaxLengthSaving}
+              queuePagination={queuePagination}
+              hasMoreQueue={hasMoreQueue}
+              onLoadMoreQueue={onLoadMoreQueue}
+              queueFilter={controller.queueFilter}
+              queueFilterQualifier={queueFilterQualifier}
+              queueAdvanced={queueAdvanced}
+              onResetQueueFilters={() => {
+                controller.handleQueueFilterChange("all");
+                onQueueFilterQualifierChange?.(undefined);
+                // A key job's scope is where the strings come from, not a filter: it stays.
+                onQueueAdvancedChange?.(
+                  queueAdvanced?.jobId ? { jobId: queueAdvanced.jobId } : undefined,
+                );
+                if (onQueueSearchChange) {
+                  onQueueSearchChange("");
+                } else {
+                  store.queue.setSearch("");
+                }
+              }}
+              buildSegmentShareUrl={controller.resolvedBuildSegmentShareUrl}
+              organizationSlug={lazySegment?.organizationSlug}
+              projectId={lazySegment?.projectId}
+              nativeIssuesEnabled={nativeIssuesEnabled}
+              onReloadConcordance={(segmentId) => {
+                void controller.handleReloadConcordance(segmentId);
+              }}
+              onLoadVisualContextPreview={controller.handleLoadVisualContextPreview}
+              onLoadVisualContextVideo={controller.handleLoadVisualContextVideo}
+            />
+          </ContentEditorRowMenuProvider>
         </ContentEditorPanelErrorBoundary>
 
-        <AlertDialog
+        <ConfirmDialog
           open={store.unsavedNavigationPrompt !== null}
           onOpenChange={(open) => {
             if (!open) {
               store.dismissUnsavedNavigationPrompt();
             }
           }}
-        >
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>
-                <FormattedMessage
-                  {...contentEditorWorkspaceContainerMessages.unsavedPageNavigationTitle}
-                />
-              </AlertDialogTitle>
-              <AlertDialogDescription>
-                <FormattedMessage
-                  {...contentEditorWorkspaceContainerMessages.unsavedPageNavigationDescription}
-                />
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>
-                <FormattedMessage
-                  {...contentEditorWorkspaceContainerMessages.unsavedNavigationStay}
-                />
-              </AlertDialogCancel>
-              <AlertDialogAction onClick={() => store.confirmUnsavedNavigation()}>
-                <ArrowCounterClockwiseIcon data-icon="inline-start" />
-                <FormattedMessage
-                  {...contentEditorWorkspaceContainerMessages.unsavedNavigationDiscard}
-                />
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+          title={
+            <FormattedMessage
+              {...contentEditorWorkspaceContainerMessages.unsavedPageNavigationTitle}
+            />
+          }
+          description={
+            <FormattedMessage
+              {...contentEditorWorkspaceContainerMessages.unsavedPageNavigationDescription}
+            />
+          }
+          cancelLabel={
+            <FormattedMessage {...contentEditorWorkspaceContainerMessages.unsavedNavigationStay} />
+          }
+          confirmLabel={
+            <FormattedMessage
+              {...contentEditorWorkspaceContainerMessages.unsavedNavigationDiscard}
+            />
+          }
+          icon={ArrowCounterClockwiseIcon}
+          onConfirm={() => store.confirmUnsavedNavigation()}
+        />
       </>
     );
   },
 );
+
+/** Reports the queue page size the layout on screen wants, so the page fetches that many. */
+function ContentEditorPageLimitSync({
+  store,
+  onPageLimitChange,
+}: {
+  store: ContentEditorWorkspaceOrchestrator;
+  onPageLimitChange: (pageLimit: number) => void;
+}) {
+  useEffect(
+    () =>
+      reaction(() => store.pageLimit, onPageLimitChange, {
+        fireImmediately: true,
+      }),
+    [onPageLimitChange, store],
+  );
+  return null;
+}
 
 function ContentEditorFileScopeSync({
   store,
@@ -509,7 +546,7 @@ function ContentEditorFileScopeSync({
 export function ContentEditorWorkspaceContainer({
   initialState,
   initialSegmentKeyOrId,
-  initialViewMode,
+  layoutPreset,
   queueFilter,
   queueSearch,
   queueSort,
@@ -520,7 +557,6 @@ export function ContentEditorWorkspaceContainer({
     <ContentEditorWorkspaceContainerInner
       initialState={initialState}
       initialSegmentKeyOrId={initialSegmentKeyOrId}
-      initialViewMode={initialViewMode}
       queueFilter={queueFilter}
       queueSearch={queueSearch}
       queueSort={queueSort}
@@ -536,10 +572,11 @@ export function ContentEditorWorkspaceContainer({
     <ContentEditorWorkspaceProvider
       initialState={initialState}
       initialSegmentKeyOrId={initialSegmentKeyOrId}
-      initialViewMode={initialViewMode}
+      layoutPreset={layoutPreset}
       initialQueueFilter={queueFilter}
       initialQueueSort={queueSort}
       initialSearch={queueSearch}
+      usesServerQueueFilter={Boolean(props.onQueueFilterChange)}
     >
       {inner}
     </ContentEditorWorkspaceProvider>

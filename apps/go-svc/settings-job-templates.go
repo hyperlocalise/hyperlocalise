@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"math"
 	"net/http"
 	"regexp"
@@ -16,14 +17,15 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
-// Job templates port src/api/routes/job-template/job-template.route.ts and
-// src/lib/projects/job-templates: saved chains of post-edit and proofread steps. Every member
-// reads them and workspace managers change them. Applying a template stays on the web app, which
-// makes the jobs.
+// Job templates (src/lib/projects/job-templates in the web app): saved chains of translate,
+// post-edit and proofread steps. Every member reads them and workspace managers change them.
+// Applying a template is a job route (project-job-template-apply.go): go-svc checks the member
+// and project, and the web app makes the jobs.
 const (
 	jobTemplateReadCapability  = "workspace:read"
 	jobTemplateWriteCapability = "workspace:update"
 	jobTemplateInvalidPayload  = "invalid_job_template_payload"
+	jobTemplateStepOrderCode   = "invalid_job_template_step_order"
 	jobTemplateMaxSteps        = 10
 	jobTemplateMaxAudience     = 20
 	jobTemplateMaxRoles        = 10
@@ -185,7 +187,7 @@ func (api *settingsAPI) listJobTemplates(r *http.Request, actor organizationActo
 	includeArchived := r.URL.Query().Get("includeArchived") == "true"
 	rows, err := api.pool.Query(r.Context(), `select `+jobTemplateColumns+` from job_templates
 		where organization_id = $1 and ($2 or archived_at is null)
-		order by name asc`, actor.organizationID, includeArchived)
+		order by name asc`, actor.OrganizationID, includeArchived)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -218,7 +220,7 @@ func (api *settingsAPI) getJobTemplate(r *http.Request, actor organizationActor)
 	if err != nil {
 		return nil, 0, err
 	}
-	record, err := api.loadJobTemplate(r, actor.organizationID, templateID)
+	record, err := api.loadJobTemplate(r, actor.OrganizationID, templateID)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -256,7 +258,10 @@ func (api *settingsAPI) createJobTemplate(r *http.Request, actor organizationAct
 	if err != nil {
 		return nil, 0, err
 	}
-	if err := api.checkJobTemplateSteps(r, actor.organizationID, steps); err != nil {
+	if err := checkJobTemplateStepOrder(head, steps); err != nil {
+		return nil, 0, err
+	}
+	if err := api.checkJobTemplateSteps(r, actor.OrganizationID, steps); err != nil {
 		return nil, 0, err
 	}
 	stepsJSON, err := json.Marshal(steps)
@@ -267,7 +272,7 @@ func (api *settingsAPI) createJobTemplate(r *http.Request, actor organizationAct
 		(organization_id, created_by_user_id, updated_by_user_id, name, description, head, steps)
 		values ($1, $2, $2, $3, $4, $5, $6::jsonb)
 		returning `+jobTemplateColumns,
-		actor.organizationID, actor.userID, name, description, head, string(stepsJSON)))
+		actor.OrganizationID, actor.UserID, name, description, head, string(stepsJSON)))
 	if isJobTemplateNameTaken(err) {
 		return nil, 0, jobTemplateNameTaken()
 	}
@@ -332,7 +337,7 @@ func (api *settingsAPI) updateJobTemplate(r *http.Request, actor organizationAct
 		}
 	}
 
-	current, err := api.loadJobTemplate(r, actor.organizationID, templateID)
+	current, err := api.loadJobTemplate(r, actor.OrganizationID, templateID)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -342,8 +347,21 @@ func (api *settingsAPI) updateJobTemplate(r *http.Request, actor organizationAct
 	if current.Revision != expected {
 		return nil, 0, jobTemplateRevisionConflict(current.Revision)
 	}
+	// The head and steps that will be saved, from the body or as saved now.
+	nextHead, nextSteps := current.Head, steps
+	if head != nil {
+		nextHead = *head
+	}
+	if nextSteps == nil {
+		if err := json.Unmarshal(current.Steps, &nextSteps); err != nil {
+			return nil, 0, fmt.Errorf("read saved job template steps: %w", err)
+		}
+	}
+	if err := checkJobTemplateStepOrder(nextHead, nextSteps); err != nil {
+		return nil, 0, err
+	}
 	if steps != nil {
-		if err := api.checkJobTemplateSteps(r, actor.organizationID, steps); err != nil {
+		if err := api.checkJobTemplateSteps(r, actor.OrganizationID, steps); err != nil {
 			return nil, 0, err
 		}
 		encoded, marshalErr := json.Marshal(steps)
@@ -363,13 +381,13 @@ func (api *settingsAPI) updateJobTemplate(r *http.Request, actor organizationAct
 		updated_at = now()
 		where organization_id = $1 and id = $2 and revision = $3
 		returning `+jobTemplateColumns,
-		actor.organizationID, templateID, expected, name, description, head, stepsJSON, actor.userID))
+		actor.OrganizationID, templateID, expected, name, description, head, stepsJSON, actor.UserID))
 	if isJobTemplateNameTaken(err) {
 		return nil, 0, jobTemplateNameTaken()
 	}
 	if errors.Is(err, pgx.ErrNoRows) {
 		// Someone saved, archived or deleted it between the read and the write.
-		latest, loadErr := api.loadJobTemplate(r, actor.organizationID, templateID)
+		latest, loadErr := api.loadJobTemplate(r, actor.OrganizationID, templateID)
 		if loadErr != nil {
 			return nil, 0, loadErr
 		}
@@ -401,7 +419,7 @@ func (api *settingsAPI) setJobTemplateArchived(r *http.Request, actor organizati
 		updated_at = now()
 		where organization_id = $1 and id = $2
 		returning `+jobTemplateColumns,
-		actor.organizationID, templateID, archived, actor.userID))
+		actor.OrganizationID, templateID, archived, actor.UserID))
 	if isJobTemplateNameTaken(err) {
 		return nil, 0, jobTemplateNameTaken()
 	}
@@ -444,6 +462,24 @@ func wholeNumber(value *float64, low, high int) (int, bool) {
 	return int(*value), true
 }
 
+// checkJobTemplateStepOrder refuses a translate step anywhere but first, or in a template that
+// starts with AI translation: a translate task never comes after another job. The same rule as
+// jobTemplateStepOrderError in the web app's job-template-types.ts.
+func checkJobTemplateStepOrder(head string, steps []jobTemplateStep) error {
+	for index, step := range steps {
+		if step.Step != "translate" {
+			continue
+		}
+		if index > 0 {
+			return settingsFailure(http.StatusBadRequest, jobTemplateStepOrderCode, "A translate step can only be the first step.")
+		}
+		if head == "ai_translate" {
+			return settingsFailure(http.StatusBadRequest, jobTemplateStepOrderCode, "A template that starts with AI translation cannot have a translate step.")
+		}
+	}
+	return nil
+}
+
 func parseJobTemplateSteps(raw []jobTemplateStepBody) ([]jobTemplateStep, error) {
 	if len(raw) < 1 || len(raw) > jobTemplateMaxSteps {
 		return nil, jobTemplatePayloadError("A template has 1 to 10 steps")
@@ -470,8 +506,8 @@ func parseJobTemplateStep(body jobTemplateStepBody) (jobTemplateStep, error) {
 		return step, jobTemplatePayloadError("Use 1 to 32 lowercase letters, digits or underscores")
 	}
 	step.ID = strings.TrimSpace(*body.ID)
-	if body.Step == nil || (*body.Step != "post_edit" && *body.Step != "proofread") {
-		return step, jobTemplatePayloadError("step must be post_edit or proofread")
+	if body.Step == nil || (*body.Step != "translate" && *body.Step != "post_edit" && *body.Step != "proofread") {
+		return step, jobTemplatePayloadError("step must be translate, post_edit or proofread")
 	}
 	step.Step = *body.Step
 	if body.Title != nil {

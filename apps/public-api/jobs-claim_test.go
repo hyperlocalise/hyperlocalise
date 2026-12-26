@@ -78,12 +78,88 @@ func TestJobClaimDatabase(t *testing.T) {
 		require.True(t, updated.Claimed)
 	})
 
+	t.Run("a task for one person is not given to whoever did an earlier step, nor to someone left out", func(t *testing.T) {
+		earlier, jobID := insertTask(t, "direct"), insertTask(t, "direct")
+		f.exec(t, `UPDATE jobs SET owner_user_id = $2, assignee_type = 'user' WHERE id = $1`, earlier, otherID)
+		f.exec(t, `UPDATE jobs SET after_job_id = $2, exclude_after_job_owner = true WHERE id = $1`, jobID, earlier)
+		give := func(email string) error {
+			_, err := f.store.updateJob(ctx, f.actor, jobID, jobPatch{OwnerEmail: optionalString{Set: true, Value: &email}})
+			return err
+		}
+		require.ErrorIs(t, give(otherEmail), errJobOwnerExcluded)
+		actorEmail := f.ownerEmail(t)
+		require.NoError(t, give(actorEmail))
+
+		// Naming whoever has it already changes nothing, so it is not refused.
+		f.exec(t, `UPDATE jobs SET excluded_user_ids = array[$2::uuid] WHERE id = $1`, jobID, f.actor.UserID)
+		require.NoError(t, give(actorEmail))
+		f.exec(t, `UPDATE jobs SET owner_user_id = NULL WHERE id = $1`, jobID)
+		require.ErrorIs(t, give(actorEmail), errJobOwnerExcluded)
+	})
+
+	t.Run("whoever has a review is not given a step before it", func(t *testing.T) {
+		first, second, review := insertTask(t, "claim"), insertTask(t, "direct"), insertTask(t, "claim")
+		f.exec(t, `UPDATE jobs SET after_job_id = $2 WHERE id = $1`, second, first)
+		f.exec(t, `UPDATE jobs SET after_job_id = $2, exclude_after_job_owner = true, exclude_all_earlier_owners = true
+			WHERE id = $1`, review, second)
+		_, err := f.store.claimJob(ctx, other, review)
+		require.NoError(t, err)
+
+		_, err = f.store.claimJob(ctx, other, first)
+		require.ErrorIs(t, err, errNotInTaskAudience)
+		_, err = f.store.updateJob(ctx, f.actor, second, jobPatch{OwnerEmail: optionalString{Set: true, Value: &otherEmail}})
+		require.ErrorIs(t, err, errJobOwnerExcluded)
+
+		// Only the step right before the review is ruled out.
+		f.exec(t, `UPDATE jobs SET exclude_all_earlier_owners = false WHERE id = $1`, review)
+		_, err = f.store.claimJob(ctx, other, first)
+		require.NoError(t, err)
+	})
+
 	t.Run("taking an auto task off its owner leaves it to be claimed", func(t *testing.T) {
 		jobID := insertTask(t, "auto")
 		f.exec(t, `UPDATE jobs SET owner_user_id = $2, assignee_type = 'user' WHERE id = $1`, jobID, otherID)
 		updated, err := f.store.updateJob(ctx, f.actor, jobID, jobPatch{OwnerEmail: optionalString{Set: true}})
 		require.NoError(t, err)
 		require.Equal(t, "claim", updated.Assignment.Mode)
+	})
+
+	t.Run("a vendor claims a translate task on a file, not one with no file", func(t *testing.T) {
+		// From here on the team is a vendor team, and the other member a vendor.
+		f.exec(t, `UPDATE teams SET is_vendor = true WHERE id = $1`, teamID)
+		insertTranslateTask := func(t *testing.T, payload string) string {
+			id := "job_" + uuid.NewString()
+			f.exec(t, `INSERT INTO jobs (id, organization_id, project_id, kind, status, input_payload, assignment_mode)
+				VALUES ($1, $2, $3, 'translation', 'waiting_for_review', $4::jsonb, 'claim')`,
+				id, f.actor.OrganizationID, f.project, payload)
+			f.exec(t, `INSERT INTO job_audience_entries (organization_id, job_id, position, kind, team_id)
+				VALUES ($1, $2, 0, 'team', $3)`, f.actor.OrganizationID, id, teamID)
+			return id
+		}
+		onFile := insertTranslateTask(t, `{"sourceFileId":"file_1","metadata":{"workflowTaskStep":"translate"}}`)
+		claimed, err := f.store.claimJob(ctx, other, onFile)
+		require.NoError(t, err)
+		require.True(t, claimed.Claimed)
+
+		noFile := insertTranslateTask(t, `{"metadata":{"workflowTaskStep":"translate"}}`)
+		_, err = f.store.claimJob(ctx, other, noFile)
+		require.ErrorIs(t, err, errNotInTaskAudience)
+	})
+
+	t.Run("a vendor can be named owner of a translate task on a file, not of an AI job", func(t *testing.T) {
+		direct := func(t *testing.T, status, payload string) string {
+			id := "job_" + uuid.NewString()
+			f.exec(t, `INSERT INTO jobs (id, organization_id, project_id, kind, status, input_payload, assignment_mode)
+				VALUES ($1, $2, $3, 'translation', $4::job_status, $5::jsonb, 'direct')`,
+				id, f.actor.OrganizationID, f.project, status, payload)
+			return id
+		}
+		task := direct(t, "waiting_for_review", `{"sourceFileId":"file_1","metadata":{"workflowTaskStep":"translate"}}`)
+		_, err := f.store.updateJob(ctx, f.actor, task, jobPatch{OwnerEmail: optionalString{Set: true, Value: &otherEmail}})
+		require.NoError(t, err)
+		aiJob := direct(t, "queued", `{"sourceFileId":"file_1","metadata":{"workflowTaskStep":"translate"}}`)
+		_, err = f.store.updateJob(ctx, f.actor, aiJob, jobPatch{OwnerEmail: optionalString{Set: true, Value: &otherEmail}})
+		require.ErrorIs(t, err, errJobOwnerVendor)
 	})
 }
 

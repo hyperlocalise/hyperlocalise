@@ -35,7 +35,7 @@ export function ProjectOverviewMeshStage({
   return (
     <div
       className={cn(
-        "relative overflow-hidden rounded-2xl border border-border shadow-sm",
+        "relative overflow-hidden rounded-2xl border border-border shadow-resting",
         className,
       )}
     >
@@ -49,7 +49,7 @@ export function ProjectOverviewMeshStage({
       />
       <div
         aria-hidden
-        className="absolute inset-0 bg-gradient-to-br from-background/92 via-background/82 to-background/70 dark:from-background/88 dark:via-background/78 dark:to-background/62"
+        className="absolute inset-0 bg-gradient-to-br from-background/92 via-background/82 to-background/70"
       />
       <div className="relative px-5 py-5 sm:px-6 sm:py-6">{children}</div>
     </div>

@@ -1,9 +1,25 @@
-load("@rules_go//go:def.bzl", "go_library")
+load("@rules_go//go:def.bzl", "go_library", "go_test")
 
 go_library(
     name = "poeditor",
-    srcs = glob(["*.go"], exclude = ["*_test.go"]),
+    srcs = [
+        "adapter.go",
+        "http_client.go",
+    ],
     importpath = "github.com/hyperlocalise/hyperlocalise/internal/i18n/storage/poeditor",
-    visibility = ["//visibility:public"],
+    visibility = ["//:__subpackages__"],
+    deps = [
+        "//internal/i18n/storage",
+        "//internal/tmsapi",
+    ],
+)
+
+go_test(
+    name = "poeditor_test",
+    srcs = [
+        "adapter_test.go",
+        "http_client_test.go",
+    ],
+    embed = [":poeditor"],
     deps = ["//internal/i18n/storage"],
 )

@@ -21,7 +21,7 @@ import { contentEditorSegmentsFixture } from "@/components/content-editor/shared
 import { renderWithContentEditorProviders } from "@/components/content-editor/shared/content-editor-test-utils";
 import { ContentEditorQueueStore } from "@/components/content-editor/workspace/store/content-editor-queue-store";
 
-import { ContentEditorQueueVirtualList } from "./content-editor-queue-virtual-list";
+import { ContentEditorQueueVirtualList } from "@/packages/content-editor/browsing-strings/string-list";
 
 const ROW_HEIGHT = 88;
 
@@ -132,7 +132,7 @@ describe("ContentEditorQueueVirtualList pagination", () => {
     });
   });
 
-  it("does not keep loading while the viewport stays at the same end after a page appends", async () => {
+  it("keeps loading while the viewport is still at the end after a page appends", async () => {
     const onNearEnd = vi.fn();
     const firstPage = contentEditorSegmentsFixture.slice(0, 12);
     const nextPage = Array.from({ length: 12 }, (_, index) => ({
@@ -170,20 +170,15 @@ describe("ContentEditorQueueVirtualList pagination", () => {
       />,
     );
 
-    expect(onNearEnd).toHaveBeenCalledTimes(1);
-
-    virtualItems = makeVirtualItems([0, 1, 2]);
-    act(() => {
-      onVirtualizerChange?.(virtualizer);
-    });
-    virtualItems = makeVirtualItems([20, 21, 22, 23]);
-    act(() => {
-      onVirtualizerChange?.(virtualizer);
-    });
-
     await waitFor(() => {
       expect(onNearEnd).toHaveBeenCalledTimes(2);
     });
+
+    // No new rows since that request: checking again does not ask twice.
+    act(() => {
+      onVirtualizerChange?.(virtualizer);
+    });
+    expect(onNearEnd).toHaveBeenCalledTimes(2);
   });
 });
 

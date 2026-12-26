@@ -30,7 +30,9 @@ import {
   MIST_MESH_GRADIENT_SRC,
   ROSE_MESH_GRADIENT_SRC,
 } from "@/components/marketing/hero-frame-mesh-stage";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
+import { Row } from "@/components/ui/layout/row";
 
 import {
   ContentOpsAgentTerminal,
@@ -168,28 +170,25 @@ export function ContentOpsMockStage({
 
   return (
     <div className={cn("space-y-4", className)}>
-      <div className="flex items-center gap-2">
+      <Row spacing="1u" alignY="center" width="auto">
         <div className="-mx-1 flex min-w-0 flex-1 gap-2 overflow-x-auto pb-1">
           {TABS.map((tab) => (
-            <button
+            <Button
               key={tab.id}
               type="button"
+              variant="pill"
+              data-active={activeTab === tab.id ? "" : undefined}
               onClick={() => handleTabSelect(tab.id)}
-              className={cn(
-                "shrink-0 cursor-pointer rounded-full border px-4 py-2 text-left text-sm font-medium transition-all duration-200",
-                activeTab === tab.id
-                  ? "border-primary/35 bg-primary/8 text-foreground shadow-sm"
-                  : "border-border/60 bg-background text-muted-foreground hover:border-border hover:text-foreground",
-              )}
             >
               {intl.formatMessage(contentOpsMockStageMessages[tab.labelKey])}
-            </button>
+            </Button>
           ))}
         </div>
-        <button
+        <Button
           type="button"
+          variant="pill"
+          size="icon"
           onClick={handleAutoplayToggle}
-          className="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-border/60 bg-background text-muted-foreground transition-colors hover:border-border hover:text-foreground"
           aria-label={intl.formatMessage(
             autoplayEnabled && !shouldReduceMotion
               ? contentOpsMockStageMessages.autoplayPause
@@ -199,8 +198,8 @@ export function ContentOpsMockStage({
           {createElement(autoplayEnabled && !shouldReduceMotion ? PauseIcon : PlayIcon, {
             className: "size-3.5",
           })}
-        </button>
-      </div>
+        </Button>
+      </Row>
 
       <MeshStage
         meshSrc={activeMesh.src}

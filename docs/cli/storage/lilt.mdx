@@ -5,17 +5,23 @@ description: "Configure the LILT storage adapter in Hyperlocalise CLI to push an
 
 ## Required config
 
+A LILT project has one language pair, so list one project for each target language. The CLI finds the project of a language by its target language.
+
 ```jsonc
 {
   "storage": {
     "adapter": "lilt",
     "config": {
-      "projectID": "123",
+      "projectIDs": ["1234", "1235"],
       "apiTokenEnv": "LILT_API_TOKEN"
     }
   }
 }
 ```
+
+With one target language, `"projectID": "1234"` works too. Create the projects in LILT first. The number is the project's ID, not the job's.
+
+A locale without a region also fits a project with one: `fr` finds a project into `fr-FR`. `fr-CA` doesn't.
 
 ## Token resolution
 
@@ -31,15 +37,28 @@ description: "Configure the LILT storage adapter in Hyperlocalise CLI to push an
 - `pollIntervalMs` (defaults to `1000`)
 - `maxPolls` (defaults to `60`)
 
+## Push behavior
+
+- A string that LILT doesn't have goes into a new XLIFF document in the project of its language, with its source text, its key as ID and its translation. LILT shows the translation to linguists for review. It is not confirmed.
+- A string that LILT has gets the new translation in place. LILT marks it as confirmed.
+- When the source text changed, or LILT split the string into several segments, the string goes into a new document. Sync then uses the newest one.
+- Source texts come from the bucket's `files[].from` file, which must be flat JSON. A string that isn't in it is skipped with the warning `lilt_missing_source_text`.
+- Documents that sync makes have names that start with `hyperlocalise-`. Don't rename them. Other documents in the project are left alone.
+
+Use a LILT project for one repository only. Strings with the same key would replace each other.
+
 ## Pull behavior
 
-- starts an export job for each locale
-- polls export status until the job completes
-- downloads JSON artifacts (single file or ZIP)
-- normalizes entries and skips empty key/locale/value rows
+- downloads those documents as XLIFF
+- brings each translation that is there, also those that nobody has confirmed yet
+- skips strings without a translation
 
 ## Common issues
 
-- missing token: export `LILT_API_TOKEN` in the same shell session
-- missing project id: set `storage.config.projectID`
-- timeout or slow export: increase `timeoutSeconds`, `pollIntervalMs`, or `maxPolls`
+- `none of the configured LILT projects translates to …`: add the project of that language to `projectIDs`
+- `status 401`: the API key is wrong, or has no access to the project. API keys need LILT's Business plan
+- `LILT is still working on a document`: run the command again later, or raise `maxPolls`
+
+<Note>
+Releases up to v1.21.0 call addresses that are not in LILT's documentation. Use a later one.
+</Note>

@@ -22,6 +22,8 @@ import { createLogger } from "@/lib/log";
 import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
 import { isErr } from "@/lib/primitives/result/results";
 import { ProjectTranslationService } from "@/lib/projects/translations/project-translation-service";
+import { isKnownRemoteText, recordRemoteText } from "@/lib/translation/remote-text";
+import { sourceKeysMissingApprovedTranslations } from "@/lib/sanity/push-sanity-translations";
 
 import { WebflowDataClient } from "./client";
 import { WEBFLOW_PUSH_CONCURRENCY } from "./constants";
@@ -31,6 +33,7 @@ import {
   parseWebflowTranslationMapJson,
 } from "./document-json";
 import { extractWebflowFieldStrings, listTranslatableWebflowFields } from "./field-detector";
+import type { WebflowCollectionItem } from "./types";
 import { loadWebflowConnectionWithToken } from "./webflow-connection-access";
 import { mapProjectLocalesToWebflow } from "./webflow-locale";
 import { buildWebflowLocalePatch } from "./webflow-locale-patch";
@@ -78,6 +81,29 @@ function selectWebflowPushSyncStates<
         collectionId: state.collectionId,
         slug: state.slug,
       }),
+    ),
+  );
+}
+
+function hasFieldData(current: Record<string, unknown>, wanted: Record<string, string>): boolean {
+  return Object.entries(wanted).every(([slug, value]) => current[slug] === value);
+}
+
+function isPublished({ lastPublished, lastUpdated }: WebflowCollectionItem): boolean {
+  return Boolean(
+    lastPublished && lastUpdated && Date.parse(lastPublished) >= Date.parse(lastUpdated),
+  );
+}
+
+/** The fields of an item that hold something else than the source text in this language. */
+function translatedFields(
+  item: WebflowCollectionItem,
+  fields: ReturnType<typeof listTranslatableWebflowFields>,
+  sourceMap: Record<string, string>,
+) {
+  return Object.fromEntries(
+    Object.entries(extractWebflowFieldStrings({ fields, fieldData: item.fieldData })).filter(
+      ([slug, text]) => sourceMap[slug] !== text,
     ),
   );
 }
@@ -158,8 +184,24 @@ export async function runPushWebflowTranslations(input: {
   const translationService = new ProjectTranslationService();
 
   await mapWithConcurrency(syncStates, WEBFLOW_PUSH_CONCURRENCY, async (syncState) => {
+    const reportItem = (status: "skipped" | "failed", reason: string) => {
+      for (const target of localeMapping.targets) {
+        if (!target.webflowLocale) {
+          continue;
+        }
+        result[status === "failed" ? "failedLocales" : "skippedLocales"] += 1;
+        result.outcomes.push({
+          itemId: syncState.itemId,
+          locale: target.projectLocale,
+          status,
+          reason,
+        });
+      }
+    };
+
     const collectionResult = await client.getCollection(syncState.collectionId);
     if (isErr(collectionResult)) {
+      reportItem("failed", collectionResult.error.message);
       return;
     }
     const translatableFields = listTranslatableWebflowFields(collectionResult.value);
@@ -175,6 +217,7 @@ export async function runPushWebflowTranslations(input: {
       sourcePath,
     });
     if (!latestVersion?.storedFileId) {
+      reportItem("skipped", "source_file_missing");
       return;
     }
 
@@ -183,35 +226,36 @@ export async function runPushWebflowTranslations(input: {
       projectId,
       fileId: latestVersion.storedFileId,
     });
-    const sourceMap = parseWebflowTranslationMapJson(sourceContent.content.toString("utf8"));
+    // A file from an earlier import can hold a field that is not translated any more.
+    const translatableSlugs = new Set(translatableFields.map((field) => field.slug));
+    const sourceMap = Object.fromEntries(
+      Object.entries(parseWebflowTranslationMapJson(sourceContent.content.toString("utf8"))).filter(
+        ([slug]) => translatableSlugs.has(slug),
+      ),
+    );
     const liveSource = await client.getCollectionItem({
       collectionId: syncState.collectionId,
       itemId: syncState.itemId,
       cmsLocaleId: localeMapping.sourceCmsLocaleId!,
     });
     if (isErr(liveSource)) {
+      reportItem(
+        "failed",
+        liveSource.error.status === 404 ? "item_deleted" : liveSource.error.message,
+      );
       return;
     }
     const liveMap = extractWebflowFieldStrings({
       fields: translatableFields,
       fieldData: liveSource.value.fieldData,
     });
-    if (hashWebflowTranslationMap(liveMap) !== syncState.sourceHash) {
-      for (const target of localeMapping.targets) {
-        if (!target.webflowLocale) {
-          continue;
-        }
-        result.skippedLocales += 1;
-        result.outcomes.push({
-          itemId: syncState.itemId,
-          locale: target.projectLocale,
-          status: "skipped",
-          reason: "source_changed",
-        });
-      }
+    if (hashWebflowTranslationMap(liveMap) !== hashWebflowTranslationMap(sourceMap)) {
+      reportItem("skipped", "source_changed");
       return;
     }
 
+    const pushRecords = { ...syncState.pushRecords };
+    let pushedForItem = 0;
     for (const target of localeMapping.targets) {
       if (!target.webflowLocale) {
         result.skippedLocales += 1;
@@ -224,6 +268,12 @@ export async function runPushWebflowTranslations(input: {
         continue;
       }
 
+      const recordPushed = (item: WebflowCollectionItem) => {
+        pushRecords[target.projectLocale] = recordRemoteText(
+          extractWebflowFieldStrings({ fields: translatableFields, fieldData: item.fieldData }),
+        );
+      };
+
       try {
         const approved = await translationService.loadAsPrefilledEntries({
           organizationId: input.organizationId,
@@ -234,6 +284,16 @@ export async function runPushWebflowTranslations(input: {
           readyTranslationsOnly: true,
         });
         const approvedMap = approved.prefilled as Record<string, string>;
+        if (sourceKeysMissingApprovedTranslations(Object.keys(sourceMap), approvedMap) > 0) {
+          result.skippedLocales += 1;
+          result.outcomes.push({
+            itemId: syncState.itemId,
+            locale: target.projectLocale,
+            status: "skipped",
+            reason: "incomplete_translations",
+          });
+          continue;
+        }
 
         // One unsafe RichText field fails the whole locale: patching the other
         // fields would leave the customer's item half translated.
@@ -288,7 +348,11 @@ export async function runPushWebflowTranslations(input: {
             collectionId: syncState.collectionId,
             itemId: syncState.itemId,
             cmsLocaleId: target.webflowLocale.cmsLocaleId,
-            fieldData: patchFieldData,
+            fieldData: {
+              name: liveSource.value.fieldData.name,
+              slug: liveSource.value.fieldData.slug,
+              ...patchFieldData,
+            },
           });
           if (isErr(createResult)) {
             result.failedLocales += 1;
@@ -300,6 +364,35 @@ export async function runPushWebflowTranslations(input: {
             });
             continue;
           }
+          recordPushed(createResult.value);
+        } else if (hasFieldData(targetVariant.value.fieldData, patchFieldData)) {
+          recordPushed(targetVariant.value);
+          // Written by an earlier push. That one may have failed before it published.
+          if (!webflow.publishOnPush || isPublished(targetVariant.value)) {
+            result.skippedLocales += 1;
+            result.outcomes.push({
+              itemId: syncState.itemId,
+              locale: target.projectLocale,
+              status: "skipped",
+              reason: "unchanged",
+            });
+            continue;
+          }
+        } else if (
+          webflow.overwriteRemoteChanges === false &&
+          !isKnownRemoteText(
+            translatedFields(targetVariant.value, translatableFields, sourceMap),
+            pushRecords[target.projectLocale],
+          )
+        ) {
+          result.skippedLocales += 1;
+          result.outcomes.push({
+            itemId: syncState.itemId,
+            locale: target.projectLocale,
+            status: "skipped",
+            reason: "changed_in_webflow",
+          });
+          continue;
         } else {
           const patchResult = await client.patchCollectionItem({
             collectionId: syncState.collectionId,
@@ -317,6 +410,7 @@ export async function runPushWebflowTranslations(input: {
             });
             continue;
           }
+          recordPushed(patchResult.value);
         }
 
         const publishResult = webflow.publishOnPush
@@ -337,6 +431,7 @@ export async function runPushWebflowTranslations(input: {
           continue;
         }
 
+        pushedForItem += 1;
         result.pushedLocales += 1;
         result.outcomes.push({
           itemId: syncState.itemId,
@@ -354,6 +449,12 @@ export async function runPushWebflowTranslations(input: {
         });
       }
     }
+
+    // Remembered so that the next import does not take the pushed text for a change made in Webflow.
+    await db
+      .update(schema.webflowItemSyncStates)
+      .set({ pushRecords, ...(pushedForItem > 0 ? { lastPushedAt: new Date() } : {}) })
+      .where(eq(schema.webflowItemSyncStates.id, syncState.id));
   });
 
   return result;

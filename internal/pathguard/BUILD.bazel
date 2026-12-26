@@ -1,8 +1,18 @@
-load("@rules_go//go:def.bzl", "go_library")
+load("@rules_go//go:def.bzl", "go_library", "go_test")
 
 go_library(
     name = "pathguard",
-    srcs = glob(["*.go"], exclude = ["*_test.go"]),
+    srcs = ["pathguard.go"],
     importpath = "github.com/hyperlocalise/hyperlocalise/internal/pathguard",
-    visibility = ["//visibility:public"],
+    visibility = ["//:__subpackages__"],
+)
+
+go_test(
+    name = "pathguard_test",
+    srcs = [
+        "pathguard_benchmark_test.go",
+        "pathguard_scout_test.go",
+        "pathguard_test.go",
+    ],
+    embed = [":pathguard"],
 )

@@ -104,6 +104,13 @@ export const llmProviderEnum = pgEnum("llm_provider", [
   "mistral",
 ]);
 /**
+ * Lists the machine translation engines a workspace can connect with its own API key.
+ */
+export const machineTranslationProviderEnum = pgEnum("machine_translation_provider", [
+  "deepl",
+  "google_translate",
+]);
+/**
  * Lists supported external translation management systems that can back connected projects, files, memories, glossaries, jobs, and webhooks.
  */
 export const externalTmsProviderKindEnum = pgEnum("external_tms_provider_kind", [
@@ -196,20 +203,6 @@ export const providerSyncIntentStatusEnum = pgEnum("provider_sync_intent_status"
   "failed",
   "cancelled",
 ]);
-/**
- * Represents the setup and health status of provider webhook subscriptions, including automatic setup failures and manual fallback states.
- */
-export const providerWebhookSubscriptionStatusEnum = pgEnum(
-  "provider_webhook_subscription_status",
-  ["pending", "active", "permission_error", "provider_error", "disabled", "manual_required"],
-);
-/**
- * Tracks provider webhook event processing so accepted deliveries can be retried, skipped, or marked complete without losing dedupe history.
- */
-export const providerWebhookEventProcessingStatusEnum = pgEnum(
-  "provider_webhook_event_processing_status",
-  ["pending", "processing", "succeeded", "failed", "skipped"],
-);
 /**
  * Classifies provider-facing agent work such as translation, review, QA fixes, glossary suggestions, or comment-only actions.
  */
@@ -410,7 +403,8 @@ export const projectTranslationProvenanceEnum = pgEnum("project_translation_prov
  * Whether a machine or a person wrote a native project translation's text. Unlike provenance,
  * which names the last writer, origin survives a person saving machine text unchanged:
  * `machine` (written by a job or agent, or kept as is), `machine_post_edited` (machine text a
- * person changed), `human` (a person's own text), `unknown` (imported, author not recorded).
+ * person changed), `human` (a person's own text), `unknown` (imported, author not recorded),
+ * `memory` (filled from the translation memory by a job, or kept as is).
  * Rules: `lib/projects/translations/translation-origin-rule.ts` and `internal/translationorigin` (Go).
  */
 export const projectTranslationOriginEnum = pgEnum(

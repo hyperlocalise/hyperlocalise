@@ -55,9 +55,12 @@ func memoryUnitEntryValues(sourceText string, version int, extra ...any) []any {
 
 func memoryUnitDetailSteps() []dbStep {
 	return []dbStep{
-		{op: opQueryRow, scan: memoryUnitEntryValues("Hello", 2, "hello")},
+		{op: opQueryRow, scan: memoryUnitEntryValues("Hello", 2, "Hello")},
 		{op: opQuery, table: [][]any{{memoryUnitUserID, "Ada Lovelace"}}},
 		{op: opQuery},
+		{op: opQuery},
+		{op: opQuery},
+		{op: opQueryRow, scan: []any{nil, nil}},
 		{op: opQuery},
 	}
 }
@@ -184,6 +187,8 @@ func TestCreateMemoryEntryValidation(t *testing.T) {
 		{name: "score too high", role: "admin", body: `{"sourceLocale":"en","targetLocale":"fr","sourceText":"a","targetText":"b","matchScore":101}`},
 		{name: "score negative", role: "admin", body: `{"sourceLocale":"en","targetLocale":"fr","sourceText":"a","targetText":"b","matchScore":-1}`},
 		{name: "score fraction", role: "admin", body: `{"sourceLocale":"en","targetLocale":"fr","sourceText":"a","targetText":"b","matchScore":1.5}`},
+		{name: "rejected from the start", role: "admin", body: `{"sourceLocale":"en","targetLocale":"fr","sourceText":"a","targetText":"b","reviewStatus":"rejected"}`},
+		{name: "key too long", role: "admin", body: `{"sourceLocale":"en","targetLocale":"fr","sourceText":"a","targetText":"b","key":"` + strings.Repeat("k", memoryEntryKeyMaxLength+1) + `"}`},
 		{name: "trailing data", role: "admin", body: valid + `{}`},
 		{name: "not an object", role: "admin", body: `[]`},
 	} {
@@ -316,7 +321,7 @@ func TestPatchMemoryEntryValidation(t *testing.T) {
 }
 
 func TestPatchMemoryEntryScripted(t *testing.T) {
-	current := dbStep{op: opQueryRow, scan: memoryUnitEntryValues("Hello", 2, "hello")}
+	current := dbStep{op: opQueryRow, scan: memoryUnitEntryValues("Hello", 2, "Hello")}
 	patch := func(t *testing.T, pool *scriptPool, role, body string) (any, int, error) {
 		t.Helper()
 		return (&memoryAPI{pool: pool}).patchMemoryEntry(memoryUnitRequest(http.MethodPatch, body), memoryUnitActor(role), memoryUnitNative(), memoryUnitEntryID)
@@ -450,18 +455,18 @@ func TestDeleteMemoryEntryScripted(t *testing.T) {
 	_, _, err := (&memoryAPI{}).deleteMemoryEntryHandler(req, memoryUnitActor("reviewer"), memoryUnitNative())
 	requireMemoryFailure(t, err, http.StatusForbidden, "forbidden")
 
-	pool := &scriptPool{steps: []dbStep{{op: opExec, tag: pgconn.NewCommandTag("DELETE 0")}}}
+	pool := &scriptPool{steps: []dbStep{{op: opQueryRow, scan: []any{0}}}}
 	_, _, err = (&memoryAPI{pool: pool}).deleteMemoryEntryHandler(req, memoryUnitActor("admin"), memoryUnitNative())
 	requireMemoryFailure(t, err, http.StatusNotFound, "memory_not_found")
 
-	pool = &scriptPool{steps: []dbStep{{op: opExec, tag: pgconn.NewCommandTag("DELETE 1")}}}
+	pool = &scriptPool{steps: []dbStep{{op: opQueryRow, scan: []any{1}}}}
 	value, status, err := (&memoryAPI{pool: pool}).deleteMemoryEntryHandler(req, memoryUnitActor("admin"), memoryUnitNative())
 	require.NoError(t, err)
 	require.Nil(t, value)
 	require.Equal(t, http.StatusNoContent, status)
 
 	boom := errors.New("boom")
-	pool = &scriptPool{steps: []dbStep{{op: opExec, err: boom}}}
+	pool = &scriptPool{steps: []dbStep{{op: opQueryRow, err: boom}}}
 	_, _, err = (&memoryAPI{pool: pool}).deleteMemoryEntryHandler(req, memoryUnitActor("admin"), memoryUnitNative())
 	require.ErrorIs(t, err, boom)
 }

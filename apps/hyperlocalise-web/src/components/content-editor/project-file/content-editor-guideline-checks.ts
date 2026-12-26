@@ -11,30 +11,20 @@
  * Version 2.0 or later.
  */
 
-import type { ContentEditorFormatCheck } from "@/components/content-editor/shared/types";
+import type { ContentEditorFormatCheck } from "@/packages/strings/describing-strings/string-types";
+import {
+  GUIDELINE_FORMAT_CHECK_PREFIX,
+  isGuidelineFormatCheck,
+} from "@/packages/content-editor/showing-checks/guideline-check-rules";
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import type {
   GuidelineCheckFinding,
   GuidelineCheckResult,
 } from "@/lib/go-svc/go-svc-guidelines-api";
-import { isQaCheckDismissible, type QaCheckSetting } from "@/lib/qa/qa-policy";
+import { isQaCheckDismissible, type QaCheckSetting } from "@/packages/qa/setting-checks/qa-policy";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 
-export const EDITOR_GUIDELINE_CHECK_DEBOUNCE_MS = 1_500;
-export const GUIDELINE_FORMAT_CHECK_PREFIX = "guideline-";
 const GUIDELINE_LIMIT_CHECK_ID = "guideline-limit";
-
-export function isGuidelineFormatCheck(check: ContentEditorFormatCheck) {
-  return check.id.startsWith(GUIDELINE_FORMAT_CHECK_PREFIX);
-}
-
-/** Keeps live format checks and replaces any previous guideline rows. */
-export function mergeGuidelineFormatChecks(
-  checks: readonly ContentEditorFormatCheck[],
-  guidelineChecks: readonly ContentEditorFormatCheck[],
-): ContentEditorFormatCheck[] {
-  return [...checks.filter((check) => !isGuidelineFormatCheck(check)), ...guidelineChecks];
-}
 
 function guidelineQuote(text: string, start: number, end: number) {
   if (start < 0 || end <= start || end > text.length) {
@@ -94,29 +84,6 @@ function guidelineFormatCheck(
       ...(finding.reasoningAvailable ? { reasoningAvailable: true } : {}),
     },
   ];
-}
-
-/** Classifier rows that have not been explained yet. */
-export function guidelineCheckNeedsExplain(check: ContentEditorFormatCheck) {
-  return (
-    isGuidelineFormatCheck(check) && Boolean(check.reasoningAvailable) && Boolean(check.passageId)
-  );
-}
-
-/** Replaces one guideline row with Luna findings. Empty replacements keep the original row. */
-export function replaceGuidelineFormatCheck(
-  checks: readonly ContentEditorFormatCheck[],
-  checkId: string,
-  replacements: readonly ContentEditorFormatCheck[],
-): ContentEditorFormatCheck[] {
-  if (replacements.length === 0) {
-    return [...checks];
-  }
-  const index = checks.findIndex((check) => check.id === checkId);
-  if (index < 0) {
-    return [...checks, ...replacements];
-  }
-  return [...checks.slice(0, index), ...replacements, ...checks.slice(index + 1)];
 }
 
 /**
@@ -276,10 +243,16 @@ export async function fetchEditorGuidelineExplain(
       targetLocale: input.targetLocale,
       label: input.label,
       severity: input.severity,
-    }).map((check, index) => ({
-      ...check,
-      id: index === 0 ? input.checkId : `${input.checkId}-${index}`,
-    }));
+    }).map((check, index) => {
+      const passageText = result.passages
+        .find((passage) => passage.id === check.passageId)
+        ?.text.trim();
+      return {
+        ...check,
+        id: index === 0 ? input.checkId : `${input.checkId}-${index}`,
+        ...(passageText ? { passageText } : {}),
+      };
+    });
   } catch (error) {
     if (input.signal?.aborted || isAbortError(error)) {
       throw error;

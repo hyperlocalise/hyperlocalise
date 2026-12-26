@@ -7,18 +7,24 @@ import (
 	"net/mail"
 	"strings"
 	"time"
+
+	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
 )
 
 const vendorOwnerNotAllowedMessage = "A vendor can only be given a post-edit or proofread task on a file."
 
+const jobManagementForbiddenMessage = "Only an admin, a localization manager, or the job's creator can change or cancel this job"
+
 var jobErrorResponses = []storeErrorResponse{
 	{errJobNotFound, http.StatusNotFound, "job_not_found", "Job not found"},
+	{errJobManagementForbidden, http.StatusForbidden, "job_management_forbidden", jobManagementForbiddenMessage},
 	{errJobNotUpdatable, http.StatusConflict, "provider_job_not_updatable", "Provider-backed jobs are updated in the TMS provider"},
 	{errJobProjectRequired, http.StatusBadRequest, "project_required", "Job must belong to a project to update its owner or details"},
 	{errJobOwnerNotFound, http.StatusBadRequest, "owner_not_found", "ownerEmail must belong to a workspace member"},
 	{errJobOwnerUnassigable, http.StatusBadRequest, "assignee_not_assignable", "The owner must be an active member with project access"},
 	{errJobOwnerVendor, http.StatusBadRequest, "vendor_owner_not_allowed", vendorOwnerNotAllowedMessage},
 	{errJobOwnerNotAudience, http.StatusBadRequest, "assignee_not_in_task_audience", "The owner must be one of the people this task was given to"},
+	{errJobOwnerExcluded, http.StatusBadRequest, "assignee_same_as_previous_review", "The owner is left out of the task, or has another step of the same work. Choose someone else."},
 }
 
 func writeJobStoreError(w http.ResponseWriter, err error, operation string) {
@@ -192,6 +198,7 @@ func (s apiServer) jobsBulkUpdate(w http.ResponseWriter, r *http.Request) {
 		if errors.As(err, &bulk) {
 			for _, response := range jobErrorResponses {
 				if errors.Is(err, response.err) {
+					servicelog.NoteCode(w, response.code)
 					writeJSON(w, response.status, struct {
 						Error   string            `json:"error"`
 						Message string            `json:"message"`

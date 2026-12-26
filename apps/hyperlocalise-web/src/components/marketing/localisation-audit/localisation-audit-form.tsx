@@ -21,6 +21,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { LOCALISATION_AUDIT_DAILY_RUN_LIMIT } from "@/lib/localisation-audit/types";
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
 
 import { getLocalisationAuditPageCopy } from "./localisation-audit-page-content";
 
@@ -89,10 +91,10 @@ export function LocalisationAuditForm({
 
   return (
     <form onSubmit={onSubmit} className="w-full max-w-xl">
-      <Label htmlFor={`${idPrefix}-url`} className="sr-only">
+      <Label htmlFor={`${idPrefix}-url`} visuallyHidden>
         {copy.urlLabel}
       </Label>
-      <div className="flex flex-col gap-2 rounded-2xl border border-border bg-background p-2 shadow-sm transition-shadow focus-within:shadow-md focus-within:ring-2 focus-within:ring-ring/30 sm:flex-row">
+      <div className="flex flex-col gap-2 rounded-2xl border border-border bg-background p-2 shadow-resting transition-shadow focus-within:shadow-raised focus-within:ring-2 focus-within:ring-ring/30 sm:flex-row">
         <Input
           id={`${idPrefix}-url`}
           name="url"
@@ -103,28 +105,31 @@ export function LocalisationAuditForm({
           placeholder={copy.urlPlaceholder}
           value={url}
           onChange={(event) => setUrl(event.target.value)}
-          className="h-12 border-0 bg-transparent text-base shadow-none focus-visible:ring-0 dark:bg-transparent"
+          variant="bare"
+          size="lg"
         />
-        <Button type="submit" size="lg" disabled={pending} className="h-12 shrink-0 px-6">
-          {pending ? copy.submitting : copy.submit}
+        <Button type="submit" size="lg" pending={pending} pendingLabel={copy.submitting}>
+          {copy.submit}
           {pending ? null : <ArrowRightIcon className="size-4 rtl:rotate-180" aria-hidden />}
         </Button>
       </div>
 
       <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         {showFocus ? null : (
-          <button
+          <Button
             type="button"
+            variant="link"
             onClick={() => setShowFocus(true)}
-            className="inline-flex items-center gap-1 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+            tone="muted"
+            weight="regular"
           >
             <PlusIcon className="size-3.5" aria-hidden />
             {copy.focusToggle}
-          </button>
+          </Button>
         )}
-        <p className="text-xs text-muted-foreground">
+        <Text size="xsmall" tone="subtle">
           {copy.onePerDomain({ limit: LOCALISATION_AUDIT_DAILY_RUN_LIMIT })}
-        </p>
+        </Text>
       </div>
 
       <AnimatePresence initial={false}>
@@ -136,7 +141,7 @@ export function LocalisationAuditForm({
             transition={{ duration: reduceMotion ? 0 : 0.25 }}
             className="overflow-hidden"
           >
-            <div className="space-y-2 pt-4">
+            <Box paddingTop="2u" display="flex" flexDirection="column" spacing="1u">
               <Label htmlFor={`${idPrefix}-focus`}>{copy.focusLabel}</Label>
               <Input
                 id={`${idPrefix}-focus`}
@@ -145,13 +150,13 @@ export function LocalisationAuditForm({
                 value={focusLocales}
                 aria-describedby={`${idPrefix}-focus-hint`}
                 onChange={(event) => setFocusLocales(event.target.value)}
-                className="h-11"
+                size="lg"
                 autoFocus
               />
-              <p id={`${idPrefix}-focus-hint`} className="text-sm text-muted-foreground">
+              <Text id={`${idPrefix}-focus-hint`} size="small" tone="subtle">
                 {copy.focusHint}
-              </p>
-            </div>
+              </Text>
+            </Box>
           </motion.div>
         ) : null}
       </AnimatePresence>

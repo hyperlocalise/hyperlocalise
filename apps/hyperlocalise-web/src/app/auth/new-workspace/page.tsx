@@ -13,6 +13,7 @@
 import { redirect } from "next/navigation";
 
 import { OnboardingWizard } from "@/app/auth/onboarding/_components/onboarding-wizard";
+import { sessionDisplayName } from "@/components/workspace-setup/session-display-name";
 import { getAppLocale } from "@/lib/app-i18n/server-locale";
 import { getStoredActiveOrganizationSlug } from "@/lib/workos/active-organization";
 import { getAppAuthContextAllowingNoWorkspace } from "@/lib/workos/app-auth";
@@ -58,6 +59,7 @@ export default async function NewWorkspacePage({
     <OnboardingWizard
       cancelHref={cancelSlug ? `/org/${cancelSlug}/dashboard` : "/auth/select-organization"}
       createsAnotherWorkspace={Boolean(auth)}
+      signedInAs={sessionDisplayName(sessionUser)}
     />
   );
 }

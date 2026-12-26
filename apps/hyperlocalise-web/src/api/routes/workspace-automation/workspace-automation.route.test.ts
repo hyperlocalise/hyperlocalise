@@ -153,6 +153,33 @@ async function seedGithubRepository(input: { organizationId: string }) {
 }
 
 describe("workspace automation routes", () => {
+  it("answers what an automation costs, and not to another workspace", async () => {
+    const identity = fixture.createWorkosIdentity();
+    const headers = await fixture.authHeadersFor(identity);
+    const organizationSlug = identity.organization.slug ?? "missing-slug";
+    const organizationId = await getOrganizationId(identity.organization.workosOrganizationId);
+    const [automation] = await db
+      .insert(schema.workspaceAutomations)
+      .values({ organizationId, name: "Check", instructions: "Check the copy." })
+      .returning();
+    const ask = (slug: string, askHeaders: typeof headers) =>
+      client.api.orgs[":organizationSlug"].automations[":automationId"]["ai-cost"].$get(
+        { param: { organizationSlug: slug, automationId: automation!.id } },
+        { headers: askHeaders },
+      );
+
+    const response = await ask(organizationSlug, headers);
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({ runs: 0, runsPerMonth: null });
+
+    const other = fixture.createWorkosIdentity();
+    const otherResponse = await ask(
+      other.organization.slug ?? "missing-slug",
+      await fixture.authHeadersFor(other),
+    );
+    expect(otherResponse.status).toBe(404);
+  });
+
   it("returns forbidden when the Automations plan feature is disabled", async () => {
     isAutumnBooleanFeatureEnabledMock.mockResolvedValue(false);
     const identity = fixture.createWorkosIdentityWithRole("admin");
@@ -380,6 +407,37 @@ describe("workspace automation routes", () => {
         instructions: "Run the updated repository translation checks.",
       },
       recentRuns: [],
+    });
+
+    // Edits made on the first version are refused, and nothing of them is stored.
+    const staleResponse = await client.api.orgs[":organizationSlug"].automations[
+      ":automationId"
+    ].$patch(
+      {
+        param: { organizationSlug, automationId: createdBody.automation.id },
+        json: { name: "Stale", instructions: "Stale instructions.", expectedConfigVersion: 1 },
+      },
+      { headers },
+    );
+    expect(staleResponse.status).toBe(409);
+    await expect(staleResponse.json()).resolves.toMatchObject({ error: "version_conflict" });
+
+    const currentResponse = await client.api.orgs[":organizationSlug"].automations[
+      ":automationId"
+    ].$patch(
+      {
+        param: { organizationSlug, automationId: createdBody.automation.id },
+        json: { name: "Repository translation check", expectedConfigVersion: 2 },
+      },
+      { headers },
+    );
+    expect(currentResponse.status).toBe(200);
+    await expect(currentResponse.json()).resolves.toMatchObject({
+      automation: {
+        name: "Repository translation check",
+        instructions: "Run the updated repository translation checks.",
+        configVersion: 2,
+      },
     });
 
     const readResponse = await client.api.orgs[":organizationSlug"].automations[

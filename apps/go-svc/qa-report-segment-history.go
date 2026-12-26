@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -141,9 +142,40 @@ func formatQaHistoryTimePtr(value *time.Time) *string {
 	return &formatted
 }
 
+// qaRunScope is the part of the project a narrowed scan checked, as `summary.scope` records it.
+// An empty scope is a project-wide scan. Older scans record one file in RepositorySourceFileID;
+// a workflow scan of several files or of chosen strings records the lists.
+type qaRunScope struct {
+	RepositorySourceFileID  string   `json:"repositorySourceFileId"`
+	RepositorySourceFileIDs []string `json:"repositorySourceFileIds"`
+	TranslationKeyIDs       []string `json:"translationKeyIds"`
+	TargetLocales           []string `json:"targetLocales"`
+}
+
+// covers says whether the scope includes the key in the locale.
+func (scope qaRunScope) covers(keyID string, keyFileID *string, locale string) bool {
+	keyFile := ""
+	if keyFileID != nil {
+		keyFile = *keyFileID
+	}
+	if scope.RepositorySourceFileID != "" && keyFile != scope.RepositorySourceFileID {
+		return false
+	}
+	if scope.RepositorySourceFileIDs != nil && !slices.Contains(scope.RepositorySourceFileIDs, keyFile) {
+		return false
+	}
+	if scope.TranslationKeyIDs != nil && !slices.Contains(scope.TranslationKeyIDs, keyID) {
+		return false
+	}
+	if len(scope.TargetLocales) > 0 && !slices.Contains(scope.TargetLocales, locale) {
+		return false
+	}
+	return true
+}
+
 // qaRunCoverage says whether a published scan checked the string, from its scope and the keys
 // it could not check. found is whether the scan left a finding on it.
-func qaRunCoverage(found bool, keyCreatedAt, runStartedAt time.Time, scopeFileID, keyFileID *string, scopeLocales []string, locale string, unchecked bool) (string, *string) {
+func qaRunCoverage(found bool, keyCreatedAt, runStartedAt time.Time, scope qaRunScope, keyID string, keyFileID *string, locale string, unchecked bool) (string, *string) {
 	notChecked := func(reason string) (string, *string) { return "not_checked", &reason }
 	if found {
 		return "issues", nil
@@ -151,20 +183,8 @@ func qaRunCoverage(found bool, keyCreatedAt, runStartedAt time.Time, scopeFileID
 	if keyCreatedAt.After(runStartedAt) {
 		return notChecked("not_created")
 	}
-	if scopeFileID != nil && *scopeFileID != "" && (keyFileID == nil || *keyFileID != *scopeFileID) {
+	if !scope.covers(keyID, keyFileID, locale) {
 		return notChecked("out_of_scope")
-	}
-	if len(scopeLocales) > 0 {
-		inScope := false
-		for _, scoped := range scopeLocales {
-			if scoped == locale {
-				inScope = true
-				break
-			}
-		}
-		if !inScope {
-			return notChecked("out_of_scope")
-		}
 	}
 	if unchecked {
 		return notChecked("could_not_check")
@@ -180,6 +200,9 @@ func (api *qaReportAPI) segmentQaHistoryHandler(r *http.Request, actor qaReportA
 	query, err := parseQaSegmentHistoryQuery(r)
 	if err != nil {
 		return nil, 0, err
+	}
+	if !project.canReadLocale(query.locale) {
+		return nil, 0, qaReportFailure(404, "translation_key_not_found", "Translation key not found")
 	}
 	return api.segmentQaHistory(r.Context(), actor, project.ID, query)
 }
@@ -245,8 +268,7 @@ func (api *qaReportAPI) segmentHistoryRuns(ctx context.Context, organizationID, 
         select r.id, r.created_at,
             case when r.trigger = 'scheduled' then 'scheduled' else r.source end,
             r.source_ref, coalesce(r.started_at, r.created_at), r.completed_at,
-            r.summary->'scope'->>'repositorySourceFileId',
-            coalesce(r.summary->'scope'->'targetLocales', '[]'::jsonb),
+            coalesce(r.summary->'scope', '{}'::jsonb),
             coalesce((r.progress->>'uncheckedOverflow')::boolean, false)
                 or coalesce(r.progress->'uncheckedKeyIds', '[]'::jsonb) ? $3
         from translation_qa_runs r
@@ -267,21 +289,21 @@ func (api *qaReportAPI) segmentHistoryRuns(ctx context.Context, organizationID, 
 			createdAt, startedAt time.Time
 			completedAt          *time.Time
 			source               string
-			sourceRef, scopeFile *string
-			scopeLocalesRaw      []byte
+			sourceRef            *string
+			scopeRaw             []byte
 			unchecked            bool
 		)
-		if err := rows.Scan(&id, &createdAt, &source, &sourceRef, &startedAt, &completedAt, &scopeFile, &scopeLocalesRaw, &unchecked); err != nil {
+		if err := rows.Scan(&id, &createdAt, &source, &sourceRef, &startedAt, &completedAt, &scopeRaw, &unchecked); err != nil {
 			return nil, nil, err
 		}
 		if len(runs) == query.limit {
 			hasMore = true
 			break
 		}
-		var scopeLocales []string
-		_ = json.Unmarshal(scopeLocalesRaw, &scopeLocales)
+		var scope qaRunScope
+		_ = json.Unmarshal(scopeRaw, &scope)
 		// Coverage is settled once findings are attached; keep the inputs it needs until then.
-		coverage, reason := qaRunCoverage(false, keyCreatedAt, startedAt, scopeFile, keyFileID, scopeLocales, query.locale, unchecked)
+		coverage, reason := qaRunCoverage(false, keyCreatedAt, startedAt, scope, query.keyID.String(), keyFileID, query.locale, unchecked)
 		runs = append(runs, qaSegmentHistoryRun{
 			ID:               id.String(),
 			Source:           source,

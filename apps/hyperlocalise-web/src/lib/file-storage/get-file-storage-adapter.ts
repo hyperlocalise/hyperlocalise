@@ -10,10 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { env } from "@/lib/env";
-
 import { createMemoryFileStorageAdapter } from "./memory";
-import { createVercelBlobFileStorage } from "./vercel-blob";
 
 import type { FileStorageAdapter } from "./types";
 
@@ -21,22 +18,15 @@ const isTestEnv = process.env.VITEST === "true" || process.env.NODE_ENV === "tes
 
 let adapter: FileStorageAdapter | null = null;
 
+/**
+ * The in-memory store tests read and write stored files through. Outside tests every
+ * stored file's bytes go through go-svc (`getStoredFileStore`, `createStoredFile`), which
+ * reads and writes the store each row's `storageProvider` names.
+ */
 export function getFileStorageAdapter(): FileStorageAdapter {
-  if (adapter) {
-    return adapter;
+  if (!isTestEnv) {
+    throw new Error("Stored file bytes go through go-svc outside tests.");
   }
-
-  if (isTestEnv) {
-    adapter = createMemoryFileStorageAdapter();
-    return adapter;
-  }
-
-  switch (env.FILE_STORAGE_PROVIDER) {
-    case "vercel_blob":
-      adapter = createVercelBlobFileStorage({
-        token: env.BLOB_READ_WRITE_TOKEN,
-        defaultAccess: env.FILE_STORAGE_ACCESS,
-      });
-      return adapter;
-  }
+  adapter ??= createMemoryFileStorageAdapter();
+  return adapter;
 }

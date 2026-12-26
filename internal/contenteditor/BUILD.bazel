@@ -1,0 +1,68 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "contenteditor",
+    srcs = [
+        "comment-threads.go",
+        "dictionary.go",
+        "dictionary-projects.go",
+        "dictionary-words.go",
+        "editor.go",
+        "glossary.go",
+        "groups.go",
+        "issue-org-notify.go",
+        "issue-sheet-access.go",
+        "key-details.go",
+        "mentioned-groups.go",
+        "mutations.go",
+        "organization-actor.go",
+        "project-access.go",
+        "project-job-lifecycle.go",
+        "project-org-job-tasks.go",
+        "qa-check.go",
+        "qa-report-project.go",
+        "revisions.go",
+        "send-back.go",
+        "source-text.go",
+        "stale.go",
+        "task-writes.go",
+        "vendor-access.go",
+    ],
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/contenteditor",
+    visibility = ["//:__subpackages__"],
+    deps = [
+        "//internal/i18n/qaenforce",
+        "//internal/i18n/segmentvalidate",
+        "//internal/jobwrite",
+        "//internal/nativejob",
+        "//internal/projectmemory",
+        "//internal/publicauth",
+        "//internal/qapolicy",
+        "//internal/servicelog",
+        "//internal/sourcereview",
+        "//internal/synctag",
+        "//internal/taskaudience",
+        "//internal/translationorigin",
+        "//internal/webworkflow",
+        "@com_github_google_uuid//:uuid",
+        "@com_github_jackc_pgx_v5//:pgx",
+        "@com_github_jackc_pgx_v5//pgconn",
+    ],
+)
+
+go_test(
+    name = "contenteditor_test",
+    srcs = ["validate-target-text_test.go"],
+    embed = [":contenteditor"],
+    deps = ["@com_github_stretchr_testify//require"],
+)
+
+# vendor-access_test.go in go-svc scans these files for vendor access checks.
+filegroup(
+    name = "sources",
+    srcs = glob(
+        ["*.go"],
+        exclude = ["*_test.go"],
+    ),
+    visibility = ["//apps/go-svc:__pkg__"],
+)

@@ -1,5 +1,3 @@
-"use client";
-
 /*
  * Copyright (c) 2026 Hyperlocalise Pty Ltd
  *
@@ -12,24 +10,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+"use client";
+
 import { defineMessages } from "react-intl";
 
 export const integrationsPageContentMessages = defineMessages({
-  pageLabel: {
-    defaultMessage: "Workspace",
-    id: "MlPI89XpLh",
-    description: "Integrations page header eyebrow label",
-  },
-  pageTitle: {
-    defaultMessage: "Integrations",
-    id: "9glYgHRgqB",
-    description: "Integrations page heading",
-  },
-  categoryFilterAll: {
-    defaultMessage: "All",
-    id: "UdxBZORXpe",
-    description: "Integration category filter tab showing every category",
-  },
   tmsCategory: {
     defaultMessage: "Translation Management System",
     id: "AvXpNmaez+",
@@ -124,11 +109,6 @@ export const integrationsPageContentMessages = defineMessages({
     id: "PNU13RfDla",
     description: "Phrase TMS integration name on the integrations page",
   },
-  tmsPhraseDetail: {
-    defaultMessage: "Connect to browse Phrase projects and jobs with user OAuth.",
-    id: "HsI1Rbh6Cp",
-    description: "Phrase TMS integration description on the integrations page",
-  },
   tmsSmartlingName: {
     defaultMessage: "Smartling",
     id: "7nMUUnudcv",
@@ -149,81 +129,10 @@ export const integrationsPageContentMessages = defineMessages({
     id: "YrDOYyksrv",
     description: "Contentful CMS integration description on the integrations page",
   },
-  viewProjects: {
-    defaultMessage: "View projects",
-    id: "umhjXIiCiC",
-    description: "Button label linking to native TMS projects",
-  },
-  disconnectTmsTooltip: {
-    defaultMessage: "Disconnect the current TMS to switch providers.",
-    id: "tSnciLV1cq",
-    description: "Tooltip when another TMS provider blocks connecting this one",
-  },
-  externalTmsConnectedToast: {
-    defaultMessage: "{displayName} connected",
-    id: "V1BIkH6W+O",
-    description: "Toast after connecting an external TMS provider",
-  },
-  crowdinPatSavedConnectTokenToast: {
-    defaultMessage: "{displayName} saved. Connect your Crowdin token to continue.",
-    id: "/0FWG2SoFG",
-    description: "Toast after saving Crowdin PAT settings when user token is still required",
-  },
-  settingsSavedToast: {
-    defaultMessage: "{displayName} settings saved",
-    id: "nDPeOs1MH9",
-    description: "Toast after saving TMS OAuth or PAT settings",
-  },
-  crowdinOAuthSavedConnectAccountToast: {
-    defaultMessage: "{displayName} saved. Connect your Crowdin account to continue.",
-    id: "C+9nUAd/Jd",
-    description: "Toast after saving Crowdin OAuth app when user OAuth is still required",
-  },
-  phraseOAuthSavedConnectAccountToast: {
-    defaultMessage: "{displayName} saved. Connect your Phrase account to continue.",
-    id: "C7FCjLc6gc",
-    description: "Toast after saving Phrase OAuth app when user OAuth is still required",
-  },
-  lokaliseOAuthSavedConnectAccountToast: {
-    defaultMessage: "{displayName} saved. Connect your Lokalise account to continue.",
-    id: "4DV7znCLLI",
-    description: "Toast after saving Lokalise OAuth app when user OAuth is still required",
-  },
-  providerDisconnectedToast: {
-    defaultMessage: "Provider disconnected",
-    id: "rO3KPnsZEO",
-    description: "Toast after disconnecting an external TMS provider",
-  },
-  disconnecting: {
-    defaultMessage: "Disconnecting…",
-    id: "ntvyMHkHZg",
-    description: "Button label while disconnecting a provider",
-  },
   disconnect: {
     defaultMessage: "Disconnect",
     id: "PJoDNnwjRj",
     description: "Button label to disconnect a provider",
-  },
-  disconnectTmsDialogTitle: {
-    defaultMessage: "Disconnect {providerName}?",
-    id: "BX0DlJwbY+",
-    description: "Title for the external TMS disconnect confirmation dialog",
-  },
-  disconnectTmsDialogTitleFallback: {
-    defaultMessage: "TMS provider",
-    id: "dY8L59VF27",
-    description: "Fallback provider name in the TMS disconnect dialog title",
-  },
-  disconnectTmsDialogDescription: {
-    defaultMessage:
-      "This removes the saved encrypted provider credentials. Reconnecting this provider will require entering the secret again.",
-    id: "pM8pgX4u47",
-    description: "Description for the external TMS disconnect confirmation dialog",
-  },
-  cancel: {
-    defaultMessage: "Cancel",
-    id: "wIG4YNHURU",
-    description: "Cancel button in the TMS disconnect confirmation dialog",
   },
   contentfulHelpCenterDefaultName: {
     defaultMessage: "Contentful Help Center",

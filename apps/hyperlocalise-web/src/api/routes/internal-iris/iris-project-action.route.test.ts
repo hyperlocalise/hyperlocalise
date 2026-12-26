@@ -14,35 +14,20 @@ import "dotenv/config";
 
 import { randomUUID } from "node:crypto";
 
-import { eq } from "drizzle-orm";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeAll, describe, expect, it } from "vite-plus/test";
 
 import { createApp } from "@/api/app";
-import { insertStoredSourceFile } from "@/api/routes/public-jobs/public-jobs.fixture";
 import { createAuthTestFixture } from "@/api/test-auth.fixture";
 import { db, schema } from "@/lib/database/client";
 import { env } from "@/lib/env";
 import {
-  createRepositorySourceFileVersion,
-  ensureRepositorySourceFile,
-} from "@/lib/file-storage/records";
-import {
   GO_SVC_SERVICE_TOKEN_HEADER,
   mintGoSvcServiceToken,
 } from "@/lib/go-svc/go-svc-service-token";
-import { projectBranchService } from "@/lib/projects/branches/project-branch-service";
 import { uniqueTestProjectIdentifier } from "@/lib/projects/issue-identifier/test-project-identifier";
 import { ensureDefaultWorkspaceTeam } from "@/lib/teams/default-workspace-team";
-import type {
-  TranslationFileImportEventData,
-  TranslationJobEventData,
-  TranslationQaScanQueue,
-} from "@/lib/workflow/types";
 
 const fixture = createAuthTestFixture();
-const enqueueJob = vi.fn(async (event: TranslationJobEventData) => ({ ids: [event.jobId] }));
-const enqueueQa = vi.fn(async () => ({ ids: ["qa_run"] }));
-const enqueuedImports: TranslationFileImportEventData[] = [];
 
 function serviceHeaders() {
   const password = env.WORKOS_COOKIE_PASSWORD;
@@ -55,16 +40,7 @@ function serviceHeaders() {
   };
 }
 
-const app = createApp({
-  jobQueue: { enqueue: enqueueJob },
-  translationQaScanQueue: { enqueue: enqueueQa } as TranslationQaScanQueue,
-  translationFileImportQueue: {
-    async enqueue(event: TranslationFileImportEventData) {
-      enqueuedImports.push(event);
-      return { ids: [`run_${enqueuedImports.length}`] };
-    },
-  },
-});
+const app = createApp();
 
 async function postAction(
   action: string,
@@ -101,32 +77,6 @@ async function seedNativeProject(identity = fixture.createWorkosIdentity()) {
   return { ...created, project: project! };
 }
 
-async function insertJob(input: {
-  organizationId: string;
-  projectId: string;
-  createdByUserId: string;
-  status?: (typeof schema.jobs.$inferInsert)["status"];
-  kind?: (typeof schema.jobs.$inferInsert)["kind"];
-  assigneeType?: (typeof schema.jobs.$inferInsert)["assigneeType"];
-  ownerUserId?: string | null;
-}) {
-  const [job] = await db
-    .insert(schema.jobs)
-    .values({
-      id: `job_${randomUUID()}`,
-      organizationId: input.organizationId,
-      projectId: input.projectId,
-      createdByUserId: input.createdByUserId,
-      kind: input.kind ?? "translation",
-      status: input.status ?? "queued",
-      assigneeType: input.assigneeType,
-      ownerUserId: input.ownerUserId,
-      inputPayload: { sourceLocale: "en-US", targetLocales: ["fr-FR"] },
-    })
-    .returning();
-  return job!;
-}
-
 async function seedOtherTeamProject(organizationId: string, createdByUserId: string) {
   const [team] = await db
     .insert(schema.teams)
@@ -161,8 +111,6 @@ describe("internal iris project-action route", () => {
   });
 
   afterEach(async () => {
-    vi.clearAllMocks();
-    enqueuedImports.length = 0;
     await fixture.cleanup();
   });
 
@@ -170,7 +118,7 @@ describe("internal iris project-action route", () => {
     const response = await app.request("/api/internal/iris/project-action", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ action: "qa_start", payload: {} }),
+      body: JSON.stringify({ action: "upload_file", payload: {} }),
     });
     expect(response.status).toBe(401);
     await expect(response.json()).resolves.toMatchObject({ error: "unauthorized" });
@@ -178,7 +126,7 @@ describe("internal iris project-action route", () => {
 
   it("rejects a wrong service token", async () => {
     const response = await postAction(
-      "qa_start",
+      "upload_file",
       {},
       {
         "content-type": "application/json",
@@ -192,7 +140,7 @@ describe("internal iris project-action route", () => {
     const response = await app.request("/api/internal/iris/project-action", {
       method: "POST",
       headers: serviceHeaders(),
-      body: JSON.stringify({ action: "qa_start" }),
+      body: JSON.stringify({ action: "upload_file" }),
     });
     expect(response.status).toBe(400);
     await expect(response.json()).resolves.toEqual({
@@ -210,7 +158,7 @@ describe("internal iris project-action route", () => {
     expect(unknown.status).toBe(400);
     await expect(unknown.json()).resolves.toMatchObject({ error: "unknown_project_action" });
 
-    const missing = await postAction("qa_start", { organizationId: randomUUID() });
+    const missing = await postAction("download_file", { organizationId: randomUUID() });
     expect(missing.status).toBe(400);
     await expect(missing.json()).resolves.toMatchObject({
       error: "invalid_request_body",
@@ -218,55 +166,43 @@ describe("internal iris project-action route", () => {
     });
   });
 
+  it.each([
+    "job_action",
+    "create_job",
+    "qa_start",
+    "import_queries",
+    "upload_file",
+    "import_translations",
+    "translate_file",
+    "file_settings_get",
+    "file_settings_patch",
+    "use_translation_as_source",
+  ])("no longer runs %s, which go-svc does itself", async (action) => {
+    const { organization, user, project } = await seedNativeProject();
+    const response = await postAction(action, {
+      organizationId: organization.id,
+      userId: user.id,
+      projectId: project.id,
+    });
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toMatchObject({ error: "unknown_project_action" });
+  });
+
   it("does not run an action against a project from another organization", async () => {
     const owned = await seedNativeProject();
     const other = await seedNativeProject();
-    const response = await postAction("upload_file", {
+    const response = await postAction("download_file", {
       organizationId: owned.organization.id,
       userId: owned.user.id,
       projectId: other.project.id,
       sourcePath: "app.json",
-      contentBase64: Buffer.from("{}").toString("base64"),
+      locale: "fr-FR",
     });
     expect(response.status).toBe(404);
     await expect(response.json()).resolves.toMatchObject({ error: "project_not_found" });
   });
 
-  it("rejects Iris uploads larger than 25 MiB", async () => {
-    const { organization, user, project } = await seedNativeProject();
-    const response = await postAction("upload_file", {
-      organizationId: organization.id,
-      userId: user.id,
-      projectId: project.id,
-      sourcePath: "big.bin",
-      contentBase64: Buffer.alloc(25 * 1024 * 1024 + 1).toString("base64"),
-    });
-    expect(response.status).toBe(400);
-    await expect(response.json()).resolves.toMatchObject({ error: "file_upload_too_large" });
-  });
-
-  it("stores the inferred image content type when Iris uploads a JPEG", async () => {
-    const { organization, user, project } = await seedNativeProject();
-    const sourcePath = "assets/hero.jpg";
-    const response = await postAction("upload_file", {
-      organizationId: organization.id,
-      userId: user.id,
-      projectId: project.id,
-      sourcePath,
-      filename:
-        "1795924918039_1997305003405874876_4645328509619735932_0203af8640113fa5841f4cecc35bab60.jpg",
-      contentBase64: Buffer.from("jpeg-bytes").toString("base64"),
-    });
-    expect(response.status).toBe(201);
-    const body = (await response.json()) as { result: { fileId: string } };
-    const [stored] = await db
-      .select({ contentType: schema.storedFiles.contentType })
-      .from(schema.storedFiles)
-      .where(eq(schema.storedFiles.id, body.result.fileId));
-    expect(stored?.contentType).toBe("image/jpeg");
-  });
-
-  it("validates file, job, and settings payloads before calling workflows", async () => {
+  it("checks what a download names", async () => {
     const { organization, user, project } = await seedNativeProject();
     const identity = {
       organizationId: organization.id,
@@ -274,222 +210,9 @@ describe("internal iris project-action route", () => {
       projectId: project.id,
     };
 
-    const upload = await postAction("upload_file", identity);
-    expect(upload.status).toBe(400);
-    await expect(upload.json()).resolves.toMatchObject({ error: "invalid_request_body" });
-
     const download = await postAction("download_file", { ...identity, sourcePath: "app.json" });
     expect(download.status).toBe(400);
     await expect(download.json()).resolves.toMatchObject({ error: "invalid_request_body" });
-
-    const settings = await postAction("file_settings_get", { ...identity, kind: "unknown" });
-    expect(settings.status).toBe(400);
-    await expect(settings.json()).resolves.toMatchObject({ error: "invalid_request_body" });
-
-    const missingFile = await postAction("translate_file", {
-      ...identity,
-      sourcePath: "missing.json",
-      locales: ["fr-FR"],
-    });
-    expect(missingFile.status).toBe(404);
-    await expect(missingFile.json()).resolves.toMatchObject({ error: "source_file_not_found" });
-
-    const createJob = await postAction("create_job", {
-      ...identity,
-      fileIds: ["app.json"],
-      targetLocales: ["fr-FR"],
-      title: "Translate app",
-    });
-    expect(createJob.status).toBe(404);
-    await expect(createJob.json()).resolves.toMatchObject({ error: "source_file_not_found" });
-
-    const noFiles = await postAction("create_job", {
-      ...identity,
-      type: "file",
-      fileInput: { sourceFileId: "file_1", fileFormat: "pdf", targetLocales: ["fr-FR"] },
-      targetLocales: ["fr-FR"],
-      title: "Translate app",
-    });
-    expect(noFiles.status).toBe(400);
-    await expect(noFiles.json()).resolves.toMatchObject({ error: "invalid_request_body" });
-
-    const unknownJobAction = await postAction("job_action", {
-      ...identity,
-      jobId: `job_${randomUUID()}`,
-      action: "explode",
-    });
-    expect(unknownJobAction.status).toBe(400);
-    await expect(unknownJobAction.json()).resolves.toMatchObject({
-      error: "invalid_request_body",
-    });
-    expect(enqueueJob).not.toHaveBeenCalled();
-  });
-
-  it("maps QA start failures and enqueues a retry only for the caller organization", async () => {
-    const owned = await seedNativeProject();
-    const other = await seedNativeProject();
-    const tmsProject = (
-      await db
-        .insert(schema.projects)
-        .values({
-          id: `project_${randomUUID()}`,
-          identifier: uniqueTestProjectIdentifier(),
-          organizationId: owned.organization.id,
-          teamId: owned.project.teamId,
-          createdByUserId: owned.user.id,
-          name: "Iris TMS",
-          description: "",
-          translationContext: "",
-          source: "external_tms",
-          externalProviderKind: "phrase",
-          externalProjectId: "42",
-          sourceLocale: "en-US",
-          targetLocales: ["fr-FR"],
-        })
-        .returning()
-    )[0]!;
-
-    const missing = await postAction("qa_start", {
-      organizationId: owned.organization.id,
-      userId: owned.user.id,
-      projectId: `project_${randomUUID()}`,
-    });
-    expect(missing.status).toBe(404);
-    await expect(missing.json()).resolves.toMatchObject({ error: "project_not_found" });
-
-    const provider = await postAction("qa_start", {
-      organizationId: owned.organization.id,
-      userId: owned.user.id,
-      projectId: tmsProject.id,
-    });
-    expect(provider.status).toBe(404);
-    await expect(provider.json()).resolves.toMatchObject({ error: "project_not_found" });
-
-    const first = await postAction("qa_start", {
-      organizationId: owned.organization.id,
-      userId: owned.user.id,
-      projectId: owned.project.id,
-    });
-    expect(first.status).toBe(201);
-    const firstBody = (await first.json()) as { result: { run: { id: string; status: string } } };
-    expect(firstBody.result.run.status).toBe("queued");
-    expect(enqueueQa).toHaveBeenCalledTimes(1);
-
-    const second = await postAction("qa_start", {
-      organizationId: owned.organization.id,
-      userId: owned.user.id,
-      projectId: owned.project.id,
-    });
-    expect(second.status).toBe(409);
-    await expect(second.json()).resolves.toMatchObject({ error: "scan_in_progress" });
-    expect(enqueueQa).toHaveBeenCalledTimes(1);
-
-    const ownedJob = await insertJob({
-      organizationId: owned.organization.id,
-      projectId: owned.project.id,
-      createdByUserId: owned.user.id,
-      status: "failed",
-      assigneeType: "agent",
-    });
-    const otherJob = await insertJob({
-      organizationId: other.organization.id,
-      projectId: other.project.id,
-      createdByUserId: other.user.id,
-      status: "queued",
-    });
-
-    const retry = await postAction("job_action", {
-      organizationId: owned.organization.id,
-      userId: owned.user.id,
-      projectId: owned.project.id,
-      jobId: ownedJob.id,
-      action: "retry",
-    });
-    expect(retry.status).toBe(200);
-    await expect(retry.json()).resolves.toEqual({
-      result: { id: ownedJob.id, action: "retry" },
-    });
-    expect(enqueueJob).toHaveBeenCalledWith({
-      kind: "translation",
-      jobId: ownedJob.id,
-      projectId: owned.project.id,
-      type: "file",
-    });
-
-    const failed = await postAction("job_action", {
-      organizationId: owned.organization.id,
-      userId: owned.user.id,
-      projectId: owned.project.id,
-      jobId: otherJob.id,
-      action: "mark_failed",
-    });
-    expect(failed.status).toBe(404);
-    await expect(failed.json()).resolves.toMatchObject({ error: "job_not_found" });
-    const [untouched] = await db
-      .select({ status: schema.jobs.status, lastError: schema.jobs.lastError })
-      .from(schema.jobs)
-      .where(eq(schema.jobs.id, otherJob.id));
-    expect(untouched?.status).toBe("queued");
-    expect(untouched?.lastError).toBeNull();
-
-    const marked = await postAction("job_action", {
-      organizationId: owned.organization.id,
-      userId: owned.user.id,
-      projectId: owned.project.id,
-      jobId: ownedJob.id,
-      action: "mark_failed",
-    });
-    expect(marked.status).toBe(200);
-    const [ownedRow] = await db
-      .select({ status: schema.jobs.status, lastError: schema.jobs.lastError })
-      .from(schema.jobs)
-      .where(eq(schema.jobs.id, ownedJob.id));
-    expect(ownedRow?.status).toBe("failed");
-    expect(ownedRow?.lastError).toBe("Marked failed");
-  });
-
-  it("cancels only jobs in the caller organization", async () => {
-    const owned = await seedNativeProject();
-    const other = await seedNativeProject();
-    const ownedJob = await insertJob({
-      organizationId: owned.organization.id,
-      projectId: owned.project.id,
-      createdByUserId: owned.user.id,
-    });
-    const otherJob = await insertJob({
-      organizationId: other.organization.id,
-      projectId: other.project.id,
-      createdByUserId: other.user.id,
-    });
-
-    const cancelled = await postAction("job_action", {
-      organizationId: owned.organization.id,
-      userId: owned.user.id,
-      projectId: owned.project.id,
-      jobId: ownedJob.id,
-      action: "cancel",
-    });
-    expect(cancelled.status).toBe(200);
-    const [ownedRow] = await db
-      .select({ status: schema.jobs.status })
-      .from(schema.jobs)
-      .where(eq(schema.jobs.id, ownedJob.id));
-    expect(ownedRow?.status).toBe("cancelled");
-
-    const foreign = await postAction("job_action", {
-      organizationId: owned.organization.id,
-      userId: owned.user.id,
-      projectId: owned.project.id,
-      jobId: otherJob.id,
-      action: "cancel",
-    });
-    expect(foreign.status).toBe(409);
-    await expect(foreign.json()).resolves.toMatchObject({ error: "job_not_found" });
-    const [otherRow] = await db
-      .select({ status: schema.jobs.status })
-      .from(schema.jobs)
-      .where(eq(schema.jobs.id, otherJob.id));
-    expect(otherRow?.status).toBe("queued");
   });
 
   it("hides another team's native project from developers who cannot GET it", async () => {
@@ -517,448 +240,109 @@ describe("internal iris project-action route", () => {
     });
     expect(download.status).toBe(404);
     await expect(download.json()).resolves.toMatchObject({ error: "project_not_found" });
-
-    const upload = await postAction("upload_file", {
-      ...identity,
-      sourcePath: "app.json",
-      contentBase64: Buffer.from("{}").toString("base64"),
-    });
-    expect(upload.status).toBe(404);
-
-    const qa = await postAction("qa_start", identity);
-    expect(qa.status).toBe(404);
-
-    const otherJob = await insertJob({
-      organizationId: admin.organization.id,
-      projectId: other.project.id,
-      createdByUserId: admin.user.id,
-    });
-    const jobAction = await postAction("job_action", {
-      ...identity,
-      jobId: otherJob.id,
-      action: "cancel",
-    });
-    expect(jobAction.status).toBe(404);
-    const [untouched] = await db
-      .select({ status: schema.jobs.status })
-      .from(schema.jobs)
-      .where(eq(schema.jobs.id, otherJob.id));
-    expect(untouched?.status).toBe("queued");
   });
 
-  it("does not let a path project rewrite a job that belongs to another team", async () => {
-    const admin = await seedNativeProject();
-    const developer = await fixture.createLocalWorkosIdentity(
-      fixture.createWorkosIdentityForOrganization(admin.identity.organization, "developer"),
-    );
-    await db.insert(schema.teamMemberships).values({
-      teamId: admin.project.teamId!,
-      userId: developer.user.id,
-      role: "member",
-    });
-    const other = await seedOtherTeamProject(admin.organization.id, admin.user.id);
-    const otherJob = await insertJob({
-      organizationId: admin.organization.id,
-      projectId: other.project.id,
-      createdByUserId: admin.user.id,
+  describe("the model of a new job", () => {
+    const managed = { source: "managed", provider: "openai", id: "gpt-5.4-mini" };
+
+    async function seedCaller() {
+      const { organization, user, project } = await seedNativeProject();
+      return { organizationId: organization.id, userId: user.id, projectId: project.id };
+    }
+
+    it("lists the workspace's models without its keys", async () => {
+      const caller = await seedCaller();
+      await db.insert(schema.organizationLlmProviderCredentials).values({
+        organizationId: caller.organizationId,
+        provider: "openai",
+        defaultModel: "gpt-5.4-mini",
+        maskedApiKeySuffix: "1234",
+        encryptionAlgorithm: "aes-256-gcm",
+        ciphertext: "x",
+        iv: "x",
+        authTag: "x",
+        keyVersion: 1,
+        createdByUserId: caller.userId,
+        updatedByUserId: caller.userId,
+        lastValidatedAt: new Date(),
+      });
+      const response = await postAction("job_models_get", caller);
+      expect(response.status).toBe(200);
+      await expect(response.json()).resolves.toMatchObject({
+        result: {
+          canChangeModels: true,
+          models: { canManage: false, connections: [{ provider: "openai" }] },
+        },
+      });
     });
 
-    const response = await postAction("job_action", {
-      organizationId: admin.organization.id,
-      userId: developer.user.id,
-      projectId: admin.project.id,
-      jobId: otherJob.id,
-      action: "cancel",
-    });
-    expect(response.status).toBe(409);
-    await expect(response.json()).resolves.toMatchObject({ error: "job_not_found" });
-    const [untouched] = await db
-      .select({ status: schema.jobs.status })
-      .from(schema.jobs)
-      .where(eq(schema.jobs.id, otherJob.id));
-    expect(untouched?.status).toBe("queued");
-  });
-
-  it("does not let a translator finish a colleague's proofread task", async () => {
-    const admin = await seedNativeProject();
-    const translator = await fixture.createLocalWorkosIdentity(
-      fixture.createWorkosIdentityForOrganization(admin.identity.organization, "translator"),
-    );
-    await db.insert(schema.teamMemberships).values({
-      teamId: admin.project.teamId!,
-      userId: translator.user.id,
-      role: "member",
-    });
-    const job = await insertJob({
-      organizationId: admin.organization.id,
-      projectId: admin.project.id,
-      createdByUserId: admin.user.id,
-      kind: "proofread",
-      status: "waiting_for_review",
-      assigneeType: "user",
-      ownerUserId: admin.user.id,
+    it("says how a job stores its model and who pays for it", async () => {
+      const response = await postAction("job_model_pin", {
+        ...(await seedCaller()),
+        model: managed,
+        targetLocales: ["fr-FR"],
+      });
+      expect(response.status).toBe(200);
+      await expect(response.json()).resolves.toEqual({
+        result: {
+          source: "managed",
+          metadata: {
+            modelSource: "managed",
+            modelProvider: "openai",
+            modelId: "gpt-5.4-mini",
+          },
+        },
+      });
     });
 
-    const response = await postAction("job_action", {
-      organizationId: admin.organization.id,
-      userId: translator.user.id,
-      projectId: admin.project.id,
-      jobId: job.id,
-      action: "mark_done",
-    });
-    expect(response.status).toBe(403);
-    await expect(response.json()).resolves.toMatchObject({ error: "not_task_assignee" });
-    const [untouched] = await db
-      .select({ status: schema.jobs.status })
-      .from(schema.jobs)
-      .where(eq(schema.jobs.id, job.id));
-    expect(untouched?.status).toBe("waiting_for_review");
-  });
+    it("refuses a model it doesn't know, and one whose key is gone", async () => {
+      const caller = { ...(await seedCaller()), targetLocales: ["fr-FR"] };
+      const unknown = await postAction("job_model_pin", {
+        ...caller,
+        model: { ...managed, id: "no-such-model" },
+      });
+      expect(unknown.status).toBe(400);
+      await expect(unknown.json()).resolves.toMatchObject({ error: "invalid_job_model" });
 
-  it("does not mark a human job failed", async () => {
-    const owned = await seedNativeProject();
-    const job = await insertJob({
-      organizationId: owned.organization.id,
-      projectId: owned.project.id,
-      createdByUserId: owned.user.id,
-      assigneeType: "user",
-      ownerUserId: owned.user.id,
+      const withoutKey = await postAction("job_model_pin", {
+        ...caller,
+        model: { ...managed, source: "byok" },
+      });
+      expect(withoutKey.status).toBe(400);
+      await expect(withoutKey.json()).resolves.toMatchObject({
+        error: "translation_model_key_missing",
+      });
     });
 
-    const response = await postAction("job_action", {
-      organizationId: owned.organization.id,
-      userId: owned.user.id,
-      projectId: owned.project.id,
-      jobId: job.id,
-      action: "mark_failed",
-    });
-    expect(response.status).toBe(409);
-    await expect(response.json()).resolves.toMatchObject({ error: "job_action_unavailable" });
-    const [untouched] = await db
-      .select({ status: schema.jobs.status })
-      .from(schema.jobs)
-      .where(eq(schema.jobs.id, job.id));
-    expect(untouched?.status).toBe("queued");
-  });
+    it("estimates only jobs in the project's languages", async () => {
+      const caller = await seedCaller();
+      const parts = (targetLocales: string[]) => [
+        {
+          model: managed,
+          jobs: [
+            {
+              type: "keys",
+              keysInput: { sourceLocale: "en-US", targetLocales, keys: ["checkout.title"] },
+            },
+          ],
+        },
+      ];
+      const estimate = await postAction("job_cost_estimate", {
+        ...caller,
+        parts: parts(["fr-FR"]),
+      });
+      expect(estimate.status).toBe(200);
+      await expect(estimate.json()).resolves.toHaveProperty("result.estimate.languages");
 
-  it("retries only a queued or failed translation job on the path project", async () => {
-    const owned = await seedNativeProject();
-    const sibling = (
-      await db
-        .insert(schema.projects)
-        .values({
-          id: `project_${randomUUID()}`,
-          identifier: uniqueTestProjectIdentifier(),
-          organizationId: owned.organization.id,
-          teamId: owned.project.teamId,
-          createdByUserId: owned.user.id,
-          name: "Iris sibling",
-          description: "",
-          translationContext: "",
-          source: "native",
-          sourceLocale: "en-US",
-          targetLocales: ["fr-FR"],
-        })
-        .returning()
-    )[0]!;
-    const siblingJob = await insertJob({
-      organizationId: owned.organization.id,
-      projectId: sibling.id,
-      createdByUserId: owned.user.id,
-      status: "failed",
-      assigneeType: "agent",
+      const elsewhere = await postAction("job_cost_estimate", {
+        ...caller,
+        parts: parts(["de-DE"]),
+      });
+      expect(elsewhere.status).toBe(400);
+      const unreadable = await postAction("job_cost_estimate", caller);
+      await expect(unreadable.json()).resolves.toMatchObject({
+        error: "invalid_job_cost_estimate",
+      });
     });
-    const running = await insertJob({
-      organizationId: owned.organization.id,
-      projectId: owned.project.id,
-      createdByUserId: owned.user.id,
-      status: "running",
-      assigneeType: "agent",
-    });
-
-    const wrongProject = await postAction("job_action", {
-      organizationId: owned.organization.id,
-      userId: owned.user.id,
-      projectId: owned.project.id,
-      jobId: siblingJob.id,
-      action: "retry",
-    });
-    expect(wrongProject.status).toBe(404);
-    await expect(wrongProject.json()).resolves.toMatchObject({ error: "job_not_found" });
-    expect(enqueueJob).not.toHaveBeenCalled();
-    const [siblingRow] = await db
-      .select({ status: schema.jobs.status })
-      .from(schema.jobs)
-      .where(eq(schema.jobs.id, siblingJob.id));
-    expect(siblingRow?.status).toBe("failed");
-
-    const unavailable = await postAction("job_action", {
-      organizationId: owned.organization.id,
-      userId: owned.user.id,
-      projectId: owned.project.id,
-      jobId: running.id,
-      action: "retry",
-    });
-    expect(unavailable.status).toBe(409);
-    await expect(unavailable.json()).resolves.toMatchObject({ error: "job_action_unavailable" });
-    expect(enqueueJob).not.toHaveBeenCalled();
-    const [runningRow] = await db
-      .select({ status: schema.jobs.status })
-      .from(schema.jobs)
-      .where(eq(schema.jobs.id, running.id));
-    expect(runningRow?.status).toBe("running");
-  });
-
-  it("enqueues translation imports onto the named version branch", async () => {
-    const { organization, user, project } = await seedNativeProject();
-    const response = await postAction("import_translations", {
-      organizationId: organization.id,
-      userId: user.id,
-      projectId: project.id,
-      sourcePath: "locales/en.json",
-      locale: "fr-FR",
-      branch: "feature-checkout",
-      contentBase64: Buffer.from('{"greeting":"Salut"}').toString("base64"),
-    });
-    expect(response.status).toBe(201);
-    expect(enqueuedImports).toHaveLength(1);
-    expect(enqueuedImports[0]).toMatchObject({
-      organizationId: organization.id,
-      projectId: project.id,
-      sourcePath: "locales/en.json",
-      targetLocale: "fr-FR",
-      branchName: "feature-checkout",
-    });
-  });
-
-  it("translates the named version branch instead of the newest upload of the same path", async () => {
-    const { organization, user, project } = await seedNativeProject();
-    await projectBranchService.ensureDefaultBranch({
-      organizationId: organization.id,
-      projectId: project.id,
-      createdByUserId: user.id,
-    });
-    const created = await projectBranchService.create({
-      organizationId: organization.id,
-      projectId: project.id,
-      createdByUserId: user.id,
-      name: "feature-checkout",
-      clone: false,
-    });
-    expect(created.ok).toBe(true);
-
-    const cloneStored = await insertStoredSourceFile({
-      organizationId: organization.id,
-      projectId: project.id,
-      filename: "en.json",
-      contentType: "application/json",
-      sourceKind: "repository_file",
-      metadata: { sourcePath: "locales/en.json" },
-    });
-    await createRepositorySourceFileVersion({
-      storedFile: cloneStored,
-      sourcePath: "locales/en.json",
-      branchName: "feature-checkout",
-    });
-
-    const identity = {
-      organizationId: organization.id,
-      userId: user.id,
-      projectId: project.id,
-      sourcePath: "locales/en.json",
-      locales: ["fr-FR"],
-    };
-
-    const onMain = await postAction("translate_file", identity);
-    expect(onMain.status).toBe(404);
-    await expect(onMain.json()).resolves.toMatchObject({ error: "source_file_not_found" });
-
-    const onClone = await postAction("translate_file", {
-      ...identity,
-      branch: "feature-checkout",
-    });
-    expect(onClone.status).toBe(201);
-    const body = (await onClone.json()) as { result: { jobId?: string } };
-    expect(body.result.jobId).toEqual(expect.stringMatching(/^job_/));
-    const jobs = await db
-      .select({ id: schema.jobs.id, inputPayload: schema.jobs.inputPayload })
-      .from(schema.jobs)
-      .where(eq(schema.jobs.projectId, project.id));
-    expect(jobs).toEqual([
-      expect.objectContaining({
-        id: body.result.jobId,
-        inputPayload: expect.objectContaining({
-          sourceFileId: cloneStored.id,
-          branch: "feature-checkout",
-        }),
-      }),
-    ]);
-  });
-
-  it("creates jobs from file paths on the named version branch", async () => {
-    const { organization, user, project } = await seedNativeProject();
-    await projectBranchService.ensureDefaultBranch({
-      organizationId: organization.id,
-      projectId: project.id,
-      createdByUserId: user.id,
-    });
-    const created = await projectBranchService.create({
-      organizationId: organization.id,
-      projectId: project.id,
-      createdByUserId: user.id,
-      name: "feature-checkout",
-      clone: false,
-    });
-    expect(created.ok).toBe(true);
-
-    const cloneStored = await insertStoredSourceFile({
-      organizationId: organization.id,
-      projectId: project.id,
-      filename: "en.json",
-      contentType: "application/json",
-      sourceKind: "repository_file",
-      metadata: { sourcePath: "locales/en.json" },
-    });
-    await createRepositorySourceFileVersion({
-      storedFile: cloneStored,
-      sourcePath: "locales/en.json",
-      branchName: "feature-checkout",
-    });
-
-    const identity = {
-      organizationId: organization.id,
-      userId: user.id,
-      projectId: project.id,
-      fileIds: ["locales/en.json"],
-      targetLocales: ["fr-FR"],
-      title: "Translate app",
-    };
-
-    const onMain = await postAction("create_job", identity);
-    expect(onMain.status).toBe(404);
-    await expect(onMain.json()).resolves.toMatchObject({ error: "source_file_not_found" });
-
-    const onClone = await postAction("create_job", {
-      ...identity,
-      branch: "feature-checkout",
-      ignoreTranslationMemory: true,
-    });
-    expect(onClone.status).toBe(201);
-    const body = (await onClone.json()) as { result: { jobs?: { id: string }[] } };
-    expect(body.result.jobs?.[0]?.id).toEqual(expect.stringMatching(/^job_/));
-    const jobs = await db
-      .select({ id: schema.jobs.id, inputPayload: schema.jobs.inputPayload })
-      .from(schema.jobs)
-      .where(eq(schema.jobs.projectId, project.id));
-    expect(jobs).toEqual([
-      expect.objectContaining({
-        id: body.result.jobs?.[0]?.id,
-        inputPayload: expect.objectContaining({
-          sourceFileId: cloneStored.id,
-          branch: "feature-checkout",
-          ignoreTranslationMemory: true,
-        }),
-      }),
-    ]);
-  });
-
-  it("patches file settings onto the named version branch and leaves main alone", async () => {
-    const { organization, user, project } = await seedNativeProject();
-    await projectBranchService.ensureDefaultBranch({
-      organizationId: organization.id,
-      projectId: project.id,
-      createdByUserId: user.id,
-    });
-    const created = await projectBranchService.create({
-      organizationId: organization.id,
-      projectId: project.id,
-      createdByUserId: user.id,
-      name: "feature-checkout",
-    });
-    expect(created.ok).toBe(true);
-    await ensureRepositorySourceFile({
-      organizationId: organization.id,
-      projectId: project.id,
-      sourcePath: "locales/en.json",
-    });
-    await ensureRepositorySourceFile({
-      organizationId: organization.id,
-      projectId: project.id,
-      sourcePath: "locales/en.json",
-      branchName: "feature-checkout",
-    });
-
-    const response = await postAction("file_settings_patch", {
-      organizationId: organization.id,
-      userId: user.id,
-      projectId: project.id,
-      sourcePath: "locales/en.json",
-      branch: "feature-checkout",
-      kind: "placeholder",
-      settings: { messageFormat: "icu" },
-    });
-    expect(response.status).toBe(200);
-
-    const rows = await db
-      .select({
-        branchName: schema.repositorySourceFiles.branchName,
-        messageFormat: schema.repositorySourceFiles.messageFormat,
-      })
-      .from(schema.repositorySourceFiles)
-      .where(eq(schema.repositorySourceFiles.projectId, project.id));
-    const byBranch = Object.fromEntries(rows.map((row) => [row.branchName, row.messageFormat]));
-    expect(byBranch.main).toBe("auto");
-    expect(byBranch["feature-checkout"]).toBe("icu");
-  });
-
-  it("patches segmentation onto the named version branch and leaves main alone", async () => {
-    const { organization, user, project } = await seedNativeProject();
-    await projectBranchService.ensureDefaultBranch({
-      organizationId: organization.id,
-      projectId: project.id,
-      createdByUserId: user.id,
-    });
-    const created = await projectBranchService.create({
-      organizationId: organization.id,
-      projectId: project.id,
-      createdByUserId: user.id,
-      name: "feature-checkout",
-    });
-    expect(created.ok).toBe(true);
-    await ensureRepositorySourceFile({
-      organizationId: organization.id,
-      projectId: project.id,
-      sourcePath: "locales/en.json",
-    });
-    await ensureRepositorySourceFile({
-      organizationId: organization.id,
-      projectId: project.id,
-      sourcePath: "locales/en.json",
-      branchName: "feature-checkout",
-    });
-
-    const response = await postAction("file_settings_patch", {
-      organizationId: organization.id,
-      userId: user.id,
-      projectId: project.id,
-      sourcePath: "locales/en.json",
-      branch: "feature-checkout",
-      kind: "segmentation",
-      settings: { enabled: true, template: "markdown", customSrxXml: null },
-    });
-    expect(response.status).toBe(200);
-
-    const rows = await db
-      .select({
-        branchName: schema.repositorySourceFiles.branchName,
-        segmentationSettings: schema.repositorySourceFiles.segmentationSettings,
-      })
-      .from(schema.repositorySourceFiles)
-      .where(eq(schema.repositorySourceFiles.projectId, project.id));
-    const byBranch = Object.fromEntries(
-      rows.map((row) => [row.branchName, row.segmentationSettings]),
-    );
-    expect(byBranch.main?.enabled ?? false).toBe(false);
-    expect(byBranch["feature-checkout"]).toMatchObject({ enabled: true, template: "markdown" });
   });
 });

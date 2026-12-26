@@ -24,12 +24,19 @@ import {
 } from "@/lib/file-storage/records";
 import {
   maxTranslationMetadataEntries,
-  maxTranslationTargetLocales,
+  targetLocalesSchema,
 } from "@/api/routes/project/job.schema";
+import { PROJECT_ARCHIVED_ERROR, projectIsArchived } from "@/lib/projects/archived-project";
+import {
+  isFileAwaitingSourceReview,
+  SOURCE_REVIEW_PENDING_CODE,
+  SOURCE_REVIEW_PENDING_FILE_MESSAGE,
+} from "@/lib/projects/source-review/source-review";
 import {
   inferSupportedFileTranslationFileFormat,
   supportedFileTranslationFileFormats,
 } from "@/lib/translation/file-formats";
+import { withoutTranslationModelMetadata } from "@/lib/translation/translation-model-choice";
 import { createReviewJobEventQueue, createTranslationJobEventQueue } from "@/lib/workflow/queues";
 import {
   formatUsageControlError,
@@ -47,7 +54,7 @@ import { insertJobs, updateJobs } from "@/lib/job-change-events/job-writes";
 
 import {
   toolAccessibleJobsWhere,
-  toolCanAccessStoredFileProject,
+  toolCanAccessStoredFile,
   toolCanAccessProject,
 } from "@/lib/agent-runtime/tools/tool-access";
 import type { ToolContext } from "@/lib/agent-contracts/tool-context";
@@ -94,12 +101,14 @@ type JobCreationError =
   | { code: "job_insert_failed"; message: string }
   | { code: "job_idempotency_conflict"; message: string }
   | { code: "organization_job_budget_exceeded"; message: string }
-  | { code: "usage_event_reservation_failed"; message: string };
+  | { code: "usage_event_reservation_failed"; message: string }
+  | { code: typeof SOURCE_REVIEW_PENDING_CODE; message: string };
 
 export type TranslationJobError =
   | { code: "translation_job_permission_denied"; message: string }
   | { code: "translation_job_project_missing"; message: string }
   | { code: "translation_job_project_inaccessible"; message: string }
+  | { code: "translation_job_project_archived"; message: string }
   | { code: "translation_job_invalid_input"; message: string }
   | { code: "translation_job_source_file_missing"; message: string }
   | { code: "translation_job_source_file_format_unsupported"; message: string }
@@ -393,11 +402,7 @@ const createTranslationJobInputSchema = z.object({
   sourceLocale: z
     .string()
     .describe('BCP-47 source locale tag, or "auto" when the source locale is unknown.'),
-  targetLocales: z
-    .array(z.string().trim().min(1).max(32))
-    .min(1)
-    .max(maxTranslationTargetLocales)
-    .describe("List of BCP-47 target locale tags."),
+  targetLocales: targetLocalesSchema.describe("List of BCP-47 target locale tags."),
   context: z.string().optional().describe("Optional job-level translation context."),
   metadata: z
     .record(z.string().max(100), z.string().max(1000))
@@ -487,6 +492,13 @@ async function prepareTranslationJobInput(
     });
   }
 
+  if (await projectIsArchived(ctx.projectId)) {
+    return err({
+      code: "translation_job_project_archived",
+      message: PROJECT_ARCHIVED_ERROR.message,
+    });
+  }
+
   if (input.type === "string" && !input.sourceText?.trim()) {
     return err(translationJobInputError("sourceText is required for string translation jobs."));
   }
@@ -515,9 +527,7 @@ async function prepareTranslationJobInput(
       });
     }
 
-    if (
-      !(await toolCanAccessStoredFileProject(ctx, sourceFile.projectId, sourceFile.createdByUserId))
-    ) {
+    if (!(await toolCanAccessStoredFile(ctx, sourceFile))) {
       return err({
         code: "translation_job_source_file_missing",
         message: "Source file was not found for this organization or project.",
@@ -547,7 +557,7 @@ async function prepareTranslationJobInput(
           sourceText: input.sourceText,
           sourceLocale: input.sourceLocale,
           targetLocales: input.targetLocales,
-          metadata: input.metadata,
+          metadata: withoutTranslationModelMetadata(input.metadata),
           context: input.context,
           maxLength: input.maxLength,
         }
@@ -556,7 +566,7 @@ async function prepareTranslationJobInput(
           fileFormat: input.fileFormat,
           sourceLocale: input.sourceLocale,
           targetLocales: input.targetLocales,
-          metadata: input.metadata,
+          metadata: withoutTranslationModelMetadata(input.metadata),
         };
 
   return ok(sourceFileId ? { sourceFileId, inputPayload } : { inputPayload });
@@ -615,6 +625,20 @@ async function createTranslationJobRecord(
       const budgetResult = await assertAgentOrganizationJobBudget(tx, ctx.organizationId);
       if (isErr(budgetResult)) {
         rollbackJobCreation(budgetResult.error);
+      }
+
+      if (
+        preparedInput.sourceFileId &&
+        ctx.projectId &&
+        (await isFileAwaitingSourceReview(
+          { projectId: ctx.projectId, storedFileId: preparedInput.sourceFileId },
+          tx,
+        ))
+      ) {
+        rollbackJobCreation({
+          code: SOURCE_REVIEW_PENDING_CODE,
+          message: SOURCE_REVIEW_PENDING_FILE_MESSAGE,
+        });
       }
 
       const sourceFileVersion = preparedInput.sourceFileId

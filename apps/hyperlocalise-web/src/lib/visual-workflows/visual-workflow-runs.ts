@@ -732,6 +732,43 @@ export async function getVisualWorkflowRunByIdempotencyKey(input: {
   return row ? serializeRun(row) : null;
 }
 
+/**
+ * What a run records as its input: the encrypted payload the executor reads and the snapshot
+ * people see, with secrets removed. Writes nothing.
+ */
+export function buildVisualWorkflowRunInput(input: {
+  definition: unknown;
+  inputSnapshot?: Record<string, unknown>;
+  mode?: "mock" | "live";
+  mockOutputs?: Record<string, Record<string, unknown>>;
+  realNodeIds?: readonly string[];
+  mockFailures?: Record<string, { code?: string; message?: string }>;
+}) {
+  const definition = parseVisualWorkflowV3Definition(input.definition);
+  const payload = buildRunInputSnapshot({ triggerInput: input.inputSnapshot, definition });
+  const mode = input.mode ?? "live";
+  const mock = mode === "mock";
+  // Only steps that can be mocked can be picked to run for real, and only in a mock run.
+  const realNodeIds = mock
+    ? definition.nodes
+        .filter((node) => input.realNodeIds?.includes(node.id) && canRunForReal(node.type))
+        .map((node) => node.id)
+    : [];
+  return {
+    mode,
+    realNodeIds: mock ? realNodeIds : null,
+    encryptedPayload: encryptWorkflowPayload({
+      ...payload,
+      mockOutputs: input.mockOutputs ?? {},
+      ...(mock ? { realNodeIds, mockFailures: input.mockFailures ?? {} } : {}),
+    }),
+    inputSnapshot: redactWorkflowSnapshot(payload, collectWorkflowSecrets(payload)) as Record<
+      string,
+      unknown
+    >,
+  };
+}
+
 export async function createVisualWorkflowRun(input: {
   activityActor?: {
     actorCredentialId: string | null;
@@ -814,15 +851,7 @@ export async function createVisualWorkflowRun(input: {
   if (!definitionInput) {
     throw new Error("workflow_not_published");
   }
-  const definition = parseVisualWorkflowV3Definition(definitionInput);
-  const payload = buildRunInputSnapshot({ triggerInput: input.inputSnapshot, definition });
-  const mock = (input.mode ?? "live") === "mock";
-  // Only steps that can be mocked can be picked to run for real, and only in a mock run.
-  const realNodeIds = mock
-    ? definition.nodes
-        .filter((node) => input.realNodeIds?.includes(node.id) && canRunForReal(node.type))
-        .map((node) => node.id)
-    : [];
+  const runInput = buildVisualWorkflowRunInput({ ...input, definition: definitionInput });
   const runId = randomUUID();
   const [row] = await dbClient
     .insert(schema.visualWorkflowRuns)
@@ -839,17 +868,7 @@ export async function createVisualWorkflowRun(input: {
       definitionVersion:
         input.immutableDefinitionVersion ??
         (input.testDefinition ? workflow.definitionVersion : workflow.publishedVersion!),
-      mode: input.mode ?? "live",
-      realNodeIds: mock ? realNodeIds : null,
-      encryptedPayload: encryptWorkflowPayload({
-        ...payload,
-        mockOutputs: input.mockOutputs ?? {},
-        ...(mock ? { realNodeIds, mockFailures: input.mockFailures ?? {} } : {}),
-      }),
-      inputSnapshot: redactWorkflowSnapshot(payload, collectWorkflowSecrets(payload)) as Record<
-        string,
-        unknown
-      >,
+      ...runInput,
     })
     .onConflictDoNothing({
       target: [

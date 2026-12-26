@@ -22,6 +22,11 @@ export function getAutumnSecretKey(): string | undefined {
   return env.AUTUMN_API_KEY ?? process.env.AUTUMN_SECRET_KEY;
 }
 
+/** The Autumn API to call. Undefined means Autumn's own. */
+export function getAutumnApiUrl(): string | undefined {
+  return env.AUTUMN_API_URL;
+}
+
 export function isAutumnConfigured(): boolean {
   return Boolean(getAutumnSecretKey());
 }

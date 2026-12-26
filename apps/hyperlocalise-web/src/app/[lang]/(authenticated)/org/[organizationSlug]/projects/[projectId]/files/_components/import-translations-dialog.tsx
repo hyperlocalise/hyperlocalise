@@ -12,88 +12,44 @@
  */
 "use client";
 
-import { useEffect, useRef, useState, type DragEvent } from "react";
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useQueryClient } from "@tanstack/react-query";
-import { FileTextIcon, UploadSimpleIcon, WarningIcon, XIcon } from "@phosphor-icons/react";
-import { FormattedMessage, useIntl } from "react-intl";
+import { useIntl } from "react-intl";
 
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Spinner } from "@/components/ui/spinner";
+import { useBulkRun } from "@/hooks/use-bulk-run";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import {
   inspectTranslationFile,
   isTranslationFileCompatible,
   matchProjectLocale,
+  matchProjectLocaleInPath,
   matchSourcePathForTranslationFile,
-  type BilingualFileFormat,
 } from "@/lib/projects/files/bilingual-file-inspection";
-import { TranslationImportStatusToggle } from "@/components/translation-import/translation-import-status-toggle";
-import {
-  defaultTranslationImportStatus,
-  type TranslationImportStatus,
-} from "@/lib/projects/files/translation-file-import-state-schema";
 import { startTranslationImport } from "@/lib/projects/files/translation-import-client";
-import { cn } from "@/lib/primitives/cn";
+import { buildProjectSourceFileContentEditorHref } from "@/lib/projects/project-file-content-editor-routing";
 import { getSupportedFileTranslationAccept } from "@/lib/translation/file-formats";
+import {
+  ImportTranslationsDialog as ImportDialog,
+  type ReadTranslationFile,
+  type TranslationImport,
+} from "@/packages/files/importing-translations/import-translations-dialog";
+import { importTranslationsDialogMessages as messages } from "@/packages/files/importing-translations/import-translations-dialog.messages";
+import {
+  translationImportsPhase,
+  type StartedTranslationImport,
+} from "@/packages/files/importing-translations/translation-import-results";
 
-import { importTranslationsDialogMessages as messages } from "./import-translations-dialog.messages";
 import { translationAsSourceSendsQueryKey } from "./translation-as-source-sent-mark";
 import {
-  TranslationImportResults,
-  TranslationImportsTitleIcon,
-  useTranslationImportRows,
+  useTranslationImportResults,
   watchTranslationImportsInBackground,
-  type StartedTranslationImport,
-} from "./translation-import-results";
+} from "./translation-imports";
 
 // Translated Office files may come back in either workbook format.
 const FILE_ACCEPT = [getSupportedFileTranslationAccept(), ".docx", ".xlsx", ".xls", ".pptx"].join(
   ",",
 );
-const MAX_IMPORT_FILES = 20;
-
-/** One import to start: a file and a locale. A String Catalog gives one row per locale. */
-type ImportFileRow = {
-  key: string;
-  /** Identifies the picked file, shared by a String Catalog's rows. */
-  fileKey: string;
-  file: File;
-  sourcePath: string | null;
-  locale: string | null;
-  /** The locale (or locales) the file names, as written. */
-  fileLocale: string | null;
-  fileLocaleCount: number;
-  /** The picked locale is the one the file names. */
-  localeFromFile: boolean;
-  format: BilingualFileFormat | null;
-  translatedUnits: number | null;
-  totalUnits: number | null;
-};
-
-function rowFormatMismatch(row: ImportFileRow) {
-  return (
-    Boolean(row.sourcePath) && !isTranslationFileCompatible(row.file.name, row.sourcePath ?? "")
-  );
-}
-
-function extensionLabel(path: string) {
-  const dot = path.lastIndexOf(".");
-  return dot === -1 ? basename(path) : path.slice(dot);
-}
 
 type ImportTranslationsDialogProps = {
   open: boolean;
@@ -110,24 +66,9 @@ type ImportTranslationsDialogProps = {
   branch?: string | null;
   /** Imports already started elsewhere (an upload); the dialog opens on their results. */
   initialImports?: readonly StartedTranslationImport[];
+  /** Whether the person may approve on import. Otherwise rows always wait for review. */
+  canApprove?: boolean;
 };
-
-function basename(path: string) {
-  return path.slice(path.lastIndexOf("/") + 1);
-}
-
-function dirname(path: string) {
-  const slash = path.lastIndexOf("/");
-  return slash === -1 ? "" : path.slice(0, slash + 1);
-}
-
-function rowKey(file: File) {
-  return `${file.name}:${file.size}:${file.lastModified}`;
-}
-
-function isDraggingFiles(event: DragEvent) {
-  return Array.from(event.dataTransfer.types).includes("Files");
-}
 
 export function ImportTranslationsDialog({
   open,
@@ -140,34 +81,27 @@ export function ImportTranslationsDialog({
   sourceLocale = null,
   branch,
   initialImports,
+  canApprove = true,
 }: ImportTranslationsDialogProps) {
   const intl = useIntl();
   const queryClient = useQueryClient();
-  const inputRef = useRef<HTMLInputElement>(null);
-  const [rows, setRows] = useState<ImportFileRow[]>([]);
-  const [status, setStatus] = useState<TranslationImportStatus>(defaultTranslationImportStatus);
+  const { client: goSvcClient } = useGoSvcClient();
   const [imports, setImports] = useState<readonly StartedTranslationImport[]>([]);
-  const [isStarting, setIsStarting] = useState(false);
-  const [isDragOver, setIsDragOver] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
+  const startRun = useBulkRun<"start">();
   const finishedRef = useRef(false);
 
   useEffect(() => {
     if (!open) return;
-    setRows([]);
-    setStatus(defaultTranslationImportStatus);
     setImports(initialImports ?? []);
-    setIsStarting(false);
-    setIsDragOver(false);
-    setFormError(null);
     finishedRef.current = false;
   }, [open, initialImports]);
 
-  const { rows: importRows, phase } = useTranslationImportRows({
+  const results = useTranslationImportResults({
     organizationSlug,
     projectId,
     imports,
   });
+  const phase = translationImportsPhase(results);
   const showResults = imports.length > 0;
 
   const refreshFiles = () => {
@@ -176,6 +110,9 @@ export function ImportTranslationsDialog({
     });
     void queryClient.invalidateQueries({
       queryKey: ["project-file-detail", organizationSlug, projectId],
+    });
+    void queryClient.invalidateQueries({
+      queryKey: ["project-file-progress", organizationSlug, projectId],
     });
     // Imported translations can change a sent file's mark.
     void queryClient.invalidateQueries({
@@ -193,11 +130,12 @@ export function ImportTranslationsDialog({
 
   const closeDialog = () => {
     if (showResults && phase === "working") {
-      const unfinished = importRows
-        .filter((row) => !row.started.startError && row.record?.state.status !== "imported")
-        .filter((row) => row.record?.state.status !== "failed")
-        .map((row) => row.started);
+      const unfinished = results.filter(
+        ({ startError, state }) =>
+          !startError && state?.status !== "imported" && state?.status !== "failed",
+      );
       watchTranslationImportsInBackground({
+        client: goSvcClient,
         organizationSlug,
         projectId,
         imports: unfinished,
@@ -208,8 +146,7 @@ export function ImportTranslationsDialog({
     onOpenChange(false);
   };
 
-  const rowsForFile = async (file: File): Promise<ImportFileRow[]> => {
-    const fileKey = rowKey(file);
+  const readFile = async (file: File, path: string): Promise<ReadTranslationFile[]> => {
     const summary = await inspectTranslationFile(file).catch(() => null);
     // A catalog lists locales it barely started; only those with text are offered.
     const targets = (summary?.targets ?? []).filter(
@@ -228,410 +165,117 @@ export function ImportTranslationsDialog({
       }
     }
     const fileLocales = targets.flatMap((target) => (target.locale ? [target.locale] : []));
+    // JSON and most other formats name no locale inside, so their name and folder are all there is.
+    const pathLocale =
+      fileLocales.length === 0 ? matchProjectLocaleInPath(path, targetLocales) : null;
     const base = {
-      fileKey,
-      file,
       sourcePath:
         initialSourcePath ??
         matchSourcePathForTranslationFile(file.name, sourcePaths, {
-          locale: matched[0]?.fileLocale ?? fileLocales[0] ?? null,
+          locale: matched[0]?.fileLocale ?? fileLocales[0] ?? pathLocale,
           sourceLocale,
         }),
-      format: summary?.format ?? null,
+      countedIn: summary?.format === "xcstrings" ? ("strings" as const) : ("units" as const),
       totalUnits: summary?.totalUnits ?? null,
     };
 
     if (matched.length > 0) {
       return matched.map((entry) => ({
         ...base,
-        key: `${fileKey}:${entry.locale}`,
         locale: entry.locale,
-        fileLocale: entry.fileLocale,
-        fileLocaleCount: 1,
-        localeFromFile: true,
+        fileLocales,
         translatedUnits: entry.translatedUnits,
       }));
     }
-    const fileLocale =
-      fileLocales.length > 0 ? intl.formatList(fileLocales, { type: "conjunction" }) : null;
+    // A folder can hold the source file too, so only a file that came alone takes the one language.
+    const loneLocale =
+      fileLocales.length === 0 && path === file.name && targetLocales.length === 1
+        ? targetLocales[0]
+        : null;
     return [
       {
         ...base,
-        key: fileKey,
-        locale: !fileLocale && targetLocales.length === 1 ? (targetLocales[0] ?? null) : null,
-        fileLocale,
-        fileLocaleCount: fileLocales.length,
-        localeFromFile: false,
+        locale: pathLocale ?? loneLocale ?? null,
+        fileLocales,
         translatedUnits: targets[0]?.translatedUnits ?? null,
       },
     ];
   };
 
-  const addFiles = async (files: readonly File[]) => {
-    setFormError(null);
-    const existing = new Set(rows.map((row) => row.fileKey));
-    const fresh = files
-      .filter((file) => !existing.has(rowKey(file)))
-      .slice(0, Math.max(0, MAX_IMPORT_FILES - rows.length));
-    const added = (await Promise.all(fresh.map(rowsForFile))).flat();
-    setRows((current) => [...current, ...added]);
+  const startImports = async ({ files, status, protections }: TranslationImport) => {
+    const started = new Map<string, StartedTranslationImport>();
+    const result = await startRun.run("start", {
+      items: files,
+      run: async ([{ file, ...target }]) => {
+        try {
+          const { id } = await startTranslationImport(goSvcClient, {
+            organizationSlug,
+            projectId,
+            file,
+            sourcePath: target.sourcePath,
+            locale: target.locale,
+            status,
+            protections,
+            branch,
+            fallbackMessage: intl.formatMessage(messages.importFailed),
+          });
+          started.set(target.key, { ...target, importId: id, startError: null });
+        } catch (error) {
+          started.set(target.key, {
+            ...target,
+            importId: null,
+            startError:
+              error instanceof Error && error.message
+                ? error.message
+                : intl.formatMessage(messages.importFailed),
+          });
+          throw error;
+        }
+      },
+    });
+    for (const { file: _file, ...target } of result.skipped) {
+      started.set(target.key, {
+        ...target,
+        importId: null,
+        startError: intl.formatMessage(messages.importStopped),
+      });
+    }
+    setImports([...started.values()]);
   };
 
-  const updateRow = (key: string, patch: Partial<ImportFileRow>) => {
-    setFormError(null);
-    setRows((current) => current.map((row) => (row.key === key ? { ...row, ...patch } : row)));
-  };
-
-  const startImports = async () => {
-    if (rows.length === 0) {
-      setFormError(intl.formatMessage(messages.addFileFirst));
-      return;
-    }
-    if (rows.some((row) => !row.sourcePath || !row.locale)) {
-      setFormError(intl.formatMessage(messages.fixRowsFirst));
-      return;
-    }
-    if (rows.some(rowFormatMismatch)) {
-      setFormError(intl.formatMessage(messages.fixFormatFirst));
-      return;
-    }
-
-    setIsStarting(true);
-    const started: StartedTranslationImport[] = [];
-    for (const row of rows) {
-      const sourcePath = row.sourcePath as string;
-      const locale = row.locale as string;
-      try {
-        const { id } = await startTranslationImport({
-          organizationSlug,
-          projectId,
-          file: row.file,
-          sourcePath,
-          locale,
-          status,
-          branch,
-          fallbackMessage: intl.formatMessage(messages.importFailed),
-        });
-        started.push({ key: row.key, sourcePath, locale, importId: id, startError: null });
-      } catch (error) {
-        started.push({
-          key: row.key,
-          sourcePath,
-          locale,
-          importId: null,
-          startError:
-            error instanceof Error && error.message
-              ? error.message
-              : intl.formatMessage(messages.importFailed),
-        });
+  return (
+    <ImportDialog
+      open={open}
+      onOpenChange={(next) => (next ? onOpenChange(true) : closeDialog())}
+      sourcePaths={sourcePaths}
+      targetLocales={targetLocales}
+      accept={FILE_ACCEPT}
+      readFile={readFile}
+      canBelongTo={isTranslationFileCompatible}
+      canApprove={canApprove}
+      starting={
+        startRun.isRunning
+          ? {
+              ...startRun.progress,
+              onStop: startRun.stop,
+              isStopping: startRun.isStopping,
+            }
+          : null
       }
-    }
-    setIsStarting(false);
-    setImports(started);
-  };
-
-  const onDrop = (event: DragEvent<HTMLDivElement>) => {
-    event.preventDefault();
-    setIsDragOver(false);
-    void addFiles(Array.from(event.dataTransfer.files));
-  };
-
-  const blocked = targetLocales.length === 0 || sourcePaths.length === 0;
-
-  return (
-    <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : closeDialog())}>
-      <DialogContent className="sm:max-w-lg">
-        {showResults ? (
-          <>
-            <DialogHeader>
-              <DialogTitle className="flex items-center gap-2">
-                <TranslationImportsTitleIcon phase={phase} />
-                <FormattedMessage
-                  {...(phase === "working"
-                    ? messages.resultsTitleWorking
-                    : phase === "failed"
-                      ? messages.resultsTitleFailed
-                      : messages.resultsTitleDone)}
-                />
-              </DialogTitle>
-            </DialogHeader>
-            <TranslationImportResults
-              organizationSlug={organizationSlug}
-              projectId={projectId}
-              branch={branch}
-              rows={importRows}
-              onNavigate={() => onOpenChange(false)}
-            />
-            {phase === "working" ? (
-              <p className="text-xs text-muted-foreground">
-                <FormattedMessage {...messages.closeWhileWorking} />
-              </p>
-            ) : null}
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={closeDialog}>
-                <FormattedMessage {...(phase === "working" ? messages.close : messages.done)} />
-              </Button>
-            </DialogFooter>
-          </>
-        ) : (
-          <>
-            <DialogHeader>
-              <DialogTitle>
-                <FormattedMessage {...messages.title} />
-              </DialogTitle>
-              <DialogDescription>
-                <FormattedMessage {...messages.description} />
-              </DialogDescription>
-            </DialogHeader>
-
-            {targetLocales.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                <FormattedMessage {...messages.noTargetLocales} />
-              </p>
-            ) : sourcePaths.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                <FormattedMessage {...messages.noSourceFiles} />
-              </p>
-            ) : (
-              <div className="min-w-0 space-y-3">
-                <input
-                  ref={inputRef}
-                  type="file"
-                  multiple
-                  accept={FILE_ACCEPT}
-                  className="sr-only"
-                  tabIndex={-1}
-                  onChange={(event) => {
-                    void addFiles(Array.from(event.target.files ?? []));
-                    event.currentTarget.value = "";
-                  }}
-                />
-                <div
-                  onDragOver={(event) => {
-                    if (!isDraggingFiles(event)) return;
-                    event.preventDefault();
-                    setIsDragOver(true);
-                  }}
-                  onDragLeave={() => setIsDragOver(false)}
-                  onDrop={onDrop}
-                  className={cn(
-                    "flex items-center justify-center gap-2 rounded-md border border-dashed border-border px-4 py-4 text-sm text-muted-foreground transition-colors",
-                    isDragOver && "border-primary bg-primary/5 text-foreground",
-                  )}
-                >
-                  <UploadSimpleIcon className="size-4" aria-hidden="true" />
-                  {isDragOver ? (
-                    <FormattedMessage {...messages.dropzoneActive} />
-                  ) : (
-                    <FormattedMessage
-                      {...messages.dropzone}
-                      values={{
-                        choose: (chunks) => (
-                          <button
-                            type="button"
-                            className="text-primary underline-offset-2 hover:underline"
-                            onClick={() => inputRef.current?.click()}
-                          >
-                            {chunks}
-                          </button>
-                        ),
-                      }}
-                    />
-                  )}
-                </div>
-
-                {rows.length > 0 ? (
-                  <ul className="max-h-72 divide-y divide-border overflow-y-auto rounded-md border border-border">
-                    {rows.map((row) => (
-                      <ImportFileRowItem
-                        key={row.key}
-                        row={row}
-                        sourcePaths={sourcePaths}
-                        targetLocales={targetLocales}
-                        disabled={isStarting}
-                        onChange={(patch) => updateRow(row.key, patch)}
-                        onRemove={() =>
-                          setRows((current) => current.filter((entry) => entry.key !== row.key))
-                        }
-                      />
-                    ))}
-                  </ul>
-                ) : null}
-
-                <TranslationImportStatusToggle
-                  value={status}
-                  onChange={setStatus}
-                  disabled={isStarting}
-                />
-
-                {formError ? (
-                  <p role="alert" className="text-sm text-destructive">
-                    {formError}
-                  </p>
-                ) : null}
-              </div>
-            )}
-
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={closeDialog}>
-                <FormattedMessage {...messages.cancel} />
-              </Button>
-              {blocked ? null : (
-                <Button type="button" disabled={isStarting} onClick={() => void startImports()}>
-                  {isStarting ? (
-                    <Spinner className="size-4" data-icon="inline-start" />
-                  ) : (
-                    <UploadSimpleIcon data-icon="inline-start" />
-                  )}
-                  <FormattedMessage
-                    {...messages.importFiles}
-                    values={{ count: new Set(rows.map((row) => row.fileKey)).size }}
-                  />
-                </Button>
-              )}
-            </DialogFooter>
-          </>
-        )}
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function ImportFileRowItem({
-  row,
-  sourcePaths,
-  targetLocales,
-  disabled,
-  onChange,
-  onRemove,
-}: {
-  row: ImportFileRow;
-  sourcePaths: readonly string[];
-  targetLocales: readonly string[];
-  disabled: boolean;
-  onChange: (patch: Partial<ImportFileRow>) => void;
-  onRemove: () => void;
-}) {
-  const intl = useIntl();
-  const localeMissingFromProject = Boolean(row.fileLocale) && !row.localeFromFile;
-
-  return (
-    <li className="space-y-2 px-3 py-2.5">
-      <div className="flex items-center justify-between gap-2">
-        <span className="flex min-w-0 items-center gap-2">
-          <FileTextIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-          <span className="truncate font-mono text-xs text-foreground">{row.file.name}</span>
-        </span>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          disabled={disabled}
-          aria-label={intl.formatMessage(messages.removeFile, { filename: row.file.name })}
-          onClick={onRemove}
-        >
-          <XIcon />
-        </Button>
-      </div>
-
-      <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,11rem)]">
-        <Select
-          value={row.sourcePath ?? ""}
-          onValueChange={(value) => onChange({ sourcePath: (value as string) || null })}
-          disabled={disabled}
-        >
-          <SelectTrigger
-            size="sm"
-            className="w-full min-w-0"
-            aria-label={intl.formatMessage(messages.sourceFileLabel)}
-          >
-            <SelectValue>
-              {row.sourcePath ? (
-                <span className="truncate font-mono text-xs">{row.sourcePath}</span>
-              ) : (
-                <span className="text-muted-foreground">
-                  <FormattedMessage {...messages.chooseSourceFile} />
-                </span>
-              )}
-            </SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            {sourcePaths.map((sourcePath) => (
-              <SelectItem key={sourcePath} value={sourcePath} label={sourcePath}>
-                <span className="font-mono text-xs">
-                  <span className="text-muted-foreground">{dirname(sourcePath)}</span>
-                  {basename(sourcePath)}
-                </span>
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-
-        <Select
-          value={row.locale ?? ""}
-          onValueChange={(value) =>
-            onChange({ locale: (value as string) || null, localeFromFile: false })
-          }
-          disabled={disabled}
-        >
-          <SelectTrigger
-            size="sm"
-            className={cn(
-              "w-full min-w-0",
-              row.localeFromFile && "border-primary/40 bg-primary/5 text-primary",
-            )}
-            aria-label={intl.formatMessage(messages.targetLocaleLabel)}
-          >
-            <SelectValue>
-              {row.locale ? (
-                row.localeFromFile ? (
-                  <FormattedMessage {...messages.localeFromFile} values={{ locale: row.locale }} />
-                ) : (
-                  row.locale
-                )
-              ) : (
-                <span className="text-muted-foreground">
-                  <FormattedMessage {...messages.chooseLocale} />
-                </span>
-              )}
-            </SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            {targetLocales.map((locale) => (
-              <SelectItem key={locale} value={locale} label={locale}>
-                {locale}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-
-      {rowFormatMismatch(row) ? (
-        <p className="flex items-center gap-1.5 text-xs text-destructive">
-          <WarningIcon className="size-3.5 shrink-0" aria-hidden="true" />
-          <FormattedMessage
-            {...messages.formatMismatch}
-            values={{ format: extensionLabel(row.sourcePath ?? "") }}
-          />
-        </p>
-      ) : localeMissingFromProject && !row.locale ? (
-        <p className="flex items-center gap-1.5 text-xs text-warning-foreground">
-          <WarningIcon className="size-3.5 shrink-0" aria-hidden="true" />
-          <FormattedMessage
-            {...messages.localeNotInProject}
-            values={{ locale: row.fileLocale, count: row.fileLocaleCount }}
-          />
-        </p>
-      ) : row.totalUnits && row.translatedUnits !== null ? (
-        <p className="text-xs text-muted-foreground">
-          <FormattedMessage
-            {...(row.format === "xcstrings"
-              ? messages.stringsTranslated
-              : messages.unitsTranslated)}
-            values={{ translated: row.translatedUnits, total: row.totalUnits }}
-          />
-        </p>
-      ) : null}
-    </li>
+      onImport={(chosen) => void startImports(chosen)}
+      results={results}
+      renderEditorLink={({ sourcePath, locale }) => (
+        <Link
+          href={buildProjectSourceFileContentEditorHref(
+            organizationSlug,
+            projectId,
+            sourcePath,
+            locale,
+            branch ?? null,
+          )}
+          onClick={() => onOpenChange(false)}
+        />
+      )}
+    />
   );
 }

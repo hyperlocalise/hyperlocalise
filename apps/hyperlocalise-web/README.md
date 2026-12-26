@@ -35,6 +35,8 @@ Create `.env` with at least:
 
 ```bash
 DATABASE_URL=postgresql://hyperlocalise:hyperlocalise@localhost:5432/hyperlocalise
+# Optional. PgBouncer (transaction pooling) URL for app queries; migrations keep DATABASE_URL.
+# DATABASE_POOLER_URL=
 ACTIVITY_LOG_SQS_QUEUE_URL=https://sqs.us-east-1.amazonaws.com/000000000000/activity-log-local
 AWS_REGION=us-east-1
 # Production only: IAM role assumed through Vercel OIDC.
@@ -94,28 +96,29 @@ The app listens on `http://localhost:3000` by default. Pass a port through the s
 Run Postgres, Valkey, and migrations (see **Prerequisites**), then start go-svc and point the web app at it:
 
 1. Configure and run go-svc — [`apps/go-svc/README.md`](../go-svc/README.md#local-development).
-2. In this app’s `.env`: `GO_SVC_URL=http://127.0.0.1:8080` and `NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:8080` (same WorkOS keys as go-svc).
+2. In this app’s `.env`: `NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:8080` (same WorkOS keys as go-svc).
 
-Many Cloud surfaces (projects, dictionaries, CAT validation, domains, and others) call go-svc from the browser or via `GO_SVC_URL` server proxies.
+Many Cloud surfaces (projects, dictionaries, CAT validation, domains, and others) call go-svc from the browser or from the Next.js server. Both use `NEXT_PUBLIC_API_BASE_URL`.
 
 ### Domains research locally
 
-Keyword research and rank tracking proxy to [`go-svc`](../go-svc/README.md). For live DataForSEO calls:
+The domain overview, market suggestions, keyword research and rank tracking proxy to [`go-svc`](../go-svc/README.md). For live DataForSEO calls:
 
 1. Run `go-svc` with `DATAFORSEO_API_KEY` and matching `WORKOS_*` values.
-2. Set `GO_SVC_URL=http://127.0.0.1:8080` in `.env`.
+2. Set `NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:8080` in `.env`.
 
-Browser-direct Go service calls use `NEXT_PUBLIC_API_BASE_URL`. Set it to
+Go service calls use `NEXT_PUBLIC_API_BASE_URL`. Set it to
 `http://127.0.0.1:8080` for local development; production uses
 `https://api.hyperlocalise.com`.
 
-3. Enable the `workspace-domains` WorkOS feature flag for your test org.
+3. Enable the `workspace-domains` WorkOS feature flag for your test org. It turns on
+   everything that asks DataForSEO; the rest of Domains needs no flag.
 
 Without `go-svc`, Domains UI still loads but research mutations return provider errors.
 
 ### Browser E2E (WorkOS emulator)
 
-Browser tests under `src/e2e/` are separate from `vp test`. See the **Browser E2E** section in [`AGENTS.md`](./AGENTS.md) and [`.env.e2e.example`](./.env.e2e.example).
+Browser tests under `src/e2e/` are separate from `vp test`. See [End-to-end tests](../../docs/contributing/e2e-testing.mdx). They read [`e2e/e2e.env`](./e2e/e2e.env), not `.env`.
 
 ## Validation
 
@@ -157,7 +160,7 @@ Commit the new `drizzle/<NNNN>_*.sql` and matching snapshot with the schema chan
 ## Common pitfalls
 
 - **`vp dev` vs `vp run dev`** — `vp dev` starts Vite, not Next.js. Use `vp run dev` for the Cloud app.
-- **Placeholder WorkOS keys in `.env`** — keep emulator credentials in `.env.e2e` only. Putting `sk_test_default` in `.env` makes unit tests treat the emulator as live WorkOS.
-- **`withWorkflow` dev crashes** — `next.config.ts` may fail `vp run dev` or `vp run build` with a workflow bundler error around `node:crypto`. Tests and `vp check` still run; CI builds behave differently.
+- **Placeholder WorkOS keys in `.env`** — emulator credentials are in `e2e/e2e.env` only. Putting `sk_test_default` in `.env` makes unit tests treat the emulator as live WorkOS.
+- **`withWorkflow` dev crashes** — `next.config.ts` may fail `vp run dev` or `vp run build` with a workflow bundler error around `node:crypto`. Tests and `vp check` still run; Vercel builds behave differently.
 - **Fixtures in production bundles** — never import `*.fixture.ts`, `*-msw-handlers.ts`, or `*.stories.*` from route or page code. Vercel type-check excludes them via `tsconfig.build.json`.
 - **Message modules** — every `*.messages.ts` file needs `"use client"` at the top. Server Components must not import message modules.

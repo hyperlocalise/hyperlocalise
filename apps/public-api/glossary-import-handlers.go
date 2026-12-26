@@ -18,6 +18,7 @@ var glossaryImportModes = []string{"preview", "create", "update", "merge", "repl
 var glossaryImportErrorResponses = []storeErrorResponse{
 	{errGlossaryNotNative, http.StatusConflict, "glossary_import_unsupported", "Live provider glossaries cannot be imported into"},
 	{errGlossaryWriteForbidden, http.StatusForbidden, "forbidden", "The token owner cannot edit this glossary"},
+	{errGlossaryProposalsDisabled, http.StatusForbidden, "glossary_proposals_disabled", "This glossary does not accept proposals"},
 	{errGlossaryImportNotFound, http.StatusNotFound, "glossary_import_not_found", "Glossary import not found"},
 	{errGlossaryImportUnavailable, http.StatusServiceUnavailable, "glossary_import_unavailable", "Glossary import processing is unavailable"},
 }
@@ -25,7 +26,7 @@ var glossaryImportErrorResponses = []storeErrorResponse{
 func writeGlossaryImportError(w http.ResponseWriter, err error, operation string) {
 	for _, response := range glossaryImportErrorResponses {
 		if errors.Is(err, response.err) {
-			writeError(w, response.status, response.code, response.message)
+			response.write(w, err, operation)
 			return
 		}
 	}

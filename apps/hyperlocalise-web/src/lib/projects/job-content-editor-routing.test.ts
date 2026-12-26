@@ -110,6 +110,36 @@ describe("resolveDefaultJobContentEditorQueueFilter", () => {
     ).toBe("needs_review");
   });
 
+  it("opens a person's translate task on the untranslated strings", () => {
+    expect(
+      resolveDefaultJobContentEditorQueueFilter({
+        kind: "translation",
+        status: "waiting_for_review",
+        inputPayload: { metadata: { workflowTaskStep: "translate" } },
+      }),
+    ).toBe("untranslated");
+    expect(
+      buildJobContentEditorHref(
+        "acme",
+        "project-1",
+        createJob({
+          externalProviderKind: null,
+          externalTargetLocales: null,
+          id: "job_translate_task",
+          kind: "translation",
+          status: "waiting_for_review",
+          inputPayload: {
+            sourceFileId: "file_home_json",
+            targetLocales: ["fr-FR"],
+            metadata: { workflowTaskStep: "translate" },
+          },
+        }),
+      ),
+    ).toBe(
+      "/org/acme/projects/project-1/jobs/job_translate_task/strings?storedFileId=file_home_json&targetLocale=fr-FR&queueFilter=untranslated",
+    );
+  });
+
   it("defaults translation jobs to untranslated", () => {
     expect(
       resolveDefaultJobContentEditorQueueFilter({ kind: "translation", status: "running" }),

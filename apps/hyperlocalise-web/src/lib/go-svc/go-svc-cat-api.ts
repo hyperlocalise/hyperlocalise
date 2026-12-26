@@ -6,8 +6,8 @@
  *
  * Change Date: Four years after publication of the applicable version.
  *
- * On the Change Date, in accordance with the Business Source License 1.1,
- * use of this software will be governed by the GNU General Public License
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
 import type {
@@ -19,6 +19,34 @@ import type {
 } from "./go-svc-client.types";
 import { catPath, orgPath, type GoSvcRequest } from "./go-svc-request";
 import type { TranslationSaveQaReport } from "@/lib/qa/revision-qa-check";
+import type {
+  ProjectScreenshotDetailResponse,
+  ProjectScreenshotListQuery,
+  ProjectScreenshotListResponse,
+  ProjectVisualContextCoverageResponse,
+  ProjectScreenshotReplacementFinalizeResponse,
+  ProjectScreenshotReplacementResponse,
+} from "@/lib/visual-context/project-screenshots.types";
+import type { ProjectScreenshotMarker } from "@/packages/screenshots/describing-screenshots/screenshot";
+import type {
+  ProjectCaptureBindingsResponse,
+  ProjectCaptureFinalizeResponse,
+  ProjectCaptureListQuery,
+  ProjectCaptureListResponse,
+  ProjectCapturePreviewResponse,
+  ProjectCaptureRegisterBody,
+  ProjectCaptureRegisterResponse,
+  ProjectCaptureScanFrame,
+  ProjectCaptureVideoDecisionResponse,
+  ProjectCaptureVideoResponse,
+  ProjectCaptureVideoScanCreateResponse,
+} from "@/lib/visual-context/project-captures.types";
+import type {
+  ProjectCaptureAcceptedSuggestion,
+  ProjectCaptureVideoRange,
+  ProjectCaptureVideoScan,
+  ProjectCaptureVideoSearch,
+} from "@/packages/screenshots/describing-screenshots/capture";
 import type {
   CatConcordanceSearchBody,
   CatConcordanceSearchResponse,
@@ -47,6 +75,7 @@ export type FigmaVisualContextSyncResult = {
   replacedFrame: boolean;
 };
 import type {
+  ProjectFileCatStatusBody,
   ProjectFileCatTargetsInput,
   ProjectFileCatTargetRow,
   ProjectFileContentEditorActivityLogQuery,
@@ -93,12 +122,49 @@ import type {
 } from "./go-svc-cat-document.types";
 import type { CatGroupVariant, CatGroupVariantsQuery } from "./go-svc-cat-groups.types";
 import type {
+  CatSegmentEditBody,
+  CatSegmentEditResponse,
+  CatSegmentSplitBody,
+} from "./go-svc-cat-segment-edit.types";
+import type {
+  CatAskQuestionBody,
+  CatAskQuestionResponse,
+  CatSegmentQuestionsResponse,
+} from "./go-svc-cat-questions.types";
+import type { CatSendBackBody, CatSendBackResponse } from "./go-svc-cat-send-back.types";
+import type {
+  CatReplaceApplyBody,
+  CatReplaceApplyResponse,
+  CatReplaceBody,
+  CatReplacePreviewResponse,
+} from "./go-svc-cat-replace.types";
+import type {
   CatRestoreRevisionBody,
   CatRestoreRevisionResponse,
   CatSegmentRevisionsQuery,
   CatSegmentRevisionsResponse,
   CatUndoOperationResponse,
 } from "./go-svc-cat-revisions.types";
+
+export type CatTmBestMatchSegment = {
+  externalStringId: string;
+  sourceText: string;
+};
+
+export type CatTmBestMatchesBody = {
+  sourceLocale: string;
+  targetLocale: string;
+  segments: CatTmBestMatchSegment[];
+};
+
+export type CatTmBestMatch = {
+  externalStringId: string;
+  matchPercent: number;
+};
+
+export type CatTmBestMatchesResponse = {
+  matches: CatTmBestMatch[];
+};
 
 /** Adds `?branch=` for native version-branch CAT calls. Empty means the default branch. */
 export function withCatBranch(
@@ -160,6 +226,18 @@ export class GoSvcCatApi {
       catPath(organizationSlug, projectId, "queue"),
       { query, ...options },
     );
+  }
+
+  /** Where the first untranslated string from `query.offset` on is, in the queue `query` names. */
+  nextUntranslated(
+    organizationSlug: string,
+    projectId: string,
+    query: ProjectFileContentEditorQuery,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{
+      nextUntranslated: { externalStringId: string; position: number } | null;
+    }>(catPath(organizationSlug, projectId, "queue", "next-untranslated"), { query, ...options });
   }
 
   activityLogs(
@@ -248,14 +326,67 @@ export class GoSvcCatApi {
     );
   }
 
+  /** Turns a recording of a spoken translation into text. Saves neither. */
+  dictate(
+    organizationSlug: string,
+    projectId: string,
+    body: {
+      sourcePath: string;
+      targetLocale: string;
+      /** 16-bit mono WAV at 16 kHz, up to 2 minutes, in base64. */
+      audio: string;
+      /** Words to expect, such as glossary terms. */
+      phrases: string[];
+    },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ text: string }>(catPath(organizationSlug, projectId, "dictation"), {
+      method: "POST",
+      body,
+      ...options,
+    });
+  }
+
   saveTranslation(
     organizationSlug: string,
     projectId: string,
-    body: ProjectFileContentEditorTranslationBody & { qa?: TranslationSaveQaReport },
+    body: ProjectFileContentEditorTranslationBody & {
+      qa?: TranslationSaveQaReport;
+      /** The source text the person translated. The server refuses the save once it has changed. */
+      baseSourceText?: string;
+      /** The version of the translation the person saw; 0 for none. See `loadedSegmentTargetVersion`. */
+      baseVersion?: number;
+    },
     options: GoSvcRequestOptions = {},
   ) {
     return this.request.json<ProjectFileContentEditorTranslationResponse>(
       catPath(organizationSlug, projectId, "translations"),
+      { method: "POST", body, ...options },
+    );
+  }
+
+  /** Lists the strings a find matches in a queue scope and what a replace would write. */
+  previewReplace(
+    organizationSlug: string,
+    projectId: string,
+    body: CatReplaceBody,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<CatReplacePreviewResponse>(
+      catPath(organizationSlug, projectId, "replace", "preview"),
+      { method: "POST", body, ...options },
+    );
+  }
+
+  /** Replaces the find in the target text of strings a preview listed, as one operation. */
+  applyReplace(
+    organizationSlug: string,
+    projectId: string,
+    body: CatReplaceApplyBody,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<CatReplaceApplyResponse>(
+      catPath(organizationSlug, projectId, "replace"),
       { method: "POST", body, ...options },
     );
   }
@@ -332,6 +463,19 @@ export class GoSvcCatApi {
   ) {
     return this.request.json<CatConcordanceSearchResponse>(
       catPath(organizationSlug, projectId, "concordance-search"),
+      { method: "POST", body, ...options },
+    );
+  }
+
+  /** Best TM match % for each string on a page of the editor grid (up to 50 strings). */
+  tmBestMatches(
+    organizationSlug: string,
+    projectId: string,
+    body: CatTmBestMatchesBody,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<CatTmBestMatchesResponse>(
+      catPath(organizationSlug, projectId, "tm-best-matches"),
       { method: "POST", body, ...options },
     );
   }
@@ -499,6 +643,491 @@ export class GoSvcCatApi {
     );
   }
 
+  /** How many of a branch's strings have a screenshot, overall and per source file. */
+  visualContextCoverage(
+    organizationSlug: string,
+    projectId: string,
+    query: { branch?: string } = {},
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<ProjectVisualContextCoverageResponse>(
+      catPath(organizationSlug, projectId, "visual-context", "coverage"),
+      { ...options, query },
+    );
+  }
+
+  /** Every ready screenshot of a native project, for the project Screenshots page. */
+  listProjectScreenshots(
+    organizationSlug: string,
+    projectId: string,
+    query: ProjectScreenshotListQuery = {},
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<ProjectScreenshotListResponse>(
+      catPath(organizationSlug, projectId, "visual-context", "screenshots"),
+      { ...options, query },
+    );
+  }
+
+  /** One screenshot with every string bound to it, for edit mode. */
+  visualContextScreenshot(
+    organizationSlug: string,
+    projectId: string,
+    screenshotId: string,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<ProjectScreenshotDetailResponse>(
+      catPath(organizationSlug, projectId, "visual-context", "screenshots", screenshotId),
+      options,
+    );
+  }
+
+  /** Moves or resizes a binding's box. The binding becomes manual. */
+  updateVisualContextBinding(
+    organizationSlug: string,
+    projectId: string,
+    screenshotId: string,
+    bindingId: string,
+    marker: ProjectScreenshotMarker,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<ProjectFileContentEditorVisualContextBindResponse>(
+      catPath(
+        organizationSlug,
+        projectId,
+        "visual-context",
+        "screenshots",
+        screenshotId,
+        "bindings",
+        bindingId,
+      ),
+      { method: "PATCH", body: { marker }, ...options },
+    );
+  }
+
+  /** Keeps an automatic match by making it manual. */
+  acceptVisualContextBinding(
+    organizationSlug: string,
+    projectId: string,
+    screenshotId: string,
+    bindingId: string,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<ProjectFileContentEditorVisualContextBindResponse>(
+      catPath(
+        organizationSlug,
+        projectId,
+        "visual-context",
+        "screenshots",
+        screenshotId,
+        "bindings",
+        bindingId,
+        "accept",
+      ),
+      { method: "POST", ...options },
+    );
+  }
+
+  /** Signs an upload for a new version of a screenshot's image. */
+  createVisualContextReplacement(
+    organizationSlug: string,
+    projectId: string,
+    screenshotId: string,
+    body: {
+      filename: string;
+      contentType: string;
+      byteSize: number;
+      width?: number;
+      height?: number;
+    },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<ProjectScreenshotReplacementResponse>(
+      catPath(
+        organizationSlug,
+        projectId,
+        "visual-context",
+        "screenshots",
+        screenshotId,
+        "replacement",
+      ),
+      { method: "POST", body, ...options },
+    );
+  }
+
+  /** Swaps in the uploaded image, keeps the bindings and queues their relocation. */
+  finalizeVisualContextReplacement(
+    organizationSlug: string,
+    projectId: string,
+    screenshotId: string,
+    replacementId: string,
+    body: { filename: string; width?: number; height?: number },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<ProjectScreenshotReplacementFinalizeResponse>(
+      catPath(
+        organizationSlug,
+        projectId,
+        "visual-context",
+        "screenshots",
+        screenshotId,
+        "replacement",
+        replacementId,
+        "finalize",
+      ),
+      { method: "POST", body, ...options },
+    );
+  }
+
+  renameVisualContextScreenshot(
+    organizationSlug: string,
+    projectId: string,
+    screenshotId: string,
+    name: string,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ screenshot: { id: string; name: string } }>(
+      catPath(organizationSlug, projectId, "visual-context", "screenshots", screenshotId),
+      { method: "PATCH", body: { name }, ...options },
+    );
+  }
+
+  /** go-svc streams the zip from object storage. */
+  downloadVisualContextScreenshots(
+    organizationSlug: string,
+    projectId: string,
+    screenshotIds: string[],
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.download(
+      catPath(organizationSlug, projectId, "visual-context", "screenshots", "download"),
+      { method: "POST", body: { screenshotIds }, ...options },
+    );
+  }
+
+  /** Versioned captures (HTML previews and others) for the Screenshots library. */
+  listVisualContextCaptures(
+    organizationSlug: string,
+    projectId: string,
+    query: ProjectCaptureListQuery = {},
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<ProjectCaptureListResponse>(
+      catPath(organizationSlug, projectId, "visual-context", "captures"),
+      { ...options, query },
+    );
+  }
+
+  /** Registers a capture revision and signs the upload of its bytes. */
+  registerVisualContextRevision(
+    organizationSlug: string,
+    projectId: string,
+    body: ProjectCaptureRegisterBody,
+    query: { branch?: string } = {},
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<ProjectCaptureRegisterResponse>(
+      catPath(organizationSlug, projectId, "visual-context", "captures", "revisions"),
+      { method: "POST", body, ...options, query },
+    );
+  }
+
+  /**
+   * Validates the uploaded bytes. An invalid bundle fails with `visual_context_bundle_invalid`,
+   * an invalid video with `visual_context_video_invalid`. `poster` is a video's still image, a
+   * base64 JPEG of at most 1 MB.
+   */
+  finalizeVisualContextRevision(
+    organizationSlug: string,
+    projectId: string,
+    revisionId: string,
+    options: GoSvcRequestOptions = {},
+    body: { poster?: string } = {},
+  ) {
+    return this.request.json<ProjectCaptureFinalizeResponse>(
+      catPath(
+        organizationSlug,
+        projectId,
+        "visual-context",
+        "captures",
+        "revisions",
+        revisionId,
+        "finalize",
+      ),
+      { method: "POST", body, ...options },
+    );
+  }
+
+  /** A ready video revision: signed URLs, string ranges and caption cues in `targetLocale`. */
+  visualContextVideo(
+    organizationSlug: string,
+    projectId: string,
+    revisionId: string,
+    query: { targetLocale?: string } = {},
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<ProjectCaptureVideoResponse>(
+      catPath(
+        organizationSlug,
+        projectId,
+        "visual-context",
+        "captures",
+        "revisions",
+        revisionId,
+        "video",
+      ),
+      { ...options, query },
+    );
+  }
+
+  /** Records that a string is on screen between two times of a video revision. */
+  addVisualContextVideoRange(
+    organizationSlug: string,
+    projectId: string,
+    revisionId: string,
+    body: { translationKeyId: string; startMs: number; endMs: number },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ ranges: ProjectCaptureVideoRange[] }>(
+      catPath(
+        organizationSlug,
+        projectId,
+        "visual-context",
+        "captures",
+        "revisions",
+        revisionId,
+        "ranges",
+      ),
+      { method: "POST", body, ...options },
+    );
+  }
+
+  deleteVisualContextVideoRange(
+    organizationSlug: string,
+    projectId: string,
+    revisionId: string,
+    rangeId: string,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ ranges: ProjectCaptureVideoRange[] }>(
+      catPath(
+        organizationSlug,
+        projectId,
+        "visual-context",
+        "captures",
+        "revisions",
+        revisionId,
+        "ranges",
+        rangeId,
+      ),
+      { method: "DELETE", ...options },
+    );
+  }
+
+  /** Starts a search of a recording for strings: returns where to upload its frames. */
+  createVisualContextVideoScan(
+    organizationSlug: string,
+    projectId: string,
+    revisionId: string,
+    body: { frames: ProjectCaptureScanFrame[] },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<ProjectCaptureVideoScanCreateResponse>(
+      catPath(
+        organizationSlug,
+        projectId,
+        "visual-context",
+        "captures",
+        "revisions",
+        revisionId,
+        "scans",
+      ),
+      { method: "POST", body, ...options },
+    );
+  }
+
+  /** Queues a search whose frames are uploaded. */
+  startVisualContextVideoScan(
+    organizationSlug: string,
+    projectId: string,
+    revisionId: string,
+    scanId: string,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ scan: ProjectCaptureVideoScan }>(
+      catPath(
+        organizationSlug,
+        projectId,
+        "visual-context",
+        "captures",
+        "revisions",
+        revisionId,
+        "scans",
+        scanId,
+        "start",
+      ),
+      { method: "POST", ...options },
+    );
+  }
+
+  /** The latest search of a recording and the suggestions nobody decided on yet. */
+  visualContextVideoSuggestions(
+    organizationSlug: string,
+    projectId: string,
+    revisionId: string,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<ProjectCaptureVideoSearch>(
+      catPath(
+        organizationSlug,
+        projectId,
+        "visual-context",
+        "captures",
+        "revisions",
+        revisionId,
+        "suggestions",
+      ),
+      options,
+    );
+  }
+
+  /** Saves suggestions as string ranges. Saves all of them or none. */
+  acceptVisualContextVideoSuggestions(
+    organizationSlug: string,
+    projectId: string,
+    revisionId: string,
+    body: { suggestions: ProjectCaptureAcceptedSuggestion[] },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<ProjectCaptureVideoDecisionResponse>(
+      catPath(
+        organizationSlug,
+        projectId,
+        "visual-context",
+        "captures",
+        "revisions",
+        revisionId,
+        "suggestions",
+        "accept",
+      ),
+      { method: "POST", body, ...options },
+    );
+  }
+
+  /** Dismisses a suggestion. Later searches do not suggest it again. */
+  dismissVisualContextVideoSuggestion(
+    organizationSlug: string,
+    projectId: string,
+    revisionId: string,
+    suggestionId: string,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<ProjectCaptureVideoDecisionResponse>(
+      catPath(
+        organizationSlug,
+        projectId,
+        "visual-context",
+        "captures",
+        "revisions",
+        revisionId,
+        "suggestions",
+        suggestionId,
+      ),
+      { method: "DELETE", ...options },
+    );
+  }
+
+  /** Chooses the subtitle file that captions a video capture; null removes it. */
+  setVisualContextCaptions(
+    organizationSlug: string,
+    projectId: string,
+    captureId: string,
+    body: { sourcePath: string | null },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ captureId: string; sourcePath: string | null }>(
+      catPath(organizationSlug, projectId, "visual-context", "captures", captureId, "captions"),
+      { method: "PUT", body, ...options },
+    );
+  }
+
+  /** A ready HTML revision's manifest and a short-lived signed URL to its sanitized bundle. */
+  visualContextPreview(
+    organizationSlug: string,
+    projectId: string,
+    revisionId: string,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<ProjectCapturePreviewResponse>(
+      catPath(
+        organizationSlug,
+        projectId,
+        "visual-context",
+        "captures",
+        "revisions",
+        revisionId,
+        "preview",
+      ),
+      options,
+    );
+  }
+
+  /** Every node of an HTML revision with the string bound to it, or its candidates. */
+  visualContextRevisionBindings(
+    organizationSlug: string,
+    projectId: string,
+    revisionId: string,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<ProjectCaptureBindingsResponse>(
+      catPath(
+        organizationSlug,
+        projectId,
+        "visual-context",
+        "captures",
+        "revisions",
+        revisionId,
+        "bindings",
+      ),
+      options,
+    );
+  }
+
+  /** Binds one node to a string, or removes its binding with `translationKeyId: null`. */
+  setVisualContextNodeBinding(
+    organizationSlug: string,
+    projectId: string,
+    revisionId: string,
+    body: { nodeId: string; translationKeyId: string | null },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<ProjectCaptureBindingsResponse>(
+      catPath(
+        organizationSlug,
+        projectId,
+        "visual-context",
+        "captures",
+        "revisions",
+        revisionId,
+        "bindings",
+      ),
+      { method: "PUT", body, ...options },
+    );
+  }
+
+  /** Removes a capture with every revision and stored bytes. */
+  deleteVisualContextCapture(
+    organizationSlug: string,
+    projectId: string,
+    captureId: string,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<void>(
+      catPath(organizationSlug, projectId, "visual-context", "captures", captureId),
+      { method: "DELETE", ...options },
+    );
+  }
+
   deleteVisualContextScreenshot(
     organizationSlug: string,
     projectId: string,
@@ -533,6 +1162,39 @@ export class GoSvcCatApi {
       catPath(organizationSlug, projectId, "strings", "locked"),
       { method: "POST", body, ...options },
     );
+  }
+
+  /**
+   * Approves strings' source text, or sends it back to review, in projects that review source text
+   * before translation. An approval names the text that was read for each string, and strings whose
+   * text has changed since are left out and answered in `changedIds`. `group` covers every copy of
+   * the one merged row given. Taking approvals back names them by the `approvedAt` they were
+   * answered with, so any other approval stays.
+   */
+  setSourceApproved(
+    organizationSlug: string,
+    projectId: string,
+    body: { sourcePath: string; externalStringIds: string[] } & (
+      | {
+          isApproved: true;
+          sourceTexts: string[];
+          group?: { sourcePath: string; sourcePaths?: string[] };
+        }
+      | { isApproved: false; approvedAt: string }
+    ),
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{
+      updatedCount: number;
+      updatedIds: string[];
+      changedIds: string[];
+      isApproved: boolean;
+      approvedAt: string | null;
+    }>(catPath(organizationSlug, projectId, "strings", "source-approved"), {
+      method: "POST",
+      body,
+      ...options,
+    });
   }
 
   setMaxLength(
@@ -584,6 +1246,20 @@ export class GoSvcCatApi {
     );
   }
 
+  /** Sets or clears (null or blank) a native string's context note for translators. */
+  setKeyContext(
+    organizationSlug: string,
+    projectId: string,
+    externalStringId: string,
+    body: { sourcePath: string; externalStringId: string; context: string | null },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ segment: { externalStringId: string; context: string | null } }>(
+      catPath(organizationSlug, projectId, "segments", externalStringId, "context"),
+      { method: "POST", body, ...options },
+    );
+  }
+
   /** Changes a string's source text; refused unless the project allows editing it here. */
   setSourceText(
     organizationSlug: string,
@@ -600,6 +1276,40 @@ export class GoSvcCatApi {
   ) {
     return this.request.json<{ segment: { externalStringId: string; sourceText: string } }>(
       catPath(organizationSlug, projectId, "segments", externalStringId, "source-text"),
+      { method: "POST", body, ...options },
+    );
+  }
+
+  /**
+   * Splits a segment in two at a cursor offset of its source text, for every language, preserving
+   * the leading segment's ID, translations, comments, and revision history.
+   */
+  splitSegment(
+    organizationSlug: string,
+    projectId: string,
+    externalStringId: string,
+    body: CatSegmentSplitBody,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<CatSegmentEditResponse>(
+      catPath(organizationSlug, projectId, "segments", externalStringId, "split"),
+      { method: "POST", body, ...options },
+    );
+  }
+
+  /**
+   * Joins a segment with the file's next one, for every language, preserving the leading segment's
+   * ID and merging translations, comments, and revision history.
+   */
+  joinSegmentWithNext(
+    organizationSlug: string,
+    projectId: string,
+    externalStringId: string,
+    body: CatSegmentEditBody,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<CatSegmentEditResponse>(
+      catPath(organizationSlug, projectId, "segments", externalStringId, "join-next"),
       { method: "POST", body, ...options },
     );
   }
@@ -627,6 +1337,65 @@ export class GoSvcCatApi {
     return this.request.json<GoSvcRecord>(
       catPath(organizationSlug, projectId, "segments", externalStringId, "treat-as-video"),
       { method: "POST", body, ...options },
+    );
+  }
+
+  /** The queries this person asked about a string, with their answers. */
+  segmentQuestions(
+    organizationSlug: string,
+    projectId: string,
+    externalStringId: string,
+    query: ProjectFileContentEditorSegmentQuery,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<CatSegmentQuestionsResponse>(
+      catPath(organizationSlug, projectId, "segments", externalStringId, "questions"),
+      { ...options, query: { ...query, ...options.query } },
+    );
+  }
+
+  /** Asks the project's team about a string, as a query with the Context request template. */
+  askQuestion(
+    organizationSlug: string,
+    projectId: string,
+    externalStringId: string,
+    body: CatAskQuestionBody,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<CatAskQuestionResponse>(
+      catPath(organizationSlug, projectId, "segments", externalStringId, "questions"),
+      { method: "POST", body, ...options },
+    );
+  }
+
+  /**
+   * A reviewer sends a translated string back to its translator: the translation becomes
+   * `rejected` with its text kept, the reason is posted as a comment, and the last human
+   * translator gets a `sent_back` notification.
+   */
+  sendBackTranslation(
+    organizationSlug: string,
+    projectId: string,
+    externalStringId: string,
+    body: CatSendBackBody,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<CatSendBackResponse>(
+      catPath(organizationSlug, projectId, "segments", externalStringId, "send-back"),
+      { method: "POST", body, ...options },
+    );
+  }
+
+  /** Sets a translation's review state without changing its text. */
+  updateStatus(
+    organizationSlug: string,
+    projectId: string,
+    body: ProjectFileCatStatusBody,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<GoSvcRecord>(
+      catPath(organizationSlug, projectId, "translations", "status"),
+      { method: "PATCH", body, ...options },
     );
   }
 

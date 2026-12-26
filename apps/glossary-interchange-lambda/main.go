@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"log"
 	"log/slog"
 	"net/url"
 	"os"
@@ -20,6 +19,8 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore/s3compat"
 	secretstore "github.com/hyperlocalise/hyperlocalise/internal/secretsmanager"
+	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
+	"github.com/hyperlocalise/hyperlocalise/internal/servicelog/lambdalog"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -61,28 +62,62 @@ const (
 func (h *glossaryInterchangeHandler) Handle(ctx context.Context, event events.SQSEvent) (batchResponse, error) {
 	pool, err := h.currentPool(ctx)
 	if err != nil {
+		lambdalog.BatchFailed(ctx, h.logger, "glossary_interchange_batch_failed", "connect_database", err, len(event.Records))
 		return batchResponse{}, err
 	}
 	failed := make([]batchItemFailure, 0)
 	for _, record := range event.Records {
-		var message interchangeMessage
-		if err := decodeInterchangeMessage(record.Body, &message); err != nil {
-			h.logger.ErrorContext(ctx, "glossary_interchange_message_rejected", "message_id", record.MessageId, "error", err)
+		retry := lambdalog.Message(ctx, h.logger, record, func(ctx context.Context) lambdalog.Result {
+			return h.interchangeRecord(ctx, pool, record)
+		})
+		if retry {
 			failed = append(failed, batchItemFailure{ItemIdentifier: record.MessageId})
-			continue
-		}
-		runCtx, cancel := context.WithTimeout(ctx, interchangeTimeout)
-		err = processRun(runCtx, pool, h.objects, message)
-		cancel()
-		if err != nil {
-			h.logger.ErrorContext(ctx, "glossary_interchange_run_failed", "run_id", message.RunID, "operation", message.Operation, "permanent", isPermanentGlossaryInterchangeFailure(err), "error", err)
-			// Permanent failures are already recorded on the run; redelivery cannot change the outcome.
-			if !isPermanentGlossaryInterchangeFailure(err) {
-				failed = append(failed, batchItemFailure{ItemIdentifier: record.MessageId})
-			}
 		}
 	}
 	return batchResponse{BatchItemFailures: failed}, nil
+}
+
+func (h *glossaryInterchangeHandler) interchangeRecord(ctx context.Context, pool *pgxpool.Pool, record events.SQSMessage) lambdalog.Result {
+	var message interchangeMessage
+	if err := decodeInterchangeMessage(record.Body, &message); err != nil {
+		return lambdalog.Rejected("glossary_interchange_message_rejected", "invalid_message", "error", err.Error()).Again()
+	}
+	servicelog.Identify(ctx, "run_id", message.RunID)
+	servicelog.NoteContext(ctx, "operation", message.Operation)
+
+	runCtx, cancel := context.WithTimeout(ctx, interchangeTimeout)
+	defer cancel()
+	outcome, err := processRun(runCtx, pool, h.objects, message)
+	if err != nil {
+		return runFailure(err)
+	}
+	switch outcome {
+	case runNotClaimed:
+		return lambdalog.Skipped("glossary_interchange_run_skipped", "not_claimed")
+	case runHeld:
+		// The other delivery may have died or lost the database before it could say how the run
+		// ended. Without another delivery nothing would ever pick the run up again.
+		return lambdalog.Skipped("glossary_interchange_run_skipped", "held").Again()
+	case runRefused:
+		return lambdalog.Refused("glossary_interchange_run_failed", "run", codeReplaceRequiresValidInput, "permanent", true)
+	default:
+		return lambdalog.Completed("glossary_interchange_run_completed")
+	}
+}
+
+// runFailure describes a failed run. A permanent failure is about the file or the request, and its
+// text may quote the file, so only its code is logged.
+func runFailure(err error) lambdalog.Result {
+	var permanent permanentGlossaryInterchangeError
+	switch {
+	case errors.As(err, &permanent):
+		// The failure is already recorded on the run; redelivery cannot change the outcome.
+		return lambdalog.Refused("glossary_interchange_run_failed", "run", permanent.code, "permanent", true)
+	case errors.Is(err, context.DeadlineExceeded), errors.Is(err, context.Canceled):
+		return lambdalog.FailedCode("glossary_interchange_run_failed", "run", "timeout", nil, "permanent", false).Again()
+	default:
+		return lambdalog.Failed("glossary_interchange_run_failed", "run", err, "permanent", false).Again()
+	}
 }
 
 func decodeInterchangeMessage(body string, message *interchangeMessage) error {
@@ -167,28 +202,28 @@ func newRegistry(ctx context.Context) (*objectstore.Registry, error) {
 }
 
 func main() {
-	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
+	logger := lambdalog.Setup("glossary-interchange-lambda")
 	secretConfig, err := secretstore.ConfigFromEnv()
 	if err != nil {
-		log.Fatal(err)
+		lambdalog.Fatal("load_secret_configuration", err)
 	}
 	awsConfig, err := config.LoadDefaultConfig(context.Background())
 	if err != nil {
-		log.Fatal(err)
+		lambdalog.Fatal("load_aws_configuration", err)
 	}
 	loader, err := secretstore.NewLoader(awssecretsmanager.NewFromConfig(awsConfig), secretConfig)
 	if err != nil {
-		log.Fatal(err)
+		lambdalog.Fatal("configure_secret_loader", err)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), databaseInitializationTimeout)
 	defer cancel()
 	database := &databaseConnection{provider: loader, logger: logger}
 	if _, err := database.currentPool(ctx); err != nil {
-		log.Fatalf("configure glossary interchange database: %v", err)
+		lambdalog.Fatal("connect_database", err)
 	}
 	objects, err := newRegistry(ctx)
 	if err != nil {
-		log.Fatalf("configure glossary interchange object storage: %v", err)
+		lambdalog.Fatal("configure_object_storage", err)
 	}
 	defer database.pool.Close()
 	lambda.Start((&glossaryInterchangeHandler{logger: logger, database: database, objects: objects}).Handle)

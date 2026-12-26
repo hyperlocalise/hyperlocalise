@@ -12,27 +12,22 @@
  */
 import { makeAutoObservable } from "mobx";
 
-export type DictionaryCreateForm = {
-  name: string;
-  description: string;
-};
+import type { DictionaryCreateForm } from "@/packages/dictionaries/browsing-dictionaries/dictionary-list";
+
+export type DictionaryCreateErrors = { name?: string; submit?: string };
 
 function emptyDictionaryCreateForm(): DictionaryCreateForm {
   return { name: "", description: "" };
 }
 
+/** The list of dictionaries: its search and the dialog that creates one. */
 export class DictionariesPageStore {
-  readonly organizationSlug: string;
   searchQuery = "";
   createDialogOpen = false;
   createForm: DictionaryCreateForm = emptyDictionaryCreateForm();
-  createErrors: { name?: string; submit?: string } = {};
-  deleteDictionaryDialogOpen = false;
-  detailLocale = "en-US";
-  detailWord = "";
+  createErrors: DictionaryCreateErrors = {};
 
-  constructor(organizationSlug: string) {
-    this.organizationSlug = organizationSlug;
+  constructor() {
     makeAutoObservable(this, {}, { autoBind: true });
   }
 
@@ -40,6 +35,7 @@ export class DictionariesPageStore {
     this.searchQuery = searchQuery;
   }
 
+  /** Closing keeps the typed text, so opening again carries on, but drops old errors. */
   setCreateDialogOpen(open: boolean) {
     this.createDialogOpen = open;
     if (!open) {
@@ -51,7 +47,7 @@ export class DictionariesPageStore {
     this.createForm = form;
   }
 
-  setCreateErrors(errors: { name?: string; submit?: string }) {
+  setCreateErrors(errors: DictionaryCreateErrors) {
     this.createErrors = errors;
   }
 
@@ -59,21 +55,5 @@ export class DictionariesPageStore {
     this.createDialogOpen = false;
     this.createForm = emptyDictionaryCreateForm();
     this.createErrors = {};
-  }
-
-  setDeleteDictionaryDialogOpen(open: boolean) {
-    this.deleteDictionaryDialogOpen = open;
-  }
-
-  setDetailLocale(locale: string) {
-    this.detailLocale = locale;
-  }
-
-  setDetailWord(word: string) {
-    this.detailWord = word;
-  }
-
-  clearDetailWord() {
-    this.detailWord = "";
   }
 }

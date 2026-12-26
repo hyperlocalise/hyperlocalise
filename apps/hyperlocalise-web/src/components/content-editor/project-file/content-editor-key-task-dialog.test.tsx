@@ -13,12 +13,15 @@
 // @vitest-environment happy-dom
 
 import { render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { ContentEditorTestProviders } from "@/components/content-editor/shared/content-editor-test-utils";
 
 import { ContentEditorKeyTaskDialog } from "./content-editor-key-task-dialog";
+
+const FRENCH = "French (France) fr-FR";
+const GERMAN = "German (Germany) de-DE";
 
 const createJob = vi.hoisted(() => vi.fn());
 
@@ -61,10 +64,15 @@ function renderDialog(onSaved = vi.fn(), onAiTranslationStarted = vi.fn()) {
   return onSaved;
 }
 
-async function chooseAiTranslation(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(screen.getByRole("combobox", { name: "Task type" }));
-  await user.click(await screen.findByRole("option", { name: "AI translation" }));
+/** Opens a property such as "Target locales", ticks or unticks these rows, and closes its list. */
+async function toggle(user: UserEvent, property: string, names: string[]) {
+  await user.click(screen.getByRole("button", { name: new RegExp(`^${property}:`) }));
+  for (const name of names) await user.click(await screen.findByRole("option", { name }));
+  await user.keyboard("{Escape}");
 }
+
+const chooseAiTranslation = (user: UserEvent) =>
+  user.click(screen.getByRole("radio", { name: "AI translation" }));
 
 describe("ContentEditorKeyTaskDialog", () => {
   beforeEach(() => {
@@ -81,7 +89,7 @@ describe("ContentEditorKeyTaskDialog", () => {
 
     expect(screen.getByText(/The 2 ticked strings go into a task/)).toBeInTheDocument();
     await user.type(screen.getByLabelText("Title"), "Release 7");
-    await user.click(screen.getByRole("checkbox", { name: "de-DE" }));
+    await toggle(user, "Target locales", [GERMAN]);
     await user.click(screen.getByRole("button", { name: "Create task" }));
 
     await waitFor(() => expect(createJob).toHaveBeenCalledTimes(1));
@@ -100,8 +108,8 @@ describe("ContentEditorKeyTaskDialog", () => {
     expect(create).toBeDisabled();
     await user.type(screen.getByLabelText("Title"), "Release 7");
     expect(create).toBeEnabled();
-    await user.click(screen.getByRole("checkbox", { name: "fr-FR" }));
-    await user.click(screen.getByRole("checkbox", { name: "de-DE" }));
+    await toggle(user, "Target locales", [FRENCH, GERMAN]);
+    expect(screen.getByText("Choose at least one target locale.")).toBeInTheDocument();
     expect(create).toBeDisabled();
   });
 
@@ -117,16 +125,18 @@ describe("ContentEditorKeyTaskDialog", () => {
     await chooseAiTranslation(user);
     expect(screen.getByText(/The 2 ticked strings are translated with AI/)).toBeInTheDocument();
     expect(screen.queryByLabelText("Title")).not.toBeInTheDocument();
-    expect(screen.queryByLabelText(/Due date/)).not.toBeInTheDocument();
-    expect(screen.getByRole("checkbox", { name: "de-DE" })).toBeChecked();
-    expect(screen.getByRole("checkbox", { name: "fr-FR" })).not.toBeChecked();
+    expect(screen.queryByRole("button", { name: "No due date" })).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Target locales: German (Germany)" }),
+    ).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Translate" }));
 
     await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
-    expect(onAiTranslationStarted).toHaveBeenCalledWith("job-1");
+    expect(onAiTranslationStarted).toHaveBeenCalledWith("job-1", ["ticked-1", "ticked-2"]);
     expect(createJob.mock.calls[0][0].json).toEqual({
       type: "keys",
       kind: "translation",
+      assignToAgent: true,
       title: "AI translation of 2 strings",
       keysInput: {
         sourceLocale: "en",
@@ -146,12 +156,11 @@ describe("ContentEditorKeyTaskDialog", () => {
 
     await chooseAiTranslation(user);
     const translate = screen.getByRole("button", { name: "Translate" });
-    await user.click(screen.getByRole("checkbox", { name: "de-DE" }));
+    await toggle(user, "Target locales", [GERMAN]);
     expect(translate).toBeDisabled();
-    await user.click(screen.getByRole("checkbox", { name: "fr-FR" }));
-    await user.click(
-      screen.getByRole("checkbox", { name: "Also replace translations that are not approved yet" }),
-    );
+    await toggle(user, "Target locales", [FRENCH]);
+    await user.click(screen.getByRole("combobox", { name: "Translations" }));
+    await user.click(await screen.findByRole("option", { name: "Missing and not approved yet" }));
     await user.click(translate);
 
     await waitFor(() => expect(createJob).toHaveBeenCalledTimes(1));
@@ -159,5 +168,24 @@ describe("ContentEditorKeyTaskDialog", () => {
       targetLocales: ["fr-FR"],
       overwriteUnapproved: true,
     });
+  });
+
+  it("keeps what people typed and says why when the task can't be saved", async () => {
+    const user = userEvent.setup();
+    createJob.mockResolvedValue(
+      new Response(JSON.stringify({ error: "job_queue_unavailable", message: "Queue is down" }), {
+        status: 503,
+      }),
+    );
+    const onSaved = renderDialog();
+
+    await user.type(screen.getByLabelText("Title"), "Release 7");
+    await user.click(screen.getByRole("button", { name: "Create task" }));
+
+    const notice = await screen.findByRole("alert");
+    expect(notice).toHaveTextContent("Couldn't save the task");
+    expect(notice).toHaveTextContent("Queue is down");
+    expect(screen.getByLabelText("Title")).toHaveValue("Release 7");
+    expect(onSaved).not.toHaveBeenCalled();
   });
 });

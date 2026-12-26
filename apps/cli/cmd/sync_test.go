@@ -628,7 +628,7 @@ func TestHyperlocalisePullSkipsMarkdownWithoutStoredVariant(t *testing.T) {
 		},
 	}
 
-	report, err := runHyperlocalisePull(context.Background(), rt, syncCommonOptions{})
+	report, err := runHyperlocalisePull(context.Background(), rt, syncCommonOptions{allowMissing: true})
 	if err != nil {
 		t.Fatalf("pull empty native export: %v", err)
 	}
@@ -709,7 +709,7 @@ func TestHyperlocalisePullSkipsNativeExportWithoutLocalSource(t *testing.T) {
 		},
 	}
 
-	report, err := runHyperlocalisePull(context.Background(), rt, syncCommonOptions{})
+	report, err := runHyperlocalisePull(context.Background(), rt, syncCommonOptions{allowMissing: true})
 	if err != nil {
 		t.Fatalf("pull without local source: %v", err)
 	}
@@ -727,6 +727,20 @@ func TestHyperlocalisePullSkipsNativeExportWithoutLocalSource(t *testing.T) {
 }
 
 func TestHyperlocalisePullSkipsMissingTranslationExport(t *testing.T) {
+	t.Run("no file", func(t *testing.T) {
+		testHyperlocalisePullMissingTranslationExport(t, http.NotFound)
+	})
+	t.Run("locale not in project", func(t *testing.T) {
+		testHyperlocalisePullMissingTranslationExport(t, func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusBadRequest)
+			_, _ = w.Write([]byte(`{"error":"locale_not_in_project"}`))
+		})
+	})
+}
+
+func testHyperlocalisePullMissingTranslationExport(t *testing.T, respond http.HandlerFunc) {
+	t.Helper()
 	dir := t.TempDir()
 	targetPattern := filepath.Join(dir, "locales", "{{target}}.json")
 	targetPath := filepath.Join(dir, "locales", "fr.json")
@@ -740,7 +754,7 @@ func TestHyperlocalisePullSkipsMissingTranslationExport(t *testing.T) {
 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if strings.HasPrefix(r.URL.Path, "/v1/projects/project-1/translations/download") {
-			http.NotFound(w, r)
+			respond(w, r)
 			return
 		}
 		t.Fatalf("unexpected path: %s", r.URL.Path)
@@ -771,9 +785,21 @@ func TestHyperlocalisePullSkipsMissingTranslationExport(t *testing.T) {
 		},
 	}
 
+	// A missing file fails the pull by default, so CI does not pass with stale targets (HL-1150).
 	report, err := runHyperlocalisePull(context.Background(), rt, syncCommonOptions{})
+	if err == nil || !strings.Contains(err.Error(), "--allow-missing") {
+		t.Fatalf("pull with missing export source err = %v, want missing-file failure", err)
+	}
+	if report.Complete || report.Missing != 1 {
+		t.Fatalf("report = %#v, want incomplete with one missing file", report)
+	}
+
+	report, err = runHyperlocalisePull(context.Background(), rt, syncCommonOptions{allowMissing: true})
 	if err != nil {
 		t.Fatalf("pull with missing export source: %v", err)
+	}
+	if !report.Complete || report.Missing != 1 {
+		t.Fatalf("report = %#v, want complete with one allowed missing file", report)
 	}
 	if report.Downloaded != 0 || report.Skipped != 1 {
 		t.Fatalf("report = %#v, want skipped export without download", report)
@@ -813,7 +839,7 @@ func TestHyperlocalisePullResolvesRelativeTargetAgainstConfigRoot(t *testing.T) 
 	writtenPath := filepath.Join(projectDir, relativeTarget)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if strings.HasPrefix(r.URL.Path, "/v1/projects/project-1/translations/download") {
-			_, _ = w.Write([]byte(`{"hello":"Bonjour"}`))
+			_, _ = w.Write([]byte("{\n  \"hello\": \"Bonjour\"\n}\n"))
 			return
 		}
 		t.Fatalf("unexpected path: %s", r.URL.Path)

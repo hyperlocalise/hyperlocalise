@@ -14,7 +14,7 @@ import { describe, expect, it } from "vite-plus/test";
 import type { MessageDescriptor } from "react-intl";
 
 import { buildChatDockSuggestions } from "./chat-dock-empty-state";
-import type { ChatDockPageContext } from "./chat-dock-store";
+import type { ChatDockPageContext } from "./store/chat-dock-store";
 
 function formatMessage(descriptor: MessageDescriptor, values?: Record<string, string>) {
   let message = typeof descriptor.defaultMessage === "string" ? descriptor.defaultMessage : "";
@@ -56,6 +56,17 @@ describe("buildChatDockSuggestions", () => {
     expect(suggestions.map((suggestion) => suggestion.id)).toEqual(["segment-context"]);
     expect(suggestions[0]?.label).toBe("Context of Submit order");
     expect(suggestions[0]?.prompt).toBe('What\'s the context of "Submit order"?');
+  });
+
+  it("keeps emoji intact at the label boundary", () => {
+    const prefix = "checkout.delivery.shippingAddress.";
+    const sourceText = prefix + "👩🏽‍💻.confirmationMessage";
+    const [suggestion] = buildChatDockSuggestions(
+      { kind: "content-editor-segment", segmentId: "checkout", key: "address", sourceText },
+      formatMessage,
+    );
+    expect(suggestion?.label).toBe(`Context of ${prefix}👩🏽‍💻…`);
+    expect(suggestion?.prompt).toContain(sourceText);
   });
 
   it("truncates long source strings in the pill label only", () => {

@@ -12,15 +12,18 @@
  */
 import type { createApiClient } from "@/lib/api-client";
 import { readApiResponseError } from "@/lib/api-error";
+import type { GoSvcDevToolsApi } from "@/lib/go-svc/go-svc-dev-tools-api";
 
 import {
-  toChatRepositoryFromBitbucket,
-  toChatRepositoryFromGithub,
-  toChatRepositoryFromGitlab,
+  chatRepositorySelectionKey,
   type ChatRepository,
-} from "./chat-repository";
+} from "@/packages/inbox/following-conversations/chat-repository";
+
+import type { GithubRepository } from "./github-repository";
 
 type ApiClient = ReturnType<typeof createApiClient>;
+
+export type BitbucketRepositoryReads = Pick<GoSvcDevToolsApi, "listBitbucketRepositories">;
 
 /**
  * Every repository the workspace can use, across GitHub (enabled, unarchived), GitLab and
@@ -28,6 +31,7 @@ type ApiClient = ReturnType<typeof createApiClient>;
  */
 export async function listConnectedRepositories(
   client: ApiClient,
+  bitbucket: BitbucketRepositoryReads,
   organizationSlug: string,
 ): Promise<ChatRepository[]> {
   const githubRequest = client.api.orgs[":organizationSlug"]["github-installation"][
@@ -39,21 +43,15 @@ export async function listConnectedRepositories(
   const gitlabRequest = client.api.orgs[":organizationSlug"].gitlab.projects.$get({
     param: { organizationSlug },
   });
-  const bitbucketRequest = client.api.orgs[":organizationSlug"].bitbucket.repositories.$get({
-    param: { organizationSlug },
-  });
-  const [githubResponse, gitlabResponse, bitbucketResponse] = await Promise.all([
+  const bitbucketRequest = bitbucket.listBitbucketRepositories(organizationSlug).catch(() => null);
+  const [githubResponse, gitlabResponse, bitbucketRepositories] = await Promise.all([
     githubRequest,
     gitlabRequest,
     bitbucketRequest,
   ]);
 
-  if (
-    githubResponse.status !== 200 &&
-    gitlabResponse.status !== 200 &&
-    bitbucketResponse.status !== 200
-  ) {
-    throw await readApiResponseError(githubResponse, "Failed to load repositories");
+  if (githubResponse.status !== 200 && gitlabResponse.status !== 200 && !bitbucketRepositories) {
+    throw await readApiResponseError(githubResponse, "Couldn't load repositories");
   }
 
   const repositories: ChatRepository[] = [];
@@ -71,10 +69,54 @@ export async function listConnectedRepositories(
       ...body.projects.filter((project) => !project.archived).map(toChatRepositoryFromGitlab),
     );
   }
-  if (bitbucketResponse.status === 200) {
-    const body = await bitbucketResponse.json();
-    repositories.push(...body.repositories.map(toChatRepositoryFromBitbucket));
+  if (bitbucketRepositories) {
+    repositories.push(...bitbucketRepositories.repositories.map(toChatRepositoryFromBitbucket));
   }
 
   return repositories;
+}
+
+function toChatRepositoryFromGithub(repository: GithubRepository): ChatRepository {
+  return {
+    archived: repository.archived,
+    defaultBranch: repository.defaultBranch,
+    enabled: repository.enabled,
+    fullName: repository.fullName,
+    name: repository.name,
+    provider: "github",
+    selectionKey: chatRepositorySelectionKey("github", repository.fullName),
+  };
+}
+
+function toChatRepositoryFromGitlab(project: {
+  archived: boolean;
+  defaultBranch: string | null;
+  name: string;
+  pathWithNamespace: string;
+}): ChatRepository {
+  return {
+    archived: project.archived,
+    defaultBranch: project.defaultBranch,
+    enabled: !project.archived,
+    fullName: project.pathWithNamespace,
+    name: project.name,
+    provider: "gitlab",
+    selectionKey: chatRepositorySelectionKey("gitlab", project.pathWithNamespace),
+  };
+}
+
+/** A repository the workspace's Bitbucket connection can read; `fullName` is `workspace/repo-slug`. */
+function toChatRepositoryFromBitbucket(repository: {
+  fullName: string;
+  mainBranch: string | null;
+}): ChatRepository {
+  return {
+    archived: false,
+    defaultBranch: repository.mainBranch,
+    enabled: true,
+    fullName: repository.fullName,
+    name: repository.fullName.split("/").pop() || repository.fullName,
+    provider: "bitbucket",
+    selectionKey: chatRepositorySelectionKey("bitbucket", repository.fullName),
+  };
 }

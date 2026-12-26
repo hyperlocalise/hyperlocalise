@@ -12,56 +12,150 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { Post } from "@/lib/blog/blog-post";
-import { MarketingFooter } from "@/components/marketing/marketing-footer";
-import { footerColumns } from "@/components/marketing/marketing-page-content";
-import { BlogPostGrid } from "@/components/marketing/blog/blog-post-grid";
-import { blogMessages } from "@/components/marketing/blog/blog.messages";
-import { Box } from "@/components/ui/layout/box";
-import { Rows } from "@/components/ui/layout/rows";
-import { Separator } from "@/components/ui/separator";
-import { TypographyH1, TypographyMuted } from "@/components/ui/typography";
+import { Title, TypographyLead, TypographyMuted, TypographyP } from "@/components/ui/typography";
+import Link from "next/link";
+import { useState } from "react";
 import { useIntl } from "react-intl";
 
-type BlogIndexPageProps = {
-  posts: Post[];
-  lang: string;
-};
+import { MarketingFooter } from "@/components/marketing/marketing-footer";
+import { footerColumns } from "@/components/marketing/marketing-page-content";
+import { Button } from "@/components/ui/button";
+import type { PostSummary } from "@/lib/blog/blog-post";
+import { getBlogPostPath } from "@/lib/blog/blog-post-path";
+
+import { ArticleMeta, BlogArticles } from "./blog-articles";
+import { BlogPostCover } from "./blog-post-cover";
+import { blogMessages } from "./blog.messages";
+
+const PAGE_SIZE = 6;
+const IRIS_LAUNCH = "introducing-iris-ai-localisation-engine-for-multilingual-assets";
+type BlogIndexPageProps = { posts: PostSummary[]; lang: string };
+
+function FeaturedArticle({ post, lang }: { post: PostSummary; lang: string }) {
+  const intl = useIntl();
+  const href = getBlogPostPath(lang, post.slug);
+  if (!href) return null;
+  return (
+    <Link
+      href={href}
+      className="group grid items-center gap-7 lg:grid-cols-[650fr_490fr] lg:gap-[5%]"
+    >
+      <BlogPostCover
+        post={post}
+        lang={lang}
+        alt=""
+        priority
+        sizes="(min-width: 1280px) 650px, (min-width: 1024px) 51vw, 100vw"
+        className="aspect-[650/408] w-full rounded-[14px] object-cover"
+      />
+      <div className="flex min-w-0 flex-col gap-4 lg:gap-6">
+        <ArticleMeta post={post} />
+        <Title weight="medium" tagName="h2" typographyRole="marketing-section">
+          {post.title}
+        </Title>
+        <TypographyP maxWidth="29rem" size="large" tone="subtlest">
+          {post.excerpt}
+        </TypographyP>
+        <TypographyP tone="primary" tagName="span" weight="medium" size="large">
+          <span className="group-hover:underline">
+            {intl.formatMessage(blogMessages.read)}{" "}
+            <span aria-hidden className="inline-block rtl:rotate-180">
+              →
+            </span>
+          </span>
+        </TypographyP>
+      </div>
+    </Link>
+  );
+}
+
+function ArticleBrowser({ posts, lang }: BlogIndexPageProps) {
+  const intl = useIntl();
+  const [category, setCategory] = useState<string | null>(null);
+  const [limit, setLimit] = useState(PAGE_SIZE);
+  // Prefer the launch story among same-day posts, but let newer posts take its place.
+  const featured =
+    posts.find((post) => post.date === posts[0]?.date && post.slug === IRIS_LAUNCH) ?? posts[0];
+  if (!featured)
+    return (
+      <TypographyMuted size="medium">
+        {intl.formatMessage(blogMessages.indexEmptyState)}
+      </TypographyMuted>
+    );
+  const categories = Array.from(new Set(posts.map((post) => post.category)));
+  const matches = category === null ? posts : posts.filter((post) => post.category === category);
+  const lead = category === null ? featured : matches[0];
+  const remaining = matches.filter((post) => post !== lead);
+  const shown = remaining.slice(0, limit);
+  return (
+    <>
+      {lead && <FeaturedArticle post={lead} lang={lang} />}
+      {posts.length > 1 && (
+        <section className="mt-14 lg:mt-[90px]">
+          <div className="mb-10 flex flex-wrap items-center justify-between gap-4 border-b pb-6">
+            <Title weight="medium" tagName="h2" typographyRole="marketing-subsection">
+              {intl.formatMessage(blogMessages.latest)}
+            </Title>
+            <div className="flex flex-wrap gap-x-6 gap-y-1 lg:gap-x-[30px]">
+              {[null, ...categories].map((item) => (
+                <button
+                  key={item ?? "all"}
+                  type="button"
+                  aria-pressed={category === item}
+                  className="cursor-pointer py-2 text-[1.0625rem] font-medium text-subtle-foreground hover:text-foreground aria-pressed:text-primary"
+                  onClick={() => {
+                    setCategory(item);
+                    setLimit(PAGE_SIZE);
+                  }}
+                >
+                  {item ?? intl.formatMessage(blogMessages.allPosts)}
+                </button>
+              ))}
+            </div>
+          </div>
+          <BlogArticles lang={lang} posts={shown} />
+          <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t pt-7 lg:mt-14">
+            <TypographyMuted size="medium" tone="subtlest" aria-live="polite">
+              {intl.formatMessage(blogMessages.count, {
+                shown: shown.length + 1,
+                total: matches.length,
+              })}
+            </TypographyMuted>
+            {shown.length < remaining.length && (
+              <Button
+                size="lg"
+                variant="outline"
+                onClick={() => setLimit((value) => value + PAGE_SIZE)}
+              >
+                {intl.formatMessage(blogMessages.showMore)} <span aria-hidden>↓</span>
+              </Button>
+            )}
+          </div>
+        </section>
+      )}
+    </>
+  );
+}
 
 export function BlogIndexPage({ posts, lang }: BlogIndexPageProps) {
   const intl = useIntl();
-
   return (
-    <Box background="canvas" width="full">
-      <main className="mx-auto min-h-screen max-w-7xl text-foreground">
-        <Rows spacing="0">
-          <Box paddingX="3u" paddingTop="6u" paddingBottom="4u">
-            <Rows spacing="2u" align="center">
-              <TypographyH1 className="text-center text-4xl sm:text-5xl">
-                {intl.formatMessage(blogMessages.indexTitle)}
-              </TypographyH1>
-              <TypographyMuted className="max-w-2xl text-center sm:text-lg" size="medium">
-                {intl.formatMessage(blogMessages.indexTagline)}
-              </TypographyMuted>
-            </Rows>
-          </Box>
-
-          <Box paddingX="3u" paddingBottom="8u">
-            {posts.length > 0 ? (
-              <BlogPostGrid lang={lang} posts={posts} />
-            ) : (
-              <TypographyMuted className="text-center" size="medium">
-                {intl.formatMessage(blogMessages.indexEmptyState)}
-              </TypographyMuted>
-            )}
-          </Box>
-
-          <Separator />
-          <Box paddingX="3u" paddingTop="6u">
-            <MarketingFooter columns={footerColumns} />
-          </Box>
-        </Rows>
-      </main>
-    </Box>
+    <div
+      className="mx-auto min-h-screen max-w-7xl px-5 text-foreground [overflow-wrap:anywhere] sm:px-8 lg:px-10"
+      data-testid="page-blog"
+    >
+      <header className="flex flex-col gap-5 py-10 lg:flex-row lg:items-center lg:justify-between lg:pt-[76px] lg:pb-[54px]">
+        <Title weight="medium" tagName="h1" typographyRole="marketing-index">
+          {intl.formatMessage(blogMessages.indexTitle)}
+        </Title>
+        <TypographyLead maxWidth="30rem" tone="subtlest">
+          {intl.formatMessage(blogMessages.indexTagline)}
+        </TypographyLead>
+      </header>
+      <ArticleBrowser key={lang} posts={posts} lang={lang} />
+      <div className="mt-14 border-t pt-10">
+        <MarketingFooter columns={footerColumns} />
+      </div>
+    </div>
   );
 }

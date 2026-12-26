@@ -23,8 +23,29 @@ export const translationImportStatusSchema = z.enum([
   "needs_review",
 ]);
 
-/** The choice an import starts with when none is given. */
-export const defaultTranslationImportStatus: TranslationImportStatus = "approve_changed";
+/**
+ * The choice an import starts with when none is given: changed rows go to review. Approving on
+ * import is opt-in, and only for people who may approve (`reviews:approve`).
+ */
+export const defaultTranslationImportStatus: TranslationImportStatus = "needs_review";
+
+/** What an import may replace. Both are off unless the person turns them on. */
+export type TranslationImportProtections = {
+  /** Import rows whose text equals the source text. */
+  allowEqualToSource: boolean;
+  /** Replace translations that are already approved. */
+  overwriteApproved: boolean;
+};
+
+export const defaultTranslationImportProtections: TranslationImportProtections = {
+  allowEqualToSource: false,
+  overwriteApproved: false,
+};
+
+/** Whether an import status approves rows. */
+export function isApprovingTranslationImportStatus(status: TranslationImportStatus): boolean {
+  return status !== "needs_review";
+}
 
 export type TranslationImportStatus = z.infer<typeof translationImportStatusSchema>;
 
@@ -43,10 +64,25 @@ export const translationFileImportStateSchema = z.discriminatedUnion("status", [
     unchanged: z.number().int().nonnegative().optional(),
     empty: z.number().int().nonnegative(),
     unmatched: z.number().int().nonnegative(),
+    /** Rows skipped because their string is hidden. */
+    hidden: z.number().int().nonnegative().optional(),
+    /** Rows skipped because their string is locked in this language. */
+    locked: z.number().int().nonnegative().optional(),
+    /** Rows skipped because their text equals the source text. */
+    equalToSource: z.number().int().nonnegative().optional(),
+    /** Rows that would have replaced an approved translation, kept as it was. */
+    keptApproved: z.number().int().nonnegative().optional(),
+    /** Rows skipped because their text fails a QA check the project makes must fix. */
+    qaMustFix: z.number().int().nonnegative().optional(),
   }),
   z.object({
     status: z.literal("failed"),
-    error: z.enum(["source_ingest_failed", "source_ingest_timeout", "import_failed"]),
+    error: z.enum([
+      "source_ingest_failed",
+      "source_ingest_timeout",
+      "file_not_utf8",
+      "import_failed",
+    ]),
   }),
 ]);
 

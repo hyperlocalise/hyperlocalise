@@ -40,7 +40,7 @@ export function useDomainOverview(
       try {
         return await client.domains.getOverview(organizationSlug, linkedDomainId, marketId);
       } catch (error) {
-        throw new Error(goSvcErrorMessage(error, "Failed to load domain Overview."));
+        throw new Error(goSvcErrorMessage(error, "Couldn't load domain Overview."));
       }
     },
   });
@@ -49,7 +49,7 @@ export function useDomainOverview(
       try {
         return await client.domains.refreshOverview(organizationSlug, linkedDomainId, { marketId });
       } catch (error) {
-        throw new Error(goSvcErrorMessage(error, "Failed to refresh domain Overview."));
+        throw new Error(goSvcErrorMessage(error, "Couldn't refresh domain Overview."));
       }
     },
     onSuccess: ({ overview }) => {

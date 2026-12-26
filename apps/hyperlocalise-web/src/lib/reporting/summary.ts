@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, asc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
+import { and, inArray, isNull, ne, or, sql, type SQL } from "drizzle-orm";
 
 import { db, schema, type DatabaseClient } from "@/lib/database/client";
 import { createLogger } from "@/lib/log";
@@ -21,50 +21,28 @@ import { reportingStart } from "./reporting-start";
  * The version of the daily summary's rules. A workspace whose summary was built under another
  * version is rebuilt in full, so raising this is how a change to the rules reaches old days.
  */
-export const SUMMARY_VERSION = 4;
+export const SUMMARY_VERSION = 5;
 
 const logger = createLogger("reporting-summary");
 
-export type SummaryMark = { projectId: string | null; day: string };
-
-/** The UTC day a recorded time falls on, as the summary stores it. */
-export function summaryDay(at: Date): string {
-  return at.toISOString().slice(0, 10);
-}
-
 /**
- * Marks workspace, project and day for its summary rows to be worked out again. Called last
- * inside the transaction of the write it follows, so the mark commits with the write.
+ * Marks strings for their summary counts to be worked out again. Called inside the transaction of
+ * the write it follows, so the mark commits with the write. Only the strings written need a mark:
+ * a refresh reads every analysis of a marked string in the project, in any task and language.
  */
-export async function markSummaryDays(
+export async function markSummaryStrings(
   database: DatabaseClient,
   organizationId: string,
-  marks: SummaryMark[],
+  projectId: string | null,
+  segmentIds: Iterable<string>,
 ) {
-  const unique = new Map<string, { projectId: string; day: string }>();
-  for (const { projectId, day } of marks) {
-    if (projectId) unique.set(`${projectId}\u0000${day}`, { projectId, day });
-  }
-  if (unique.size === 0) return;
-  // A stable order, so two writes marking the same days lock the queue rows in the same order.
-  const rows = [...unique.values()].sort(
-    (left, right) =>
-      left.projectId.localeCompare(right.projectId) || left.day.localeCompare(right.day),
-  );
-  await database
-    .insert(schema.reportingSummaryQueue)
-    .values(rows.map((row) => ({ organizationId, projectId: row.projectId, day: row.day })))
-    .onConflictDoUpdate({
-      target: [
-        schema.reportingSummaryQueue.organizationId,
-        schema.reportingSummaryQueue.projectId,
-        schema.reportingSummaryQueue.day,
-      ],
-      set: {
-        generation: sql`${schema.reportingSummaryQueue.generation} + 1`,
-        markedAt: sql`now()`,
-      },
-    });
+  const unique = [...new Set(segmentIds)];
+  if (!projectId || unique.length === 0) return;
+  await database.execute(sql`
+    insert into reporting_summary_strings (organization_id, project_id, segment_id)
+    select ${organizationId}, ${projectId}, segment_id
+    from unnest(${sql.param(unique)}::text[]) as marked(segment_id)
+  `);
 }
 
 const UNITS = [
@@ -77,7 +55,9 @@ const UNITS = [
 /**
  * Every summary measure, with how an arrival (a current analysis) and a finished string (a
  * completion) count towards it. Arrivals see `representative`, `done`, `abandoned` and the
- * analysis's counts; finished strings see `by_person` and the counts of the analysis they finished.
+ * analysis's counts; finished strings see `finished_by`, `finished_unchanged` and the counts of
+ * the analysis they finished. Each is multiplied by `sign`: +1 for how an analysis counts now, -1
+ * for how it counted before.
  */
 const MEASURES: { column: string; arrival: string; finished: string }[] = [
   ...UNITS.map(([unit, value]) => ({
@@ -105,42 +85,78 @@ const MEASURES: { column: string; arrival: string; finished: string }[] = [
   ...UNITS.map(([unit, value]) => ({
     column: `finished_by_person_${unit}`,
     arrival: "0",
-    finished: `case when by_person then ${value} else 0 end`,
+    finished: `case when finished_by is not null then ${value} else 0 end`,
   })),
   ...UNITS.map(([unit, value]) => ({
     column: `finished_unchanged_${unit}`,
     arrival: "0",
-    finished: `case when unchanged then ${value} else 0 end`,
+    finished: `case when finished_unchanged then ${value} else 0 end`,
   })),
 ];
-const MEASURE_COLUMNS = MEASURES.map((measure) => measure.column).join(", ");
-const MEASURE_SUMS = MEASURES.map((measure) => `sum(${measure.column})::integer`).join(", ");
-const ARRIVAL_MEASURES = MEASURES.map((m) => `${m.arrival} as ${m.column}`).join(", ");
-const FINISHED_MEASURES = MEASURES.map((m) => `${m.finished} as ${m.column}`).join(", ");
+const MEASURE_COLUMNS = MEASURES.map((measure) => measure.column);
+const signed = (value: string, column: string) => `sign * (${value}) as ${column}`;
+const ARRIVAL_MEASURES = MEASURES.map((m) => signed(m.arrival, m.column)).join(", ");
+const FINISHED_MEASURES = MEASURES.map((m) => signed(m.finished, m.column)).join(", ");
 
 /** The measures `reporting_daily_by_person` keeps: a person's finished and kept-unchanged work. */
 const PERSON_COLUMNS = UNITS.flatMap(([unit]) => [
   `finished_${unit}`,
   `finished_unchanged_${unit}`,
-]).join(", ");
-const PERSON_SUMS = UNITS.flatMap(([, value]) => [
-  `sum(${value})::integer`,
-  `sum(case when unchanged then ${value} else 0 end)::integer`,
-]).join(", ");
+]);
+const PERSON_MEASURES = MEASURES.filter((measure) => PERSON_COLUMNS.includes(measure.column))
+  .map((measure) => signed(measure.finished, measure.column))
+  .join(", ");
 
-/** Days refreshed in one statement for one project: a first build is a year at most. */
-const MAX_DAYS_PER_REFRESH = 400;
+/** The measures `reporting_current_by_project` keeps. */
+const CURRENT_COLUMNS = [
+  ...UNITS.flatMap(([unit]) => [`arrived_${unit}`, `arrived_done_${unit}`]),
+  "arrived_uncounted",
+];
+const CURRENT_MEASURES = MEASURES.filter((measure) => CURRENT_COLUMNS.includes(measure.column))
+  .map((measure) => signed(measure.arrival, measure.column))
+  .join(", ");
+
+/** How an analysis counts, as `reporting_counted_analyses` keeps it. */
+const COUNTED_COLUMNS = [
+  "payable",
+  "arrived",
+  "representative",
+  "done",
+  "abandoned",
+  "project_arrived",
+  "project_representative",
+  "project_done",
+  "project_abandoned",
+  "newest",
+  "finished_day",
+  "finished_by",
+  "finished_source",
+  "finished_unchanged",
+  "finished_post_edit_bucket",
+];
+/** What the summary needs of the analysis itself, which never changes. */
+const ANALYSIS_COLUMNS = [
+  "job_id",
+  "source_locale",
+  "target_locale",
+  "step",
+  "bucket",
+  "day",
+  "words",
+  "characters",
+  "characters_with_spaces",
+];
+const columnsOf = (alias: string, columns: string[]) =>
+  columns.map((column) => `${alias}.${column}`).join(", ");
+
 /**
- * Above this many strings arriving in the refreshed days, their completions are found by scanning
- * the project's completions rather than one key lookup each (measured: 380,000 strings, 1.6 s
- * against 2.1 s; 43,000, 0.28 s against 0.42 s; 6,200, 47 ms against 65 ms; 429, 300 ms against
- * 18 ms).
+ * The most strings one refresh takes. Each brings its analyses in every language and task, so
+ * this bounds what one transaction reads and holds, however much is waiting.
  */
-const SCAN_COMPLETIONS_ABOVE = 2_000;
+const MAX_STRINGS_PER_REFRESH = 5_000;
 
-/** How long a refresh asked to wait tries for the project's lock, and how often it asks. */
-const LOCK_WAIT_MS = 5_000;
-const LOCK_POLL_MS = 250;
+/** The analyses that each step of finishing a rebuild adds, plus any made at the same time. */
+const ANALYSES_PER_STEP = 200_000;
 /**
  * The longest one statement of a refresh may run. Below the database's own 120 s cap and well
  * inside the cron run's budget, so a project too big to refresh is given up on and passed over,
@@ -149,6 +165,21 @@ const LOCK_POLL_MS = 250;
 const STATEMENT_TIMEOUT_MS = 90_000;
 /** Postgres's `query_canceled`, which a statement past `statement_timeout` ends with. */
 const QUERY_CANCELED = "57014";
+/**
+ * How often every string of a project that changed is counted from the start, which repairs a
+ * number that something other than Reports' own writes made wrong.
+ */
+const REBUILD_AFTER_DAYS = 7;
+/**
+ * A running job writes a project's strings over and over, language by language, and each write
+ * marks them. With this many marks or more, the project waits for its running jobs to end, so a
+ * large job's strings are counted once and not on every run. Fewer are cheap to count at once.
+ */
+const MARKS_WORTH_HOLDING = 1_000;
+/** The longest a project waits for that, so that a long or stuck job cannot leave Reports old. */
+const MAX_HOLD_MINUTES = 60;
+/** Projects being rebuilt at once by that rule, so the rebuilds spread over the runs. */
+const MAX_DUE_REBUILDS = 5;
 
 function isQueryCanceled(error: unknown): boolean {
   let at: unknown = error;
@@ -159,459 +190,726 @@ function isQueryCanceled(error: unknown): boolean {
   return false;
 }
 
+type SummaryProject = { organizationId: string; projectId: string };
+
+export type StringsRefresh =
+  /** `more` when the project may have marked strings left, or a rebuild to finish. */
+  | { outcome: "refreshed"; strings: number; more: boolean }
+  /** `finishing` when it was adding up or replacing the summary rows at the end of a rebuild. */
+  | { outcome: "timed_out"; finishing: boolean }
+  | { outcome: "busy" };
+
 /**
- * Works out the summary rows of one workspace and project again for the given UTC days, from the
- * raw rows, in one statement per table, and removes each day's mark unless a write marked it
- * again meanwhile. Returns "busy" when another refresh of the project holds it: at once, or
- * after a few seconds' wait when asked to wait, and "timed_out", with nothing changed, when a
- * statement runs past `STATEMENT_TIMEOUT_MS`.
+ * Counts one batch of a project's marked strings again and removes their marks. The summary rows
+ * change by the difference between how each analysis counts now and how it was last counted, so
+ * the cost follows the strings that changed and not the size of their day or project.
+ *
+ * Returns "busy" at once when another refresh holds the project, and "timed_out", with nothing
+ * changed, when a statement runs past `STATEMENT_TIMEOUT_MS`.
  */
-export async function refreshSummaryDays(
-  input: {
-    organizationId: string;
-    projectId: string;
-    days: string[];
-    /** Overrides `SCAN_COMPLETIONS_ABOVE`, so tests can check both ways give the same rows. */
-    scanCompletionsAbove?: number;
-    /** Wait a few seconds for another refresh of the project rather than answering "busy" at once. */
-    waitForLock?: boolean;
+export async function refreshStrings(
+  input: SummaryProject & {
+    /** Overrides `MAX_STRINGS_PER_REFRESH`. */
+    maxStrings?: number;
+    /** Overrides `ANALYSES_PER_STEP`. */
+    analysesPerStep?: number;
     /** Overrides `STATEMENT_TIMEOUT_MS`, so tests can run past it. */
     statementTimeoutMs?: number;
   },
   database: DatabaseClient = db,
-): Promise<"refreshed" | "busy" | "timed_out"> {
-  const askedDays = [...new Set(input.days)].sort();
-  if (askedDays.length === 0) return "refreshed";
-  const statementTimeoutMs = input.statementTimeoutMs ?? STATEMENT_TIMEOUT_MS;
+): Promise<StringsRefresh> {
+  const progress = { finishing: false };
   try {
-    return await refreshSummaryDaysInTransaction(
-      { ...input, askedDays, statementTimeoutMs },
-      database,
-    );
+    return await refreshStringsInTransaction(input, database, progress);
   } catch (error) {
-    // The transaction rolled back, so the days stay marked for a later run.
-    if (isQueryCanceled(error)) return "timed_out";
+    // The transaction rolled back, so the strings stay marked for a later run.
+    if (isQueryCanceled(error)) return { outcome: "timed_out", finishing: progress.finishing };
     throw error;
   }
 }
 
-async function refreshSummaryDaysInTransaction(
-  input: Parameters<typeof refreshSummaryDays>[0] & {
-    askedDays: string[];
-    statementTimeoutMs: number;
-  },
+async function refreshStringsInTransaction(
+  input: Parameters<typeof refreshStrings>[0],
   database: DatabaseClient,
-): Promise<"refreshed" | "busy"> {
-  const { organizationId, projectId, askedDays } = input;
+  progress: { finishing: boolean },
+): Promise<StringsRefresh> {
+  const { organizationId, projectId } = input;
   return database.transaction(async (tx) => {
-    await tx.execute(
-      sql`select set_config('statement_timeout', ${String(input.statementTimeoutMs)}, true)`,
-    );
-    const lockKey = `reporting-summary:${organizationId}:${projectId}`;
-    const tryLock = async () =>
-      (
-        await tx.execute<{ locked: boolean }>(
-          sql`select pg_try_advisory_xact_lock(hashtextextended(${lockKey}, 0)) as locked`,
-        )
-      ).rows[0]?.locked === true;
-    const waitUntil = Date.now() + (input.waitForLock ? LOCK_WAIT_MS : 0);
-    let locked = await tryLock();
-    while (!locked && Date.now() < waitUntil) {
-      await new Promise((resolve) => setTimeout(resolve, LOCK_POLL_MS));
-      locked = await tryLock();
-    }
-    if (!locked) return "busy";
-    const queued = await tx
-      .select({
-        day: schema.reportingSummaryQueue.day,
-        generation: schema.reportingSummaryQueue.generation,
-      })
-      .from(schema.reportingSummaryQueue)
-      .where(
-        and(
-          eq(schema.reportingSummaryQueue.organizationId, organizationId),
-          eq(schema.reportingSummaryQueue.projectId, projectId),
-          inArray(schema.reportingSummaryQueue.day, askedDays),
-        ),
-      )
-      // Day order, as writers lock them, so a refresh and a write cannot deadlock.
-      .orderBy(asc(schema.reportingSummaryQueue.day));
-    const days = askedDays;
-    const dayList = sql`${`{${days.join(",")}}`}::date[]`;
-    // The index covers the range from the first to the last day; the list then picks the
-    // marked days inside it.
-    const inDays = (column: string) => {
-      const at = sql.raw(column);
-      return sql`${at} >= (${days[0]}::date::timestamp at time zone 'UTC')
-        and ${at} < ((${days[days.length - 1]}::date + 1)::timestamp at time zone 'UTC')
-        and (${at} at time zone 'UTC')::date = any(${dayList})`;
-    };
-    await tx
-      .delete(schema.reportingDailyByTask)
-      .where(
-        and(
-          eq(schema.reportingDailyByTask.organizationId, organizationId),
-          eq(schema.reportingDailyByTask.projectId, projectId),
-          inArray(schema.reportingDailyByTask.day, days),
-        ),
-      );
-    // The day's arrivals go into a table of their own and are measured: work arrives in bursts
-    // (a first import puts hundreds of thousands of strings on one day), which the planner's
-    // estimates for a date range miss by orders of magnitude, and a plan made for one row that
-    // meets thousands rereads a whole subquery for each.
-    await tx.execute(sql`drop table if exists pg_temp.reporting_summary_arrivals`);
     await tx.execute(sql`
-      create temp table reporting_summary_arrivals on commit drop as
-      select a.id, a.job_id, a.segment_id, a.source_revision, a.step, a.source_locale,
-        a.target_locale, a.bucket, a.billable, a.words, a.characters, a.characters_with_spaces,
-        a.created_at
-      from reporting_analyses a
-      where a.organization_id = ${organizationId} and a.project_id = ${projectId}
-        and a.is_current and ${inDays("a.created_at")}
+      select set_config('statement_timeout', ${String(input.statementTimeoutMs ?? STATEMENT_TIMEOUT_MS)}, true),
+        set_config('work_mem', '32MB', true)
     `);
-    await tx.execute(sql`analyze reporting_summary_arrivals`);
-    const [arrivalCount] = (
-      await tx.execute<{ rows: number }>(
-        sql`select count(*)::integer as rows from reporting_summary_arrivals`,
+    const lockKey = `reporting-summary:${organizationId}:${projectId}`;
+    const [lock] = (
+      await tx.execute<{ locked: boolean }>(
+        sql`select pg_try_advisory_xact_lock(hashtextextended(${lockKey}, 0)) as locked`,
       )
     ).rows;
-    // Looking each completion up by its key is fastest for an ordinary day; for a burst,
-    // scanning the project's completions once is.
-    const completionsOf = (rows: string) =>
-      (arrivalCount?.rows ?? 0) > (input.scanCompletionsAbove ?? SCAN_COMPLETIONS_ABOVE)
-        ? sql`select d.analysis_id from reporting_activity d
-            where d.organization_id = ${organizationId} and d.project_id = ${projectId}
-              and d.kind = 'completion' and d.analysis_id in (select id from ${sql.raw(rows)})`
-        : sql`select d.analysis_id from reporting_activity d
-            where d.organization_id = ${organizationId}
-              and d.operation_key in (select 'completion:' || id || ':' || step from ${sql.raw(rows)})`;
-    // Every current analysis of the strings arriving in these days, in any task of the project:
-    // which is each text's earliest (its source and, for the project, its arrival count once),
-    // which have been finished, and which are held by an open task.
-    await tx.execute(sql`drop table if exists pg_temp.reporting_summary_siblings`);
-    await tx.execute(sql`
-      create temp table reporting_summary_siblings on commit drop as
-      select o.id, o.job_id, o.segment_id, o.source_revision, o.target_locale, o.step,
-        o.created_at,
-        -- A deleted task has no status: it is closed, not open.
-        (o.job_id is null or coalesce(j.status in ('queued', 'running', 'waiting_for_review'), false))
-          as open,
-        false as done
-      from reporting_analyses o
-      left join jobs j on j.id = o.job_id
-      where o.organization_id = ${organizationId} and o.project_id = ${projectId}
-        and o.is_current and o.segment_id in (select segment_id from reporting_summary_arrivals)
-    `);
-    await tx.execute(sql`analyze reporting_summary_siblings`);
-    // Which are finished is set after the table is measured, as a join in the where clause: an
-    // `in (...)` in the select list is a subplan that, once too big to hash in memory, is run
-    // again for every row (a burst of 300,000 strings then rereads the project's completions
-    // 300,000 times).
-    await tx.execute(sql`
-      update reporting_summary_siblings s set done = true
-      where s.id in (${completionsOf("reporting_summary_siblings")})
-    `);
-    await tx.execute(sql`analyze reporting_summary_siblings`);
-    const finishedRows = sql`
-      select s.job_id, s.source_locale, c.target_locale, c.step, s.bucket,
-        coalesce(c.source, 'unknown') as source, s.billable as payable,
-        (c.created_at at time zone 'UTC')::date as day, s.words, s.characters,
-        s.characters_with_spaces, c.actor_user_id is not null as by_person,
-        coalesce(c.unchanged, false) as unchanged, c.actor_user_id,
-        coalesce(c.post_edit_bucket, '') as post_edit_bucket
-      from reporting_activity c join reporting_analyses s on s.id = c.analysis_id
-      where c.organization_id = ${organizationId} and c.project_id = ${projectId}
-        and c.kind = 'completion' and ${inDays("c.created_at")}`;
-    await tx.execute(sql`drop table if exists pg_temp.reporting_summary_finished`);
+    if (!lock?.locked) return { outcome: "busy" };
+    const [state] = (
+      await tx.execute<{
+        rebuilding: boolean;
+        rebuiltUntil: string | null;
+        stringLimit: number | null;
+      }>(sql`
+        select rebuilding, string_limit as "stringLimit",
+          -- As text, because a JavaScript date drops the microseconds.
+          rebuilt_until::text as "rebuiltUntil"
+        from reporting_summary_projects where project_id = ${projectId}
+      `)
+    ).rows;
+    const rebuilding = state?.rebuilding ?? false;
+    const most = input.maxStrings ?? MAX_STRINGS_PER_REFRESH;
+    const limit = Math.min(state?.stringLimit ?? most, most);
+
+    // The marks go before the strings are read: a write that commits later leaves its own mark,
+    // and one that committed before is seen by the reads below.
     await tx.execute(
-      sql`create temp table reporting_summary_finished on commit drop as ${finishedRows}`,
+      sql`create temp table reporting_summary_taken (
+        segment_id text primary key, segment_no integer generated always as identity
+      ) on commit drop`,
     );
-    await tx.execute(sql`
-      with arrivals as (select * from reporting_summary_arrivals),
-      siblings as (select * from reporting_summary_siblings),
-      -- Source counts each text once however many languages it goes into: only on the earliest
-      -- current analysis of the same task, string, text and step.
-      firsts as (
-        select distinct on (job_id, segment_id, source_revision, step) id from siblings
-        order by job_id, segment_id, source_revision, step, created_at, target_locale, id
+    const { rowCount } = await tx.execute(sql`
+      with batch as (
+        select distinct segment_id from reporting_summary_strings
+        where organization_id = ${organizationId} and project_id = ${projectId}
+        order by segment_id limit ${limit}
+      ), taken as (
+        delete from reporting_summary_strings s using batch
+        where s.organization_id = ${organizationId} and s.project_id = ${projectId}
+          and s.segment_id = batch.segment_id
+        returning s.segment_id
       )
-      insert into reporting_daily_by_task (organization_id, project_id, job_id, source_locale,
-        target_locale, step, bucket, source, payable, day, ${sql.raw(MEASURE_COLUMNS)})
-      select ${organizationId}, ${projectId}, job_id, source_locale, target_locale, step, bucket,
-        source, payable, day, ${sql.raw(MEASURE_SUMS)}
-      from (
-        -- An arrival has no source of its own: it keys on "" and the finished rows on theirs.
-        select a.job_id, a.source_locale, a.target_locale, a.step, a.bucket, '' as source,
-          a.billable as payable, (a.created_at at time zone 'UTC')::date as day,
-          ${sql.raw(ARRIVAL_MEASURES)}
-        from (
-          -- A task's unfinished string is abandoned once the task is no longer open: failed,
-          -- cancelled, deleted, or marked done with the string left over, since no more work
-          -- will come from a task that has ended.
-          select a.*, s.done, f.id is not null as representative, not s.done and not s.open as abandoned
-          from arrivals a
-          join siblings s on s.id = a.id
-          left join firsts f on f.id = a.id
-        ) a
-        union all
-        select f.job_id, f.source_locale, f.target_locale, f.step, f.bucket, f.source, f.payable,
-          f.day, ${sql.raw(FINISHED_MEASURES)}
-        from reporting_summary_finished f
-      ) facts
-      group by job_id, source_locale, target_locale, step, bucket, source, payable, day
+      insert into reporting_summary_taken (segment_id) select distinct segment_id from taken
     `);
-    await tx
-      .delete(schema.reportingDailyByProject)
-      .where(
-        and(
-          eq(schema.reportingDailyByProject.organizationId, organizationId),
-          eq(schema.reportingDailyByProject.projectId, projectId),
-          inArray(schema.reportingDailyByProject.day, days),
-        ),
-      );
-    // The project's rows count each string once per text, language and step however many tasks
-    // hold it: on its earliest current analysis, done if any task finished it, abandoned if no
-    // open task holds it. Its source counts each text once across tasks and languages too.
-    await tx.execute(sql`
-      with arrivals as (select * from reporting_summary_arrivals),
-      siblings as (select * from reporting_summary_siblings),
-      strings as (
-        select segment_id, source_revision, target_locale, step,
-          (array_agg(id order by created_at, id))[1] as first_id,
-          bool_or(done) as done, bool_or(open) as open
-        from siblings group by 1, 2, 3, 4
-      ),
-      texts as (
-        select distinct on (segment_id, source_revision, step) id from siblings
-        order by segment_id, source_revision, step, created_at, target_locale, id
-      )
-      insert into reporting_daily_by_project (organization_id, project_id, target_locale, step,
-        bucket, source, day, ${sql.raw(MEASURE_COLUMNS)})
-      select ${organizationId}, ${projectId}, target_locale, step, bucket, source, day,
-        ${sql.raw(MEASURE_SUMS)}
-      from (
-        select a.target_locale, a.step, a.bucket, '' as source,
-          (a.created_at at time zone 'UTC')::date as day, ${sql.raw(ARRIVAL_MEASURES)}
-        from (
-          select a.*, g.done, t.id is not null as representative, not g.done and not g.open as abandoned
-          from arrivals a
-          join strings g on g.first_id = a.id
-          left join texts t on t.id = a.id
-        ) a
-        union all
-        select f.target_locale, f.step, f.bucket, f.source, f.day, ${sql.raw(FINISHED_MEASURES)}
-        from reporting_summary_finished f
-      ) facts
-      group by target_locale, step, bucket, source, day
-    `);
-    await tx
-      .delete(schema.reportingDailyByPerson)
-      .where(
-        and(
-          eq(schema.reportingDailyByPerson.organizationId, organizationId),
-          eq(schema.reportingDailyByPerson.projectId, projectId),
-          inArray(schema.reportingDailyByPerson.day, days),
-        ),
-      );
-    // People's finished work, by who and by post-edit band, for the Contributors report.
-    await tx.execute(sql`
-      insert into reporting_daily_by_person (organization_id, project_id, job_id, actor_user_id,
-        source_locale, target_locale, step, bucket, post_edit_bucket, source, day,
-        ${sql.raw(PERSON_COLUMNS)})
-      select ${organizationId}, ${projectId}, job_id, actor_user_id, source_locale, target_locale,
-        step, bucket, post_edit_bucket, source, day, ${sql.raw(PERSON_SUMS)}
-      from reporting_summary_finished
-      where actor_user_id is not null
-      group by job_id, actor_user_id, source_locale, target_locale, step, bucket, post_edit_bucket,
-        source, day
-    `);
-    await refreshCurrentByProject(tx, organizationId, projectId);
-    // A write that marked a day while this ran bumped its generation: keep that mark.
-    for (const mark of queued) {
-      await tx
-        .delete(schema.reportingSummaryQueue)
-        .where(
-          and(
-            eq(schema.reportingSummaryQueue.organizationId, organizationId),
-            eq(schema.reportingSummaryQueue.projectId, projectId),
-            eq(schema.reportingSummaryQueue.day, mark.day),
-            eq(schema.reportingSummaryQueue.generation, mark.generation),
-          ),
-        );
+    const strings = rowCount ?? 0;
+    // Once a rebuild has no string left to count, each refresh adds up one step of its new rows,
+    // and the last puts them in place. A run that is cut off so continues where it stopped.
+    const finishing = rebuilding && strings === 0;
+    const rebuiltUntil = state?.rebuiltUntil ?? null;
+    const replacing = finishing && rebuiltUntil === "infinity";
+    const more = strings >= limit || (rebuilding && !replacing);
+    let nextRebuiltUntil = rebuiltUntil;
+    if (strings === 0 && !finishing) return { outcome: "refreshed", strings, more };
+    if (finishing) {
+      progress.finishing = true;
+      if (replacing) {
+        await replaceSummaryRows(tx, input);
+        nextRebuiltUntil = null;
+      } else {
+        const perStep = input.analysesPerStep ?? ANALYSES_PER_STEP;
+        nextRebuiltUntil = await addUpRebuiltRows(tx, input, rebuiltUntil, perStep);
+      }
+    } else {
+      await tx.execute(sql`analyze reporting_summary_taken`);
+      await workOutChanges(tx, input);
+      // While a project is being rebuilt its rows wait for the last string.
+      if (!rebuilding) await applyChanges(tx, input);
+      await tx.execute(sql`
+        insert into reporting_counted_analyses (analysis_id, ${sql.raw(COUNTED_COLUMNS.join(", "))})
+        select id, ${sql.raw(COUNTED_COLUMNS.join(", "))} from reporting_summary_changes where sign = 1
+        on conflict (analysis_id) do update
+        set ${sql.raw(COUNTED_COLUMNS.map((column) => `${column} = excluded.${column}`).join(", "))}
+      `);
+      if (rebuilding && rebuiltUntil) {
+        // The rebuild has passed these analyses. It finds the later ones as counted just now.
+        await tx.execute(sql`
+          delete from reporting_summary_changes c using reporting_summary_analyses a
+          where a.id = c.id and a.created_at > ${rebuiltUntil}::timestamptz
+        `);
+        await addRebuiltRows(tx, input);
+      }
     }
-    return "refreshed";
+
+    // From `projects`, as the project may have been deleted meanwhile. Another run may have started
+    // a rebuild since the row was read above. It starts from null, which is then kept.
+    const sameRebuild = sql`p.rebuilt_until is not distinct from ${rebuiltUntil}::timestamptz`;
+    await tx.execute(sql`
+      insert into reporting_summary_projects as p (organization_id, project_id)
+      select organization_id, id from projects where id = ${projectId}
+      on conflict (project_id) do update set
+        refreshed_at = now(),
+        timed_out_at = null,
+        string_limit = case when p.string_limit * 2 < ${MAX_STRINGS_PER_REFRESH}
+          then p.string_limit * 2 end,
+        rebuilding = p.rebuilding and not (${replacing} and ${sameRebuild}),
+        rebuilt_until = case when ${sameRebuild} then ${nextRebuiltUntil}::timestamptz
+          else p.rebuilt_until end,
+        rebuilt_at = case when ${replacing} then now() else p.rebuilt_at end
+    `);
+    return { outcome: "refreshed", strings, more };
   });
 }
 
-const CURRENT_COLUMNS = [
-  ...["words", "strings", "characters", "characters_with_spaces"].flatMap((unit) => [
-    `arrived_${unit}`,
-    `arrived_done_${unit}`,
-  ]),
-  "arrived_uncounted",
-];
-
 /**
- * Rewrites a project's current strings from the raw analyses: each string once per language
- * and step, by its newest current analysis, however many tasks hold it (a task for people on a
- * file a job already translated holds every string of it again), with that analysis's own
- * source language. Reads the project's current analyses and completions whole, so only the
- * scheduled run does this, once per project per run.
+ * Fills `reporting_summary_changes` with the analyses of the taken strings that count differently
+ * from how they were last counted: a row with sign 1 for how each counts now, and one with sign
+ * -1 for how it was counted before. Every rule of the summary looks at one string of one project
+ * at a time, so reading all analyses of the taken strings is enough to apply them.
  */
-async function refreshCurrentByProject(
-  tx: DatabaseClient,
-  organizationId: string,
-  projectId: string,
-) {
-  await tx
-    .delete(schema.reportingCurrentByProject)
-    .where(
-      and(
-        eq(schema.reportingCurrentByProject.organizationId, organizationId),
-        eq(schema.reportingCurrentByProject.projectId, projectId),
-      ),
-    );
+async function workOutChanges(tx: DatabaseClient, { organizationId, projectId }: SummaryProject) {
   await tx.execute(sql`
-    insert into reporting_current_by_project (organization_id, project_id, source_locale,
-      target_locale, step, bucket, ${sql.raw(CURRENT_COLUMNS.join(", "))})
-    select ${organizationId}, ${projectId}, a.source_locale, a.target_locale, a.step, a.bucket,
-      ${sql.join(
-        UNITS.flatMap(([, value]) => [
-          sql`sum(${sql.raw(value)})::integer`,
-          sql`sum(case when d.analysis_id is not null then ${sql.raw(value)} else 0 end)::integer`,
-        ]),
-        sql`, `,
-      )},
-      sum(case when a.words is null then 1 else 0 end)::integer
-    from (
-      select distinct on (a.segment_id, a.target_locale, a.step) a.*
-      from reporting_analyses a
-      where a.organization_id = ${organizationId} and a.project_id = ${projectId} and a.is_current
-      order by a.segment_id, a.target_locale, a.step, a.created_at desc, a.id desc
-    ) a
-    -- The project's completions in one pass, rather than one lookup for each current string.
-    left join (
-      select distinct d.analysis_id from reporting_activity d
-      where d.organization_id = ${organizationId} and d.project_id = ${projectId}
-        and d.kind = 'completion'
-    ) d on d.analysis_id = a.id
-    group by 3, 4, 5, 6
+    create temp table reporting_summary_analyses on commit drop as
+    select a.id, a.job_id, t.segment_no, a.source_revision, a.source_locale, a.target_locale,
+      a.step, a.bucket, a.billable, a.is_current, a.words, a.characters, a.characters_with_spaces,
+      a.created_at
+    from reporting_summary_taken t join reporting_analyses a on a.segment_id = t.segment_id
+    where a.organization_id = ${organizationId} and a.project_id = ${projectId}
+  `);
+  // Measured, as the joins below depend on how many rows it holds: a string can be in one
+  // analysis or, with many languages and tasks, in hundreds.
+  await tx.execute(sql`analyze reporting_summary_analyses`);
+  // Sorting for the windows is most of the work. So each partition starts with the string's
+  // number, which is quicker to compare than its text, and compares the other texts by their
+  // bytes: a partition only needs equal values together. The `order by`s choose which analysis
+  // counts, so they keep the database's own order.
+  await tx.execute(sql`
+    create temp table reporting_summary_counts on commit drop as
+    with analyses as (
+      select a.*, c.id is not null as is_done, c.created_at as finished_at, c.actor_user_id,
+        c.source, c.unchanged, c.post_edit_bucket,
+        -- A deleted task has no status: it is closed, not open.
+        (a.job_id is null or coalesce(j.status in ('queued', 'running', 'waiting_for_review'), false))
+          as is_open
+      from reporting_summary_analyses a
+      left join jobs j on j.id = a.job_id
+      left join reporting_activity c on c.organization_id = ${organizationId}
+        and c.operation_key = 'completion:' || a.id || ':' || a.step
+    )
+    select id, ${sql.raw(ANALYSIS_COLUMNS.filter((column) => column !== "day").join(", "))},
+      (created_at at time zone 'UTC')::date as day,
+      billable as payable,
+      is_current as arrived,
+      -- Source counts each text once however many languages it goes into: only on the earliest
+      -- current analysis of the same task, string, text and step.
+      is_current and row_number() over (
+        partition by segment_no, is_current, source_revision collate "C", step collate "C",
+          job_id collate "C"
+        order by created_at, target_locale, id
+      ) = 1 as representative,
+      is_done as done,
+      -- A task's unfinished string is abandoned once the task is no longer open: failed,
+      -- cancelled, deleted, or marked done with the string left over, since no more work will
+      -- come from a task that has ended.
+      not is_done and not is_open as abandoned,
+      -- The project counts each string once per text, language and step however many tasks hold
+      -- it: on its earliest current analysis, done if any task finished it, abandoned if no open
+      -- task holds it. Its source counts each text once across tasks and languages too.
+      is_current and row_number() over (held order by created_at, id) = 1 as project_arrived,
+      is_current and row_number() over (
+        partition by segment_no, is_current, source_revision collate "C", step collate "C"
+        order by created_at, target_locale, id
+      ) = 1 as project_representative,
+      bool_or(is_done) over held as project_done,
+      not bool_or(is_done) over held and not bool_or(is_open) over held as project_abandoned,
+      -- The project's current strings count each string once per language and step, whatever its
+      -- text, on its newest current analysis.
+      is_current and row_number() over (
+        partition by segment_no, is_current, target_locale collate "C", step collate "C"
+        order by created_at desc, id desc
+      ) = 1 as newest,
+      (finished_at at time zone 'UTC')::date as finished_day,
+      actor_user_id as finished_by,
+      case when is_done then coalesce(source, 'unknown') end as finished_source,
+      case when is_done then coalesce(unchanged, false) end as finished_unchanged,
+      case when is_done then coalesce(post_edit_bucket, '') end as finished_post_edit_bucket
+    from analyses
+    window held as (
+      partition by segment_no, is_current, source_revision collate "C", step collate "C",
+        target_locale collate "C"
+    )
+  `);
+  await tx.execute(sql`analyze reporting_summary_counts`);
+  const now = columnsOf("n", COUNTED_COLUMNS);
+  const before = columnsOf("o", COUNTED_COLUMNS);
+  const both = COUNTED_COLUMNS.map((c) => `n.${c} as now_${c}, o.${c} as before_${c}`).join(", ");
+  const either = COUNTED_COLUMNS.map(
+    (c) => `case when sign = 1 then now_${c} else before_${c} end as ${c}`,
+  ).join(", ");
+  // The last counts are read once for both signs: the table holds every analysis ever counted.
+  await tx.execute(sql`
+    create temp table reporting_summary_changes on commit drop as
+    with changed as (
+      select n.id, ${sql.raw(columnsOf("n", ANALYSIS_COLUMNS))}, ${sql.raw(both)},
+        o.analysis_id is not null as was_counted
+      from reporting_summary_counts n
+      left join reporting_counted_analyses o on o.analysis_id = n.id
+      where o.analysis_id is null or (${sql.raw(now)}) is distinct from (${sql.raw(before)})
+    )
+    select sign, id, ${sql.raw(ANALYSIS_COLUMNS.join(", "))}, ${sql.raw(either)}
+    from changed cross join (values (1), (-1)) signs (sign)
+    where sign = 1 or was_counted
   `);
 }
 
-/** `refreshSummaryDays` for a single day. */
-export async function refreshSummaryDay(
-  input: { organizationId: string; projectId: string; day: string },
-  database: DatabaseClient = db,
-): Promise<"refreshed" | "busy" | "timed_out"> {
-  return refreshSummaryDays({ ...input, days: [input.day] }, database);
+/**
+ * Adds how the next `perStep` analyses after `rebuiltUntil` were counted to the new rows of a
+ * rebuild. The analyses are taken by when they were made, so that no transaction grows with the
+ * project. Returns until when they are added up now: `infinity` once all are.
+ */
+async function addUpRebuiltRows(
+  tx: DatabaseClient,
+  project: SummaryProject,
+  rebuiltUntil: string | null,
+  perStep: number,
+): Promise<string> {
+  const { organizationId, projectId } = project;
+  if (rebuiltUntil === null) {
+    // Left by a rebuild that was started again.
+    await tx.execute(sql`
+      delete from reporting_summary_rebuilt_rows where project_id = ${projectId}
+    `);
+  }
+  const after = rebuiltUntil ?? "-infinity";
+  const [step] = (
+    await tx.execute<{ until: string }>(sql`
+      select coalesce((
+        select created_at from reporting_analyses
+        where organization_id = ${organizationId} and project_id = ${projectId}
+          and created_at > ${after}::timestamptz
+        order by created_at offset ${perStep - 1} limit 1
+      ), 'infinity')::text as until
+    `)
+  ).rows;
+  const until = step?.until ?? "infinity";
+  await tx.execute(sql`
+    create temp table reporting_summary_changes on commit drop as
+    select 1 as sign, a.id,
+      ${sql.raw(
+        columnsOf("a", ANALYSIS_COLUMNS).replace(
+          "a.day",
+          "(a.created_at at time zone 'UTC')::date as day",
+        ),
+      )},
+      ${sql.raw(columnsOf("o", COUNTED_COLUMNS))}
+    from reporting_analyses a join reporting_counted_analyses o on o.analysis_id = a.id
+    where a.organization_id = ${organizationId} and a.project_id = ${projectId}
+      and a.created_at > ${after}::timestamptz and a.created_at <= ${until}::timestamptz
+  `);
+  await addRebuiltRows(tx, project);
+  return until;
+}
+
+/** Adds the changed analyses to the new rows of a rebuild. */
+async function addRebuiltRows(tx: DatabaseClient, { projectId }: SummaryProject) {
+  await tx.execute(sql`analyze reporting_summary_changes`);
+  for (const summary of SUMMARY_TABLES) {
+    await tx.execute(sql`
+      insert into reporting_summary_rebuilt_rows (project_id, summary_table, counts)
+      select ${projectId}, ${summary.table}, to_jsonb(delta) from (${changesOf(summary)}) delta
+    `);
+  }
+}
+
+/** Puts the new rows of a rebuild in the place of the project's summary rows. */
+async function replaceSummaryRows(tx: DatabaseClient, project: SummaryProject) {
+  const { organizationId, projectId } = project;
+  for (const { table, keys, measures } of SUMMARY_TABLES) {
+    await tx.execute(sql`
+      delete from ${sql.raw(table)}
+      where organization_id = ${organizationId} and project_id = ${projectId}
+    `);
+    const { sums, anyLeft } = sumsOf(measures);
+    await tx.execute(sql`
+      insert into ${sql.raw(table)}
+        (organization_id, project_id, ${sql.raw([...keys, ...measures].join(", "))})
+      select ${organizationId}, ${projectId}, ${sql.raw(columnsOf("counts", keys))}, ${sql.raw(sums)}
+      from reporting_summary_rebuilt_rows r,
+        jsonb_populate_record(null::${sql.raw(table)}, r.counts) counts
+      where r.project_id = ${projectId} and r.summary_table = ${table}
+      group by ${sql.raw(columnsOf("counts", keys))} having ${sql.raw(anyLeft)}
+    `);
+  }
+  await tx.execute(sql`
+    delete from reporting_summary_rebuilt_rows where project_id = ${projectId}
+  `);
+}
+
+/**
+ * The summary tables, each with the columns that tell its rows apart and what a changed analysis
+ * adds to them. A row that only holds arrivals has "" as its source.
+ */
+const SUMMARY_TABLES: { table: string; keys: string[]; measures: string[]; facts: string }[] = [
+  {
+    table: "reporting_daily_by_task",
+    keys: [
+      "job_id",
+      "source_locale",
+      "target_locale",
+      "step",
+      "bucket",
+      "source",
+      "payable",
+      "day",
+    ],
+    measures: MEASURE_COLUMNS,
+    facts: `
+      select job_id, source_locale, target_locale, step, bucket, '' as source, payable, day,
+        ${ARRIVAL_MEASURES}
+      from reporting_summary_changes where arrived
+      union all
+      select job_id, source_locale, target_locale, step, bucket, finished_source, payable,
+        finished_day, ${FINISHED_MEASURES}
+      from reporting_summary_changes where finished_day is not null`,
+  },
+  {
+    table: "reporting_daily_by_project",
+    keys: ["target_locale", "step", "bucket", "source", "day"],
+    measures: MEASURE_COLUMNS,
+    facts: `
+      select target_locale, step, bucket, '' as source, day, ${ARRIVAL_MEASURES}
+      from (
+        select sign, target_locale, step, bucket, day, words, characters, characters_with_spaces,
+          project_representative as representative, project_done as done,
+          project_abandoned as abandoned
+        from reporting_summary_changes where project_arrived
+      ) strings
+      union all
+      select target_locale, step, bucket, finished_source, finished_day, ${FINISHED_MEASURES}
+      from reporting_summary_changes where finished_day is not null`,
+  },
+  {
+    // People's finished work, by who and by post-edit band, for the Contributors report.
+    table: "reporting_daily_by_person",
+    keys: [
+      "job_id",
+      "actor_user_id",
+      "source_locale",
+      "target_locale",
+      "step",
+      "bucket",
+      "post_edit_bucket",
+      "source",
+      "day",
+    ],
+    measures: PERSON_COLUMNS,
+    facts: `
+      select job_id, finished_by as actor_user_id, source_locale, target_locale, step, bucket,
+        finished_post_edit_bucket as post_edit_bucket, finished_source as source,
+        finished_day as day, ${PERSON_MEASURES}
+      from reporting_summary_changes where finished_day is not null and finished_by is not null`,
+  },
+  {
+    // The project's current strings, so a whole project can be estimated without its days.
+    table: "reporting_current_by_project",
+    keys: ["source_locale", "target_locale", "step", "bucket"],
+    measures: CURRENT_COLUMNS,
+    facts: `
+      select source_locale, target_locale, step, bucket, ${CURRENT_MEASURES}
+      from reporting_summary_changes where newest`,
+  },
+];
+
+/** The sums of a summary table's measures, and whether a row has anything left to count. */
+function sumsOf(measures: string[]) {
+  return {
+    sums: measures.map((measure) => `sum(${measure})::integer as ${measure}`).join(", "),
+    anyLeft: measures.map((measure) => `sum(${measure}) <> 0`).join(" or "),
+  };
+}
+
+/** What `reporting_summary_changes` adds to each row of a summary table, less what cancels out. */
+function changesOf({ keys, measures, facts }: (typeof SUMMARY_TABLES)[number]): SQL {
+  const { sums, anyLeft } = sumsOf(measures);
+  return sql.raw(`
+    select ${keys.join(", ")}, ${sums} from (${facts}) facts
+    group by ${keys.join(", ")} having ${anyLeft}
+  `);
+}
+
+/** Adds what `reporting_summary_changes` holds to the project's rows of each summary table. */
+async function applyChanges(tx: DatabaseClient, { organizationId, projectId }: SummaryProject) {
+  await tx.execute(sql`analyze reporting_summary_changes`);
+  for (const summary of SUMMARY_TABLES) {
+    const { table, keys, measures } = summary;
+    const columns = [...keys, ...measures].join(", ");
+    const { sums, anyLeft } = sumsOf(measures);
+    await tx.execute(sql`
+      create temp table reporting_summary_delta on commit drop as ${changesOf(summary)}
+    `);
+    await tx.execute(sql`analyze reporting_summary_delta`);
+    // Only the task can be null. Compared as text rather than with `is not distinct from`, which
+    // the planner cannot hash or merge on.
+    const sameRow = keys
+      .map((key) =>
+        key === "job_id"
+          ? "coalesce(t.job_id, '') = coalesce(d.job_id, '')"
+          : `t.${key} = d.${key}`,
+      )
+      .join(" and ");
+    await tx.execute(sql`
+      with before as (
+        delete from ${sql.raw(table)} t using reporting_summary_delta d
+        where t.organization_id = ${organizationId} and t.project_id = ${projectId}
+          and ${sql.raw(sameRow)}
+        returning ${sql.raw(columnsOf("t", [...keys, ...measures]))}
+      )
+      insert into ${sql.raw(table)} (organization_id, project_id, ${sql.raw(columns)})
+      select ${organizationId}, ${projectId}, ${sql.raw(keys.join(", "))}, ${sql.raw(sums)}
+      from (
+        select ${sql.raw(columns)} from before
+        union all
+        select ${sql.raw(columns)} from reporting_summary_delta
+      ) rows
+      group by ${sql.raw(keys.join(", "))} having ${sql.raw(anyLeft)}
+    `);
+    await tx.execute(sql`drop table reporting_summary_delta`);
+  }
 }
 
 export type SummaryRefreshResult = {
-  daysRefreshed: number;
+  stringsRefreshed: number;
   projectsSkipped: number;
-  daysPending: number;
+  /** Marks left in the queue; a string marked twice counts twice. */
+  stringsPending: number;
   workspacesQueuedForBuild: number;
 };
 
+/** Limits a query to the given workspaces, when any are given. */
+function inOrganizations(column: string, organizationIds: string[] | undefined): SQL {
+  return organizationIds
+    ? sql`and ${sql.raw(column)} = any(${sql.param(organizationIds)}::uuid[])`
+    : sql``;
+}
+
 /**
- * Refreshes marked days until none are left or `signal` fires: the project with the oldest mark
- * first, all of its marked days at once (up to `MAX_DAYS_PER_REFRESH`). Only marks made before
- * the run started bring a project back: a day marked again while the run refreshes it waits for
- * the next run, or a project that keeps being written to (an agent translating, a burst of new
- * tasks) would be rebuilt over and over until the run's time ran out.
+ * Turns days marked by a version of the app from before strings were marked into marks for every
+ * string that arrived or was finished on them. The new version can run beside an old one during a
+ * deployment, and the Go services are deployed on their own.
+ */
+async function markStringsOfMarkedDays(organizationIds: string[] | undefined) {
+  const [marked] = (
+    await db.execute(sql`
+      select 1 from reporting_summary_queue
+      where true ${inOrganizations("organization_id", organizationIds)} limit 1
+    `)
+  ).rows;
+  if (!marked) return;
+  await db.transaction(async (tx) => {
+    // In a statement of its own, so the strings are read after every write whose mark it took. A
+    // mark that a write is holding waits for the next run.
+    await tx.execute(sql`
+      create temp table reporting_summary_days on commit drop as
+      select organization_id, project_id, day, marked_at from reporting_summary_queue limit 0
+    `);
+    await tx.execute(sql`
+      with held as (
+        select organization_id, project_id, day from reporting_summary_queue
+        where true ${inOrganizations("organization_id", organizationIds)}
+        for update skip locked
+      ), taken as (
+        delete from reporting_summary_queue q using held
+        where q.organization_id = held.organization_id and q.project_id = held.project_id
+          and q.day = held.day
+        returning q.organization_id, q.project_id, q.day, q.marked_at
+      )
+      insert into reporting_summary_days select * from taken
+    `);
+    await tx.execute(sql`analyze reporting_summary_days`);
+    await tx.execute(sql`
+      insert into reporting_summary_strings (organization_id, project_id, segment_id, marked_at)
+      select organization_id, project_id, segment_id, min(marked_at) from (
+        select d.organization_id, d.project_id, a.segment_id, d.marked_at
+        from reporting_summary_days d
+        join reporting_analyses a on a.organization_id = d.organization_id
+          and a.project_id = d.project_id
+          and a.created_at >= d.day::timestamp at time zone 'UTC'
+          and a.created_at < (d.day + 1)::timestamp at time zone 'UTC'
+        union all
+        select d.organization_id, d.project_id, a.segment_id, d.marked_at
+        from reporting_summary_days d
+        join reporting_activity c on c.organization_id = d.organization_id
+          and c.project_id = d.project_id and c.kind = 'completion'
+          and c.created_at >= d.day::timestamp at time zone 'UTC'
+          and c.created_at < (d.day + 1)::timestamp at time zone 'UTC'
+        join reporting_analyses a on a.id = c.analysis_id
+      ) strings
+      group by 1, 2, 3
+    `);
+  });
+}
+
+/**
+ * Counts marked strings again until none are left or `signal` fires. The projects take turns, one
+ * batch each and the one with the oldest mark first, so a project with a lot waiting does not hold
+ * up the rest. Only marks made before the run started bring a project up, so a project that keeps
+ * being written to does not keep the run going.
  */
 export async function refreshPendingSummary(
   input: {
     signal?: AbortSignal;
     organizationIds?: string[];
-    scanCompletionsAbove?: number;
+    maxStrings?: number;
+    analysesPerStep?: number;
     statementTimeoutMs?: number;
+    /**
+     * Leaves a project with this many marks or more for a later run while a translation or review
+     * job is running in it, for up to `MAX_HOLD_MINUTES` after its oldest mark. Never when unset.
+     */
+    holdMarks?: number;
   } = {},
 ): Promise<Omit<SummaryRefreshResult, "workspacesQueuedForBuild">> {
-  let daysRefreshed = 0;
-  const skipped = new Set<string>();
-  const scope = input.organizationIds
-    ? sql`and organization_id in (${sql.join(
-        input.organizationIds.map((id) => sql`${id}`),
-        sql`, `,
-      )})`
-    : sql``;
-  // Database time, as marks are stamped with it.
-  const [run] = (await db.execute<{ startedAt: string }>(sql`select now()::text as "startedAt"`))
-    .rows;
-  const markedBeforeRun = sql`marked_at < ${run!.startedAt}::timestamptz`;
-  for (;;) {
-    if (input.signal?.aborted) break;
-    const projects = (
-      await db.execute<{ organizationId: string; projectId: string }>(sql`
-        select organization_id as "organizationId", project_id as "projectId"
-        from reporting_summary_queue where ${markedBeforeRun} ${scope}
-        group by organization_id, project_id order by min(marked_at)
-        limit ${skipped.size + 1}
-      `)
-    ).rows.filter((project) => !skipped.has(`${project.organizationId}:${project.projectId}`));
-    const next = projects[0];
-    if (!next) break;
-    const ofProject = and(
-      eq(schema.reportingSummaryQueue.organizationId, next.organizationId),
-      eq(schema.reportingSummaryQueue.projectId, next.projectId),
-    );
-    const [limit] = await db
-      .select({ dayLimit: sql<number | null>`min(${schema.reportingSummaryQueue.dayLimit})` })
-      .from(schema.reportingSummaryQueue)
-      .where(ofProject);
-    const marks = await db
-      .select({ day: schema.reportingSummaryQueue.day })
-      .from(schema.reportingSummaryQueue)
-      .where(ofProject)
-      // By day within a mark time: a timed-out project's marks all share one.
-      .orderBy(asc(schema.reportingSummaryQueue.markedAt), asc(schema.reportingSummaryQueue.day))
-      .limit(Math.min(limit?.dayLimit ?? MAX_DAYS_PER_REFRESH, MAX_DAYS_PER_REFRESH));
-    const outcome = await refreshSummaryDays({
-      ...next,
-      days: marks.map((mark) => mark.day),
-      scanCompletionsAbove: input.scanCompletionsAbove,
-      statementTimeoutMs: input.statementTimeoutMs,
-    });
-    if (outcome === "refreshed") {
-      daysRefreshed += marks.length;
-      continue;
+  let stringsRefreshed = 0;
+  let projectsSkipped = 0;
+  await markStringsOfMarkedDays(input.organizationIds);
+  await markDeletedTasksStrings(input.organizationIds);
+  // A rebuild whose strings are all counted may still have to replace the rows.
+  let turn = (
+    await db.execute<SummaryProject>(sql`
+      select waiting.organization_id as "organizationId", waiting.project_id as "projectId"
+      from (
+        select organization_id, project_id, marked_at from reporting_summary_strings
+        where marked_at < now() ${inOrganizations("organization_id", input.organizationIds)}
+        union all
+        select organization_id, project_id, rebuilt_at from reporting_summary_projects
+        where rebuilding ${inOrganizations("organization_id", input.organizationIds)}
+      ) waiting
+      left join reporting_summary_projects p on p.project_id = waiting.project_id
+      group by 1, 2
+      ${
+        input.holdMarks === undefined
+          ? sql``
+          : sql`having not (
+              count(*) >= ${input.holdMarks}
+              and min(waiting.marked_at) > now() - make_interval(mins => ${MAX_HOLD_MINUTES})
+              and not coalesce(bool_or(p.rebuilding), false)
+              and exists (
+                select 1 from jobs j
+                where j.project_id = waiting.project_id and j.status = 'running'
+                  and j.kind in ('translation', 'review')
+              )
+            )`
+      }
+      -- A project that timed out goes behind the others.
+      order by max(p.timed_out_at) nulls first, min(waiting.marked_at)
+    `)
+  ).rows;
+  while (turn.length > 0 && !input.signal?.aborted) {
+    const next: SummaryProject[] = [];
+    for (const project of turn) {
+      if (input.signal?.aborted) break;
+      const refresh = await refreshStrings({
+        ...project,
+        maxStrings: input.maxStrings,
+        analysesPerStep: input.analysesPerStep,
+        statementTimeoutMs: input.statementTimeoutMs,
+      });
+      if (refresh.outcome === "refreshed") {
+        stringsRefreshed += refresh.strings;
+        if (refresh.more) next.push(project);
+        continue;
+      }
+      projectsSkipped += 1;
+      if (refresh.outcome === "timed_out")
+        await passOver(project, refresh.finishing, input.maxStrings);
     }
-    skipped.add(`${next.organizationId}:${next.projectId}`);
-    if (outcome === "timed_out") {
-      const dayLimit = Math.max(1, Math.floor(marks.length / 2));
-      logger.warn(
-        {
-          organizationId: next.organizationId,
-          projectId: next.projectId,
-          days: marks.length,
-          dayLimit,
-        },
-        "reporting summary refresh timed out; next refresh of the project takes fewer days",
-      );
-      // The next refresh of the project takes half as many days, so a backlog too big for one
-      // refresh is worked through in smaller ones (down to one day at a time). Its marks also go
-      // to the back of the queue, so the next run starts with other projects rather than
-      // spending its time on this one first again.
-      await db
-        .update(schema.reportingSummaryQueue)
-        .set({ markedAt: sql`now()`, dayLimit })
-        .where(ofProject);
-    }
+    turn = next;
   }
   const [pending] = (
     await db.execute<{ count: number }>(
-      sql`select count(*)::integer as count from reporting_summary_queue`,
+      sql`select count(*)::integer as count from reporting_summary_strings`,
     )
   ).rows;
-  return { daysRefreshed, projectsSkipped: skipped.size, daysPending: pending?.count ?? 0 };
+  return { stringsRefreshed, projectsSkipped, stringsPending: pending?.count ?? 0 };
 }
 
 /**
- * Queues every day of a workspace whose summary was never built, or was built under another
- * `SUMMARY_VERSION`, so the refresh builds it. A workspace gets its `reporting_workspaces` row
- * the first time Reports records anything for it.
+ * After a refresh timed out, the next run starts with other projects rather than spending its
+ * time on this one again. Unless it was finishing a rebuild, which takes no strings, the next
+ * refresh of the project takes half as many (down to one).
+ */
+async function passOver(
+  project: SummaryProject,
+  finishing: boolean,
+  maxStrings = MAX_STRINGS_PER_REFRESH,
+) {
+  const [state] = (
+    await db.execute<{ stringLimit: number | null }>(sql`
+      insert into reporting_summary_projects as p
+        (organization_id, project_id, string_limit, timed_out_at)
+      select organization_id, id, greatest(1, ${maxStrings}::integer / 2), now()
+      from projects where id = ${project.projectId}
+      on conflict (project_id) do update set timed_out_at = now(),
+        string_limit = case when ${finishing} then p.string_limit
+          else greatest(1, least(p.string_limit, ${maxStrings}::integer) / 2) end
+      returning string_limit as "stringLimit"
+    `)
+  ).rows;
+  logger.warn(
+    { ...project, finishing, stringLimit: state?.stringLimit },
+    "reporting summary refresh timed out; other projects go first next time",
+  );
+}
+
+/**
+ * Marks the strings that a deleted task left unfinished, which are then counted as abandoned.
+ * Tasks are deleted in many places, and with their project's other rows, so nothing marks them
+ * at the time. A task whose strings are all finished or abandoned counts the same without it.
+ */
+async function markDeletedTasksStrings(organizationIds: string[] | undefined) {
+  await db.execute(sql`
+    insert into reporting_summary_strings (organization_id, project_id, segment_id)
+    select distinct a.organization_id, a.project_id, a.segment_id
+    from (
+      select distinct d.organization_id, d.project_id, d.job_id
+      from reporting_daily_by_task d
+      -- The first condition is the partial index's.
+      where d.arrived_strings > d.arrived_done_strings
+        and d.arrived_strings > d.arrived_done_strings + d.abandoned_strings
+        and d.job_id is not null
+        and not exists (select 1 from jobs j where j.id = d.job_id)
+        -- A rebuild counts them anyway.
+        and not exists (
+          select 1 from reporting_summary_projects p
+          where p.project_id = d.project_id and p.rebuilding
+        )
+        ${inOrganizations("d.organization_id", organizationIds)}
+    ) deleted
+    join reporting_analyses a on a.organization_id = deleted.organization_id
+      and a.job_id = deleted.job_id and a.project_id = deleted.project_id and a.is_current
+  `);
+}
+
+/**
+ * Marks every string of a workspace's projects, or of one project, and keeps the summary rows as
+ * they are until all are counted.
+ */
+async function queueRebuild(organizationId: string, projectId?: string) {
+  const ofProject = projectId ? sql`and project_id = ${projectId}` : sql``;
+  await db.transaction(async (tx) => {
+    // Every string is about to be marked, so days marked until now need not be.
+    await tx.execute(sql`
+      delete from reporting_summary_queue where organization_id = ${organizationId} ${ofProject}
+    `);
+    await tx.execute(sql`
+      insert into reporting_summary_projects (organization_id, project_id, rebuilding)
+      select organization_id, id, true from projects p
+      where organization_id = ${organizationId} ${projectId ? sql`and id = ${projectId}` : sql``}
+        and exists (
+          select 1 from reporting_analyses a
+          where a.organization_id = p.organization_id and a.project_id = p.id
+        )
+      order by id
+      on conflict (project_id) do update set rebuilding = true, rebuilt_until = null
+    `);
+    await tx.execute(sql`
+      insert into reporting_summary_strings (organization_id, project_id, segment_id)
+      select distinct ${organizationId}::uuid, project_id, segment_id from reporting_analyses
+      where organization_id = ${organizationId} and project_id is not null ${ofProject}
+    `);
+    if (!projectId) {
+      await tx.execute(sql`
+        update reporting_workspaces set summary_version = ${SUMMARY_VERSION}
+        where organization_id = ${organizationId}
+      `);
+    }
+  });
+}
+
+/**
+ * Starts a rebuild of every workspace whose summary was never built, or was built under another
+ * `SUMMARY_VERSION`. A workspace gets its `reporting_workspaces` row the first time Reports
+ * records anything for it.
  */
 export async function ensureSummaryBuilt(input: { organizationIds?: string[] } = {}) {
   // A workspace with records from before the start was kept per workspace may not have written
@@ -621,14 +919,7 @@ export async function ensureSummaryBuilt(input: { organizationIds?: string[] } =
     where not exists (
       select 1 from reporting_workspaces w where w.organization_id = c.organization_id
     )
-    ${
-      input.organizationIds
-        ? sql`and c.organization_id in (${sql.join(
-            input.organizationIds.map((id) => sql`${id}`),
-            sql`, `,
-          )})`
-        : sql``
-    }
+    ${inOrganizations("c.organization_id", input.organizationIds)}
   `);
   for (const { organizationId } of unstarted.rows) await reportingStart(organizationId);
   const workspaces = await db
@@ -641,42 +932,42 @@ export async function ensureSummaryBuilt(input: { organizationIds?: string[] } =
           ne(schema.reportingWorkspaces.summaryVersion, SUMMARY_VERSION),
         ),
         input.organizationIds
-          ? sql`${schema.reportingWorkspaces.organizationId} in (${sql.join(
-              input.organizationIds.map((id) => sql`${id}`),
-              sql`, `,
-            )})`
+          ? inArray(schema.reportingWorkspaces.organizationId, input.organizationIds)
           : undefined,
       ),
     );
-  for (const { organizationId } of workspaces) {
-    await db.transaction(async (tx) => {
-      await tx.execute(sql`
-        insert into reporting_summary_queue (organization_id, project_id, day)
-        select ${organizationId}, project_id, day from (
-          select project_id, (created_at at time zone 'UTC')::date as day from reporting_analyses
-          where organization_id = ${organizationId} and project_id is not null
-          union
-          select project_id, (created_at at time zone 'UTC')::date from reporting_activity
-          where organization_id = ${organizationId} and kind = 'completion' and project_id is not null
-        ) days
-        order by project_id, day
-        on conflict (organization_id, project_id, day) do update
-          set generation = reporting_summary_queue.generation + 1, marked_at = now()
-      `);
-      await tx
-        .update(schema.reportingWorkspaces)
-        .set({ summaryVersion: SUMMARY_VERSION })
-        .where(eq(schema.reportingWorkspaces.organizationId, organizationId));
-    });
-  }
+  for (const { organizationId } of workspaces) await queueRebuild(organizationId);
   return workspaces.length;
 }
 
-/** Builds what is missing, then refreshes marked days, within `signal`'s time. */
+/** Starts a rebuild of the projects that changed and were last rebuilt `REBUILD_AFTER_DAYS` ago. */
+export async function rebuildDueProjects(input: { organizationIds?: string[] } = {}) {
+  const due = await db.execute<SummaryProject>(sql`
+    select organization_id as "organizationId", project_id as "projectId"
+    from reporting_summary_projects
+    where not rebuilding and refreshed_at > rebuilt_at
+      and rebuilt_at < now() - make_interval(days => ${REBUILD_AFTER_DAYS})
+      ${inOrganizations("organization_id", input.organizationIds)}
+    order by rebuilt_at
+    limit greatest(0, ${MAX_DUE_REBUILDS}::integer - (
+      select count(*)::integer from reporting_summary_projects where rebuilding
+    ))
+  `);
+  for (const { organizationId, projectId } of due.rows) {
+    await queueRebuild(organizationId, projectId);
+  }
+  return due.rows.length;
+}
+
+/** Starts the rebuilds that are needed, then counts marked strings, within `signal`'s time. */
 export async function refreshReportingSummary(
   input: { signal?: AbortSignal } = {},
 ): Promise<SummaryRefreshResult> {
   const workspacesQueuedForBuild = await ensureSummaryBuilt();
-  const refreshed = await refreshPendingSummary({ signal: input.signal });
+  await rebuildDueProjects();
+  const refreshed = await refreshPendingSummary({
+    signal: input.signal,
+    holdMarks: MARKS_WORTH_HOLDING,
+  });
   return { ...refreshed, workspacesQueuedForBuild };
 }

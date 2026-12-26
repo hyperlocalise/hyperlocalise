@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+
+	"github.com/hyperlocalise/hyperlocalise/internal/aipolicy"
 )
 
 func (api *projectAPI) getHandler(r *http.Request, actor projectActor) (any, int, error) {
@@ -17,6 +19,8 @@ func (api *projectAPI) getHandler(r *http.Request, actor projectActor) (any, int
 
 	var exists bool
 	var project json.RawMessage
+	var qaPolicy, placeholderPatterns []byte
+	var aiDisabledBy aipolicy.DisabledBy
 	if err := api.pool.QueryRow(r.Context(), `
 		with project as (
 			select p.*
@@ -35,6 +39,8 @@ func (api *projectAPI) getHandler(r *http.Request, actor projectActor) (any, int
 				'description', project.description,
 				'translationContext', project.translation_context,
 				'defaultJobTemplateId', project.default_job_template_id,
+				'icon', project.icon,
+				'dueAt', project.due_at,
 				'source', project.source,
 				'externalProviderKind', project.external_provider_kind,
 				'externalProjectId', project.external_project_id,
@@ -53,18 +59,33 @@ func (api *projectAPI) getHandler(r *http.Request, actor projectActor) (any, int
 					where j.organization_id = project.organization_id
 						and j.project_id = project.id
 						and j.status in ('queued', 'running', 'waiting_for_review')
-				), 0)
-			) from project)
+				), 0),
+				'sourceLocaleLocked', `+projectHasContentSQL("project.id")+`
+			) from project),
+			(select qa_check_policy from project),
+			(select placeholder_patterns from project),
+			coalesce((select `+aipolicy.Level("o", "t", "project")+`
+				from project
+				join organizations o on o.id = project.organization_id
+				left join teams t on t.id = project.team_id), '')
 		`,
 		projectID,
 		actor.organizationID,
 		actor.canReadAllTeams(),
 		actor.userID,
-	).Scan(&exists, &project); err != nil {
+	).Scan(&exists, &project, &qaPolicy, &placeholderPatterns, &aiDisabledBy); err != nil {
 		return nil, 0, fmt.Errorf("get native project detail: %w", err)
 	}
 	if !exists {
 		return nil, 0, projectNotFound()
 	}
-	return map[string]json.RawMessage{"project": project}, http.StatusOK, nil
+	// What a check of this project's translations needs. The QA settings route is only for the
+	// owning team, but anyone who can read the project can check a translation in it.
+	return map[string]any{
+		"project": project,
+		// The widest switch that has AI off for this project, or null.
+		"aiDisabledBy":        aiDisabledBy.JSON(),
+		"qaChecks":            qaChecksFromPolicy(qaPolicy),
+		"placeholderPatterns": storedPlaceholderPatterns(placeholderPatterns),
+	}, http.StatusOK, nil
 }

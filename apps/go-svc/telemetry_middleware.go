@@ -3,8 +3,8 @@ package main
 import (
 	"fmt"
 	"net/http"
-	"strings"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/codes"
@@ -24,19 +24,6 @@ var knownHTTPMethods = map[string]attribute.KeyValue{
 	http.MethodPost:    semconv.HTTPRequestMethodPost,
 	http.MethodPut:     semconv.HTTPRequestMethodPut,
 	http.MethodTrace:   semconv.HTTPRequestMethodTrace,
-}
-
-// httpRouteFromPattern returns the host/path from a ServeMux pattern.
-// Patterns are "[METHOD ][HOST]/[PATH]". Strip the method independently of
-// the request method so HEAD on a GET route does not keep "GET" in http.route.
-func httpRouteFromPattern(pattern string) string {
-	if pattern == "" {
-		return "unmatched"
-	}
-	if _, rest, ok := strings.Cut(pattern, " "); ok {
-		return rest
-	}
-	return pattern
 }
 
 func httpRequestMethodAttrs(method string) []attribute.KeyValue {
@@ -63,16 +50,13 @@ func tracingMiddleware(next http.Handler) http.Handler {
 		defer span.End()
 		r = r.WithContext(ctx)
 
-		rec := &statusRecorder{ResponseWriter: w, status: 0}
+		rec := &servicelog.ResponseRecorder{ResponseWriter: w}
 		next.ServeHTTP(rec, r)
 
-		route := httpRouteFromPattern(r.Pattern)
+		route := servicelog.RouteFromPattern(r.Pattern)
 		span.SetName(r.Method + " " + route)
 
-		status := rec.status
-		if status == 0 {
-			status = http.StatusOK
-		}
+		status := rec.Status()
 		attrs := append(httpRequestMethodAttrs(r.Method),
 			semconv.HTTPRoute(route), semconv.HTTPResponseStatusCode(status))
 		span.SetAttributes(attrs...)

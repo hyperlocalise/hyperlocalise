@@ -32,7 +32,8 @@ export type UserPreferences = {
   /** Clip editor rows to one line, except the active row. */
   editorOneLine: boolean;
   /**
-   * Content editor tips and tours already shown, so they don't repeat in another browser.
+   * What the person has already been shown, so it doesn't repeat in another browser: content editor
+   * tips and tours, and product news (`packages/workspace/announcing-updates`).
    * The server merges what's sent with what it has; it never forgets a tip.
    */
   editorTipsSeen: readonly string[];

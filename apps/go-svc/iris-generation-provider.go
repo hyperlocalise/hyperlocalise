@@ -66,6 +66,9 @@ type irisProviderOutput struct {
 	Bytes       []byte
 	Filename    string
 	ContentType string
+	// DurationSeconds is the output's length as the provider reported it,
+	// for billing. Zero when the provider reports none.
+	DurationSeconds float64
 	// Usage is what the gateway language-model calls behind this output used,
 	// so the job is billed on real tokens rather than a unit count.
 	Usage []irisTokenUsage
@@ -350,6 +353,9 @@ func (p *irisGatewayProvider) speech(ctx context.Context, req irisProviderReques
 	if resp.StatusCode >= 300 {
 		return nil, fmt.Errorf("gateway speech failed: %s", truncate(string(body), 400))
 	}
+	if len(body) == 0 {
+		return nil, fmt.Errorf("gateway speech returned no audio")
+	}
 	collectIrisGenerationIDs(ctx, resp.Header, nil)
 	contentType := resp.Header.Get("Content-Type")
 	if contentType == "" || strings.Contains(contentType, "json") {
@@ -392,7 +398,7 @@ func (p *irisGatewayProvider) tool(ctx context.Context, req irisProviderRequest)
 		return p.decideTool(ctx, req)
 	case "elevenlabs-dubbing":
 		return nil, fmt.Errorf("dubbing needs ELEVENLABS_API_KEY")
-	case "elevenlabs-voice-isolator", "elevenlabs-voice-changer", "elevenlabs-stem-separation", "elevenlabs-dialogue", "elevenlabs-voice-design", "elevenlabs-forced-alignment", "elevenlabs-scribe":
+	case "elevenlabs-voice-isolator", "elevenlabs-voice-changer", "elevenlabs-stem-separation", "elevenlabs-dialogue", "elevenlabs-voice-design", "elevenlabs-forced-alignment", "elevenlabs-scribe", "elevenlabs-lipsync":
 		return nil, fmt.Errorf("%s needs ELEVENLABS_API_KEY", req.Model.ID)
 	case "sync-lipsync-2":
 		return nil, fmt.Errorf("lip-sync needs FAL_KEY")
@@ -449,6 +455,15 @@ func (p *irisGatewayProvider) transcribeGateway(ctx context.Context, req irisPro
 			"google": map[string]any{"wordTimestamp": true},
 		}
 	}
+	body, err := p.transcriptionModel(ctx, req.Model.GatewayID, payload)
+	if err != nil {
+		return nil, err
+	}
+	return []irisProviderOutput{{Bytes: normalizeTranscript(body), Filename: "transcript.json", ContentType: "application/json"}}, nil
+}
+
+// transcriptionModel asks a Gateway speech-to-text model, and returns its answer as JSON.
+func (p *irisGatewayProvider) transcriptionModel(ctx context.Context, gatewayID string, payload map[string]any) ([]byte, error) {
 	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, p.transcriptionModelURL(), bytes.NewReader(mustJSON(payload)))
 	if err != nil {
 		return nil, err
@@ -458,12 +473,8 @@ func (p *irisGatewayProvider) transcribeGateway(ctx context.Context, req irisPro
 	httpReq.Header.Set("ai-gateway-protocol-version", irisGatewayProtocolVersion)
 	httpReq.Header.Set("ai-transcription-model-specification-version", irisTranscriptionSpecVersion)
 	httpReq.Header.Set("ai-gateway-auth-method", "api-key")
-	httpReq.Header.Set("ai-model-id", p.modelID(req.Model.GatewayID))
-	body, err := p.do(httpReq)
-	if err != nil {
-		return nil, err
-	}
-	return []irisProviderOutput{{Bytes: normalizeTranscript(body), Filename: "transcript.json", ContentType: "application/json"}}, nil
+	httpReq.Header.Set("ai-model-id", p.modelID(gatewayID))
+	return p.do(httpReq)
 }
 
 func (p *irisGatewayProvider) transcribeOpenAI(ctx context.Context, req irisProviderRequest, audio irisProviderInput) ([]irisProviderOutput, error) {

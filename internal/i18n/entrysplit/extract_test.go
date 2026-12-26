@@ -57,3 +57,24 @@ func TestExtractEntriesReadsHTML(t *testing.T) {
 		t.Fatal("expected HTML entries")
 	}
 }
+
+func TestExtractEntriesKeepsFileOrderThroughSRX(t *testing.T) {
+	content := []byte(`{"zeta":"Last one. Really.","alpha":"First"}`)
+	split, err := ExtractEntries("en.json", content, ExtractOptions{Locale: "en", SRX: "default"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	order, ok := split["__hl_order"].([]string)
+	if !ok {
+		t.Fatalf("expected the file order, got %#v", split)
+	}
+	want := []string{"zeta#srx.0", "zeta#srx.1", "alpha"}
+	if len(order) != len(want) {
+		t.Fatalf("order = %v, want %v", order, want)
+	}
+	for index := range want {
+		if order[index] != want[index] {
+			t.Fatalf("order = %v, want %v", order, want)
+		}
+	}
+}

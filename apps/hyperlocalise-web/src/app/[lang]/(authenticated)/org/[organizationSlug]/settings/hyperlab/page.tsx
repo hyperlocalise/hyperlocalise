@@ -10,8 +10,6 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { FeatureTeaserPage } from "@/components/feature-teaser/feature-teaser-page";
-import { getWorkspaceFeatureFlagEnabled, workspaceHyperlabFlag } from "@/lib/flags/workspace-flags";
 import { requireAppCapability } from "@/lib/workos/app-auth";
 import { generateAuthenticatedPageMetadata } from "@/lib/seo/authenticated-page-metadata";
 
@@ -35,12 +33,7 @@ async function HyperlabSettingsPageLoader({
   params: Promise<{ organizationSlug: string }>;
 }) {
   const { organizationSlug } = await params;
-  const auth = await requireAppCapability("experiments:read", { organizationSlug });
-  const enabled = await getWorkspaceFeatureFlagEnabled(workspaceHyperlabFlag, auth);
-
-  if (!enabled) {
-    return <FeatureTeaserPage feature="hyperlab" scope="workspace" />;
-  }
+  await requireAppCapability("experiments:read", { organizationSlug });
 
   return <HyperlabOverview organizationSlug={organizationSlug} />;
 }

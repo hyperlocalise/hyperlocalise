@@ -63,6 +63,7 @@ export function createSampleWorkspaceRoutes(
       await removeSampleWorkspace({
         organizationId: c.var.auth.organization.localOrganizationId,
         fileStorageAdapter: options.fileStorageAdapter,
+        actorUserId: c.var.auth.user.localUserId,
       });
       return c.body(null, 204);
     });

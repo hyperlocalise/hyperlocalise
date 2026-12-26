@@ -17,6 +17,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
+	"github.com/hyperlocalise/hyperlocalise/internal/synctag"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -59,6 +60,7 @@ type figmaVisualContextSyncResult struct {
 }
 
 func (api *editorCatAPI) registerInternal(mux *http.ServeMux) {
+	api.registerInternalMemoryUsage(mux)
 	mux.HandleFunc("POST /internal/figma/visual-context/sync", func(w http.ResponseWriter, r *http.Request) {
 		if os.Getenv("WORKOS_COOKIE_PASSWORD") == "" {
 			writeUnauthorized(w, "service authentication unavailable")
@@ -73,11 +75,11 @@ func (api *editorCatAPI) registerInternal(mux *http.ServeMux) {
 
 func (api *editorCatAPI) syncFigmaVisualContext(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
-	if api.pool == nil {
+	if api.Pool == nil {
 		writeEditorCatError(w, r, "availability", editorCatFailure(503, "editor_unavailable", "Editor service unavailable"))
 		return
 	}
-	if api.objects == nil {
+	if api.objects.ObjectStorage() == nil {
 		writeEditorCatError(w, r, "availability", editorCatFailure(503, "object_storage_unavailable", "Visual context object storage is unavailable"))
 		return
 	}
@@ -179,7 +181,7 @@ func (api *editorCatAPI) applyFigmaVisualContextSync(r *http.Request, payload fi
 	}
 	ctx := r.Context()
 	var source string
-	err = api.pool.QueryRow(ctx, `select source from projects where id=$1 and organization_id=$2`,
+	err = api.Pool.QueryRow(ctx, `select source from projects where id=$1 and organization_id=$2`,
 		payload.ProjectID, payload.OrganizationID).Scan(&source)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, missingEditorCatProject()
@@ -194,7 +196,7 @@ func (api *editorCatAPI) applyFigmaVisualContextSync(r *http.Request, payload fi
 	for _, binding := range payload.Bindings {
 		requestedIDs = append(requestedIDs, binding.TranslationKeyID)
 	}
-	rows, err := api.pool.Query(ctx, `
+	rows, err := api.Pool.Query(ctx, `
         select id::text from project_translation_keys
         where organization_id=$1 and project_id=$2 and id = any($3::uuid[])`,
 		payload.OrganizationID, payload.ProjectID, requestedIDs,
@@ -231,7 +233,8 @@ func (api *editorCatAPI) applyFigmaVisualContextSync(r *http.Request, payload fi
 		filename = "figma-frame.jpg"
 	}
 	objectKey := fmt.Sprintf("visual-context/%s/%s/%s/%s", payload.OrganizationID, payload.ProjectID, screenshotID, filename)
-	ref, _, err := api.objects.Put(ctx, objectstore.PutInput{
+	// The screenshot matching Lambda reads this, so it stays in object storage.
+	ref, _, err := api.objects.ObjectStorage().Put(ctx, objectstore.PutInput{
 		Key:         objectKey,
 		Body:        bytes.NewReader(data),
 		Size:        int64(len(data)),
@@ -252,11 +255,15 @@ func (api *editorCatAPI) applyFigmaVisualContextSync(r *http.Request, payload fi
 	cfg, _ := decodeVisualContextConfig(data, payload.ContentType)
 	name := optionalTrimmedVisualContextName(payload.Name)
 
-	tx, err := api.pool.Begin(ctx)
+	tx, err := api.Pool.Begin(ctx)
 	if err != nil {
 		return nil, err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
+	// A plugin sync on the server's call, with no person behind it.
+	if err = synctag.Tag(ctx, tx, synctag.UserOrSystem("")); err != nil {
+		return nil, err
+	}
 
 	// Without the lock, two syncs of one frame both miss the other's new row in the
 	// delete below and the second insert hits the per-frame unique index.
@@ -303,9 +310,9 @@ func (api *editorCatAPI) applyFigmaVisualContextSync(r *http.Request, payload fi
 	if _, err = tx.Exec(ctx, `
         insert into project_visual_context_screenshots (
             id, organization_id, project_id, stored_file_id, name, filename, content_type,
-            object_location, object_key, status, width, height,
+            object_location, object_key, status, source, width, height,
             figma_file_key, figma_node_id, figma_url
-        ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,'ready',$10,$11,$12,$13,$14)`,
+        ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,'ready','figma',$10,$11,$12,$13,$14)`,
 		screenshotID, payload.OrganizationID, payload.ProjectID, storedFileID, name, filename,
 		payload.ContentType, ref.LocationID, ref.Key, cfg.Width, cfg.Height,
 		payload.FileKey, payload.NodeID, payload.FigmaURL,

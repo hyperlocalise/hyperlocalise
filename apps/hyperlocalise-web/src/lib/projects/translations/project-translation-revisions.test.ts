@@ -19,6 +19,7 @@ import { afterEach, beforeAll, describe, expect, it } from "vite-plus/test";
 
 import { createProjectTestFixture } from "@/api/routes/project/project.fixture";
 import { db, schema } from "@/lib/database/client";
+import { userOrSystemSyncActor } from "@/lib/sync/sync-changes";
 
 import {
   projectTranslationRevisionColumns,
@@ -74,6 +75,7 @@ function saveText(
       organizationId: input.organization.id,
       translationKeyIds: [input.key.id],
       targetLocales: ["fr"],
+      actor: userOrSystemSyncActor(actorUserId),
     },
     async (tx, before) => {
       const saved = await tx

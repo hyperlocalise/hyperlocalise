@@ -17,7 +17,11 @@ import {
   CONTENT_SYNC_LOCALE_PLACEHOLDER,
   contentSyncNeedsPathTemplate,
   contentSyncNeedsProviderFolder,
+  isServiceSyncProvider,
+  RUNNABLE_CONTENT_SYNC_PROVIDERS,
+  SERVICE_SYNC_SETUP,
   type ContentSyncConfig,
+  type ContentSyncProvider,
 } from "./content-sync-types";
 import { isSafeContentSyncFolder, normalizeContentSyncFolder } from "./content-sync-paths";
 import type {
@@ -56,9 +60,12 @@ export function resolveContentSyncTriggerConfig(
 ): WorkspaceAutomationTriggerConfig {
   const mode = buildDefaultContentSyncTriggerMode(config.provider);
   if (mode === "github") {
+    // Only pushes to the branch the sync reads start it; with none set, the dispatcher keeps
+    // to the repository's default branch.
+    const branch = config.branch?.trim();
     return {
       mode: "github",
-      branches: ["**"],
+      branches: branch ? [branch] : ["**"],
       events: ["push"],
     };
   }
@@ -88,11 +95,20 @@ export function resolveContentSyncRepositoryTarget(
 
 export function validateContentSyncConfig(
   config: ContentSyncConfig | null,
+  providers: ReadonlySet<ContentSyncProvider> = RUNNABLE_CONTENT_SYNC_PROVIDERS,
 ): Result<ContentSyncConfig, WorkspaceAutomationConfigValidationError> {
   if (!config) {
     return err({
       code: "content_sync_config_required",
       message: "Content sync requires a provider, resource, and project folder.",
+    });
+  }
+
+  if (!providers.has(config.provider)) {
+    return err({
+      code: "content_sync_provider_not_ready",
+      message:
+        "Content sync runs with GitHub, GitLab or Bitbucket. Use the connector in Integrations for other sources.",
     });
   }
 
@@ -119,6 +135,24 @@ export function validateContentSyncConfig(
     return err({
       code: "content_sync_folder_invalid",
       message: "Choose a safe relative folder path.",
+    });
+  }
+  if (normalized.provider === "contentful" && !normalized.contentTypeIds?.length) {
+    return err({
+      code: "content_sync_content_types_required",
+      message: "Choose which content types to bring in.",
+    });
+  }
+  const setup = isServiceSyncProvider(normalized.provider)
+    ? SERVICE_SYNC_SETUP[normalized.provider]
+    : null;
+  if (
+    (setup?.needsItems && !normalized.items?.length) ||
+    (setup?.hasContainer && !normalized.container)
+  ) {
+    return err({
+      code: "content_sync_items_required",
+      message: "Choose what to bring in.",
     });
   }
   if (contentSyncNeedsPathTemplate(normalized.provider)) {

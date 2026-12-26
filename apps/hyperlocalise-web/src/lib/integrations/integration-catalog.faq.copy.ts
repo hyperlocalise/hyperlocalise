@@ -182,15 +182,15 @@ export const integrationFaqCopy = {
   jira: [
     {
       question: defineMessage({
-        defaultMessage: "What will the Jira connector do?",
-        id: "rPQWvc7V5/",
-        description: "Jira integration FAQ about upcoming behaviour",
+        defaultMessage: "What does the Jira connector do?",
+        id: "24banmuLkg",
+        description: "Jira integration FAQ about what it does",
       }),
       answer: defineMessage({
         defaultMessage:
-          "It will create Jira issues from translation blockers so localisation work sits next to the engineering tickets that block a release.",
-        id: "XzxvmbqgLh",
-        description: "Jira integration FAQ answer about upcoming behaviour",
+          "It turns the QA findings you select, and any query, into Jira issues in the project you choose. Each issue has the text it is about and a link back to Hyperlocalise.",
+        id: "KoaHqeDxMu",
+        description: "Jira integration FAQ answer about what it does",
       }),
     },
     {
@@ -201,8 +201,8 @@ export const integrationFaqCopy = {
       }),
       answer: defineMessage({
         defaultMessage:
-          "Not yet. Request a demo if Jira is a requirement for your bake-off. GitHub, Slack, and TMS connectors are available today.",
-        id: "rBYlxr/ef3",
+          "Yes, for Jira Cloud. Reviewers, localization managers and admins each connect their own Jira account, and issues are created in their name.",
+        id: "UkhrYKJymK",
         description: "Jira integration FAQ answer about availability",
       }),
     },
@@ -214,8 +214,8 @@ export const integrationFaqCopy = {
       }),
       answer: defineMessage({
         defaultMessage:
-          "No. Jira stays the issue tracker. Hyperlocalise would open or update issues when localisation work is blocked.",
-        id: "W/jJUJCSIr",
+          "No. Jira stays the issue tracker. Hyperlocalise creates the issues you choose and links to them, and never changes or closes one.",
+        id: "Qj6COTIni5",
         description: "Jira integration FAQ answer about replacement",
       }),
     },
@@ -223,15 +223,15 @@ export const integrationFaqCopy = {
   linear: [
     {
       question: defineMessage({
-        defaultMessage: "What will the Linear connector do?",
-        id: "qJiaaEFSb/",
-        description: "Linear integration FAQ about upcoming behaviour",
+        defaultMessage: "What does the Linear connector do?",
+        id: "P9zuoNd7yJ",
+        description: "Linear integration FAQ about what it does",
       }),
       answer: defineMessage({
         defaultMessage:
-          "It will turn translation blockers into Linear issues so launch work stays beside the rest of your product pipeline.",
-        id: "un50kSQ0tE",
-        description: "Linear integration FAQ answer about upcoming behaviour",
+          "It turns the QA findings you select, and any query, into Linear issues in the team you choose. Each issue has the text it is about and a link back to Hyperlocalise.",
+        id: "E9ofvynFxq",
+        description: "Linear integration FAQ answer about what it does",
       }),
     },
     {
@@ -242,8 +242,8 @@ export const integrationFaqCopy = {
       }),
       answer: defineMessage({
         defaultMessage:
-          "Not yet. Request a demo if Linear tracking is part of your evaluation. GitHub and Slack connectors are available today.",
-        id: "V/ONCrSN83",
+          "Yes. Reviewers, localization managers and admins each connect their own Linear account, and issues are created in their name.",
+        id: "AWK2XSX4Gu",
         description: "Linear integration FAQ answer about availability",
       }),
     },
@@ -255,8 +255,8 @@ export const integrationFaqCopy = {
       }),
       answer: defineMessage({
         defaultMessage:
-          "Issue creation will be tied to review findings you can inspect. Agents draft; humans decide what becomes a ticket.",
-        id: "PJPr/v4DPe",
+          "Not unless you set that up. With the connector, a person picks the findings that become issues.",
+        id: "kRAbW37Jjj",
         description: "Linear integration FAQ answer about agents",
       }),
     },
@@ -352,21 +352,21 @@ export const integrationFaqCopy = {
       }),
       answer: defineMessage({
         defaultMessage:
-          "No. Phrase stays the TMS. Hyperlocalise connects with OAuth so you can browse projects and jobs while review happens in one workspace.",
-        id: "0p5WQuKRxM",
+          "No. Phrase stays the TMS. Hyperlocalise copies its term bases and translation memories, and workflows can send files to Phrase and bring the translations back.",
+        id: "w6mQAYgSVq",
         description: "Phrase integration FAQ answer about replacement",
       }),
     },
     {
       question: defineMessage({
-        defaultMessage: "Which Phrase projects can we see?",
-        id: "cW7LPbKSKA",
+        defaultMessage: "Can we open Phrase projects in Hyperlocalise?",
+        id: "FuoqZUDdL2",
         description: "Phrase integration FAQ about projects",
       }),
       answer: defineMessage({
         defaultMessage:
-          "The ones the signed-in Phrase user can already access. Hyperlocalise does not create a parallel project tree.",
-        id: "xlC6DgdS/K",
+          "No. Phrase projects and jobs stay in Phrase. A workflow works with a Phrase project by its ID, with the access of the Phrase account you connect.",
+        id: "52G/yzn1UX",
         description: "Phrase integration FAQ answer about projects",
       }),
     },
@@ -378,8 +378,8 @@ export const integrationFaqCopy = {
       }),
       answer: defineMessage({
         defaultMessage:
-          "Yes. Keep GitHub as the repo, Phrase as the TMS, and Hyperlocalise as the review and automation layer between them.",
-        id: "QI91o/04Ez",
+          "Yes. Hyperlocalise syncs your files with GitHub, and a workflow can send them to Phrase and bring the translations back.",
+        id: "nJJO83infg",
         description: "Phrase integration FAQ answer about GitHub",
       }),
     },
@@ -705,9 +705,8 @@ export const integrationFaqCopy = {
         description: "Zernio integration FAQ about API keys",
       }),
       answer: defineMessage({
-        defaultMessage:
-          "In Integrations. Then attach the Zernio tool to an automation, or call it from the hosted MCP server.",
-        id: "HymvRKrjf8",
+        defaultMessage: "In Integrations. Then attach the Zernio tool to an automation.",
+        id: "PbLPwOTjOq",
         description: "Zernio integration FAQ answer about API keys",
       }),
     },

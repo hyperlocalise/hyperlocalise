@@ -15,7 +15,7 @@
   },
   "favicon": "/favicon.svg",
   "fonts": {
-    "family": "Inter"
+    "family": "Manrope"
   },
   "navbar": {
     "links": [
@@ -34,6 +34,10 @@
       {
         "label": "CLI",
         "href": "/cli"
+      },
+      {
+        "label": "Skills",
+        "href": "/skills"
       }
     ],
     "primary": {
@@ -113,7 +117,7 @@
     }
   },
   "search": {
-    "prompt": "Search Platform, Desktop app, CLI, and API docs"
+    "prompt": "Search Platform, Desktop app, API, CLI, and Skills docs"
   },
   "api": {
     "playground": {
@@ -175,6 +179,7 @@
                       "platform/translation/workflows",
                       "platform/translation/start",
                       "platform/cat",
+                      "platform/translation/editor-layout",
                       "platform/translation/keyboard-shortcuts",
                       "platform/translation/merge-strings",
                       "platform/translation/jobs",
@@ -252,6 +257,7 @@
                       "platform/connections/contentful",
                       "integrations/google-drive",
                       "platform/connections/intercom",
+                      "platform/connections/zendesk",
                       "platform/connections/sanity",
                       "platform/connections/sanity-studio-plugin",
                       "platform/connections/webflow",
@@ -263,6 +269,9 @@
                       "platform/connections/hubspot",
                       "platform/connections/mailchimp",
                       "platform/connections/linear",
+                      "platform/connections/jira",
+                      "platform/connections/notion",
+                      "platform/connections/notion-pages",
                       "platform/connections/canva",
                       "platform/connections/figma",
                       "platform/connections/design-tools",
@@ -280,6 +289,9 @@
                       "platform/developers/projects-and-queries",
                       "platform/developers/custom-fields",
                       "platform/developers/strings-and-key-jobs",
+                      "platform/developers/html-preview-bundles",
+                      "platform/developers/storybook-addon",
+                      "platform/developers/unity-plugin",
                       "platform/mcp",
                       "platform/developers/mcp-tools",
                       "platform/developers/webhooks",
@@ -327,6 +339,7 @@
                       "platform/workspace/teams",
                       "platform/workspace/roles",
                       "platform/workspace/ai-engine",
+                      "platform/workspace/turn-off-ai",
                       "platform/workspace/notifications",
                       "platform/workspace/activity-logs",
                       "platform/workspace/reports",
@@ -407,6 +420,7 @@
                     "group": "Workspace",
                     "pages": [
                       "desktop/workspace/localisation",
+                      "desktop/workspace/offline",
                       "desktop/workspace/knowledge",
                       "desktop/workspace/settings"
                     ],
@@ -451,6 +465,26 @@
                   "slug": "operationId",
                   "overlays": ["overlays/public-api.yaml"]
                 }
+              }
+            ]
+          },
+          {
+            "product": "Skills",
+            "description": "Internationalisation and localisation skills for coding agents.",
+            "icon": "wand-magic-sparkles",
+            "groups": [
+              {
+                "group": "Agent skills",
+                "pages": [
+                  "skills/index",
+                  "skills/i18n-engineer",
+                  "skills/audit-i18n",
+                  "skills/review-i18n",
+                  "skills/break-localisation",
+                  "skills/add-context",
+                  "skills/improve-i18n",
+                  "skills/hyperlocalise"
+                ]
               }
             ]
           },
@@ -563,6 +597,7 @@
                     "group": "Guides",
                     "pages": [
                       "cli/guides/react-intl",
+                      "cli/guides/screenshots-from-ci",
                       "cli/workflows/translate-changed-strings",
                       "cli/workflows/local-generation",
                       "cli/workflows/tms-curation-loop",
@@ -616,7 +651,11 @@
                           "cli/storage/lokalise",
                           "cli/storage/phrase",
                           "cli/storage/poeditor",
-                          "cli/storage/smartling"
+                          "cli/storage/pontoon",
+                          "cli/storage/smartling",
+                          "cli/storage/tolgee",
+                          "cli/storage/transifex",
+                          "cli/storage/weblate"
                         ],
                         "root": "cli/storage/overview",
                         "directory": "accordion",
@@ -639,7 +678,8 @@
                               "cli/commands/init",
                               "cli/commands/run",
                               "cli/commands/extract",
-                              "cli/commands/pack"
+                              "cli/commands/pack",
+                              "cli/commands/pseudo"
                             ]
                           },
                           {
@@ -655,7 +695,8 @@
                             "group": "Sync translations",
                             "pages": [
                               "cli/commands/sync-push",
-                              "cli/commands/sync-pull"
+                              "cli/commands/sync-pull",
+                              "cli/commands/screenshots"
                             ]
                           },
                           {
@@ -697,6 +738,11 @@
                         "root": "changelog",
                         "directory": "accordion",
                         "pages": [
+                          "changelog/v1-21-0",
+                          "changelog/v1-20-0",
+                          "changelog/v1-19-1",
+                          "changelog/v1-19-0",
+                          "changelog/v1-18-0",
                           "changelog/v1-17-0",
                           "changelog/v1-16-0",
                           "changelog/v1-15-1",
@@ -730,11 +776,17 @@
                     "pages": [
                       "contributing/docs-contributions",
                       "contributing/development",
+                      "contributing/e2e-testing",
                       "contributing/canva-app-oauth",
                       "contributing/figma-plugin-oauth",
                       "contributing/google-drive-oauth",
+                      "contributing/notion-oauth",
                       "contributing/sanity-studio-plugin",
                       "contributing/lambda-deploy",
+                      "contributing/protobuf",
+                      "contributing/harmonia",
+                      "contributing/usage-metering",
+                      "contributing/synced-table-writers",
                       "contributing/release-maintenance"
                     ],
                     "expanded": false

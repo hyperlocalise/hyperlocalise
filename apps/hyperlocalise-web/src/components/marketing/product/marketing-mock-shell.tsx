@@ -16,6 +16,7 @@ import type { ReactNode } from "react";
 import Image from "next/image";
 
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
 
 export type MarketingMockVariant = "full" | "embedded";
 export type MarketingMockMeshPosition = "left" | "right";
@@ -65,7 +66,7 @@ export function MarketingMockShell({
           className="pointer-events-none object-cover object-center"
         />
       ) : (
-        <div aria-hidden className="absolute inset-0 bg-muted/40" />
+        <div aria-hidden className="absolute inset-0 bg-muted-faint" />
       )}
       {showMesh && isSplit ? (
         <div
@@ -76,7 +77,12 @@ export function MarketingMockShell({
           )}
         />
       ) : null}
-      <div className="relative flex h-full items-center p-5 sm:p-7 lg:p-8">{visual}</div>
+      <div
+        data-slot="marketing-mock-visual"
+        className="relative flex h-full items-center p-5 sm:p-7 lg:p-8"
+      >
+        {visual}
+      </div>
     </div>
   );
 
@@ -85,13 +91,15 @@ export function MarketingMockShell({
       {aside}
     </div>
   ) : showSidebar ? (
-    <div className="relative bg-background">{sidebar}</div>
+    <Box position="relative" background="canvas">
+      {sidebar}
+    </Box>
   ) : null;
 
   return (
     <div
       className={cn(
-        "overflow-hidden rounded-xl border border-border bg-background shadow-2xl shadow-gray-alpha-100",
+        "overflow-hidden rounded-xl border border-border bg-background shadow-floating",
         className,
       )}
     >

@@ -11,9 +11,13 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect } from "storybook/test";
+import { useState } from "react";
+import { http, HttpResponse } from "msw";
+import { expect, fn, screen, waitFor, within } from "storybook/test";
 
-import { JobsPageView, type JobRow } from "./jobs-page-view";
+import { type JobRow } from "./job-row";
+import { JobsPageStore } from "./jobs-page-store";
+import { JobsPageView } from "./jobs-page-view";
 
 const fixedNow = Date.UTC(2026, 5, 6, 12, 0, 0);
 
@@ -112,13 +116,25 @@ export const WorkspaceJobs: Story = {
     isTmsLoading: false,
     now: fixedNow,
   },
-  play: async ({ canvas, canvasElement }) => {
-    await expect(canvas.getByRole("heading", { name: "Jobs" })).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Filter" })).toBeInTheDocument();
-    await expect(canvas.getByText("Translate marketing homepage")).toBeInTheDocument();
-    await expect(canvas.getByText("Running")).toBeInTheDocument();
-    await expect(canvas.getByText("Waiting for review")).toBeInTheDocument();
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await expect(await canvas.findByRole("heading", { name: "Jobs" })).toBeInTheDocument();
+    await expect(await canvas.findByRole("button", { name: "Filter" })).toBeInTheDocument();
+    await userEvent.click(await canvas.findByRole("tab", { name: "TMS" }));
+    await expect(await canvas.findByText("Translate marketing homepage")).toBeInTheDocument();
+    await expect(await canvas.findByText("Running")).toBeInTheDocument();
+    await expect(await canvas.findByText("Waiting for review")).toBeInTheDocument();
     await expect(canvasElement.querySelector("table")).toBeNull();
+
+    const filter = await canvas.findByRole("button", { name: "Filter" });
+    await userEvent.click(filter);
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.click(await body.findByRole("menuitem", { name: "Status" }));
+    await userEvent.click(await body.findByRole("menuitemradio", { name: "Running" }));
+    await expect(
+      await canvas.findByRole("button", { name: "Status: Running. Change" }),
+    ).toBeInTheDocument();
+    await userEvent.keyboard("{Escape}{Escape}");
+    await expect(filter).toHaveFocus();
   },
 };
 
@@ -145,6 +161,20 @@ function nativeFileJob(id: string, locale: string, overrides: Partial<JobRow> = 
     ...overrides,
   });
 }
+
+export const FilteredJobs: Story = {
+  args: { ...WorkspaceJobs.args, statusFilter: "waiting_for_review", onStatusFilterChange: fn() },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole("tab", { name: "TMS" }));
+    await expect(
+      await canvas.findByRole("button", { name: /^Status: .*Change$/ }),
+    ).toBeInTheDocument();
+    const page = within(document.body);
+    await userEvent.click(canvas.getByRole("button", { name: "Filter 1" }));
+    await userEvent.click(await page.findByRole("menuitem", { name: /^Status/ }));
+    await expect(await page.findByRole("menuitemradio", { name: "Failed" })).toBeInTheDocument();
+  },
+};
 
 export const MyJobs: Story = {
   args: {
@@ -205,12 +235,31 @@ export const MyJobs: Story = {
     await expect(canvas.getByText("View error")).toBeInTheDocument();
     await expect(canvas.queryByText("en-US.json")).toBeNull();
 
-    await userEvent.click(canvas.getByRole("button", { name: "Show Completed" }));
+    await userEvent.click(canvas.getByRole("button", { name: /^Completed/ }));
     await expect(canvas.getByText("en-US.json")).toBeInTheDocument();
     await expect(canvas.getByText(/3 jobs/)).toBeInTheDocument();
 
     await userEvent.click(canvas.getByRole("tab", { name: /Assigned to me/ }));
     await expect(canvas.getByRole("region", { name: "No recent activity" })).toBeInTheDocument();
+  },
+};
+
+export const MyJobsAllDone: Story = {
+  args: {
+    ...MyJobs.args,
+    createdNativeJobs: [nativeFileJob("job_it", "it-IT"), nativeFileJob("job_es", "es-ES")],
+    tmsJobs: [],
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("You're all caught up")).toBeInTheDocument();
+    await expect(canvas.getByRole("region", { name: "Completed" })).toBeInTheDocument();
+  },
+};
+
+export const MyJobsNothingYet: Story = {
+  args: { ...MyJobs.args, createdNativeJobs: [], tmsJobs: [] },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Nothing is assigned to you yet.")).toBeInTheDocument();
   },
 };
 
@@ -321,9 +370,7 @@ export const ProjectJobsKanban: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Board" }));
     await expect(canvas.getByRole("region", { name: "Queued, 2 jobs" })).toBeInTheDocument();
     await expect(canvas.getByRole("region", { name: "Failed, 1 job" })).toBeInTheDocument();
-    await expect(
-      canvas.getByRole("button", { name: "Expand Cancelled column" }),
-    ).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: /Cancelled$/ })).toBeInTheDocument();
     await expect(canvas.queryByRole("button", { name: "Filter" })).toBeNull();
   },
 };
@@ -382,12 +429,126 @@ export const TmsConnectionRequired: Story = {
     tmsError: new Error("Crowdin needs a user connection."),
     renderError: ({ error }) => (
       <div>
-        <p className="text-sm font-medium text-flame-100">Connect Crowdin to view provider jobs.</p>
+        <p className="text-sm font-medium text-destructive">
+          Connect Crowdin to view provider jobs.
+        </p>
         {error instanceof Error ? (
           <p className="mt-1 text-xs text-muted-foreground">{error.message}</p>
         ) : null}
       </div>
     ),
     now: fixedNow,
+  },
+};
+
+export const SelectedRows: Story = {
+  args: {
+    organizationSlug: "acme",
+    canManageJobs: true,
+    nativeJobs: ["de-DE", "fr-FR", "ja-JP", "vi-VN"].map((locale, index) =>
+      nativeFileJob(`job_selected_${locale}`, locale, {
+        status: index === 0 ? "succeeded" : "running",
+        completedAt: null,
+      }),
+    ),
+    isNativeLoading: false,
+    now: fixedNow,
+  },
+  render: function SelectedRowsPage(args) {
+    const [pageStore] = useState(() => new JobsPageStore(undefined, new URLSearchParams()));
+    return <JobsPageView {...args} pageStore={pageStore} />;
+  },
+  play: async ({ canvas, userEvent }) => {
+    // The first checkbox selects the whole day.
+    const rows = await canvas.findAllByRole("checkbox");
+    await userEvent.click(rows[1]!);
+    await userEvent.keyboard("{Shift>}");
+    await userEvent.click(rows[3]!);
+    await userEvent.keyboard("{/Shift}");
+    const bar = within(canvas.getByRole("toolbar", { name: "Actions for selected rows" }));
+    await expect(bar.getByText("3 selected")).toBeInTheDocument();
+  },
+};
+
+/** The question names every job that goes, with its languages, and says which ones stay. */
+export const DeleteSelected: Story = {
+  ...SelectedRows,
+  args: {
+    ...SelectedRows.args,
+    nativeJobs: ["de-DE", "fr-FR", "ja-JP", "vi-VN"].map((locale, index) =>
+      nativeFileJob(`job_selected_${locale}`, locale, {
+        status: index === 2 ? "running" : "succeeded",
+        completedAt: null,
+      }),
+    ),
+  },
+  play: async ({ canvas, userEvent }) => {
+    for (const box of await canvas.findAllByRole("checkbox", { name: /^Select (?!all)/ })) {
+      if (box.getAttribute("aria-checked") !== "true") await userEvent.click(box);
+    }
+    const bar = within(canvas.getByRole("toolbar", { name: "Actions for selected rows" }));
+    await userEvent.click(bar.getByRole("button", { name: "Delete" }));
+    const dialog = await screen.findByRole("alertdialog", { name: "Delete 3 jobs?" });
+    await expect(within(dialog).getAllByRole("listitem")).toHaveLength(3);
+    await expect(within(dialog).getByText(/^1 job stays/)).toBeInTheDocument();
+    await waitFor(() => expect(dialog).toBeVisible());
+  },
+};
+
+/** Nothing changed, so the rows stay selected and the bar says why. */
+export const SelectedRowsNotUpdated: Story = {
+  ...SelectedRows,
+  parameters: {
+    msw: {
+      handlers: [
+        http.post("*/v1/orgs/:organizationSlug/jobs/bulk", () =>
+          HttpResponse.json(
+            { error: "internal", message: "The server is busy. Try again in a minute." },
+            { status: 500 },
+          ),
+        ),
+      ],
+    },
+  },
+  play: async (context) => {
+    await SelectedRows.play?.(context);
+    const { canvas, userEvent } = context;
+    const bar = within(canvas.getByRole("toolbar", { name: "Actions for selected rows" }));
+    await userEvent.click(bar.getByRole("button", { name: "Urgent" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Mark as urgent" }));
+    await expect(await bar.findByRole("alert")).toHaveTextContent(
+      "Couldn't update the selected jobs",
+    );
+  },
+};
+
+/** Two jobs changed and one could not: the bar says so, and the one left stays selected. */
+export const SelectedRowsPartlyUpdated: Story = {
+  ...SelectedRows,
+  parameters: {
+    msw: {
+      handlers: [
+        http.post("*/v1/orgs/:organizationSlug/jobs/bulk", async ({ request }) => {
+          const { jobIds } = (await request.json()) as { jobIds: string[] };
+          return HttpResponse.json({
+            jobs: jobIds.map((id, index) =>
+              index === 0
+                ? { id, outcome: "failed", error: "job_action_unavailable" }
+                : { id, outcome: "updated" },
+            ),
+          });
+        }),
+      ],
+    },
+  },
+  play: async (context) => {
+    await SelectedRows.play?.(context);
+    const { canvas, userEvent } = context;
+    const bar = within(canvas.getByRole("toolbar", { name: "Actions for selected rows" }));
+    await userEvent.click(bar.getByRole("button", { name: "Urgent" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Mark as urgent" }));
+    await waitFor(() => expect(bar.getByText("2 jobs updated")).toBeVisible());
+    await expect(bar.getByText(/couldn't take this change and is still selected/)).toBeVisible();
+    await expect(bar.getByText("1 selected")).toBeVisible();
   },
 };

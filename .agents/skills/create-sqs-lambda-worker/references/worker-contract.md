@@ -12,6 +12,30 @@ Each record is decoded and processed independently. Return one item identifier
 per failed record so successful records are acknowledged while failed records
 are retried or sent to the DLQ.
 
+## Logs
+
+Use `internal/servicelog/lambdalog`, not a logger of your own:
+
+```go
+logger := lambdalog.Setup("<worker-name>-lambda") // first line of main
+lambdalog.Fatal("connect_database", err)          // in place of log.Fatal
+
+retry := lambdalog.Message(ctx, logger, record, func(ctx context.Context) lambdalog.Result {
+    servicelog.Identify(ctx, "organization_id", orgID, "project_id", projectID, "job_id", jobID)
+    servicelog.NoteContext(ctx, "entries", count)
+    return lambdalog.Completed("<worker>_completed")
+})
+```
+
+- Return `Completed`, `Skipped`, `Rejected`, `Refused`, `Failed` or `FailedCode`. Ask for another
+  delivery with `.Again()`, or `.AgainUnless(final)` when the worker knows its last delivery.
+- Call `Identify` as soon as an ID is known, so a failure right after it can be traced. Pass the
+  `ctx` the function is given on to everything it calls.
+- Use `FailedCode` when the error's text may quote customer content. Never log file names, paths,
+  customer text, file contents or secrets.
+- Use the same field names as other services: `stored_file_id` for an uploaded file,
+  `source_file_id` for a project's source file.
+
 ## Artifact shape
 
 The build target must produce exactly one executable at:
@@ -38,6 +62,7 @@ Queue workers that connect to the shared Hyperlocalise Postgres secret use the
 | --- | --- | --- |
 | `DATABASE_URL_SECRET_ARN` | yes | Secrets Manager ARN for the runtime secret |
 | `DATABASE_SECRET_KEY` | yes | JSON field name inside the secret (`DATABASE_URL`) |
+| `DATABASE_POOLER_SECRET_KEY` | no | JSON field holding the PgBouncer URL (`DATABASE_POOLER_URL`); `ConfigFromEnv()` prefers it. Session-level features (advisory locks, `LISTEN`) need `DirectConfigFromEnv()` |
 | `DATABASE_URL_SECRET_CACHE_TTL_SECONDS` | no | Warm-cache TTL in seconds (default 300) |
 
 Application bootstrap:

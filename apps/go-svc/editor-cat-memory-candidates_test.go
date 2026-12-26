@@ -1,0 +1,65 @@
+package main
+
+import (
+	"encoding/json"
+	"net/http"
+	"strings"
+	"testing"
+
+	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/memorymatch"
+	"github.com/stretchr/testify/require"
+)
+
+// The search leaves out the words that are in many entries, as long as enough other words remain,
+// and still finds the closest entry.
+func TestEditorCatMemorySearchLeavesOutCommonWords(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "translator")
+	memoryID := scope.MustMemory(t, "", "Product TM")
+	mustAttachMemory(t, scope, scope.ProjectID, memoryID)
+	// Words that no other test's entries hold, so that they are only as common as here.
+	common := "the" + strings.ReplaceAll(uuid.NewString(), "-", "")
+	rare := "rare" + strings.ReplaceAll(uuid.NewString(), "-", "")
+	mustMemoryEntry(t, scope, memoryID, "en", "fr", "Save "+common+" "+rare+" folder", "Enregistrer")
+	_, err := scope.Pool.Exec(t.Context(), `
+        insert into memory_entries (
+            memory_id, source_locale, target_locale, source_text, normalized_source_text, target_text,
+            match_score, provenance, created_by_user_id
+        )
+        select $1, 'en', 'fr', text, text, 'Ouvrir ' || n, 100, 'manual', $2
+        from generate_series(1, 5000) as n
+        cross join lateral (select 'Open ' || $3::text || ' item' || n as text) as texts`,
+		memoryID, scope.UserID, common)
+	require.NoError(t, err)
+	_, err = scope.Pool.Exec(t.Context(), `analyze memory_entries`)
+	require.NoError(t, err)
+
+	queries, err := memorymatch.LoadWordQueries(t.Context(), scope.Pool, []string{
+		"Save " + common + " " + rare,
+		// One in three words at most is left out, so none of two.
+		common + " " + rare,
+		"...",
+	})
+	require.NoError(t, err)
+	require.Len(t, queries.Search, 3)
+	require.NotContains(t, queries.Search[0], common)
+	require.Contains(t, queries.Search[0], "'save'")
+	require.Contains(t, queries.Search[0], rare)
+	require.Contains(t, queries.Rank[0], common, "every word counts for the order")
+	require.Contains(t, queries.Search[1], common)
+	require.Contains(t, queries.Search[1], rare)
+	require.Empty(t, queries.Search[2])
+	require.Empty(t, queries.Rank[2])
+
+	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/concordance"),
+		`{"sourceLocale":"en","targetLocale":"fr","sourceText":"Save `+common+` `+rare+`"}`)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	var body struct {
+		Concordance struct {
+			TranslationMemoryMatches []editorCatMemoryMatch `json:"translationMemoryMatches"`
+		} `json:"concordance"`
+	}
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+	require.NotEmpty(t, body.Concordance.TranslationMemoryMatches)
+	require.Equal(t, "Enregistrer", body.Concordance.TranslationMemoryMatches[0].TargetText)
+}

@@ -75,7 +75,14 @@ vi.mock("@/lib/database/client", () => ({
   },
 }));
 
+vi.mock("@/lib/sync/sync-changes", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/sync/sync-changes")>()),
+  SYNC_CHANGES_RESET_THRESHOLD: 5000,
+  tagSyncChanges: vi.fn(async () => undefined),
+}));
+
 vi.mock("./project-translation-revisions", () => ({
+  loadJobStartedAt: vi.fn(async () => null),
   projectTranslationRevisionColumns: {},
   recordProjectTranslationRevisions: vi.fn(async () => new Map()),
   writeProjectTranslations: vi.fn(

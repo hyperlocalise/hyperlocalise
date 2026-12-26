@@ -44,6 +44,8 @@ export const XLSX_SHEET_SEPARATOR = "!";
 const XLSX_MAX_UNZIPPED_BYTES = 256 * 1024 * 1024;
 const LETTER_PATTERN = /\p{L}/u;
 const HIDDEN_SHEET_STATE_NONE = 0;
+/** Zero-based index of XFD, the last column Excel has. */
+export const MAX_COLUMN_INDEX = 16_383;
 
 export type XlsxWorkbookError = { code: "invalid_xlsx" } | { code: "xlsx_too_large" };
 
@@ -63,10 +65,97 @@ export type XlsxCell = {
   hasFormula: boolean;
 };
 
+export type XlsxCellCoord = {
+  row: number;
+  col: number;
+};
+
+export type XlsxMergeRange = {
+  start: XlsxCellCoord;
+  end: XlsxCellCoord;
+};
+
+/**
+ * Finds the top-left anchor of the merge range covering a cell. Ranges are kept as they are
+ * declared and indexed per column on first lookup, so a merge spanning a whole sheet costs
+ * the same as a small one.
+ */
+export class XlsxMergedCells {
+  private readonly ranges: readonly XlsxMergeRange[];
+  private readonly byColumn = new Map<number, XlsxMergeRange[]>();
+
+  constructor(ranges: readonly XlsxMergeRange[]) {
+    this.ranges = ranges;
+  }
+
+  anchorOf(row: number, column: number): XlsxCellCoord | undefined {
+    if (this.ranges.length === 0) {
+      return undefined;
+    }
+    const ranges = this.columnRanges(column);
+    // Merges in one sheet never overlap, so the ranges covering a column are disjoint in
+    // rows: the candidate is the last range starting at or above `row`.
+    let low = 0;
+    let high = ranges.length - 1;
+    let found: XlsxMergeRange | undefined;
+    while (low <= high) {
+      const middle = (low + high) >> 1;
+      const range = ranges[middle];
+      if (range.start.row <= row) {
+        found = range;
+        low = middle + 1;
+      } else {
+        high = middle - 1;
+      }
+    }
+    return found && row <= found.end.row ? found.start : undefined;
+  }
+
+  /**
+   * The first column from `column` on that no range covers in the rows `isWritten` accepts.
+   * A range is passed only when the column after it `fits`, so one that spans the whole sheet
+   * does not move the column.
+   */
+  freeColumn(
+    column: number,
+    rowCount: number,
+    isWritten: (row: number) => boolean,
+    fits: (column: number) => boolean,
+  ): number {
+    let free = column;
+    const ranges = this.ranges.toSorted((left, right) => left.start.col - right.start.col);
+    for (const { start, end } of ranges) {
+      if (start.col > free || free > end.col || !fits(end.col + 1)) {
+        continue;
+      }
+      for (let row = start.row; row <= Math.min(end.row, rowCount - 1); row += 1) {
+        if (isWritten(row)) {
+          free = end.col + 1;
+          break;
+        }
+      }
+    }
+    return free;
+  }
+
+  private columnRanges(column: number): XlsxMergeRange[] {
+    let ranges = this.byColumn.get(column);
+    if (!ranges) {
+      ranges = this.ranges
+        .filter((range) => range.start.col <= column && column <= range.end.col)
+        .toSorted((left, right) => left.start.row - right.start.row);
+      this.byColumn.set(column, ranges);
+    }
+    return ranges;
+  }
+}
+
 export type XlsxSheet = {
   name: string;
   /** Cells by zero-based row, then zero-based column. */
   rows: ReadonlyMap<number, ReadonlyMap<number, XlsxCell>>;
+  /** Merge ranges, resolved to their top-left anchor on lookup. */
+  mergedCells: XlsxMergedCells;
   /** One past the last row with a value. */
   rowCount: number;
   /** One past the last column with a value, across all rows. */
@@ -90,6 +179,8 @@ export type XlsxImportOptions = {
     source?: number | null;
     context?: number | null;
     maxLength?: number | null;
+    /** Column each target locale's translations are written to, for example `{ fr: 10 }`. */
+    targets?: Readonly<Record<string, number>>;
   };
 };
 
@@ -184,6 +275,44 @@ function readSheetCells(sheet: XLSX.WorkSheet) {
   return { rows, rowCount, columnCount };
 }
 
+function readSheetMergedCells(sheet: XLSX.WorkSheet): XlsxMergedCells {
+  const merges = sheet["!merges"];
+  const ranges: XlsxMergeRange[] = [];
+  if (Array.isArray(merges)) {
+    for (const range of merges) {
+      if (!range?.s || !range?.e || range.e.r < range.s.r || range.e.c < range.s.c) {
+        continue;
+      }
+      ranges.push({
+        start: { row: range.s.r, col: range.s.c },
+        end: { row: range.e.r, col: range.e.c },
+      });
+    }
+  }
+  return new XlsxMergedCells(ranges);
+}
+
+function xlsxMetaValue(
+  rows: ReadonlyMap<number, ReadonlyMap<number, XlsxCell>>,
+  mergedCells: XlsxMergedCells,
+  row: number,
+  column: number,
+  firstRow: number,
+): string {
+  if (column < 0) {
+    return "";
+  }
+  const direct = rows.get(row)?.get(column)?.value ?? "";
+  if (direct) {
+    return direct;
+  }
+  const anchor = mergedCells.anchorOf(row, column);
+  if (!anchor || anchor.row < firstRow) {
+    return "";
+  }
+  return rows.get(anchor.row)?.get(anchor.col)?.value ?? "";
+}
+
 function headerRow(rows: ReadonlyMap<number, ReadonlyMap<number, XlsxCell>>): string[] {
   const first = rows.get(0);
   if (!first) {
@@ -256,17 +385,18 @@ export async function loadXlsxWorkbook(
       return;
     }
     const { rows, rowCount, columnCount } = readSheetCells(worksheet);
+    const mergedCells = readSheetMergedCells(worksheet);
     const columns = resolveXlsxHeaderColumns(headerRow(rows));
     const rowKeys = new Map<number, string>();
     for (let row = 1; row < rowCount; row += 1) {
-      let key = (columns.key >= 0 ? (rows.get(row)?.get(columns.key)?.value ?? "") : "").trim();
+      let key = xlsxMetaValue(rows, mergedCells, row, columns.key, 1).trim();
       if (!key || seenKeys.has(key)) {
         key = uniqueXlsxRowKey(seenKeys, name, row);
       }
       seenKeys.add(key);
       rowKeys.set(row, key);
     }
-    sheets.push({ name, rows, rowCount, columnCount, columns, rowKeys });
+    sheets.push({ name, rows, mergedCells, rowCount, columnCount, columns, rowKeys });
   });
   return ok({ sheets, archive: archive.value });
 }
@@ -330,7 +460,7 @@ export function readXlsxEntries(
       }
       let key = scheme ? "" : (sheet.rowKeys.get(row) ?? "");
       if (!key) {
-        key = xlsxCellValue(sheet, row, keyColumn).trim();
+        key = xlsxMetaValue(sheet.rows, sheet.mergedCells, row, keyColumn, firstRow).trim();
         if (!key || seenKeys.has(key)) {
           key = uniqueXlsxRowKey(seenKeys, sheet.name, row);
         }
@@ -341,8 +471,10 @@ export function readXlsxEntries(
         text: xlsxCellValue(sheet, row, column),
         sheet: sheet.name,
         cell: xlsxCellAddress(row, column),
-        comment: xlsxCellValue(sheet, row, commentColumn).trim(),
-        maxLength: parseMaxLength(xlsxCellValue(sheet, row, maxLengthColumn)),
+        comment: xlsxMetaValue(sheet.rows, sheet.mergedCells, row, commentColumn, firstRow).trim(),
+        maxLength: parseMaxLength(
+          xlsxMetaValue(sheet.rows, sheet.mergedCells, row, maxLengthColumn, firstRow),
+        ),
       });
     }
   }

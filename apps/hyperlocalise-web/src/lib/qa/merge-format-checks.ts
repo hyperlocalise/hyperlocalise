@@ -10,9 +10,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { ContentEditorFormatCheck } from "@/components/content-editor/shared/types";
+import type { ContentEditorFormatCheck } from "@/packages/strings/describing-strings/string-types";
 
 import { SCAN_FORMAT_CHECK_IDS } from "./map-finding-to-format-check";
+import { QA_CUSTOM_CHECK_ID_PREFIX } from "@/packages/qa/setting-checks/qa-policy";
 
 const LIVE_UNAVAILABLE_CHECK_ID = "validation-unavailable";
 
@@ -33,6 +34,10 @@ for (const [checkType, id] of Object.entries(SCAN_FORMAT_CHECK_IDS)) {
 }
 
 function familyForCheck(check: ContentEditorFormatCheck) {
+  // Live checks carry the rule's id and scan findings do not, but both name it in the message.
+  if (check.id.startsWith(QA_CUSTOM_CHECK_ID_PREFIX)) {
+    return `custom_check:${check.message}`;
+  }
   if (CHECK_FAMILY_BY_ID[check.id]) {
     return CHECK_FAMILY_BY_ID[check.id];
   }
@@ -52,7 +57,9 @@ function familyForCheck(check: ContentEditorFormatCheck) {
 }
 
 function liveCoversFamily(live: readonly ContentEditorFormatCheck[], family: string) {
-  if (family === "placeholder") {
+  // go-svc checks whitespace in the same pass as placeholders and syntax, so a live format
+  // result covers it even when the whitespace passed and has no row of its own.
+  if (family === "placeholder" || family === "whitespace_mismatch") {
     return live.some(
       (check) =>
         check.category === "placeholder" ||
@@ -109,4 +116,16 @@ export function mergeLiveAndScanFormatChecks(
     merged.push(check);
   }
   return merged;
+}
+
+/** Leaves out spelling checks of `text` on a word the project's dictionaries accept there. */
+export function withoutAcceptedSpelling(
+  checks: readonly ContentEditorFormatCheck[],
+  text: string,
+  acceptsWord: (word: string, text: string) => boolean,
+): ContentEditorFormatCheck[] {
+  return checks.filter((check) => {
+    const word = check.category === "spelling" ? check.relatedTokens?.[0] : undefined;
+    return !word || !acceptsWord(word, text);
+  });
 }

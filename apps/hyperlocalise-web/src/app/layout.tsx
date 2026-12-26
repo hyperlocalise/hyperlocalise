@@ -19,6 +19,7 @@ import {
   brandLogomarkLightModeSvgSrc,
 } from "@/lib/brand/brand-assets";
 import { getAppLocale } from "@/lib/app-i18n/server-locale";
+import { localeDirection } from "@/lib/i18n/locales";
 import { PRIVATE_ROBOTS } from "@/lib/seo/robots-metadata";
 import { appLocaleToBcp47Tag } from "@/lib/seo/bcp47-locale";
 import { SITE_URL } from "@/lib/seo/site-url";
@@ -29,7 +30,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: "Hyperlocalise | The Best Agentic Localisation Platform",
   description:
-    "Hyperlocalise is an AI workforce that helps teams launch globally in days — with market nuance, translation, and first-class human review.",
+    "Hyperlocalise is an AI workforce that helps teams launch globally in days, with market nuance, translation, and first-class human review.",
   robots: PRIVATE_ROBOTS,
   icons: {
     icon: [
@@ -51,5 +52,9 @@ export default async function RootLayout({
 }>) {
   const locale = await getAppLocale();
 
-  return <RootHtml htmlLang={appLocaleToBcp47Tag(locale)}>{children}</RootHtml>;
+  return (
+    <RootHtml htmlLang={appLocaleToBcp47Tag(locale)} htmlDir={localeDirection(locale)}>
+      {children}
+    </RootHtml>
+  );
 }

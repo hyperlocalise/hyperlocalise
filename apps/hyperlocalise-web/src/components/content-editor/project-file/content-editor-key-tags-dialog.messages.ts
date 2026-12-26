@@ -46,19 +46,19 @@ export const contentEditorKeyTagsDialogMessages = defineMessages({
     id: "Lp8ZE0j8y6",
     description: "Error when more tags are typed than one change allows",
   },
+  saving: {
+    defaultMessage: "Saving tags",
+    id: "k+sO0gqvOP",
+    description: "Label beside a count of strings and a bar while tags are saved on many strings",
+  },
   saveFailed: {
-    defaultMessage: "The tags could not be saved.",
-    id: "uPi6FOf1vh",
+    defaultMessage: "Couldn't save the tags.",
+    id: "A9uMpAtk1N",
     description: "Error when saving tags on the ticked strings fails",
   },
   save: {
     defaultMessage: "Save tags",
     id: "VO24g3+0FZ",
     description: "Saves the tag changes on the ticked strings",
-  },
-  cancel: {
-    defaultMessage: "Cancel",
-    id: "Y4dn5J3q9d",
-    description: "Closes the bulk tag dialog without saving",
   },
 });

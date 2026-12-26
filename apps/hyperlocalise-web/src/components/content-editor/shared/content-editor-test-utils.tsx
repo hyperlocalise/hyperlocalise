@@ -17,7 +17,7 @@ import { useState } from "react";
 import { IntlProvider } from "react-intl";
 import { expect } from "vite-plus/test";
 
-import { insertTextIntoActiveContentEditorTarget } from "@/components/content-editor/editor/content-editor-target-insert";
+import { insertTextIntoActiveContentEditorTarget } from "@/packages/content-editor/inserting-characters/target-insert";
 
 function createTestQueryClient() {
   return new QueryClient({

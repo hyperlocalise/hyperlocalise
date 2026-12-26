@@ -15,7 +15,9 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import type { ActivityActorKind } from "@/lib/activity-log/activity-log-contract";
 import { schema, type DatabaseClient, type DatabaseTransaction } from "@/lib/database/client";
 import { createLogger } from "@/lib/log";
+import { isPluginDocumentSourcePath } from "@/lib/projects/files/plugin-document-source-path";
 import type { TranslationRevisionQaCheck } from "@/lib/qa/revision-qa-check";
+import { tagSyncChanges, type SyncChangeActor } from "@/lib/sync/sync-changes";
 
 import type { TranslationOrigin } from "./translation-origin-rule";
 
@@ -73,6 +75,23 @@ export function revisionActorForProvenance(provenance: Provenance): TranslationR
   }
 }
 
+/**
+ * The change-log actor for a revision actor. An API key acts for its person; a person or key
+ * with no user id is logged as the system, since a user actor needs an id.
+ */
+export function syncActorForRevisionActor(actor: TranslationRevisionActor): SyncChangeActor {
+  switch (actor.actorKind) {
+    case "agent":
+    case "system":
+      return { actorKind: actor.actorKind, actorUserId: actor.actorUserId };
+    case "user":
+    case "api_key":
+      return actor.actorUserId
+        ? { actorKind: "user", actorUserId: actor.actorUserId }
+        : { actorKind: "system" };
+  }
+}
+
 function defaultOperationId(row: ProjectTranslationRevisionSource): string | null {
   return row.provenance === "translation_job" && row.sourceJobId ? `job:${row.sourceJobId}` : null;
 }
@@ -83,6 +102,15 @@ type ProjectTranslationWriteScope = {
   targetLocales: string[];
 };
 
+/** A write scope plus the Harmonia change-log tags for the transaction (HL-1105). */
+export type ProjectTranslationWriteInput = ProjectTranslationWriteScope & {
+  /** Who makes the write; stored on its `sync_changes` rows. */
+  actor: SyncChangeActor;
+  operationId?: string;
+  /** See `tagSyncChanges`. */
+  bulk?: boolean;
+};
+
 /**
  * Runs a write to `project_translations` and its revisions in one transaction. `write` gets the
  * transaction and the translations as they were once the keys were locked; it must write through
@@ -91,13 +119,110 @@ type ProjectTranslationWriteScope = {
  * The key rows are locked rather than the translations, because a translation that does not
  * exist yet has no row to lock. The editor in go-svc takes the same key locks, so concurrent
  * writes to a key run one at a time and each revision records the value its write left behind.
+ *
+ * The transaction is tagged with `scope.actor` (and `operationId`/`bulk`) for the Harmonia change
+ * log before anything is written. When `database` is an outer transaction, the tags replace the
+ * outer ones for the rest of that transaction.
  */
+/**
+ * True for a row of `project_translations` whose segment is not locked in its language. A lock
+ * refuses every writer's change to the translation's text or status. Use it inside the
+ * transaction of `writeProjectTranslations`, which has already locked the key rows, so a lock set
+ * at the same time is either seen or waits for the write.
+ */
+export function translationSegmentNotLocked() {
+  return sql`not exists (
+    select 1 from ${schema.projectContentEditorSegmentLocks} locks
+    where locks.organization_id = ${schema.projectTranslations.organizationId}
+      and locks.project_id = ${schema.projectTranslations.projectId}::text
+      and locks.target_locale = ${schema.projectTranslations.targetLocale}
+      and locks.external_string_id = ${schema.projectTranslations.translationKeyId}::text
+  )`;
+}
+
+/**
+ * The segment locks on some keys in some languages, as `lockedSegmentId(keyId, locale)`. Pass the
+ * transaction of `writeProjectTranslations`, after it locked the keys.
+ */
+export async function listLockedSegments(
+  database: DatabaseClient,
+  input: {
+    organizationId: string;
+    projectId: string;
+    translationKeyIds: readonly string[];
+    targetLocales: readonly string[];
+  },
+): Promise<Set<string>> {
+  const locked = new Set<string>();
+  const keyIds = [...new Set(input.translationKeyIds)];
+  const locales = [...new Set(input.targetLocales)];
+  if (keyIds.length === 0 || locales.length === 0) return locked;
+  const locks = schema.projectContentEditorSegmentLocks;
+  const rows = await database
+    .select({ externalStringId: locks.externalStringId, targetLocale: locks.targetLocale })
+    .from(locks)
+    .where(
+      and(
+        eq(locks.organizationId, input.organizationId),
+        eq(locks.projectId, input.projectId),
+        inArray(locks.externalStringId, keyIds),
+        inArray(locks.targetLocale, locales),
+      ),
+    );
+  for (const row of rows) locked.add(lockedSegmentId(row.externalStringId, row.targetLocale));
+  return locked;
+}
+
+export function lockedSegmentId(translationKeyId: string, targetLocale: string) {
+  return `${translationKeyId.toLowerCase()}\u0000${targetLocale}`;
+}
+
+/**
+ * When a translation job started, for {@link changedSinceJobStarted}: its row's `created_at`.
+ * Null when the job row is gone. A plugin asks for a job before the document it sent is read, and
+ * reading it flags outdated translations, so there the job counts from when the document was read.
+ */
+export async function loadJobStartedAt(
+  database: DatabaseClient,
+  input: { organizationId: string; jobId: string },
+): Promise<Date | null> {
+  const [job] = await database
+    .select({
+      createdAt: schema.jobs.createdAt,
+      sourcePath: schema.repositorySourceFileVersions.sourcePath,
+      sourceReadAt: schema.repositorySourceFileVersions.ingestedAt,
+    })
+    .from(schema.jobs)
+    .leftJoin(schema.translationJobDetails, eq(schema.translationJobDetails.jobId, schema.jobs.id))
+    .leftJoin(
+      schema.repositorySourceFileVersions,
+      eq(schema.repositorySourceFileVersions.id, schema.translationJobDetails.sourceFileVersionId),
+    )
+    .where(
+      and(eq(schema.jobs.id, input.jobId), eq(schema.jobs.organizationId, input.organizationId)),
+    )
+    .limit(1);
+  if (!job) return null;
+  const { createdAt, sourcePath, sourceReadAt } = job;
+  return sourcePath &&
+    isPluginDocumentSourcePath(sourcePath) &&
+    sourceReadAt &&
+    sourceReadAt > createdAt
+    ? sourceReadAt
+    : createdAt;
+}
+
 export async function writeProjectTranslations<T>(
   database: DatabaseClient,
-  scope: ProjectTranslationWriteScope,
+  scope: ProjectTranslationWriteInput,
   write: (tx: DatabaseTransaction, before: ProjectTranslationSnapshots) => Promise<T>,
 ): Promise<T> {
   return database.transaction(async (tx) => {
+    await tagSyncChanges(tx, {
+      actor: scope.actor,
+      operationId: scope.operationId,
+      bulk: scope.bulk,
+    });
     await lockProjectTranslationKeys(tx, scope);
     const before = await snapshotProjectTranslations(tx, scope);
     return write(tx, before);

@@ -1,11 +1,11 @@
 ---
 name: sync-service-env
-description: Sync ECS service environment from Go code to OpenTofu infra so go-svc and public-api never miss an env var defined in code or infra.
+description: Sync ECS service environment from Go code to OpenTofu infra so go-svc, public-api and harmonia never miss an env var defined in code or infra.
 ---
 
 # Sync service env (code -> infra)
 
-Use this skill when adding, renaming, or removing an `os.Getenv` / `LookupEnv` in `apps/go-svc`, `apps/public-api`, or `internal/*` used by them.
+Use this skill when adding, renaming, or removing an `os.Getenv` / `LookupEnv` in `apps/go-svc`, `apps/public-api`, `apps/harmonia`, or `internal/*` used by them.
 
 You are in the code repo. Infra lives in a separate checkout — ask the caller for its path and export it as `INFRA_REPO` (no default, never assume a layout).
 
@@ -33,7 +33,7 @@ Gated setup with no default (`if key != ""` then configure, else skip) is
 Deliberately not detected (kept in the script's residual list so the check
 stays green without weakening it): provider base-URL overrides with SDK
 defaults (`ELEVENLABS_BASE_URL`, `FAL_QUEUE_URL`, `AI_GATEWAY_EVALUATE_BASE_URL`,
-`VERCEL_BLOB_API_URL`), local-only toggles without code defaults
+`AUTUMN_API_URL`, `VERCEL_BLOB_API_URL`, `VERCEL_BLOB_STORE_URL`), local-only toggles without code defaults
 (`GO_SVC_CORS_ORIGINS`, `GUIDELINE_IMAGE_UPLOADS_ENABLED`,
 `IRIS_BRAND_VOICE_LIMIT`, `LOCAL_AUTUMN_FEATURES_ENABLED`,
 `WORKOS_COOKIE_DOMAIN`, `WORKOS_API_HTTPS`, `WORKOS_API_PORT`,
@@ -44,7 +44,7 @@ residual list — the tool warns about stale entries.
 
 ```sh
 : "${INFRA_REPO:?set INFRA_REPO to the hyperlocalise/infra checkout path}"
-grep -n "runtime_secret_keys" "$INFRA_REPO/stacks/prod/compute.tf" "$INFRA_REPO/stacks/prod/public-api.tf"
+grep -n "runtime_secret_keys" "$INFRA_REPO/stacks/prod/compute.tf" "$INFRA_REPO/stacks/prod/public-api.tf" "$INFRA_REPO/stacks/prod/harmonia.tf"
 grep -n "additional_environment" "$INFRA_REPO/stacks/prod/compute.tf" "$INFRA_REPO/stacks/prod/public-api.tf" "$INFRA_REPO/modules/ecs-fargate-service/main.tf"
 ```
 
@@ -59,7 +59,7 @@ Reference:
 ## 3. Classify the new var
 
 1. Secret (token, key, password, `DATABASE_URL`) -> must be added to the service's `*_runtime_secret_keys` set in `compute.tf` or `public-api.tf`. The value lives in the manually-managed `prod/hyperlocalise` JSON secret — never commit it. The infra owner must document it in infra `README.md`.
-2. Plain non-secret app config (`HYPERLOCALISE_*`, `TURBOPUFFER_*`, `WORKOS_AUTHKIT_DOMAIN`, `FILE_STORAGE_ACCESS`) -> must be added to that service's `additional_environment` in infra.
+2. Plain non-secret app config (`HYPERLOCALISE_*`, `TURBOPUFFER_*`, `WORKOS_AUTHKIT_DOMAIN`, `FILE_STORAGE_ACCESS`, `STORED_FILES_DEFAULT_LOCATION`) -> must be added to that service's `additional_environment` in infra.
 3. Plumbing (new queue URL, new Valkey/S3 field) -> infra needs a dedicated variable in `modules/ecs-fargate-service/variables.tf` + `main.tf` local, wired in `compute.tf` and/or `public-api.tf`, plus IAM and SSM handoff. Hand the infra owner the queue ARN, required IAM (`sqs:SendMessage/GetQueueAttributes`), and whether go-svc, public-api, or both produce it.
 4. Service scope matters: go-svc and public-api have different sets. `VALKEY_*`, `MEMORY_*`, `GUIDELINE_INGEST_*`, `VISUAL_*`, `ACTIVITY_LOG_*`, `TURBOPUFFER_*`, `WORKOS_AUTHKIT_DOMAIN/CLIENT_ID`, `AI_*/DATAFORSEO/ELEVENLABS/FAL/OPENAI/GA_*` are go-svc-only today. Do not ask infra to copy them to public-api unless code actually reads them there.
 

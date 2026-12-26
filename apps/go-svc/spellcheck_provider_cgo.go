@@ -7,23 +7,35 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"os"
 	"path/filepath"
 	"sync"
+	"time"
 
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/hunspell"
+	"github.com/hyperlocalise/hyperlocalise/internal/hunspell"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/spellcheck"
 	"golang.org/x/text/unicode/norm"
 )
 
 var newHunspellDictionary = hunspell.New
 
+// localeHandle loads its dictionary when a word is first looked up. All of them
+// together take several hundred megabytes, and one server rarely sees every
+// language.
 type localeHandle struct {
-	mu   sync.Mutex
-	dict *hunspell.Dictionary
+	locale  string
+	affPath string
+	dicPath string
+
+	mu      sync.Mutex
+	dict    *hunspell.Dictionary
+	loadErr error
 }
 
 type hunspellSpellChecker struct {
 	handles map[string]*localeHandle
+	// siblings holds the regional variants of each locale that have files.
+	siblings map[string][]string
 }
 
 var _ SpellChecker = (*hunspellSpellChecker)(nil)
@@ -31,6 +43,8 @@ var _ SpellChecker = (*hunspellSpellChecker)(nil)
 func newHunspellSpellChecker(dictDir string, registry *spellcheck.Registry) *hunspellSpellChecker {
 	locales := registry.SupportedLocales()
 	handles := make(map[string]*localeHandle, len(locales))
+	// Locales with the same files share one handle, so the dictionary is in memory once.
+	byFiles := make(map[spellcheck.DictionaryFiles]*localeHandle, len(locales))
 
 	for _, locale := range locales {
 		files, err := registry.Resolve(locale)
@@ -42,51 +56,112 @@ func newHunspellSpellChecker(dictDir string, registry *spellcheck.Registry) *hun
 			continue
 		}
 
-		affPath := filepath.Join(dictDir, files.AffFile)
-		dicPath := filepath.Join(dictDir, files.DicFile)
+		if shared, ok := byFiles[files]; ok {
+			handles[locale] = shared
+			continue
+		}
 
-		dict, err := newHunspellDictionary(affPath, dicPath)
-		if err != nil {
-			slog.Warn("spellcheck: dictionary load failed",
+		handle := &localeHandle{
+			locale:  locale,
+			affPath: filepath.Join(dictDir, files.AffFile),
+			dicPath: filepath.Join(dictDir, files.DicFile),
+		}
+		if err := handle.checkFiles(); err != nil {
+			slog.Warn("spellcheck: dictionary file missing",
 				"locale", locale,
-				"aff_path", affPath,
-				"dic_path", dicPath,
 				"error", err,
 			)
 			continue
 		}
-
-		handles[locale] = &localeHandle{dict: dict}
+		handles[locale], byFiles[files] = handle, handle
 	}
 
 	if len(handles) == 0 {
-		slog.Warn("spellcheck: no dictionaries loaded; spelling will be skipped for all locales")
+		slog.Warn("spellcheck: no dictionaries found; spelling will be skipped for all locales")
 	} else if len(handles) < len(locales) {
-		slog.Warn("spellcheck: loaded a subset of dictionaries",
-			"loaded", len(handles),
+		slog.Warn("spellcheck: found a subset of dictionaries",
+			"found", len(handles),
 			"configured", len(locales),
 		)
 	} else {
-		slog.Info("spellcheck: dictionaries loaded", "loaded", len(handles))
+		slog.Info("spellcheck: dictionaries found", "found", len(handles))
 	}
 
-	return &hunspellSpellChecker{handles: handles}
+	siblings := make(map[string][]string, len(handles))
+	for locale := range handles {
+		for _, sibling := range registry.Siblings(locale) {
+			if _, ok := handles[sibling]; ok {
+				siblings[locale] = append(siblings[locale], sibling)
+			}
+		}
+	}
+
+	return &hunspellSpellChecker{handles: handles, siblings: siblings}
+}
+
+func (h *localeHandle) checkFiles() error {
+	for _, path := range []string{h.affPath, h.dicPath} {
+		if _, err := os.Stat(path); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// load returns the dictionary, and reads it on the first call. A dictionary that
+// cannot be read is not tried again. The caller holds h.mu.
+func (h *localeHandle) load() (*hunspell.Dictionary, error) {
+	if h.dict != nil || h.loadErr != nil {
+		return h.dict, h.loadErr
+	}
+	start := time.Now()
+	dict, err := newHunspellDictionary(h.affPath, h.dicPath)
+	if err != nil {
+		slog.Warn("spellcheck: dictionary load failed",
+			"locale", h.locale,
+			"aff_path", h.affPath,
+			"dic_path", h.dicPath,
+			"error", err,
+		)
+		h.loadErr = fmt.Errorf("%w: %q: %w", spellcheck.ErrUnsupportedLocale, h.locale, err)
+		return nil, h.loadErr
+	}
+	slog.Info("spellcheck: dictionary loaded",
+		"locale", h.locale,
+		"duration_ms", time.Since(start).Milliseconds(),
+	)
+	h.dict = dict
+	return dict, nil
+}
+
+func (h *localeHandle) ensureLoaded() error {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	_, err := h.load()
+	return err
+}
+
+func (h *localeHandle) close() error {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.dict == nil {
+		h.loadErr = hunspell.ErrClosed
+		return nil
+	}
+	return h.dict.Close()
 }
 
 func closeHandles(handles map[string]*localeHandle) error {
 	var errs []error
 	for locale, h := range handles {
-		h.mu.Lock()
-		err := h.dict.Close()
-		h.mu.Unlock()
-		if err != nil {
+		if err := h.close(); err != nil {
 			errs = append(errs, fmt.Errorf("locale %q: %w", locale, err))
 		}
 	}
 	return errors.Join(errs...)
 }
 
-func (c *hunspellSpellChecker) Check(ctx context.Context, locale string, words []string) ([]SpellingIssue, error) {
+func (c *hunspellSpellChecker) Check(ctx context.Context, locale string, words []spellcheck.Word) ([]SpellingIssue, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -99,6 +174,9 @@ func (c *hunspellSpellChecker) Check(ctx context.Context, locale string, words [
 		)
 		return nil, fmt.Errorf("%w: %q", spellcheck.ErrUnsupportedLocale, locale)
 	}
+	if err := handle.ensureLoaded(); err != nil {
+		return nil, err
+	}
 
 	words = uniqueWords(words)
 
@@ -108,49 +186,65 @@ func (c *hunspellSpellChecker) Check(ctx context.Context, locale string, words [
 			return issues, err
 		}
 
-		issue, misspelled, err := handle.check(word)
+		correct, err := spellcheck.IsCorrect(locale, c.siblings[locale], word, c.lookup)
 		if err != nil {
-			return nil, fmt.Errorf("spellcheck: locale %q: %w", locale, err)
+			return nil, fmt.Errorf("spellcheck: locale %q: check: %w", locale, err)
 		}
-		if !misspelled {
+		if correct {
 			continue
 		}
-		issues = append(issues, issue)
-		// Only maxSpellingIssues warnings are shown, and Suggest is by far
-		// the most expensive Hunspell call, so stop once that many are found.
-		if len(issues) >= maxSpellingIssues {
-			break
+
+		issue := SpellingIssue{Word: word}
+		// Suggest is by far the most expensive Hunspell call, so only the first
+		// issues get suggestions. Every misspelled word is still reported: words
+		// can come from many segments, and each one shows its own warnings.
+		if len(issues) < maxSpellingIssues {
+			issue.Suggestions, err = handle.suggest(word.Text)
+			if err != nil {
+				return nil, fmt.Errorf("spellcheck: locale %q: suggest: %w", locale, err)
+			}
 		}
+		issues = append(issues, issue)
 	}
 
 	return issues, nil
 }
 
-// check spells one word. The lock is held per word rather than per request so
-// a long segment cannot block other requests for the same locale.
-func (h *localeHandle) check(word string) (SpellingIssue, bool, error) {
-	// Hunspell dictionaries are NFC; decomposed input would be flagged.
-	query := word
-	if !norm.NFC.IsNormalString(query) {
-		query = norm.NFC.String(query)
+func (c *hunspellSpellChecker) lookup(locale, word string) (bool, error) {
+	handle, ok := c.handles[locale]
+	if !ok {
+		return false, nil
 	}
+	known, err := handle.spell(word)
+	if errors.Is(err, spellcheck.ErrUnsupportedLocale) {
+		// A regional variant that cannot be read is like one we do not have.
+		return false, nil
+	}
+	return known, err
+}
 
+// spell and suggest hold the lock per call rather than per request, so a long
+// segment cannot block other requests for the same locale.
+func (h *localeHandle) spell(word string) (bool, error) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-
-	correct, err := h.dict.Spell(query)
+	dict, err := h.load()
 	if err != nil {
-		return SpellingIssue{}, false, fmt.Errorf("check: %w", err)
+		return false, err
 	}
-	if correct {
-		return SpellingIssue{}, false, nil
-	}
+	return dict.Spell(word)
+}
 
-	suggestions, err := h.dict.Suggest(query)
+func (h *localeHandle) suggest(word string) ([]string, error) {
+	// Hunspell dictionaries are NFC; decomposed input would get no suggestions.
+	word = norm.NFC.String(word)
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	dict, err := h.load()
 	if err != nil {
-		return SpellingIssue{}, false, fmt.Errorf("suggest: %w", err)
+		return nil, err
 	}
-	return SpellingIssue{Word: word, Suggestions: suggestions}, true, nil
+	return dict.Suggest(word)
 }
 
 func (c *hunspellSpellChecker) Close() error {

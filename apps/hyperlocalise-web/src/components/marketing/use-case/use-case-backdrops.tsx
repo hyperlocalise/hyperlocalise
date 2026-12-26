@@ -14,40 +14,7 @@
  */
 import type { CSSProperties } from "react";
 
-import {
-  BLUSH_MESH_GRADIENT_SRC,
-  DUSK_MESH_GRADIENT_SRC,
-  LAVENDER_MESH_GRADIENT_SRC,
-  MIST_MESH_GRADIENT_SRC,
-  ROSE_MESH_GRADIENT_SRC,
-  SAGE_MESH_GRADIENT_SRC,
-  SEAFOAM_MESH_GRADIENT_SRC,
-} from "@/components/marketing/hero-frame-mesh-stage";
 import { cn } from "@/lib/primitives/cn";
-
-const USE_CASE_MESH_BY_SLUG: Record<string, { hero: string; accent: string }> = {
-  "product-localisation": { hero: LAVENDER_MESH_GRADIENT_SRC, accent: BLUSH_MESH_GRADIENT_SRC },
-  "marketing-localisation": { hero: BLUSH_MESH_GRADIENT_SRC, accent: ROSE_MESH_GRADIENT_SRC },
-  "video-localisation": { hero: BLUSH_MESH_GRADIENT_SRC, accent: ROSE_MESH_GRADIENT_SRC },
-  "ad-creative-localisation": { hero: BLUSH_MESH_GRADIENT_SRC, accent: ROSE_MESH_GRADIENT_SRC },
-  "help-center-localisation": { hero: SAGE_MESH_GRADIENT_SRC, accent: SEAFOAM_MESH_GRADIENT_SRC },
-  "github-release-localisation": {
-    hero: DUSK_MESH_GRADIENT_SRC,
-    accent: LAVENDER_MESH_GRADIENT_SRC,
-  },
-  "localisation-quality-monitoring": {
-    hero: MIST_MESH_GRADIENT_SRC,
-    accent: SAGE_MESH_GRADIENT_SRC,
-  },
-  "localisation-operations": { hero: SEAFOAM_MESH_GRADIENT_SRC, accent: MIST_MESH_GRADIENT_SRC },
-};
-
-const DEFAULT_MESH = { hero: SEAFOAM_MESH_GRADIENT_SRC, accent: LAVENDER_MESH_GRADIENT_SRC };
-
-/** Mesh gradients for a use case: `hero` behind the hero, `accent` behind the closing CTA. */
-export function getUseCaseMesh(slug: string) {
-  return USE_CASE_MESH_BY_SLUG[slug] ?? DEFAULT_MESH;
-}
 
 const DOT_SPACING_PX = 22;
 

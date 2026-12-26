@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
 	"github.com/hyperlocalise/hyperlocalise/internal/reporting"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/stretchr/testify/require"
 )
 
@@ -46,6 +46,7 @@ func reportingRequest(t *testing.T, api *reportingAPI, workosUserID, method, pat
 // reportingSend asks a Reports route as the seeded user in a role, with the flag on.
 func reportingSend(t *testing.T, scope *testenv.Scope, role, method, path, body string) (int, map[string]any) {
 	t.Helper()
+	scope.SetRole(t, role)
 	api := reportingTestAPI(scope, role)
 	rec := reportingRequest(t, api, scope.WorkOSUserID, method, scope.OrgPath(path), body)
 	var decoded map[string]any

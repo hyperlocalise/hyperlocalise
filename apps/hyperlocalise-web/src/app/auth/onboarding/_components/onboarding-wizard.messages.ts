@@ -15,11 +15,6 @@
 import { defineMessages } from "react-intl";
 
 export const onboardingWizardMessages = defineMessages({
-  logoAlt: {
-    defaultMessage: "Hyperlocalise logo",
-    id: "QhgL5ysg0T",
-    description: "Accessible alt text for the Hyperlocalise logo on the onboarding page",
-  },
   title: {
     defaultMessage: "Create your workspace",
     id: "4AlCRwOS/3",
@@ -67,5 +62,41 @@ export const onboardingWizardMessages = defineMessages({
     defaultMessage: "Create workspace",
     id: "wRrp5VzBUC",
     description: "Submit button to create a new workspace during onboarding",
+  },
+  creatingWorkspace: {
+    defaultMessage: "Creating workspace…",
+    id: "/yK5nMbddP",
+    description: "Button text while a workspace is being created",
+  },
+  nameTooShort: {
+    defaultMessage: "Workspace name must be at least 2 characters.",
+    id: "9aWpVkf/JD",
+    description: "Validation error when the workspace name is too short",
+  },
+  nameBlocked: {
+    defaultMessage: "Choose a workspace name without profanity or reserved words.",
+    id: "mncm3Mm6yI",
+    description: "Validation error when a workspace name contains profanity or a reserved word",
+  },
+  slugConflict: {
+    defaultMessage: "Couldn't create a unique workspace URL. Try again.",
+    id: "V79HiZ1sPy",
+    description: "Error when workspace slug generation conflicts during onboarding",
+  },
+  unavailable: {
+    defaultMessage:
+      "Workspace creation isn't available right now. Contact support if this continues.",
+    id: "fyEzPpTPcl",
+    description: "Error when workspace creation is not configured on the server",
+  },
+  missingSlug: {
+    defaultMessage: "We created the workspace, but couldn't prepare its URL. Try again.",
+    id: "4gMQ+ZekaF",
+    description: "Error when workspace was created without a usable slug",
+  },
+  createFailed: {
+    defaultMessage: "We couldn't create the workspace. Try again.",
+    id: "Ipwmhb9bF2",
+    description: "Generic error when creating a workspace fails",
   },
 });

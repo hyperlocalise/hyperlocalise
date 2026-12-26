@@ -2,9 +2,14 @@
 
 `Store` is the shared byte-storage contract for uploaded files and generated
 translation bundles. `s3compat.New` supports AWS S3 and Cloudflare R2 through the
-AWS SDK for Go v2. `vercelblob.New` reads and writes the Vercel Blob store the web app
-keeps stored files in, over the same HTTP API as `@vercel/blob` (`vercelblob.FromEnv` uses
+AWS SDK for Go v2. `vercelblob.New` reads, writes and signs requests for a Vercel Blob
+store, over the same HTTP API as `@vercel/blob` (`vercelblob.FromEnv` uses
 `BLOB_READ_WRITE_TOKEN` and `FILE_STORAGE_ACCESS`). `memory.New` provides the same contract for tests.
+
+`vercelblob.RegistryFromEnv` adds Vercel Blob to the object storage locations and picks where new
+stored files go. Only flows that used Vercel Blob before write through it. Every other module, and
+any new one, uses `Registry.ObjectStorage()`, the object storage locations alone. See
+[the decision](../../docs/adr/2026-12-14-stored-file-providers-design.md).
 
 Persist both `Ref.LocationID` and `Ref.Key`. Resolve reads through the recorded
 location, never through the default write location. A location ID must always

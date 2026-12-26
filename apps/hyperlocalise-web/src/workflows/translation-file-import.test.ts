@@ -16,8 +16,10 @@ const ingestSteps = vi.hoisted(() => ({
   createSourceIngestSandboxStep: vi.fn(),
   getProjectSourceLocaleStep: vi.fn(),
   getStoredFileMetadataStep: vi.fn(),
+  loadSourceFileImportSettingsByPathStep: vi.fn(),
   prepareSourceIngestSandboxStep: vi.fn(),
   stopSourceIngestSandboxStep: vi.fn(),
+  writeImportSettingsStep: vi.fn(),
   writeSourceIngestFileStep: vi.fn(),
 }));
 const importSteps = vi.hoisted(() => ({
@@ -25,7 +27,9 @@ const importSteps = vi.hoisted(() => ({
   extractTranslationImportEntriesStep: vi.fn(),
   extractOfficeTranslationImportEntriesStep: vi.fn(),
   importTranslationsFromEntriesStep: vi.fn(),
+  importBilingualDocumentStep: vi.fn(),
   readXliffUnitKeyAliasesStep: vi.fn(),
+  readYamlSourceLocaleRootStep: vi.fn(),
   getSourceIngestReadinessStep: vi.fn(),
   recordTranslationFileImportStateStep: vi.fn(),
 }));
@@ -42,6 +46,8 @@ vi.mock("@/lib/translation/sandbox-cli-version", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/translation/sandbox-cli-version")>()),
   sandboxCliParsesOffice: () => cliRelease.parsesOffice,
 }));
+
+import { NOT_UTF8_REASON } from "@/lib/projects/files/text-file-encoding";
 
 import { translationFileImportWorkflow } from "./translation-file-import";
 
@@ -60,6 +66,8 @@ beforeEach(() => {
   ingestSteps.getStoredFileMetadataStep.mockResolvedValue({ filename: "strings.xlsx" });
   ingestSteps.createSourceIngestSandboxStep.mockResolvedValue({ sandboxId: "sandbox" });
   ingestSteps.getProjectSourceLocaleStep.mockResolvedValue("en-US");
+  ingestSteps.loadSourceFileImportSettingsByPathStep.mockResolvedValue(null);
+  ingestSteps.writeImportSettingsStep.mockResolvedValue(null);
   ingestSteps.stopSourceIngestSandboxStep.mockResolvedValue(undefined);
   importSteps.extractTranslationImportEntriesStep.mockResolvedValue({ "home.title": "Accueil" });
   importSteps.extractOfficeTranslationImportEntriesStep.mockResolvedValue({
@@ -75,6 +83,26 @@ beforeEach(() => {
   importSteps.getSourceIngestReadinessStep.mockResolvedValue("ready");
   importSteps.recordTranslationFileImportStateStep.mockResolvedValue(undefined);
   workflowRuntime.sleep.mockResolvedValue(undefined);
+});
+
+describe("translationFileImportWorkflow for a file that is not UTF-8", () => {
+  it("says so, and imports nothing", async () => {
+    ingestSteps.writeSourceIngestFileStep.mockResolvedValue({ unreadableText: true });
+    importSteps.extractTranslationImportEntriesStep.mockRejectedValue(
+      new Error(`failed to extract entries for prices.csv: ${NOT_UTF8_REASON}`),
+    );
+
+    await expect(
+      translationFileImportWorkflow({ ...event, sourcePath: "copy/prices.csv" }),
+    ).rejects.toThrow(NOT_UTF8_REASON);
+    expect(importSteps.extractTranslationImportEntriesStep).toHaveBeenCalledWith(
+      expect.objectContaining({ unreadableText: true }),
+    );
+    expect(importSteps.importTranslationsFromEntriesStep).not.toHaveBeenCalled();
+    expect(importSteps.recordTranslationFileImportStateStep).toHaveBeenLastCalledWith(
+      expect.objectContaining({ state: { status: "failed", error: "file_not_utf8" } }),
+    );
+  });
 });
 
 describe("translationFileImportWorkflow workbooks", () => {
@@ -130,6 +158,17 @@ describe("translationFileImportWorkflow workbooks", () => {
     cliRelease.parsesOffice = true;
 
     await expect(translationFileImportWorkflow(event)).resolves.toMatchObject({ imported: 1 });
+    expect(ingestSteps.loadSourceFileImportSettingsByPathStep).toHaveBeenCalledWith({
+      organizationId: "org",
+      projectId: "project",
+      sourcePath: "copy/strings.xlsx",
+      branchName: undefined,
+    });
+    expect(ingestSteps.writeImportSettingsStep).toHaveBeenCalledWith(
+      "sandbox",
+      "copy/strings.xlsx",
+      null,
+    );
     expect(importSteps.extractTranslationImportEntriesStep).toHaveBeenCalledWith({
       sandboxId: "sandbox",
       filePath: "strings.xlsx",
@@ -144,6 +183,33 @@ describe("translationFileImportWorkflow workbooks", () => {
     );
     expect(importSteps.extractOfficeTranslationImportEntriesStep).not.toHaveBeenCalled();
     expect(ingestSteps.stopSourceIngestSandboxStep).toHaveBeenCalledWith("sandbox");
+  });
+
+  it("has hl entries read a mapped workbook through its import settings", async () => {
+    cliRelease.parsesOffice = true;
+    const importSettings = { excel: { firstLineContainsHeader: false, columns: { source: 0 } } };
+    ingestSteps.loadSourceFileImportSettingsByPathStep.mockResolvedValue(importSettings);
+    ingestSteps.writeImportSettingsStep.mockResolvedValue(".hl-import-settings.json");
+
+    await translationFileImportWorkflow({ ...event, branchName: "feature-checkout" });
+    expect(ingestSteps.loadSourceFileImportSettingsByPathStep).toHaveBeenCalledWith({
+      organizationId: "org",
+      projectId: "project",
+      sourcePath: "copy/strings.xlsx",
+      branchName: "feature-checkout",
+    });
+    expect(ingestSteps.writeImportSettingsStep).toHaveBeenCalledWith(
+      "sandbox",
+      "copy/strings.xlsx",
+      importSettings,
+    );
+    expect(importSteps.extractTranslationImportEntriesStep).toHaveBeenCalledWith({
+      sandboxId: "sandbox",
+      filePath: "strings.xlsx",
+      targetLocale: "fr-FR",
+      sourceLocale: "en-US",
+      importSettingsPath: ".hl-import-settings.json",
+    });
   });
 
   it("does not look up the source locale for other formats", async () => {
@@ -187,6 +253,7 @@ describe("translationFileImportWorkflow workbooks", () => {
       sourcePath: "locales/en.json",
       translationFilename: "client-fr.xliff",
     });
+    expect(ingestSteps.loadSourceFileImportSettingsByPathStep).not.toHaveBeenCalled();
     expect(importSteps.extractTranslationImportEntriesStep).toHaveBeenCalledWith(
       expect.objectContaining({ filePath: "client-fr.xliff", sourceLocale: null }),
     );
@@ -232,6 +299,38 @@ describe("translationFileImportWorkflow workbooks", () => {
     expect(importSteps.readXliffUnitKeyAliasesStep).not.toHaveBeenCalled();
     expect(importSteps.importTranslationsFromEntriesStep).toHaveBeenCalledWith(
       expect.not.objectContaining({ keyAliases: expect.anything() }),
+    );
+  });
+
+  it("matches a Rails file's keys to the source's when each starts with its own locale", async () => {
+    importSteps.extractTranslationImportEntriesStep.mockResolvedValue({ "fr.title": "Accueil" });
+    importSteps.readYamlSourceLocaleRootStep.mockResolvedValue("en");
+
+    await translationFileImportWorkflow({ ...event, sourcePath: "config/locales/en.yml" });
+    expect(importSteps.importTranslationsFromEntriesStep).toHaveBeenCalledWith(
+      expect.objectContaining({
+        entries: { "fr.title": "Accueil" },
+        keyAliases: { "fr.title": "en.title" },
+      }),
+    );
+  });
+
+  it("leaves the keys of other YAML files alone", async () => {
+    importSteps.extractTranslationImportEntriesStep.mockResolvedValue({ "fr.title": "Accueil" });
+    importSteps.readYamlSourceLocaleRootStep.mockResolvedValue(null);
+
+    await translationFileImportWorkflow({ ...event, sourcePath: "locales/messages.yaml" });
+    expect(importSteps.importTranslationsFromEntriesStep).toHaveBeenCalledWith(
+      expect.not.objectContaining({ keyAliases: expect.anything() }),
+    );
+  });
+
+  it("matches keys as ingest stores them, without the line break a msgid ends in", async () => {
+    importSteps.extractTranslationImportEntriesStep.mockResolvedValue({ "Hello\n": "Bonjour\n" });
+
+    await translationFileImportWorkflow({ ...event, sourcePath: "locales/messages.po" });
+    expect(importSteps.importTranslationsFromEntriesStep).toHaveBeenCalledWith(
+      expect.objectContaining({ entries: { Hello: "Bonjour\n" } }),
     );
   });
 
@@ -295,5 +394,36 @@ describe("translationFileImportWorkflow workbooks", () => {
         branchName: "feature-checkout",
       }),
     );
+  });
+});
+
+describe("translationFileImportWorkflow for a Trados or memoQ file", () => {
+  it("imports it with the status and lock of each segment", async () => {
+    importSteps.importBilingualDocumentStep.mockResolvedValue({
+      matched: 2,
+      imported: 2,
+      unchanged: 0,
+      skipped: 0,
+      empty: 0,
+      unmatched: 0,
+    });
+
+    await expect(
+      translationFileImportWorkflow({
+        ...event,
+        sourcePath: "docs/menu.mqxliff",
+        translationFilename: "menu.mqxlz",
+        importStatus: "approve_changed",
+      }),
+    ).resolves.toMatchObject({ status: "imported", imported: 2 });
+
+    expect(importSteps.importBilingualDocumentStep).toHaveBeenCalledWith(
+      expect.objectContaining({
+        filename: "menu.mqxlz",
+        sourcePath: "docs/menu.mqxliff",
+        status: "approve_changed",
+      }),
+    );
+    expect(ingestSteps.createSourceIngestSandboxStep).not.toHaveBeenCalled();
   });
 });

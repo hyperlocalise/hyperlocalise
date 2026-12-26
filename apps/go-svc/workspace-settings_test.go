@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/require"
 )
@@ -153,12 +153,12 @@ func TestWorkspaceSettingsGetMatchesHonoShape(t *testing.T) {
 			want, err := json.Marshal(map[string]any{"workspace": map[string]any{
 				"id": f.scope.OrganizationID, "workosOrganizationId": f.scope.WorkOSOrganizationID,
 				"name": f.stored(t).name, "slug": f.scope.Slug, "lifecycleStatus": "active",
-				"archivedAt": nil, "identityProvider": "workos",
+				"archivedAt": nil, "identityProvider": "workos", "aiDisabled": false,
 			}})
 			require.NoError(t, err)
 			require.JSONEq(t, string(want), rec.Body.String())
 			require.True(t, strings.HasPrefix(rec.Body.String(), `{"workspace":{"id":`))
-			require.Contains(t, rec.Body.String(), `"lifecycleStatus":"active","archivedAt":null,"identityProvider":"workos"}}`)
+			require.Contains(t, rec.Body.String(), `"lifecycleStatus":"active","archivedAt":null,"identityProvider":"workos","aiDisabled":false}}`)
 		})
 	}
 }
@@ -211,7 +211,7 @@ func TestWorkspaceSettingsUnavailableWithoutDatabase(t *testing.T) {
 
 func TestWorkspaceSettingsUpdateAuthorization(t *testing.T) {
 	for role, allowed := range map[string]bool{
-		"admin": true, "localization_manager": true,
+		"admin": true, "localization_manager": false,
 		"developer": false, "reviewer": false, "translator": false, "member": false,
 	} {
 		t.Run(role, func(t *testing.T) {
@@ -269,7 +269,7 @@ func TestWorkspaceSettingsUpdateBodyDecodingMatchesHono(t *testing.T) {
 	}
 	for _, contentType := range []string{"", "text/plain"} {
 		rec := f.do(workspaceSettingsRequest{method: http.MethodPatch, body: `{"name":"Ignored Co"}`, contentType: contentType})
-		require.JSONEq(t, `{"error":"invalid_workspace_payload","message":"Workspace payload is invalid","details":{"issues":[{"path":[],"message":"Provide a name or slug"}]}}`, rec.Body.String())
+		require.JSONEq(t, `{"error":"invalid_workspace_payload","message":"Workspace payload is invalid","details":{"issues":[{"path":[],"message":"Provide a name, slug or aiDisabled"}]}}`, rec.Body.String())
 	}
 	require.Equal(t, before, f.stored(t))
 
@@ -310,7 +310,7 @@ func TestWorkspaceSettingsUpdateSuccess(t *testing.T) {
 	})
 
 	t.Run("slug only", func(t *testing.T) {
-		f := newWorkspaceSettingsFixture(t, "localization_manager")
+		f := newWorkspaceSettingsFixture(t, "admin")
 		f.api.workos = nil
 		slug := "renamed-" + strings.TrimPrefix(f.scope.Slug, "org-")
 		rec := f.patch(`{"slug":" ` + strings.ToUpper(slug) + ` "}`)
@@ -478,37 +478,56 @@ func TestWorkspaceSettingsConcurrentUpdatesSerialize(t *testing.T) {
 }
 
 func TestWorkspaceSettingsArchive(t *testing.T) {
-	for _, role := range []string{"admin", "localization_manager"} {
+	t.Run("admin", func(t *testing.T) {
+		f := newWorkspaceSettingsFixture(t, "admin")
+		_, err := f.scope.Pool.Exec(t.Context(), `
+			insert into workspace_automations (organization_id, name, instructions, status)
+			values ($1, 'Running', 'x', 'active'), ($1, 'Old', 'x', 'archived')`, f.scope.OrganizationID)
+		require.NoError(t, err)
+		_, err = f.scope.Pool.Exec(t.Context(), `
+			insert into visual_workflows (organization_id, name, status, definition)
+			values ($1, 'Running', 'active', '{}'), ($1, 'New', 'draft', '{}')`, f.scope.OrganizationID)
+		require.NoError(t, err)
+
+		rec := f.do(workspaceSettingsRequest{method: http.MethodDelete})
+		require.Equal(t, http.StatusNoContent, rec.Code)
+		require.Empty(t, rec.Body.Bytes())
+		require.Empty(t, rec.Header().Get("Content-Type"))
+
+		after := f.stored(t)
+		require.Equal(t, "archived", after.lifecycleStatus)
+		require.NotNil(t, after.archivedAt)
+		require.True(t, after.archivedAt.Equal(after.updatedAt))
+		var statuses []string
+		require.NoError(t, f.scope.Pool.QueryRow(t.Context(), `
+			select array_agg(name || ' ' || status order by name, status) from (
+				select name, status::text from workspace_automations where organization_id=$1
+				union all
+				select name, status::text from visual_workflows where organization_id=$1
+			) work`, f.scope.OrganizationID).Scan(&statuses))
+		require.Equal(t, []string{"New draft", "Old archived", "Running paused", "Running paused"}, statuses)
+		require.Equal(t, f.scope.Slug, after.slug, "archive does not clear or hard-delete the row")
+		require.Equal(t, []activityLogEventInput{{
+			ActorKind: "user", ActorUserID: f.scope.UserID, EventType: "workspace_archived",
+			OrganizationID: f.scope.OrganizationID, TargetID: f.scope.OrganizationID, TargetKind: "organization",
+			Payload: map[string]any{"lifecycleStatus": "archived"},
+		}}, f.activity.recorded())
+
+		for _, method := range []string{http.MethodDelete, http.MethodGet, http.MethodPatch} {
+			rec := f.do(workspaceSettingsRequest{method: method, body: `{"name":"Revived Co"}`, contentType: "application/json"})
+			requireWorkspaceError(t, rec, http.StatusForbidden, "organization_access_denied", "Organization access denied")
+		}
+		require.Len(t, f.activity.recorded(), 1)
+	})
+
+	for _, role := range []string{"localization_manager", "developer"} {
 		t.Run(role, func(t *testing.T) {
 			f := newWorkspaceSettingsFixture(t, role)
-			rec := f.do(workspaceSettingsRequest{method: http.MethodDelete})
-			require.Equal(t, http.StatusNoContent, rec.Code)
-			require.Empty(t, rec.Body.Bytes())
-			require.Empty(t, rec.Header().Get("Content-Type"))
-
-			after := f.stored(t)
-			require.Equal(t, "archived", after.lifecycleStatus)
-			require.NotNil(t, after.archivedAt)
-			require.True(t, after.archivedAt.Equal(after.updatedAt))
-			require.Equal(t, f.scope.Slug, after.slug, "archive does not clear or hard-delete the row")
-			require.Equal(t, []activityLogEventInput{{
-				ActorKind: "user", ActorUserID: f.scope.UserID, EventType: "workspace_archived",
-				OrganizationID: f.scope.OrganizationID, TargetID: f.scope.OrganizationID, TargetKind: "organization",
-				Payload: map[string]any{"lifecycleStatus": "archived"},
-			}}, f.activity.recorded())
-
-			for _, method := range []string{http.MethodDelete, http.MethodGet, http.MethodPatch} {
-				rec := f.do(workspaceSettingsRequest{method: method, body: `{"name":"Revived Co"}`, contentType: "application/json"})
-				requireWorkspaceError(t, rec, http.StatusForbidden, "organization_access_denied", "Organization access denied")
-			}
-			require.Len(t, f.activity.recorded(), 1)
+			requireWorkspaceError(t, f.do(workspaceSettingsRequest{method: http.MethodDelete}), http.StatusForbidden, "forbidden", "Only workspace admins can archive workspaces")
+			require.Equal(t, "active", f.stored(t).lifecycleStatus)
+			require.Empty(t, f.activity.recorded())
 		})
 	}
-
-	f := newWorkspaceSettingsFixture(t, "developer")
-	requireWorkspaceError(t, f.do(workspaceSettingsRequest{method: http.MethodDelete}), http.StatusForbidden, "forbidden", "Only workspace admins can archive workspaces")
-	require.Equal(t, "active", f.stored(t).lifecycleStatus)
-	require.Empty(t, f.activity.recorded())
 }
 
 func TestWorkspaceSettingsArchiveWaitsForInFlightUpdate(t *testing.T) {

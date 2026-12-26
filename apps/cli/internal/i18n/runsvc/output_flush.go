@@ -253,7 +253,7 @@ func (s *Service) joinStagedSRXOutput(output stagedOutput, existing map[string]s
 	if mode := strings.TrimSpace(output.parserMode); mode != "" {
 		parserMode = mode
 	}
-	return joinSRXStagedEntries(doc, output.sourcePath, parserMode, output.sourceLocale, output.targetLocale, sourceEntries, output.entries, existing), nil
+	return joinSRXStagedEntries(doc, output.sourcePath, parserMode, output.sourceLocale, output.targetLocale, sourceEntries, output.entries, existing, s.markdownPlaceholderLiterals(output.sourcePath)), nil
 }
 
 func (s *Service) loadSourceEntriesForJoin(sourcePath, sourceLocale string) (map[string]string, string, error) {

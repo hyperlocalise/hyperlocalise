@@ -16,6 +16,7 @@ import { db, schema } from "@/lib/database/client";
 import { normalizeSourcePath } from "@/lib/file-storage/records";
 import { resolvedProjectBranchName } from "@/lib/projects/branches/project-branch-name";
 import { err, ok, type Result } from "@/lib/primitives/result/results";
+import { tagSyncChanges } from "@/lib/sync/sync-changes";
 
 export type DeleteRepositorySourceFileError = { code: "source_file_not_found" };
 
@@ -30,18 +31,23 @@ export async function deleteRepositorySourceFile(input: {
   sourcePath: string;
   /** The file's branch; the default branch when left out. */
   branchName?: string | null;
+  /** The person deleting the file; stored on the change-log rows of its strings. */
+  actorUserId: string;
 }): Promise<Result<{ repositorySourceFileId: string }, DeleteRepositorySourceFileError>> {
-  const [deleted] = await db
-    .delete(schema.repositorySourceFiles)
-    .where(
-      and(
-        eq(schema.repositorySourceFiles.organizationId, input.organizationId),
-        eq(schema.repositorySourceFiles.projectId, input.projectId),
-        eq(schema.repositorySourceFiles.sourcePath, normalizeSourcePath(input.sourcePath)),
-        eq(schema.repositorySourceFiles.branchName, resolvedProjectBranchName(input.branchName)),
-      ),
-    )
-    .returning({ id: schema.repositorySourceFiles.id });
+  const [deleted] = await db.transaction(async (tx) => {
+    await tagSyncChanges(tx, { actor: { actorKind: "user", actorUserId: input.actorUserId } });
+    return tx
+      .delete(schema.repositorySourceFiles)
+      .where(
+        and(
+          eq(schema.repositorySourceFiles.organizationId, input.organizationId),
+          eq(schema.repositorySourceFiles.projectId, input.projectId),
+          eq(schema.repositorySourceFiles.sourcePath, normalizeSourcePath(input.sourcePath)),
+          eq(schema.repositorySourceFiles.branchName, resolvedProjectBranchName(input.branchName)),
+        ),
+      )
+      .returning({ id: schema.repositorySourceFiles.id });
+  });
 
   if (!deleted) {
     return err({ code: "source_file_not_found" });

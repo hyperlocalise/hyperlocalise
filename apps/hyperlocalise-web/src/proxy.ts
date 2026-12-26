@@ -99,6 +99,7 @@ const PUBLIC_LOCALIZED_PATHS = new Set([
   "/pricing",
   "/company",
   "/contact",
+  "/support",
   "/startups",
   "/iris",
   "/localisation-audit",

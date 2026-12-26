@@ -73,8 +73,31 @@ describe("toolCanAccessProject", () => {
         membership: expect.objectContaining({ role: "member" }),
       }),
       projectId,
+      { includeGrants: false },
     );
     expect(result).toEqual({ id: projectId });
+  });
+
+  it("opens shared projects only for a context that asks for them", async () => {
+    canAccessProjectMock.mockResolvedValueOnce({ id: "project_1" });
+
+    const { toolCanAccessProject } = await import("./tool-access");
+    await toolCanAccessProject(
+      {
+        conversationId: "mcp",
+        organizationId: "org_1",
+        localUserId: "user_1",
+        membershipRole: "developer",
+        projectId: null,
+        includeProjectGrants: true,
+        db: {},
+      } as never,
+      "project_1",
+    );
+
+    expect(canAccessProjectMock).toHaveBeenCalledWith(expect.anything(), "project_1", {
+      includeGrants: true,
+    });
   });
 });
 

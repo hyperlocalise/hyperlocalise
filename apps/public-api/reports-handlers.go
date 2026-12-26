@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 	"math"
 	"net/http"
@@ -96,7 +97,7 @@ func (s apiServer) serveReport(w http.ResponseWriter, r *http.Request, kind, job
 		writeError(w, http.StatusUnprocessableEntity, "report_too_large", "The report is too large; choose fewer days or a narrower filter")
 		return
 	case err != nil:
-		slog.Warn("report_read_failed", "kind", kind, "error", err)
+		logRequestFailure(w, "report_request_failed", "read", err, "kind", kind)
 		writeError(w, http.StatusServiceUnavailable, "reports_unavailable", "Reports are temporarily unavailable")
 		return
 	}
@@ -177,7 +178,7 @@ func writeReportAnswer(w http.ResponseWriter, kind string, answer reportAnswer) 
 		writeError(w, answer.status, failure.Error, failure.Message)
 	default:
 		// go-svc refused the service token or failed itself: not something the caller can fix.
-		slog.Warn("report_upstream_failed", "kind", kind, "status", answer.status, "code", failure.Error)
+		logRequestFailure(w, "report_request_failed", "upstream", fmt.Errorf("go-svc answered %d %s", answer.status, failure.Error), "kind", kind)
 		writeError(w, http.StatusServiceUnavailable, "reports_unavailable", "Reports are temporarily unavailable")
 	}
 }

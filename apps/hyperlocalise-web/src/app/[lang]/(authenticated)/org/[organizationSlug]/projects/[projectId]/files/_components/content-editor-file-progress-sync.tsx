@@ -19,7 +19,10 @@ import { useQuery } from "@tanstack/react-query";
 import { useContentEditorWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
-import { fetchProjectFileProgress, projectFileProgressQueryKey } from "./project-files-tree-panel";
+import {
+  fetchProjectFileProgress,
+  projectFileProgressQueryKey,
+} from "@/lib/projects/project-file-progress";
 
 const FILE_PROGRESS_STALE_TIME_MS = 30_000;
 const FILE_PROGRESS_REFRESH_MS = 60_000;
@@ -28,9 +31,12 @@ const FILE_PROGRESS_REFRESH_MS = 60_000;
 export const ContentEditorFileProgressSync = observer(function ContentEditorFileProgressSync({
   organizationSlug,
   projectId,
+  branch = null,
 }: {
   organizationSlug: string;
   projectId: string;
+  /** Branch whose strings count; the default branch when null. */
+  branch?: string | null;
 }) {
   const store = useContentEditorWorkspace();
   const { client: goSvcClient } = useGoSvcClient();
@@ -38,8 +44,9 @@ export const ContentEditorFileProgressSync = observer(function ContentEditorFile
   const enabled = Boolean(locale) && store.page.showFileSidebar;
 
   const progressQuery = useQuery({
-    queryKey: projectFileProgressQueryKey(organizationSlug, projectId, locale),
-    queryFn: () => fetchProjectFileProgress(goSvcClient, organizationSlug, projectId, locale),
+    queryKey: projectFileProgressQueryKey(organizationSlug, projectId, locale, branch),
+    queryFn: () =>
+      fetchProjectFileProgress(goSvcClient, organizationSlug, projectId, locale, branch),
     enabled,
     staleTime: FILE_PROGRESS_STALE_TIME_MS,
     refetchInterval: FILE_PROGRESS_REFRESH_MS,

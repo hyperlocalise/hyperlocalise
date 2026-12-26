@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/stretchr/testify/require"
 )
 
@@ -126,6 +126,45 @@ func TestWorkspaceAutomationCRUD(t *testing.T) {
 	require.Contains(t, eventTypes, "automation_deleted")
 }
 
+func TestWorkspaceAutomationRefusesStaleEdits(t *testing.T) {
+	testenv.Require(t)
+	f := newAutomationFixture(t, "admin")
+	path := f.scope.OrgPath("/automations")
+	create := f.request(http.MethodPost, path, `{"name": "Shared", "instructions": "First version."}`)
+	require.Equal(t, http.StatusCreated, create.Code, create.Body.String())
+	var body struct {
+		Automation workspaceAutomationRecord `json:"automation"`
+	}
+	require.NoError(t, json.Unmarshal(create.Body.Bytes(), &body))
+	first := body.Automation
+	path += "/" + first.ID
+
+	saved := f.request(http.MethodPatch, path, `{"instructions": "Second version.", "expectedConfigVersion": 1}`)
+	require.Equal(t, http.StatusOK, saved.Code, saved.Body.String())
+
+	stale := f.request(http.MethodPatch, path, `{"name": "Stale", "instructions": "Stale.", "expectedConfigVersion": 1}`)
+	require.Equal(t, http.StatusConflict, stale.Code, stale.Body.String())
+	require.Contains(t, stale.Body.String(), `"version_conflict"`)
+
+	// A write that read the first version before the second was saved is not reported as saved.
+	write, err := parseWorkspaceAutomationUpdate(
+		httptest.NewRequest(http.MethodPatch, path, strings.NewReader(`{"instructions": "Raced."}`)), first)
+	require.NoError(t, err)
+	_, err = f.api.updateWorkspaceAutomation(t.Context(), f.scope.OrganizationID, first, write)
+	var failure *automationError
+	require.ErrorAs(t, err, &failure)
+	require.Equal(t, http.StatusConflict, failure.status)
+
+	invalid := f.request(http.MethodPatch, path, `{"name": "Bad", "expectedConfigVersion": 0}`)
+	require.Equal(t, http.StatusBadRequest, invalid.Code, invalid.Body.String())
+
+	detail := f.request(http.MethodGet, path, "")
+	require.NoError(t, json.Unmarshal(detail.Body.Bytes(), &body))
+	require.Equal(t, "Shared", body.Automation.Name)
+	require.Equal(t, "Second version.", body.Automation.Instructions)
+	require.Equal(t, 2, body.Automation.ConfigVersion)
+}
+
 func TestWorkspaceAutomationListIncludesLatestAgentRun(t *testing.T) {
 	testenv.Require(t)
 	f := newAutomationFixture(t, "admin")
@@ -214,7 +253,8 @@ func TestWorkspaceAutomationOverwritesClientPipesWorkosUserID(t *testing.T) {
             "hubspot": {
                 "enabled": true,
                 "workosUserId": "user_other_member"
-            }
+            },
+            "notion": {"enabled": true}
         }
     }`)
 	require.Equal(t, http.StatusCreated, create.Code, create.Body.String())
@@ -225,6 +265,7 @@ func TestWorkspaceAutomationOverwritesClientPipesWorkosUserID(t *testing.T) {
 	require.NoError(t, json.Unmarshal(create.Body.Bytes(), &created))
 	assertToolConfigWorkosUserID(t, created.Automation.ToolConfig, "mailchimp", f.scope.WorkOSUserID)
 	assertToolConfigWorkosUserID(t, created.Automation.ToolConfig, "hubspot", f.scope.WorkOSUserID)
+	assertToolConfigWorkosUserID(t, created.Automation.ToolConfig, "notion", f.scope.WorkOSUserID)
 	require.Equal(t, []any{"campaign_1"}, toolConfigField(t, created.Automation.ToolConfig, "mailchimp", "campaignIds"))
 
 	patch := f.request(http.MethodPatch, path+"/"+created.Automation.ID, `{
@@ -643,26 +684,42 @@ func TestWorkspaceAutomationListsAndForwardsRuns(t *testing.T) {
 	require.Equal(t, http.StatusServiceUnavailable, unconfigured.Code, unconfigured.Body.String())
 	require.Contains(t, unconfigured.Body.String(), `"automations_workflow_unconfigured"`)
 
-	var gotAction string
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		body, _ := io.ReadAll(r.Body)
-		var decoded map[string]any
-		require.NoError(t, json.Unmarshal(body, &decoded))
-		gotAction, _ = decoded["action"].(string)
-		payload, _ := decoded["payload"].(map[string]any)
-		require.Equal(t, created.Automation.ID, payload["automationId"])
-		require.Equal(t, f.scope.UserID, payload["userId"])
-		require.Equal(t, "run-1", payload["idempotencyKey"])
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusAccepted)
-		_, _ = w.Write([]byte(`{"result":{"automationRun":{"id":"run-1","status":"queued"},"dispatch":{"runId":"run-1","outcome":"enqueued"}}}`))
-	}))
-	defer server.Close()
-	t.Setenv("HYPERLOCALISE_WEB_INTERNAL_URL", server.URL)
+	prepared := automationWebAnswer{200, `{"result":{"idempotencyKey":"workspace-automation:manual:run-1","inputSnapshot":{"manualIdempotencyKey":"run-1"},"skipReason":null}}`}
+	web := newAutomationWebApp(t, map[string]automationWebAnswer{
+		"workspace_automation_run_prepare": prepared,
+		"workspace_automation_run_start":   {200, `{"result":{"started":true}}`},
+	})
+	var first, second struct {
+		AutomationRun workspaceAutomationRunRecord `json:"automationRun"`
+	}
 	queued := f.request(http.MethodPost, path+"/"+created.Automation.ID+"/runs", `{"idempotencyKey":"run-1"}`)
 	require.Equal(t, http.StatusAccepted, queued.Code, queued.Body.String())
-	require.Equal(t, "run_workspace_automation", gotAction)
-	require.Contains(t, queued.Body.String(), `"run-1"`)
+	require.NoError(t, json.Unmarshal(queued.Body.Bytes(), &first))
+	require.Equal(t, "queued", first.AutomationRun.Status)
+	require.JSONEq(t, `{"manualIdempotencyKey":"run-1"}`, string(first.AutomationRun.InputSnapshot))
+	payload := web.calls[0]["payload"].(map[string]any)
+	require.Equal(t, created.Automation.ID, payload["automationId"])
+	require.Equal(t, f.scope.UserID, payload["userId"])
+	require.Equal(t, "run-1", payload["idempotencyKey"])
+	require.Equal(t, first.AutomationRun.ID, web.calls[1]["payload"].(map[string]any)["runId"])
+
+	repeated := f.request(http.MethodPost, path+"/"+created.Automation.ID+"/runs", `{"idempotencyKey":"run-1"}`)
+	require.Equal(t, http.StatusAccepted, repeated.Code, repeated.Body.String())
+	require.NoError(t, json.Unmarshal(repeated.Body.Bytes(), &second))
+	require.Equal(t, first.AutomationRun.ID, second.AutomationRun.ID)
+
+	web.answers["workspace_automation_run_start"] = automationWebAnswer{503, `{"error":"workflow_queue_unavailable"}`}
+	notStarted := f.request(http.MethodPost, path+"/"+created.Automation.ID+"/runs", `{"idempotencyKey":"run-1"}`)
+	require.Equal(t, http.StatusServiceUnavailable, notStarted.Code, notStarted.Body.String())
+	var status string
+	require.NoError(t, f.scope.Pool.QueryRow(t.Context(), `select status::text from workspace_automation_runs where id = $1`, first.AutomationRun.ID).Scan(&status))
+	require.Equal(t, "failed", status)
+
+	// A skipped run is saved as finished.
+	web.answers["workspace_automation_run_prepare"] = automationWebAnswer{200, `{"result":{"idempotencyKey":"workspace-automation:manual:run-2","inputSnapshot":{},"skipReason":"no_enabled_tools"}}`}
+	skipped := f.request(http.MethodPost, path+"/"+created.Automation.ID+"/runs", `{"idempotencyKey":"run-2"}`)
+	require.Equal(t, http.StatusAccepted, skipped.Code, skipped.Body.String())
+	require.Contains(t, skipped.Body.String(), `"skipReason":"no_enabled_tools"`)
 }
 
 func TestVisualWorkflowPublishTestAndRuns(t *testing.T) {
@@ -717,42 +774,92 @@ func TestVisualWorkflowPublishTestAndRuns(t *testing.T) {
 	unconfigured := f.request(http.MethodPost, path+"/"+created.VisualWorkflow.ID+"/publish", `{"expectedRevision":1}`)
 	require.Equal(t, http.StatusServiceUnavailable, unconfigured.Code, unconfigured.Body.String())
 
-	var gotAction string
-	var gotPayload map[string]any
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		body, _ := io.ReadAll(r.Body)
-		var decoded map[string]any
-		require.NoError(t, json.Unmarshal(body, &decoded))
-		gotAction, _ = decoded["action"].(string)
-		gotPayload, _ = decoded["payload"].(map[string]any)
-		w.Header().Set("Content-Type", "application/json")
-		if gotAction == "publish_visual_workflow" {
-			_, _ = w.Write([]byte(`{"result":{"visualWorkflow":{"id":"` + created.VisualWorkflow.ID + `","status":"active","revision":2}}}`))
-			return
-		}
-		w.WriteHeader(http.StatusAccepted)
-		_, _ = w.Write([]byte(`{"result":{"run":{"id":"run-2","status":"queued"},"dispatch":{"runId":"run-2","enqueued":true}}}`))
-	}))
-	defer server.Close()
-	t.Setenv("HYPERLOCALISE_WEB_INTERNAL_URL", server.URL)
+	prepared := func(key, mode string) automationWebAnswer {
+		return automationWebAnswer{200, `{"result":{"idempotencyKey":"` + key + `","definitionVersion":1,"mode":"` + mode + `","realNodeIds":null,"encryptedPayload":{"ciphertext":"x"},"inputSnapshot":{"a":1}}}`}
+	}
+	web := newAutomationWebApp(t, map[string]automationWebAnswer{
+		"publish_visual_workflow":      {200, `{"result":{"visualWorkflow":{"id":"` + created.VisualWorkflow.ID + `","status":"active","revision":2}}}`},
+		"visual_workflow_test_prepare": prepared("test:test-1", "mock"),
+		"visual_workflow_run_prepare":  prepared("live:live-1", "live"),
+		"visual_workflow_run_start":    {200, `{"result":{"started":true}}`},
+	})
 
 	publish := f.request(http.MethodPost, path+"/"+created.VisualWorkflow.ID+"/publish", `{"expectedRevision":1}`)
 	require.Equal(t, http.StatusOK, publish.Code, publish.Body.String())
-	require.Equal(t, "publish_visual_workflow", gotAction)
-	require.Equal(t, float64(1), gotPayload["expectedRevision"])
+	require.Equal(t, float64(1), web.calls[0]["payload"].(map[string]any)["expectedRevision"])
 
 	testRun := f.request(http.MethodPost, path+"/"+created.VisualWorkflow.ID+"/test", `{
         "idempotencyKey":"test-1",
         "definition":{"schemaVersion":3,"name":"Publish flow","nodes":[],"edges":[],"editor":{"positions":{}}},
-        "mode":"live"
+        "mode":"mock"
     }`)
 	require.Equal(t, http.StatusAccepted, testRun.Code, testRun.Body.String())
-	require.Equal(t, "test_visual_workflow", gotAction)
-	require.Equal(t, "live", gotPayload["mode"])
+	require.Equal(t, "mock", web.calls[1]["payload"].(map[string]any)["mode"])
 
-	live := f.request(http.MethodPost, path+"/"+created.VisualWorkflow.ID+"/runs", `{"idempotencyKey":"live-1"}`)
-	require.Equal(t, http.StatusAccepted, live.Code, live.Body.String())
-	require.Equal(t, "run_visual_workflow", gotAction)
+	var ids [2]string
+	for i := range ids {
+		live := f.request(http.MethodPost, path+"/"+created.VisualWorkflow.ID+"/runs", `{"idempotencyKey":"live-1"}`)
+		require.Equal(t, http.StatusAccepted, live.Code, live.Body.String())
+		var answer struct {
+			Run visualWorkflowRunRecord `json:"run"`
+		}
+		require.NoError(t, json.Unmarshal(live.Body.Bytes(), &answer))
+		require.Equal(t, "queued", answer.Run.Status)
+		ids[i] = answer.Run.ID
+	}
+	require.Equal(t, ids[0], ids[1], "the same request again finds the same run")
+	var outbox int
+	require.NoError(t, f.scope.Pool.QueryRow(t.Context(), `select count(*) from visual_workflow_outbox where run_id = $1`, ids[0]).Scan(&outbox))
+	require.Equal(t, 1, outbox)
+}
+
+func TestVisualWorkflowWebhookURL(t *testing.T) {
+	testenv.Require(t)
+	f := newAutomationFixture(t, "admin")
+	path := f.scope.OrgPath("/visual-workflows")
+	create := f.request(http.MethodPost, path, `{"name":"Webhook flow"}`)
+	require.Equal(t, http.StatusCreated, create.Code, create.Body.String())
+	var created struct {
+		VisualWorkflow visualWorkflowRecord `json:"visualWorkflow"`
+	}
+	require.NoError(t, json.Unmarshal(create.Body.Bytes(), &created))
+	webhookURL := path + "/" + created.VisualWorkflow.ID + "/webhook-url"
+
+	signed := "https://app.example.test/api/webhooks/visual-workflows/" + created.VisualWorkflow.ID + "?token=abc"
+	web := newAutomationWebApp(t, map[string]automationWebAnswer{
+		"visual_workflow_webhook_url": {200, `{"result":{"webhookUrl":{"url":"` + signed + `"}}}`},
+	})
+
+	got := f.request(http.MethodGet, webhookURL+"?tokenVersion=3", "")
+	require.Equal(t, http.StatusOK, got.Code, got.Body.String())
+	var answer struct {
+		WebhookURL struct {
+			URL string `json:"url"`
+		} `json:"webhookUrl"`
+	}
+	require.NoError(t, json.Unmarshal(got.Body.Bytes(), &answer))
+	require.Equal(t, signed, answer.WebhookURL.URL)
+	require.Len(t, web.calls, 1)
+	payload := web.calls[0]["payload"].(map[string]any)
+	require.Equal(t, created.VisualWorkflow.ID, payload["visualWorkflowId"])
+	require.Equal(t, float64(3), payload["tokenVersion"])
+	require.Equal(t, f.scope.OrganizationID, payload["organizationId"])
+
+	for _, query := range []string{"", "?tokenVersion=0", "?tokenVersion=1000001", "?tokenVersion=x", "?tokenVersion=1&tokenVersion=2"} {
+		rec := f.request(http.MethodGet, webhookURL+query, "")
+		require.Equal(t, http.StatusBadRequest, rec.Code, query+" "+rec.Body.String())
+		require.Contains(t, rec.Body.String(), `"invalid_token_version"`)
+	}
+
+	missing := f.request(http.MethodGet, path+"/"+uuid.NewString()+"/webhook-url?tokenVersion=1", "")
+	require.Equal(t, http.StatusNotFound, missing.Code, missing.Body.String())
+
+	del := f.request(http.MethodDelete, path+"/"+created.VisualWorkflow.ID, "")
+	require.Equal(t, http.StatusNoContent, del.Code, del.Body.String())
+	archived := f.request(http.MethodGet, webhookURL+"?tokenVersion=1", "")
+	require.Equal(t, http.StatusNotFound, archived.Code, archived.Body.String())
+	require.Contains(t, archived.Body.String(), `"visual_workflow_not_found"`)
+	require.Len(t, web.calls, 1, "go-svc asks the web app only for a live workflow and a valid version")
 }
 
 func TestVisualWorkflowRunsRejectInvalidQueryAndArchived(t *testing.T) {
@@ -864,7 +971,7 @@ func TestWorkspaceAutomationDetailPushSummaries(t *testing.T) {
 			gotInclude = payload["includePushArticles"]
 		}
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"result":{"intercomPush":null,"sanityPush":null,"webflowPush":null,"storyblokPush":null,"brazePush":null,"googleDrivePush":null,"customerIoPush":null,"iterablePush":null,"loopsPush":null,"hubspotPush":{"eligibleLocaleCount":2,"mappedItemCount":1,"pushRunInProgress":false,"items":[]},"mailchimpPush":null}}`))
+		_, _ = w.Write([]byte(`{"result":{"intercomPush":null,"sanityPush":null,"webflowPush":null,"storyblokPush":null,"brazePush":null,"googleDrivePush":null,"customerIoPush":null,"iterablePush":null,"loopsPush":null,"hubspotPush":{"eligibleLocaleCount":2,"mappedItemCount":1,"pushRunInProgress":false,"items":[]},"mailchimpPush":null,"zendeskPush":null,"notionPush":null}}`))
 	}))
 	defer server.Close()
 	t.Setenv("HYPERLOCALISE_WEB_INTERNAL_URL", server.URL)

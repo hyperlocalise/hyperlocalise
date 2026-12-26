@@ -24,6 +24,25 @@ import type {
   WebflowSiteSummary,
 } from "./types";
 
+const MAX_RATE_LIMIT_RETRIES = 3;
+/** Webflow counts calls by the minute, and asks for a wait of up to that long. */
+const MAX_RATE_LIMIT_WAIT_SECONDS = 60;
+
+/** How long to wait after a 429, or null when it is too long. */
+function rateLimitWaitMs(response: Response): number | null {
+  const seconds = Number(response.headers.get("retry-after") ?? "1");
+  if (!Number.isFinite(seconds) || seconds > MAX_RATE_LIMIT_WAIT_SECONDS) {
+    return null;
+  }
+  return Math.max(seconds, 1) * 1000;
+}
+
+function waitMs(ms: number) {
+  return new Promise<void>((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
+
 export function isWebflowClientError(value: unknown): value is WebflowClientError {
   return (
     typeof value === "object" &&
@@ -118,10 +137,30 @@ function parseCollectionItem(raw: Record<string, unknown>): WebflowCollectionIte
 export class WebflowDataClient {
   private readonly accessToken: string;
   private readonly fetchImpl: typeof fetch;
+  private readonly sleep: (ms: number) => Promise<void>;
 
-  constructor(input: { accessToken: string; fetchImpl?: typeof fetch }) {
+  constructor(input: {
+    accessToken: string;
+    fetchImpl?: typeof fetch;
+    sleep?: (ms: number) => Promise<void>;
+  }) {
     this.accessToken = input.accessToken;
     this.fetchImpl = input.fetchImpl ?? fetch;
+    this.sleep = input.sleep ?? waitMs;
+  }
+
+  /** Sends a request, and sends it again after the wait Webflow asks for while it is busy. */
+  private async fetchWithinRateLimit(url: string, init: RequestInit): Promise<Response> {
+    for (let attempt = 0; ; attempt += 1) {
+      const response = await this.fetchImpl(url, init);
+      const wait = response.status === 429 ? rateLimitWaitMs(response) : null;
+      if (wait === null || attempt >= MAX_RATE_LIMIT_RETRIES) {
+        return response;
+      }
+      // Read, not cancelled: Next.js keeps a copy of the body, and cancelling waits for that one too.
+      await response.arrayBuffer();
+      await this.sleep(wait);
+    }
   }
 
   private async request<T>(input: {
@@ -143,7 +182,7 @@ export class WebflowDataClient {
 
     let response: Response;
     try {
-      response = await this.fetchImpl(url.toString(), {
+      response = await this.fetchWithinRateLimit(url.toString(), {
         method: input.method ?? "GET",
         headers: {
           Authorization: `Bearer ${this.accessToken}`,
@@ -360,7 +399,7 @@ export class WebflowDataClient {
    * Adds a secondary-locale variant to an existing item. PATCH cannot create
    * variants, so push calls this when the target locale variant is missing
    * (see `runPushWebflowTranslations`). Translated content rides along in
-   * the same request via `fieldData`.
+   * the same request via `fieldData`, which needs a `name` and a `slug`.
    */
   async createCollectionItemVariant(input: {
     collectionId: string;
@@ -406,8 +445,8 @@ export class WebflowDataClient {
     const result = await this.request<Record<string, unknown>>({
       path: `/collections/${encodeURIComponent(input.collectionId)}/items/${encodeURIComponent(input.itemId)}`,
       method: "PATCH",
-      query: { cmsLocaleId: input.cmsLocaleId },
-      body: { fieldData: input.fieldData },
+      // Webflow reads the locale from the body only, and changes the primary one when it is missing.
+      body: { cmsLocaleId: input.cmsLocaleId, fieldData: input.fieldData },
       operation: "patchCollectionItem",
     });
     if (result.ok === false) {
@@ -421,44 +460,25 @@ export class WebflowDataClient {
     itemId: string;
     cmsLocaleIds: string[];
   }): Promise<Result<void, WebflowClientError>> {
-    return this.request<void>({
-      path: `/collections/${encodeURIComponent(input.collectionId)}/items/${encodeURIComponent(input.itemId)}/publish`,
+    const result = await this.request<{ publishedItemIds?: string[]; errors?: string[] }>({
+      path: `/collections/${encodeURIComponent(input.collectionId)}/items/publish`,
       method: "POST",
-      body: { cmsLocaleIds: input.cmsLocaleIds },
+      body: { items: [{ id: input.itemId, cmsLocaleIds: input.cmsLocaleIds }] },
       operation: "publishCollectionItem",
     });
-  }
-}
-
-export async function probeWebflowScopes(client: WebflowDataClient): Promise<{
-  sitesRead: boolean;
-  cmsRead: boolean;
-  cmsWrite: boolean;
-  componentsRead: boolean;
-}> {
-  const scopes = {
-    sitesRead: false,
-    cmsRead: false,
-    cmsWrite: false,
-    componentsRead: false,
-  };
-
-  const sites = await client.listSites();
-  if (sites.ok) {
-    scopes.sitesRead = true;
-    const siteId = sites.value[0]?.id;
-    if (siteId) {
-      const site = await client.getSite(siteId);
-      if (site.ok) {
-        const collections = await client.listCollections(siteId);
-        scopes.cmsRead = collections.ok;
-        if (collections.ok && collections.value[0]) {
-          const collection = await client.getCollection(collections.value[0].id);
-          scopes.cmsRead = collection.ok;
-        }
-      }
+    if (result.ok === false) {
+      return result;
     }
+    // Webflow accepts the call and lists the items that it could not publish.
+    const [error] = result.value.errors ?? [];
+    if (error) {
+      return err({
+        code: "webflow_request_failed",
+        status: 202,
+        message: error,
+        operation: "publishCollectionItem",
+      });
+    }
+    return ok(undefined);
   }
-
-  return scopes;
 }

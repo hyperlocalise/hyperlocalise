@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/srx"
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translationfileparser"
 )
 
 func resolveMappingSRXSpec(override, mapping string) string {
@@ -51,7 +52,19 @@ func (s *Service) compileSRX(spec string) (*srx.Document, string, error) {
 	return compiled.doc, compiled.fingerprint, nil
 }
 
-func applySRXToEntries(doc *srx.Document, sourcePath, parserMode, language string, entries, contextByKey map[string]string) (map[string]string, map[string]string, []string, error) {
+// segmentSRX splits text into SRX spans, keeping each Markdown link (opener to closer
+// placeholder) inside one span. The renderer rejects a span that holds only half a link, so
+// a split link could never be translated. Split and join must both segment through here so
+// they agree on the spans. markdownLiterals is nil for non-Markdown sources.
+func segmentSRX(doc *srx.Document, text, language string, markdownLiterals map[string]string) []srx.Span {
+	spans := doc.Segment(text, language)
+	if len(spans) <= 1 || len(markdownLiterals) == 0 {
+		return spans
+	}
+	return srx.MergeAcrossRegions(text, spans, translationfileparser.MarkdownLinkRegions(text, markdownLiterals))
+}
+
+func applySRXToEntries(doc *srx.Document, sourcePath, parserMode, language string, entries, contextByKey, markdownLiterals map[string]string) (map[string]string, map[string]string, []string, error) {
 	if doc == nil || len(entries) == 0 {
 		return entries, contextByKey, nil, nil
 	}
@@ -74,7 +87,7 @@ func applySRXToEntries(doc *srx.Document, sourcePath, parserMode, language strin
 			}
 			continue
 		}
-		spans := doc.Segment(text, language)
+		spans := segmentSRX(doc, text, language, markdownLiterals)
 		if len(spans) <= 1 {
 			splitEntries[key] = text
 			if ctx, ok := contextByKey[key]; ok {
@@ -93,7 +106,7 @@ func applySRXToEntries(doc *srx.Document, sourcePath, parserMode, language strin
 	return splitEntries, splitContext, nil, nil
 }
 
-func joinSRXStagedEntries(doc *srx.Document, sourcePath, parserMode, sourceLocale, targetLocale string, sourceEntries, staged, existing map[string]string) map[string]string {
+func joinSRXStagedEntries(doc *srx.Document, sourcePath, parserMode, sourceLocale, targetLocale string, sourceEntries, staged, existing, markdownLiterals map[string]string) map[string]string {
 	if doc == nil || !srx.FormatSupports(sourcePath, parserMode) {
 		return staged
 	}
@@ -106,7 +119,7 @@ func joinSRXStagedEntries(doc *srx.Document, sourcePath, parserMode, sourceLocal
 			}
 			continue
 		}
-		spans := doc.Segment(sourceText, sourceLocale)
+		spans := segmentSRX(doc, sourceText, sourceLocale, markdownLiterals)
 		if len(spans) <= 1 {
 			if value, ok := staged[fileKey]; ok {
 				joined[fileKey] = value
@@ -132,7 +145,7 @@ func joinSRXStagedEntries(doc *srx.Document, sourcePath, parserMode, sourceLocal
 		}
 
 		if existingValue, ok := existing[fileKey]; ok && existingValue != "" {
-			existingSpans := doc.Segment(existingValue, firstNonEmptyLocale(targetLocale, sourceLocale))
+			existingSpans := segmentSRX(doc, existingValue, firstNonEmptyLocale(targetLocale, sourceLocale), markdownLiterals)
 			if len(existingSpans) == len(spans) {
 				for index := range translations {
 					if !haveSpan[index] {

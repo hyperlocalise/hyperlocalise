@@ -10,9 +10,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { ContentEditorMultilingualConfig } from "@/components/content-editor/multilingual/content-editor-multilingual-table";
-import type { ContentEditorVisualContext } from "@/lib/translation/content-editor-visual-context";
-import type { ImageEditRequest } from "@/lib/projects/files/image-edit";
+import type { ContentEditorImageEditInput } from "@/packages/content-editor/editing-images/image-edit-drawing";
+import type { ContentEditorMultilingualConfig } from "@/components/content-editor/multilingual/content-editor-multilingual-config";
+import type { ContentEditorVisualContext } from "@/packages/strings/describing-strings/visual-context";
+import type {
+  ContentEditorVisualContextPreviewLoader,
+  ContentEditorVisualContextVideoLoader,
+} from "@/packages/content-editor/previewing-strings/preview-loaders";
+import type { ProjectCaptureVideo } from "@/packages/screenshots/describing-screenshots/capture";
 import type {
   ContentEditorFormatCheck,
   ContentEditorGlossaryConcept,
@@ -21,11 +26,17 @@ import type {
   ContentEditorSegmentCommentInput,
   ContentEditorSegmentIntelligence,
   ContentEditorSegmentStatus,
+  ContentEditorTranslationMemoryFragment,
   ContentEditorTranslationMemoryMatch,
   ContentEditorWorkspaceShell,
-} from "./types";
-import type { ContentEditorQueueFilter } from "@/components/content-editor/queue/content-editor-queue-filter";
-import type { QaMqmFormValues } from "@/components/qa/qa-mqm-error-form";
+} from "@/packages/strings/describing-strings/string-types";
+import type {
+  ContentEditorFileSaveOptions,
+  ContentEditorFileSaveResult,
+} from "@/packages/content-editor/working-together/file-save";
+import type { ContentEditorQueueFilter } from "@/packages/content-editor/filtering-strings/queue-filter";
+import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
+import type { QaMqmFormValues } from "@/packages/qa/reviewing-findings/qa-mqm-error-form";
 
 export interface ContentEditorAiRecommendationResult {
   aiSuggestion: string;
@@ -37,9 +48,34 @@ export interface ContentEditorSegmentConcordanceResult {
   glossaryTerms: ContentEditorGlossaryTerm[];
   glossaryConcepts?: ContentEditorGlossaryConcept[];
   translationMemoryMatches: ContentEditorTranslationMemoryMatch[];
+  translationMemoryFragments?: ContentEditorTranslationMemoryFragment[];
 }
 
 export type ContentEditorSegmentVisualContextResult = ContentEditorVisualContext;
+
+/** What a bulk approve did with the ticked rows. */
+export type ContentEditorBulkApproveResult = {
+  approved: number;
+  /** Rows with no translation, which are never approved. */
+  untranslated: number;
+  locked: number;
+  /** Rows whose save was refused, such as by a QA check the project marks must fix. */
+  failed: number;
+  /** Rows never tried, because the person stopped. They stay ticked. */
+  stopped?: number;
+};
+
+/** Called as rows are saved, when they take more than one request. */
+export type ContentEditorBulkProgressListener = (completed: number, total: number) => void;
+
+/**
+ * Saves one change to many rows. It tells the person when it fails, then rejects, so the rows
+ * stay ticked.
+ */
+export type ContentEditorBulkRowsHandler = (
+  segmentIds: string[],
+  options?: { onProgress?: ContentEditorBulkProgressListener },
+) => void | Promise<void>;
 
 export interface ContentEditorWorkspaceNavigation {
   onSelectSegment: (segmentId: string) => void;
@@ -52,15 +88,6 @@ export interface ContentEditorWorkspaceNavigation {
 }
 
 /** An AI image edit as the editor prepared it: the request and the images it sends. */
-export type ContentEditorImageEditInput = {
-  request: ImageEditRequest;
-  image: Blob;
-  mask: Blob | null;
-  references: Blob[];
-  force?: boolean;
-  signal?: AbortSignal;
-};
-
 export interface ContentEditorWorkspaceEditing {
   onTargetChange: (segmentId: string, value: string) => void;
   onUseAiSuggestion: (segmentId: string) => void;
@@ -74,7 +101,11 @@ export interface ContentEditorWorkspaceEditing {
   ) => void | Promise<void>;
   /** Runs a targeted AI edit (markup, comment, erase, remove background) on the segment's image. */
   onEditImage?: (segmentId: string, input: ContentEditorImageEditInput) => Promise<void>;
-  onUploadImage?: (segmentId: string, file: File) => void | Promise<void>;
+  onUploadImage?: (
+    segmentId: string,
+    file: File,
+    options?: ContentEditorFileSaveOptions,
+  ) => void | Promise<void | ContentEditorFileSaveResult>;
   onUploadVisualContext?: (
     segmentId: string,
     file: File,
@@ -99,22 +130,33 @@ export interface ContentEditorWorkspaceReview {
     segmentId: string,
     input: ContentEditorSegmentCommentInput,
   ) => void | Promise<void>;
-  onAddToIssueSheet?: (segmentId: string) => void | Promise<void>;
-  onResolveComment?: (segmentId: string, commentId: string) => void | Promise<void>;
+  onAddToIssueSheet?: (
+    segmentId: string,
+    options?: { onQueryCreated?: () => void },
+  ) => void | Promise<void>;
+  onResolveComment?: (
+    segmentId: string,
+    commentId: string,
+    /** The language of the comment's thread, when not the file's (a Multilingual cell). */
+    options?: { targetLocale?: string },
+  ) => void | Promise<void>;
   onAskQuestion: (segmentId: string, options?: { forceRefresh?: boolean }) => void | Promise<void>;
   onReviewWithAi: (segmentId: string) => void | Promise<void>;
   onExplainGuideline?: (segmentId: string, check: ContentEditorFormatCheck) => void | Promise<void>;
   /** Marks an MQM error on the saved translation in the latest scored QA scan (native projects). */
   onMarkMqmError?: (segmentId: string, values: QaMqmFormValues) => Promise<void>;
   onSkip: (segmentId: string) => void;
-  onBulkApproveComplete?: () => void | Promise<void>;
+  /** Called once a bulk approve ends, with its counts when the rows were approved one by one. */
+  onBulkApproveComplete?: (result?: ContentEditorBulkApproveResult) => void | Promise<void>;
   onBulkApprove?: (segmentIds: string[]) => void | Promise<void>;
   onBulkSkip?: (segmentIds: string[]) => void | Promise<void>;
-  onBulkHide?: (segmentIds: string[]) => void | Promise<void>;
-  onBulkUnhide?: (segmentIds: string[]) => void | Promise<void>;
+  onBulkHide?: ContentEditorBulkRowsHandler;
+  onBulkUnhide?: ContentEditorBulkRowsHandler;
   onSetLocked?: (segmentIds: string[], isLocked: boolean) => void | Promise<void>;
-  onBulkLock?: (segmentIds: string[]) => void | Promise<void>;
-  onBulkUnlock?: (segmentIds: string[]) => void | Promise<void>;
+  onBulkLock?: ContentEditorBulkRowsHandler;
+  onBulkUnlock?: ContentEditorBulkRowsHandler;
+  /** Approves the ticked strings' source text, in projects that review it before translation. */
+  onBulkApproveSource?: ContentEditorBulkRowsHandler;
   /** Opens the task dialog for the ticked strings (native projects). */
   onCreateKeyTask?: (segmentIds: string[], onSaved: () => void) => void;
   /** Opens the tag dialog for the ticked strings (native projects). */
@@ -128,6 +170,20 @@ export interface ContentEditorWorkspaceServices {
     glossaryTerms?: ContentEditorGlossaryTerm[],
     options?: { signal?: AbortSignal },
   ) => Promise<ContentEditorFormatCheck[]>;
+  /**
+   * Synchronously resolves server-batched QA checks (returned on `POST /targets` with
+   * `includeQa: true`) against the current locale policy, accepted dictionary words, glossary
+   * terms, and cached scan findings. Returns `null` when the target has no server QA checks.
+   */
+  resolveServerTargetQaChecks?: (
+    segment: ContentEditorSegment,
+    target: {
+      text: string;
+      qaChecks?: readonly ContentEditorFormatCheck[];
+      qaSkippedModes?: readonly string[];
+    },
+    glossaryTerms?: ContentEditorGlossaryTerm[],
+  ) => ContentEditorFormatCheck[] | null;
   runQaChecks?: (
     segment: ContentEditorSegment,
     value: string,
@@ -152,13 +208,38 @@ export interface ContentEditorWorkspaceServices {
   lookupSegmentConcordance?: (
     segment: ContentEditorSegment,
   ) => Promise<ContentEditorSegmentConcordanceResult>;
+  /**
+   * The glossary terms of a string from live sync, for when the server cannot be reached. They leave
+   * out what only `lookupSegmentConcordance` knows, such as a term's status, and are null for a
+   * string that is not synced. A new function means that a term changed on the server.
+   */
+  lookupSyncedGlossaryTerms?: (segment: ContentEditorSegment) => ContentEditorGlossaryTerm[] | null;
   lookupSegmentVisualContext?: (
     segment: ContentEditorSegment,
   ) => Promise<ContentEditorSegmentVisualContextResult>;
+  /**
+   * Downloads the sanitized bundle of a ready HTML capture revision, for the rendered preview.
+   * Native projects only.
+   */
+  loadVisualContextPreview?: (
+    revisionId: string,
+    options?: { signal?: AbortSignal },
+  ) => Promise<Blob>;
+  /**
+   * Loads a ready video capture revision, with links that expire. Native projects only.
+   */
+  loadVisualContextVideo?: (
+    revisionId: string,
+    targetLocale: string,
+  ) => Promise<ProjectCaptureVideo>;
   generateAiRecommendation?: (
     segment: ContentEditorSegment,
     targetText: string,
     intelligence?: ContentEditorSegmentIntelligence,
+    options?: {
+      /** The segment's source text only needs translating, which Lara can do. */
+      acceptsMachineTranslation?: boolean;
+    },
   ) => Promise<ContentEditorAiRecommendationResult>;
 }
 
@@ -204,7 +285,7 @@ export interface ContentEditorWorkspaceViewProps {
     hasMore: boolean;
   } | null;
   hasMoreQueue?: boolean;
-  onLoadMoreQueue?: () => void;
+  onLoadMoreQueue?: () => boolean | void;
   isImageBusy?: boolean;
   /** Narrower than isImageBusy: only true while a target image is being generated. */
   isImageGenerating?: boolean;
@@ -212,11 +293,19 @@ export interface ContentEditorWorkspaceViewProps {
   generatingImageSegmentId?: string;
   isMaxLengthSaving?: boolean;
   queueFilter?: ContentEditorQueueFilter;
+  queueFilterQualifier?: string;
+  queueAdvanced?: ContentEditorAdvancedQueueFilter;
+  /** Turns off the filter, search and tags; offered by an empty list. */
+  onResetQueueFilters?: () => void;
   buildSegmentShareUrl?: (segment: ContentEditorSegment) => string | null;
   organizationSlug?: string;
   projectId?: string;
   nativeIssuesEnabled?: boolean;
   onReloadConcordance?: (segmentId: string) => void;
+  /** Loads an HTML capture revision for the rendered preview, through the intelligence controller. */
+  onLoadVisualContextPreview?: ContentEditorVisualContextPreviewLoader;
+  /** Loads a video capture revision for the player; undefined where the project has none. */
+  onLoadVisualContextVideo?: ContentEditorVisualContextVideoLoader;
 }
 
 export const noopCatDependencies: ContentEditorWorkspaceDependencies = {

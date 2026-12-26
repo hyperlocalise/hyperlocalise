@@ -4,11 +4,13 @@ import (
 	"database/sql"
 	"encoding/json"
 	"net/http"
+	"net/http/httptest"
+	"net/url"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/stretchr/testify/require"
 )
 
@@ -36,7 +38,7 @@ func TestDeleteProjectDefaultMemoryEntryStats(t *testing.T) {
 		created.Project.ID).Scan(&memoryID))
 	mustMemoryEntry(t, scope, memoryID, "en-US", "vi-VN", "Hello", "Xin chào")
 
-	del := projectMutationRequest(projAPI, scope, http.MethodDelete, scope.OrgPath("/projects/"+created.Project.ID), nil)
+	del := confirmedProjectDeleteRequest(t, projAPI, scope, created.Project.ID)
 	require.Equal(t, http.StatusNoContent, del.Code, del.Body.String())
 
 	list := memoryRequest(memAPI, scope, "GET", scope.OrgPath("/translation-memories")+"?source=native", "")
@@ -62,8 +64,10 @@ func TestDeleteProjectHappyPath(t *testing.T) {
 	scope := testenv.Seed(t, testenv.Options{Role: "admin", WithProject: true})
 	publisher := &recordingActivityLogPublisher{}
 	api := &projectAPI{pool: scope.Pool, membership: scope.Membership("admin"), activityLog: publisher}
+	var projectName string
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select name from projects where id=$1`, scope.ProjectID).Scan(&projectName))
 
-	rec := projectMutationRequest(api, scope, http.MethodDelete, scope.OrgPath("/projects/"+scope.ProjectID), nil)
+	rec := confirmedProjectDeleteRequest(t, api, scope, scope.ProjectID)
 	require.Equal(t, http.StatusNoContent, rec.Code, rec.Body.String())
 	require.Empty(t, rec.Body.Bytes())
 
@@ -75,6 +79,7 @@ func TestDeleteProjectHappyPath(t *testing.T) {
 	require.Len(t, events, 1)
 	require.Equal(t, "project_deleted", events[0].EventType)
 	require.Equal(t, scope.ProjectID, events[0].Payload["resourceId"])
+	require.Equal(t, projectName, events[0].Payload["name"], "the log can only name a deleted project from its event")
 }
 
 func TestDeleteProjectAuthorizationMatrix(t *testing.T) {
@@ -99,7 +104,7 @@ func TestDeleteProjectAuthorizationMatrix(t *testing.T) {
 			require.NoError(t, err)
 
 			api := &projectAPI{pool: scope.Pool, membership: scope.Membership(tc.role)}
-			rec := projectMutationRequest(api, scope, http.MethodDelete, scope.OrgPath("/projects/"+scope.ProjectID), nil)
+			rec := confirmedProjectDeleteRequest(t, api, scope, scope.ProjectID)
 			if tc.allowed {
 				require.Equal(t, http.StatusNoContent, rec.Code, rec.Body.String())
 			} else {
@@ -130,7 +135,7 @@ func TestDeleteProjectTeamGlossaryGuard(t *testing.T) {
 	t.Run("blocked when this is the glossary's only native project", func(t *testing.T) {
 		scope.MustAttachGlossaryToProject(t, scope.ProjectID, glossaryID, 0)
 
-		rec := projectMutationRequest(api, scope, http.MethodDelete, scope.OrgPath("/projects/"+scope.ProjectID), nil)
+		rec := confirmedProjectDeleteRequest(t, api, scope, scope.ProjectID)
 		require.Equal(t, http.StatusForbidden, rec.Code, rec.Body.String())
 		require.Contains(t, rec.Body.String(), `"glossary_team_project_required"`)
 
@@ -144,7 +149,7 @@ func TestDeleteProjectTeamGlossaryGuard(t *testing.T) {
 		scope.MustProject(t, secondProjectID, "Second Attached Project")
 		scope.MustAttachGlossaryToProject(t, secondProjectID, glossaryID, 0)
 
-		rec := projectMutationRequest(api, scope, http.MethodDelete, scope.OrgPath("/projects/"+scope.ProjectID), nil)
+		rec := confirmedProjectDeleteRequest(t, api, scope, scope.ProjectID)
 		require.Equal(t, http.StatusNoContent, rec.Code, rec.Body.String())
 
 		var count int
@@ -188,7 +193,7 @@ func TestDeleteProjectUnbindsCanvaConnection(t *testing.T) {
 		time.Now().Add(time.Hour), time.Now().Add(24*time.Hour))
 	require.NoError(t, err)
 
-	rec := projectMutationRequest(api, scope, http.MethodDelete, scope.OrgPath("/projects/"+scope.ProjectID), nil)
+	rec := confirmedProjectDeleteRequest(t, api, scope, scope.ProjectID)
 	require.Equal(t, http.StatusNoContent, rec.Code, rec.Body.String())
 
 	var projectID sql.NullString
@@ -200,4 +205,41 @@ func TestDeleteProjectUnbindsCanvaConnection(t *testing.T) {
 	require.NoError(t, scope.Pool.QueryRow(t.Context(),
 		`select count(*) from canva_oauth_tokens where connection_id=$1`, connectionID).Scan(&tokenCount))
 	require.Equal(t, 1, tokenCount, "Canva OAuth tokens must survive project delete")
+}
+
+// confirmedProjectDeleteRequest deletes a project with the typed-name confirmation
+// the endpoint requires.
+func confirmedProjectDeleteRequest(t *testing.T, api *projectAPI, scope *testenv.Scope, projectID string) *httptest.ResponseRecorder {
+	t.Helper()
+	var name string
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select name from projects where id=$1`, projectID).Scan(&name))
+	return projectMutationRequest(api, scope, http.MethodDelete, scope.OrgPath("/projects/"+projectID),
+		map[string]any{"confirmName": name})
+}
+
+func TestDeleteProjectRequiresNameConfirmation(t *testing.T) {
+	testenv.Require(t)
+	scope := testenv.Seed(t, testenv.Options{Role: "admin"})
+	scope.MustProject(t, scope.ProjectID, "Marketing Site")
+	api := &projectAPI{pool: scope.Pool, membership: scope.Membership("admin")}
+	path := scope.OrgPath("/projects/" + scope.ProjectID)
+
+	projectCount := func() int {
+		var count int
+		require.NoError(t, scope.Pool.QueryRow(t.Context(), `select count(*) from projects where id=$1`, scope.ProjectID).Scan(&count))
+		return count
+	}
+
+	missing := projectMutationRequest(api, scope, http.MethodDelete, path, nil)
+	require.Equal(t, http.StatusBadRequest, missing.Code, missing.Body.String())
+	require.Contains(t, missing.Body.String(), `"project_name_confirmation_mismatch"`)
+
+	wrong := projectMutationRequest(api, scope, http.MethodDelete, path, map[string]any{"confirmName": "marketing site"})
+	require.Equal(t, http.StatusBadRequest, wrong.Code, wrong.Body.String())
+	require.Contains(t, wrong.Body.String(), `"project_name_confirmation_mismatch"`)
+	require.Equal(t, 1, projectCount(), "a mismatched confirmation must not delete the project")
+
+	viaQuery := projectMutationRequest(api, scope, http.MethodDelete, path+"?confirmName="+url.QueryEscape("  Marketing Site "), nil)
+	require.Equal(t, http.StatusNoContent, viaQuery.Code, viaQuery.Body.String())
+	require.Equal(t, 0, projectCount())
 }

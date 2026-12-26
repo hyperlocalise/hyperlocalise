@@ -44,7 +44,7 @@ async function ProjectAutomationsPageLoader({
   );
 
   if (!automationsEnabled) {
-    return <FeatureTeaserPage feature="automations" scope="project" />;
+    return <FeatureTeaserPage feature="automations" />;
   }
 
   const assistantEnabled = await canUseWorkspaceAutomationAssistant(auth);

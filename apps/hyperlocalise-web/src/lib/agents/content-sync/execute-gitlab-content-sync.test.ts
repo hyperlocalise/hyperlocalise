@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { err, isErr, isOk, ok } from "@/lib/primitives/result/results";
+import { err, isErr, isOk, ok, type Result } from "@/lib/primitives/result/results";
 
 const mocks = vi.hoisted(() => ({
   projectRows: vi.fn(),
@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   deliverGitLabTranslations: vi.fn(),
   createGitLabContentSyncWriter: vi.fn(),
   storeRepositorySourceFile: vi.fn(),
+  findUnchangedRepositorySourceFile: vi.fn(),
   waitForSourceFileVersionIngest: vi.fn(),
   enqueueSourceFileIngestAfterUpload: vi.fn(),
   settleUnchangedSourceFile: vi.fn(),
@@ -20,6 +21,7 @@ const mocks = vi.hoisted(() => ({
   resolveGitLabAccess: vi.fn(),
   getGitLabProject: vi.fn(),
   createGitLabContentSyncReader: vi.fn(),
+  importExistingRepositoryTranslations: vi.fn(),
 }));
 
 vi.mock("@/lib/database/client", () => {
@@ -41,6 +43,7 @@ vi.mock("@/lib/database/client", () => {
       organizationId: "organizationId",
       projectId: "projectId",
       sourcePath: "sourcePath",
+      branchName: "branchName",
       reconciledSourceFileVersionId: "reconciledSourceFileVersionId",
     },
   };
@@ -62,10 +65,15 @@ vi.mock("@/lib/database/client", () => {
   const update = () => ({
     set: () => ({ where: (condition: unknown) => mocks.markReportsShown(condition) }),
   });
-  return { db: { select: () => ({ from }), update }, schema: tables };
+  // Hide and unhide run in a transaction tagged for the change log; the tag is a no-op here.
+  const transaction = (write: (tx: unknown) => unknown) =>
+    write({ execute: async () => ({ rows: [] }) });
+  return { db: { select: () => ({ from }), update, transaction }, schema: tables };
 });
 vi.mock("@/lib/file-storage/upload-repository-source-files", () => ({
   storeRepositorySourceFile: (...args: unknown[]) => mocks.storeRepositorySourceFile(...args),
+  findUnchangedRepositorySourceFile: (...args: unknown[]) =>
+    mocks.findUnchangedRepositorySourceFile(...args),
 }));
 vi.mock("@/lib/projects/files/source-file-ingest", () => ({
   enqueueSourceFileIngestAfterUpload: (...args: unknown[]) =>
@@ -100,6 +108,13 @@ vi.mock("@/lib/gitlab/content-sync-writer", () => ({
   createGitLabContentSyncWriter: (...args: unknown[]) =>
     mocks.createGitLabContentSyncWriter(...args),
 }));
+vi.mock("./import-existing-repository-translations", () => ({
+  importExistingRepositoryTranslations: (...args: unknown[]) =>
+    mocks.importExistingRepositoryTranslations(...args),
+}));
+vi.mock("@/workflows/adapters", () => ({
+  createTranslationFileImportQueue: () => ({ enqueue: vi.fn() }),
+}));
 vi.mock("./deliver-gitlab-translations", () => ({
   deliverGitLabTranslations: (...args: unknown[]) => mocks.deliverGitLabTranslations(...args),
 }));
@@ -108,7 +123,11 @@ vi.mock("@/lib/log", async () => {
   return { createLogger: () => createTestLogger() };
 });
 
-import type { ContentSyncRepositoryReader } from "./content-sync-provider";
+import type {
+  ContentSyncProviderError,
+  ContentSyncRepositoryFile,
+  ContentSyncRepositoryReader,
+} from "./content-sync-provider";
 import type { ContentSyncConfig } from "./content-sync-types";
 import { executeGitLabContentSync } from "./execute-gitlab-content-sync";
 
@@ -176,6 +195,7 @@ describe("executeGitLabContentSync", () => {
       fileId: "file-1",
       sourceFileVersionId: `version:${input.sourcePath}`,
     }));
+    mocks.findUnchangedRepositorySourceFile.mockResolvedValue(null);
     mocks.waitForSourceFileVersionIngest.mockResolvedValue("ingested");
     mocks.syncedFileRows.mockReturnValue([]);
     mocks.hideKeysMissingFromSync.mockResolvedValue([]);
@@ -216,6 +236,7 @@ describe("executeGitLabContentSync", () => {
       projectId: "project-1",
       sourcePath: "gitlab/acme/web/en.json",
       content: Buffer.from('{"title":"Home"}', "utf8"),
+      contentId: null,
       commitSha: "abc",
       workflowRunId: "run-1",
       uploadSurface: "gitlab_content_sync",
@@ -233,6 +254,44 @@ describe("executeGitLabContentSync", () => {
       runId: "run-1",
       waitTimeoutMs: 0,
     });
+  });
+
+  it("imports the repository's existing language files when the sync asks, matched to their source", async () => {
+    mocks.importExistingRepositoryTranslations.mockResolvedValue({
+      queued: 1,
+      skipped: 0,
+      failed: 0,
+    });
+
+    const result = await run(fakeReader(), {
+      ...syncConfig,
+      importExistingTranslations: true,
+    });
+
+    expect(mocks.importExistingRepositoryTranslations).toHaveBeenCalledWith(
+      expect.objectContaining({
+        commitSha: "abc",
+        status: "needs_review",
+        uploadSurface: "gitlab_content_sync",
+        files: [
+          {
+            repositoryPath: "locales/fr.json",
+            sourcePath: "gitlab/acme/web/en.json",
+            locale: "fr-FR",
+          },
+        ],
+      }),
+    );
+    expect(isOk(result) && result.value.pulled.existingTranslations).toEqual({
+      queued: 1,
+      skipped: 0,
+      failed: 0,
+    });
+  });
+
+  it("leaves the repository's language files alone unless the sync asks", async () => {
+    await run(fakeReader());
+    expect(mocks.importExistingRepositoryTranslations).not.toHaveBeenCalled();
   });
 
   it("waits for an unchanged file's earlier ingest too, queueing it again when it stalled", async () => {
@@ -302,6 +361,136 @@ describe("executeGitLabContentSync", () => {
     mocks.waitForSourceFileVersionIngest.mockResolvedValueOnce("skipped");
     const superseded = await run(fakeReader());
     expect(isOk(superseded) && superseded.value.pulled).toMatchObject({ uploaded: 1 });
+  });
+
+  it("reads only the source files whose blob id changed, a few at once", async () => {
+    // A representative repository: 40 source files, each with a French copy.
+    const names = Array.from({ length: 40 }, (_, index) => `page-${index}.json`);
+    const blobs = new Map<string, string>(names.map((name) => [`locales/en/${name}`, "v1"]));
+    const config = { ...syncConfig, pathTemplate: "{{locale}}/*.json" };
+    const listing = (): Result<ContentSyncRepositoryFile[], ContentSyncProviderError> =>
+      ok(
+        names.flatMap((name) => [
+          {
+            path: `locales/en/${name}`,
+            contentId: `blob:${name}:${blobs.get(`locales/en/${name}`)}`,
+          },
+          { path: `locales/fr/${name}`, contentId: `blob:fr:${name}` },
+        ]),
+      );
+    // What the project last stored, by project path: the blob id it recorded.
+    const stored = new Map<string, string | null>();
+    mocks.storeRepositorySourceFile.mockImplementation(
+      async (input: { sourcePath: string; contentId: string | null }) => {
+        stored.set(input.sourcePath, input.contentId);
+        return {
+          path: input.sourcePath,
+          outcome: "uploaded",
+          fileId: "file-1",
+          sourceFileVersionId: `version:${input.sourcePath}`,
+        };
+      },
+    );
+    mocks.findUnchangedRepositorySourceFile.mockImplementation(
+      async (input: { sourcePath: string; contentId: string; withContent: boolean }) =>
+        stored.get(input.sourcePath) === input.contentId
+          ? {
+              result: {
+                path: input.sourcePath,
+                outcome: "skipped",
+                reason: "unchanged",
+                sourceFileVersionId: `version:${input.sourcePath}`,
+                storedFileId: `stored:${input.sourcePath}`,
+              },
+              content: input.withContent ? Buffer.from("{}") : null,
+            }
+          : null,
+    );
+    mocks.versionRows.mockReturnValue([
+      { ingestState: "ingested", ingestWorkflowRunId: "wf", repositorySourceFileId: "file" },
+    ]);
+    let inFlight = 0;
+    let maxInFlight = 0;
+    const reader = fakeReader({
+      listFiles: async () => listing(),
+      readFile: async () => {
+        inFlight += 1;
+        maxInFlight = Math.max(maxInFlight, inFlight);
+        await new Promise((resolve) => setTimeout(resolve, 1));
+        inFlight -= 1;
+        return ok(Buffer.from("{}"));
+      },
+    });
+
+    const first = await run(reader, config);
+    expect(isOk(first) && first.value.pulled).toMatchObject({ uploaded: 40, skipped: 0 });
+    expect(reader.readFile).toHaveBeenCalledTimes(40);
+    expect(maxInFlight).toBeGreaterThan(1);
+    expect(maxInFlight).toBeLessThanOrEqual(6);
+
+    // A no-op sync reads nothing from the provider.
+    reader.readFile.mockClear();
+    const noop = await run(reader, config);
+    expect(isOk(noop) && noop.value.pulled).toMatchObject({ uploaded: 0, skipped: 40 });
+    expect(reader.readFile).not.toHaveBeenCalled();
+
+    // One changed file is the one file read.
+    blobs.set("locales/en/page-7.json", "v2");
+    reader.readFile.mockClear();
+    const oneChange = await run(reader, config);
+    expect(isOk(oneChange) && oneChange.value.pulled).toMatchObject({ uploaded: 1, skipped: 39 });
+    expect(reader.readFile).toHaveBeenCalledTimes(1);
+    expect(reader.readFile).toHaveBeenCalledWith({
+      commitSha: "abc",
+      path: "locales/en/page-7.json",
+    });
+  });
+
+  it("hands delivery every source file, from the provider or the stored copy", async () => {
+    const writer = {} as never;
+    mocks.deliverGitLabTranslations.mockResolvedValue({ written: 0 });
+    const reader = fakeReader({
+      listFiles: async () =>
+        ok([...files.keys()].map((path) => ({ path, contentId: `blob:${path}` }))),
+    });
+    mocks.findUnchangedRepositorySourceFile.mockResolvedValueOnce({
+      result: {
+        path: "gitlab/acme/web/en.json",
+        outcome: "skipped",
+        reason: "unchanged",
+        sourceFileVersionId: "version:old",
+        storedFileId: "stored:old",
+      },
+      content: Buffer.from('{"title":"Stored"}'),
+    });
+    mocks.versionRows.mockReturnValue([
+      { ingestState: "ingested", ingestWorkflowRunId: "wf", repositorySourceFileId: "file" },
+    ]);
+    const result = await executeGitLabContentSync({
+      organizationId: "org-1",
+      projectId: "project-1",
+      automationId: "workflow-1",
+      runId: "run-1",
+      syncConfig,
+      reader,
+      writer,
+    });
+    expect(isOk(result)).toBe(true);
+    expect(reader.readFile).not.toHaveBeenCalled();
+    expect(mocks.findUnchangedRepositorySourceFile).toHaveBeenCalledWith(
+      expect.objectContaining({ contentId: "blob:locales/en.json", withContent: true }),
+    );
+    expect(mocks.deliverGitLabTranslations).toHaveBeenCalledWith(
+      expect.objectContaining({
+        sourceFiles: [
+          {
+            relativePath: "en.json",
+            projectPath: "gitlab/acme/web/en.json",
+            content: Buffer.from('{"title":"Stored"}'),
+          },
+        ],
+      }),
+    );
   });
 
   it("delivers approved translations after the pull, on one branch per sync", async () => {

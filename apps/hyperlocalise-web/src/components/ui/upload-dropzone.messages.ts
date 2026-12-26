@@ -31,8 +31,8 @@ export const uploadDropzoneMessages = defineMessages({
     description: "Size limit shown under the upload dropzone idle label",
   },
   tooBig: {
-    defaultMessage: "Too big — up to {limit} MB",
-    id: "MQNIBdgdfw",
+    defaultMessage: "Too big, up to {limit} MB",
+    id: "3djlPYFErL",
     description: "First refusal when a dropped file is over the upload size limit",
   },
   invalidType: {
@@ -54,16 +54,6 @@ export const uploadDropzoneMessages = defineMessages({
     defaultMessage: "{size} · {status}",
     id: "M9V2VrtBJl",
     description: "File size and upload status shown inside the dropzone",
-  },
-  sizeMb: {
-    defaultMessage: "{size} MB",
-    id: "kWAH9jMxtY",
-    description: "File size in megabytes shown on an upload dropzone file",
-  },
-  sizeKb: {
-    defaultMessage: "{size} KB",
-    id: "MvjWqs3oAQ",
-    description: "File size in kilobytes shown on an upload dropzone file",
   },
   percentMark: {
     defaultMessage: "%",

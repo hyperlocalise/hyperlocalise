@@ -13,12 +13,14 @@ Glossaries, and Translation memories, creates native projects (optionally from a
 project template) and manages project templates, defines custom project fields and sets
 their values, manages and searches the strings, translations, screenshots, and settings of native
 projects, archives and deletes native projects, keeps custom metadata on strings, reads
-source-file import settings and a project's content sync, round-trips
-bilingual files, downloads stored source and translated files from Vercel Blob, downloads a
+source-file import settings and a project's content sync, moves and deletes source files, reads a
+project's QA settings, scans and findings, adds and deletes single glossary terms and translation
+memory entries, round-trips
+bilingual files, downloads stored source and translated files, downloads a
 source file rendered in a language (through the web app), creates jobs, updates jobs one at a time or in bulk, completes and cancels jobs, exports
 glossaries, imports and exports glossaries and translation memories, registers job-change
-webhook endpoints, and reads the Reports page's reports. It uploads source files to native
-projects itself: the bytes go to the workspace's Vercel Blob store and the stored file, version, and
+webhook endpoints, reads the Reports page's reports, and starts and reads evals. It uploads source files to native
+projects itself: the bytes go to object storage or Vercel Blob and the stored file, version, and
 activity rows are written here, then the web app is asked, server to server, to queue the import
 workflow that turns the file into strings. Creating an AI translation job (a string job, or a file
 job without a step) is forwarded to the web app's own `POST /api/v1/jobs` with the caller's token,
@@ -33,7 +35,9 @@ export PORT=8081
 export DATABASE_URL=postgresql://hyperlocalise:hyperlocalise@localhost:5432/hyperlocalise
 # Optional. Required to expose Queries resources for entitled workspaces.
 # export AUTUMN_API_KEY=am_sk_test_...
-# Required for file downloads and uploads. Same Vercel Blob store and access as the web app.
+# File uploads and downloads need object storage (OBJECT_STORAGE_LOCATIONS), Vercel Blob, or both;
+# the same variables go-svc reads. Uploads go to STORED_FILES_DEFAULT_LOCATION (a location ID or
+# vercel_blob), by default the object storage default. Downloads use the provider in the file's row.
 # export BLOB_READ_WRITE_TOKEN=vercel_blob_rw_...
 # export FILE_STORAGE_ACCESS=private
 # Required to create or rotate webhook endpoints, for translation downloads and AI translation
@@ -43,7 +47,8 @@ export DATABASE_URL=postgresql://hyperlocalise:hyperlocalise@localhost:5432/hype
 go run ./apps/public-api
 ```
 
-`PORT` defaults to 8081. `DATABASE_URL` is required. Creating or rotating a webhook
+`PORT` defaults to 8081. `DATABASE_URL` is required. `PUBLIC_API_REQUESTS_PER_MINUTE` sets each
+token's request budget (default 1200, `0` turns it off); each process counts on its own. Creating or rotating a webhook
 endpoint asks the web app to mint and encrypt the signing secret, so it also needs
 `WORKOS_COOKIE_PASSWORD` and `HYPERLOCALISE_WEB_INTERNAL_URL` (or
 `HYPERLOCALISE_PUBLIC_APP_URL`). The service does not hold
@@ -140,7 +145,7 @@ filters. Missing and inaccessible records both return `404`.
 | Figma attachments | `GET, POST /v1/projects/{projectId}/figma-attachments`, `GET, DELETE .../figma-attachments/{attachmentId}`, `GET, POST, DELETE .../strings` (views over strings' `designUrl`) | `strings:read` / `strings:write`, for admins, localization managers and developers |
 | Batch review | `POST /v1/projects/{projectId}/translations/approve`, `POST .../translations/send-to-review` | `translations:approve` / `strings:write` |
 | Version branches | `GET /v1/projects/{projectId}/branches`, `GET .../branches/{branchName}`, `GET .../merge-preview`, `POST .../merge` (encode `/` in a name as `%2F`) | `projects:read` / `projects:write` |
-| Bilingual files | `GET, POST /v1/projects/{projectId}/bilingual-file` (CSV, TMX, XLF, XLIFF, XLSX; optional `branch`) | `strings:read` / `translations:approve` |
+| Bilingual files | `GET, POST /v1/projects/{projectId}/bilingual-file` (CSV, DOCX, TMX, XLF, XLIFF, XLSX; optional `branch`) | `strings:read` / `translations:approve` |
 | Translations | `GET /v1/projects/{projectId}/translations`, `GET /v1/projects/{projectId}/strings/{stringId}/translations`, `GET, PUT .../translations/{locale}` | `strings:read` / `strings:write`; `translations:approve` to approve or reject |
 | Glossaries | `GET /v1/glossaries`, `GET /v1/glossaries/{glossaryId}`, `GET .../terms`, `GET .../export` (TBX, CSV, XLSX) | `glossaries:read` |
 | Translation memories | `GET /v1/translation-memories`, `GET /v1/translation-memories/{memoryId}`, `GET .../entries`, `GET .../export` (TMX, CSV) | `translation-memories:read` |
@@ -148,6 +153,7 @@ filters. Missing and inaccessible records both return `404`.
 | Translation memory import | `POST /v1/translation-memories/{memoryId}/import` (TMX, CSV) | `translation-memories:write` |
 | Webhook endpoints | `GET, POST /v1/webhook-endpoints`, `PATCH, DELETE /v1/webhook-endpoints/{endpointId}`, `POST .../rotate-secret`, `GET .../deliveries` | `webhooks:read` / `webhooks:write` |
 | Reports | `GET /v1/reports/{report}` (`activity`, `words`, `word-series`, `time`, `ai-usage`, `costs`, `budgets`, `contributors`), `GET /v1/jobs/{jobId}/report`; JSON or `format=csv` | `reports:read` (admins and localization managers) |
+| Evals | `GET, POST /v1/evals`, `GET /v1/evals/{evalId}`, `GET .../results`, `POST .../cancel` | `evals:read` / `evals:write` (admins and localization managers) |
 
 Reports are read from PostgreSQL through the shared `internal/reporting` package,
 as the token's member, so access, project visibility and billing rules match the
@@ -157,8 +163,18 @@ admission limits as go-svc apply. Without `DATABASE_URL` the service does not
 start; report routes answer `503 reports_unavailable` only when the reader is
 not wired.
 
+Evals use the shared `internal/evals` package, as go-svc does; `apps/eval-lambda` does the work.
+Starting one needs `EVAL_QUEUE_URL` (otherwise `503 evals_unavailable`) and the WorkOS flag
+`workspace-evals` for the workspace or the token's owner (`403 feature_unavailable`).
+
 Project lists and nested string routes treat unassigned projects as belonging to
-the workspace default team, matching go-svc. String, translation, and screenshot
+the workspace default team, matching go-svc. A project shared with a person, or
+with a team they are in, opens to them through its share as in go-svc: the
+project, its locales, strings and translations in the shared languages, and
+translation saves, deletes and reviews there as the share's role and their
+workspace role both allow (`403 locale_forbidden` for other languages). Every
+other project route still needs the owning team or an operator role, and a
+vendor never reaches a project through a share. String, translation, and screenshot
 writes apply to native projects only; external TMS projects return
 `409 project_not_native`. String and translation writes take the same key row
 lock as the web app and go-svc editors, skip locked segments with
@@ -206,6 +222,14 @@ for the token. Without both, the import endpoint returns `503`. The lambda
 bumps the glossary's `updated_at`, which go-svc includes in its cache keys, so
 the app does not serve stale glossary data after an import.
 
+Automatic screenshot matching (`POST .../screenshots/{id}/matches`) and the
+relocation run an image replacement queues use the Content Editor's pipeline: a
+`project_visual_context_match_processes` row is queued and
+`VISUAL_CONTEXT_MATCH_QUEUE_URL` hands it to the visual context match lambda.
+The service needs `sqs:SendMessage` on that queue. Without the variable, the
+match endpoint returns `503 screenshot_matching_unavailable` and replacements
+keep their markers where they were.
+
 Database-backed tests run when `DATABASE_URL` points at a migrated database
 and are skipped otherwise.
 
@@ -222,6 +246,24 @@ Deploy this service behind a TLS ingress with request rate limits. Configure
 `HYPERLOCALISE_PUBLIC_APP_URL`), and optional `AUTUMN_API_KEY` through
 deployment secrets, not build arguments. Production DNS is
 `public-api.hyperlocalise.com`.
+
+## Logs
+
+public-api logs in the same format as go-svc, through `internal/servicelog`: JSON lines with
+`dd.service`, `dd.env`, `dd.version`, and the trace and span ID of a traced request. Every request
+except `/health` ends in one line with `method`, `route`, `status`, `duration_ms`, `bytes`,
+`request_id`, the error `code`, and the caller's `organization_id`, `user_id` and `credential_id`.
+IDs in the path, such as `project_id`, `job_id` and `source_file_id`, are added by
+`servicelog.IdentifyPath`. A path value that is not one of our IDs is left out.
+5xx is `ERROR`, 4xx and 501 are `WARN`. Successful OTA and OFREP requests are `DEBUG`, so they are
+not written.
+
+A failed request carries its cause on the same line: `event`, `phase` (what failed) and `error`,
+plus the Postgres fields of a database error. Record it with `logRequestFailure` next to the error
+answer instead of writing a second line.
+
+Add facts with `noteRequest`. `writeError` records the error code; an error written another way
+needs `servicelog.NoteCode`. Never log the raw path, the query, customer text or tokens.
 
 ## Adding resource endpoints
 

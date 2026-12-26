@@ -45,6 +45,7 @@ async function IssueSheetPageLoader({
       organizationSlug={organizationSlug}
       projectId={projectId}
       canEditIssues={canEditIssues}
+      canManageColumns={hasCapability(auth.membership.role, "projects:write")}
     />
   );
 }

@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"encoding/json"
+	"fmt"
 	"net/http"
 	"strings"
 	"testing"
@@ -50,14 +52,56 @@ func TestUpdateProjectRoute(t *testing.T) {
 	t.Run("passes pre-translation settings", func(t *testing.T) {
 		store := &fakeResourceStore{}
 		w := sendResource(t, resourcePrincipal(projectWriteScopes...), store, http.MethodPatch, "/v1/projects/project-1",
-			`{"pretranslation":{"memoryThreshold":80,"aiFill":false,"strictTerminology":true}}`)
+			`{"pretranslation":{"memoryThreshold":80,"aiFill":false,"strictTerminology":true,"memoryExamples":true}}`)
 		require.Equal(t, http.StatusOK, w.Code, w.Body.String())
 		require.NotNil(t, store.projectPatch.Pretranslation)
 		require.Equal(t, 80, *store.projectPatch.Pretranslation.MemoryThreshold)
 		require.False(t, *store.projectPatch.Pretranslation.AIFill)
 		require.True(t, *store.projectPatch.Pretranslation.StrictTerminology)
+		require.True(t, *store.projectPatch.Pretranslation.MemoryExamples)
 		require.Nil(t, store.projectPatch.Pretranslation.ConfirmExactMatches)
 		require.Equal(t, []string{"pretranslation"}, store.projectPatch.changedFields())
+	})
+
+	t.Run("passes the locale code mapping", func(t *testing.T) {
+		store := &fakeResourceStore{}
+		w := sendResource(t, resourcePrincipal(projectWriteScopes...), store, http.MethodPatch, "/v1/projects/project-1",
+			`{"localeCodeMapping":{"pt-BR":"pt_BR","zh-Hans":"zh-CN"}}`)
+		require.Equal(t, http.StatusOK, w.Code, w.Body.String())
+		require.Equal(t, map[string]string{"pt-BR": "pt_BR", "zh-Hans": "zh-CN"}, store.projectPatch.LocaleCodeMapping)
+		require.Equal(t, []string{"localeCodeMapping"}, store.projectPatch.changedFields())
+
+		w = sendResource(t, resourcePrincipal(projectWriteScopes...), store, http.MethodPatch, "/v1/projects/project-1",
+			`{"localeCodeMapping":{}}`)
+		require.Equal(t, http.StatusOK, w.Code, w.Body.String())
+		require.NotNil(t, store.projectPatch.LocaleCodeMapping)
+		require.Empty(t, store.projectPatch.LocaleCodeMapping)
+	})
+
+	t.Run("rejects an invalid locale code mapping", func(t *testing.T) {
+		tooMany := map[string]string{}
+		for i := range maxLocaleCodeMappingEntries + 1 {
+			tooMany[fmt.Sprintf("l%d", i)] = "x"
+		}
+		encoded, err := json.Marshal(map[string]any{"localeCodeMapping": tooMany})
+		require.NoError(t, err)
+		for _, body := range []string{
+			`{"localeCodeMapping":{"pt-BR":"pt/BR"}}`,
+			`{"localeCodeMapping":{"pt-BR":"."}}`,
+			`{"localeCodeMapping":{"pt-BR":".."}}`,
+			`{"localeCodeMapping":{"pt-BR":"pt..BR"}}`,
+			`{"localeCodeMapping":{"pt-BR":""}}`,
+			`{"localeCodeMapping":{"":"pt"}}`,
+			`{"localeCodeMapping":{"pt-BR":"` + strings.Repeat("a", 65) + `"}}`,
+			`{"localeCodeMapping":{"` + strings.Repeat("a", 65) + `":"a"}}`,
+			string(encoded),
+		} {
+			store := &fakeResourceStore{}
+			w := sendResource(t, resourcePrincipal(projectWriteScopes...), store, http.MethodPatch, "/v1/projects/project-1", body)
+			require.Equal(t, http.StatusBadRequest, w.Code, body)
+			require.Contains(t, w.Body.String(), `"error":"invalid_locale_code_mapping"`, body)
+			require.Nil(t, store.projectPatch.LocaleCodeMapping)
+		}
 	})
 
 	t.Run("get still works", func(t *testing.T) {

@@ -1,0 +1,266 @@
+syntax = "proto3";
+
+package harmonia.v1;
+
+import "harmonia/v1/entities.proto";
+
+option go_package = "github.com/hyperlocalise/hyperlocalise/proto/harmonia/v1;harmoniav1";
+
+// Push sends queued mutations in the order they were made.
+message Push {
+  repeated Mutation mutations = 1;
+}
+
+// Mutation is a named intent, not a row diff. The server runs it through the
+// same business rules as the REST API.
+message Mutation {
+  // Client-generated id. Retrying a mutation with the same id is a no-op that
+  // returns the first result.
+  string mutation_id = 1;
+  // Per-client counter (ClientInfo.client_id), increasing by one per
+  // mutation.
+  uint64 counter = 2;
+  // Version of the row the user edited, or 0 for a new row. SaveTranslation, except for a group
+  // without a base, and SetTranslationStatus are rejected with REJECT_REASON_CONFLICT when it is out of date.
+  int64 base_version = 3;
+  // Offline edits keep the scope they were made in, so the server can check
+  // access for each one when the queue is replayed.
+  string subscription_id = 4;
+
+  oneof intent {
+    SaveTranslation save_translation = 10;
+    SetTranslationStatus set_translation_status = 11;
+    AddComment add_comment = 12;
+    ResolveComment resolve_comment = 13;
+    LockSegment lock_segment = 14;
+    UnlockSegment unlock_segment = 15;
+    CreateQuery create_query = 16;
+    AddQueryReply add_query_reply = 17;
+    SetQueryStatus set_query_status = 18;
+    UpdateQuery update_query = 19;
+    SetQueryValue set_query_value = 20;
+  }
+}
+
+message SaveTranslation {
+  string key_id = 1;
+  string locale = 2;
+  string text = 3;
+  // Also approves the text, in one step, so nobody approves text they did not
+  // see. Otherwise the text is saved as a draft.
+  bool approve = 4;
+  // Set to write the text to every copy of the source string. The copies change
+  // together, under one operation id in the activity log that undoes them all.
+  // The version in Applied is that of key_id's translation, or 0 when the save
+  // left that one as it was and it has none.
+  SaveGroup group = 5;
+  // What the editor's checks said when the person saved.
+  SaveQaReport qa = 6;
+  // The source text the person translated. When it is set and the source has
+  // changed since, the save is rejected with REJECT_REASON_SOURCE_CHANGED.
+  optional string base_source_text = 7;
+}
+
+// SaveGroup says which copies of a source string a save writes to.
+message SaveGroup {
+  // A file path, or "*" for the whole project.
+  string source_path = 1;
+  // Narrows "*" to these files. Empty means all of them.
+  repeated string source_paths = 2;
+  // Narrows the save to these keys: the copies that share one translation.
+  repeated string occurrence_ids = 3;
+  // What the person was shown. Without it the save goes over whatever the copies
+  // hold.
+  SaveGroupBase base = 4;
+}
+
+// SaveGroupBase is what the copies held when the person was shown them. A copy
+// that holds another text rejects the whole save with REJECT_REASON_CONFLICT,
+// and so does key_id's translation when the mutation's base_version is stale.
+message SaveGroupBase {
+  // Empty when no copy had a translation.
+  repeated string texts = 1;
+}
+
+message SaveQaReport {
+  // The person chose to save past failing checks.
+  bool overridden = 1;
+  // Failing checks that only the editor runs. The server runs the others itself.
+  repeated SaveQaFailure failed = 2;
+}
+
+message SaveQaFailure {
+  string id = 1;
+  string status = 2;
+  string category = 3;
+}
+
+// SetTranslationStatus carries no text, so any change to the translation since base_version
+// refuses it: nobody approves text they did not see.
+message SetTranslationStatus {
+  string key_id = 1;
+  string locale = 2;
+  TranslationStatus status = 3;
+  // As in SaveTranslation.
+  optional string base_source_text = 4;
+}
+
+message AddComment {
+  // Client-generated id for the new comment.
+  string comment_id = 1;
+  string key_id = 2;
+  string locale = 3;
+  CommentType type = 4;
+  string text = 5;
+  // Root comment of the thread, for a reply.
+  string parent_id = 6;
+  repeated string mentioned_user_ids = 7;
+  string issue_type = 8;
+}
+
+message ResolveComment {
+  string comment_id = 1;
+  // False reopens the thread.
+  bool resolved = 2;
+}
+
+message LockSegment {
+  string key_id = 1;
+  string locale = 2;
+}
+
+message UnlockSegment {
+  string key_id = 1;
+  string locale = 2;
+}
+
+// CreateQuery raises a query. Fields that are empty are left out.
+message CreateQuery {
+  // Client-generated id for the new query.
+  string query_id = 1;
+  string project_id = 2;
+  string title = 3;
+  string description = 4;
+  // As the REST API names it. Empty means a general question.
+  string issue_type = 5;
+  string target_locale = 6;
+  string source_path = 7;
+  string segment_id = 8;
+  string translation_key_id = 9;
+  string assignee_user_id = 10;
+  string link_kind = 11;
+  string link_label = 12;
+  string link_url = 13;
+  string template_key = 14;
+  // JSON values by column key, for example "priority": "\"P0\"".
+  map<string, string> values = 15;
+  // As the REST API names it. Empty means open.
+  string status = 16;
+}
+
+// AddQueryReply posts a reply. Replies are only added, so two people who write
+// at once, or offline, both keep theirs. It does not ask the agent: a client
+// posts a reply that mentions the agent over REST.
+message AddQueryReply {
+  // Client-generated id for the new reply.
+  string reply_id = 1;
+  string query_id = 2;
+  string body = 3;
+  // The reply this one answers. When it was deleted meanwhile, the new reply is
+  // refused with REJECT_REASON_NOT_FOUND.
+  string parent_id = 4;
+  repeated string mentioned_user_ids = 5;
+  repeated string mentioned_query_ids = 6;
+}
+
+// SetQueryStatus resolves or reopens a query, or moves it on.
+message SetQueryStatus {
+  string query_id = 1;
+  // As the REST API names it: "open", "in_progress", "resolved" or "wont_fix".
+  string status = 2;
+}
+
+// UpdateQuery changes fields of a query. A field that is not set stays as it is,
+// and an empty one is cleared. Two people who change different fields both keep
+// their change; in the same field the last one wins, as over REST.
+message UpdateQuery {
+  string query_id = 1;
+  optional string title = 2;
+  optional string description = 3;
+  // As the REST API names them.
+  optional string issue_type = 4;
+  optional string status = 5;
+  optional string target_locale = 6;
+  optional string source_path = 7;
+  optional string segment_id = 8;
+  optional string translation_key_id = 9;
+  optional string assignee_user_id = 10;
+  optional string link_kind = 11;
+  optional string link_label = 12;
+  optional string link_url = 13;
+}
+
+// SetQueryValue changes a query's value in one column of the issue sheet.
+message SetQueryValue {
+  string query_id = 1;
+  string column_key = 2;
+  // JSON, for example "\"P0\"". "null" clears the value.
+  string value = 3;
+}
+
+message PushResult {
+  // One result per mutation, in the order they were pushed.
+  repeated MutationResult results = 1;
+}
+
+message MutationResult {
+  string mutation_id = 1;
+  uint64 counter = 2;
+
+  oneof outcome {
+    Applied applied = 10;
+    Rejected rejected = 11;
+  }
+}
+
+// Applied means the mutation committed. Its changes also arrive in a Delta.
+message Applied {
+  // The row's version after the mutation.
+  int64 version = 1;
+}
+
+enum RejectReason {
+  REJECT_REASON_UNSPECIFIED = 0;
+  // The base version is stale and the row changed in a way that conflicts.
+  REJECT_REASON_CONFLICT = 1;
+  REJECT_REASON_PERMISSION_DENIED = 2;
+  // The segment is locked by someone else.
+  REJECT_REASON_LOCKED = 3;
+  // The status change is not allowed from the current status.
+  REJECT_REASON_INVALID_TRANSITION = 4;
+  REJECT_REASON_INVALID_ARGUMENT = 5;
+  // The row no longer exists.
+  REJECT_REASON_NOT_FOUND = 6;
+  // The source text is no longer base_source_text. Only sent to clients that
+  // sent one.
+  REJECT_REASON_SOURCE_CHANGED = 7;
+}
+
+// Rejected means the mutation did not commit. Retrying it will not help; the
+// client shows it to the user.
+message Rejected {
+  RejectReason reason = 1;
+  // English detail. The editor shows it only for REJECT_REASON_INVALID_ARGUMENT,
+  // where it says which check failed.
+  string message = 2;
+  // For REJECT_REASON_CONFLICT: the row as it is now, so the client can offer
+  // "keep mine" or "take theirs".
+  Record current = 3;
+  // Who wrote `current`, for the same choice. Empty when that was not a person
+  // or they have set no name.
+  string changed_by_name = 4;
+  // For a group save: how many of the copies hold a text the person was not
+  // shown, out of how many. `current` is the first of them.
+  int32 changed_copies = 5;
+  int32 copies = 6;
+}

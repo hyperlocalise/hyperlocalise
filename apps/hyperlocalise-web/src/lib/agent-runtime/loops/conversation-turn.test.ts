@@ -537,6 +537,7 @@ describe("conversation turn preparation", () => {
     expect(resolveHyperlocaliseAgentLanguageModelMock).toHaveBeenCalledOnce();
     expect(resolveHyperlocaliseAgentLanguageModelMock).toHaveBeenCalledWith({
       organizationId: "org_123",
+      projectId: null,
     });
     expect(classifyConversationMock).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -804,6 +805,37 @@ describe("conversation turn preparation", () => {
       content: 'What is the context of "Dashboard"?',
     });
     expect(result.chatMessages.at(-1)?.content).not.toContain("Knowledge");
+  });
+
+  it("gives the agent the focused string but classifies the person's own words", async () => {
+    loadInteractionModelMessagesMock.mockResolvedValue([
+      { role: "user", content: "Is this formal?" },
+    ]);
+
+    const result = await prepareConversationAgentTurn({
+      surface: "web",
+      conversationId: "conv_123",
+      organizationId: "org_123",
+      localUserId: "user_123",
+      membershipRole: "admin",
+      projectId: null,
+      messageText: "Is this formal?",
+      pageContext: {
+        kind: "content-editor-segment",
+        sourceText: "Welcome back",
+        sourcePath: "acme/web.json",
+        sourceLocale: "en-US",
+        targetLocale: "fr-FR",
+      },
+      hasTranslationAttachments: false,
+      db: {} as never,
+    });
+
+    const sent = result.chatMessages.at(-1)?.content;
+    expect(sent).toContain("Is this formal?");
+    expect(sent).toContain('Source string: "Welcome back"');
+    expect(sent).toContain('Target language: "fr-FR"');
+    expect(JSON.stringify(classifyConversationMock.mock.calls)).not.toContain("Welcome back");
   });
 
   it("skips creating a sandbox when only a committed sandbox may be reused", async () => {

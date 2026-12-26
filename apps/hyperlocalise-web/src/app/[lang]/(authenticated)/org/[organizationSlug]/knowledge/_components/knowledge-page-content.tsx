@@ -14,7 +14,7 @@
  */
 import { buildOrganizationPath } from "@/components/app-shell/navigation-config";
 import { GuidelineDocumentsSection } from "./guideline-documents-section";
-import { KnowledgePageHeader } from "./knowledge-page-view";
+import { PageShell } from "@/components/ui/page-shell";
 
 export function KnowledgePageContent({
   organizationSlug,
@@ -34,9 +34,7 @@ export function KnowledgePageContent({
   const canUpdate = projectId ? false : canUpdateKnowledgeMemory;
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
-      <KnowledgePageHeader addSourcesHref={canUpdateKnowledgeMemory ? uploadHref : undefined} />
-
+    <PageShell data-testid="page-guidelines">
       <GuidelineDocumentsSection
         organizationSlug={organizationSlug}
         projectId={projectId}
@@ -44,6 +42,6 @@ export function KnowledgePageContent({
         canAssignGuideline={Boolean(projectId && canUpdateKnowledgeMemory)}
         createGuidelineHref={canUpdateKnowledgeMemory ? uploadHref : undefined}
       />
-    </div>
+    </PageShell>
   );
 }

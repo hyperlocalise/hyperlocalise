@@ -29,14 +29,14 @@ func TestCallAutomationWorkflowForwardsTheServiceToken(t *testing.T) {
 	t.Setenv("WORKOS_COOKIE_PASSWORD", "test-cookie")
 	t.Setenv("HYPERLOCALISE_PUBLIC_APP_URL", "")
 
-	result, status, err := callAutomationWorkflow(context.Background(), "run_workspace_automation", map[string]any{
+	result, status, err := callAutomationWorkflow(context.Background(), "workspace_automation_run_prepare", map[string]any{
 		"organizationId": "org",
 		"userId":         "user",
 		"automationId":   "auto-1",
 	})
 	require.NoError(t, err)
 	require.Equal(t, http.StatusAccepted, status)
-	require.Equal(t, "run_workspace_automation", gotAction)
+	require.Equal(t, "workspace_automation_run_prepare", gotAction)
 	require.NotEmpty(t, gotToken)
 	require.Equal(t, automationWorkflowPath, gotPath)
 	payload, ok := result.(map[string]any)
@@ -49,12 +49,12 @@ func TestCallAutomationWorkflowUnconfigured(t *testing.T) {
 	t.Setenv("HYPERLOCALISE_PUBLIC_APP_URL", "")
 	t.Setenv("WORKOS_COOKIE_PASSWORD", "test-cookie")
 
-	_, _, err := callAutomationWorkflow(context.Background(), "run_workspace_automation", map[string]any{})
+	_, _, err := callAutomationWorkflow(context.Background(), "workspace_automation_run_prepare", map[string]any{})
 	requireAutomationWorkflowFailure(t, err, http.StatusServiceUnavailable, "automations_workflow_unconfigured")
 
 	t.Setenv("HYPERLOCALISE_WEB_INTERNAL_URL", "http://127.0.0.1:9")
 	t.Setenv("WORKOS_COOKIE_PASSWORD", "")
-	_, _, err = callAutomationWorkflow(context.Background(), "run_workspace_automation", map[string]any{})
+	_, _, err = callAutomationWorkflow(context.Background(), "workspace_automation_run_prepare", map[string]any{})
 	requireAutomationWorkflowFailure(t, err, http.StatusServiceUnavailable, "automations_workflow_unconfigured")
 }
 
@@ -69,7 +69,7 @@ func TestCallAutomationWorkflowMapsRejectedActions(t *testing.T) {
 	t.Setenv("WORKOS_COOKIE_PASSWORD", "test-cookie")
 	t.Setenv("HYPERLOCALISE_PUBLIC_APP_URL", "")
 
-	_, _, err := callAutomationWorkflow(context.Background(), "run_workspace_automation", map[string]any{
+	_, _, err := callAutomationWorkflow(context.Background(), "workspace_automation_run_prepare", map[string]any{
 		"organizationId": "org",
 		"userId":         "user",
 	})

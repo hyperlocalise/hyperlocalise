@@ -54,7 +54,62 @@ func TestProjectQaReportSettingsFillMissingUnreachablePlural(t *testing.T) {
 	require.Equal(t, qaCheckSetting{Enabled: true, Severity: "warning"}, response.Settings.Checks["unreachable_plural_case"])
 	require.Equal(t, qaCheckSetting{Enabled: false, Severity: "warning"}, response.Settings.Checks["guideline"])
 	require.Equal(t, qaCheckSetting{Enabled: false, Severity: "warning"}, response.Settings.Checks["quality_estimate"])
+	require.Equal(t, qaCheckSetting{Enabled: true, Severity: "warning"}, response.Settings.Checks["whitespace_mismatch"])
 	require.Equal(t, qaCheckSetting{Enabled: true, Severity: "error"}, response.Settings.Checks["not_localized"])
+}
+
+func TestQaChecksFromPolicyCarriesFormatOverToWhitespace(t *testing.T) {
+	// A project that turned format off before whitespace had its own check sees no whitespace
+	// findings; one that kept format blocking gets whitespace as a warning.
+	checks := qaChecksFromPolicy([]byte(`{"format":{"enabled":false,"severity":"error","locales":{"fr":{"enabled":true,"severity":"error"}}}}`))
+	require.Equal(t, qaCheckSetting{
+		Enabled: false, Severity: "warning",
+		Locales: map[string]qaCheckLocaleSetting{"fr": {Enabled: true, Severity: "warning"}},
+	}, checks["whitespace_mismatch"])
+
+	no := false
+	checks = qaChecksFromPolicy([]byte(`{"format":{"enabled":true,"severity":"error","dismissible":false}}`))
+	require.Equal(t, qaCheckSetting{Enabled: true, Severity: "warning"}, checks["whitespace_mismatch"])
+	require.False(t, checks["whitespace_mismatch"].MustFix("fr"))
+
+	checks = qaChecksFromPolicy([]byte(`{"whitespace_mismatch":{"enabled":true,"severity":"error","dismissible":false}}`))
+	require.Equal(t, qaCheckSetting{Enabled: true, Severity: "error", Dismissible: &no}, checks["whitespace_mismatch"])
+	require.True(t, checks["whitespace_mismatch"].MustFix("fr"))
+}
+
+func TestQaChecksFromPolicyMakesTheCharacterLimitMustFix(t *testing.T) {
+	no, yes := false, true
+	// A policy saved before the limit was must fix by default stores length with no dismissible.
+	checks := qaChecksFromPolicy([]byte(`{"length":{"enabled":true,"severity":"error"}}`))
+	require.Equal(t, qaCheckSetting{Enabled: true, Severity: "error", Dismissible: &no}, checks["length"])
+	require.True(t, checks["length"].MustFix("fr"))
+	// No policy reads as the default.
+	require.True(t, qaChecksFromPolicy(nil)["length"].MustFix("fr"))
+	// An admin's explicit choice stays, and other checks keep a missing dismissible.
+	checks = qaChecksFromPolicy([]byte(`{"length":{"enabled":true,"severity":"error","dismissible":true},"placeholder_mismatch":{"enabled":true,"severity":"error"}}`))
+	require.Equal(t, qaCheckSetting{Enabled: true, Severity: "error", Dismissible: &yes}, checks["length"])
+	require.False(t, checks["length"].MustFix("fr"))
+	require.Nil(t, checks["placeholder_mismatch"].Dismissible)
+}
+
+func TestEditorCatRejectMustFixCharacterLimit(t *testing.T) {
+	limit := 6
+	over := editorCatValidationInput{SourceText: "Save", TargetText: "Enregistrer", TargetLocale: "fr", SourcePath: "messages/en.json", MaxLength: &limit}
+	err := editorCatRejectMustFix([]byte(`{"length":{"enabled":true,"severity":"error"}}`), over)
+	require.Error(t, err)
+	require.Contains(t, err.Error(), "qa_must_fix_failed")
+	require.NoError(t, editorCatRejectMustFix([]byte(`{"length":{"enabled":true,"severity":"error","dismissible":true}}`), over))
+	within := over
+	within.TargetText = "Sauver"
+	require.NoError(t, editorCatRejectMustFix([]byte(`{"length":{"enabled":true,"severity":"error"}}`), within))
+}
+
+func TestEditorCatRejectMustFixWhitespace(t *testing.T) {
+	input := editorCatValidationInput{SourceText: "Welcome back", TargetText: " Bon retour", TargetLocale: "fr", SourcePath: "messages/en.json"}
+	require.NoError(t, editorCatRejectMustFix([]byte(`{"format":{"enabled":true,"severity":"error","dismissible":false}}`), input))
+	err := editorCatRejectMustFix([]byte(`{"whitespace_mismatch":{"enabled":true,"severity":"error","dismissible":false}}`), input)
+	require.Error(t, err)
+	require.Contains(t, err.Error(), "qa_must_fix_failed")
 }
 
 func TestProjectQaReportRejectsProviderProject(t *testing.T) {
@@ -330,8 +385,8 @@ func TestValidQaPolicyNormalizesLocaleOverrides(t *testing.T) {
 	}
 	require.True(t, validQaPolicy(checks))
 	require.Equal(t, map[string]qaCheckLocaleSetting{"ja-jp": {Enabled: false, Severity: "warning"}}, checks["character_case_mismatch"].Locales)
-	require.False(t, checks["character_case_mismatch"].forLocale("ja-JP").Enabled)
-	require.True(t, checks["character_case_mismatch"].forLocale("fr-FR").Enabled)
+	require.False(t, checks["character_case_mismatch"].ForLocale("ja-JP").Enabled)
+	require.True(t, checks["character_case_mismatch"].ForLocale("fr-FR").Enabled)
 
 	checks["character_case_mismatch"] = qaCheckSetting{
 		Enabled:  true,
@@ -351,10 +406,10 @@ func TestValidQaPolicyNormalizesLocaleOverrides(t *testing.T) {
 func TestQaCheckSettingMustFix(t *testing.T) {
 	no := false
 	yes := true
-	require.False(t, qaCheckSetting{Enabled: true, Severity: "error"}.mustFix("fr-FR"), "nil dismissible reads as dismissible")
-	require.False(t, qaCheckSetting{Enabled: true, Severity: "error", Dismissible: &yes}.mustFix("fr-FR"))
-	require.False(t, qaCheckSetting{Enabled: true, Severity: "warning", Dismissible: &no}.mustFix("fr-FR"))
-	require.True(t, qaCheckSetting{Enabled: true, Severity: "error", Dismissible: &no}.mustFix("fr-FR"))
+	require.False(t, qaCheckSetting{Enabled: true, Severity: "error"}.MustFix("fr-FR"), "nil dismissible reads as dismissible")
+	require.False(t, qaCheckSetting{Enabled: true, Severity: "error", Dismissible: &yes}.MustFix("fr-FR"))
+	require.False(t, qaCheckSetting{Enabled: true, Severity: "warning", Dismissible: &no}.MustFix("fr-FR"))
+	require.True(t, qaCheckSetting{Enabled: true, Severity: "error", Dismissible: &no}.MustFix("fr-FR"))
 
 	setting := qaCheckSetting{
 		Enabled:     true,
@@ -362,8 +417,8 @@ func TestQaCheckSettingMustFix(t *testing.T) {
 		Dismissible: &no,
 		Locales:     map[string]qaCheckLocaleSetting{"ja-jp": {Enabled: true, Severity: "warning"}},
 	}
-	require.False(t, setting.mustFix("ja_JP"))
-	require.True(t, setting.mustFix("de-DE"))
+	require.False(t, setting.MustFix("ja_JP"))
+	require.True(t, setting.MustFix("de-DE"))
 }
 
 func TestQaCheckSettingRoundTripsNewFields(t *testing.T) {
@@ -372,4 +427,76 @@ func TestQaCheckSettingRoundTripsNewFields(t *testing.T) {
 	encoded, err := json.Marshal(checks["length"])
 	require.NoError(t, err)
 	require.JSONEq(t, `{"enabled":true,"severity":"error","dismissible":false,"locales":{"de-de":{"enabled":false,"severity":"warning"}}}`, string(encoded))
+}
+
+func TestProjectLatestFindings(t *testing.T) {
+	type latest struct {
+		RunID    *string `json:"runId"`
+		Findings []struct {
+			Key           string   `json:"key"`
+			SourcePath    *string  `json:"sourcePath"`
+			TargetLocale  string   `json:"targetLocale"`
+			Status        string   `json:"status"`
+			RelatedTokens []string `json:"relatedTokens"`
+		} `json:"findings"`
+	}
+	api, scope := qaReportTestAPI(t, "admin")
+	base := scope.OrgPath("/projects/" + scope.ProjectID + "/qa-reports/latest-findings")
+	get := func(query string) latest {
+		t.Helper()
+		rec := qaReportRequest(api, scope, http.MethodGet, base+query, "")
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		var body latest
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+		require.NotNil(t, body.Findings)
+		return body
+	}
+	keys := func(query string) []string {
+		t.Helper()
+		out := []string{}
+		for _, finding := range get(query).Findings {
+			out = append(out, finding.Key)
+		}
+		return out
+	}
+	set := func(sql string, args ...any) {
+		t.Helper()
+		_, err := scope.Pool.Exec(t.Context(), sql, args...)
+		require.NoError(t, err)
+	}
+
+	none := get("?locale=de-DE")
+	require.Nil(t, none.RunID, "nothing was scanned yet")
+	require.Empty(t, none.Findings)
+
+	older := mustQaRun(t, scope, scope.ProjectID, "succeeded", 1, 1, 0)
+	set(`update translation_qa_runs set completed_at = now() - interval '1 hour' where id = $1`, older)
+	mustQaFinding(t, scope, older, scope.ProjectID, "fixed.since")
+	run := mustQaRun(t, scope, scope.ProjectID, "succeeded", 4, 4, 0)
+	inFile := mustQaFinding(t, scope, run, scope.ProjectID, "b.in-file")
+	set(`update translation_qa_findings set source_path = 'locales/en.json', status = 'ignored', related_tokens = '["{name}"]'::jsonb where id = $1`, inFile)
+	otherFile := mustQaFinding(t, scope, run, scope.ProjectID, "c.other-file")
+	set(`update translation_qa_findings set source_path = 'locales/other.json' where id = $1`, otherFile)
+	mustQaFinding(t, scope, run, scope.ProjectID, "a.no-file")
+	french := mustQaFinding(t, scope, run, scope.ProjectID, "d.french")
+	set(`update translation_qa_findings set target_locale = 'fr-FR' where id = $1`, french)
+	// A later run that failed, or that is still going, must not hide the last good one.
+	mustQaRun(t, scope, scope.ProjectID, "failed", 0, 0, 0)
+	mustQaRun(t, scope, scope.ProjectID, "running", 0, 0, 0)
+
+	require.Equal(t, run, *get("?locale=de-DE").RunID)
+	require.Equal(t, []string{"a.no-file", "b.in-file", "c.other-file"}, keys("?locale=de-DE"))
+	require.Equal(t, []string{"d.french"}, keys("?locale=fr-FR"))
+	require.Empty(t, keys("?locale=es-ES"))
+	require.Equal(t, []string{"a.no-file", "b.in-file"}, keys("?locale=de-DE&sourcePath=locales/en.json"))
+	require.Equal(t, []string{"b.in-file"}, keys("?locale=de-DE&limit=1&offset=1"))
+
+	finding := get("?locale=de-DE&sourcePath=locales/en.json").Findings[1]
+	require.Equal(t, "ignored", finding.Status)
+	require.Equal(t, []string{"{name}"}, finding.RelatedTokens)
+	require.Equal(t, "locales/en.json", *finding.SourcePath)
+
+	for _, query := range []string{"", "?locale=de-DE&limit=0", "?locale=de-DE&limit=2001", "?locale=de-DE&offset=-1"} {
+		require.Equal(t, http.StatusBadRequest, qaReportRequest(api, scope, http.MethodGet, base+query, "").Code, query)
+	}
 }

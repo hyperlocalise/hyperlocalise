@@ -18,6 +18,7 @@ import { getE2ePage, useE2eBrowser } from "../fixtures/browser";
 describe("auth guards", () => {
   useE2eBrowser();
 
+  // @journey people.signin
   it("sends unauthenticated dashboard visits to the sign-in form", async () => {
     const page = getE2ePage();
     await page.goto(e2eUrl(`/${E2E_DEFAULT_LOCALE}/dashboard`), {
@@ -27,16 +28,15 @@ describe("auth guards", () => {
     await page.locator('input[name="email"]').waitFor({ state: "visible", timeout: 30_000 });
   });
 
+  // @journey people.signin
   it("renders the public access denied page", async () => {
     const page = getE2ePage();
     await page.goto(e2eUrl("/auth/access-denied"), { waitUntil: "domcontentloaded" });
 
-    await page
-      .locator('[data-slot="card-title"]')
-      .filter({ hasText: "Access denied" })
-      .waitFor({ state: "visible", timeout: 30_000 });
-    await page.getByRole("button", { name: "Choose organization" }).waitFor({ state: "visible" });
-    await page.getByRole("button", { name: "Sign out" }).waitFor({ state: "visible" });
-    await page.getByRole("button", { name: "Back to site" }).waitFor({ state: "visible" });
+    await page.getByTestId("page-access-denied").waitFor({ state: "visible", timeout: 30_000 });
+    // A server component writes these labels inline, so there are no messages to import.
+    await page.getByRole("link", { name: "Choose organization" }).waitFor({ state: "visible" });
+    await page.getByRole("link", { name: "Sign out" }).waitFor({ state: "visible" });
+    await page.getByRole("link", { name: "Back to site" }).waitFor({ state: "visible" });
   });
 });

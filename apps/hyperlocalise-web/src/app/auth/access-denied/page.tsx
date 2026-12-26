@@ -13,8 +13,11 @@
 import type { IntlShape } from "@formatjs/intl";
 import Link from "next/link";
 
+import { SignOutLink } from "@/components/app-shell/sign-out-link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import { TypographyP } from "@/components/ui/typography";
 import { getIntlShape } from "@/lib/app-i18n/intl";
 import { getAppLocale } from "@/lib/app-i18n/server-locale";
@@ -33,14 +36,14 @@ function getAccessDeniedCopy(reason: AccessDeniedReason | undefined, intl: IntlS
     case "workos-membership-lookup-failed":
       return {
         title: intl.formatMessage({
-          defaultMessage: "Could not verify membership",
-          id: "qdFC9Qh/uN",
+          defaultMessage: "Couldn't verify membership",
+          id: "bsFq9xBSFX",
           description: "Access denied page title when WorkOS membership lookup fails",
         }),
         description: intl.formatMessage({
           defaultMessage:
-            "Your account is signed in, but we could not confirm your organization membership. Try again in a moment.",
-          id: "t6vvaCuOOb",
+            "Your account is signed in, but we couldn't confirm your organization membership. Try again in a moment.",
+          id: "3CL/MhDk95",
           description: "Access denied page summary when WorkOS membership lookup fails",
         }),
         body: intl.formatMessage({
@@ -95,8 +98,8 @@ function getAccessDeniedCopy(reason: AccessDeniedReason | undefined, intl: IntlS
           description: "Access denied page title when the organization slug is missing",
         }),
         description: intl.formatMessage({
-          defaultMessage: "We could not determine which organization to open.",
-          id: "gQQcuhRlkz",
+          defaultMessage: "Couldn't determine which organization to open.",
+          id: "FlNCBdRW0g",
           description: "Access denied page summary when the organization slug is missing",
         }),
         body: intl.formatMessage({
@@ -130,8 +133,8 @@ function getAccessDeniedCopy(reason: AccessDeniedReason | undefined, intl: IntlS
     case "callback":
       return {
         title: intl.formatMessage({
-          defaultMessage: "Sign-in could not be completed",
-          id: "DDsxRVuOKN",
+          defaultMessage: "Couldn't complete sign-in",
+          id: "rMi/ySVEdV",
           description: "Access denied page title when the auth callback fails",
         }),
         description: intl.formatMessage({
@@ -207,42 +210,36 @@ export default async function AccessDeniedPage({ searchParams }: AccessDeniedPag
   });
 
   return (
-    <main className="flex min-h-svh items-center justify-center bg-background px-4 py-10 text-foreground">
-      <Card className="w-full max-w-lg border-border bg-background shadow-2xl shadow-gray-alpha-200">
-        <CardHeader>
-          <CardTitle className="font-heading text-2xl">{copy.title}</CardTitle>
-          <CardDescription className="text-muted-foreground">{copy.description}</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          <TypographyP className="leading-6" size="small" tone="subtle">
-            {copy.body}
-          </TypographyP>
+    <main
+      className="flex min-h-svh items-center justify-center bg-background px-4 py-10 text-foreground"
+      data-testid="page-access-denied"
+    >
+      <Box width="full" maxWidth="form">
+        <Card>
+          <CardHeader>
+            <CardTitle typographyRole="page-title">{copy.title}</CardTitle>
+            <CardDescription>{copy.description}</CardDescription>
+          </CardHeader>
+          <CardContent spacing="2u">
+            <TypographyP lineHeight="loose" size="small" tone="subtle">
+              {copy.body}
+            </TypographyP>
 
-          <div className="flex flex-wrap gap-3">
-            {reason === "pending-invite" ? (
-              <Button nativeButton={false} render={<Link href="/dashboard" />}>
-                {tryAgainLabel}
+            <Row spacing="1.5u" wrap="wrap" constrainChildren={false} width="auto">
+              {reason === "pending-invite" ? (
+                <Button render={<Link href="/dashboard" />}>{tryAgainLabel}</Button>
+              ) : null}
+              <Button variant="outline" render={<Link href="/auth/select-organization" />}>
+                {chooseOrganizationLabel}
               </Button>
-            ) : null}
-            <Button
-              variant="outline"
-              nativeButton={false}
-              render={<Link href="/auth/select-organization" />}
-            >
-              {chooseOrganizationLabel}
-            </Button>
-            <Button
-              nativeButton={false}
-              render={<Link href="/auth/sign-out?returnTo=/" prefetch={false} />}
-            >
-              {signOutLabel}
-            </Button>
-            <Button variant="outline" nativeButton={false} render={<Link href="/" />}>
-              {backToSiteLabel}
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+              <Button render={<SignOutLink />}>{signOutLabel}</Button>
+              <Button variant="outline" render={<Link href="/" />}>
+                {backToSiteLabel}
+              </Button>
+            </Row>
+          </CardContent>
+        </Card>
+      </Box>
     </main>
   );
 }

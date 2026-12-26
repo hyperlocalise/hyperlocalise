@@ -20,6 +20,12 @@ export const contentEditorVisualEditorMessages = defineMessages({
     id: "o+9WBKhrWc",
     description: "Visual editor left sidebar title for the project file tree",
   },
+  previewAddress: {
+    defaultMessage: "Page address",
+    id: "4HN8Nl/N3h",
+    description:
+      "Accessible name of the read-only field that shows the address of the previewed page",
+  },
   progressTitle: {
     defaultMessage: "Translation progress",
     id: "6k5g5rQjwO",

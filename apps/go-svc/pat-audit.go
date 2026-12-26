@@ -180,3 +180,15 @@ func isSafePatAuditValue(value string) bool {
 	}
 	return true
 }
+
+func (a patAuditor) emitPatUpdated(ctx context.Context, input patCreatedAuditInput) error {
+	if len(input.keyPrefix) > apiKeyPrefixLength {
+		return errPatAuditUnsafe
+	}
+	return a.emit(ctx, "pat.updated",
+		slog.Group("actor", slog.String("type", "user"), slog.String("id", input.actorUserID)),
+		slog.Group("target", slog.String("type", patAuditTarget), slog.String("id", input.tokenID),
+			slog.String("organizationId", input.organizationID), slog.String("ownerUserId", input.ownerUserID),
+			slog.String("keyPrefix", input.keyPrefix), slog.Any("permissions", input.permissions)),
+		slog.String("outcome", "success"), slog.Int("version", patAuditSchemaVersion))
+}

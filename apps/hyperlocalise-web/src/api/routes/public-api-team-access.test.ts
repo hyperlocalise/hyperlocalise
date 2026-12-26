@@ -37,11 +37,7 @@ vi.mock("@/api/auth/workos-session", async (importOriginal) => {
 import { createApp } from "@/api/app";
 import type { AppType } from "@/api/typed-app";
 import { createMemoryFileStorageAdapter } from "@/api/routes/file/file.fixture";
-import {
-  cleanupPublicApiFixture,
-  hashApiKey,
-  insertStoredSourceFile,
-} from "@/api/routes/public-jobs/public-jobs.fixture";
+import { cleanupPublicApiFixture, hashApiKey } from "@/api/routes/public-jobs/public-jobs.fixture";
 import { createProjectTestFixture } from "@/api/routes/project/project.fixture";
 import type { ProjectResponse } from "@/api/routes/project/project.schema";
 import { createTeamTestFixture } from "@/lib/teams/team.fixture";
@@ -91,57 +87,6 @@ async function insertTeamScopedApiKey(input: {
 }
 
 describe("public API team-scoped access", () => {
-  it("denies cross-team file downloads for API keys bound to a team member", async () => {
-    const admin = createWorkosIdentityWithRole("admin");
-    const member = createWorkosIdentityForOrganization(admin.organization, "member");
-
-    await authHeadersFor(admin);
-    await authHeadersFor(member);
-
-    const teamBetaResponse = await teamFixture.createTeamViaApi(admin, { name: "Beta Team" });
-    expect(teamBetaResponse.status).toBe(201);
-    const teamBetaBody = (await teamBetaResponse.json()) as TeamResponse;
-
-    const betaProjectResponse = await projectFixture.createProjectViaApi(admin, {
-      name: "Beta Project",
-      teamId: teamBetaBody.team.id,
-      sourceLocale: "en-US",
-      targetLocales: ["fr-FR"],
-    });
-    expect(betaProjectResponse.status).toBe(201);
-    const betaProjectBody = (await betaProjectResponse.json()) as ProjectResponse;
-
-    const orgId = betaProjectBody.project.organizationId;
-    const betaFile = await insertStoredSourceFile({
-      organizationId: orgId,
-      projectId: betaProjectBody.project.id,
-      filename: "beta-secret.xliff",
-    });
-
-    const teamAlphaResponse = await teamFixture.createTeamViaApi(admin, { name: "Alpha Team" });
-    expect(teamAlphaResponse.status).toBe(201);
-    const teamAlphaBody = (await teamAlphaResponse.json()) as TeamResponse;
-
-    const memberUserId = await getLocalUserId(member.user.workosUserId);
-    await db.insert(schema.teamMemberships).values({
-      teamId: teamAlphaBody.team.id,
-      userId: memberUserId,
-      role: "member",
-    });
-
-    const apiKey = await insertTeamScopedApiKey({
-      organizationId: orgId,
-      createdByUserId: memberUserId,
-    });
-
-    const downloadResponse = await client.api.v1.files[":fileId"].download.$get(
-      { param: { fileId: betaFile.id } },
-      { headers: { "x-api-key": apiKey } },
-    );
-
-    expect(downloadResponse.status).toBe(404);
-  });
-
   it("denies cross-team job creation for API keys bound to a team member", async () => {
     const admin = createWorkosIdentityWithRole("admin");
     // Org `member` cannot exercise `jobs:write`, so the request would 403 at the

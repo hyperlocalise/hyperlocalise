@@ -1,0 +1,6 @@
+/* Captured from Storybook */
+@import url("https://cdn.example.com/reset.css");
+.checkout { display: flex; gap: 12px; font-family: Inter, system-ui, sans-serif; }
+.btn { padding: 8px 16px; border-radius: 6px; white-space: nowrap; max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
+.btn--primary { background: #2563eb url(icons/arrow.png) no-repeat right 8px center; color: #fff; }
+.hint { color: #475569; }

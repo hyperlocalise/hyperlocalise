@@ -21,23 +21,44 @@ import {
 } from "./settings-nav-config";
 
 describe("settings nav config", () => {
+  it("groups all destinations in sidebar order", () => {
+    const visible = filterVisibleSettingsNavGroups(settingsNavGroups, [
+      "projects:read",
+      "billing:read",
+      "activity_logs:read",
+      "integrations:read",
+      "experiments:read",
+      "api_keys:read",
+    ]);
+
+    expect(visible.map(({ id, items }) => [id, items.map((item) => item.id)])).toEqual([
+      ["personal", ["account", "preferences"]],
+      [
+        "workspace",
+        ["general", "members", "project-templates", "job-templates", "billing", "activity-logs"],
+      ],
+      ["integrations-features", ["integrations", "ai-engine", "domains", "hyperlab"]],
+      ["developer", ["api-keys", "webhooks"]],
+    ]);
+  });
+
   it("shows open items without extra capabilities", () => {
     const visible = filterVisibleSettingsNavGroups(settingsNavGroups, []);
 
     expect(visible.map((group) => group.id)).toEqual([
+      "personal",
       "workspace",
-      "members-teams",
-      "integrations-ai",
-      "apps",
-      "you",
+      "integrations-features",
+      "developer",
     ]);
     expect(visible.flatMap((group) => group.items.map((item) => item.id))).toEqual([
+      "account",
+      "preferences",
       "general",
       "members",
       "ai-engine",
       "domains",
-      "account",
-      "preferences",
+      "api-keys",
     ]);
   });
 
@@ -51,19 +72,38 @@ describe("settings nav config", () => {
     ]);
 
     expect(visible.flatMap((group) => group.items.map((item) => item.id))).toEqual([
+      "account",
+      "preferences",
       "general",
-      "activity-logs",
       "members",
+      "billing",
+      "activity-logs",
       "integrations",
       "ai-engine",
       "domains",
       "hyperlab",
-      "billing",
       "api-keys",
       "webhooks",
-      "account",
-      "preferences",
     ]);
+  });
+
+  it("shows sign-in and user sync to admins only", () => {
+    const ids = (capabilities: Parameters<typeof filterVisibleSettingsNavGroups>[1]) =>
+      filterVisibleSettingsNavGroups(settingsNavGroups, capabilities).flatMap((group) =>
+        group.items.map((item) => item.id),
+      );
+
+    expect(ids(["workspace:manage"])).toContain("sign-in");
+    expect(ids(["projects:read"])).not.toContain("sign-in");
+    expect(resolveActiveSettingsNavItem("/org/acme/settings/sign-in", "acme")).toBe("sign-in");
+  });
+
+  it("shows Integrations to reviewers, who connect their own Linear account there", () => {
+    const visible = filterVisibleSettingsNavGroups(settingsNavGroups, ["reviews:approve"]);
+
+    expect(visible.flatMap((group) => group.items.map((item) => item.id))).toContain(
+      "integrations",
+    );
   });
 
   it("shows project templates to every workspace member", () => {
@@ -72,11 +112,12 @@ describe("settings nav config", () => {
     expect(visible.flatMap((group) => group.items.map((item) => item.id))).toContain(
       "project-templates",
     );
-    expect(visible.flatMap((group) => group.items.map((item) => item.id))).toContain("cdn");
     expect(resolveActiveSettingsNavItem("/org/acme/settings/project-templates", "acme")).toBe(
       "project-templates",
     );
-    expect(resolveActiveSettingsNavItem("/org/acme/settings/cdn", "acme")).toBe("cdn");
+    expect(resolveActiveSettingsNavItem("/org/acme/settings/integrations/storage", "acme")).toBe(
+      "integrations",
+    );
   });
 
   it("shows job templates to every workspace member", () => {
@@ -106,8 +147,12 @@ describe("settings nav config", () => {
       "activity-logs",
     );
     expect(resolveActiveSettingsNavItem("/org/acme/settings/members", "acme")).toBe("members");
-    expect(resolveActiveSettingsNavItem("/org/acme/members", "acme")).toBe("members");
-    expect(resolveActiveSettingsNavItem("/en/org/acme/teams", "acme")).toBe("members");
+    expect(resolveActiveSettingsNavItem("/org/acme/settings/members/permissions", "acme")).toBe(
+      "members",
+    );
+    expect(resolveActiveSettingsNavItem("/en/org/acme/settings/teams/team_1", "acme")).toBe(
+      "members",
+    );
     expect(resolveActiveSettingsNavItem("/org/acme/settings/integrations", "acme")).toBe(
       "integrations",
     );

@@ -18,7 +18,7 @@ func (api *issueSheetAPI) resolveOrgIssue(ctx context.Context, actor issueSheetA
         select i.id, i.project_id
         from issue_sheet_issues i
         join projects p on p.id = i.project_id
-        where i.organization_id = $1 and ` + formatQaProjectTeamAccessSQL(2, 3, 1) + `
+        where i.organization_id = $1 and ` + formatProjectReadAccessSQL(2, 3, 1) + `
         and i.` + matchSQL + `
         limit 1`
 	err = api.pool.QueryRow(ctx, sql, actor.organizationID, orgWide, actor.userID, matchArg).Scan(&issueID, &projectID)
@@ -37,11 +37,15 @@ func (api *issueSheetAPI) getOrgIssueHandler(r *http.Request, actor issueSheetAc
 	if err != nil {
 		return nil, 0, err
 	}
+	project, err := api.readableProject(r.Context(), actor, projectID)
+	if err != nil {
+		return nil, 0, err
+	}
 	var projectName string
 	if err := api.pool.QueryRow(r.Context(), `select name from projects where id = $1`, projectID).Scan(&projectName); err != nil {
 		return nil, 0, err
 	}
-	issue, err := api.loadIssue(r.Context(), actor, issueSheetProject{ID: projectID}, issueID)
+	issue, err := api.loadIssue(r.Context(), actor, project, issueID)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -67,7 +71,7 @@ func parseOrgIssueSearchQuery(r *http.Request) (orgIssueSearchQuery, error) {
 		excludeIssueID: strings.TrimSpace(q.Get("excludeIssueId")),
 		limit:          20,
 	}
-	if len(out.q) > 100 {
+	if utf16Length(out.q) > 100 {
 		return out, invalidIssueSearchQuery()
 	}
 	if out.excludeIssueID != "" && !isLegacyIssueUUID(out.excludeIssueID) {
@@ -90,13 +94,13 @@ func (api *issueSheetAPI) searchOrgIssuesHandler(r *http.Request, actor issueShe
 	}
 	orgWide := actor.canWriteProjectTeam()
 	args := []any{actor.organizationID, orgWide, actor.userID}
-	parts := []string{"i.organization_id = $1", formatQaProjectTeamAccessSQL(2, 3, 1)}
+	parts := []string{"i.organization_id = $1", formatProjectReadAccessSQL(2, 3, 1)}
 	if query.excludeIssueID != "" {
 		args = append(args, query.excludeIssueID)
 		parts = append(parts, fmt.Sprintf("i.id != $%d", len(args)))
 	}
 	if query.q != "" {
-		pattern := "%" + query.q + "%"
+		pattern := containsPattern(query.q)
 		args = append(args, pattern)
 		n := len(args)
 		parts = append(parts, fmt.Sprintf("(i.title ilike $%d or i.external_ref ilike $%d)", n, n))

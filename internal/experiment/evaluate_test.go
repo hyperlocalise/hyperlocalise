@@ -29,7 +29,7 @@ func (s errorEvalStore) LoadEvalRows(context.Context, string, []string) ([]EvalR
 	return nil, s.err
 }
 
-func (s errorEvalStore) LoadOtaBindings(context.Context, string) ([]OtaBinding, error) {
+func (s errorEvalStore) LoadOtaBindings(context.Context, string, []string) ([]OtaBinding, error) {
 	return nil, s.err
 }
 

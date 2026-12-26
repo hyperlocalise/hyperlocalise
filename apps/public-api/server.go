@@ -13,6 +13,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/experiment"
 	"github.com/hyperlocalise/hyperlocalise/internal/ota"
 	"github.com/hyperlocalise/hyperlocalise/internal/publicauth"
+	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -24,9 +25,11 @@ type apiServer struct {
 	outbound     outboundIPLookup
 	reports      reportsReader
 	reportLimits *reportLimiter
-	ota          *ota.Handler
-	ofrep        *experiment.OFREPHandler
-	pool         *pgxpool.Pool
+	// evals is nil in tests that don't need it; its routes then answer 503.
+	evals *evalRoutes
+	ota   *ota.Handler
+	ofrep *experiment.OFREPHandler
+	pool  *pgxpool.Pool
 	// platform forwards translation downloads and AI jobs to the web app; nil
 	// disables them.
 	platform *platformClient
@@ -34,6 +37,8 @@ type apiServer struct {
 	ingest sourceIngestQueue
 	// uploads bounds the upload routes that read whole bodies into memory.
 	uploads *uploadLimiter
+	// rateLimits is each token's request budget; nil turns it off.
+	rateLimits *rateLimiter
 }
 
 // handlerOption sets a dependency only some routes need.
@@ -116,8 +121,14 @@ func newHandlerWithOutbound(auth authenticator, store resourceStore, outbound ou
 	mux.HandleFunc("/v1/projects/{projectId}/translations/approve", s.projectTranslationsApprove)
 	mux.HandleFunc("/v1/projects/{projectId}/translations/send-to-review", s.projectTranslationsSendToReview)
 	mux.HandleFunc("/v1/projects/{projectId}/screenshots", s.projectScreenshots)
+	mux.HandleFunc("/v1/projects/{projectId}/screenshots/coverage", s.projectScreenshotCoverage)
 	mux.HandleFunc("/v1/projects/{projectId}/screenshots/{screenshotId}", s.projectScreenshot)
+	mux.HandleFunc("/v1/projects/{projectId}/screenshots/{screenshotId}/matches", s.projectScreenshotMatches)
+	mux.HandleFunc("/v1/projects/{projectId}/screenshots/{screenshotId}/matches/{matchId}", s.projectScreenshotMatch)
+	mux.HandleFunc("/v1/projects/{projectId}/screenshots/{screenshotId}/markers/{markerId}/accept", s.projectScreenshotMarkerAccept)
 	mux.HandleFunc("/v1/projects/{projectId}/screenshots/{screenshotId}/finalize", s.projectScreenshotFinalize)
+	mux.HandleFunc("/v1/projects/{projectId}/screenshots/{screenshotId}/replacement", s.projectScreenshotReplacement)
+	mux.HandleFunc("/v1/projects/{projectId}/screenshots/{screenshotId}/replacement/{replacementId}/finalize", s.projectScreenshotReplacementFinalize)
 	mux.HandleFunc("/v1/projects/{projectId}/screenshots/{screenshotId}/markers", s.projectScreenshotMarkers)
 	mux.HandleFunc("/v1/projects/{projectId}/screenshots/{screenshotId}/markers/{markerId}", s.projectScreenshotMarker)
 	mux.HandleFunc("/v1/projects/{projectId}/figma-attachments", s.projectFigmaAttachments)
@@ -131,17 +142,22 @@ func newHandlerWithOutbound(auth authenticator, store resourceStore, outbound ou
 	mux.HandleFunc("/v1/glossaries", s.glossaries)
 	mux.HandleFunc("/v1/glossaries/{glossaryId}", s.glossary)
 	mux.HandleFunc("/v1/glossaries/{glossaryId}/terms", s.glossaryTerms)
+	mux.HandleFunc("/v1/glossaries/{glossaryId}/terms/{termId}", s.glossaryTerm)
 	mux.HandleFunc("/v1/glossaries/{glossaryId}/export", s.glossaryExport)
 	mux.HandleFunc("/v1/glossaries/{glossaryId}/import", s.glossaryImport)
 	mux.HandleFunc("/v1/glossaries/{glossaryId}/import-reports/{reportId}", s.glossaryImportReport)
 	mux.HandleFunc("/v1/translation-memories", s.memories)
 	mux.HandleFunc("/v1/translation-memories/{memoryId}", s.memory)
 	mux.HandleFunc("/v1/translation-memories/{memoryId}/entries", s.memoryEntries)
+	mux.HandleFunc("/v1/translation-memories/{memoryId}/entries/{entryId}", s.memoryEntry)
 	mux.HandleFunc("/v1/translation-memories/{memoryId}/export", s.memoryExport)
 	mux.HandleFunc("/v1/translation-memories/{memoryId}/import", s.memoryImport)
 	mux.HandleFunc("/v1/jobs", s.jobs)
 	mux.HandleFunc("/v1/jobs/bulk-update", s.jobsBulkUpdate)
+	mux.HandleFunc("/v1/jobs/latest", s.jobLatest)
 	mux.HandleFunc("/v1/jobs/{jobId}", s.job)
+	mux.HandleFunc("/v1/jobs/{jobId}/status", s.jobStatusRead)
+	mux.HandleFunc("/v1/jobs/{jobId}/analysis", s.jobAnalysisRead)
 	mux.HandleFunc("/v1/jobs/{jobId}/strings", s.jobStrings)
 	mux.HandleFunc("/v1/jobs/{jobId}/locales", s.jobLocales)
 	mux.HandleFunc("/v1/jobs/{jobId}/locales/{locale}", s.jobLocale)
@@ -153,15 +169,30 @@ func newHandlerWithOutbound(auth authenticator, store resourceStore, outbound ou
 	mux.HandleFunc("/v1/projects/{projectId}/source-files", s.projectSourceFiles)
 	mux.HandleFunc("/v1/projects/{projectId}/source-files/{fileId}", s.projectSourceFile)
 	mux.HandleFunc("/v1/projects/{projectId}/content-sync", s.projectContentSyncRoute)
+	mux.HandleFunc("/v1/projects/{projectId}/qa/settings", s.projectQASettings)
+	mux.HandleFunc("/v1/projects/{projectId}/qa/runs", s.projectQARuns)
+	mux.HandleFunc("/v1/projects/{projectId}/qa/runs/{runId}", s.projectQARun)
+	mux.HandleFunc("/v1/projects/{projectId}/qa/findings", s.projectQAFindings)
 	mux.HandleFunc("/v1/string-metadata-keys", s.stringMetadataKeys)
 	mux.HandleFunc("/v1/files", s.fileUpload)
 	mux.HandleFunc("/v1/files/{fileId}/download", s.fileDownload)
+	mux.HandleFunc("/v1/projects/{projectId}/files/translation-source", s.projectTranslationSource)
 	mux.HandleFunc("/v1/projects/{projectId}/translations/download", s.translationsDownload)
+	mux.HandleFunc("/v1/projects/{projectId}/translations/builds", s.translationBuilds)
+	mux.HandleFunc("/v1/projects/{projectId}/translations/builds/{buildId}", s.translationBuild)
+	mux.HandleFunc("/v1/projects/{projectId}/translations/builds/{buildId}/download", s.translationBuildDownload)
+	mux.HandleFunc("/v1/projects/{projectId}/translations/imports", s.translationImports)
+	mux.HandleFunc("/v1/projects/{projectId}/translations/imports/{importId}", s.translationImport)
 	mux.HandleFunc("/v1/reports/{report}", s.report)
+	mux.HandleFunc("/v1/evals", s.evalList)
+	mux.HandleFunc("/v1/evals/{evalId}", s.evalDetail)
+	mux.HandleFunc("/v1/evals/{evalId}/results", s.evalResults)
+	mux.HandleFunc("/v1/evals/{evalId}/cancel", s.evalCancel)
 	mux.HandleFunc("/v1/webhook-endpoints", s.webhookEndpoints)
 	mux.HandleFunc("/v1/webhook-endpoints/{endpointId}", s.webhookEndpoint)
 	mux.HandleFunc("/v1/webhook-endpoints/{endpointId}/rotate-secret", s.rotateWebhookSecret)
 	mux.HandleFunc("/v1/webhook-endpoints/{endpointId}/deliveries", s.webhookDeliveries)
+	mux.HandleFunc("/v1/webhook-endpoints/{endpointId}/deliveries/{deliveryId}/redeliver", s.redeliverWebhookDelivery)
 	mux.HandleFunc("/v1/project-templates", s.projectTemplates)
 	mux.HandleFunc("/v1/project-templates/{templateId}", s.projectTemplate)
 	mux.HandleFunc("/v1/custom-fields", s.customFields)
@@ -179,11 +210,11 @@ func newHandlerWithOutbound(auth authenticator, store resourceStore, outbound ou
 	mux.HandleFunc("/", func(w http.ResponseWriter, _ *http.Request) {
 		writeError(w, http.StatusNotFound, "not_found", "Route not found")
 	})
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	return requestLogMiddleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		mux.ServeHTTP(w, r)
-	})
+	}))
 }
 
 func (s apiServer) health(w http.ResponseWriter, r *http.Request) {
@@ -230,7 +261,7 @@ func (s apiServer) projects(w http.ResponseWriter, r *http.Request) {
 	}
 	projects, total, err := s.store.listProjects(r.Context(), p, page.Limit, page.Offset)
 	if err != nil {
-		slog.Error("list projects failed", "error", err)
+		logRequestFailure(w, "store_request_failed", "list projects", err)
 		writeError(w, http.StatusServiceUnavailable, "service_unavailable", "Projects are temporarily unavailable")
 		return
 	}
@@ -263,7 +294,7 @@ func (s apiServer) project(w http.ResponseWriter, r *http.Request) {
 	case errors.Is(err, errResourceNotFound):
 		writeError(w, http.StatusNotFound, "project_not_found", "Project not found")
 	case err != nil:
-		slog.Error("get project failed", "error", err)
+		logRequestFailure(w, "store_request_failed", "get project", err)
 		writeError(w, http.StatusServiceUnavailable, "service_unavailable", "Project is temporarily unavailable")
 	default:
 		writeJSON(w, http.StatusOK, struct {
@@ -294,7 +325,7 @@ func (s apiServer) queries(w http.ResponseWriter, r *http.Request) {
 	}
 	queries, total, err := s.store.listQueries(r.Context(), p, filters)
 	if err != nil {
-		slog.Error("list queries failed", "error", err)
+		logRequestFailure(w, "store_request_failed", "list queries", err)
 		writeError(w, http.StatusServiceUnavailable, "service_unavailable", "Queries are temporarily unavailable")
 		return
 	}
@@ -326,7 +357,7 @@ func (s apiServer) query(w http.ResponseWriter, r *http.Request) {
 	case errors.Is(err, errResourceNotFound):
 		writeError(w, http.StatusNotFound, "query_not_found", "Query not found")
 	case err != nil:
-		slog.Error("get query failed", "error", err)
+		logRequestFailure(w, "store_request_failed", "get query", err)
 		writeError(w, http.StatusServiceUnavailable, "service_unavailable", "Query is temporarily unavailable")
 	default:
 		writeJSON(w, http.StatusOK, struct {
@@ -348,8 +379,9 @@ func (s apiServer) authenticate(w http.ResponseWriter, r *http.Request, permissi
 		writeError(w, failure.Status, failure.Code, failure.Message)
 	case err != nil:
 		// Database and WorkOS outages keep this API's single retryable answer.
-		slog.Warn("authentication unavailable", "error", err)
+		logRequestFailure(w, "public_api_auth_failed", "auth", err)
 		writeError(w, http.StatusServiceUnavailable, "authentication_unavailable", "Authentication is temporarily unavailable")
+	case !noteCaller(r, p) || !s.rateLimits.admit(w, rateLimitKey(p)):
 	case permission != "" && !contains(p.Permissions, permission):
 		writeError(w, http.StatusForbidden, "forbidden", "Missing required permission: "+permission)
 	default:
@@ -358,11 +390,21 @@ func (s apiServer) authenticate(w http.ResponseWriter, r *http.Request, permissi
 	return principal{}, false
 }
 
+// noteCaller adds the authenticated caller to the access line. It always reports true, so it
+// can sit in authenticate's switch ahead of the checks that refuse a known caller.
+func noteCaller(r *http.Request, p principal) bool {
+	noteRequest(r, "user_id", p.UserID)
+	servicelog.Identify(r.Context(), "organization_id", p.OrganizationID, "credential_id", p.TokenID)
+	servicelog.IdentifyPath(r)
+	return true
+}
+
 func requireQueriesEntitlement(w http.ResponseWriter, p principal) bool {
 	if p.Entitlements.Queries {
 		return true
 	}
 	if p.Entitlements.QueriesUnknown {
+		logRequestFailure(w, "entitlement_check_failed", "queries", p.Entitlements.QueriesErr)
 		writeError(w, http.StatusServiceUnavailable, "service_unavailable", "The workspace plan is temporarily unavailable")
 		return false
 	}
@@ -463,6 +505,7 @@ func allowRead(w http.ResponseWriter, r *http.Request) bool {
 }
 
 func writeError(w http.ResponseWriter, status int, code, message string) {
+	servicelog.NoteCode(w, code)
 	writeJSON(w, status, struct {
 		Error   string `json:"error"`
 		Message string `json:"message"`

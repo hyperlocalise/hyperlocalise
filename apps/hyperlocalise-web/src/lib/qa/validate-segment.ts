@@ -10,7 +10,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { validateGlossaryTermsInTranslation } from "@/lib/glossary/validate-glossary-terms-in-translation";
+import {
+  glossaryTermsForTargetLocale,
+  validateGlossaryTermsInTranslation,
+} from "@/lib/glossary/validate-glossary-terms-in-translation";
 import {
   extractI18nextNestingPlaceholders,
   extractInterpolationPlaceholders,
@@ -30,12 +33,15 @@ import type {
   TranslationQaGlossaryTerm,
   TranslationQaSegmentInput,
 } from "./types";
+import type { TranslationQaCheckType } from "@/packages/qa/setting-checks/qa-check";
 
 const PLACEHOLDER_PATTERN = /\{[^{}\s]+\}|%\d*\$?[sd]|%\w+/gu;
+// An ICU plural, selectordinal or select block: `{count, plural, …}`.
+const ICU_BRANCH_BLOCK_PATTERN = /\{\s*[^{}\s,]+\s*,\s*(?:plural|selectordinal|select)\s*,/u;
 const PRINTF_PLACEHOLDER_PATTERN = /%\d*\$?[sd]|%\w+/gu;
 // Ingest sentinels for markup the file writer restores (\x1eHL<family>PH_<hex>_<n>\x1f).
 const INTERNAL_MARKUP_PATTERN = new RegExp(
-  `${String.fromCharCode(0x1e)}HL(MD|HT|LQ|UE|OX)PH_[A-Za-z0-9]+_(\\d+)${String.fromCharCode(0x1f)}`,
+  `${String.fromCharCode(0x1e)}HL(MD|HT|LQ|UE|OX|JN)PH_[A-Za-z0-9]+_(\\d+)${String.fromCharCode(0x1f)}`,
   "gu",
 );
 
@@ -267,38 +273,60 @@ function glossaryTermsForLocale(
   if (!terms || terms.length === 0) {
     return [];
   }
-  return terms.filter((term) => term.targetLocale === targetLocale);
+  return glossaryTermsForTargetLocale(terms, targetLocale);
 }
 
-export function validateTranslationSegment(input: TranslationQaSegmentInput): TranslationQaCheck[] {
-  const checks: TranslationQaCheck[] = [];
-  const source = input.sourceText;
-  const target = input.targetText;
-  const sourceTrimmed = source.trim();
-  const targetTrimmed = target.trim();
-
-  if (targetTrimmed === "") {
-    checks.push({
-      checkType: "not_localized",
-      severity: "error",
-      category: "qa",
-      message:
-        sourceTrimmed === ""
-          ? "Target value is empty while source is also empty."
-          : "Target value is empty.",
-      relatedTokens: [],
-    });
+/**
+ * A translation with no text gets one check only, as in Go's `ValidateSegment`: `whitespace_only`
+ * for only spaces, else `not_localized`, which also covers only spaces when `whitespace_only` is
+ * not run.
+ */
+function blankTargetCheck(
+  source: string,
+  target: string,
+  runs: (checkType: TranslationQaCheckType) => boolean,
+): TranslationQaCheck | null {
+  if (target.trim() !== "") {
+    return null;
   }
-
-  if (target !== "" && targetTrimmed === "") {
-    checks.push({
+  if (target !== "" && runs("whitespace_only")) {
+    return {
       checkType: "whitespace_only",
       severity: "warning",
       category: "qa",
       message: "Target value contains only whitespace.",
       relatedTokens: [],
-    });
+    };
   }
+  if (!runs("not_localized")) {
+    return null;
+  }
+  return {
+    checkType: "not_localized",
+    severity: "error",
+    category: "qa",
+    message:
+      source.trim() === ""
+        ? "Target value is empty while source is also empty."
+        : "Target value is empty.",
+    relatedTokens: [],
+  };
+}
+
+/** `runs` tells which checks the caller keeps. The caller still filters the result itself. */
+export function validateTranslationSegment(
+  input: TranslationQaSegmentInput,
+  runs: (checkType: TranslationQaCheckType) => boolean = () => true,
+): TranslationQaCheck[] {
+  const checks: TranslationQaCheck[] = [];
+  const source = input.sourceText;
+  const target = input.targetText;
+  const blank = blankTargetCheck(source, target, runs);
+  if (blank) {
+    return [blank];
+  }
+  const sourceTrimmed = source.trim();
+  const targetTrimmed = target.trim();
 
   if (targetTrimmed !== "" && sourceTrimmed !== "" && sourceTrimmed === targetTrimmed) {
     checks.push({
@@ -333,10 +361,19 @@ export function validateTranslationSegment(input: TranslationQaSegmentInput): Tr
 
   if (targetTrimmed !== "") {
     const format = normalizeMessageFormat(input.messageFormat);
-    const { absent, extra } = leftoverPlaceholders(
-      collectPlaceholders(source, format, input.placeholderPatterns),
-      collectPlaceholders(target, format, input.placeholderPatterns),
-    );
+    let sourceTokens = collectPlaceholders(source, format, input.placeholderPatterns);
+    let targetTokens = collectPlaceholders(target, format, input.placeholderPatterns);
+    // A plural or select repeats its placeholders in every branch, and the target
+    // locale can have more plural forms than the source. Go compares those counts
+    // branch by branch; this fallback only checks which placeholders appear.
+    if (
+      messageFormatParsesIcu(format) &&
+      (ICU_BRANCH_BLOCK_PATTERN.test(source) || ICU_BRANCH_BLOCK_PATTERN.test(target))
+    ) {
+      sourceTokens = [...new Set(sourceTokens)];
+      targetTokens = [...new Set(targetTokens)];
+    }
+    const { absent, extra } = leftoverPlaceholders(sourceTokens, targetTokens);
     if (absent.length > 0 || extra.length > 0) {
       checks.push({
         checkType: "placeholder_mismatch",
@@ -362,6 +399,9 @@ export function validateTranslationSegment(input: TranslationQaSegmentInput): Tr
         targetLocale: term.targetLocale,
         forbidden: term.forbidden,
         caseSensitive: term.caseSensitive,
+        exactFormOnly: term.exactFormOnly,
+        acceptedTargetTerms: term.acceptedTargetTerms,
+        overriddenBy: term.overriddenBy,
       })),
     });
     for (const failure of failures) {

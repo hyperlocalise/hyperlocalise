@@ -11,7 +11,8 @@ import (
 
 func glossaryInterchangeFixturePath(name string) string {
 	_, file, _, ok := runtime.Caller(0)
-	if !ok {
+	// Bazel compiles with repo-relative source paths; the test runs in the package directory.
+	if !ok || !filepath.IsAbs(file) {
 		return filepath.Join("testdata", "glossary-interchange", name)
 	}
 	return filepath.Join(filepath.Dir(file), "testdata", "glossary-interchange", name)

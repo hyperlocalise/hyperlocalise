@@ -31,6 +31,18 @@ type Info struct {
 	ETag         string            `json:"etag"`
 	CacheControl string            `json:"cacheControl,omitempty"`
 	Metadata     map[string]string `json:"metadata,omitempty"`
+	// URL and DownloadURL are the object's permanent addresses, for providers that have them.
+	URL         string `json:"-"`
+	DownloadURL string `json:"-"`
+}
+
+// StorageURL is what a stored file's row records for an object just written: its permanent
+// address, or a reference when the provider has none.
+func StorageURL(ref Ref, info Info) string {
+	if info.URL != "" {
+		return info.URL
+	}
+	return fmt.Sprintf("object://%s/%s", ref.LocationID, ref.Key)
 }
 
 // PutInput streams a known number of bytes. IfAbsent prevents overwrites.
@@ -58,7 +70,9 @@ type Store interface {
 }
 
 // Upload describes the headers that must be sent with a signed PUT request.
-// A positive ContentLength is signed, so the upload must be exactly that size.
+// A positive ContentLength is signed, so the upload must be exactly that size. Zero leaves the
+// size unsigned: the URL then accepts a file of any size, so callers taking a size from a
+// client must reject 0.
 type Upload struct {
 	Key           string `json:"key"`
 	ContentType   string `json:"contentType"`
@@ -107,6 +121,10 @@ func ValidatePut(input PutInput) error {
 type Registry struct {
 	locations map[string]Store
 	defaultID string
+	// files is set when the registry was extended for stored files; objectStorage is then the
+	// registry it started from, or nil.
+	files         bool
+	objectStorage *Registry
 }
 
 // NewRegistry copies the configured locations and validates the write default.
@@ -122,6 +140,44 @@ func NewRegistry(defaultID string, locations map[string]Store) (*Registry, error
 		return nil, ErrUnknownLocation
 	}
 	return &Registry{locations: copied, defaultID: defaultID}, nil
+}
+
+// AddLocation returns a registry that also holds store and writes to defaultID. ObjectStorage still
+// returns base, which may be nil.
+func AddLocation(base *Registry, id string, store Store, defaultID string) (*Registry, error) {
+	locations := map[string]Store{id: store}
+	if base != nil {
+		if _, exists := base.locations[id]; exists {
+			return nil, ErrInvalidInput
+		}
+		for existing, value := range base.locations {
+			locations[existing] = value
+		}
+	}
+	extended, err := NewRegistry(defaultID, locations)
+	if err != nil {
+		return nil, err
+	}
+	extended.files, extended.objectStorage = true, base.ObjectStorage()
+	return extended, nil
+}
+
+// WithDefault returns the same locations with another write default. ObjectStorage is unchanged.
+func (r *Registry) WithDefault(defaultID string) (*Registry, error) {
+	if _, err := r.Resolve(defaultID); err != nil {
+		return nil, err
+	}
+	return &Registry{locations: r.locations, defaultID: defaultID, files: true, objectStorage: r.ObjectStorage()}, nil
+}
+
+// ObjectStorage returns the object storage locations alone, with their own write default. Modules
+// that have always written to object storage use it, so the provider chosen for stored files never
+// applies to them. It is nil when no object storage is configured.
+func (r *Registry) ObjectStorage() *Registry {
+	if r == nil || !r.files {
+		return r
+	}
+	return r.objectStorage
 }
 
 // Resolve never falls back to the write default for an existing reference.

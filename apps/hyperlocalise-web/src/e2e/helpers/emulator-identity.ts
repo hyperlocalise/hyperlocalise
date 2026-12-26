@@ -22,8 +22,15 @@ import { slugifyOrganizationName } from "@/lib/onboarding/slugify-organization-n
 
 import { assertEmulatorReady, createEmulatorWorkosClient, roleSlugForE2e } from "./emulator-client";
 
+const POSTGRES_DEADLOCK_CODE = "40P01";
+const CLEANUP_ATTEMPTS = 3;
+
+export type PersonName = { firstName: string; lastName: string };
+
 export type EmulatorIdentity = {
   email: string;
+  /** Set only when the test chose it, so the app shows it before the person signs in too. */
+  name?: PersonName;
   organizationName: string;
   organizationSlug: string;
   password: string;
@@ -60,15 +67,20 @@ async function createUniqueOrganizationSlug(baseName: string) {
 export async function provisionEmulatorIdentity(input: {
   mode: "admin" | "onboarding";
   role?: OrganizationMembershipRole;
+  name?: PersonName;
+  /** Their company's domain, for a test of what depends on it. */
+  emailDomain?: string;
 }): Promise<EmulatorIdentity> {
   await assertEmulatorReady();
 
   const workos = createEmulatorWorkosClient();
   const suffix = randomUUID().slice(0, 8);
-  const email = `e2e-${suffix}@example.test`;
+  const email = `e2e-${suffix}@${input.emailDomain ?? "example.test"}`;
   const password = `e2e-password-${suffix}`;
-  const firstName = "E2E";
-  const lastName = input.mode === "onboarding" ? "Onboarding" : "Admin";
+  const { firstName, lastName } = input.name ?? {
+    firstName: "E2E",
+    lastName: input.mode === "onboarding" ? "Onboarding" : "Admin",
+  };
 
   const user = await workos.userManagement.createUser({
     email,
@@ -81,6 +93,7 @@ export async function provisionEmulatorIdentity(input: {
   if (input.mode === "onboarding") {
     return {
       email,
+      name: input.name,
       organizationName: "",
       organizationSlug: "",
       password,
@@ -110,6 +123,7 @@ export async function provisionEmulatorIdentity(input: {
 
   return {
     email,
+    name: input.name,
     organizationName,
     organizationSlug,
     password,
@@ -138,7 +152,11 @@ export async function addEmulatorMembership(input: {
   });
 
   await syncWorkosIdentity(db, {
-    user: { workosUserId: input.user.workosUserId, email: input.user.email },
+    user: {
+      workosUserId: input.user.workosUserId,
+      email: input.user.email,
+      ...input.user.name,
+    },
     organization: {
       workosOrganizationId: input.organization.workosOrganizationId,
       name: input.organization.organizationName,
@@ -189,48 +207,67 @@ export async function captureOnboardingWorkspace(identity: EmulatorIdentity) {
   return identity;
 }
 
-export async function cleanupEmulatorIdentity(identity: EmulatorIdentity) {
-  // Onboarding identities only learn their workspace ids once the workspace exists,
-  // so resolve them here too — a spec that fails after creation never captures them.
-  try {
-    await captureOnboardingWorkspace(identity);
-  } catch {
-    // Best-effort; fall back to whatever ids the identity already carries.
+/**
+ * The web app may still be syncing the last page's sign-in. It locks the user and then the
+ * workspace, and the cleanup the other way round, so Postgres can cancel the cleanup.
+ */
+async function cleanupRecordsWithRetry(input: Parameters<typeof cleanupWorkosTestRecords>[0]) {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      await cleanupWorkosTestRecords(input);
+      return;
+    } catch (error) {
+      const isDeadlock = (error as { code?: string }).code === POSTGRES_DEADLOCK_CODE;
+      if (!isDeadlock || attempt === CLEANUP_ATTEMPTS) {
+        throw error;
+      }
+    }
+  }
+}
+
+export async function cleanupEmulatorIdentities(identities: readonly EmulatorIdentity[]) {
+  if (identities.length === 0) {
+    return;
   }
 
-  const workosOrganizationIds = identity.workosOrganizationId
-    ? [identity.workosOrganizationId]
-    : [];
-  const workosUserIds = identity.workosUserId ? [identity.workosUserId] : [];
+  // Onboarding identities only learn their workspace ids once the workspace exists,
+  // so resolve them here too — a spec that fails after creation never captures them.
+  await Promise.allSettled(
+    identities
+      .filter((identity) => identity.workosUserId && !identity.workosOrganizationId)
+      .map((identity) => captureOnboardingWorkspace(identity)),
+  );
 
-  await cleanupWorkosTestRecords({
-    workosOrganizationIds,
-    workosUserIds,
-  });
+  const workosOrganizationIds = [
+    ...new Set(identities.map((identity) => identity.workosOrganizationId).filter(Boolean)),
+  ];
+  const workosUserIds = [
+    ...new Set(identities.map((identity) => identity.workosUserId).filter(Boolean)),
+  ];
+  const workosMembershipIds = [
+    ...new Set(
+      identities
+        .map((identity) => identity.workosMembershipId)
+        .filter((id): id is string => Boolean(id)),
+    ),
+  ];
+
+  if (workosOrganizationIds.length > 0 || workosUserIds.length > 0) {
+    await cleanupRecordsWithRetry({ workosOrganizationIds, workosUserIds });
+  }
 
   const workos = createEmulatorWorkosClient();
 
-  if (identity.workosMembershipId) {
-    try {
-      await workos.userManagement.deleteOrganizationMembership(identity.workosMembershipId);
-    } catch {
-      // Best-effort; membership may already be gone with the org.
-    }
-  }
+  await Promise.allSettled(
+    workosMembershipIds.map((id) => workos.userManagement.deleteOrganizationMembership(id)),
+  );
 
-  if (identity.workosOrganizationId) {
-    try {
-      await workos.organizations.deleteOrganization(identity.workosOrganizationId);
-    } catch {
-      // Best-effort emulator cleanup.
-    }
-  }
+  await Promise.allSettled([
+    ...workosOrganizationIds.map((id) => workos.organizations.deleteOrganization(id)),
+    ...workosUserIds.map((id) => workos.userManagement.deleteUser(id)),
+  ]);
+}
 
-  if (identity.workosUserId) {
-    try {
-      await workos.userManagement.deleteUser(identity.workosUserId);
-    } catch {
-      // Best-effort emulator cleanup.
-    }
-  }
+export async function cleanupEmulatorIdentity(identity: EmulatorIdentity) {
+  await cleanupEmulatorIdentities([identity]);
 }

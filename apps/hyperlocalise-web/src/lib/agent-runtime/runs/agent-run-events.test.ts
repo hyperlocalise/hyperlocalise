@@ -13,12 +13,12 @@
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { Thread } from "chat";
 
-const { createStoredFileMock, deleteStoredObjectMock, loggerWarnMock, whereMock } = vi.hoisted(
+const { createStoredFileMock, deleteStoredObjectMock, loggerWarnMock, selectMock } = vi.hoisted(
   () => ({
     createStoredFileMock: vi.fn(),
     deleteStoredObjectMock: vi.fn(),
     loggerWarnMock: vi.fn(),
-    whereMock: vi.fn(),
+    selectMock: vi.fn(),
   }),
 );
 
@@ -31,11 +31,20 @@ vi.mock("@/lib/database/client", () => ({
     delete: vi.fn(() => ({
       where: vi.fn(async () => {}),
     })),
-    select: vi.fn(() => ({
-      from: vi.fn(() => ({
-        where: whereMock,
-      })),
-    })),
+    select: vi.fn(() => {
+      const query = {
+        from: (table: unknown) => {
+          query.table = table;
+          return query;
+        },
+        innerJoin: () => query,
+        where: () => query,
+        orderBy: () => query,
+        limit: async () => selectMock(query.table),
+        table: undefined as unknown,
+      };
+      return query;
+    }),
   },
   schema: {
     interactions: {
@@ -43,9 +52,12 @@ vi.mock("@/lib/database/client", () => ({
       organizationId: "organization_id",
       projectId: "project_id",
     },
+    interactionMessages: { name: "interaction_messages" },
+    organizationMemberships: { name: "organization_memberships" },
     storedFiles: {
       id: "stored_file_id",
     },
+    users: { name: "users" },
   },
 }));
 
@@ -57,6 +69,12 @@ vi.mock("@/lib/file-storage/get-file-storage-adapter", () => ({
 
 vi.mock("@/lib/file-storage/records", () => ({
   createStoredFile: createStoredFileMock,
+}));
+
+vi.mock("@/lib/file-storage/stored-file-app-url", () => ({
+  storedFileAppUrlFor: vi.fn(
+    async (file: { id: string }) => `/api/orgs/acme/files/${encodeURIComponent(file.id)}`,
+  ),
 }));
 
 vi.mock("@/lib/log", () => ({
@@ -86,17 +104,22 @@ function createThread() {
   return { posts, thread };
 }
 
+function mockConversation(input: { ownerUserId: string | null }) {
+  selectMock.mockImplementation((table: { name?: string }) => {
+    if (table.name === "interaction_messages") {
+      return [{ senderEmail: "owner@example.com" }];
+    }
+    if (table.name === "users") {
+      return input.ownerUserId ? [{ id: input.ownerUserId }] : [];
+    }
+    return [{ organizationId: "org_123", projectId: "project_123" }];
+  });
+}
+
 describe("wrapThreadPostForInteraction", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    whereMock.mockReturnValue({
-      limit: vi.fn(async () => [
-        {
-          organizationId: "org_123",
-          projectId: "project_123",
-        },
-      ]),
-    });
+    mockConversation({ ownerUserId: "user_owner" });
     createStoredFileMock.mockResolvedValue({
       id: "file_123",
       filename: "banner-fr.webp",
@@ -174,7 +197,7 @@ describe("wrapThreadPostForInteraction", () => {
     expect(createStoredFileMock).toHaveBeenCalledWith({
       organizationId: "org_123",
       projectId: "project_123",
-      createdByUserId: null,
+      createdByUserId: "user_owner",
       role: "output",
       sourceKind: "chat_upload",
       sourceInteractionId: "interaction_123",
@@ -192,13 +215,32 @@ describe("wrapThreadPostForInteraction", () => {
           id: "file_123",
           filename: "banner-fr.webp",
           contentType: "image/webp",
-          url: "https://files.example/banner-fr.webp?download=1",
+          url: "/api/orgs/acme/files/file_123",
         },
       ],
       interactionId: "interaction_123",
       senderType: "agent",
       text: "Here is the localized image",
     });
+  });
+
+  it("records no creator when the conversation's owner is not in the workspace", async () => {
+    mockConversation({ ownerUserId: null });
+    const { thread } = createThread();
+
+    wrapThreadPostForInteraction(
+      thread,
+      "interaction_123",
+      vi.fn(async () => ({ id: "msg_123" })),
+    );
+    await thread.post({
+      raw: "Here is the localized image",
+      files: [{ data: Buffer.from("image"), filename: "banner-fr.webp", mimeType: "image/webp" }],
+    });
+
+    expect(createStoredFileMock).toHaveBeenCalledWith(
+      expect.objectContaining({ createdByUserId: null }),
+    );
   });
 
   it("cleans up persisted files when a later agent post file upload fails", async () => {

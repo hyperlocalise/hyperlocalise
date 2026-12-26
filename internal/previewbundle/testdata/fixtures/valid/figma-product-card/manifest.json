@@ -1,0 +1,39 @@
+{
+  "format": "hlpreview",
+  "version": 1,
+  "source": {
+    "type": "figma",
+    "screenId": "figma:AbCdEf123456:1:1",
+    "title": "Product card",
+    "variant": "default"
+  },
+  "locale": "en-US",
+  "direction": "ltr",
+  "viewport": {
+    "width": 360,
+    "height": 540
+  },
+  "screenshot": "reference.png",
+  "nodes": [
+    {
+      "id": "n1",
+      "key": "product.title",
+      "sourcePath": "locales/en.json"
+    },
+    {
+      "id": "n2",
+      "key": "product.price",
+      "sourcePath": "locales/en.json"
+    },
+    {
+      "id": "n3",
+      "key": "cart.add",
+      "sourcePath": "locales/en.json"
+    },
+    {
+      "id": "n4",
+      "key": "cart.add",
+      "sourcePath": "locales/en.json"
+    }
+  ]
+}

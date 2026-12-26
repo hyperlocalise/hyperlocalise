@@ -14,26 +14,28 @@ import "dotenv/config";
 
 import { randomUUID } from "node:crypto";
 
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { createAuthTestFixture } from "@/api/test-auth.fixture";
 import { db, schema } from "@/lib/database/client";
+import { err, ok } from "@/lib/primitives/result/results";
 import { uniqueTestProjectIdentifier } from "@/lib/projects/issue-identifier/test-project-identifier";
+import { and, eq } from "drizzle-orm";
+
 import { ensureDefaultWorkspaceTeam } from "@/lib/teams/default-workspace-team";
 
 const mocks = vi.hoisted(() => ({
-  loadProjectOfficeTranslationDownload: vi.fn(),
-  loadProjectPdfTranslationDownload: vi.fn(),
-  loadProjectSourceFormatTranslationDownload: vi.fn(),
-  loadProjectTranslationsAsPrefilledEntries: vi.fn(),
-  loadProjectLottieTranslationDownload: vi.fn(),
-  enqueueJobFailedActivity: vi.fn(async () => undefined),
-  enqueueJobRetriedActivity: vi.fn(async () => undefined),
-  enqueueJobUpdatedActivity: vi.fn(async () => undefined),
+  importBilingualFile: vi.fn(),
+  generateContentEditorAiRecommendation: vi.fn(),
   enqueueSourceFileIngestAfterUpload: vi.fn(async () => ({
     enqueued: true as const,
     workflowRunIds: ["run_1"],
   })),
+}));
+
+vi.mock("@/lib/translation/content-editor-core", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/translation/content-editor-core")>()),
+  generateContentEditorAiRecommendation: mocks.generateContentEditorAiRecommendation,
 }));
 
 vi.mock("@/lib/projects/files/source-file-ingest", async (importOriginal) => ({
@@ -42,55 +44,22 @@ vi.mock("@/lib/projects/files/source-file-ingest", async (importOriginal) => ({
     mocks.enqueueSourceFileIngestAfterUpload(...(args as [])),
 }));
 
-vi.mock("@/lib/activity-log/job-automation-events", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/activity-log/job-automation-events")>()),
-  enqueueJobFailedActivity: mocks.enqueueJobFailedActivity,
-  enqueueJobRetriedActivity: mocks.enqueueJobRetriedActivity,
-  enqueueJobUpdatedActivity: mocks.enqueueJobUpdatedActivity,
+vi.mock("@/lib/projects/files/project-file-imports", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/projects/files/project-file-imports")>()),
+  importBilingualFile: (...args: unknown[]) => mocks.importBilingualFile(...args),
 }));
 
-vi.mock("@/lib/projects/files/office-translation-download", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/projects/files/office-translation-download")>()),
-  loadProjectOfficeTranslationDownload: (...args: unknown[]) =>
-    mocks.loadProjectOfficeTranslationDownload(...args),
-}));
+import { runIrisProjectAction as runAction } from "./iris-project-actions";
 
-vi.mock("@/lib/projects/files/pdf-translation-download", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/projects/files/pdf-translation-download")>()),
-  loadProjectPdfTranslationDownload: (...args: unknown[]) =>
-    mocks.loadProjectPdfTranslationDownload(...args),
-}));
-
-vi.mock("@/lib/projects/files/source-format-translation-download", async (importOriginal) => ({
-  ...(await importOriginal<
-    typeof import("@/lib/projects/files/source-format-translation-download")
-  >()),
-  loadProjectSourceFormatTranslationDownload: (...args: unknown[]) =>
-    mocks.loadProjectSourceFormatTranslationDownload(...args),
-}));
-
-vi.mock("@/lib/projects/translations/project-translation-service", async (importOriginal) => ({
-  ...(await importOriginal<
-    typeof import("@/lib/projects/translations/project-translation-service")
-  >()),
-  loadProjectTranslationsAsPrefilledEntries: (...args: unknown[]) =>
-    mocks.loadProjectTranslationsAsPrefilledEntries(...args),
-}));
-
-vi.mock("@/lib/projects/files/lottie-translation-download", () => ({
-  loadProjectLottieTranslationDownload: (...args: unknown[]) =>
-    mocks.loadProjectLottieTranslationDownload(...args),
-}));
-
-import { runIrisProjectAction } from "./iris-project-actions";
+const translationBuildQueue = { enqueue: vi.fn(async () => ({ ids: ["run_1"] })) };
+const runIrisProjectAction = (action: string, payload: Record<string, unknown>) =>
+  runAction(action, payload, {
+    translationBuildQueue,
+    projectContentSyncQueue: { enqueue: vi.fn() },
+    origin: "https://app.example",
+  });
 
 const fixture = createAuthTestFixture();
-const unusedDeps = {
-  jobQueue: { enqueue: async () => ({ ids: [] }) },
-  qaQueue: { enqueue: async () => ({ ids: [] }) },
-  importQueue: { enqueue: async () => ({ ids: [] }) },
-};
-
 async function seedNativeProject() {
   const created = await fixture.createLocalWorkosIdentity();
   const team = await ensureDefaultWorkspaceTeam(created.organization.id);
@@ -113,309 +82,30 @@ async function seedNativeProject() {
   return { ...created, project: project! };
 }
 
-function downloadPayload(
+/** Gives the seeded person a role in the owning team, which is limited to `locales`. */
+async function limitOwningTeam(
   seeded: Awaited<ReturnType<typeof seedNativeProject>>,
-  sourcePath: string,
+  locales: string[],
+  role: "translator" | "developer" = "translator",
 ) {
-  return {
-    organizationId: seeded.organization.id,
-    userId: seeded.user.id,
-    projectId: seeded.project.id,
-    sourcePath,
-    locale: "fr-FR",
-  };
+  await db
+    .update(schema.organizationMemberships)
+    .set({ role })
+    .where(
+      and(
+        eq(schema.organizationMemberships.organizationId, seeded.organization.id),
+        eq(schema.organizationMemberships.userId, seeded.user.id),
+      ),
+    );
+  await db
+    .insert(schema.teamMemberships)
+    .values({ teamId: seeded.project.teamId!, userId: seeded.user.id, role: "member" })
+    .onConflictDoNothing();
+  await db
+    .update(schema.projects)
+    .set({ owningTeamLocales: locales, targetLocales: ["fr-FR", "de-DE"] })
+    .where(eq(schema.projects.id, seeded.project.id));
 }
-
-describe("runIrisProjectAction download_file", () => {
-  beforeAll(async () => {
-    await db.$client.query("select 1");
-  });
-
-  beforeEach(() => {
-    vi.clearAllMocks();
-    mocks.loadProjectOfficeTranslationDownload.mockResolvedValue({ ok: true, value: null });
-    mocks.loadProjectPdfTranslationDownload.mockResolvedValue({ ok: true, value: null });
-    mocks.loadProjectSourceFormatTranslationDownload.mockResolvedValue(null);
-    mocks.loadProjectTranslationsAsPrefilledEntries.mockResolvedValue({
-      truncated: false,
-      maxKeyCount: 5_000,
-      loadedKeyCount: 1,
-      prefilled: { hello: "bonjour" },
-    });
-    mocks.loadProjectLottieTranslationDownload.mockResolvedValue({ ok: true, value: null });
-  });
-
-  afterEach(async () => {
-    await fixture.cleanup();
-  });
-
-  it("returns only prefilled entries as JSON, not the loader wrapper", async () => {
-    const seeded = await seedNativeProject();
-
-    const result = await runIrisProjectAction(
-      "download_file",
-      downloadPayload(seeded, "locales/app.json"),
-      unusedDeps,
-    );
-
-    expect(result).toEqual({
-      status: 200,
-      body: {
-        result: {
-          filename: "app.json.json",
-          contentBase64: Buffer.from(JSON.stringify({ hello: "bonjour" })).toString("base64"),
-        },
-      },
-    });
-    expect(mocks.loadProjectLottieTranslationDownload).toHaveBeenCalledWith({
-      organizationId: seeded.organization.id,
-      projectId: seeded.project.id,
-      sourcePath: "locales/app.json",
-      prefilled: { hello: "bonjour" },
-    });
-  });
-
-  it("returns translation_not_found when the locale has no keys", async () => {
-    mocks.loadProjectTranslationsAsPrefilledEntries.mockResolvedValue({
-      truncated: false,
-      maxKeyCount: 5_000,
-      loadedKeyCount: 0,
-      prefilled: {},
-    });
-    const seeded = await seedNativeProject();
-
-    const result = await runIrisProjectAction(
-      "download_file",
-      downloadPayload(seeded, "locales/app.json"),
-      unusedDeps,
-    );
-
-    expect(result).toEqual({
-      status: 404,
-      body: {
-        error: "translation_not_found",
-        message: "No translations found for this locale",
-      },
-    });
-    expect(mocks.loadProjectLottieTranslationDownload).not.toHaveBeenCalled();
-  });
-
-  it("returns the Lottie export bytes under the source filename", async () => {
-    const lottieBytes = Buffer.from("PK\x03\x04lottie");
-    mocks.loadProjectLottieTranslationDownload.mockResolvedValue({
-      ok: true,
-      value: {
-        kind: "dotlottie",
-        contentType: "application/zip+dotlottie",
-        content: lottieBytes,
-      },
-    });
-    const seeded = await seedNativeProject();
-
-    const result = await runIrisProjectAction(
-      "download_file",
-      downloadPayload(seeded, "animations/intro.lottie"),
-      unusedDeps,
-    );
-
-    expect(result).toEqual({
-      status: 200,
-      body: {
-        result: {
-          filename: "intro.lottie",
-          contentBase64: lottieBytes.toString("base64"),
-        },
-      },
-    });
-  });
-
-  it("maps a Lottie export failure to lottie_export_failed", async () => {
-    mocks.loadProjectLottieTranslationDownload.mockResolvedValue({
-      ok: false,
-      error: { code: "source_content_not_found" },
-    });
-    const seeded = await seedNativeProject();
-
-    const result = await runIrisProjectAction(
-      "download_file",
-      downloadPayload(seeded, "animations/intro.lottie"),
-      unusedDeps,
-    );
-
-    expect(result).toEqual({
-      status: 500,
-      body: {
-        error: "lottie_export_failed",
-        message: "Could not write translations into the Lottie animation.",
-      },
-    });
-  });
-
-  it("returns an office translation before Lottie or JSON fallback", async () => {
-    const officeBytes = Buffer.from("PK\x03\x04xlsx");
-    mocks.loadProjectOfficeTranslationDownload.mockResolvedValue({
-      ok: true,
-      value: {
-        content: officeBytes,
-        contentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        extension: ".xlsx",
-        translatedKeyCount: 1,
-      },
-    });
-    const seeded = await seedNativeProject();
-
-    const result = await runIrisProjectAction(
-      "download_file",
-      downloadPayload(seeded, "copy/strings.xlsx"),
-      unusedDeps,
-    );
-
-    expect(result).toEqual({
-      status: 200,
-      body: {
-        result: {
-          filename: "strings.xlsx",
-          contentBase64: officeBytes.toString("base64"),
-        },
-      },
-    });
-    expect(mocks.loadProjectTranslationsAsPrefilledEntries).not.toHaveBeenCalled();
-    expect(mocks.loadProjectLottieTranslationDownload).not.toHaveBeenCalled();
-  });
-});
-
-describe("runIrisProjectAction job_action activity", () => {
-  beforeAll(async () => {
-    await db.$client.query("select 1");
-  });
-
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
-  afterEach(async () => {
-    await fixture.cleanup();
-  });
-
-  async function insertJob(
-    seeded: Awaited<ReturnType<typeof seedNativeProject>>,
-    values: Partial<typeof schema.jobs.$inferInsert>,
-  ) {
-    const [job] = await db
-      .insert(schema.jobs)
-      .values({
-        id: `job_${randomUUID()}`,
-        organizationId: seeded.organization.id,
-        projectId: seeded.project.id,
-        createdByUserId: seeded.user.id,
-        kind: "translation",
-        status: "running",
-        assigneeType: "agent",
-        inputPayload: {},
-        ...values,
-      })
-      .returning();
-    return job!;
-  }
-
-  function jobActionPayload(
-    seeded: Awaited<ReturnType<typeof seedNativeProject>>,
-    jobId: string,
-    extra: Record<string, unknown>,
-  ) {
-    return {
-      organizationId: seeded.organization.id,
-      userId: seeded.user.id,
-      projectId: seeded.project.id,
-      jobId,
-      ...extra,
-    };
-  }
-
-  const userActor = (userId: string) => ({
-    actorCredentialId: null,
-    actorKind: "user",
-    actorUserId: userId,
-  });
-
-  it("logs a job marked failed", async () => {
-    const seeded = await seedNativeProject();
-    const job = await insertJob(seeded, {});
-
-    const result = await runIrisProjectAction(
-      "job_action",
-      jobActionPayload(seeded, job.id, { action: "mark_failed" }),
-      unusedDeps,
-    );
-
-    expect(result.status).toBe(200);
-    expect(mocks.enqueueJobFailedActivity).toHaveBeenCalledWith({
-      ...userActor(seeded.user.id),
-      errorCode: "manual_failure",
-      jobId: job.id,
-      kind: "translation",
-      organizationId: seeded.organization.id,
-      projectId: seeded.project.id,
-      status: "failed",
-    });
-  });
-
-  it("logs a failed job sent back to the queue", async () => {
-    const seeded = await seedNativeProject();
-    const job = await insertJob(seeded, { status: "failed" });
-
-    const result = await runIrisProjectAction(
-      "job_action",
-      jobActionPayload(seeded, job.id, { action: "retry" }),
-      unusedDeps,
-    );
-
-    expect(result.status).toBe(200);
-    expect(mocks.enqueueJobRetriedActivity).toHaveBeenCalledWith({
-      ...userActor(seeded.user.id),
-      jobId: job.id,
-      kind: "translation",
-      organizationId: seeded.organization.id,
-      projectId: seeded.project.id,
-      status: "queued",
-    });
-  });
-
-  it("logs a due date change without the date itself", async () => {
-    const seeded = await seedNativeProject();
-    const job = await insertJob(seeded, { kind: "proofread", status: "waiting_for_review" });
-
-    const result = await runIrisProjectAction(
-      "job_action",
-      jobActionPayload(seeded, job.id, { action: "due", dueAt: "2027-01-15T00:00:00.000Z" }),
-      unusedDeps,
-    );
-
-    expect(result.status).toBe(200);
-    expect(mocks.enqueueJobUpdatedActivity).toHaveBeenCalledWith({
-      ...userActor(seeded.user.id),
-      changedFields: ["dueAt"],
-      jobId: job.id,
-      kind: "proofread",
-      organizationId: seeded.organization.id,
-      projectId: seeded.project.id,
-    });
-  });
-
-  it("logs nothing when the action is not available", async () => {
-    const seeded = await seedNativeProject();
-    const job = await insertJob(seeded, { status: "succeeded" });
-
-    const result = await runIrisProjectAction(
-      "job_action",
-      jobActionPayload(seeded, job.id, { action: "mark_failed" }),
-      unusedDeps,
-    );
-
-    expect(result.status).toBe(409);
-    expect(mocks.enqueueJobFailedActivity).not.toHaveBeenCalled();
-  });
-});
 
 describe("runIrisProjectAction queue_source_ingest", () => {
   beforeEach(() => {
@@ -470,16 +160,12 @@ describe("runIrisProjectAction queue_source_ingest", () => {
     const seeded = await seedNativeProject();
     const { storedFileId, versionId } = await seedVersion(seeded);
 
-    const result = await runIrisProjectAction(
-      "queue_source_ingest",
-      {
-        organizationId: seeded.organization.id,
-        userId: seeded.user.id,
-        projectId: seeded.project.id,
-        sourceFileVersionId: versionId,
-      },
-      unusedDeps,
-    );
+    const result = await runIrisProjectAction("queue_source_ingest", {
+      organizationId: seeded.organization.id,
+      userId: seeded.user.id,
+      projectId: seeded.project.id,
+      sourceFileVersionId: versionId,
+    });
 
     expect(result.status).toBe(202);
     expect(result.body).toEqual({
@@ -505,19 +191,268 @@ describe("runIrisProjectAction queue_source_ingest", () => {
       projectId: seeded.project.id,
     };
 
-    const missing = await runIrisProjectAction(
-      "queue_source_ingest",
-      { ...payload, sourceFileVersionId: versionId },
-      unusedDeps,
-    );
+    const missing = await runIrisProjectAction("queue_source_ingest", {
+      ...payload,
+      sourceFileVersionId: versionId,
+    });
     expect(missing.status).toBe(404);
 
-    const malformed = await runIrisProjectAction(
-      "queue_source_ingest",
-      { ...payload, sourceFileVersionId: "nope" },
-      unusedDeps,
-    );
+    const malformed = await runIrisProjectAction("queue_source_ingest", {
+      ...payload,
+      sourceFileVersionId: "nope",
+    });
     expect(malformed.status).toBe(400);
     expect(mocks.enqueueSourceFileIngestAfterUpload).not.toHaveBeenCalled();
+  });
+});
+
+describe("runIrisProjectAction import_bilingual", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  afterEach(async () => {
+    await fixture.cleanup();
+  });
+
+  async function seedImport() {
+    const seeded = await seedNativeProject();
+    const storedFileId = `file_${randomUUID()}`;
+    await db.insert(schema.storedFiles).values({
+      id: storedFileId,
+      organizationId: seeded.organization.id,
+      projectId: seeded.project.id,
+      createdByUserId: seeded.user.id,
+      role: "reference",
+      sourceKind: "tms_file",
+      storageProvider: "primary",
+      storageKey: `organizations/o/projects/p/files/${storedFileId}/queue.csv`,
+      storageUrl: "",
+      filename: "queue.csv",
+      contentType: "text/csv",
+      byteSize: 2,
+      sha256: "abc",
+    });
+    return {
+      seeded,
+      storedFileId,
+      payload: {
+        organizationId: seeded.organization.id,
+        userId: seeded.user.id,
+        projectId: seeded.project.id,
+        sourcePath: "locales/en.json",
+        locale: "fr-FR",
+        storedFileId,
+        branch: " feature ",
+        overwriteApproved: true,
+      },
+    };
+  }
+
+  it("imports the file go-svc stored", async () => {
+    const { storedFileId, payload } = await seedImport();
+    mocks.importBilingualFile.mockResolvedValue(ok({ imported: 2 }));
+
+    const result = await runIrisProjectAction("import_bilingual", payload);
+
+    expect(result).toMatchObject({ status: 200, body: { result: { import: { imported: 2 } } } });
+    expect(mocks.importBilingualFile).toHaveBeenCalledWith(
+      expect.objectContaining({
+        organizationId: payload.organizationId,
+        projectId: payload.projectId,
+        userId: payload.userId,
+        targetLocales: ["fr-FR"],
+        sourcePath: "locales/en.json",
+        locale: "fr-FR",
+        branch: "feature",
+        status: "needs_review",
+        protections: { allowEqualToSource: false, overwriteApproved: true },
+        storedFile: expect.objectContaining({ id: storedFileId, filename: "queue.csv" }),
+      }),
+    );
+  });
+
+  it("answers with the import's own status and code", async () => {
+    const { payload } = await seedImport();
+    mocks.importBilingualFile.mockResolvedValue(
+      err({ status: 409, code: "protected_branch", message: "This branch is protected." }),
+    );
+    const result = await runIrisProjectAction("import_bilingual", payload);
+    expect(result).toMatchObject({
+      status: 409,
+      body: { error: "protected_branch", message: "This branch is protected." },
+    });
+  });
+
+  it("imports only the languages the owning team is limited to", async () => {
+    const { seeded, payload } = await seedImport();
+    await limitOwningTeam(seeded, ["fr-FR"], "developer");
+    mocks.importBilingualFile.mockResolvedValue(ok({ imported: 1 }));
+
+    const refused = await runIrisProjectAction("import_bilingual", {
+      ...payload,
+      locale: "de-DE",
+      status: "approved",
+    });
+    expect(refused).toMatchObject({ status: 403, body: { error: "project_grant_forbidden" } });
+    expect(mocks.importBilingualFile).not.toHaveBeenCalled();
+
+    const allowed = await runIrisProjectAction("import_bilingual", {
+      ...payload,
+      status: "approved",
+      overwriteApproved: false,
+    });
+    expect(allowed.status).toBe(200);
+    // A developer may not approve, so the import runs for review.
+    expect(mocks.importBilingualFile).toHaveBeenCalledWith(
+      expect.objectContaining({
+        locale: "fr-FR",
+        status: "needs_review",
+        protections: { allowEqualToSource: false, overwriteApproved: false },
+      }),
+    );
+  });
+
+  it("refuses a translator, who may not import files", async () => {
+    const { seeded, payload } = await seedImport();
+    await limitOwningTeam(seeded, ["fr-FR"], "translator");
+
+    const refused = await runIrisProjectAction("import_bilingual", {
+      ...payload,
+      overwriteApproved: false,
+    });
+
+    expect(refused).toMatchObject({ status: 403, body: { error: "forbidden" } });
+    expect(mocks.importBilingualFile).not.toHaveBeenCalled();
+  });
+
+  it("refuses to replace approved text for someone who may not approve", async () => {
+    const { seeded, payload } = await seedImport();
+    await limitOwningTeam(seeded, ["fr-FR"], "developer");
+
+    const refused = await runIrisProjectAction("import_bilingual", {
+      ...payload,
+      overwriteApproved: true,
+    });
+
+    expect(refused).toMatchObject({
+      status: 403,
+      body: { error: "overwrite_approved_forbidden" },
+    });
+    expect(mocks.importBilingualFile).not.toHaveBeenCalled();
+  });
+
+  it("lets an approver replace approved text", async () => {
+    const { payload } = await seedImport();
+    mocks.importBilingualFile.mockResolvedValue(ok({ imported: 1 }));
+
+    const result = await runIrisProjectAction("import_bilingual", {
+      ...payload,
+      status: "approve_changed",
+      overwriteApproved: true,
+    });
+
+    expect(result.status).toBe(200);
+    expect(mocks.importBilingualFile).toHaveBeenCalledWith(
+      expect.objectContaining({
+        status: "approve_changed",
+        protections: { allowEqualToSource: false, overwriteApproved: true },
+      }),
+    );
+  });
+
+  it.each([{ storedFileId: "file_missing" }, { locale: " " }, { status: "done" }])(
+    "refuses a request with %o",
+    async (change) => {
+      const { payload } = await seedImport();
+      const result = await runIrisProjectAction("import_bilingual", { ...payload, ...change });
+      expect(result).toMatchObject({ status: 400, body: { error: "invalid_request_body" } });
+      expect(mocks.importBilingualFile).not.toHaveBeenCalled();
+    },
+  );
+});
+
+describe("runIrisProjectAction editor_suggestion", () => {
+  beforeEach(() => {
+    mocks.generateContentEditorAiRecommendation.mockReset();
+    mocks.generateContentEditorAiRecommendation.mockResolvedValue(ok({ aiSuggestion: "Bonjour" }));
+  });
+
+  afterEach(async () => {
+    await fixture.cleanup();
+  });
+
+  const suggest = (
+    seeded: Awaited<ReturnType<typeof seedNativeProject>>,
+    payload: Record<string, unknown> = {},
+  ) =>
+    runIrisProjectAction("editor_suggestion", {
+      organizationId: seeded.organization.id,
+      userId: seeded.user.id,
+      projectId: seeded.project.id,
+      sourcePath: "locales/en.json",
+      sourceLocale: "en-US",
+      targetLocale: "fr-FR",
+      key: "greeting",
+      sourceText: "Hello",
+      context: null,
+      maxLength: 20,
+      ...payload,
+    });
+
+  it("answers what the web editor would, for the person who asked", async () => {
+    const seeded = await seedNativeProject();
+
+    expect(await suggest(seeded)).toEqual({
+      status: 200,
+      body: { result: { aiSuggestion: "Bonjour" } },
+    });
+    expect(mocks.generateContentEditorAiRecommendation).toHaveBeenCalledWith({
+      projectId: seeded.project.id,
+      organizationId: seeded.organization.id,
+      actorUserId: seeded.user.id,
+      sourcePath: "locales/en.json",
+      filename: "en.json",
+      sourceLocale: "en-US",
+      targetLocale: "fr-FR",
+      key: "greeting",
+      sourceText: "Hello",
+      context: null,
+      maxLength: 20,
+      acceptsMachineTranslation: true,
+    });
+  });
+
+  it("needs edit on the target language", async () => {
+    const seeded = await seedNativeProject();
+    await limitOwningTeam(seeded, ["fr-FR"]);
+
+    expect((await suggest(seeded)).status).toBe(200);
+    expect(await suggest(seeded, { targetLocale: "de-DE" })).toMatchObject({
+      status: 403,
+      body: { error: "project_grant_forbidden" },
+    });
+    expect(mocks.generateContentEditorAiRecommendation).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses an empty source text", async () => {
+    expect(await suggest(await seedNativeProject(), { sourceText: "" })).toMatchObject({
+      status: 400,
+      body: { error: "invalid_request_body" },
+    });
+  });
+
+  it.each([
+    ["ai_recommendation_failed", 400],
+    ["ai_features_required", 403],
+    ["ai_credit_exhausted", 402],
+    ["ai_features_check_failed", 503],
+  ])("passes on %s as %i", async (code, status) => {
+    mocks.generateContentEditorAiRecommendation.mockResolvedValue(err({ code, message: "Why." }));
+
+    expect(await suggest(await seedNativeProject())).toEqual({
+      status,
+      body: { error: code, message: "Why." },
+    });
   });
 });

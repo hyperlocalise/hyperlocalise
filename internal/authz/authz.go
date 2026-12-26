@@ -30,26 +30,29 @@ var (
 	}
 	jobContributorCapabilities = []string{"jobs:create", "jobs:write", "ai_actions:run"}
 	writeBackCapabilities      = []string{"write_back:translation"}
-	reviewCapabilities         = []string{"reviews:read", "reviews:approve", "write_back:approve", "agent_write:approve"}
-	memoryReviewCapabilities   = []string{"memories:review"}
-	developerCapabilities      = []string{"projects:create", "projects:write", "integrations:read", "experiments:write"}
-	managerCapabilities        = []string{
+	// Translators work string by string inside their tasks, so they do not import files.
+	importCapabilities       = []string{"translations:import"}
+	reviewCapabilities       = []string{"reviews:read", "reviews:approve", "write_back:approve", "agent_write:approve"}
+	memoryReviewCapabilities = []string{"memories:review"}
+	developerCapabilities    = []string{"projects:create", "projects:write", "integrations:read", "experiments:write"}
+	managerCapabilities      = []string{
 		"workspace:update", "members:invite", "teams:write", "projects:create", "projects:write",
 		"glossaries:write", "memories:write", "dictionaries:write", "provider_credentials:read",
 		"provider_credentials:write", "api_keys:read", "api_keys:write", "integrations:read",
 		"integrations:write", "experiments:write", "billing:read", "activity_logs:read",
 	}
-	adminCapabilities = []string{"billing:write"}
+	// Renaming, moving or archiving the workspace changes it for everyone, so managers may not.
+	adminCapabilities = []string{"billing:write", "workspace:manage"}
 )
 
 var capabilitiesByRole = map[string]map[string]struct{}{
-	RoleAdmin: capabilitySet(memberReadCapabilities, jobContributorCapabilities, writeBackCapabilities,
+	RoleAdmin: capabilitySet(memberReadCapabilities, jobContributorCapabilities, writeBackCapabilities, importCapabilities,
 		reviewCapabilities, memoryReviewCapabilities, managerCapabilities, adminCapabilities),
-	RoleLocalizationManager: capabilitySet(memberReadCapabilities, jobContributorCapabilities, writeBackCapabilities,
+	RoleLocalizationManager: capabilitySet(memberReadCapabilities, jobContributorCapabilities, writeBackCapabilities, importCapabilities,
 		reviewCapabilities, memoryReviewCapabilities, managerCapabilities),
-	RoleDeveloper: capabilitySet(memberReadCapabilities, jobContributorCapabilities, writeBackCapabilities,
+	RoleDeveloper: capabilitySet(memberReadCapabilities, jobContributorCapabilities, writeBackCapabilities, importCapabilities,
 		developerCapabilities),
-	RoleReviewer: capabilitySet(memberReadCapabilities, jobContributorCapabilities, writeBackCapabilities,
+	RoleReviewer: capabilitySet(memberReadCapabilities, jobContributorCapabilities, writeBackCapabilities, importCapabilities,
 		reviewCapabilities, memoryReviewCapabilities),
 	RoleTranslator: capabilitySet(memberReadCapabilities, jobContributorCapabilities, writeBackCapabilities),
 	RoleMember:     capabilitySet(memberReadCapabilities),
@@ -80,6 +83,7 @@ func HasCapability(role, capability string) bool {
 // APIKeyScopes lists the scopes a personal access token can be granted.
 var APIKeyScopes = []string{
 	"jobs:read", "jobs:write", "files:read", "files:write", "memories:read", "memories:write", "reports:read",
+	"evals:read", "evals:write",
 }
 
 // apiKeyScopeCapability names the capability a token's owner must hold to use each scope.
@@ -92,6 +96,9 @@ var apiKeyScopeCapability = map[string]string{
 	"memories:write": "memories:write",
 	// Reports are for the roles that see what work costs: admins and localization managers.
 	"reports:read": "billing:read",
+	// Evals show any project's text and spend on AI: also admins and localization managers.
+	"evals:read":  "provider_credentials:write",
+	"evals:write": "provider_credentials:write",
 }
 
 // IsAPIKeyScope reports whether scope is one a token can be granted.

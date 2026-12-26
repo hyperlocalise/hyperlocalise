@@ -24,8 +24,11 @@ import {
 } from "@/lib/translation/file-formats";
 import { sandboxEntriesLocaleOptions } from "@/lib/translation/sandbox-cli-release";
 import { sandboxCliParsesOffice } from "@/lib/translation/sandbox-cli-version";
+import { errorLogFieldsWithoutMessage } from "@/lib/safe-error-log-fields";
 import type { SourceFileIngestEventData } from "@/lib/workflow/types";
 import { isFigmaPluginSourcePath } from "@/lib/figma/figma-key-metadata";
+import { isBilingualDocumentFilename } from "@/lib/projects/files/bilingual-file-inspection";
+import { scannedPdfEntries } from "@/lib/projects/files/scanned-pdf-entries";
 import { PARSER_ERROR_MARKER } from "@/lib/projects/files/cli-parser-failure-reason";
 import {
   addFigmaKeyTagsStep,
@@ -35,11 +38,13 @@ import {
   dispatchSourceUploadAutomationsStep,
   ensureImageVariantsForSourceFileStep,
   ensureVideoVariantsForSourceFileStep,
+  extractBilingualDocumentEntriesStep,
   extractSourceIngestEntriesStep,
   extractOfficeSourceEntriesStep,
   getProjectSourceLocaleStep,
   getProjectTargetLocalesStep,
   getStoredFileMetadataStep,
+  markFileVariantsSourceOutdatedStep,
   markSourceFileIngestStateStep,
   parseHlEntriesStep,
   prepareSourceIngestSandboxStep,
@@ -51,6 +56,7 @@ import {
   writeImportSettingsStep,
   writeSourceFileSegmentationSrxStep,
 } from "./steps/source-file-ingest";
+import { readScannedPdf } from "./steps/scanned-pdf";
 import { getStoredFileContentStep } from "./steps/translation-job";
 
 function sanitizeSandboxFilename(filename: string): string {
@@ -70,9 +76,6 @@ function userFacingIngestFailureReason(error: unknown): string {
     message.includes("sandbox tool installation failed")
   ) {
     return "failed to prepare the translation parser environment";
-  }
-  if (message.includes("pdf has no readable text layer")) {
-    return "the PDF has no selectable text layer (scanned PDFs are not supported)";
   }
   if (message.includes("failed to extract entries")) {
     const parserErrorAt = message.indexOf(PARSER_ERROR_MARKER);
@@ -157,6 +160,23 @@ export async function sourceFileIngestWorkflow(event: SourceFileIngestEventData)
         });
       }
 
+      // Reading a file again after its settings change is not a new source image or video.
+      if (
+        inferredFormat &&
+        (isImageTranslationFileFormat(inferredFormat) ||
+          isVideoTranslationFileFormat(inferredFormat)) &&
+        !event.reingest
+      ) {
+        await markFileVariantsSourceOutdatedStep({
+          kind: isVideoTranslationFileFormat(inferredFormat) ? "video" : "image",
+          organizationId: event.organizationId,
+          projectId: event.projectId,
+          sourcePath: event.sourcePath,
+          repositorySourceFileId,
+          sourceFileVersionId: event.sourceFileVersionId,
+        });
+      }
+
       if (isOffice) {
         const importSettings = await loadSourceFileImportSettingsStep({
           organizationId: event.organizationId,
@@ -234,55 +254,77 @@ export async function sourceFileIngestWorkflow(event: SourceFileIngestEventData)
 
     const content = await getStoredFileContentStep(event.storedFileId, event.organizationId);
 
-    const inputFilename = sanitizeSandboxFilename(
-      basename(event.sourcePath) || storedFile.filename,
-    );
-    ({ sandboxId } = await createSourceIngestSandboxStep());
-
-    await prepareSourceIngestSandboxStep(sandboxId);
-    await writeSourceIngestFileStep(sandboxId, inputFilename, content);
-
-    const importSettings = await loadSourceFileImportSettingsStep({
-      organizationId: event.organizationId,
-      projectId: event.projectId,
-      repositorySourceFileId,
-    });
-    // Import settings are applied by `hl entries` itself, for JSON, HTML and Excel alike.
-    const importSettingsPath = await writeImportSettingsStep(
-      sandboxId,
-      event.sourcePath,
-      importSettings,
-    );
-    const importSettingsOptions = importSettingsPath ? { importSettingsPath } : {};
-    let extractOptions: Parameters<typeof extractSourceIngestEntriesStep>[2];
-    if (isSpreadsheet) {
-      // Workbook keys address cells, so SRX spans would not map back onto the sheet.
-      const sourceLocale = await getProjectSourceLocaleStep({
+    let extractedEntries: Awaited<ReturnType<typeof extractSourceIngestEntriesStep>>;
+    if (isBilingualDocumentFilename(event.sourcePath)) {
+      extractedEntries = await extractBilingualDocumentEntriesStep({
         organizationId: event.organizationId,
-        projectId: event.projectId,
+        storedFileId: event.storedFileId,
+        sourcePath: event.sourcePath,
       });
-      extractOptions = {
-        ...sandboxEntriesLocaleOptions(inputFilename, sourceLocale),
-        ...importSettingsOptions,
-      };
-    } else if (isOffice || isPdf) {
-      // Document, slide, and PDF block keys address layout units, so SRX spans would not map back.
-      extractOptions = {};
     } else {
-      const segmentation = await loadSourceFileSegmentationStep({
+      const inputFilename = sanitizeSandboxFilename(
+        basename(event.sourcePath) || storedFile.filename,
+      );
+      ({ sandboxId } = await createSourceIngestSandboxStep());
+
+      await prepareSourceIngestSandboxStep(sandboxId);
+      const written = await writeSourceIngestFileStep(sandboxId, inputFilename, content, {
+        sourceTextOnly: true,
+      });
+
+      const importSettings = await loadSourceFileImportSettingsStep({
         organizationId: event.organizationId,
         projectId: event.projectId,
         repositorySourceFileId,
       });
-      const srxSandbox = await writeSourceFileSegmentationSrxStep(sandboxId, segmentation);
-      extractOptions = { srx: srxSandbox.srxFlag, ...importSettingsOptions };
-    }
+      // Import settings are applied by `hl entries` itself, for JSON, HTML and Excel alike.
+      const importSettingsPath = await writeImportSettingsStep(
+        sandboxId,
+        event.sourcePath,
+        importSettings,
+      );
+      const importSettingsOptions = importSettingsPath ? { importSettingsPath } : {};
+      let extractOptions: Parameters<typeof extractSourceIngestEntriesStep>[2];
+      if (isSpreadsheet) {
+        // Workbook keys address cells, so SRX spans would not map back onto the sheet.
+        const sourceLocale = await getProjectSourceLocaleStep({
+          organizationId: event.organizationId,
+          projectId: event.projectId,
+        });
+        extractOptions = {
+          ...sandboxEntriesLocaleOptions(inputFilename, sourceLocale),
+          ...importSettingsOptions,
+        };
+      } else if (isOffice || isPdf) {
+        // Document, slide, and PDF block keys address layout units, so SRX spans would not map back.
+        extractOptions = {};
+      } else {
+        const segmentation = await loadSourceFileSegmentationStep({
+          organizationId: event.organizationId,
+          projectId: event.projectId,
+          repositorySourceFileId,
+        });
+        const srxSandbox = await writeSourceFileSegmentationSrxStep(sandboxId, segmentation);
+        extractOptions = { srx: srxSandbox.srxFlag, ...importSettingsOptions };
+      }
 
-    const extractedEntries = await extractSourceIngestEntriesStep(
-      sandboxId,
-      inputFilename,
-      extractOptions,
-    );
+      extractedEntries = await extractSourceIngestEntriesStep(
+        sandboxId,
+        inputFilename,
+        written?.unreadableText ? { ...extractOptions, unreadableText: true } : extractOptions,
+      );
+      if (extractedEntries === "scanned_pdf") {
+        const scan = await readScannedPdf({
+          organizationId: event.organizationId,
+          projectId: event.projectId,
+          storedFileId: event.storedFileId,
+        });
+        if (!scan.ok) {
+          throw new Error(scan.reason);
+        }
+        extractedEntries = scannedPdfEntries(scan.pages);
+      }
+    }
     let entries = await parseHlEntriesStep(extractedEntries);
     let figmaTags: string[] = [];
     if (isFigmaPluginSourcePath(event.sourcePath)) {
@@ -300,10 +342,10 @@ export async function sourceFileIngestWorkflow(event: SourceFileIngestEventData)
       sourceFileVersionId: event.sourceFileVersionId,
       workflowRunId,
       entries,
-      // Only HTML reads the source here; other formats skip the extra step payload.
-      ...(/\.html?$/i.test(event.sourcePath)
-        ? { sourcePath: event.sourcePath, sourceContent: content }
-        : {}),
+      // The path lets positional document keys follow their text. Only HTML reads the source
+      // here; other formats skip the extra step payload.
+      sourcePath: event.sourcePath,
+      ...(/\.html?$/i.test(event.sourcePath) ? { sourceContent: content } : {}),
     });
 
     ingestCompleted = true;
@@ -339,6 +381,13 @@ export async function sourceFileIngestWorkflow(event: SourceFileIngestEventData)
     };
   } catch (error) {
     const reason = userFacingIngestFailureReason(error);
+    console.error("[source-file-ingest] ingest failed", {
+      sourceFileVersionId: event.sourceFileVersionId,
+      organizationId: event.organizationId,
+      workflowRunId,
+      ingestCompleted,
+      ...errorLogFieldsWithoutMessage(error),
+    });
 
     if (!ingestCompleted)
       await markSourceFileIngestStateStep({

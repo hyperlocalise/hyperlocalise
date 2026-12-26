@@ -28,7 +28,15 @@ describe("htmlInlineTagsForTexts", () => {
     const tags = htmlInlineTagsForTexts(HTML, texts);
 
     const [key, text] = Object.entries(entries).find(([, value]) => value.includes("\x1e"))!;
-    const names = Array.from(text.matchAll(/\x1e(HLHTPH_[0-9A-F]{12}_\d+)\x1f/g), (m) => m[1]!);
+    const names = Array.from(
+      text.matchAll(
+        new RegExp(
+          `${String.fromCharCode(30)}(HLHTPH_[0-9A-F]{12}_\\d+)${String.fromCharCode(31)}`,
+          "g",
+        ),
+      ),
+      (m) => m[1]!,
+    );
     expect(names).toHaveLength(4);
     expect(names.map((name) => tags.get(key)?.[name])).toEqual([
       '<a href="/terms?x=1&amp;y=2">',
@@ -59,7 +67,15 @@ describe("htmlInlineTagsForTexts", () => {
     const entries = extractHtmlIngestEntries(html, { sentences: true });
     const tags = htmlInlineTagsForTexts(html, new Map(Object.entries(entries)));
     const unresolved = Object.entries(entries).flatMap(([key, text]) =>
-      Array.from(text.matchAll(/\x1e(HLHTPH_[0-9A-F]{12}_\d+)\x1f/g), (match) => match[1]!)
+      Array.from(
+        text.matchAll(
+          new RegExp(
+            `${String.fromCharCode(30)}(HLHTPH_[0-9A-F]{12}_\\d+)${String.fromCharCode(31)}`,
+            "g",
+          ),
+        ),
+        (match) => match[1]!,
+      )
         .filter((name) => tags.get(key)?.[name] === undefined)
         .map((name) => `${key}:${name}`),
     );

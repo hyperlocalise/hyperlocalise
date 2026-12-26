@@ -13,12 +13,13 @@
 import { Autumn } from "autumn-js";
 
 import { autumnFeatureIds, type AutumnFeatureId } from "@/lib/billing/autumn-ids";
-import { getAutumnSecretKey } from "@/lib/billing/autumn-config";
+import { getAutumnApiUrl, getAutumnSecretKey } from "@/lib/billing/autumn-config";
 
 const AUTUMN_API_VERSION = "2.2.0";
 
 export type AutumnBooleanFeatureId = Extract<
   AutumnFeatureId,
+  | typeof autumnFeatureIds.aiFeatures
   | typeof autumnFeatureIds.automations
   | typeof autumnFeatureIds.automationWorkflow
   | typeof autumnFeatureIds.queriesBoard
@@ -57,6 +58,7 @@ export async function isAutumnBooleanFeatureEnabled(input: {
   try {
     const autumn = new Autumn({
       secretKey: autumnApiKey,
+      serverURL: getAutumnApiUrl(),
       xApiVersion: AUTUMN_API_VERSION,
       failOpen: false,
     });

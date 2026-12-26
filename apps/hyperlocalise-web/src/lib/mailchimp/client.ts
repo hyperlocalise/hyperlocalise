@@ -11,7 +11,10 @@
  * Version 2.0 or later.
  */
 
+import { setTimeout as sleep } from "node:timers/promises";
+
 import { MAILCHIMP_LIST_PAGE_SIZE } from "./constants";
+import { MAILCHIMP_CREDENTIALS_INVALID } from "./ping";
 
 type MailchimpListResponse<T> = {
   campaigns?: T[];
@@ -90,11 +93,37 @@ export type MailchimpClient = ReturnType<typeof createMailchimpClient>;
 
 const DEFAULT_MAILCHIMP_FROM_NAME = "Newsletter";
 
+/** How often a call is tried when Mailchimp is busy or has an error of its own. */
+const MAILCHIMP_ATTEMPTS = 3;
+const MAILCHIMP_RETRY_DELAY_MS = 1_000;
+
+/**
+ * Mailchimp refuses a call while ten others of the same account are open. A POST is only tried again
+ * after that: after an error, it may have made the campaign.
+ */
+export async function fetchMailchimp(
+  fetchImpl: typeof fetch,
+  url: string,
+  init: RequestInit,
+  delayMs = MAILCHIMP_RETRY_DELAY_MS,
+): Promise<Response> {
+  for (let attempt = 1; ; attempt += 1) {
+    const response = await fetchImpl(url, init);
+    const canRetry = response.status === 429 || (response.status >= 500 && init.method !== "POST");
+    if (!canRetry || attempt === MAILCHIMP_ATTEMPTS) {
+      return response;
+    }
+    await response.text().catch(() => "");
+    await sleep(delayMs * attempt);
+  }
+}
+
 /** Marketing API 3.0 client using a Mailchimp OAuth access token and account API endpoint. */
 export function createMailchimpClient(input: {
   accessToken: string;
   baseUrl: string;
   fetchImpl?: typeof fetch;
+  retryDelayMs?: number;
 }) {
   const baseUrl = input.baseUrl.trim().replace(/\/$/, "");
   const accessToken = input.accessToken.trim();
@@ -110,13 +139,19 @@ export function createMailchimpClient(input: {
     if (init?.body && !headers.has("Content-Type")) {
       headers.set("Content-Type", "application/json");
     }
-    const response = await fetchImpl(`${baseUrl}${path}`, {
-      ...init,
-      headers,
-    });
+    const response = await fetchMailchimp(
+      fetchImpl,
+      `${baseUrl}${path}`,
+      { ...init, headers },
+      input.retryDelayMs,
+    );
     if (!response.ok) {
       const body = await response.text().catch(() => "");
-      const error = new Error(formatMailchimpApiErrorBody(body, response.status));
+      const error = new Error(
+        response.status === 401
+          ? MAILCHIMP_CREDENTIALS_INVALID.message
+          : formatMailchimpApiErrorBody(body, response.status),
+      );
       (error as MailchimpHttpError).statusCode = response.status;
       throw error;
     }
@@ -299,6 +334,10 @@ export function createMailchimpClient(input: {
 
 export type MailchimpHttpError = Error & { statusCode?: number };
 
+export function isMailchimpNotFound(error: unknown): boolean {
+  return error instanceof Error && (error as MailchimpHttpError).statusCode === 404;
+}
+
 export function mailchimpCampaignCreateSettings(input: {
   listId: string;
   title: string;
@@ -370,12 +409,4 @@ export function formatMailchimpApiError(error: unknown): string {
     return error.message.trim();
   }
   return String(error);
-}
-
-export function mailchimpErrorStatusCode(error: unknown): number | undefined {
-  if (error instanceof Error && "statusCode" in error) {
-    const code = (error as MailchimpHttpError).statusCode;
-    return typeof code === "number" ? code : undefined;
-  }
-  return undefined;
 }

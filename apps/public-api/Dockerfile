@@ -5,7 +5,9 @@
 #
 # Layers are ordered so a source-only change reuses the module download and
 # Orchestrion layers, and only `go build` runs again.
-FROM golang:1.27.4-bookworm AS builder
+ARG GO_IMAGE=golang:1.27.5-bookworm
+
+FROM ${GO_IMAGE} AS builder
 WORKDIR /repo
 
 # Module inputs only. third_party is here because go.mod replaces

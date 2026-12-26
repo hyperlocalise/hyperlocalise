@@ -74,7 +74,7 @@ export const automationEditorMswHandlers = [
       },
     }),
   ),
-  http.get("/api/orgs/:organizationSlug/tms-provider/projects", () =>
+  http.get("*/v1/orgs/:organizationSlug/tms/projects", () =>
     HttpResponse.json({ projects: automationEditorCrowdinProjectsFixture }),
   ),
   http.get("/api/orgs/:organizationSlug/github-installation", () =>
@@ -107,14 +107,6 @@ export const automationEditorMswHandlers = [
     }
     return HttpResponse.json({ channel });
   }),
-  http.get("/api/orgs/:organizationSlug/agent-email", () =>
-    HttpResponse.json({
-      emailAgent: {
-        enabled: true,
-        inboundEmailAddress: "automation@inbound.hyperlocalise.test",
-      },
-    }),
-  ),
   http.get("/api/orgs/:organizationSlug/contentful-connections", () =>
     HttpResponse.json({ contentfulConnections: automationEditorContentfulConnectionsFixture }),
   ),
@@ -135,7 +127,7 @@ export const automationEditorMswHandlers = [
       ],
     }),
   ),
-  http.get("/api/orgs/:organizationSlug/bitbucket/repositories", () =>
+  http.get("*/v1/orgs/:organizationSlug/bitbucket/repositories", () =>
     HttpResponse.json({
       connected: true,
       repositories: [
@@ -157,10 +149,10 @@ export const automationEditorMswHandlers = [
       },
     }),
   ),
-  http.get("/api/orgs/:organizationSlug/intercom/help-centers", () =>
+  http.get("*/v1/orgs/:organizationSlug/intercom/help-centers", () =>
     HttpResponse.json({ restEndpoint: "us", helpCenters: intercomHelpCenterSummariesFixture }),
   ),
-  http.get("/api/orgs/:organizationSlug/intercom/help-centers/:helpCenterId/collections", () =>
+  http.get("*/v1/orgs/:organizationSlug/intercom/help-centers/:helpCenterId/collections", () =>
     HttpResponse.json({ collections: intercomCollectionSummariesFixture }),
   ),
 ];
@@ -175,9 +167,7 @@ export const automationEditorDisconnectedMswHandlers = [
   http.get("/api/orgs/:organizationSlug/tms-provider/connection", () =>
     HttpResponse.json({ error: "no_active_tms_provider" }, { status: 404 }),
   ),
-  http.get("/api/orgs/:organizationSlug/tms-provider/projects", () =>
-    HttpResponse.json({ projects: [] }),
-  ),
+  http.get("*/v1/orgs/:organizationSlug/tms/projects", () => HttpResponse.json({ projects: [] })),
   http.get("/api/orgs/:organizationSlug/github-installation", () =>
     HttpResponse.json({ installation: null }),
   ),
@@ -196,19 +186,17 @@ export const automationEditorDisconnectedMswHandlers = [
   http.get("/api/orgs/:organizationSlug/agent-slack/channels/verify", () =>
     HttpResponse.json({ error: "slack_not_connected" }, { status: 404 }),
   ),
-  http.get("/api/orgs/:organizationSlug/agent-email", () =>
-    HttpResponse.json({
-      emailAgent: {
-        enabled: false,
-        inboundEmailAddress: null,
-      },
-    }),
-  ),
   http.get("/api/orgs/:organizationSlug/contentful-connections", () =>
     HttpResponse.json({ contentfulConnections: [] }),
   ),
-  http.get("/api/orgs/:organizationSlug/webflow-connections", () =>
+  http.get("*/v1/orgs/:organizationSlug/webflow-connections", () =>
     HttpResponse.json({ webflowConnections: [] }),
+  ),
+  http.get("*/v1/orgs/:organizationSlug/storyblok-connections", () =>
+    HttpResponse.json({ storyblokConnections: [] }),
+  ),
+  http.get("*/api/orgs/:organizationSlug/zendesk-connections", () =>
+    HttpResponse.json({ zendeskConnections: [] }),
   ),
   http.get("/api/orgs/:organizationSlug/gitlab/connection", () =>
     HttpResponse.json({ gitlabConnection: null }),
@@ -216,7 +204,7 @@ export const automationEditorDisconnectedMswHandlers = [
   http.get("/api/orgs/:organizationSlug/gitlab/projects", () =>
     HttpResponse.json({ projects: [] }),
   ),
-  http.get("/api/orgs/:organizationSlug/bitbucket/repositories", () =>
+  http.get("*/v1/orgs/:organizationSlug/bitbucket/repositories", () =>
     HttpResponse.json({ connected: false, repositories: [] }),
   ),
   http.get("*/v1/orgs/:organizationSlug/pipes/:provider", ({ params }) =>
@@ -229,10 +217,10 @@ export const automationEditorDisconnectedMswHandlers = [
       },
     }),
   ),
-  http.get("/api/orgs/:organizationSlug/intercom/help-centers", () =>
+  http.get("*/v1/orgs/:organizationSlug/intercom/help-centers", () =>
     HttpResponse.json({ restEndpoint: "us", helpCenters: [] }),
   ),
-  http.get("/api/orgs/:organizationSlug/intercom/help-centers/:helpCenterId/collections", () =>
+  http.get("*/v1/orgs/:organizationSlug/intercom/help-centers/:helpCenterId/collections", () =>
     HttpResponse.json({ collections: [] }),
   ),
 ];
@@ -277,6 +265,16 @@ export function createAutomationDetailMswHandlers(
     ...automationEditorMswHandlers,
     http.get("/api/orgs/:organizationSlug/automations/:automationId", () =>
       HttpResponse.json({ automation, recentRuns, intercomPush, brazePush }),
+    ),
+    http.get("/api/orgs/:organizationSlug/automations/:automationId/ai-cost", () =>
+      HttpResponse.json({
+        estimate: {
+          amounts: { costUsd: 0.38, leftUsd: 14.3, grantedUsd: 50 },
+          credit: { level: "left", enough: true, resetAt: null },
+        },
+        runs: 10,
+        runsPerMonth: 22,
+      }),
     ),
     http.patch("/api/orgs/:organizationSlug/automations/:automationId", async ({ request }) => {
       if (options?.patchDelay !== undefined) {

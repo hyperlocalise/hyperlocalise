@@ -172,7 +172,7 @@ func TestNewRegistryFromEnv(t *testing.T) {
 
 func TestPermanentMemoryInterchangeFailureUnwraps(t *testing.T) {
 	cause := errors.New("invalid format")
-	err := fmt.Errorf("run: %w", permanentMemoryInterchangeFailure(cause))
+	err := fmt.Errorf("run: %w", permanentMemoryInterchangeFailure("unreadable_file", cause))
 	require.ErrorIs(t, err, cause)
 	require.True(t, isPermanentMemoryInterchangeFailure(err))
 	require.Equal(t, "run: invalid format", err.Error())
@@ -189,7 +189,7 @@ func TestPostgresErrorClassification(t *testing.T) {
 }
 
 func TestProcessMemoryInterchangeRunReturnsClaimErrors(t *testing.T) {
-	err := processMemoryInterchangeRun(context.Background(), unreachablePool(t), nil, memoryInterchangeMessage{SchemaVersion: 1, AttemptID: "11111111-1111-4111-8111-111111111111", Operation: "import"})
+	_, err := processMemoryInterchangeRun(context.Background(), unreachablePool(t), nil, memoryInterchangeMessage{SchemaVersion: 1, AttemptID: "11111111-1111-4111-8111-111111111111", Operation: "import"})
 	require.Error(t, err)
 	require.False(t, isPermanentMemoryInterchangeFailure(err))
 }

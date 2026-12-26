@@ -3,6 +3,7 @@ package entrysplit
 import (
 	"fmt"
 	"os"
+	"sort"
 	"strings"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/srx"
@@ -60,18 +61,23 @@ func ApplyToIngestEntries(
 	}
 
 	split := make(map[string]translationfileparser.IngestEntry, len(entries))
+	// Each entry's place, with a span's index in its entry, so positions stay in reading order.
+	order := make([]spanOrder, 0, len(entries))
 	for key, entry := range entries {
 		if srx.ShouldSkipValue(entry.Text, parserMode) {
 			split[key] = entry
+			order = append(order, spanOrder{key: key, position: entry.Position})
 			continue
 		}
 		spans := doc.Segment(entry.Text, language)
 		if len(spans) <= 1 {
 			split[key] = entry
+			order = append(order, spanOrder{key: key, position: entry.Position})
 			continue
 		}
 		for index, span := range spans {
 			spanKey := srx.SpanKey(key, index)
+			order = append(order, spanOrder{key: spanKey, position: entry.Position, span: index})
 			split[spanKey] = translationfileparser.IngestEntry{
 				Text:        span.Text,
 				MaxLength:   entry.MaxLength,
@@ -84,7 +90,42 @@ func ApplyToIngestEntries(
 			}
 		}
 	}
+	renumberSpanPositions(split, order)
 	return split, nil, nil
+}
+
+type spanOrder struct {
+	key      string
+	position int
+	span     int
+}
+
+// renumberSpanPositions numbers the split entries from 1 in their entries' order, then span
+// order. Entries without a position keep none.
+func renumberSpanPositions(split map[string]translationfileparser.IngestEntry, order []spanOrder) {
+	positioned := order[:0:0]
+	for _, item := range order {
+		if item.position > 0 {
+			positioned = append(positioned, item)
+		}
+	}
+	if len(positioned) == 0 {
+		return
+	}
+	sort.Slice(positioned, func(i, j int) bool {
+		if positioned[i].position != positioned[j].position {
+			return positioned[i].position < positioned[j].position
+		}
+		if positioned[i].span != positioned[j].span {
+			return positioned[i].span < positioned[j].span
+		}
+		return positioned[i].key < positioned[j].key
+	})
+	for index, item := range positioned {
+		entry := split[item.key]
+		entry.Position = index + 1
+		split[item.key] = entry
+	}
 }
 
 // inlineTagsIn keeps the inline tags whose placeholder appears in text, so each sentence

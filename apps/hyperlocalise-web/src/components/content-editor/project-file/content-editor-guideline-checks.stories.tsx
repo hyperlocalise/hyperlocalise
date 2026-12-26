@@ -14,6 +14,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { ContentEditorWorkspaceContainer } from "@/components/content-editor/workspace/content-editor-workspace-container";
+import { markContentEditorFirstRunSeen } from "@/components/content-editor/workspace/store/content-editor-guidance-store.fixture";
 import {
   contentEditorSegmentsFixture,
   createContentEditorWorkspaceState,
@@ -21,14 +22,15 @@ import {
 import type {
   ContentEditorFormatCheck,
   ContentEditorSegment,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
+import { writeContentEditorDensity } from "@/components/content-editor/workspace/content-editor-density";
 import type { GuidelineCheckFinding } from "@/lib/go-svc/go-svc-guidelines-api";
 
 import {
-  EDITOR_GUIDELINE_CHECK_DEBOUNCE_MS,
   guidelineFormatChecks,
   guidelineLimitFormatCheck,
 } from "./content-editor-guideline-checks";
+import { EDITOR_GUIDELINE_CHECK_DEBOUNCE_MS } from "@/packages/content-editor/showing-checks/guideline-check-rules";
 
 const SEGMENT_ID = "seg-02";
 const GUIDELINE_LABEL = "Guideline";
@@ -46,7 +48,16 @@ const LIMIT_MESSAGE = "Guideline check limit reached. This translation was not c
 const meta = {
   title: "CAT/Guideline check",
   component: ContentEditorWorkspaceContainer,
+  // The first-run card is a modal; these stories are about the editor behind it.
+  // Comfortable rows, because Compact ones leave out the QA box these stories check.
+  beforeEach: () => {
+    markContentEditorFirstRunSeen();
+    writeContentEditorDensity("comfortable");
+    return () => writeContentEditorDensity("compact");
+  },
   parameters: {
+    // Drawn at the width of a computer.
+    phone: { disable: true },
     layout: "fullscreen",
     docs: {
       description: {
@@ -122,7 +133,7 @@ function editorState(input: {
     });
 
   return {
-    initialViewMode: "side-by-side",
+    layoutPreset: "sidebars",
     initialState: createContentEditorWorkspaceState({
       segments,
       selectedSegmentId: SEGMENT_ID,
@@ -315,6 +326,8 @@ export const ProductNameOmitted: Story = {
 };
 
 const CLASSIFIER_MESSAGE = "This text may not match a project guideline.";
+const CITED_PASSAGE =
+  "Talk to the reader directly as bạn. Do not write khách hàng, which sounds distant.";
 const EXPLAINED_MESSAGE = "Address the reader as bạn, not khách hàng.";
 
 function classifierChecks(targetText: string): ContentEditorFormatCheck[] {
@@ -348,13 +361,13 @@ export const ClassifierNeedsExplain: Story = {
         end: READER_TARGET.indexOf(READER_TOKEN) + READER_TOKEN.length,
         message: EXPLAINED_MESSAGE,
         suggestion: READER_SUGGESTION,
-      }),
+      }).map((check) => ({ ...check, passageText: CITED_PASSAGE })),
   }),
   parameters: {
     docs: {
       description: {
         story:
-          "Jev flags the Vietnamese translation without a quote. Explain asks Luna for the grounded message and suggestion, then Fix becomes available.",
+          "Jev flags the Vietnamese translation without a quote. Explain asks Luna for the grounded message, suggestion and cited guideline text, then Fix becomes available.",
       },
     },
   },
@@ -363,14 +376,29 @@ export const ClassifierNeedsExplain: Story = {
     await waitFor(() => expect(canvas.getByText(GUIDELINE_LABEL)).toBeInTheDocument(), {
       timeout: 4_000,
     });
-    await expect(canvas.getByText(CLASSIFIER_MESSAGE)).toBeInTheDocument();
+    // The finding's message shows in QA checks, docked beside the grid.
+    await userEvent.click(canvas.getByRole("tab", { name: /^QA checks\b/ }));
+    const message = await canvas.findByText(CLASSIFIER_MESSAGE);
+    await expect(message).toBeInTheDocument();
     await expect(canvas.queryByRole("button", { name: "Fix" })).not.toBeInTheDocument();
     await new Promise((resolve) => setTimeout(resolve, EDITOR_GUIDELINE_CHECK_DEBOUNCE_MS));
-    await userEvent.click(canvas.getByRole("button", { name: "Explain" }));
-    await waitFor(() => expect(canvas.getByText(EXPLAINED_MESSAGE)).toBeInTheDocument(), {
-      timeout: 4_000,
-    });
-    await expect(canvas.getByRole("button", { name: "Fix" })).toBeInTheDocument();
+    // QA checks offers Explain too; use the one on the grid row, beside the translation.
+    const qaPanel = message.closest<HTMLElement>('[role="tabpanel"]');
+    const rowExplain = canvas
+      .getAllByRole("button", { name: "Explain" })
+      .find((button) => !qaPanel?.contains(button));
+    await expect(rowExplain).toBeDefined();
+    await userEvent.click(rowExplain!);
+    await waitFor(
+      // QA checks shows the message with its suggestion after it.
+      () =>
+        expect(
+          canvas.getAllByText((text) => text.startsWith(EXPLAINED_MESSAGE)).length,
+        ).toBeGreaterThan(0),
+      { timeout: 4_000 },
+    );
+    await expect(canvas.getByText(CITED_PASSAGE)).toBeInTheDocument();
+    await expect(canvas.getAllByRole("button", { name: "Fix" }).length).toBeGreaterThan(0);
   },
 };
 
@@ -415,25 +443,21 @@ export const BesideFormatFailure: Story = {
     docs: {
       description: {
         story:
-          "The Vietnamese target is also missing {name}. The format failure stays first, and the bạn warning is the extra issue. Saving stays available.",
+          "The Vietnamese target is also missing {name}. The format failure stays first, and the bạn warning follows it. Saving stays available.",
       },
     },
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await waitFor(
-      () => expect(canvas.getByRole("button", { name: "+1 more" })).toBeInTheDocument(),
-      {
-        timeout: 4_000,
-      },
-    );
+    await waitFor(() => expect(canvas.getByText(/Address the reader as bạn/)).toBeVisible(), {
+      timeout: 4_000,
+    });
 
-    await expect(canvas.getByText("Missing placeholders")).toBeInTheDocument();
-    await expect(canvas.queryByRole("button", { name: "Fix" })).not.toBeInTheDocument();
-    await userEvent.click(canvas.getByRole("button", { name: "+1 more" }));
-    await expect(
-      canvas.getByText(`${READER_MESSAGE} Suggestion: ${READER_SUGGESTION}`),
-    ).toBeInTheDocument();
+    // The open row lists both, the format failure first. Only the guideline finding has a Fix.
+    await expect(canvas.getByTestId("content-editor-inline-qa").textContent).toMatch(
+      /Missing placeholders.*Address the reader as bạn/,
+    );
+    await expect(canvas.getAllByRole("button", { name: "Fix" })).toHaveLength(1);
     await expect(canvas.getByRole("textbox", { name: "Target translation" })).toBeEnabled();
   },
 };

@@ -272,6 +272,32 @@ describe("resolveApiAuthContextFromSession", () => {
     ).rejects.toBeInstanceOf(OrganizationSlugUnresolvableError);
   });
 
+  it("opens no workspace for an old slug, whatever workspace the session is in", async () => {
+    const identity = fixture.createWorkosIdentity();
+    await syncWorkosIdentity(db, identity);
+    const oldSlug = identity.organization.slug;
+    const newSlug = `renamed-${randomUUID()}`;
+    await db
+      .update(schema.organizations)
+      .set({ slug: newSlug })
+      .where(
+        eq(schema.organizations.workosOrganizationId, identity.organization.workosOrganizationId),
+      );
+    withAuthMock.mockResolvedValue({
+      user: { id: identity.user.workosUserId },
+      organizationId: identity.organization.workosOrganizationId,
+    });
+
+    const { resolveApiAuthContextFromSession, OrganizationSlugUnresolvableError } =
+      await import("./workos-session");
+
+    await expect(
+      resolveApiAuthContextFromSession({ organizationSlug: oldSlug }),
+    ).rejects.toBeInstanceOf(OrganizationSlugUnresolvableError);
+    const auth = await resolveApiAuthContextFromSession({ organizationSlug: newSlug });
+    expect(auth?.activeOrganization.slug).toBe(newSlug);
+  });
+
   it("rejects an organization slug when the user has no memberships", async () => {
     const identity = fixture.createWorkosIdentity();
     await syncWorkosIdentity(db, identity);
@@ -377,9 +403,36 @@ describe("resolveApiAuthContextFromSession", () => {
     );
   });
 
-  it("forces membership reconcile when the WorkOS session includes an organization", async () => {
+  it("lets the reconcile TTL apply when the session organization is already synced", async () => {
     const identity = fixture.createWorkosIdentity();
     await syncWorkosIdentity(db, identity);
+
+    withAuthMock.mockResolvedValue({
+      user: {
+        id: identity.user.workosUserId,
+        email: identity.user.email,
+        firstName: identity.user.firstName ?? null,
+        lastName: identity.user.lastName ?? null,
+        profilePictureUrl: identity.user.avatarUrl ?? null,
+      },
+      organizationId: identity.organization.workosOrganizationId,
+    });
+
+    const { resolveApiAuthContextFromSession } = await import("./workos-session");
+    await resolveApiAuthContextFromSession();
+
+    expect(reconcileWorkosMembershipsMock).toHaveBeenCalledWith(
+      db,
+      expect.objectContaining({
+        workosUserId: identity.user.workosUserId,
+        workosOrganizationId: undefined,
+        force: false,
+      }),
+    );
+  });
+
+  it("forces membership reconcile when the session organization is not synced yet", async () => {
+    const identity = fixture.createWorkosIdentity();
 
     withAuthMock.mockResolvedValue({
       user: {
@@ -500,7 +553,7 @@ describe("resolveApiAuthContextFromSession", () => {
     expect(reconcileWorkosMembershipsMock).toHaveBeenCalledWith(
       db,
       expect.objectContaining({
-        force: true,
+        force: false,
       }),
     );
   });

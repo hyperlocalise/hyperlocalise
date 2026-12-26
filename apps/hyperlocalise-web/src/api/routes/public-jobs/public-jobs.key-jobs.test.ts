@@ -156,35 +156,6 @@ describe("public key jobs", () => {
     expect(usage).toEqual([]);
   });
 
-  it("analyses a keys task on request from the chosen strings, not a file", async () => {
-    const { apiKey, project } = await createPublicApiFixture();
-    await insertKey(project, "checkout.title", { tags: ["release-7"] });
-    const created = await client.api.v1.jobs.$post(
-      { json: keyJob(project.id, { tags: ["release-7"] }) },
-      { headers: { "x-api-key": apiKey } },
-    );
-    const task = (await created.json()) as { job: { id: string } };
-    startTaskAnalysisMock.mockClear();
-
-    const response = await client.api.v1.jobs[":jobId"].analysis.$post(
-      { param: { jobId: task.job.id } },
-      { headers: { "x-api-key": apiKey } },
-    );
-    expect(response.status).toBe(202);
-    expect(await response.json()).toEqual({
-      analysis: { jobId: task.job.id, step: "review", status: "pending" },
-    });
-    expect(startTaskAnalysisMock).toHaveBeenCalledWith({
-      organizationId: project.organizationId,
-      projectId: project.id,
-      jobId: task.job.id,
-      step: "review",
-      sourceLocale: "en-US",
-      targetLocales: ["fr-FR"],
-      repositorySourceFileId: null,
-    });
-  });
-
   it("stores the project's spelling of the languages", async () => {
     const { apiKey, project } = await createPublicApiFixture();
     await db
@@ -211,6 +182,23 @@ describe("public key jobs", () => {
       sourceLocale: "en-US",
       targetLocales: ["fr-fr", "pt-BR"],
     });
+  });
+
+  it("refuses an archived project", async () => {
+    const { apiKey, project } = await createPublicApiFixture();
+    await insertKey(project, "a");
+    await db
+      .update(schema.projects)
+      .set({ isActive: false })
+      .where(eq(schema.projects.id, project.id));
+
+    const response = await client.api.v1.jobs.$post(
+      { json: keyJob(project.id, { keys: ["a"] }) },
+      { headers: { "x-api-key": apiKey } },
+    );
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ error: "project_archived" });
   });
 
   it("refuses an external TMS project and the AI-only overwrite flag", async () => {
@@ -245,17 +233,34 @@ describe("public key jobs", () => {
     expect(await external.json()).toMatchObject({ error: "project_not_native" });
   });
 
-  it("refuses a selection that matches no visible string, and two ways of picking", async () => {
+  it("refuses a selection that matches no visible string, unknown keys, and two ways of picking", async () => {
     const { apiKey, project } = await createPublicApiFixture();
-    await insertKey(project, "hidden", { isHidden: true });
+    await insertKey(project, "hidden", { isHidden: true, tags: ["gone"] });
     await insertKey(project, "no-file", { inFile: false });
+    await insertKey(project, "home.title");
 
     const none = await client.api.v1.jobs.$post(
-      { json: keyJob(project.id, { keys: ["hidden", "no-file", "missing"] }) },
+      { json: keyJob(project.id, { tags: ["gone"] }) },
       { headers: { "x-api-key": apiKey } },
     );
     expect(none.status).toBe(400);
     expect(await none.json()).toMatchObject({ error: "no_strings_matched" });
+
+    // One known key does not make the others go through: a typo is refused, not dropped.
+    const unknown = await client.api.v1.jobs.$post(
+      {
+        json: keyJob(project.id, {
+          keys: ["home.title", "hidden", "no-file", "missing", "hidden"],
+        }),
+      },
+      { headers: { "x-api-key": apiKey } },
+    );
+    expect(unknown.status).toBe(400);
+    expect(await unknown.json()).toEqual({
+      error: "unknown_keys",
+      message: "Some keys are not visible strings in the project's files on this branch",
+      details: { keys: ["hidden", "no-file", "missing"] },
+    });
 
     const both = await client.api.v1.jobs.$post(
       { json: keyJob(project.id, { keys: ["a"], tags: ["b"] }) },
@@ -267,6 +272,45 @@ describe("public key jobs", () => {
       .from(schema.jobs)
       .where(eq(schema.jobs.projectId, project.id));
     expect(jobs).toEqual([]);
+  });
+
+  it("refuses strings an unfinished task of the same step and language holds", async () => {
+    const { apiKey, project } = await createPublicApiFixture();
+    await insertKey(project, "a");
+    await insertKey(project, "b");
+    const headers = { "x-api-key": apiKey };
+    const first = await client.api.v1.jobs.$post(
+      { json: keyJob(project.id, { keys: ["a"] }) },
+      { headers },
+    );
+    expect(first.status).toBe(201);
+    const firstBody = (await first.json()) as { job: { id: string } };
+
+    const clash = await client.api.v1.jobs.$post(
+      { json: keyJob(project.id, { keys: ["a", "b"] }) },
+      { headers },
+    );
+    expect(clash.status).toBe(409);
+    expect(await clash.json()).toMatchObject({
+      error: "strings_in_active_task",
+      details: { jobIds: [firstBody.job.id] },
+    });
+
+    // Other strings are fine, and so are the same strings once the first task is done.
+    const other = await client.api.v1.jobs.$post(
+      { json: keyJob(project.id, { keys: ["b"] }) },
+      { headers },
+    );
+    expect(other.status).toBe(201);
+    await db
+      .update(schema.jobs)
+      .set({ status: "succeeded" })
+      .where(eq(schema.jobs.id, firstBody.job.id));
+    const again = await client.api.v1.jobs.$post(
+      { json: keyJob(project.id, { keys: ["a"] }) },
+      { headers },
+    );
+    expect(again.status).toBe(201);
   });
 
   it("replays a key job when the same Idempotency-Key comes with the keys in another order", async () => {
@@ -293,107 +337,7 @@ describe("public key jobs", () => {
   });
 });
 
-describe("public job completion", () => {
-  async function createKeyJob(apiKey: string, projectId: string) {
-    const response = await client.api.v1.jobs.$post(
-      { json: keyJob(projectId, { keys: ["a"] }) },
-      { headers: { "x-api-key": apiKey } },
-    );
-    expect(response.status).toBe(201);
-    return ((await response.json()) as { job: { id: string } }).job.id;
-  }
-
-  it("completes an open task for people once", async () => {
-    const { apiKey, project } = await createPublicApiFixture();
-    await insertKey(project, "a");
-    const jobId = await createKeyJob(apiKey, project.id);
-
-    const done = await client.api.v1.jobs[":jobId"].complete.$post(
-      { param: { jobId } },
-      { headers: { "x-api-key": apiKey } },
-    );
-    expect(done.status).toBe(200);
-    expect(await done.json()).toEqual({ job: { id: jobId, status: "succeeded" } });
-    const [job] = await db.select().from(schema.jobs).where(eq(schema.jobs.id, jobId));
-    expect(job?.status).toBe("succeeded");
-
-    const again = await client.api.v1.jobs[":jobId"].complete.$post(
-      { param: { jobId } },
-      { headers: { "x-api-key": apiKey } },
-    );
-    expect(again.status).toBe(409);
-  });
-
-  it("lets a translator complete only a task assigned to them", async () => {
-    const { apiKey, project, user } = await createPublicApiFixture({ role: "translator" });
-    const keyId = await insertKey(project, "a");
-    // Inserted directly: a translator outside the project's teams can't create it through the API.
-    const jobId = `job_${crypto.randomUUID()}`;
-    await db.insert(schema.jobs).values({
-      id: jobId,
-      organizationId: project.organizationId,
-      projectId: project.id,
-      kind: "proofread",
-      status: "waiting_for_review",
-      inputPayload: { sourceLocale: "en-US", targetLocales: ["fr-FR"] },
-    });
-    await db.insert(schema.translationJobDetails).values({ jobId, type: "keys" });
-    await db.insert(schema.translationJobKeys).values({ jobId, translationKeyId: keyId });
-    const [team] = await db
-      .insert(schema.teams)
-      .values({
-        organizationId: project.organizationId,
-        slug: `team-${jobId}`,
-        name: "Translators",
-      })
-      .returning({ id: schema.teams.id });
-    await db.insert(schema.teamMemberships).values({ teamId: team!.id, userId: user.id });
-    await db
-      .update(schema.projects)
-      .set({ teamId: team!.id })
-      .where(eq(schema.projects.id, project.id));
-
-    const refused = await client.api.v1.jobs[":jobId"].complete.$post(
-      { param: { jobId } },
-      { headers: { "x-api-key": apiKey } },
-    );
-    expect(refused.status).toBe(403);
-
-    await db
-      .update(schema.jobs)
-      .set({ ownerUserId: user.id, assigneeType: "user" })
-      .where(eq(schema.jobs.id, jobId));
-    const done = await client.api.v1.jobs[":jobId"].complete.$post(
-      { param: { jobId } },
-      { headers: { "x-api-key": apiKey } },
-    );
-    expect(done.status).toBe(200);
-  });
-
-  it("does not complete an AI job or an unknown job", async () => {
-    const { apiKey, project } = await createPublicApiFixture();
-    const aiJobId = `job_${crypto.randomUUID()}`;
-    await db.insert(schema.jobs).values({
-      id: aiJobId,
-      organizationId: project.organizationId,
-      projectId: project.id,
-      kind: "translation",
-      status: "running",
-      inputPayload: { sourceText: "Hi", sourceLocale: "en-US", targetLocales: ["fr-FR"] },
-    });
-    const aiJob = await client.api.v1.jobs[":jobId"].complete.$post(
-      { param: { jobId: aiJobId } },
-      { headers: { "x-api-key": apiKey } },
-    );
-    expect(aiJob.status).toBe(409);
-
-    const missing = await client.api.v1.jobs[":jobId"].complete.$post(
-      { param: { jobId: "job_missing" } },
-      { headers: { "x-api-key": apiKey } },
-    );
-    expect(missing.status).toBe(404);
-  });
-});
+// Completing a task is served by go-svc (public-job-writes.go).
 
 describe("open job budget", () => {
   it("does not let open key jobs block AI jobs", async () => {

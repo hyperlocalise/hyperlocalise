@@ -13,14 +13,15 @@
 // @vitest-environment happy-dom
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { IntlProvider } from "react-intl";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
-import type { AccessTokenSummary } from "./access-token-lifecycle";
+import type { ApiKey } from "@/packages/workspace/managing-api-keys/api-keys";
 
-const { listMock } = vi.hoisted(() => ({
+const { listMock, updateMock } = vi.hoisted(() => ({
+  updateMock: vi.fn(),
   listMock: vi.fn(),
 }));
 
@@ -37,6 +38,7 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
       apiKey: {
         list: (...args: unknown[]) => listMock(...args),
         create: vi.fn(),
+        update: (...args: unknown[]) => updateMock(...args),
         revoke: vi.fn(),
       },
     },
@@ -46,7 +48,7 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
 
 import { ApiKeySettingsPageContent } from "./api-keys-page-content";
 
-function createKey(overrides: Partial<AccessTokenSummary> = {}): AccessTokenSummary {
+function createKey(overrides: Partial<ApiKey> = {}): ApiKey {
   return {
     id: "key_1",
     name: "Production CI",
@@ -88,6 +90,43 @@ afterEach(() => {
 });
 
 describe("ApiKeySettingsPageContent", () => {
+  it("saves changed permissions for an existing key", async () => {
+    listMock.mockResolvedValue({
+      apiKeys: [createKey()],
+      grantablePermissions: ["jobs:read", "jobs:write", "files:read", "files:write"],
+    });
+    updateMock.mockResolvedValue(undefined);
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "files:write" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() =>
+      expect(updateMock).toHaveBeenCalledWith("acme", "key_1", [
+        "jobs:read",
+        "jobs:write",
+        "files:read",
+      ]),
+    );
+  });
+
+  it("opens a new key with every grantable permission, once they have loaded", async () => {
+    let resolveList: (value: unknown) => void = () => {};
+    listMock.mockReturnValue(
+      new Promise((resolve) => {
+        resolveList = resolve;
+      }),
+    );
+    renderPage();
+    const createButton = screen.getByRole("button", { name: "Create key" });
+    expect(createButton).toBeDisabled();
+
+    resolveList({ apiKeys: [], grantablePermissions: ["jobs:read", "files:read"] });
+    await waitFor(() => expect(createButton).toBeEnabled());
+    fireEvent.click(createButton);
+    expect(await screen.findByRole("checkbox", { name: "jobs:read" })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "files:read" })).toBeChecked();
+  });
+
   it("shows last-used state for organization API keys", async () => {
     listMock.mockResolvedValue({
       apiKeys: [

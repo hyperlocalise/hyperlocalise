@@ -24,6 +24,8 @@ const {
   scoreRun,
   internalCheck,
   resolveWorkspaceKnowledgeFlag,
+  resolveWorkspaceQaValidateLambdaFlag,
+  invokeLambda,
 } = vi.hoisted(() => ({
   validatePage: vi.fn(),
   releaseScanSandbox: vi.fn(async () => undefined),
@@ -31,7 +33,18 @@ const {
   scoreRun: vi.fn(),
   internalCheck: vi.fn(),
   resolveWorkspaceKnowledgeFlag: vi.fn(async () => true),
+  resolveWorkspaceQaValidateLambdaFlag: vi.fn(async () => false),
+  invokeLambda: vi.fn(),
 }));
+
+// The function's name is set as in production, so the workspace flag decides. It is off unless a
+// test turns it on.
+vi.mock("@/lib/env", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@/lib/env")>();
+  return { ...original, env: { ...original.env, QA_VALIDATE_LAMBDA_FUNCTION: "qa-validate" } };
+});
+
+vi.mock("@/lib/aws/invoke-lambda", () => ({ invokeLambda }));
 
 vi.mock("./validate-page-in-sandbox", () => ({
   validateQaPageInSandbox: validatePage,
@@ -42,6 +55,7 @@ vi.mock("./validate-page-in-sandbox", () => ({
 
 vi.mock("@/lib/flags/workspace-flags", () => ({
   resolveWorkspaceKnowledgeFlag,
+  resolveWorkspaceQaValidateLambdaFlag,
 }));
 
 vi.mock("@/lib/go-svc/go-svc-server-client", () => ({
@@ -55,6 +69,7 @@ import { createAuthTestFixture } from "@/api/test-auth.fixture";
 import { db, schema } from "@/lib/database/client";
 import type { TranslationQaScanProgress } from "@/lib/database/schema/translation-qa";
 import { uniqueTestProjectIdentifier } from "@/lib/projects/issue-identifier/test-project-identifier";
+import { err, ok } from "@/lib/primitives/result/results";
 import { ensureDefaultWorkspaceTeam } from "@/lib/teams/default-workspace-team";
 import type { TranslationQaScanQueue } from "@/lib/workflow/types";
 
@@ -107,6 +122,9 @@ beforeEach(() => {
   internalCheck.mockReset();
   resolveWorkspaceKnowledgeFlag.mockReset();
   resolveWorkspaceKnowledgeFlag.mockResolvedValue(true);
+  resolveWorkspaceQaValidateLambdaFlag.mockReset();
+  resolveWorkspaceQaValidateLambdaFlag.mockResolvedValue(false);
+  invokeLambda.mockReset();
 });
 
 async function setUpProject(input: { targetLocales?: string[]; cadence?: "off" | "daily" } = {}) {
@@ -396,6 +414,7 @@ describe("scan page leases and cursors", () => {
     expect(validateSegment).toHaveBeenCalledTimes(20);
     const stored = await loadRun(run.runId);
     expect(stored.summary.uncheckedSegmentCount).toBe(1);
+    expect(stored.summary.fallbackSegmentCount).toBe(20);
     const poisonKey = (
       await db
         .select({ id: schema.projectTranslationKeys.id })
@@ -411,6 +430,58 @@ describe("scan page leases and cursors", () => {
     expect((stored.progress as { uncheckedKeyIds?: string[] }).uncheckedKeyIds).toEqual([
       poisonKey,
     ]);
+  });
+
+  it("checks a page in the qa-validate Lambda when the workspace has it on", async () => {
+    const { organization, project } = await setUpProject();
+    await insertKeys({ organizationId: organization.id, projectId: project.id, count: 3 });
+    const run = await claim({ organizationId: organization.id, projectId: project.id });
+    resolveWorkspaceQaValidateLambdaFlag.mockResolvedValue(true);
+    invokeLambda.mockImplementation(async (_name, request) =>
+      ok({ results: sandboxChecks(request) }),
+    );
+
+    await expect(
+      scanTranslationQaPage({
+        runId: run.runId,
+        organizationId: organization.id,
+        projectId: project.id,
+        afterKeyId: null,
+        leaseId: run.leaseId,
+      }),
+    ).resolves.toEqual({ done: true });
+
+    expect(resolveWorkspaceQaValidateLambdaFlag).toHaveBeenCalledWith({
+      organizationId: organization.id,
+    });
+    expect(invokeLambda).toHaveBeenCalledOnce();
+    expect(invokeLambda.mock.calls[0]![0]).toBe("qa-validate");
+    expect(validatePage).not.toHaveBeenCalled();
+    expect(validateSegment).not.toHaveBeenCalled();
+    expect(await runFindings(run.runId)).toHaveLength(3);
+    expect((await loadRun(run.runId)).summary.fallbackSegmentCount).toBeUndefined();
+  });
+
+  it("checks one segment at a time when the qa-validate Lambda fails", async () => {
+    const { organization, project } = await setUpProject();
+    await insertKeys({ organizationId: organization.id, projectId: project.id, count: 3 });
+    const run = await claim({ organizationId: organization.id, projectId: project.id });
+    resolveWorkspaceQaValidateLambdaFlag.mockResolvedValue(true);
+    invokeLambda.mockResolvedValue(err({ code: "lambda_throttled" }));
+
+    await expect(
+      scanTranslationQaPage({
+        runId: run.runId,
+        organizationId: organization.id,
+        projectId: project.id,
+        afterKeyId: null,
+        leaseId: run.leaseId,
+      }),
+    ).resolves.toEqual({ done: true });
+
+    expect(validatePage).not.toHaveBeenCalled();
+    expect(validateSegment).toHaveBeenCalledTimes(3);
+    expect((await loadRun(run.runId)).summary.fallbackSegmentCount).toBe(3);
   });
 
   it("goes straight to one-segment checks on a retried step", async () => {
@@ -616,10 +687,9 @@ describe("recovery sweep", () => {
     await makeStale(run.runId);
     const { enqueue, queue: scanQueue } = queue();
 
-    await expect(resumeStaleTranslationQaRuns({ queue: scanQueue })).resolves.toEqual({
-      resumed: 1,
-      failed: 0,
-    });
+    // The sweep is global: stale runs left by other tests may be resumed in the same pass.
+    const { resumed: resumedCount } = await resumeStaleTranslationQaRuns({ queue: scanQueue });
+    expect(resumedCount).toBeGreaterThanOrEqual(1);
     const resumed = await loadRun(run.runId);
     expect(resumed.status).toBe("running");
     expect(resumed.resumeCount).toBe(1);

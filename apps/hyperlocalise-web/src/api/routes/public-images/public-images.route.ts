@@ -11,132 +11,117 @@
  * Version 2.0 or later.
  */
 import { Hono } from "hono";
-import path from "node:path";
-import { validator } from "hono/validator";
 
 import { requireApiKeyPermission, type ApiKeyAuthVariables } from "@/api/auth/api-key";
 import { getAccessibleProjectForApiKey } from "@/api/auth/api-key-access";
 import { publicApiAuthMiddleware } from "@/api/auth/workos-agent";
+import { forwardPublicRequestToGoSvc } from "@/api/go-svc-public-forward";
+import { publicTranslationProjectParamsSchema } from "@/api/routes/public-translations/public-translations.schema";
+import {
+  branchNotFoundResponse,
+  callerAllowsLocales,
+  localeForbiddenResponse,
+  resolveExportBranch,
+  translationFileDownloadErrorResponse,
+  translationFileDownloadResponse,
+} from "@/api/routes/public-translations/public-translations.shared";
 import type { FileStorageAdapter } from "@/lib/file-storage/types";
-import { loadProjectFileVariant } from "@/lib/projects/files/file-variant-download";
-
+import { normalizeLocaleCodeMapping } from "@/lib/i18n/locale-code-mapping";
+import { resolveProjectTargetLocale } from "@/lib/i18n/project-job-locales";
+import { isErr } from "@/lib/primitives/result/results";
+import { loadProjectTranslationFileDownload } from "@/lib/projects/files/project-translation-file-download";
 import {
-  downloadPublicImageQuerySchema,
-  publicImageProjectParamsSchema,
-} from "./public-images.schema";
-import {
-  fileVariantNotFoundResponse,
-  imageVariantNotFoundResponse,
-  invalidImagePayloadResponse,
-  projectNotFoundResponse,
-} from "./public-images.shared";
+  inferSupportedDocumentTranslationFileFormat,
+  inferSupportedOfficeTranslationFileFormat,
+} from "@/lib/translation/file-formats";
 
-const validateProjectParams = validator("param", (value, c) => {
-  const parsed = publicImageProjectParamsSchema.safeParse(value);
-  if (!parsed.success) {
-    return projectNotFoundResponse(c);
-  }
-  return parsed.data;
-});
+import { downloadPublicFileQuerySchema } from "./public-images.schema";
 
-const validateDownloadQuery = validator("query", (value, c) => {
-  const parsed = downloadPublicImageQuerySchema.safeParse(value);
-  if (!parsed.success) {
-    return invalidImagePayloadResponse(c);
-  }
-  return parsed.data;
-});
-
-function downloadFilename(sourcePath: string, locale: string) {
-  const extension = path.extname(sourcePath);
-  const baseName = path.basename(sourcePath, extension);
-  const suffix = baseName.endsWith(`-${locale}`) ? baseName : `${baseName}-${locale}`;
-  return extension ? `${suffix}${extension}` : suffix;
-}
-
-type CreatePublicImageRoutesOptions = {
-  fileStorageAdapter?: FileStorageAdapter;
+/** The same headers as go-svc's file downloads. */
+const DOWNLOAD_HEADERS = {
+  "Content-Security-Policy": "default-src 'none'; sandbox;",
+  "X-Content-Type-Options": "nosniff",
+  "X-Download-Options": "noopen",
 };
 
-export function createPublicImageRoutes(options: CreatePublicImageRoutesOptions = {}) {
+/**
+ * A source file's translated file or image in one language. `hl sync pull` reads documents and
+ * images here.
+ *
+ * Documents and Office files are translated string by string, so this app writes them from their
+ * current strings, as `translations/download` does (HL-1975). go-svc serves the files saved for a
+ * language (HL-920): images, video, and any document this app has nothing for. It also answers
+ * the errors, so released CLIs keep the ones they know.
+ */
+export function createPublicImageRoutes(options: { fileStorageAdapter?: FileStorageAdapter } = {}) {
   return new Hono<{ Variables: ApiKeyAuthVariables }>()
     .use("*", publicApiAuthMiddleware)
-    .get(
-      "/:projectId/files/download",
-      requireApiKeyPermission("files:read"),
-      validateProjectParams,
-      validateDownloadQuery,
-      async (c) => {
-        const params = c.req.valid("param");
-        const query = c.req.valid("query");
-        const organizationId = c.var.auth.organization.localOrganizationId;
-
-        const project = await getAccessibleProjectForApiKey(
-          c.var.auth.teamAccess,
-          params.projectId,
+    .get("/:projectId/files/download", requireApiKeyPermission("files:read"), async (c) => {
+      const savedFile = () =>
+        forwardPublicRequestToGoSvc(
+          c,
+          `/v1/projects/${encodeURIComponent(c.req.param("projectId"))}/files/download`,
         );
-        if (!project) {
-          return projectNotFoundResponse(c);
+
+      const params = publicTranslationProjectParamsSchema.safeParse(c.req.param());
+      const query = downloadPublicFileQuerySchema.safeParse(c.req.query());
+      if (!params.success || !query.success) {
+        return savedFile();
+      }
+      const { sourcePath, approvedOnly, skipUntranslatedFiles } = query.data;
+      if (
+        !inferSupportedDocumentTranslationFileFormat(sourcePath) &&
+        !inferSupportedOfficeTranslationFileFormat(sourcePath)
+      ) {
+        return savedFile();
+      }
+
+      const access = c.var.auth.teamAccess;
+      const project = await getAccessibleProjectForApiKey(access, params.data.projectId);
+      const locale = project && resolveProjectTargetLocale(project, query.data.locale);
+      if (!project || !locale) {
+        return savedFile();
+      }
+      if (!(await callerAllowsLocales(access, project.id, "read", [locale]))) {
+        return localeForbiddenResponse(c);
+      }
+      const branchName = await resolveExportBranch(project.id, query.data.branch);
+      if (!branchName) {
+        return branchNotFoundResponse(c);
+      }
+
+      const download = await loadProjectTranslationFileDownload({
+        organizationId: c.var.auth.organization.localOrganizationId,
+        projectId: project.id,
+        sourcePath,
+        locale,
+        localeCodeMapping: normalizeLocaleCodeMapping(project.localeCodeMapping),
+        fileStorageAdapter: options.fileStorageAdapter,
+        branchName,
+        approvedOnly,
+        // Released CLIs send no options and leave a document without translations alone. The
+        // source text here would replace the file they have in that language.
+        skipUntranslatedFiles: skipUntranslatedFiles || !approvedOnly,
+      });
+      if (isErr(download)) {
+        switch (download.error.code) {
+          case "file_untranslated":
+            return skipUntranslatedFiles
+              ? translationFileDownloadErrorResponse(c, download.error)
+              : savedFile();
+          case "source_file_not_found":
+          case "file_variant_not_found":
+            return savedFile();
+          default:
+            return translationFileDownloadErrorResponse(c, download.error);
         }
-
-        const stored = await loadProjectFileVariant({
-          organizationId,
-          projectId: project.id,
-          sourcePath: query.sourcePath,
-          locale: query.locale,
-          fileStorageAdapter: options.fileStorageAdapter,
-        });
-        if (!stored) {
-          return fileVariantNotFoundResponse(c);
-        }
-
-        const filename = downloadFilename(query.sourcePath, query.locale);
-        return c.body(stored.body, 200, {
-          "Content-Type": stored.contentType,
-          "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(filename)}`,
-          "Content-Security-Policy": "default-src 'none'; sandbox;",
-          "X-Content-Type-Options": "nosniff",
-          "Cache-Control": "no-store",
-        });
-      },
-    )
-    .get(
-      "/:projectId/images/download",
-      requireApiKeyPermission("files:read"),
-      validateProjectParams,
-      validateDownloadQuery,
-      async (c) => {
-        const params = c.req.valid("param");
-        const query = c.req.valid("query");
-        const organizationId = c.var.auth.organization.localOrganizationId;
-
-        const project = await getAccessibleProjectForApiKey(
-          c.var.auth.teamAccess,
-          params.projectId,
-        );
-        if (!project) {
-          return projectNotFoundResponse(c);
-        }
-
-        const stored = await loadProjectFileVariant({
-          organizationId,
-          projectId: project.id,
-          sourcePath: query.sourcePath,
-          locale: query.locale,
-          fileStorageAdapter: options.fileStorageAdapter,
-        });
-        if (!stored) {
-          return imageVariantNotFoundResponse(c);
-        }
-
-        const filename = downloadFilename(query.sourcePath, query.locale);
-        return c.body(stored.body, 200, {
-          "Content-Type": stored.contentType,
-          "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(filename)}`,
-          "Content-Security-Policy": "default-src 'none'; sandbox;",
-          "X-Content-Type-Options": "nosniff",
-          "Cache-Control": "no-store",
-        });
-      },
+      }
+      return translationFileDownloadResponse(c, download.value, DOWNLOAD_HEADERS);
+    })
+    .get("/:projectId/images/download", requireApiKeyPermission("files:read"), (c) =>
+      forwardPublicRequestToGoSvc(
+        c,
+        `/v1/projects/${encodeURIComponent(c.req.param("projectId"))}/images/download`,
+      ),
     );
 }

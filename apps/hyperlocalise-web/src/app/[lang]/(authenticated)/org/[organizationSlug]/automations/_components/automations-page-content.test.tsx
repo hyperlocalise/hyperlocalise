@@ -22,6 +22,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 import { AppShellStoreProvider } from "@/components/app-shell/store/app-shell-store-context";
 import { takeAutomationAssistantHandoff } from "@/lib/automation-assistant/handoff";
+import {
+  defaultProjectIcon,
+  PROJECT_ICON_SWATCHES,
+} from "@/packages/projects/choosing-project-icons/project-icon";
 
 import { createAutomationSummary, createVisualWorkflowSummary } from "./automations.fixture";
 import { AutomationsPageContent } from "./automations-page-content";
@@ -30,6 +34,7 @@ const mocks = vi.hoisted(() => ({
   push: vi.fn(),
   listAutomations: vi.fn(),
   listVisualWorkflows: vi.fn(),
+  listProjects: vi.fn(),
   aiFeaturesStatus: { status: "allowed" as "loading" | "allowed" | "denied" },
 }));
 
@@ -49,7 +54,17 @@ vi.mock("next/link", () => ({
 
 vi.mock("@/lib/api-client-instance", () => ({ apiClient: {} }));
 
-vi.mock("./automations-api", () => ({ createAutomationsApi: () => ({}) }));
+vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
+  useGoSvcClient: () => ({
+    loading: false,
+    client: {
+      project: { list: mocks.listProjects },
+      savedView: { list: () => Promise.resolve([]) },
+    },
+  }),
+}));
+
+vi.mock("@/lib/agents/automations-api", () => ({ createAutomationsApi: () => ({}) }));
 
 vi.mock("./visual-workflows-api", () => ({ createVisualWorkflowsApi: () => ({}) }));
 
@@ -87,6 +102,15 @@ function promptBox() {
   return screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Describe the automation" });
 }
 
+/** The list's column header row. */
+function listHeader() {
+  const header = screen.getByText("Automation").parentElement;
+  if (!header) {
+    throw new Error("The automations list has no header row");
+  }
+  return header;
+}
+
 /** Resolves once the list request has settled and the page has taken its final layout. */
 async function listLoaded() {
   await waitFor(() => {
@@ -97,6 +121,7 @@ async function listLoaded() {
 beforeEach(() => {
   mocks.listAutomations.mockResolvedValue([]);
   mocks.listVisualWorkflows.mockResolvedValue([]);
+  mocks.listProjects.mockResolvedValue({ projects: [] });
 });
 
 afterEach(() => {
@@ -105,6 +130,55 @@ afterEach(() => {
 });
 
 describe("AutomationsPageContent", () => {
+  it("shows each automation's project on the workspace list", async () => {
+    mocks.listAutomations.mockResolvedValue([
+      createAutomationSummary({ id: "scoped", name: "Scoped agent", projectId: "project-1" }),
+      createAutomationSummary({ id: "unscoped", name: "Workspace agent", projectId: null }),
+      createAutomationSummary({ id: "gone", name: "Orphan agent", projectId: "deleted" }),
+    ]);
+    mocks.listProjects.mockResolvedValue({
+      projects: [{ id: "project-1", name: "Marketing Site" }],
+    });
+    renderPage();
+
+    const scopedRow = await screen.findByRole("link", { name: /Scoped agent/ });
+    expect(within(listHeader()).getByText("Project")).toBeTruthy();
+    expect(await within(scopedRow).findByText("Marketing Site")).toBeTruthy();
+    expect(
+      within(screen.getByRole("link", { name: /Workspace agent/ })).getByText("Workspace"),
+    ).toBeTruthy();
+    expect(
+      within(screen.getByRole("link", { name: /Orphan agent/ })).getByLabelText("Unknown project"),
+    ).toBeTruthy();
+    expect(mocks.listProjects).toHaveBeenCalledWith("acme");
+  });
+
+  it("finds an automation by its project's name", async () => {
+    mocks.listAutomations.mockResolvedValue([
+      createAutomationSummary({ id: "scoped", name: "Scoped agent", projectId: "project-1" }),
+      createAutomationSummary({ id: "other", name: "Other agent", projectId: null }),
+    ]);
+    mocks.listProjects.mockResolvedValue({
+      projects: [{ id: "project-1", name: "Marketing Site" }],
+    });
+    renderPage();
+    await screen.findByText("Marketing Site");
+
+    await userEvent.type(screen.getByRole("searchbox", { name: "Search automations" }), "market");
+
+    expect(screen.getByRole("link", { name: /Scoped agent/ })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /Other agent/ })).toBeNull();
+  });
+
+  it("leaves the Project column off a project's own list", async () => {
+    mocks.listAutomations.mockResolvedValue([createAutomationSummary({ projectId: "proj_1" })]);
+    renderPage({ projectId: "proj_1" });
+    await listLoaded();
+
+    expect(within(listHeader()).queryByText("Project")).toBeNull();
+    expect(mocks.listProjects).not.toHaveBeenCalled();
+  });
+
   it("sends New automation to the page where a new automation starts", async () => {
     mocks.listAutomations.mockResolvedValue([createAutomationSummary()]);
     renderPage();
@@ -117,7 +191,8 @@ describe("AutomationsPageContent", () => {
   });
 
   it("lists agents and workflows together for someone who can open workflows", async () => {
-    mocks.listAutomations.mockResolvedValue([createAutomationSummary()]);
+    const agent = createAutomationSummary();
+    mocks.listAutomations.mockResolvedValue([agent]);
     mocks.listVisualWorkflows.mockResolvedValue([createVisualWorkflowSummary()]);
     renderPage({ canOpenVisualWorkflows: true });
 
@@ -129,7 +204,11 @@ describe("AutomationsPageContent", () => {
     expect(within(workflowRow).getByText("Manual → 2 steps")).toBeTruthy();
     const agentRow = screen.getByRole("link", { name: /Validate localisation on push/ });
     expect(within(agentRow).getByText("Agent")).toBeTruthy();
-    expect(screen.getByRole("tab", { name: "Draft 1" })).toBeTruthy();
+    const iconTile = agentRow.querySelector<HTMLElement>('[data-slot="automation-icon-tile"]');
+    expect(iconTile?.style.getPropertyValue("--project-icon-bg")).toBe(
+      PROJECT_ICON_SWATCHES[defaultProjectIcon(agent.id).color].background,
+    );
+    expect(screen.getByRole("button", { name: "Draft 1" })).toBeTruthy();
   });
 
   it("does not ask for workflows without access to them", async () => {
@@ -138,8 +217,10 @@ describe("AutomationsPageContent", () => {
     await listLoaded();
 
     expect(mocks.listVisualWorkflows).not.toHaveBeenCalled();
-    expect(screen.queryByRole("combobox", { name: "Type" })).toBeNull();
-    expect(screen.queryByRole("tab", { name: /Draft/ })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Filter" }));
+    await screen.findByRole("menuitem", { name: /^Project/ });
+    expect(screen.queryByRole("menuitem", { name: /^Type/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Draft/ })).toBeNull();
   });
 
   it("opens on workflows alone when the address asks for them", async () => {
@@ -160,7 +241,11 @@ describe("AutomationsPageContent", () => {
     renderPage();
     await listLoaded();
 
-    await user.click(screen.getByRole("tab", { name: "Paused 1" }));
+    const paused = screen.getByRole("button", { name: "Paused 1" });
+    await user.click(paused);
+    expect(paused).toHaveAttribute("aria-pressed", "true");
+    await user.click(paused);
+    expect(paused).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByText("Weekly sync")).toBeTruthy();
     expect(screen.queryByText("Validate localisation on push")).toBeNull();
 
@@ -181,7 +266,8 @@ describe("AutomationsPageContent", () => {
     ]);
     renderPage();
 
-    expect(await screen.findByText("Failed · 2h")).toBeTruthy();
+    const lastRun = await screen.findByText(/^Failed ·/);
+    expect(lastRun).toHaveTextContent("Failed · 2h");
   });
 
   it("says Never when an agent has no recorded last run", async () => {

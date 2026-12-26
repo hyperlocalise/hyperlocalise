@@ -14,27 +14,16 @@ import "dotenv/config";
 
 import { eq } from "drizzle-orm";
 import { testClient } from "hono/testing";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-// Activity events go to SQS; keep route tests off the network.
-vi.mock("@/lib/activity-log/configuration-events", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/activity-log/configuration-events")>()),
-  enqueueConfigurationActivity: vi.fn(async () => undefined),
-}));
-
-import { app } from "@/api/app";
-import type { WorkosAuthIdentity } from "@/api/auth/workos";
-import { createAuthTestFixture } from "@/api/test-auth.fixture";
-import type { AppType } from "@/api/typed-app";
-import { db, schema } from "@/lib/database/client";
-
-const { resolveApiAuthContextFromSessionMock } = vi.hoisted(() => ({
+const { resolveApiAuthContextFromSessionMock, attemptWebhookDeliveryMock } = vi.hoisted(() => ({
   resolveApiAuthContextFromSessionMock: vi.fn(
     (options) =>
       globalThis.__resolveTestApiAuthContextFromSession?.(options) ??
       globalThis.__testApiAuthContext ??
       null,
   ),
+  attemptWebhookDeliveryMock: vi.fn(),
 }));
 
 vi.mock("@/api/auth/workos-session", async (importOriginal) => {
@@ -42,16 +31,54 @@ vi.mock("@/api/auth/workos-session", async (importOriginal) => {
   return { ...actual, resolveApiAuthContextFromSession: resolveApiAuthContextFromSessionMock };
 });
 
+// The real one sends an HTTP request to the endpoint.
+vi.mock("@/lib/outbound-webhooks/webhook-deliveries", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/outbound-webhooks/webhook-deliveries")>()),
+  attemptWebhookDelivery: attemptWebhookDeliveryMock,
+}));
+
+import { app } from "@/api/app";
+import type { WorkosAuthIdentity } from "@/api/auth/workos";
+import { createAuthTestFixture } from "@/api/test-auth.fixture";
+import type { AppType } from "@/api/typed-app";
+import { db, schema } from "@/lib/database/client";
+import { mintWebhookSigningSecret } from "@/lib/outbound-webhooks/webhook-signing";
+import { isErr } from "@/lib/primitives/result/results";
+
 const client = testClient<AppType>(app);
 const fixture = createAuthTestFixture();
-const endpoints = client.api.orgs[":organizationSlug"]["webhook-endpoints"];
+const sendTest = client.api.orgs[":organizationSlug"]["webhook-endpoints"][":endpointId"].test;
 
-function param(identity: WorkosAuthIdentity) {
-  return { organizationSlug: identity.organization.slug ?? "missing-slug" };
+async function insertEndpoint(identity: WorkosAuthIdentity) {
+  // Signing in is what creates the organization row.
+  await fixture.authHeadersFor(identity);
+  const [organization] = await db
+    .select({ id: schema.organizations.id })
+    .from(schema.organizations)
+    .where(
+      eq(schema.organizations.workosOrganizationId, identity.organization.workosOrganizationId),
+    );
+  const minted = mintWebhookSigningSecret();
+  if (!organization || isErr(minted)) {
+    throw new Error("expected an organization and a signing secret");
+  }
+  const [endpoint] = await db
+    .insert(schema.webhookEndpoints)
+    .values({
+      organizationId: organization.id,
+      url: "https://hooks.example.com/in",
+      eventTypes: [],
+      secret: minted.value.encrypted,
+    })
+    .returning({ id: schema.webhookEndpoints.id });
+  return endpoint!.id;
 }
 
-async function headers(identity: WorkosAuthIdentity) {
-  return { headers: await fixture.authHeadersFor(identity) };
+async function postTest(identity: WorkosAuthIdentity, endpointId: string) {
+  return sendTest.$post(
+    { param: { organizationSlug: identity.organization.slug ?? "missing-slug", endpointId } },
+    { headers: await fixture.authHeadersFor(identity) },
+  );
 }
 
 describe("webhookEndpointRoutes", () => {
@@ -59,106 +86,68 @@ describe("webhookEndpointRoutes", () => {
     await db.$client.query("select 1");
   });
 
+  beforeEach(() => {
+    attemptWebhookDeliveryMock.mockImplementation(async ({ delivery }) => {
+      await db
+        .update(schema.webhookDeliveries)
+        .set({ status: "succeeded", attemptCount: 1, lastResponseStatus: 204 })
+        .where(eq(schema.webhookDeliveries.id, delivery.id));
+    });
+  });
+
   afterEach(async () => {
     vi.clearAllMocks();
     await fixture.cleanup();
   });
 
-  it("creates an endpoint, returns its secret once, and stores it encrypted", async () => {
+  it("sends a test event and reports the result", async () => {
     const admin = fixture.createWorkosIdentityWithRole("admin");
-    const created = await endpoints.$post(
-      {
-        param: param(admin),
-        json: { url: "https://hooks.example.com/in", eventTypes: ["job.status_changed"] },
+    const endpointId = await insertEndpoint(admin);
+
+    const response = await postTest(admin, endpointId);
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({
+      webhookDelivery: {
+        eventId: null,
+        eventType: "webhook.test",
+        status: "succeeded",
+        lastResponseStatus: 204,
       },
-      await headers(admin),
+    });
+    expect(attemptWebhookDeliveryMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        endpoint: expect.objectContaining({ id: endpointId }),
+        test: true,
+      }),
     );
-    expect(created.status).toBe(201);
-    const body = (await created.json()) as {
-      webhookEndpoint: { id: string; enabled: boolean };
-      secret: string;
-    };
-    expect(body.secret).toMatch(/^whsec_/);
-    expect(body.webhookEndpoint).toMatchObject({ enabled: true });
-
-    const [row] = await db
-      .select()
-      .from(schema.webhookEndpoints)
-      .where(eq(schema.webhookEndpoints.id, body.webhookEndpoint.id));
-    expect(JSON.stringify(row?.secret)).not.toContain(body.secret.slice(6));
-
-    const listed = await endpoints.$get({ param: param(admin) }, await headers(admin));
-    expect(listed.status).toBe(200);
-    const list = (await listed.json()) as { webhookEndpoints: Record<string, unknown>[] };
-    expect(list.webhookEndpoints).toHaveLength(1);
-    expect(list.webhookEndpoints[0]).not.toHaveProperty("secret");
-
-    const deleted = await endpoints[":endpointId"].$delete(
-      { param: { ...param(admin), endpointId: body.webhookEndpoint.id } },
-      await headers(admin),
-    );
-    expect(deleted.status).toBe(204);
-  });
-
-  it("rejects a project that is not in the workspace", async () => {
-    const admin = fixture.createWorkosIdentityWithRole("admin");
-    const response = await endpoints.$post(
-      {
-        param: param(admin),
-        json: {
-          url: "https://hooks.example.com/in",
-          eventTypes: [],
-          projectId: "proj_missing",
-        },
-      },
-      await headers(admin),
-    );
-    expect(response.status).toBe(400);
-    await expect(response.json()).resolves.toMatchObject({ error: "webhook_project_not_found" });
-  });
-
-  it("rejects unsafe URLs", async () => {
-    const admin = fixture.createWorkosIdentityWithRole("admin");
-    const response = await endpoints.$post(
-      { param: param(admin), json: { url: "http://10.0.0.1/hook", eventTypes: [] } },
-      await headers(admin),
-    );
-    expect(response.status).toBe(400);
-    await expect(response.json()).resolves.toMatchObject({ error: "webhook_url_invalid" });
   });
 
   it("forbids roles without API key access", async () => {
     const developer = fixture.createWorkosIdentityWithRole("developer");
-    const listed = await endpoints.$get({ param: param(developer) }, await headers(developer));
-    expect(listed.status).toBe(403);
-    const created = await endpoints.$post(
-      { param: param(developer), json: { url: "https://hooks.example.com/in", eventTypes: [] } },
-      await headers(developer),
-    );
-    expect(created.status).toBe(403);
+    const endpointId = await insertEndpoint(developer);
+
+    const response = await postTest(developer, endpointId);
+
+    expect(response.status).toBe(403);
+    expect(attemptWebhookDeliveryMock).not.toHaveBeenCalled();
   });
 
   it("hides another workspace's endpoints", async () => {
     const owner = fixture.createWorkosIdentityWithRole("admin");
-    const created = await endpoints.$post(
-      { param: param(owner), json: { url: "https://hooks.example.com/in", eventTypes: [] } },
-      await headers(owner),
-    );
-    const { webhookEndpoint } = (await created.json()) as { webhookEndpoint: { id: string } };
-
+    const endpointId = await insertEndpoint(owner);
     const outsider = fixture.createWorkosIdentityWithRole("admin");
-    const patched = await endpoints[":endpointId"].$patch(
-      {
-        param: { ...param(outsider), endpointId: webhookEndpoint.id },
-        json: { enabled: false },
-      },
-      await headers(outsider),
-    );
-    expect(patched.status).toBe(404);
-    const rotated = await endpoints[":endpointId"]["rotate-secret"].$post(
-      { param: { ...param(outsider), endpointId: webhookEndpoint.id } },
-      await headers(outsider),
-    );
-    expect(rotated.status).toBe(404);
+
+    const response = await postTest(outsider, endpointId);
+
+    expect(response.status).toBe(404);
+    await expect(response.json()).resolves.toMatchObject({ error: "webhook_endpoint_not_found" });
+    expect(attemptWebhookDeliveryMock).not.toHaveBeenCalled();
+  });
+
+  it("answers not found for an endpoint id that is not a UUID", async () => {
+    const admin = fixture.createWorkosIdentityWithRole("admin");
+    const response = await postTest(admin, "not-a-uuid");
+    expect(response.status).toBe(404);
   });
 });

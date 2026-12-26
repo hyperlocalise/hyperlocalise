@@ -140,7 +140,7 @@ The plain `POST /api/v1/jobs` with `step` and `after` stays as it is. It is the 
 
 - **Expansion** (template + scope + overrides → ordered list of task-create inputs) is a pure function in `apps/hyperlocalise-web/src/lib/projects/job-templates/expand-job-template.ts`. It has no I/O, so it's easy to test with table-driven tests.
 - **Creation** reuses the transaction that Hono `POST /api/v1/jobs` already uses for file tasks: locale checks, budget, audience entries and `after` status. It is extended to take a list of inputs in one transaction. Once `after` points at a job created earlier in the same transaction, it is checked against that list instead of the database.
-- Template CRUD and apply are Hono routes in the web app (see [As built](#as-built)). Apply makes jobs, which needs the web app's queues, so it lives where `POST /api/v1/jobs` does.
+- Template CRUD and apply for the app are go-svc routes; the API key routes are Hono routes in the web app (see [As built](#as-built)). Apply makes jobs, which needs the web app's queues, so go-svc forwards it to the web app's job action bridge.
 
 ### Visual workflows
 
@@ -222,7 +222,7 @@ Goes in `docs/platform/translation/job-templates.mdx`, with a table for customer
 The first implementation differs from the design above in these ways:
 
 - **No `rules` assignment mode.** Choosing people per language stays in visual workflows (**Pick assignee**) or in per-apply overrides. A template step can be `unassigned` instead, for a manager to give out later.
-- **CRUD and apply are on Hono, not go-svc and public-api Go.** Routes: `/api/orgs/{slug}/job-templates` (list, create, read, edit with `expectedRevision`, archive, restore, apply) and `/api/v1/job-templates` (list, read, apply; scopes `jobs:read` and `jobs:write`). Apply makes jobs, which needs the web app's queues, like `POST /api/v1/jobs`. There is one expansion, so no Go copy and no golden fixtures.
+- **The app's routes are on go-svc; the API key routes stay on Hono.** go-svc serves `/v1/orgs/{slug}/job-templates` (list, create, read, edit with `expectedRevision`, archive, restore: `apps/go-svc/settings-job-templates.go`; apply: `apps/go-svc/project-job-template-apply.go`). The web app still serves `/api/v1/job-templates` (list, read, apply; scopes `jobs:read` and `jobs:write`). Apply makes jobs, which needs the web app's queues, so go-svc checks the member, the project and the `Idempotency-Key` and then asks the web app's job action bridge (`job_template_apply` in `src/lib/projects/jobs/go-svc-job-actions.ts`) to run the one expansion. There is no Go copy and no golden fixtures.
 - **Apply** takes `?dryRun=true` for previews, and `revision` to refuse a template that changed (`job_template_revision_conflict`). The response is `{ application: { template, chains, jobCount } }`. Each chain carries `chainId`. `Idempotent-Replayed: true` marks a replay.
 - **The creation transaction** is split into `prepareWorkflowTaskJob` (checks, no writes), `insertPreparedWorkflowTask` (in a caller's transaction) and `finishWorkflowTaskJob` (activity, auto-assign, Reports) in `create-workflow-task-job.ts`. Apply prepares every task, inserts all of them in one transaction, then finishes each one. An AI head job is made per file before the transaction, enqueued after commit, and cancelled if the transaction fails.
 - **No seeded templates.** **Settings → Job templates** offers MTPE and TEP as starting points when you create a template. This keeps per-workspace rows out of signup.

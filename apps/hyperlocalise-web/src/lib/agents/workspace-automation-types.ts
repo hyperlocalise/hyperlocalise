@@ -237,7 +237,7 @@ const contentfulToolConfigSchema = z
     sourceLocale: z.string().trim().min(1).max(32).default("en"),
     entryId: z.string().trim().min(1).max(256).optional(),
     contentTypeIds: z.array(z.string().trim().min(1).max(128)).max(50).default([]),
-    targetLocales: z.array(z.string().trim().min(1).max(32)).max(20).default([]),
+    targetLocales: z.array(z.string().trim().min(1).max(32)).max(40).default([]),
     fieldMode: z.enum(["auto", "configured"]).default("auto"),
     overwriteDraftLocales: z.boolean().default(false),
     runQa: z.boolean().default(true),
@@ -258,7 +258,7 @@ const createNativeTmsJobToolConfigSchema = z
   .object({
     enabled: z.boolean().default(false),
     useProjectTargetLocales: z.boolean().default(true),
-    targetLocales: z.array(z.string().trim().min(1).max(32)).max(20).default([]),
+    targetLocales: z.array(z.string().trim().min(1).max(32)).max(40).default([]),
   })
   .default({ enabled: false, useProjectTargetLocales: true, targetLocales: [] });
 
@@ -552,7 +552,7 @@ const webflowToolConfigSchema = z
     siteId: z.string().trim().min(1).max(128).optional(),
     collectionIds: z.array(z.string().trim().min(1).max(128)).max(50).default([]),
     sourceLocale: z.string().trim().min(1).max(32).default("en"),
-    targetLocales: z.array(z.string().trim().min(1).max(32)).max(20).default([]),
+    targetLocales: z.array(z.string().trim().min(1).max(32)).max(40).default([]),
     existingTranslationPolicy: z
       .enum(["seed_empty", "refresh_imported", "overwrite_all"])
       .default("seed_empty"),
@@ -560,6 +560,9 @@ const webflowToolConfigSchema = z
     // When false (default), approved translations are written as staged
     // secondary-locale drafts. When true, pushed locales go live immediately.
     publishOnPush: z.boolean().default(false),
+    // When false, a push leaves text alone that somebody wrote or changed in Webflow. Automations
+    // leave it out and replace that text.
+    overwriteRemoteChanges: z.boolean().optional(),
   })
   .default({
     enabled: false,
@@ -578,11 +581,14 @@ const storyblokToolConfigSchema = z
     workosUserId: z.string().trim().min(1).max(128).optional(),
     // Folder full slugs to import. Empty falls back to the connection's folders.
     folderSlugs: z.array(z.string().trim().min(1).max(512)).max(50).default([]),
-    targetLocales: z.array(z.string().trim().min(1).max(32)).max(20).default([]),
+    targetLocales: z.array(z.string().trim().min(1).max(32)).max(40).default([]),
     existingTranslationPolicy: z
       .enum(["seed_empty", "refresh_imported", "overwrite_all"])
       .default("seed_empty"),
     runQa: z.boolean().default(true),
+    // When false, a push leaves text alone that somebody wrote or changed in Storyblok. Automations
+    // leave it out and replace that text.
+    overwriteRemoteChanges: z.boolean().optional(),
   })
   .default({
     enabled: false,
@@ -590,6 +596,32 @@ const storyblokToolConfigSchema = z
     targetLocales: [],
     existingTranslationPolicy: "seed_empty",
     runQa: true,
+  });
+
+const zendeskToolConfigSchema = z
+  .object({
+    enabled: z.boolean().default(false),
+    connectionId: z.string().uuid().optional(),
+    // Sections to import, with the sections inside them. Empty means the whole help center.
+    sectionIds: z.array(z.string().trim().min(1).max(64)).max(100).default([]),
+    targetLocales: z.array(z.string().trim().min(1).max(32)).max(40).default([]),
+    includeDrafts: z.boolean().default(false),
+    existingTranslationPolicy: z
+      .enum(["seed_empty", "refresh_imported", "overwrite_all"])
+      .default("seed_empty"),
+    // When false, pushed translations are saved as drafts and published ones stay as they are.
+    publishTranslations: z.boolean().default(false),
+    // When true, a push replaces text that somebody changed in Zendesk since.
+    overwriteRemoteChanges: z.boolean().default(false),
+  })
+  .default({
+    enabled: false,
+    sectionIds: [],
+    targetLocales: [],
+    includeDrafts: false,
+    existingTranslationPolicy: "seed_empty",
+    publishTranslations: false,
+    overwriteRemoteChanges: false,
   });
 
 const sanityToolConfigSchema = z
@@ -604,7 +636,7 @@ const sanityToolConfigSchema = z
     languages: z.array(z.string().trim().min(1).max(32)).max(50).default([]),
     languagesByType: sanityLanguagesByTypeSchema,
     sourceLocale: z.string().trim().min(1).max(32).default("en"),
-    targetLocales: z.array(z.string().trim().min(1).max(32)).max(20).default([]),
+    targetLocales: z.array(z.string().trim().min(1).max(32)).max(40).default([]),
     includeDrafts: z.boolean().default(true),
     overwriteSanityDrafts: z.boolean().default(true),
     existingTranslationPolicy: z
@@ -629,13 +661,46 @@ const sanityToolConfigSchema = z
     existingTranslationPolicy: "seed_empty",
   });
 
+/** A page or a database that an automation translates. */
+export const notionSourceSchema = z.object({
+  kind: z.enum(["page", "database"]),
+  // Not every id in Notion has the version digit that `uuid` checks for.
+  id: z.guid(),
+  // As it was when it was chosen, to name it when Notion doesn't answer.
+  title: z.string().trim().max(500).default(""),
+});
+
+/** The most pages and databases that are chosen by name. */
+export const NOTION_MAX_SOURCES = 200;
+
+export const notionSourcesSchema = z.array(notionSourceSchema).max(NOTION_MAX_SOURCES);
+
+const notionToolConfigSchema = z
+  .object({
+    enabled: z.boolean().default(false),
+    // Whose Notion account reads and writes the pages.
+    workosUserId: z.string().trim().min(1).max(128).optional(),
+    sources: notionSourcesSchema.default([]),
+    includeSubpages: z.boolean().default(false),
+    targetLocales: z.array(z.string().trim().min(1).max(32)).max(40).default([]),
+    // When true, a push replaces text that somebody changed on a translated page since.
+    overwriteRemoteChanges: z.boolean().default(false),
+  })
+  .default({
+    enabled: false,
+    sources: [],
+    includeSubpages: false,
+    targetLocales: [],
+    overwriteRemoteChanges: false,
+  });
+
 const googleDriveToolConfigSchema = z
   .object({
     enabled: z.boolean().default(false),
     workosUserId: z.string().trim().min(1).max(128).optional(),
     folderIds: z.array(z.string().uuid()).max(50).default([]),
     fileIds: z.array(z.string().trim().min(1).max(128)).max(500).default([]),
-    targetLocales: z.array(z.string().trim().min(1).max(32)).max(20).default([]),
+    targetLocales: z.array(z.string().trim().min(1).max(32)).max(40).default([]),
     includeTranslatedFiles: z.boolean().default(false),
     translationOutput: z.enum(GOOGLE_DRIVE_TRANSLATION_OUTPUTS).default("folder"),
     existingTranslationPolicy: z
@@ -661,7 +726,7 @@ const intercomToolConfigSchema = z
     helpCenterLocales: z.array(z.string().trim().min(1).max(32)).max(50).default([]),
     collectionIds: z.array(z.string().trim().min(1).max(64)).max(50).default([]),
     sourceLocale: z.string().trim().min(1).max(32).default("en"),
-    targetLocales: z.array(z.string().trim().min(1).max(32)).max(20).default([]),
+    targetLocales: z.array(z.string().trim().min(1).max(32)).max(40).default([]),
     includeDrafts: z.boolean().default(true),
     overwriteIntercomDrafts: z.boolean().default(true),
     existingTranslationPolicy: z
@@ -763,6 +828,8 @@ const toolConfigObjectSchema = z
     sanity: sanityToolConfigSchema.optional(),
     webflow: webflowToolConfigSchema.optional(),
     storyblok: storyblokToolConfigSchema.optional(),
+    zendesk: zendeskToolConfigSchema.optional(),
+    notion: notionToolConfigSchema.optional(),
     braze: brazeToolConfigSchema.optional(),
     brazeCampaigns: brazeCampaignsToolConfigSchema.optional(),
     customerIo: customerIoToolConfigSchema.optional(),
@@ -835,6 +902,9 @@ export type WorkspaceAutomationGoogleDriveToolConfig = z.infer<typeof googleDriv
 export type WorkspaceAutomationSanityToolConfig = z.infer<typeof sanityToolConfigSchema>;
 export type WorkspaceAutomationWebflowToolConfig = z.infer<typeof webflowToolConfigSchema>;
 export type WorkspaceAutomationStoryblokToolConfig = z.infer<typeof storyblokToolConfigSchema>;
+export type WorkspaceAutomationZendeskToolConfig = z.infer<typeof zendeskToolConfigSchema>;
+export type WorkspaceAutomationNotionToolConfig = z.infer<typeof notionToolConfigSchema>;
+export type NotionSource = z.infer<typeof notionSourceSchema>;
 export type WorkspaceAutomationBrazeToolConfig = z.infer<typeof brazeToolConfigSchema>;
 export type WorkspaceAutomationBrazeCampaignsToolConfig = z.infer<
   typeof brazeCampaignsToolConfigSchema
@@ -850,6 +920,15 @@ export type WorkspaceAutomationWebSearchProvider = z.infer<
 >;
 export type WorkspaceAutomationWebSearchToolConfig = z.infer<typeof webSearchToolConfigSchema>;
 export type WorkspaceAutomationToolConfig = z.infer<typeof toolConfigObjectSchema>;
+
+export type WorkspaceAutomationVersionConflictError = {
+  code: "version_conflict";
+  message: "Automation changed. Reload before saving.";
+};
+
+export type UpdateWorkspaceAutomationError =
+  | WorkspaceAutomationConfigValidationError
+  | WorkspaceAutomationVersionConflictError;
 
 export type WorkspaceAutomationConfigValidationError =
   | {
@@ -1003,6 +1082,30 @@ export type WorkspaceAutomationConfigValidationError =
   | {
       code: "storyblok_connection_required";
       message: "Choose a Storyblok connection.";
+    }
+  | {
+      code: "zendesk_not_connected";
+      message: string;
+    }
+  | {
+      code: "zendesk_connection_required";
+      message: "Choose a Zendesk connection.";
+    }
+  | {
+      code: "notion_not_connected";
+      message: "Connect Notion in Integrations before using it.";
+    }
+  | {
+      code: "notion_needs_reauthorization";
+      message: "Reconnect Notion in Integrations, then try again.";
+    }
+  | {
+      code: "notion_unavailable";
+      message: "Notion isn't available right now. Contact support if this continues.";
+    }
+  | {
+      code: "notion_sources_required";
+      message: "Choose at least one Notion page or database.";
     }
   | {
       code: "braze_not_connected";
@@ -1273,12 +1376,24 @@ export type WorkspaceAutomationConfigValidationError =
       message: "Choose a safe relative folder path.";
     }
   | {
+      code: "content_sync_items_required";
+      message: "Choose what to bring in.";
+    }
+  | {
+      code: "content_sync_content_types_required";
+      message: "Choose which content types to bring in.";
+    }
+  | {
       code: "content_sync_path_template_required";
       message: "Say where each language's files are, for example {{locale}}.json.";
     }
   | {
       code: "content_sync_path_template_invalid";
       message: "The language file paths need {{locale}}, with ** only as a whole folder (twice at most), at most two * or {{locale}} in a name, and at most eight in all.";
+    }
+  | {
+      code: "content_sync_provider_not_ready";
+      message: "Content sync runs with GitHub, GitLab or Bitbucket. Use the connector in Integrations for other sources.";
     }
   | {
       code: "content_sync_duplicate";
@@ -1359,6 +1474,14 @@ export function hasWorkspaceAutomationWebflowTool(toolConfig: WorkspaceAutomatio
 
 export function hasWorkspaceAutomationStoryblokTool(toolConfig: WorkspaceAutomationToolConfig) {
   return Boolean(toolConfig.storyblok?.enabled);
+}
+
+export function hasWorkspaceAutomationZendeskTool(toolConfig: WorkspaceAutomationToolConfig) {
+  return Boolean(toolConfig.zendesk?.enabled);
+}
+
+export function hasWorkspaceAutomationNotionTool(toolConfig: WorkspaceAutomationToolConfig) {
+  return Boolean(toolConfig.notion?.enabled);
 }
 
 export function hasWorkspaceAutomationGoogleDriveTool(toolConfig: WorkspaceAutomationToolConfig) {

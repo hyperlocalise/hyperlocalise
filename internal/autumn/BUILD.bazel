@@ -1,0 +1,23 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "autumn",
+    srcs = [
+        "check.go",
+        "client.go",
+        "customer.go",
+        "track.go",
+    ],
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/autumn",
+    visibility = ["//:__subpackages__"],
+)
+
+go_test(
+    name = "autumn_test",
+    srcs = [
+        "client_benchmark_test.go",
+        "client_test.go",
+        "customer_test.go",
+    ],
+    embed = [":autumn"],
+)

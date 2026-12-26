@@ -48,14 +48,16 @@ func numberMismatchCheck(source, target string) (Check, bool) {
 
 func equivalentTerminalPunctuation(r rune) rune {
 	switch r {
-	case '。', '｡':
+	case '。', '｡', '।':
 		return '.'
 	case '？', '؟':
 		return '?'
-	case '؛', ';':
+	case '؛', ';', '；':
 		return ';'
 	case '！':
 		return '!'
+	case '：':
+		return ':'
 	case '…':
 		return '…'
 	default:

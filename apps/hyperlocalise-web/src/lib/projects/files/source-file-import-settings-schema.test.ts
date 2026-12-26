@@ -15,10 +15,12 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   defaultRepositorySourceFileImportSettings,
   excelImportSettingsAreActive,
+  excelLocalesWithoutTargetColumn,
   importSettingsAreActive,
   normalizeImportSettings,
   repositorySourceFileImportSettingsSchema,
   sourcePathImportKind,
+  type ExcelImportSettings,
 } from "./source-file-import-settings-schema";
 
 describe("repositorySourceFileImportSettingsSchema", () => {
@@ -34,9 +36,17 @@ describe("repositorySourceFileImportSettingsSchema", () => {
     });
     expect(parsed.html).toEqual({
       excludedElements: ["nav", "footer"],
+      excludedAttributes: [],
       metaNames: [],
       icuSubfilter: true,
     });
+  });
+
+  it("accepts HTML excluded attributes", () => {
+    const parsed = repositorySourceFileImportSettingsSchema.parse({
+      html: { excludedAttributes: [" alt ", "aria-label"] },
+    });
+    expect(parsed.html.excludedAttributes).toEqual(["alt", "aria-label"]);
   });
 
   it("rejects invalid HTML tag names", () => {
@@ -159,5 +169,61 @@ describe("sourcePathImportKind", () => {
     expect(sourcePathImportKind("locales/en.json")).toBe("json");
     expect(sourcePathImportKind("copy/strings.xlsx")).toBe("excel");
     expect(sourcePathImportKind("messages.po")).toBeNull();
+  });
+});
+
+describe("excelLocalesWithoutTargetColumn", () => {
+  const settings = (excel: Partial<ExcelImportSettings>): ExcelImportSettings => ({
+    columns: {},
+    ...excel,
+  });
+
+  it("needs nothing while the first row is a header", () => {
+    expect(
+      excelLocalesWithoutTargetColumn(settings({ columns: { source: 0 } }), "en", ["fr"]),
+    ).toEqual([]);
+    expect(
+      excelLocalesWithoutTargetColumn(
+        settings({ firstLineContainsHeader: true, columns: { source: 0 } }),
+        "en",
+        ["fr"],
+      ),
+    ).toEqual([]);
+  });
+
+  it("lists target locales with no mapped column on a headerless sheet", () => {
+    expect(
+      excelLocalesWithoutTargetColumn(
+        settings({ firstLineContainsHeader: false, columns: { source: 0, targets: { fr: 2 } } }),
+        "en-US",
+        ["en-US", "fr-FR", "fr_CA", "de-DE"],
+      ),
+    ).toEqual(["de-DE"]);
+  });
+
+  it("does not count a sibling region's column, as go-svc and the CLI don't", () => {
+    expect(
+      excelLocalesWithoutTargetColumn(
+        settings({
+          firstLineContainsHeader: false,
+          columns: { source: 0, targets: { "pt-BR": 5 } },
+        }),
+        "en-US",
+        ["pt-PT", "pt-BR", "pt"],
+      ),
+    ).toEqual(["pt-PT"]);
+  });
+
+  it("matches region-based Chinese tags to script columns", () => {
+    expect(
+      excelLocalesWithoutTargetColumn(
+        settings({
+          firstLineContainsHeader: false,
+          columns: { source: 0, targets: { "zh-Hans": 2, "zh-TW": 3 } },
+        }),
+        "en-US",
+        ["zh-CN", "zh-Hant", "zh-HK", "ja-JP"],
+      ),
+    ).toEqual(["ja-JP"]);
   });
 });

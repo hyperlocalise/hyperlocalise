@@ -13,7 +13,7 @@ hyperlocalise validate [flags]
 
 ## Checks
 
-Each check is enabled or disabled and has severity `error` or `warning`. The default policy enables every check except numbers, ending punctuation, capitalization, and guidelines. A policy file can turn on numbers, ending punctuation, and capitalization. `validate` does not run `guideline` even when the policy enables it.
+Each check is enabled or disabled and has severity `error` or `warning`. The default policy enables every check except numbers, capitalization, and guidelines. A policy file can turn on numbers and capitalization. `validate` does not run `guideline` even when the policy enables it.
 
 | Check | Default | What it reports |
 | --- | --- | --- |
@@ -24,23 +24,24 @@ Each check is enabled or disabled and has severity `error` or `warning`. The def
 | `length` | error | Target is longer than the Unicode character limit. `0` means no limit |
 | `placeholder_mismatch` | error | Placeholders differ from the source |
 | `glossary_violation` | warning | A glossary term from the policy is missing, or a forbidden term appears |
-| `format` | error | Target fails a format or syntax check for the source path, such as ICU or markup |
+| `format` | error | Target fails a format or syntax check for the source path, such as ICU, markup or escapes |
+| `whitespace_mismatch` | warning | Leading or trailing whitespace differs from the source, or the target drops a non-breaking space the source has |
 | `spelling` | warning | A target word fails Hunspell for that locale |
 | `numbers_mismatch` | warning, disabled | Digits in the target differ from the source |
-| `punctuation_mismatch` | warning, disabled | Ending punctuation differs from the source |
+| `punctuation_mismatch` | warning | Ending punctuation differs from the source |
 | `character_case_mismatch` | warning, disabled | The first letter's capitalization differs from the source for Latin-script locales `en`, `de`, `es`, `fr`, `it`, `nl`, `pt`, `sv`, `no`, and `da` |
 | `unreachable_plural_case` | warning | The target keeps a `plural` or `selectordinal` category that the locale never selects |
 | `guideline` | warning, disabled | Accepted so a project policy stays valid. Severity may be `error` or `warning`. `validate` does not run it. The editor and a project QA scan check translations against guideline documents when the project turns this on |
 
 Spelling runs when `hunspell` is on `PATH` and the locale dictionary is installed. Set `DICPATH` to the dictionary directory, or install the dictionaries under `/usr/share/hunspell`. Otherwise the result lists `spelling` under `skippedChecks`, and text output prints a `skipped spelling` line. Skipped checks leave the exit code unchanged. Each segment reports up to five distinct misspelled words.
 
-`acceptedWordsByLocale` in the policy skips those words. Locale keys match case-insensitively, and `_` is treated as `-`.
+`acceptedWordsByLocale` in the policy skips those words and phrases, such as `Node.js` or `Hyper Localise`. Locale keys match case-insensitively, and `_` is treated as `-`. These entries match in any casing. To accept a word only as written, list it under `caseSensitiveWordsByLocale`, which has the same shape. An entry in both lists matches only as written.
 
 ## Policy file
 
 `--policy-file` loads a JSON policy. Omit it to use the defaults in the table above.
 
-The file must set `"version": 1` and include the checks in the table above. `unreachable_plural_case` may be omitted; the command then enables it as a warning. `guideline` may be omitted; the command then disables it as a warning. Severity is `error` or `warning` for every check, including `guideline`. Unknown fields are rejected.
+The file must set `"version": 1` and include the checks in the table above. `unreachable_plural_case` may be omitted; the command then enables it as a warning. `guideline` may be omitted; the command then disables it as a warning. `whitespace_mismatch` may be omitted; the command then turns it on or off as `format` is, as a warning. Severity is `error` or `warning` for every check, including `guideline`. Unknown fields are rejected.
 
 ```json
 {
@@ -56,10 +57,11 @@ The file must set `"version": 1` and include the checks in the table above. `unr
     "format": { "enabled": true, "severity": "error" },
     "spelling": { "enabled": true, "severity": "warning" },
     "numbers_mismatch": { "enabled": false, "severity": "warning" },
-    "punctuation_mismatch": { "enabled": false, "severity": "warning" },
+    "punctuation_mismatch": { "enabled": true, "severity": "warning" },
     "character_case_mismatch": { "enabled": false, "severity": "warning" },
     "unreachable_plural_case": { "enabled": true, "severity": "warning" },
-    "guideline": { "enabled": false, "severity": "warning" }
+    "guideline": { "enabled": false, "severity": "warning" },
+    "whitespace_mismatch": { "enabled": true, "severity": "warning" }
   },
   "glossaryTerms": [
     {

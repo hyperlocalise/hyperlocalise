@@ -13,6 +13,7 @@
 import { type SQL, sql } from "drizzle-orm";
 
 import { db, type DatabaseClient } from "@/lib/database/client";
+import { tagSyncChanges } from "@/lib/sync/sync-changes";
 
 /**
  * Labels translations and revisions written before `origin` existed, a batch at a time so no
@@ -49,9 +50,13 @@ async function backfillTable(
   let updated = 0;
   for (;;) {
     signal?.throwIfAborted();
-    const result: { rows: BatchResult[] } = await database.execute<BatchResult>(
-      batch(after, batchSize),
-    );
+    const result: { rows: BatchResult[] } = await database.transaction(async (tx) => {
+      await tagSyncChanges(tx, {
+        actor: { actorKind: "system" },
+        operationId: "backfill:translation-origins",
+      });
+      return tx.execute<BatchResult>(batch(after, batchSize));
+    });
     const row: BatchResult | undefined = result.rows[0];
     if (!row?.lastId) return updated;
     updated += Number(row.count);

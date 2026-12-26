@@ -5,19 +5,13 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
-	"net/url"
-	"regexp"
 	"slices"
-	"strings"
+
+	"github.com/hyperlocalise/hyperlocalise/internal/nativejob"
 )
 
-var (
-	storedFileIDPattern     = regexp.MustCompile(`(?i)^file_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
-	storageKeyPrefixPattern = regexp.MustCompile(`(?:^|/)organizations/[^/]+/(?:projects/[^/]+|workspace)/files/[^/]+/`)
-	httpURLPrefixPattern    = regexp.MustCompile(`(?i)^https?://`)
-	leadingDotSlashPattern  = regexp.MustCompile(`^(?:\./)+`)
-	repeatedSlashPattern    = regexp.MustCompile(`/+`)
-)
+// storageKeyPrefixPattern matches the part of a stored file key before its filename.
+var storageKeyPrefixPattern = nativejob.StorageKeyPrefixPattern
 
 type jobSourceFileInput struct {
 	organizationID string
@@ -33,71 +27,16 @@ type jobInputPayloadSource struct {
 	sourceFileID, metadataFilename, metadataSourcePath string
 }
 
-func isStoredFileID(value string) bool {
-	return storedFileIDPattern.MatchString(trimDictionaryInput(value))
-}
-
 func isInternalStorageFilename(value string) bool {
-	trimmed := trimDictionaryInput(value)
-	if trimmed == "" {
-		return false
-	}
-	if isStoredFileID(trimmed) || hasVercelBlobHost(trimmed) || storageKeyPrefixPattern.MatchString(trimmed) {
-		return true
-	}
-	return strings.HasPrefix(trimmed, "organizations/") && strings.Contains(trimmed, "/files/")
-}
-
-func hasVercelBlobHost(value string) bool {
-	parsed, err := url.Parse(value)
-	if err != nil || parsed.Hostname() == "" {
-		return false
-	}
-	switch strings.ToLower(parsed.Scheme) {
-	case "http", "https":
-	default:
-		return false
-	}
-	return strings.HasSuffix(strings.ToLower(parsed.Hostname()), ".blob.vercel-storage.com")
+	return nativejob.IsInternalStorageFilename(value)
 }
 
 func originalFilenameFromStoredName(filename string) string {
-	trimmed := trimDictionaryInput(filename)
-	if trimmed == "" || isStoredFileID(trimmed) {
-		return "file"
-	}
-	candidate := trimmed
-	if httpURLPrefixPattern.MatchString(candidate) {
-		if parsed, err := url.Parse(candidate); err == nil {
-			candidate = parsed.Path
-		}
-	}
-	if location := storageKeyPrefixPattern.FindStringIndex(candidate); location != nil {
-		candidate = candidate[:location[0]] + candidate[location[1]:]
-	}
-	if name := basenameFromSourcePath(candidate); name != "" {
-		return name
-	}
-	return "file"
-}
-
-func basenameFromSourcePath(path string) string {
-	normalized := strings.ReplaceAll(path, `\`, "/")
-	normalized = leadingDotSlashPattern.ReplaceAllString(normalized, "")
-	normalized = repeatedSlashPattern.ReplaceAllString(normalized, "/")
-	parts := slices.DeleteFunc(strings.Split(normalized, "/"), func(part string) bool { return part == "" })
-	if len(parts) == 0 {
-		return normalized
-	}
-	return parts[len(parts)-1]
+	return nativejob.OriginalFilename(filename)
 }
 
 func nativeFileJobSourceDisplayFields(filename, sourcePath string) jobSourceFileDisplay {
-	sourceFilename := originalFilenameFromStoredName(filename)
-	displayPath := sourceFilename
-	if trimmed := trimDictionaryInput(sourcePath); trimmed != "" && !isInternalStorageFilename(trimmed) {
-		displayPath = trimmed
-	}
+	sourceFilename, displayPath := nativejob.SourceDisplay(filename, sourcePath)
 	return jobSourceFileDisplay{SourceFilename: &sourceFilename, SourcePath: &displayPath}
 }
 

@@ -11,11 +11,28 @@
  * Version 2.0 or later.
  */
 import { describe, expect, it } from "vite-plus/test";
+import * as XLSX from "xlsx";
 
 import { parseCsvRows } from "@/lib/csv/parse-csv-rows";
 
-import type { ProjectQaFinding, ProjectQaReport } from "./qa-report-client";
-import { buildQaScorecardCsv, buildQaScorecardRows, qaScorecardFilename } from "./qa-scorecard";
+import type {
+  ProjectQaFinding,
+  WorkspaceQaFinding,
+} from "@/packages/qa/reviewing-findings/qa-finding";
+import type {
+  ProjectQaReport,
+  WorkspaceQaReportRow,
+} from "@/packages/qa/following-scans/qa-report";
+import {
+  buildQaScorecardCsv,
+  buildQaScorecardRows,
+  buildQaScorecardXlsx,
+  buildWorkspaceQaCsv,
+  buildWorkspaceQaRows,
+  buildWorkspaceQaXlsx,
+  qaScorecardFilename,
+  workspaceQaFilename,
+} from "./qa-scorecard";
 
 const report: ProjectQaReport = {
   id: "run-1",
@@ -119,6 +136,8 @@ describe("buildQaScorecardRows", () => {
     finding({
       id: "b",
       key: "cart.title",
+      status: "ignored",
+      ignoreReason: "=Brand name in German",
       mqm: { ...finding({}).mqm!, points: 0, charge: "repeat" },
     }),
     finding({
@@ -169,25 +188,140 @@ describe("buildQaScorecardRows", () => {
     expect(rows[header + 2]).toEqual(["accuracy", "0", "0", "1", "0", "10"]);
   });
 
-  it("lists every finding with what it cost and neutralises formulas", () => {
-    const repeat = rows.find((row) => row[2] === "cart.title");
-    expect(repeat?.[8]).toBe("repeat");
+  it("lists every finding with ignore reason and neutralises formulas", () => {
+    const header = rows.find((row) => row[0] === "Language" && row[2] === "Key");
+    expect(header?.[10]).toBe("Status");
+    expect(header?.[11]).toBe("Ignore reason");
+    const ignored = rows.find((row) => row[2] === "cart.title");
+    expect(ignored?.[8]).toBe("ignored");
+    expect(ignored?.[10]).toBe("ignored");
+    expect(ignored?.[11]).toBe("'=Brand name in German");
     const ai = rows.find((row) => row[3] === "quality_estimate");
-    expect(ai?.[12]).toBe('\'=HYPERLINK("x")');
-    expect(ai?.[13]).toBe("HYPERLINK");
-    expect(ai?.[14]).toBe("'+1 wrong");
+    expect(ai?.[11]).toBe("");
+    expect(ai?.[13]).toBe('\'=HYPERLINK("x")');
+    expect(ai?.[14]).toBe("HYPERLINK");
+    expect(ai?.[15]).toBe("'+1 wrong");
   });
 
   it("serializes to CSV that parses back", () => {
     const csv = buildQaScorecardCsv({ projectName: "Shop", report, findings, truncated: true });
-    expect(csv.startsWith("﻿")).toBe(true);
+    expect(csv.startsWith("\uFEFF")).toBe(true);
     const parsed = parseCsvRows(csv.slice(1));
     expect(parsed.some((row) => row[0] === "Note")).toBe(true);
   });
 
-  it("names the file after the project and scan date", () => {
+  it("serializes to an XLSX workbook with Summary and Findings sheets", async () => {
+    const bytes = await buildQaScorecardXlsx({
+      projectName: "Shop",
+      report,
+      findings,
+      truncated: false,
+    });
+    const workbook = XLSX.read(bytes, { type: "array" });
+    expect(workbook.SheetNames).toEqual(["Summary", "Findings"]);
+    const summaryRows = XLSX.utils.sheet_to_json<string[]>(workbook.Sheets.Summary!, { header: 1 });
+    expect(summaryRows[0]).toEqual(["Project", "Shop"]);
+    const findingRows = XLSX.utils.sheet_to_json<string[]>(workbook.Sheets.Findings!, {
+      header: 1,
+    });
+    expect(findingRows[0]?.[11]).toBe("Ignore reason");
+    expect(findingRows[2]?.[11]).toBe("'=Brand name in German");
+  });
+
+  it("names the file after the project, scan date, and format", () => {
     expect(qaScorecardFilename({ projectName: "My Shop!", report })).toBe(
       "my-shop-lqa-scorecard-2026-12-01.csv",
     );
+    expect(qaScorecardFilename({ projectName: "My Shop!", report, format: "xlsx" })).toBe(
+      "my-shop-lqa-scorecard-2026-12-01.xlsx",
+    );
+  });
+});
+
+describe("workspace QA export", () => {
+  const workspaceReports: WorkspaceQaReportRow[] = [
+    {
+      projectId: "proj-1",
+      projectName: "Website",
+      cadence: "daily",
+      lastRunAt: "2026-12-01T10:05:00.000Z",
+      lastSuccessfulAt: "2026-12-01T10:05:00.000Z",
+      report: {
+        id: "run-1",
+        projectId: "proj-1",
+        trigger: "manual",
+        status: "succeeded",
+        segmentCount: 100,
+        findingCount: 2,
+        errorCount: 1,
+        warningCount: 1,
+        summary: { byCheckType: {}, bySeverity: {}, byLocale: { "de-DE": 2 } },
+        errorCode: null,
+        errorMessage: null,
+        startedAt: "2026-12-01T10:00:00.000Z",
+        completedAt: "2026-12-01T10:05:00.000Z",
+        createdAt: "2026-12-01T10:00:00.000Z",
+      },
+    },
+  ];
+  const workspaceFindings: WorkspaceQaFinding[] = [
+    {
+      ...finding({
+        id: "wf-1",
+        status: "ignored",
+        ignoreReason: "Intentional for this market",
+      }),
+      projectName: "Website",
+    },
+  ];
+
+  it("includes Project and Ignore reason columns in workspace CSV and XLSX exports", async () => {
+    const input = {
+      organizationSlug: "acme-corp",
+      reports: workspaceReports,
+      findings: workspaceFindings,
+      truncated: false,
+      exportedAt: "2026-12-02T09:00:00.000Z",
+    };
+    const rows = buildWorkspaceQaRows(input);
+    const findingsHeader = rows.find((row) => row[0] === "Project" && row[1] === "Language");
+    expect(findingsHeader?.[12]).toBe("Ignore reason");
+    const findingRow = rows.find((row) => row[3] === "checkout.title");
+    expect(findingRow?.[0]).toBe("Website");
+    expect(findingRow?.[11]).toBe("ignored");
+    expect(findingRow?.[12]).toBe("Intentional for this market");
+
+    const csv = buildWorkspaceQaCsv(input);
+    expect(csv.startsWith("\uFEFF")).toBe(true);
+    const parsed = parseCsvRows(csv.slice(1));
+    expect(parsed[0]).toEqual(["Workspace", "acme-corp"]);
+
+    const bytes = await buildWorkspaceQaXlsx(input);
+    const workbook = XLSX.read(bytes, { type: "array" });
+    expect(workbook.SheetNames).toEqual(["Summary", "Findings"]);
+    const xlsxFindings = XLSX.utils.sheet_to_json<string[]>(workbook.Sheets.Findings!, {
+      header: 1,
+    });
+    expect(xlsxFindings[0]?.[0]).toBe("Project");
+    expect(xlsxFindings[0]?.[12]).toBe("Ignore reason");
+    expect(xlsxFindings[1]?.[0]).toBe("Website");
+    expect(xlsxFindings[1]?.[12]).toBe("Intentional for this market");
+  });
+
+  it("names the workspace export file after the workspace, date, and format", () => {
+    expect(
+      workspaceQaFilename({
+        organizationSlug: "Acme Corp!",
+        exportedAt: "2026-12-02T09:00:00.000Z",
+        format: "csv",
+      }),
+    ).toBe("acme-corp-qa-findings-2026-12-02.csv");
+    expect(
+      workspaceQaFilename({
+        organizationSlug: "Acme Corp!",
+        exportedAt: "2026-12-02T09:00:00.000Z",
+        format: "xlsx",
+      }),
+    ).toBe("acme-corp-qa-findings-2026-12-02.xlsx");
   });
 });

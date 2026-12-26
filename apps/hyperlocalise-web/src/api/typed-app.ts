@@ -28,15 +28,15 @@ import { createBlogOgImageRoutes } from "./routes/blog-og-image/blog-og-image.ro
 import { createLocalisationAuditRoutes } from "./routes/localisation-audit/localisation-audit.route";
 import {
   createLocalisationAuditQueue,
+  createProjectContentSyncQueue,
+  createTranslationBuildQueue,
   createTranslationFileImportQueue,
   createTranslationQaScanQueue,
-  createProviderAgentCommentQueue,
-  createProviderAgentQaQueue,
-  createProviderAgentTranslationQueue,
-  createProviderAgentWritebackQueue,
+  createIssueAgentReplyQueue,
 } from "@/workflows/adapters";
 import { createAuthRoutes, createOrgScopedAppRoutes, createPublicApiRoutes } from "./route-groups";
 import { createPublicOtaRoutes } from "./routes/ota-distribution/public-ota.route";
+import { createInternalFigmaRoutes } from "./routes/internal-figma/internal-figma.route";
 import { createInternalTmsRoutes } from "./routes/internal-tms/internal-tms.route";
 import { createIrisProjectActionRoutes } from "./routes/internal-iris/iris-project-action.route";
 import { createInternalWebhookRoutes } from "./routes/internal-webhooks/internal-webhooks.route";
@@ -50,10 +50,14 @@ import { workosWebhookRoutes } from "./routes/workos-webhook/workos-webhook.rout
 import { createGithubRepositoryAutomationDispatchRoutes } from "./routes/cron/github-repository-automation-dispatch.route";
 import { createSandboxCleanupRoutes } from "./routes/cron/sandbox-cleanup.route";
 import { createSnapshotCleanupRoutes } from "./routes/cron/snapshot-cleanup.route";
+import { createSyncChangesRetentionRoutes } from "./routes/cron/sync-changes-retention.route";
+import { createWorkLedgerPartitionsRoutes } from "./routes/cron/work-ledger-partitions.route";
 import { createIssueNotificationDigestRoutes } from "./routes/cron/issue-notification-digest.route";
+import { createReportEmailsRoutes } from "./routes/cron/report-emails.route";
 import { createReportingCaptureRoutes } from "./routes/cron/reporting-capture.route";
 import { createTranslationQaScanRoutes } from "./routes/cron/translation-qa-scan.route";
 import { createGuidelineIngestSweepRoutes } from "./routes/cron/guideline-ingest-sweep.route";
+import { createSourceIngestSweepRoutes } from "./routes/cron/source-ingest-sweep.route";
 import { createJobChangeEventsCronRoutes } from "./routes/cron/job-change-events.route";
 import { createProjectContentSyncCronRoutes } from "./routes/cron/project-content-sync.route";
 
@@ -64,13 +68,6 @@ import { createProjectContentSyncCronRoutes } from "./routes/cron/project-conten
  */
 export function createTypedApp(options: CreateAppOptions = {}) {
   const jobQueue = options.jobQueue ?? createApiTranslationJobQueue();
-  const providerAgentTranslationQueue =
-    options.providerAgentTranslationQueue ?? createProviderAgentTranslationQueue();
-  const providerAgentQaQueue = options.providerAgentQaQueue ?? createProviderAgentQaQueue();
-  const providerAgentCommentQueue =
-    options.providerAgentCommentQueue ?? createProviderAgentCommentQueue();
-  const providerAgentWritebackQueue =
-    options.providerAgentWritebackQueue ?? createProviderAgentWritebackQueue();
 
   return new Hono<EvlogVariables>()
     .use("*", secureHeaders())
@@ -93,18 +90,11 @@ export function createTypedApp(options: CreateAppOptions = {}) {
       createOrgScopedAppRoutes({
         ...options,
         jobQueue,
-        providerAgentTranslationQueue,
-        providerAgentQaQueue,
-        providerAgentCommentQueue,
-        providerAgentWritebackQueue,
       }),
     )
     .route("/v1", createPublicApiRoutes({ ...options, jobQueue }))
     .route("/ota", createPublicOtaRoutes())
-    .route(
-      "/public/media",
-      createPublicMediaRoutes({ fileStorageAdapter: options.fileStorageAdapter }),
-    )
+    .route("/public/media", createPublicMediaRoutes())
     .route(
       "/public/web-chat",
       createWebChatRoutes({ fileStorageAdapter: options.fileStorageAdapter }),
@@ -123,19 +113,16 @@ function createInternalRoutes(options: CreateAppOptions = {}) {
   return new Hono()
     .route("/health", healthRoutes)
     .route("/internal/tms", createInternalTmsRoutes())
+    .route("/internal/figma", createInternalFigmaRoutes())
     .route(
       "/internal/iris",
       createIrisProjectActionRoutes({
         jobQueue: options.jobQueue ?? createApiTranslationJobQueue(),
         qaQueue: options.translationQaScanQueue ?? createTranslationQaScanQueue(),
         importQueue: options.translationFileImportQueue ?? createTranslationFileImportQueue(),
-        providerAgentTranslationQueue:
-          options.providerAgentTranslationQueue ?? createProviderAgentTranslationQueue(),
-        providerAgentQaQueue: options.providerAgentQaQueue ?? createProviderAgentQaQueue(),
-        providerAgentCommentQueue:
-          options.providerAgentCommentQueue ?? createProviderAgentCommentQueue(),
-        providerAgentWritebackQueue:
-          options.providerAgentWritebackQueue ?? createProviderAgentWritebackQueue(),
+        issueAgentReplyQueue: createIssueAgentReplyQueue(),
+        translationBuildQueue: createTranslationBuildQueue(),
+        projectContentSyncQueue: options.projectContentSyncQueue ?? createProjectContentSyncQueue(),
       }),
     )
     .route("/internal/webhooks", createInternalWebhookRoutes())
@@ -145,9 +132,13 @@ function createInternalRoutes(options: CreateAppOptions = {}) {
     )
     .route("/cron/sandbox-cleanup", createSandboxCleanupRoutes())
     .route("/cron/snapshot-cleanup", createSnapshotCleanupRoutes())
+    .route("/cron/sync-changes-retention", createSyncChangesRetentionRoutes())
+    .route("/cron/work-ledger-partitions", createWorkLedgerPartitionsRoutes())
     .route("/cron/issue-notification-digest", createIssueNotificationDigestRoutes())
     .route("/cron/reporting-capture", createReportingCaptureRoutes())
+    .route("/cron/report-emails", createReportEmailsRoutes())
     .route("/cron/guideline-ingest-sweep", createGuidelineIngestSweepRoutes())
+    .route("/cron/source-ingest-sweep", createSourceIngestSweepRoutes())
     .route("/cron/job-change-events", createJobChangeEventsCronRoutes())
     .route(
       "/cron/translation-qa-scan",
@@ -178,6 +169,9 @@ function createWebhookRoutes(options: CreateAppOptions) {
         emailAgentTaskQueue: options.emailAgentTaskQueue,
       }),
     )
-    .route("/contentful", createContentfulWebhookRoutes())
+    .route(
+      "/contentful",
+      createContentfulWebhookRoutes({ projectContentSyncQueue: options.projectContentSyncQueue }),
+    )
     .route("/slack", createSlackWebhookRoutes());
 }

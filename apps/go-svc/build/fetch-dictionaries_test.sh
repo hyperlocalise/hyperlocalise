@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Exercises fetch-dictionaries.sh --normalize-header against the same cases
-# as parseDicWordCount in apps/go-svc/internal/hunspell/encoding.go.
+# as parseDicWordCount in internal/hunspell/encoding.go.
 set -euo pipefail
 
 SCRIPT="$(cd "$(dirname "$0")" && pwd)/fetch-dictionaries.sh"

@@ -1,4 +1,4 @@
-// Command envcheck lists env vars read by go-svc and public-api that have
+// Command envcheck lists env vars read by go-svc, public-api and harmonia that have
 // no fallback in code, for the live task-definition check.
 package main
 
@@ -15,10 +15,18 @@ import (
 
 // sharedFiles attributes env reads in shared internal files to services.
 var sharedFiles = map[string][]string{
-	"internal/objectstore/vercelblob/env.go": {"go-svc", "public-api"},
-	"internal/objectstore/s3compat/env.go":   {"go-svc", "public-api"},
-	"internal/publicauth/agent.go":           {"go-svc"},
-	"internal/publicauth/membership.go":      {"go-svc", "public-api"},
+	"internal/objectstore/vercelblob/env.go":      {"go-svc", "public-api"},
+	"internal/objectstore/vercelblob/registry.go": {"go-svc", "public-api"},
+	"internal/objectstore/s3compat/env.go":        {"go-svc", "public-api"},
+	"internal/browserorigin/browserorigin.go":     {"go-svc", "harmonia"},
+	"internal/postgres/pooler.go":                 {"go-svc", "public-api", "harmonia"},
+	"internal/publicauth/agent.go":                {"go-svc"},
+	"internal/publicauth/membership.go":           {"go-svc", "public-api", "harmonia"},
+	"internal/publicauth/access-token.go":         {"go-svc", "harmonia"},
+	"internal/valkey/config.go":                   {"go-svc", "harmonia"},
+	"internal/webworkflow/webworkflow.go":         {"go-svc", "harmonia"},
+	// public-api and harmonia read the same DD_* names, but only label their log lines with them.
+	"internal/servicelog/handler.go": {"go-svc"},
 }
 
 // dynamicShared are env names built dynamically (location prefix + suffix)
@@ -47,7 +55,7 @@ type fallbackEntry struct {
 
 func main() {
 	root := flag.String("root", ".", "repository root")
-	service := flag.String("service", "", "service to check (go-svc or public-api); default checks all")
+	service := flag.String("service", "", "service to check (go-svc, public-api or harmonia); default checks all")
 	format := flag.String("format", "names", "output format: names or json")
 	ignore := flag.String("ignore", "", "comma-separated envs to exclude (local-only)")
 	flag.Parse()
@@ -58,7 +66,7 @@ func main() {
 		os.Exit(1)
 	}
 
-	services := []string{"go-svc", "public-api"}
+	services := []string{"go-svc", "public-api", "harmonia"}
 	if *service != "" {
 		services = []string{*service}
 	}

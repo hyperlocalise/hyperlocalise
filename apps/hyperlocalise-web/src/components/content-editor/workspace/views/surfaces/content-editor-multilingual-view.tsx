@@ -12,27 +12,49 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { reaction } from "mobx";
 import { observer } from "mobx-react-lite";
+import { useEffect } from "react";
 
-import { ContentEditorMultilingualImageGallery } from "@/components/content-editor/multilingual/content-editor-multilingual-image-gallery";
-import {
-  ContentEditorMultilingualTable,
-  type ContentEditorMultilingualConfig,
-} from "@/components/content-editor/multilingual/content-editor-multilingual-table";
+import { ContentEditorWorkspaceImageGallery } from "@/components/content-editor/multilingual/content-editor-workspace-image-gallery";
+import type { ContentEditorMultilingualConfig } from "@/components/content-editor/multilingual/content-editor-multilingual-config";
+import { ContentEditorWorkspaceMultilingualTable } from "@/components/content-editor/multilingual/content-editor-workspace-multilingual-table";
 
 import {
   contentEditorMultilingualGallerySegments,
   resolveCatFileViewCapabilities,
 } from "../../content-editor-file-view-capabilities";
-import { useContentEditorWorkspace } from "../../content-editor-workspace-context";
-import { getContentEditorView } from "../content-editor-view-registry";
-import { ContentEditorViewUnavailable } from "../content-editor-view-unavailable";
+import {
+  useContentEditorQueueStore,
+  useContentEditorWorkspace,
+} from "../../content-editor-workspace-context";
+import { getContentEditorView } from "@/packages/content-editor/arranging-panels/panels";
+import { ContentEditorViewUnavailable } from "@/packages/content-editor/arranging-panels/panel-unavailable";
 import { readViewInputs, selectToggleSegmentChecked } from "../content-editor-workspace-view-model";
 
 /** Every target language of each string at once; a gallery for image files. */
 const ContentEditorMultilingualView = observer(function ContentEditorMultilingualView() {
   const store = useContentEditorWorkspace();
+  const queue = useContentEditorQueueStore();
   const inputs = readViewInputs(store);
+  // A save in the followed cell, typed or from a panel, runs that language's QA checks again.
+  useEffect(
+    () =>
+      reaction(
+        () => (store.panelLocale.focus ? store.panelLocale.savedText : null),
+        (savedText) => {
+          const focus = store.panelLocale.focus;
+          const segment = focus ? store.getSegmentView(focus.segmentId) : undefined;
+          if (focus && segment && savedText !== null) {
+            void store.panelLocaleController.check(
+              { ...segment, targetLocale: focus.locale, targetText: savedText },
+              store.viewInputs.inputs?.dependencies.services,
+            );
+          }
+        },
+      ),
+    [store],
+  );
   const { multilingual, shell, queueSegments, selectedSegment } = inputs;
   if (!multilingual) {
     // Pages without every language's translations can't show this view.
@@ -59,23 +81,25 @@ const ContentEditorMultilingualView = observer(function ContentEditorMultilingua
     }).family === "image";
 
   return isImageFile ? (
-    <ContentEditorMultilingualImageGallery
+    <ContentEditorWorkspaceImageGallery
       key={`${multilingual.projectId}:${selectedSegment?.id ?? multilingual.sourcePath}`}
       config={multilingualConfig}
       segments={contentEditorMultilingualGallerySegments(queueSegments, selectedSegment)}
       generations={store.imageGenerations}
+      generationController={store.imageGenerationController}
       isLoading={isLoading}
       onOpenTranslation={
         multilingual.onOpenTranslation
           ? (segment, locale) => {
-              store.ui.setViewMode("file");
+              // The translation opens in the file preview, which may be docked out of sight.
+              store.layout.openView("file-preview");
               multilingual.onOpenTranslation?.(segment, locale);
             }
           : undefined
       }
     />
   ) : (
-    <ContentEditorMultilingualTable
+    <ContentEditorWorkspaceMultilingualTable
       key={`${multilingual.projectId}:${multilingual.sourcePath}`}
       config={multilingualConfig}
       segments={queueSegments}
@@ -85,9 +109,36 @@ const ContentEditorMultilingualView = observer(function ContentEditorMultilingua
       isLoadingMore={inputs.isQueueFetchingPage ?? false}
       onLoadMore={inputs.onLoadMoreQueue}
       drafts={store.multilingualDrafts}
-      checkedSegmentIds={store.checkedSegmentIds}
-      showSelection={store.selectionMode}
+      checkedSegmentIds={store.queue.checkedSegmentIds}
+      showSelection={queue.selectionMode}
       onToggleSegmentChecked={selectToggleSegmentChecked(store)}
+      // Opening a cell selects its string, and the tool panels follow the cell's language.
+      onSelectCell={(segment, locale, cell) => {
+        // A plural form only other languages use is not in this queue, so the tools cannot
+        // show it: they let go of the cell rather than follow another form.
+        if (!store.getSegmentView(segment.id)) {
+          store.panelLocale.setFocus(null);
+          return;
+        }
+        if (segment.id !== shell.selectedSegmentId) {
+          inputs.dependencies.navigation.onSelectSegment(segment.id);
+        }
+        if (locale === shell.fileContext.targetLocale) {
+          store.panelLocale.setFocus(null);
+          return;
+        }
+        store.panelLocale.setFocus({
+          segmentId: segment.id,
+          locale,
+          cellKey: cell.key,
+          text: cell.text,
+        });
+        const view = store.getSegmentView(segment.id) ?? segment;
+        void store.panelLocaleController.load(
+          { ...view, targetLocale: locale, targetText: cell.text },
+          inputs.dependencies.services,
+        );
+      }}
     />
   );
 });

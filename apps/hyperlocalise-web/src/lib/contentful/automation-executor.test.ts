@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { createHash } from "node:crypto";
+
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { err, ok } from "@/lib/primitives/result/results";
@@ -17,14 +19,23 @@ import { err, ok } from "@/lib/primitives/result/results";
 import { resolveAggregatedContentfulWebhookProcessingStatus } from "./events";
 import { localizeContentfulAssetForLocale } from "./image-localization";
 import {
+  buildContentfulPriorLocaleWrites,
+  classifyContentfulExistingTranslation,
   contentfulQaFindingsContainError,
+  countUntranslatedCharacters,
   createLocalizedAssetCache,
   ensureLocalizedAssets,
   resolveContentfulExecutionTargetLocales,
   translateTextUnit,
 } from "./automation-executor";
+import { MachineTranslationStringError } from "@/lib/translation/machine-translation-string-engine";
+
 import type { ContentfulManagementClient } from "./client";
 import type { ContentfulTranslatableUnit } from "./types";
+
+function sha256(value: string) {
+  return createHash("sha256").update(value, "utf8").digest("hex");
+}
 
 const mocks = vi.hoisted(() => {
   const runItemValues: Array<Record<string, unknown>> = [];
@@ -364,5 +375,241 @@ describe("contentful automation executor", () => {
       }),
       "contentful automation preserved embedded asset references after localization failed",
     );
+  });
+
+  it("fails a rich-text locale whose translation does not match the text nodes", async () => {
+    mocks.assembleStringTranslationContextSnapshot.mockResolvedValue({
+      ok: true,
+      snapshot: { glossaryTerms: [], translationMemoryMatches: [] },
+    });
+    const sourceValue = {
+      nodeType: "document",
+      data: {},
+      content: [
+        {
+          nodeType: "paragraph",
+          data: {},
+          content: [{ nodeType: "text", value: "First.", marks: [], data: {} }],
+        },
+        {
+          nodeType: "paragraph",
+          data: {},
+          content: [{ nodeType: "text", value: "Second.", marks: [], data: {} }],
+        },
+      ],
+    };
+
+    const result = await translateTextUnit({
+      organizationId: "org-1",
+      projectId: "project-1",
+      projectName: "Website",
+      projectTranslationContext: "",
+      runId: "run-1",
+      unit: {
+        kind: "text",
+        externalStringId: "entry-1:body",
+        key: "entry-1.body",
+        fieldId: "body",
+        fieldName: "Body",
+        sourceLocale: "en-US",
+        sourceValue,
+        sourceText: JSON.stringify(["First.", "Second."]),
+        existingTranslations: [],
+        contentfulValueKind: "rich_text",
+      },
+      targetLocales: ["fr-FR", "de-DE"],
+      translateStringJob: async () => ({
+        translations: [
+          { locale: "fr-FR", text: JSON.stringify(["Premier."]) },
+          { locale: "de-DE", text: JSON.stringify(["Erstens.", "Zweitens."]) },
+        ],
+      }),
+      runQa: false,
+      client: {} as ContentfulManagementClient,
+      localizedAssetCache: createLocalizedAssetCache(),
+    });
+
+    expect(result.failed).toBe(1);
+    expect(result.translations.map((translation) => translation.locale)).toEqual(["de-DE"]);
+    expect(mocks.runItemValues).toMatchObject([
+      {
+        locale: "fr-FR",
+        status: "failed",
+        translatedValueHash: null,
+        error: {
+          code: "contentful_rich_text_segment_mismatch",
+          expectedSegments: 2,
+          receivedSegments: 1,
+        },
+      },
+      {
+        locale: "de-DE",
+        status: "translated",
+        translatedValueHash: sha256(JSON.stringify(["Erstens.", "Zweitens."])),
+      },
+    ]);
+  });
+
+  it.each([
+    ["some languages fail", true],
+    ["every language fails", false],
+  ])("records Lara's failures by language when %s", async (_name, frenchWorks) => {
+    mocks.assembleStringTranslationContextSnapshot.mockResolvedValue({
+      ok: true,
+      snapshot: { glossaryTerms: [], translationMemoryMatches: [] },
+    });
+    const failures = [{ locale: "de-DE", cause: "model_rate_limited" as const }];
+
+    const result = await translateTextUnit({
+      organizationId: "org-1",
+      projectId: "project-1",
+      projectName: "Website",
+      projectTranslationContext: "",
+      runId: "run-1",
+      unit: {
+        kind: "text",
+        externalStringId: "entry-1:title",
+        key: "entry-1.title",
+        fieldId: "title",
+        fieldName: "Title",
+        sourceLocale: "en-US",
+        sourceValue: "Hello",
+        sourceText: "Hello",
+        existingTranslations: [],
+        contentfulValueKind: "string",
+      },
+      targetLocales: frenchWorks ? ["fr-FR", "de-DE"] : ["de-DE"],
+      translateStringJob: async () => {
+        if (!frenchWorks) throw new MachineTranslationStringError(failures);
+        return { translations: [{ locale: "fr-FR", text: "Bonjour" }], failures };
+      },
+      runQa: false,
+      client: {} as ContentfulManagementClient,
+      localizedAssetCache: createLocalizedAssetCache(),
+    });
+
+    expect(result.failed).toBe(1);
+    expect(result.translations.map(({ locale }) => locale)).toEqual(frenchWorks ? ["fr-FR"] : []);
+    expect(mocks.runItemValues).toContainEqual(
+      expect.objectContaining({
+        locale: "de-DE",
+        status: "failed",
+        error: expect.objectContaining({ code: "model_rate_limited" }),
+      }),
+    );
+  });
+
+  it("re-translates stale locales and counts them as refreshed", async () => {
+    mocks.assembleStringTranslationContextSnapshot.mockResolvedValue({
+      ok: true,
+      snapshot: { glossaryTerms: [], translationMemoryMatches: [] },
+    });
+    let requestedLocales: string[] = [];
+
+    const result = await translateTextUnit({
+      organizationId: "org-1",
+      projectId: "project-1",
+      projectName: "Website",
+      projectTranslationContext: "",
+      runId: "run-1",
+      unit: {
+        kind: "text",
+        externalStringId: "entry-1:title",
+        key: "entry-1.title",
+        fieldId: "title",
+        fieldName: "Title",
+        sourceLocale: "en-US",
+        sourceValue: "Hello again",
+        sourceText: "Hello again",
+        existingTranslations: [{ locale: "de-DE", text: "Hallo", value: "Hallo" }],
+        contentfulValueKind: "string",
+        staleLocales: ["fr-FR"],
+      },
+      targetLocales: ["fr-FR", "de-DE"],
+      translateStringJob: async ({ jobInput }) => {
+        requestedLocales = jobInput.targetLocales;
+        return { translations: [{ locale: "fr-FR", text: "Re-bonjour" }] };
+      },
+      runQa: false,
+      client: {} as ContentfulManagementClient,
+      localizedAssetCache: createLocalizedAssetCache(),
+    });
+
+    expect(requestedLocales).toEqual(["fr-FR"]);
+    expect(result.refreshed).toBe(1);
+    expect(result.translations).toEqual([
+      { fieldId: "title", locale: "fr-FR", value: "Re-bonjour" },
+    ]);
+    expect(mocks.runItemValues).toMatchObject([
+      {
+        locale: "fr-FR",
+        status: "translated",
+        sourceHash: sha256("Hello again"),
+        translatedValueHash: sha256("Re-bonjour"),
+      },
+    ]);
+  });
+
+  it("keeps the latest write per field and locale and ignores rows without hashes", () => {
+    const writes = buildContentfulPriorLocaleWrites([
+      { fieldId: "title", locale: "fr-FR", sourceHash: "new", translatedValueHash: "v2" },
+      { fieldId: "title", locale: "fr-FR", sourceHash: "old", translatedValueHash: "v1" },
+      { fieldId: "title", locale: "de-DE", sourceHash: "old", translatedValueHash: null },
+    ]);
+
+    expect([...writes.values()]).toEqual([{ sourceHash: "new", translatedValueHash: "v2" }]);
+  });
+
+  it("refreshes only locales that still hold our last write for an older source", () => {
+    const priorWrites = buildContentfulPriorLocaleWrites([
+      {
+        fieldId: "title",
+        locale: "fr-FR",
+        sourceHash: sha256("Hello"),
+        translatedValueHash: sha256("Bonjour"),
+      },
+    ]);
+    const classify = (sourceText: string, existingText: string, locale = "fr-FR") =>
+      classifyContentfulExistingTranslation({
+        priorWrites,
+        fieldId: "title",
+        locale,
+        sourceText,
+        existingText,
+      });
+
+    expect(classify("Hello", "Bonjour")).toBe("current");
+    expect(classify("Hello again", "Bonjour")).toBe("stale");
+    expect(classify("Hello again", "Bonjour, édité à la main")).toBe("stale_edited");
+    expect(classify("Hello again", "Hallo", "de-DE")).toBe("not_ours");
+  });
+});
+
+describe("countUntranslatedCharacters", () => {
+  it("counts a text field once for each language it has no translation in", () => {
+    const unit = {
+      kind: "text" as const,
+      externalStringId: "entry-1:title",
+      key: "entry-1.title",
+      fieldId: "title",
+      fieldName: "Title",
+      sourceLocale: "en-US",
+      sourceValue: "Hello",
+      sourceText: "Hello",
+      contentfulValueKind: "string" as const,
+    };
+
+    expect(
+      countUntranslatedCharacters(
+        [
+          { ...unit, existingTranslations: [] },
+          {
+            ...unit,
+            existingTranslations: [{ locale: "de-DE", text: "Hallo", value: "Hallo" }],
+          },
+        ],
+        ["fr-FR", "de-DE"],
+      ),
+    ).toBe(15);
   });
 });

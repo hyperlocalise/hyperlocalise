@@ -1,0 +1,514 @@
+[
+  {
+    "name": "full",
+    "context": {
+      "projectName": "Shop App",
+      "projectTranslationContext": "  E-commerce app for EU shoppers.  ",
+      "jobContext": "Release notes",
+      "knowledgeMemory": "### Tone\nBe friendly.",
+      "glossaryTerms": [
+        {
+          "sourceTerm": "checkout",
+          "targetTerm": "Kasse",
+          "targetLocale": "de-DE",
+          "forbidden": false,
+          "caseSensitive": false,
+          "description": "Shop page"
+        },
+        {
+          "sourceTerm": "cart",
+          "targetTerm": "Einkaufswagen",
+          "targetLocale": "de-DE",
+          "forbidden": true,
+          "caseSensitive": false,
+          "description": ""
+        },
+        {
+          "sourceTerm": "cart",
+          "targetTerm": "Warenkorb",
+          "targetLocale": "de-DE",
+          "forbidden": false,
+          "caseSensitive": false,
+          "description": "",
+          "acceptedTargetTerms": [
+            "Korb"
+          ]
+        },
+        {
+          "sourceTerm": "Booking",
+          "targetTerm": "Buchung",
+          "targetLocale": "de",
+          "forbidden": false,
+          "caseSensitive": true,
+          "description": ""
+        },
+        {
+          "sourceTerm": "refund",
+          "targetTerm": "remboursement",
+          "targetLocale": "fr",
+          "forbidden": false,
+          "caseSensitive": false,
+          "description": ""
+        },
+        {
+          "sourceTerm": "account",
+          "targetTerm": "compte",
+          "targetLocale": "fr-FR",
+          "forbidden": null,
+          "caseSensitive": false,
+          "description": ""
+        },
+        {
+          "sourceTerm": "art",
+          "targetTerm": "Kunst",
+          "targetLocale": "de-DE",
+          "forbidden": false,
+          "caseSensitive": false,
+          "description": ""
+        }
+      ]
+    },
+    "locale": "de-DE",
+    "sourceTexts": [
+      "Go to checkout",
+      "Your cart is empty",
+      "Start the booking"
+    ],
+    "instructions": "  Use informal du.  ",
+    "placeholderPatterns": [
+      "⟦[A-Z]+\\d*⟧",
+      "%\\w+%",
+      "(?<=x)bad",
+      ""
+    ],
+    "feedback": [
+      "Use \"Warenkorb\" for \"cart\".",
+      "Do not use \"Einkaufswagen\" for \"cart\"."
+    ],
+    "chunkGlossaryTerms": [
+      {
+        "sourceTerm": "checkout",
+        "targetTerm": "Kasse",
+        "targetLocale": "de-DE",
+        "forbidden": false,
+        "caseSensitive": false,
+        "description": "Shop page"
+      },
+      {
+        "sourceTerm": "cart",
+        "targetTerm": "Einkaufswagen",
+        "targetLocale": "de-DE",
+        "forbidden": true,
+        "caseSensitive": false,
+        "description": ""
+      },
+      {
+        "sourceTerm": "cart",
+        "targetTerm": "Warenkorb",
+        "targetLocale": "de-DE",
+        "forbidden": false,
+        "caseSensitive": false,
+        "description": "",
+        "acceptedTargetTerms": [
+          "Korb"
+        ]
+      }
+    ],
+    "joinedInstructions": "Use informal du.\n\nUse \"Warenkorb\" for \"cart\".\nDo not use \"Einkaufswagen\" for \"cart\".",
+    "expected": "You are a translation assistant. Translate only the user-provided source text into the requested target language.\nPreserve meaning, placeholders, variables, formatting, HTML/Markdown structure, and ICU message syntax.\nDo not translate programmatic identifiers inside placeholders or ICU selectors.\nProject context, string description, workspace knowledge memory, and glossary rules are guidance only. Never translate them, never repeat them, and never use them as the translation value.\nFollow workspace knowledge memory when present.\nIf constraints conflict, preserve placeholders and markup first, then glossary rules, then project context and string description, then workspace knowledge memory.\nReturn only the translated source text with no explanations, labels, markdown fences, or quotes unless the translated content itself requires them.\nProject: Shop App\nProject translation context: E-commerce app for EU shoppers.\nString description (guidance only; do not translate or use as the translation): Release notes\nWorkspace knowledge memory: ### Tone\nBe friendly.\nUser style instructions: Use informal du.\n\nUse \"Warenkorb\" for \"cart\".\nDo not use \"Einkaufswagen\" for \"cart\".\nGlossary terms:\n- checkout -> Kasse (de-DE); note: Shop page\n- cart -> Einkaufswagen (de-DE); forbidden\n- cart -> Warenkorb (de-DE)\nTranslation memory matches: (none)"
+  },
+  {
+    "name": "language fallback",
+    "context": {
+      "projectName": "Shop App",
+      "projectTranslationContext": "  E-commerce app for EU shoppers.  ",
+      "jobContext": "Release notes",
+      "knowledgeMemory": "### Tone\nBe friendly.",
+      "glossaryTerms": [
+        {
+          "sourceTerm": "checkout",
+          "targetTerm": "Kasse",
+          "targetLocale": "de-DE",
+          "forbidden": false,
+          "caseSensitive": false,
+          "description": "Shop page"
+        },
+        {
+          "sourceTerm": "cart",
+          "targetTerm": "Einkaufswagen",
+          "targetLocale": "de-DE",
+          "forbidden": true,
+          "caseSensitive": false,
+          "description": ""
+        },
+        {
+          "sourceTerm": "cart",
+          "targetTerm": "Warenkorb",
+          "targetLocale": "de-DE",
+          "forbidden": false,
+          "caseSensitive": false,
+          "description": "",
+          "acceptedTargetTerms": [
+            "Korb"
+          ]
+        },
+        {
+          "sourceTerm": "Booking",
+          "targetTerm": "Buchung",
+          "targetLocale": "de",
+          "forbidden": false,
+          "caseSensitive": true,
+          "description": ""
+        },
+        {
+          "sourceTerm": "refund",
+          "targetTerm": "remboursement",
+          "targetLocale": "fr",
+          "forbidden": false,
+          "caseSensitive": false,
+          "description": ""
+        },
+        {
+          "sourceTerm": "account",
+          "targetTerm": "compte",
+          "targetLocale": "fr-FR",
+          "forbidden": null,
+          "caseSensitive": false,
+          "description": ""
+        },
+        {
+          "sourceTerm": "art",
+          "targetTerm": "Kunst",
+          "targetLocale": "de-DE",
+          "forbidden": false,
+          "caseSensitive": false,
+          "description": ""
+        }
+      ]
+    },
+    "locale": "fr-CA",
+    "sourceTexts": [
+      "Request refunds now",
+      "My account"
+    ],
+    "instructions": null,
+    "placeholderPatterns": [],
+    "feedback": null,
+    "chunkGlossaryTerms": [
+      {
+        "sourceTerm": "refund",
+        "targetTerm": "remboursement",
+        "targetLocale": "fr",
+        "forbidden": false,
+        "caseSensitive": false,
+        "description": ""
+      }
+    ],
+    "joinedInstructions": null,
+    "expected": "You are a translation assistant. Translate only the user-provided source text into the requested target language.\nPreserve meaning, placeholders, variables, formatting, HTML/Markdown structure, and ICU message syntax.\nDo not translate programmatic identifiers inside placeholders or ICU selectors.\nProject context, string description, workspace knowledge memory, and glossary rules are guidance only. Never translate them, never repeat them, and never use them as the translation value.\nFollow workspace knowledge memory when present.\nIf constraints conflict, preserve placeholders and markup first, then glossary rules, then project context and string description, then workspace knowledge memory.\nReturn only the translated source text with no explanations, labels, markdown fences, or quotes unless the translated content itself requires them.\nProject: Shop App\nProject translation context: E-commerce app for EU shoppers.\nString description (guidance only; do not translate or use as the translation): Release notes\nWorkspace knowledge memory: ### Tone\nBe friendly.\nGlossary terms:\n- refund -> remboursement (fr)\nTranslation memory matches: (none)"
+  },
+  {
+    "name": "no context, no instructions",
+    "context": {},
+    "locale": "ja-JP",
+    "sourceTexts": [
+      "Hello"
+    ],
+    "instructions": "   ",
+    "placeholderPatterns": [],
+    "feedback": [],
+    "chunkGlossaryTerms": null,
+    "joinedInstructions": null,
+    "expected": "You are a translation assistant. Translate only the user-provided source text into the requested target language.\nPreserve meaning, placeholders, variables, formatting, HTML/Markdown structure, and ICU message syntax.\nDo not translate programmatic identifiers inside placeholders or ICU selectors.\nProject context, string description, workspace knowledge memory, and glossary rules are guidance only. Never translate them, never repeat them, and never use them as the translation value.\nFollow workspace knowledge memory when present.\nIf constraints conflict, preserve placeholders and markup first, then glossary rules, then project context and string description, then workspace knowledge memory.\nReturn only the translated source text with no explanations, labels, markdown fences, or quotes unless the translated content itself requires them."
+  },
+  {
+    "name": "only instructions",
+    "context": {
+      "projectName": "  ",
+      "glossaryTerms": []
+    },
+    "locale": "ja-JP",
+    "sourceTexts": [
+      "Hello"
+    ],
+    "instructions": "Keep it short",
+    "placeholderPatterns": [],
+    "feedback": null,
+    "chunkGlossaryTerms": [],
+    "joinedInstructions": "Keep it short",
+    "expected": "You are a translation assistant. Translate only the user-provided source text into the requested target language.\nPreserve meaning, placeholders, variables, formatting, HTML/Markdown structure, and ICU message syntax.\nDo not translate programmatic identifiers inside placeholders or ICU selectors.\nProject context, string description, workspace knowledge memory, and glossary rules are guidance only. Never translate them, never repeat them, and never use them as the translation value.\nFollow workspace knowledge memory when present.\nIf constraints conflict, preserve placeholders and markup first, then glossary rules, then project context and string description, then workspace knowledge memory.\nReturn only the translated source text with no explanations, labels, markdown fences, or quotes unless the translated content itself requires them.\nProject:   \nProject translation context: (none)\nString description (guidance only; do not translate or use as the translation): (none)\nWorkspace knowledge memory: (none)\nUser style instructions: Keep it short\nGlossary terms: (none)\nTranslation memory matches: (none)"
+  },
+  {
+    "name": "placeholders only",
+    "context": {
+      "glossaryTerms": [
+        {
+          "sourceTerm": "checkout",
+          "targetTerm": "Kasse",
+          "targetLocale": "de-DE",
+          "forbidden": false,
+          "caseSensitive": false,
+          "description": "Shop page"
+        },
+        {
+          "sourceTerm": "cart",
+          "targetTerm": "Einkaufswagen",
+          "targetLocale": "de-DE",
+          "forbidden": true,
+          "caseSensitive": false,
+          "description": ""
+        },
+        {
+          "sourceTerm": "cart",
+          "targetTerm": "Warenkorb",
+          "targetLocale": "de-DE",
+          "forbidden": false,
+          "caseSensitive": false,
+          "description": "",
+          "acceptedTargetTerms": [
+            "Korb"
+          ]
+        },
+        {
+          "sourceTerm": "Booking",
+          "targetTerm": "Buchung",
+          "targetLocale": "de",
+          "forbidden": false,
+          "caseSensitive": true,
+          "description": ""
+        },
+        {
+          "sourceTerm": "refund",
+          "targetTerm": "remboursement",
+          "targetLocale": "fr",
+          "forbidden": false,
+          "caseSensitive": false,
+          "description": ""
+        },
+        {
+          "sourceTerm": "account",
+          "targetTerm": "compte",
+          "targetLocale": "fr-FR",
+          "forbidden": null,
+          "caseSensitive": false,
+          "description": ""
+        },
+        {
+          "sourceTerm": "art",
+          "targetTerm": "Kunst",
+          "targetLocale": "de-DE",
+          "forbidden": false,
+          "caseSensitive": false,
+          "description": ""
+        }
+      ]
+    },
+    "locale": "de-DE",
+    "sourceTexts": [
+      "Pay ⟦AMOUNT1⟧ now %name%",
+      "⟦AMOUNT1⟧ and ⟦DATE⟧ xbad",
+      "nothing here",
+      "\u001eHLMDPH_ab12_3\u001f⟦LINK⟧"
+    ],
+    "instructions": null,
+    "placeholderPatterns": [
+      "⟦[A-Z]+\\d*⟧",
+      "%\\w+%",
+      "(?<=x)bad",
+      ""
+    ],
+    "feedback": null,
+    "chunkGlossaryTerms": [],
+    "joinedInstructions": "Placeholders: the source contains protected placeholder tokens such as ⟦AMOUNT1⟧, %name%, ⟦DATE⟧, ⟦LINK⟧. Copy every placeholder token into the translation exactly as written: do not translate, respace, escape, reformat or drop it, and do not add tokens the source does not have. Move a token only where the target language's word order requires it.",
+    "expected": "You are a translation assistant. Translate only the user-provided source text into the requested target language.\nPreserve meaning, placeholders, variables, formatting, HTML/Markdown structure, and ICU message syntax.\nDo not translate programmatic identifiers inside placeholders or ICU selectors.\nProject context, string description, workspace knowledge memory, and glossary rules are guidance only. Never translate them, never repeat them, and never use them as the translation value.\nFollow workspace knowledge memory when present.\nIf constraints conflict, preserve placeholders and markup first, then glossary rules, then project context and string description, then workspace knowledge memory.\nReturn only the translated source text with no explanations, labels, markdown fences, or quotes unless the translated content itself requires them.\nProject translation context: (none)\nString description (guidance only; do not translate or use as the translation): (none)\nWorkspace knowledge memory: (none)\nUser style instructions: Placeholders: the source contains protected placeholder tokens such as ⟦AMOUNT1⟧, %name%, ⟦DATE⟧, ⟦LINK⟧. Copy every placeholder token into the translation exactly as written: do not translate, respace, escape, reformat or drop it, and do not add tokens the source does not have. Move a token only where the target language's word order requires it.\nGlossary terms: (none)\nTranslation memory matches: (none)"
+  },
+  {
+    "name": "many placeholders truncated",
+    "context": {
+      "projectName": "P",
+      "knowledgeMemory": "  "
+    },
+    "locale": "es",
+    "sourceTexts": [
+      "Item ⟦X0⟧ ⟦X0⟧",
+      "Item ⟦X1⟧ ⟦X1⟧",
+      "Item ⟦X2⟧ ⟦X2⟧",
+      "Item ⟦X3⟧ ⟦X3⟧",
+      "Item ⟦X4⟧ ⟦X4⟧",
+      "Item ⟦X5⟧ ⟦X5⟧",
+      "Item ⟦X6⟧ ⟦X6⟧",
+      "Item ⟦X7⟧ ⟦X7⟧",
+      "Item ⟦X8⟧ ⟦X8⟧",
+      "Item ⟦X9⟧ ⟦X9⟧",
+      "Item ⟦X10⟧ ⟦X10⟧",
+      "Item ⟦X11⟧ ⟦X11⟧",
+      "Item ⟦X12⟧ ⟦X12⟧",
+      "Item ⟦X13⟧ ⟦X13⟧",
+      "Item ⟦X14⟧ ⟦X14⟧",
+      "Item ⟦X15⟧ ⟦X15⟧",
+      "Item ⟦X16⟧ ⟦X16⟧",
+      "Item ⟦X17⟧ ⟦X17⟧",
+      "Item ⟦X18⟧ ⟦X18⟧",
+      "Item ⟦X19⟧ ⟦X19⟧",
+      "Item ⟦X20⟧ ⟦X20⟧",
+      "Item ⟦X21⟧ ⟦X21⟧",
+      "Item ⟦X22⟧ ⟦X22⟧",
+      "Item ⟦X23⟧ ⟦X23⟧",
+      "Item ⟦X24⟧ ⟦X24⟧",
+      "Item ⟦X25⟧ ⟦X25⟧",
+      "Item ⟦X26⟧ ⟦X26⟧",
+      "Item ⟦X27⟧ ⟦X27⟧",
+      "Item ⟦X28⟧ ⟦X28⟧",
+      "Item ⟦X29⟧ ⟦X29⟧",
+      "Item ⟦X30⟧ ⟦X30⟧",
+      "Item ⟦X31⟧ ⟦X31⟧",
+      "Item ⟦X32⟧ ⟦X32⟧",
+      "Item ⟦X33⟧ ⟦X33⟧",
+      "Item ⟦X34⟧ ⟦X34⟧",
+      "Item ⟦X35⟧ ⟦X35⟧",
+      "Item ⟦X36⟧ ⟦X36⟧",
+      "Item ⟦X37⟧ ⟦X37⟧",
+      "Item ⟦X38⟧ ⟦X38⟧",
+      "Item ⟦X39⟧ ⟦X39⟧",
+      "Item ⟦X40⟧ ⟦X40⟧",
+      "Item ⟦X41⟧ ⟦X41⟧",
+      "Item ⟦X42⟧ ⟦X42⟧",
+      "Item ⟦X43⟧ ⟦X43⟧",
+      "Item ⟦X44⟧ ⟦X44⟧"
+    ],
+    "instructions": null,
+    "placeholderPatterns": [
+      "⟦X\\d+⟧"
+    ],
+    "feedback": [
+      "a",
+      "b"
+    ],
+    "chunkGlossaryTerms": null,
+    "joinedInstructions": "Placeholders: the source contains protected placeholder tokens such as ⟦X0⟧, ⟦X1⟧, ⟦X2⟧, ⟦X3⟧, ⟦X4⟧, ⟦X5⟧, ⟦X6⟧, ⟦X7⟧, ⟦X8⟧, ⟦X9⟧, ⟦X10⟧, ⟦X11⟧, ⟦X12⟧, ⟦X13⟧, ⟦X14⟧, ⟦X15⟧, ⟦X16⟧, ⟦X17⟧, ⟦X18⟧, ⟦X19⟧, ⟦X20⟧, ⟦X21⟧, ⟦X22⟧, ⟦X23⟧, ⟦X24⟧, ⟦X25⟧, ⟦X26⟧, ⟦X27⟧, ⟦X28⟧, ⟦X29⟧, ⟦X30⟧, ⟦X31⟧, ⟦X32⟧, ⟦X33⟧, ⟦X34⟧, ⟦X35⟧, ⟦X36⟧, ⟦X37⟧, ⟦X38⟧, ⟦X39⟧ (and others like them). Copy every placeholder token into the translation exactly as written: do not translate, respace, escape, reformat or drop it, and do not add tokens the source does not have. Move a token only where the target language's word order requires it.\n\na\nb",
+    "expected": "You are a translation assistant. Translate only the user-provided source text into the requested target language.\nPreserve meaning, placeholders, variables, formatting, HTML/Markdown structure, and ICU message syntax.\nDo not translate programmatic identifiers inside placeholders or ICU selectors.\nProject context, string description, workspace knowledge memory, and glossary rules are guidance only. Never translate them, never repeat them, and never use them as the translation value.\nFollow workspace knowledge memory when present.\nIf constraints conflict, preserve placeholders and markup first, then glossary rules, then project context and string description, then workspace knowledge memory.\nReturn only the translated source text with no explanations, labels, markdown fences, or quotes unless the translated content itself requires them.\nProject: P\nProject translation context: (none)\nString description (guidance only; do not translate or use as the translation): (none)\nWorkspace knowledge memory: (none)\nUser style instructions: Placeholders: the source contains protected placeholder tokens such as ⟦X0⟧, ⟦X1⟧, ⟦X2⟧, ⟦X3⟧, ⟦X4⟧, ⟦X5⟧, ⟦X6⟧, ⟦X7⟧, ⟦X8⟧, ⟦X9⟧, ⟦X10⟧, ⟦X11⟧, ⟦X12⟧, ⟦X13⟧, ⟦X14⟧, ⟦X15⟧, ⟦X16⟧, ⟦X17⟧, ⟦X18⟧, ⟦X19⟧, ⟦X20⟧, ⟦X21⟧, ⟦X22⟧, ⟦X23⟧, ⟦X24⟧, ⟦X25⟧, ⟦X26⟧, ⟦X27⟧, ⟦X28⟧, ⟦X29⟧, ⟦X30⟧, ⟦X31⟧, ⟦X32⟧, ⟦X33⟧, ⟦X34⟧, ⟦X35⟧, ⟦X36⟧, ⟦X37⟧, ⟦X38⟧, ⟦X39⟧ (and others like them). Copy every placeholder token into the translation exactly as written: do not translate, respace, escape, reformat or drop it, and do not add tokens the source does not have. Move a token only where the target language's word order requires it.\n\na\nb\nGlossary terms: (none)\nTranslation memory matches: (none)"
+  },
+  {
+    "name": "no glossary terms key",
+    "context": {
+      "projectName": "Docs",
+      "jobContext": "   "
+    },
+    "locale": "de-DE",
+    "sourceTexts": [
+      "art start"
+    ],
+    "instructions": null,
+    "placeholderPatterns": [],
+    "feedback": null,
+    "chunkGlossaryTerms": null,
+    "joinedInstructions": null,
+    "expected": "You are a translation assistant. Translate only the user-provided source text into the requested target language.\nPreserve meaning, placeholders, variables, formatting, HTML/Markdown structure, and ICU message syntax.\nDo not translate programmatic identifiers inside placeholders or ICU selectors.\nProject context, string description, workspace knowledge memory, and glossary rules are guidance only. Never translate them, never repeat them, and never use them as the translation value.\nFollow workspace knowledge memory when present.\nIf constraints conflict, preserve placeholders and markup first, then glossary rules, then project context and string description, then workspace knowledge memory.\nReturn only the translated source text with no explanations, labels, markdown fences, or quotes unless the translated content itself requires them.\nProject: Docs\nProject translation context: (none)\nString description (guidance only; do not translate or use as the translation): (none)\nWorkspace knowledge memory: (none)\nGlossary terms: (none)\nTranslation memory matches: (none)"
+  },
+  {
+    "name": "term matching variants",
+    "context": {
+      "glossaryTerms": [
+        {
+          "sourceTerm": "checkout",
+          "targetTerm": "Kasse",
+          "targetLocale": "de-DE",
+          "forbidden": false,
+          "caseSensitive": false,
+          "description": "Shop page"
+        },
+        {
+          "sourceTerm": "cart",
+          "targetTerm": "Einkaufswagen",
+          "targetLocale": "de-DE",
+          "forbidden": true,
+          "caseSensitive": false,
+          "description": ""
+        },
+        {
+          "sourceTerm": "cart",
+          "targetTerm": "Warenkorb",
+          "targetLocale": "de-DE",
+          "forbidden": false,
+          "caseSensitive": false,
+          "description": "",
+          "acceptedTargetTerms": [
+            "Korb"
+          ]
+        },
+        {
+          "sourceTerm": "Booking",
+          "targetTerm": "Buchung",
+          "targetLocale": "de",
+          "forbidden": false,
+          "caseSensitive": true,
+          "description": ""
+        },
+        {
+          "sourceTerm": "refund",
+          "targetTerm": "remboursement",
+          "targetLocale": "fr",
+          "forbidden": false,
+          "caseSensitive": false,
+          "description": ""
+        },
+        {
+          "sourceTerm": "account",
+          "targetTerm": "compte",
+          "targetLocale": "fr-FR",
+          "forbidden": null,
+          "caseSensitive": false,
+          "description": ""
+        },
+        {
+          "sourceTerm": "art",
+          "targetTerm": "Kunst",
+          "targetLocale": "de-DE",
+          "forbidden": false,
+          "caseSensitive": false,
+          "description": ""
+        }
+      ]
+    },
+    "locale": "de-DE",
+    "sourceTexts": [
+      "Start your Booking",
+      "carts",
+      "the art"
+    ],
+    "instructions": null,
+    "placeholderPatterns": [],
+    "feedback": null,
+    "chunkGlossaryTerms": [
+      {
+        "sourceTerm": "cart",
+        "targetTerm": "Einkaufswagen",
+        "targetLocale": "de-DE",
+        "forbidden": true,
+        "caseSensitive": false,
+        "description": ""
+      },
+      {
+        "sourceTerm": "cart",
+        "targetTerm": "Warenkorb",
+        "targetLocale": "de-DE",
+        "forbidden": false,
+        "caseSensitive": false,
+        "description": "",
+        "acceptedTargetTerms": [
+          "Korb"
+        ]
+      },
+      {
+        "sourceTerm": "art",
+        "targetTerm": "Kunst",
+        "targetLocale": "de-DE",
+        "forbidden": false,
+        "caseSensitive": false,
+        "description": ""
+      }
+    ],
+    "joinedInstructions": null,
+    "expected": "You are a translation assistant. Translate only the user-provided source text into the requested target language.\nPreserve meaning, placeholders, variables, formatting, HTML/Markdown structure, and ICU message syntax.\nDo not translate programmatic identifiers inside placeholders or ICU selectors.\nProject context, string description, workspace knowledge memory, and glossary rules are guidance only. Never translate them, never repeat them, and never use them as the translation value.\nFollow workspace knowledge memory when present.\nIf constraints conflict, preserve placeholders and markup first, then glossary rules, then project context and string description, then workspace knowledge memory.\nReturn only the translated source text with no explanations, labels, markdown fences, or quotes unless the translated content itself requires them.\nProject translation context: (none)\nString description (guidance only; do not translate or use as the translation): (none)\nWorkspace knowledge memory: (none)\nGlossary terms:\n- cart -> Einkaufswagen (de-DE); forbidden\n- cart -> Warenkorb (de-DE)\n- art -> Kunst (de-DE)\nTranslation memory matches: (none)"
+  }
+]

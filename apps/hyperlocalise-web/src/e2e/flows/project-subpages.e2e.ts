@@ -10,31 +10,43 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it } from "vite-plus/test";
 
+import { jobsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-page-content.messages";
+import { branchesPageMessages } from "@/packages/projects/managing-branches/branches-page.messages";
+import { qaProjectMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/qa/qa-project.messages";
+import { projectSettingsPageContentMessages } from "@/packages/projects/editing-project-settings/project-settings.messages";
+
 import { organizationPath } from "../constants";
-import { getE2ePage, loginAsAdmin, openPageWithHeading, useE2eBrowser } from "../fixtures/browser";
+import { getE2ePage, loginAsAdmin, openPage, useE2eBrowser } from "../fixtures/browser";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
+import { uiText } from "../helpers/ui-text";
 
 type ProjectPage = {
   path: string;
-  heading: string;
-  action?: string;
+  testId: string;
+  action?: MessageDescriptor;
 };
 
 const PROJECT_PAGES: ProjectPage[] = [
-  { path: "/strings", heading: "Queue" },
-  { path: "/jobs", heading: "Jobs", action: "Create job" },
-  { path: "/branches", heading: "Branches", action: "Create branch" },
-  { path: "/qa", heading: "Translation QA", action: "Run QA check" },
-  { path: "/reports", heading: "Reports" },
-  { path: "/knowledge", heading: "Guideline" },
-  { path: "/automations", heading: "Automations" },
+  { path: "/strings", testId: "content-editor-queue" },
+  { path: "/jobs", testId: "page-project-jobs", action: jobsPageContentMessages.createJob },
+  {
+    path: "/branches",
+    testId: "page-project-branches",
+    action: branchesPageMessages.createAction,
+  },
+  { path: "/qa", testId: "page-project-qa", action: qaProjectMessages.run },
+  { path: "/reports", testId: "page-reports" },
+  { path: "/knowledge", testId: "page-guidelines" },
+  { path: "/automations", testId: "page-automations" },
 ];
 
 describe("project sub-pages", () => {
   useE2eBrowser();
 
+  // @journey project.pages
   it("opens strings, jobs, branches, QA, reports, guideline, and automations", async () => {
     const page = getE2ePage();
     const identity = await loginAsAdmin(page);
@@ -42,17 +54,18 @@ describe("project sub-pages", () => {
     const projectPath = (suffix: string) =>
       organizationPath(fixture.organizationSlug, `/projects/${fixture.projectId}${suffix}`);
 
-    for (const { path, heading, action } of PROJECT_PAGES) {
-      await openPageWithHeading(page, projectPath(path), heading);
+    for (const { path, testId, action } of PROJECT_PAGES) {
+      await openPage(page, projectPath(path), testId);
       if (action) {
         await page
-          .getByRole("button", { name: action, exact: true })
+          .getByRole("button", { name: uiText(action), exact: true })
           .first()
           .waitFor({ state: "visible", timeout: 30_000 });
       }
     }
   }, 300_000);
 
+  // @journey project.edit
   it("saves the project description and keeps it after reload", async () => {
     const page = getE2ePage();
     await page.context().clearCookies();
@@ -62,12 +75,18 @@ describe("project sub-pages", () => {
       fixture.organizationSlug,
       `/projects/${fixture.projectId}/settings`,
     );
+    const descriptionInput = page.getByLabel(
+      uiText(projectSettingsPageContentMessages.descriptionLabel),
+      { exact: true },
+    );
     const description = `E2E description ${Date.now()}`;
 
-    await openPageWithHeading(page, settingsPath, "General");
-    const saveButton = page.getByRole("button", { name: "Save general settings" });
+    await openPage(page, settingsPath, "page-project-settings");
+    const saveButton = page.getByRole("button", {
+      name: uiText(projectSettingsPageContentMessages.saveGeneralSettings),
+    });
     await saveButton.waitFor({ state: "visible", timeout: 30_000 });
-    await page.getByLabel("Description", { exact: true }).fill(description);
+    await descriptionInput.fill(description);
     await expect.poll(() => saveButton.isEnabled(), { timeout: 10_000 }).toBe(true);
 
     const saveResponsePromise = page.waitForResponse(
@@ -81,11 +100,9 @@ describe("project sub-pages", () => {
     await expect.poll(() => saveButton.isEnabled(), { timeout: 30_000 }).toBe(false);
 
     await page.reload({ waitUntil: "domcontentloaded", timeout: 60_000 });
-    await page
-      .getByRole("heading", { name: "General", exact: true })
-      .waitFor({ state: "visible", timeout: 30_000 });
+    await page.getByTestId("page-project-settings").waitFor({ state: "visible", timeout: 30_000 });
     await expect
-      .poll(() => page.getByLabel("Description", { exact: true }).inputValue(), {
+      .poll(() => descriptionInput.inputValue(), {
         timeout: 30_000,
       })
       .toBe(description);

@@ -13,6 +13,7 @@
 import { redirect } from "next/navigation";
 
 import { OnboardingWizard } from "@/app/auth/onboarding/_components/onboarding-wizard";
+import { sessionDisplayName } from "@/components/workspace-setup/session-display-name";
 import { loadOnboardingContext } from "@/lib/onboarding/context";
 import { clearStoredOnboardingState } from "@/lib/workos/onboarding-state";
 import { getAppLocale } from "@/lib/app-i18n/server-locale";
@@ -33,7 +34,7 @@ export async function generateMetadata() {
 }
 
 export default async function OnboardingPage() {
-  const { onboardingState, auth } = await loadOnboardingContext();
+  const { session, onboardingState, auth } = await loadOnboardingContext();
 
   if (auth?.activeOrganization.slug) {
     if (onboardingState) {
@@ -48,5 +49,7 @@ export default async function OnboardingPage() {
     redirect("/auth/onboarding");
   }
 
-  return <OnboardingWizard />;
+  return (
+    <OnboardingWizard signedInAs={session.user ? sessionDisplayName(session.user) : undefined} />
+  );
 }

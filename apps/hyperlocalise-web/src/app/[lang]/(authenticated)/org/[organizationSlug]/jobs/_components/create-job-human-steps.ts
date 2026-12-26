@@ -34,7 +34,8 @@ export type CreateJobHumanStepsTemplate = Pick<
  *
  * - `none`: no template; the dialog's jobs only, as before;
  * - `apply_only`: the template starts with AI translation, so applying it makes the AI job
- *   per file as well, and the dialog makes no job of its own;
+ *   per file as well, or with a person's translate step, which can come after nothing; either
+ *   way the dialog makes no job of its own;
  * - `create_then_apply`: the dialog makes its job per file as before, then applies the template
  *   to that file with `after` set to the job, so the first human step waits for it.
  */
@@ -44,7 +45,14 @@ export function humanStepsMode(
   template: CreateJobHumanStepsTemplate | null,
 ): CreateJobHumanStepsMode {
   if (!template) return "none";
-  return template.head === "ai_translate" ? "apply_only" : "create_then_apply";
+  return template.head === "ai_translate" || startsWithTranslateStep(template)
+    ? "apply_only"
+    : "create_then_apply";
+}
+
+/** Whether a person translates first: the template's chains start with a translate task. */
+export function startsWithTranslateStep(template: CreateJobHumanStepsTemplate): boolean {
+  return template.steps[0]?.step === "translate";
 }
 
 /**
@@ -100,6 +108,8 @@ export function buildApplyBody(input: {
   sourceFileIds: string[];
   sourceLocale: string;
   targetLocales: string[];
+  /** The version branch the files are on; the default branch when empty. */
+  branch?: string | null;
   steps: Record<string, { assignment: JobTemplateResolvedAssignment }>;
   dueAt?: string;
   after?: string;
@@ -109,6 +119,7 @@ export function buildApplyBody(input: {
     sourceFileIds: input.sourceFileIds,
     sourceLocale: input.sourceLocale,
     targetLocales: input.targetLocales,
+    ...(input.branch ? { branch: input.branch } : {}),
     ...(input.after ? { after: input.after } : {}),
     ...(input.dueAt ? { dueAt: input.dueAt } : {}),
     ...(Object.keys(input.steps).length > 0 ? { steps: input.steps } : {}),

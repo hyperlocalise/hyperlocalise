@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { IssueSheetImportColumnMapping } from "@/packages/queries/creating-queries/issue-sheet-csv-import";
+
 import type {
   GoSvcAssignableIssueMember,
   GoSvcIssueListSummary,
@@ -27,6 +29,25 @@ import type {
   OrganizationIssuesListQuery,
 } from "./go-svc-client.types";
 import { issueSheetPath, orgIssueSheetPath, orgPath, type GoSvcRequest } from "./go-svc-request";
+
+export type GoSvcIssueSheetImportBody = {
+  content: string;
+  dryRun: boolean;
+  mapping: { csvHeader: string; target: IssueSheetImportColumnMapping }[];
+  /** Skips rows that cannot be imported; on when left out. Off, the first one stops the import. */
+  options?: { skipInvalidRows?: boolean };
+};
+
+export type GoSvcIssueSheetImportResult = {
+  dryRun: boolean;
+  totalRows: number;
+  created: number;
+  skippedDuplicates: number;
+  skippedInvalid: number;
+  warnings: { row: number; message: string }[];
+  errors: { row: number; message: string }[];
+  columnsCreated: { key: string; label: string }[];
+};
 
 export class GoSvcIssueSheetApi {
   readonly columns: GoSvcIssueSheetColumnsApi;
@@ -68,6 +89,19 @@ export class GoSvcIssueSheetApi {
         body,
         ...options,
       },
+    );
+  }
+
+  /** Creates queries from a CSV file; with `dryRun`, only says what it would create. */
+  importCsv(
+    organizationSlug: string,
+    projectId: string,
+    body: GoSvcIssueSheetImportBody,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ import: GoSvcIssueSheetImportResult }>(
+      `${issueSheetPath(organizationSlug, projectId)}/import`,
+      { method: "POST", body, ...options },
     );
   }
 
@@ -349,6 +383,27 @@ export class GoSvcIssueSheetCommentsApi {
     return this.request.empty(
       issueSheetPath(organizationSlug, projectId, issueId, "comments", commentId),
       { method: "DELETE", ...options },
+    );
+  }
+
+  retryAgentReply(
+    organizationSlug: string,
+    projectId: string,
+    issueId: string,
+    commentId: string,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<GoSvcRecord>(
+      issueSheetPath(
+        organizationSlug,
+        projectId,
+        issueId,
+        "comments",
+        commentId,
+        "agent-reply",
+        "retry",
+      ),
+      { method: "POST", ...options },
     );
   }
 }

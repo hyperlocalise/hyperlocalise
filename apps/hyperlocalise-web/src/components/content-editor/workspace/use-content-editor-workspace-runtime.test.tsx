@@ -12,16 +12,18 @@
  */
 // @vitest-environment happy-dom
 
+import { toast } from "sonner";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import {
+  contentEditorSegmentsFixture,
   createContentEditorWorkspaceState,
   mockValidateFormat,
 } from "@/components/content-editor/shared/content-editor.fixture";
 import { ContentEditorTestProviders } from "@/components/content-editor/shared/content-editor-test-utils";
 import type { ContentEditorSegmentConcordanceResult } from "@/components/content-editor/shared/dependencies";
-import type { ContentEditorFormatCheck } from "@/components/content-editor/shared/types";
+import type { ContentEditorFormatCheck } from "@/packages/strings/describing-strings/string-types";
 
 import { createCatWorkspace } from "./content-editor-workspace-orchestrator";
 import { findAdjacentSegmentIdMatching } from "./controllers/content-editor-navigation-controller";
@@ -207,6 +209,37 @@ describe("useContentEditorWorkspaceRuntime", () => {
     expect(store.getSegmentView("seg-02")?.targetText).toBe("Suggestion IA");
   });
 
+  it("keeps plural forms the translator wrote that a TM match lacks", () => {
+    const initialState = createContentEditorWorkspaceState({
+      fileContext: { targetLocale: "pl-PL" },
+      segments: contentEditorSegmentsFixture.map((segment) =>
+        segment.id === "seg-02"
+          ? {
+              ...segment,
+              sourceText: "{count, plural, one {# item} other {# items}}",
+              messageFormat: "icu",
+              targetLocale: "pl-PL",
+              targetText: "{count, plural, few {# elementy} other {stare}}",
+            }
+          : segment,
+      ),
+    });
+    const { result, store } = renderController(initialState);
+
+    act(() => {
+      result.current.dependencies.editing.onUseTmMatch("seg-02", {
+        id: "tm-1",
+        sourceText: "{count, plural, one {# item} other {# items}}",
+        targetText: "{count, plural, one {# element} other {# elementu}}",
+        matchPercent: 100,
+      });
+    });
+
+    expect(store.getSegmentView("seg-02")?.targetText).toBe(
+      "{count, plural, one {# element} few {# elementy} other {# elementu}}",
+    );
+  });
+
   it("does not write a TM match to the hidden single-target draft while variant editors are expected", () => {
     const { result, store } = renderController();
     store.groupVariants.expect("seg-02", "vi");
@@ -221,7 +254,7 @@ describe("useContentEditorWorkspaceRuntime", () => {
     });
 
     expect(store.getSegmentView("seg-02")?.targetText).toBe("");
-    expect(store.dirtySegmentIds.has("seg-02")).toBe(false);
+    expect(store.segments.dirtySegmentIds.has("seg-02")).toBe(false);
     expect(store.groupVariants.takeHeldText("seg-02", "vi")).toBe("Deuxième");
   });
 
@@ -248,7 +281,9 @@ describe("useContentEditorWorkspaceRuntime", () => {
       },
     });
 
-    await waitFor(() => expect(store.segmentFormatChecks["seg-02"]?.length).toBeGreaterThan(0));
+    await waitFor(() =>
+      expect(store.intelligenceState.segmentFormatChecks["seg-02"]?.length).toBeGreaterThan(0),
+    );
     expect(lookupSegmentConcordance).not.toHaveBeenCalled();
   });
 
@@ -266,7 +301,7 @@ describe("useContentEditorWorkspaceRuntime", () => {
       ],
     };
 
-    const { result, store } = renderController(undefined, {
+    const { store } = renderController(undefined, {
       services: {
         lookupSegmentConcordance: vi.fn().mockResolvedValue(concordance),
       },
@@ -277,12 +312,12 @@ describe("useContentEditorWorkspaceRuntime", () => {
     });
 
     await waitFor(() =>
-      expect(store.segmentIntelligence["seg-02"]?.translationMemoryMatches).toEqual([
+      expect(store.intelligenceState.bySegment["seg-02"]?.translationMemoryMatches).toEqual([
         expect.objectContaining({ id: "tm-1", targetText: "Deuxième" }),
       ]),
     );
     expect(store.getSegmentView("seg-02")?.targetText).toBe("");
-    expect(store.dirtySegmentIds.has("seg-02")).toBe(false);
+    expect(store.segments.dirtySegmentIds.has("seg-02")).toBe(false);
     expect(store.isLoadingConcordance).toBe(false);
   });
 
@@ -324,7 +359,7 @@ describe("useContentEditorWorkspaceRuntime", () => {
     });
 
     await waitFor(() => expect(store.isLoadingConcordance).toBe(false));
-    expect(store.segmentIntelligence["seg-02"]?.glossaryTerms).toEqual([
+    expect(store.intelligenceState.bySegment["seg-02"]?.glossaryTerms).toEqual([
       expect.objectContaining({ id: "term-1", target: "Deuxième" }),
     ]);
   });
@@ -342,7 +377,7 @@ describe("useContentEditorWorkspaceRuntime", () => {
         () =>
           new Promise<ContentEditorFormatCheck[]>((resolve) => setTimeout(() => resolve([]), 50)),
       );
-    const { result, store } = renderController(undefined, {
+    const { store } = renderController(undefined, {
       services: {
         lookupSegmentConcordance,
         validateFormat,
@@ -373,7 +408,7 @@ describe("useContentEditorWorkspaceRuntime", () => {
     });
 
     await waitFor(() =>
-      expect(store.segmentIntelligence["seg-02"]?.translationMemoryMatches).toEqual([
+      expect(store.intelligenceState.bySegment["seg-02"]?.translationMemoryMatches).toEqual([
         expect.objectContaining({ id: "tm-1", targetText: "Deuxième" }),
       ]),
     );
@@ -420,8 +455,8 @@ describe("useContentEditorWorkspaceRuntime", () => {
 
     expect(lookupSegmentConcordance).toHaveBeenCalledTimes(1);
     expect(store.getSegmentView("seg-02")?.targetText).toBe("");
-    expect(store.dirtySegmentIds.has("seg-02")).toBe(false);
-    expect(store.segmentIntelligence["seg-02"]?.translationMemoryMatches).toEqual([
+    expect(store.segments.dirtySegmentIds.has("seg-02")).toBe(false);
+    expect(store.intelligenceState.bySegment["seg-02"]?.translationMemoryMatches).toEqual([
       expect.objectContaining({ id: "tm-1", targetText: "Deuxième" }),
     ]);
   });
@@ -617,7 +652,7 @@ describe("useContentEditorWorkspaceRuntime", () => {
   });
 
   it("records concordance lookup failures as format checks after intelligence loads", async () => {
-    const { result, store } = renderController(undefined, {
+    const { store } = renderController(undefined, {
       services: {
         validateFormat: undefined,
         lookupSegmentConcordance: vi.fn().mockRejectedValue(new Error("TM unavailable")),
@@ -629,7 +664,7 @@ describe("useContentEditorWorkspaceRuntime", () => {
     });
 
     await waitFor(() =>
-      expect(store.segmentFormatChecks["seg-02"]).toEqual(
+      expect(store.intelligenceState.segmentFormatChecks["seg-02"]).toEqual(
         expect.arrayContaining([
           expect.objectContaining({
             id: "concordance-failed-seg-02",
@@ -651,7 +686,7 @@ describe("useContentEditorWorkspaceRuntime", () => {
       await result.current.dependencies.review.onReviewWithAi("seg-02");
     });
 
-    expect(store.segmentFormatChecks["seg-02"]).toEqual(
+    expect(store.intelligenceState.segmentFormatChecks["seg-02"]).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
           id: "ai-recommendation-failed-seg-02",
@@ -667,13 +702,13 @@ describe("useContentEditorWorkspaceRuntime", () => {
       review: { onApprove },
     });
 
-    const formatChecks = store.segmentFormatChecks["seg-02"];
+    const formatChecks = store.intelligenceState.segmentFormatChecks["seg-02"];
     await act(async () => {
       await result.current.dependencies.review.onApprove("seg-02", "Deuxième");
     });
 
     expect(onApprove).toHaveBeenCalledWith("seg-02", "Deuxième", { formatChecks });
-    expect(store.selectedSegmentId).toBe("seg-03");
+    expect(store.queue.selectedSegmentId).toBe("seg-03");
     expect(store.getSegmentView("seg-02")?.status).toBe("reviewed");
   });
 
@@ -700,7 +735,7 @@ describe("useContentEditorWorkspaceRuntime", () => {
       await approvePromise;
     });
 
-    expect(store.selectedSegmentId).toBe("seg-01");
+    expect(store.queue.selectedSegmentId).toBe("seg-01");
     expect(store.getSegmentView("seg-02")?.status).toBe("reviewed");
     expect(store.isApproving).toBe(false);
   });
@@ -712,13 +747,15 @@ describe("useContentEditorWorkspaceRuntime", () => {
       },
     });
 
-    await waitFor(() => expect(store.segmentFormatChecks["seg-02"]?.length).toBeGreaterThan(0));
+    await waitFor(() =>
+      expect(store.intelligenceState.segmentFormatChecks["seg-02"]?.length).toBeGreaterThan(0),
+    );
 
     await act(async () => {
       await result.current.dependencies.review.onApprove("seg-02", "Deuxième");
     });
 
-    expect(store.segmentFormatChecks["seg-02"]).toEqual(
+    expect(store.intelligenceState.segmentFormatChecks["seg-02"]).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
           id: "save-failed-seg-02",
@@ -726,13 +763,13 @@ describe("useContentEditorWorkspaceRuntime", () => {
         }),
       ]),
     );
-    expect(store.selectedSegmentId).toBe("seg-02");
+    expect(store.queue.selectedSegmentId).toBe("seg-02");
   });
 
   it("stores comment post errors without losing the current segment", async () => {
     const { result, store } = renderController(undefined, {
       review: {
-        onAddComment: vi.fn().mockRejectedValue(new Error("Failed to post comment.")),
+        onAddComment: vi.fn().mockRejectedValue(new Error("Couldn't post the comment.")),
       },
     });
 
@@ -743,10 +780,10 @@ describe("useContentEditorWorkspaceRuntime", () => {
           type: "comment",
         });
       }),
-    ).rejects.toThrow("Failed to post comment.");
+    ).rejects.toThrow("Couldn't post the comment.");
 
-    expect(store.commentPostError).toBe("Failed to post comment.");
-    expect(store.selectedSegmentId).toBe("seg-02");
+    expect(store.segments.commentPostError).toBe("Couldn't post the comment.");
+    expect(store.queue.selectedSegmentId).toBe("seg-02");
   });
 
   it("switches segments without prompting when the current segment is dirty", () => {
@@ -765,8 +802,8 @@ describe("useContentEditorWorkspaceRuntime", () => {
 
     expect(store.unsavedNavigationPrompt).toBeNull();
     expect(onSelectSegment).toHaveBeenCalledWith("seg-03");
-    expect(store.selectedSegmentId).toBe("seg-03");
-    expect(store.dirtySegmentIds.has("seg-02")).toBe(true);
+    expect(store.queue.selectedSegmentId).toBe("seg-03");
+    expect(store.segments.dirtySegmentIds.has("seg-02")).toBe(true);
   });
 
   it("loads the next queue page when Next is pressed at the loaded boundary", () => {
@@ -852,7 +889,7 @@ describe("useContentEditorWorkspaceRuntime", () => {
     });
 
     expect(onLoadMoreQueue).toHaveBeenCalledTimes(1);
-    expect(store.selectedSegmentId).toBe("seg-03");
+    expect(store.queue.selectedSegmentId).toBe("seg-03");
   });
 
   it("does not call load-more when a next loaded segment already exists", () => {
@@ -867,7 +904,34 @@ describe("useContentEditorWorkspaceRuntime", () => {
     });
 
     expect(onLoadMoreQueue).not.toHaveBeenCalled();
-    expect(store.selectedSegmentId).toBe("seg-03");
+    expect(store.queue.selectedSegmentId).toBe("seg-03");
+  });
+
+  it("offers the untranslated list when the next untranslated string is too far down", async () => {
+    // Without the page on screen the result falls back to a toast.
+    const told = vi.spyOn(toast, "warning");
+    const onQueueFilterChange = vi.fn();
+    const { result, store } = renderController(undefined, {
+      hasMoreQueue: true,
+      onLoadMoreQueue: vi.fn(),
+      findNextUntranslated: async () => ({ segmentId: "seg-far", rowsAhead: 52_000 }),
+      onQueueFilterChange,
+    });
+    const lastId = store.filteredQueueSegments.at(-1)!.id;
+
+    await act(async () => {
+      result.current.dependencies.navigation.onSelectSegment(lastId);
+      result.current.dependencies.navigation.onNextUntranslatedSegment?.();
+    });
+
+    expect(told).toHaveBeenCalledWith(
+      "The next untranslated string is 52,000 strings further down",
+      expect.objectContaining({ action: expect.objectContaining({ label: "Show untranslated" }) }),
+    );
+    const { action } = told.mock.lastCall![1] as unknown as { action: { onClick: () => void } };
+    action.onClick();
+    expect(onQueueFilterChange).toHaveBeenCalledWith("untranslated");
+    told.mockRestore();
   });
 
   it("does not re-select when focusing the current dirty segment", () => {
@@ -886,8 +950,8 @@ describe("useContentEditorWorkspaceRuntime", () => {
 
     expect(store.unsavedNavigationPrompt).toBeNull();
     expect(onSelectSegment).not.toHaveBeenCalled();
-    expect(store.selectedSegmentId).toBe("seg-02");
-    expect(store.dirtySegmentIds.has("seg-02")).toBe(true);
+    expect(store.queue.selectedSegmentId).toBe("seg-02");
+    expect(store.segments.dirtySegmentIds.has("seg-02")).toBe(true);
   });
 
   it("prompts before route navigation when any segment is dirty", () => {
@@ -920,6 +984,8 @@ describe("useContentEditorWorkspaceRuntime", () => {
     });
 
     act(() => {
+      // Bulk approve skips untranslated rows, so both ticked rows get text.
+      store.setTargetText("seg-02", "Deuxième");
       store.toggleSegmentChecked("seg-02", true);
       store.toggleSegmentChecked("seg-03", true);
     });
@@ -929,7 +995,7 @@ describe("useContentEditorWorkspaceRuntime", () => {
     });
 
     expect(onApprove).toHaveBeenCalledTimes(2);
-    expect(store.checkedSegmentIds.size).toBe(0);
+    expect(store.queue.checkedSegmentIds.size).toBe(0);
   });
 
   it("delegates queue filter changes to the parent when server filtering is enabled", () => {
@@ -959,14 +1025,16 @@ describe("useContentEditorWorkspaceRuntime", () => {
       },
     });
 
-    await waitFor(() => expect(store.segmentFormatChecks["seg-02"]?.length).toBeGreaterThan(0));
+    await waitFor(() =>
+      expect(store.intelligenceState.segmentFormatChecks["seg-02"]?.length).toBeGreaterThan(0),
+    );
 
     await act(async () => {
       await result.current.dependencies.review.onAskQuestion("seg-02");
     });
 
-    expect(store.revealedAgentContextSegmentIds.has("seg-02")).toBe(true);
-    expect(store.segmentIntelligence["seg-02"]?.agentContext).toBe(
+    expect(store.intelligenceState.revealedAgentContextSegmentIds.has("seg-02")).toBe(true);
+    expect(store.intelligenceState.bySegment["seg-02"]?.agentContext).toBe(
       "Hero title on the sign-in page.",
     );
   });
@@ -1000,7 +1068,7 @@ describe("useContentEditorWorkspaceRuntime", () => {
   it("does not request an AI recommendation when context is loaded via panel visibility", async () => {
     const lookupSegmentContext = vi.fn().mockResolvedValue("Cached context from the repository.");
     const generateAiRecommendation = vi.fn();
-    const { result, store } = renderController(undefined, {
+    const { store } = renderController(undefined, {
       services: {
         lookupSegmentContext,
         generateAiRecommendation,
@@ -1088,7 +1156,7 @@ describe("useContentEditorWorkspaceRuntime", () => {
 
   it("lazy-loads cached agent context for the selected segment", async () => {
     const lookupSegmentContext = vi.fn().mockResolvedValue("Cached context from the repository.");
-    const { result, store } = renderController(undefined, {
+    const { store } = renderController(undefined, {
       services: {
         lookupSegmentContext,
       },
@@ -1099,11 +1167,11 @@ describe("useContentEditorWorkspaceRuntime", () => {
     });
 
     await waitFor(() =>
-      expect(store.segmentIntelligence["seg-02"]?.agentContext).toBe(
+      expect(store.intelligenceState.bySegment["seg-02"]?.agentContext).toBe(
         "Cached context from the repository.",
       ),
     );
-    expect(store.revealedAgentContextSegmentIds.has("seg-02")).toBe(true);
+    expect(store.intelligenceState.revealedAgentContextSegmentIds.has("seg-02")).toBe(true);
     expect(lookupSegmentContext).toHaveBeenCalledWith(expect.objectContaining({ id: "seg-02" }), {
       cachedOnly: true,
     });
@@ -1134,7 +1202,7 @@ describe("useContentEditorWorkspaceRuntime", () => {
     const lookupSegmentContext = vi.fn().mockResolvedValue(null);
     const nextLookupSegmentContext = vi.fn().mockResolvedValue("Cached context from another repo.");
     const services = { lookupSegmentContext };
-    const { result, rerender, store } = renderController(undefined, { services });
+    const { rerender, store } = renderController(undefined, { services });
 
     act(() => {
       showDetailsStack(store);
@@ -1150,7 +1218,7 @@ describe("useContentEditorWorkspaceRuntime", () => {
     });
 
     await waitFor(() =>
-      expect(store.segmentIntelligence["seg-02"]?.agentContext).toBe(
+      expect(store.intelligenceState.bySegment["seg-02"]?.agentContext).toBe(
         "Cached context from another repo.",
       ),
     );
@@ -1178,13 +1246,13 @@ describe("useContentEditorWorkspaceRuntime", () => {
       await result.current.dependencies.review.onAskQuestion("seg-02");
     });
 
-    expect(store.segmentIntelligence["seg-02"]?.agentContext).toBeNull();
+    expect(store.intelligenceState.bySegment["seg-02"]?.agentContext).toBeNull();
 
     services.lookupSegmentContext = nextLookupSegmentContext;
     rerender();
 
     await waitFor(() =>
-      expect(store.segmentIntelligence["seg-02"]?.agentContext).toBe(
+      expect(store.intelligenceState.bySegment["seg-02"]?.agentContext).toBe(
         "Cached context from the repository.",
       ),
     );
@@ -1218,7 +1286,7 @@ describe("useContentEditorWorkspaceRuntime", () => {
     expect(lookupSegmentContext).toHaveBeenCalledWith(expect.objectContaining({ id: "seg-02" }), {
       forceRefresh: true,
     });
-    expect(store.segmentIntelligence["seg-02"]?.agentContext).toBe("Updated context.");
+    expect(store.intelligenceState.bySegment["seg-02"]?.agentContext).toBe("Updated context.");
   });
 
   it("records context lookup failures as format checks", async () => {
@@ -1234,14 +1302,16 @@ describe("useContentEditorWorkspaceRuntime", () => {
       },
     });
 
-    await waitFor(() => expect(store.segmentFormatChecks["seg-02"]?.length).toBeGreaterThan(0));
+    await waitFor(() =>
+      expect(store.intelligenceState.segmentFormatChecks["seg-02"]?.length).toBeGreaterThan(0),
+    );
 
     await act(async () => {
       await result.current.dependencies.review.onAskQuestion("seg-02");
     });
 
     await waitFor(() =>
-      expect(store.segmentFormatChecks["seg-02"]).toEqual(
+      expect(store.intelligenceState.segmentFormatChecks["seg-02"]).toEqual(
         expect.arrayContaining([
           expect.objectContaining({
             id: "context-lookup-failed-seg-02",

@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { WorkOS } from "@workos-inc/node";
+import { DomainDataState, WorkOS } from "@workos-inc/node";
 
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 import { membershipRoleToWorkosRoleSlug } from "@/lib/workos/membership-role";
@@ -19,6 +19,8 @@ const DEFAULT_EMULATOR_HOSTNAME = "localhost";
 const DEFAULT_EMULATOR_PORT = 4100;
 const DEFAULT_API_KEY = "sk_test_default";
 const DEFAULT_CLIENT_ID = "client_emulator_e2e";
+/** The test control of docker/workos-emulator-e2e/server.mjs, published on the host. */
+const EMULATOR_CONTROL_URL = process.env.E2E_WORKOS_CONTROL_URL ?? "http://localhost:4090";
 
 export function getEmulatorBaseUrl() {
   const hostname = process.env.WORKOS_API_HOSTNAME?.trim() || DEFAULT_EMULATOR_HOSTNAME;
@@ -55,6 +57,64 @@ export async function assertEmulatorReady() {
       `workos-emulate is not healthy at ${healthUrl} (status ${response.status}). Start it with \`vp run e2e:emulator\`.`,
     );
   }
+}
+
+/** Calls WorkOS's API for what its SDK does not offer, and returns the answer. */
+export async function emulatorRequest<T>(
+  method: "POST" | "PUT",
+  path: string,
+  body: unknown,
+): Promise<T> {
+  const apiKey = process.env.WORKOS_API_KEY?.trim() || DEFAULT_API_KEY;
+  const response = await fetch(new URL(path, getEmulatorBaseUrl()), {
+    method,
+    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const text = await response.text();
+  if (!response.ok) {
+    throw new Error(`${method} ${path}: ${response.status} ${text}`);
+  }
+  return (text ? JSON.parse(text) : undefined) as T;
+}
+
+/** Changes what only WorkOS itself, or its dashboard, can change. */
+async function emulatorControl(path: string) {
+  const url = new URL(path, EMULATOR_CONTROL_URL);
+  const response = await fetch(url, { method: "POST" });
+  if (!response.ok) {
+    throw new Error(`${url} answered ${response.status}: ${await response.text()}`);
+  }
+}
+
+/** Makes a WorkOS invitation expire now, instead of days after it was sent. */
+export async function expireInvitation(invitationId: string) {
+  await emulatorControl(`/invitations/${invitationId}/expire`);
+}
+
+/**
+ * Connects an organization to its company's identity provider. From then on, members with an email
+ * address at this domain can only sign in there. Returns the connection's id.
+ */
+export async function requireSingleSignOn(organizationId: string, domain: string) {
+  await createEmulatorWorkosClient().organizations.updateOrganization({
+    organization: organizationId,
+    domainData: [{ domain, state: DomainDataState.Verified }],
+  });
+  const { id } = await emulatorRequest<{ id: string }>("POST", "/connections", {
+    organization_id: organizationId,
+    connection_type: "OktaSAML",
+    saml_options: { idp_metadata_url: `https://${domain}/saml/metadata` },
+  });
+  await emulatorControl(`/organizations/${organizationId}/require-sso`);
+  return id;
+}
+
+/** Switches a connection to an identity provider off or on, as an admin does in WorkOS. */
+export async function switchConnection(connectionId: string, state: "on" | "off") {
+  await emulatorControl(
+    `/connections/${connectionId}/${state === "on" ? "activate" : "deactivate"}`,
+  );
 }
 
 export function roleSlugForE2e(role: OrganizationMembershipRole) {

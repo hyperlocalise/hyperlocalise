@@ -14,11 +14,15 @@ import { and, eq } from "drizzle-orm";
 import { parseDocument, stringify as stringifyYaml } from "yaml";
 
 import { db, schema } from "@/lib/database/client";
-import { getFileStorageAdapter } from "@/lib/file-storage/get-file-storage-adapter";
+import { getStoredFileStore, type StoredFileLocator } from "@/lib/file-storage/stored-file-store";
 import { createStoredFile, getStoredFileForJobScope, sha256Hex } from "@/lib/file-storage/records";
 import type { GetStoredObjectResult } from "@/lib/file-storage/types";
+import { createLogger } from "@/lib/log";
+import { safeErrorLogFields } from "@/lib/safe-error-log-fields";
 
 import type { VisualWorkflowNodeExecutionResult } from "./execution-result";
+
+const logger = createLogger("visual-workflow-file");
 
 export const VISUAL_WORKFLOW_FILE_MAX_BYTES = 5 * 1024 * 1024;
 
@@ -46,7 +50,7 @@ export type FileReadDependencies = {
     projectId?: string | null;
     fileId: string;
   }): Promise<StoredFileForRead | null>;
-  getObject(input: { keyOrUrl: string }): Promise<GetStoredObjectResult | null>;
+  getObject(file: StoredFileLocator): Promise<GetStoredObjectResult | null>;
 };
 
 type StoredFileForWrite = {
@@ -114,7 +118,7 @@ const resolveWorkflowFileActor: ResolveFileActor = async (input) => {
 const defaultFileReadDependencies: FileReadDependencies = {
   resolveActor: resolveWorkflowFileActor,
   findFile: (input) => getStoredFileForJobScope(input),
-  getObject: (input) => getFileStorageAdapter().get(input),
+  getObject: (file) => getStoredFileStore().read(file),
 };
 
 const defaultFileWriteDependencies: FileWriteDependencies = {
@@ -452,7 +456,11 @@ export async function loadWorkflowStoredFile(input: {
         message: "The stored file exceeds the workflow size limit.",
       };
     }
-    const storedObject = await dependencies.getObject({ keyOrUrl: file.storageKey });
+    const storedObject = await dependencies.getObject({
+      id: file.id,
+      organizationId: input.organizationId,
+      storageKey: file.storageKey,
+    });
     if (!storedObject) {
       return {
         ok: false,
@@ -480,7 +488,11 @@ export async function loadWorkflowStoredFile(input: {
         content: read.content,
       },
     };
-  } catch {
+  } catch (error) {
+    logger.error(
+      { organizationId: input.organizationId, ...safeErrorLogFields(error) },
+      "workflow file could not be read",
+    );
     return { ok: false, code: "file_read_failed", message: "The stored file could not be read." };
   }
 }
@@ -527,7 +539,11 @@ export async function executeFileReadNode(input: {
       return fileReadError("file_too_large", "The stored file exceeds the workflow size limit.");
     }
 
-    const storedObject = await dependencies.getObject({ keyOrUrl: file.storageKey });
+    const storedObject = await dependencies.getObject({
+      id: file.id,
+      organizationId: input.organizationId,
+      storageKey: file.storageKey,
+    });
     if (!storedObject) {
       return fileReadError("stored_file_content_missing", "The stored file content is missing.");
     }
@@ -569,7 +585,11 @@ export async function executeFileReadNode(input: {
         metadata: file.metadata,
       },
     };
-  } catch {
+  } catch (error) {
+    logger.error(
+      { organizationId: input.organizationId, ...safeErrorLogFields(error) },
+      "workflow file could not be read",
+    );
     return fileReadError("file_read_failed", "The stored file could not be read.");
   }
 }
@@ -711,7 +731,11 @@ export async function executeFileWriteNode(input: {
       throw error;
     }
     return fileWriteOutput(file, { encoding: input.encoding, locale, sourceFileId });
-  } catch {
+  } catch (error) {
+    logger.error(
+      { organizationId: input.organizationId, ...safeErrorLogFields(error) },
+      "workflow file could not be written",
+    );
     return fileWriteError("file_write_failed", "The stored file could not be written.");
   }
 }

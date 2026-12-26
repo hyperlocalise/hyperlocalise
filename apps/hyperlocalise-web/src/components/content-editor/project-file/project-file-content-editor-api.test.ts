@@ -242,6 +242,31 @@ describe("fetchProjectFileContentEditorQueuePage", () => {
     expect(goSvcQueue).not.toHaveBeenCalled();
     expect(contentEditorQueueGetMock).toHaveBeenCalled();
   });
+
+  it("sends go-svc the person's time zone with an advanced filter only", async () => {
+    const goSvcQueue = vi.fn().mockResolvedValue(createCatQueueResponse());
+    const queueAdvanced = JSON.stringify({ addedFrom: "2026-11-10" });
+    const base = {
+      ...contentEditorApiTestContext,
+      projectSource: "native" as const,
+      search: "",
+      queueFilter: "all" as const,
+      queueSort: "file_order" as const,
+      limit: 50,
+      offset: 0,
+      intl: testIntl,
+      goSvcClient: { cat: { queue: goSvcQueue } } as never,
+    };
+
+    await fetchProjectFileContentEditorQueuePage({ ...base, queueAdvanced });
+    expect(goSvcQueue.mock.calls[0]?.[2]).toMatchObject({
+      queueAdvanced,
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    });
+
+    await fetchProjectFileContentEditorQueuePage(base);
+    expect(goSvcQueue.mock.calls[1]?.[2]).not.toHaveProperty("timeZone");
+  });
 });
 
 describe("fetchProjectFileContentEditorSegmentTarget", () => {

@@ -10,18 +10,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { z } from "zod";
+import { downloadPublicTranslationsQuerySchema } from "@/api/routes/public-translations/public-translations.schema";
 
-import { projectIdSchema } from "@/lib/projects/identity/project-id";
-
-export const publicImageProjectParamsSchema = z.object({
-  projectId: projectIdSchema,
+/** `skipUntranslatedStrings` is left out: it is for JSON and YAML files only. */
+export const downloadPublicFileQuerySchema = downloadPublicTranslationsQuerySchema.omit({
+  skipUntranslatedStrings: true,
 });
-
-export const downloadPublicImageQuerySchema = z.object({
-  sourcePath: z.string().trim().min(1).max(2048),
-  locale: z.string().trim().min(1).max(32),
-});
-
-export type PublicImageProjectParams = z.infer<typeof publicImageProjectParamsSchema>;
-export type DownloadPublicImageQuery = z.infer<typeof downloadPublicImageQuerySchema>;

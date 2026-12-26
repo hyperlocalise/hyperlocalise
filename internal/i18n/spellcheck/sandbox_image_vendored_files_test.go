@@ -14,6 +14,10 @@ func TestSandboxImageVendoredDictionaryFetchFilesMatch(t *testing.T) {
 		t.Fatal("runtime.Caller failed")
 	}
 	repoRoot := filepath.Clean(filepath.Join(filepath.Dir(thisFile), "../../.."))
+	if !filepath.IsAbs(thisFile) {
+		// Bazel compiles with repo-relative source paths; the test runs in the package directory.
+		repoRoot = filepath.Join("..", "..", "..")
+	}
 
 	pairs := []struct {
 		canonical string

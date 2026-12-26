@@ -30,7 +30,7 @@ import {
   contentEditorLayoutStorageKey,
   createDefaultContentEditorLayout,
   type ContentEditorLayoutModel,
-} from "./views/content-editor-workspace-layout-model";
+} from "@/packages/content-editor/arranging-panels/layout-model";
 
 vi.mock("./views/content-editor-view-outlet", () => ({
   ContentEditorViewOutlet: ({ id }: { id: string }) => <div data-testid={`view-${id}`} />,
@@ -58,7 +58,7 @@ function collapseRight(model: ContentEditorLayoutModel): ContentEditorLayoutMode
   return copy;
 }
 
-function popoutOf(view: "context" | "tm"): ContentEditorLayoutModel {
+function popoutOf(view: "key" | "tm"): ContentEditorLayoutModel {
   return {
     version: 1,
     root: {
@@ -79,8 +79,6 @@ describe("ContentEditorWorkspaceHost", () => {
 
   it("fetches for the views the docking layout shows", () => {
     const workspace = createCatWorkspace(createContentEditorWorkspaceState());
-    workspace.ui.setDockingWorkspaceEnabled(true);
-    workspace.ui.setViewMode("side-by-side");
     workspace.layout.openFamily("strings");
     expect([...workspace.visibleViews].sort()).toEqual(["files", "grid", "tm"]);
 
@@ -93,16 +91,14 @@ describe("ContentEditorWorkspaceHost", () => {
 
   it("keeps fetching for views popped out into another window", () => {
     const workspace = createCatWorkspace(createContentEditorWorkspaceState());
-    workspace.ui.setDockingWorkspaceEnabled(true);
-    workspace.ui.setViewMode("side-by-side");
     workspace.layout.openFamily("strings");
     workspace.layout.handleModelChanged(collapseRight(workspace.layout.model!), {
       reason: "collapse",
       isUserInteraction: true,
     });
 
-    workspace.layout.handlePopoutModelChanged("popout-1", popoutOf("context"));
-    expect([...workspace.visibleViews].sort()).toEqual(["context", "files", "grid"]);
+    workspace.layout.handlePopoutModelChanged("popout-1", popoutOf("key"));
+    expect([...workspace.visibleViews].sort()).toEqual(["files", "grid", "key"]);
 
     workspace.layout.handlePopoutClosed("popout-1");
     expect([...workspace.visibleViews]).toEqual(["files", "grid"]);
@@ -149,6 +145,24 @@ describe("ContentEditorWorkspaceHost", () => {
 
     act(() => workspace.layout.undo());
     await waitFor(() => expect(workspace.layout.isVisible("tm")).toBe(true));
+  });
+
+  it("points each sidebar's collapse arrow at its side after the sidebars swap", async () => {
+    const workspace = renderHost();
+    const arrows = () =>
+      screen
+        .getAllByRole("button", { name: "Collapse panel" })
+        .map((button) => button.querySelector("path")?.getAttribute("d"));
+    const before = arrows();
+    expect(before).toHaveLength(2);
+    expect(before[0]).not.toBe(before[1]);
+
+    const swapped: ContentEditorLayoutModel = JSON.parse(JSON.stringify(workspace.layout.model));
+    if (swapped.root.type === "split") swapped.root.children.reverse();
+    act(() => workspace.layout.requestModel(swapped));
+
+    await waitFor(() => expect(workspace.layout.slotOf("right")).toBe("left"));
+    expect(arrows()).toEqual(before);
   });
 
   it("puts the files panel and Details tools in icon rails the toggles act on", async () => {

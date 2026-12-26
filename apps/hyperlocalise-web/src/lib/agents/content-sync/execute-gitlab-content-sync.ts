@@ -10,10 +10,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, eq, inArray, like, sql } from "drizzle-orm";
+import { and, eq, like } from "drizzle-orm";
 
 import { db, schema } from "@/lib/database/client";
-import { storeRepositorySourceFile } from "@/lib/file-storage/upload-repository-source-files";
+import {
+  findUnchangedRepositorySourceFile,
+  storeRepositorySourceFile,
+  type UploadRepositorySourceFileResult,
+} from "@/lib/file-storage/upload-repository-source-files";
 import { normalizeSourcePath } from "@/lib/file-storage/records";
 import { resolveGitLabAccess } from "@/lib/gitlab/access";
 import { getGitLabProject } from "@/lib/gitlab/client";
@@ -21,19 +25,19 @@ import { createGitLabContentSyncReader } from "@/lib/gitlab/content-sync-reader"
 import { createGitLabContentSyncWriter } from "@/lib/gitlab/content-sync-writer";
 import { buildPullTranslationsBranchName } from "@/lib/agents/github/github-repository-automation-pull-translations-branch";
 import { isSafeRepositoryRelativePath } from "@/lib/i18n/safe-repository-path";
-import { waitForSourceFileVersionIngest } from "@/lib/intercom/wait-for-source-file-ingest";
 import { dispatchSourceBatchWhenSyncStored } from "@/lib/visual-workflows/dispatch/source-batch";
 import { createLogger } from "@/lib/log";
 import { serializeErrorForLog } from "@/lib/serialize-error-for-log";
+import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
-import {
-  hideKeysMissingFromSync,
-  unhideKeysSyncHid,
-} from "@/lib/projects/files/hide-keys-missing-from-sync";
-import { enqueueSourceFileIngestAfterUpload } from "@/lib/projects/files/source-file-ingest";
+import { DEFAULT_PROJECT_BRANCH_NAME } from "@/lib/projects/branches/project-branch-name";
+import { hideKeysMissingFromSync } from "@/lib/projects/files/hide-keys-missing-from-sync";
 import { settleUnchangedSourceFile } from "@/lib/projects/files/settle-unchanged-source-file";
 import { SYNC_REPORT_KEY_LIMIT } from "@/lib/projects/files/source-file-sync-report";
+import { tagSyncChanges } from "@/lib/sync/sync-changes";
 import { inferSupportedSourceUploadFormat } from "@/lib/translation/file-formats";
+import type { TranslationFileImportQueue } from "@/lib/workflow/types";
+import { createTranslationFileImportQueue } from "@/workflows/adapters";
 
 import {
   classifyContentSyncPath,
@@ -52,21 +56,25 @@ import {
 } from "./deliver-gitlab-translations";
 import { GITLAB_CONTENT_SYNC_UPLOAD_SURFACE, type ContentSyncConfig } from "./content-sync-types";
 import type { ContentSyncError, ContentSyncSummary } from "./execute-github-content-sync";
+import {
+  loadSyncReports,
+  markSyncReportsShown,
+  waitForIngest,
+  type ContentSyncFileReport,
+  type SyncedVersion,
+} from "./synced-source-files";
+import {
+  importExistingRepositoryTranslations,
+  type ExistingTranslationFile,
+  type ExistingTranslationsSummary,
+} from "./import-existing-repository-translations";
+
+export type { ContentSyncFileReport };
 
 const logger = createLogger("content-sync-gitlab");
 
-/** Ingest parses in a sandbox, so a file can take a while; files are waited for together. */
-const INGEST_WAIT_TIMEOUT_MS = 120_000;
-
-export type ContentSyncFileReport = {
-  /** How many keys were hidden, when more than `missingKeys` lists. */
-  missingKeyCount?: number;
-  path: string;
-  /** Keys whose clash still stands after this run: both sides changed, the project's text kept. */
-  clashes: string[];
-  /** Keys this run hid because the repository no longer has them. */
-  missingKeys: string[];
-};
+/** Source files checked, read and stored at once; providers rate-limit a burst of reads. */
+const SOURCE_FILE_CONCURRENCY = 6;
 
 /** The GitHub summary's shape, plus what a GitLab pull hid, left aside or couldn't settle. */
 export type GitLabContentSyncSummary = ContentSyncSummary & {
@@ -80,8 +88,10 @@ export type GitLabContentSyncSummary = ContentSyncSummary & {
   pulled: ContentSyncSummary["pulled"] & {
     /** Files under the provider folder that the path template or the locales didn't match. */
     unmatched: number;
-    /** Translation files seen in the repository; not imported, delivery owns them. */
+    /** Translation files seen in the repository; delivery owns them. */
     translationFiles: number;
+    /** With the sync's "import existing translations" on: what became of those files. */
+    existingTranslations?: ExistingTranslationsSummary;
     commitSha: string;
     /** Per file, the keys that clashed and the keys the repository no longer has. */
     files: ContentSyncFileReport[];
@@ -102,12 +112,15 @@ export type RepositoryContentSyncInput = {
   /** Tests inject a reader (and a writer, or no delivery); the app uses the workspace's connection. */
   reader?: ContentSyncRepositoryReader;
   writer?: ContentSyncRepositoryWriter;
+  /** Tests inject the queue existing translation files are imported through. */
+  importQueue?: TranslationFileImportQueue;
 };
 
 /** The repository's reader and writer, through the connection the sync names. */
 export type ResolvedContentSyncRepository = {
   reader: ContentSyncRepositoryReader;
-  writer: ContentSyncRepositoryWriter;
+  /** Left out when the connection may read but not write: the sync then pulls only. */
+  writer?: ContentSyncRepositoryWriter;
 };
 
 export async function executeGitLabContentSync(
@@ -177,7 +190,7 @@ async function resolveGitLabRepository(
 
 /**
  * Pulls a git repository's language files into the project over the provider's REST API, then
- * delivers approved translations as one review. Provider-neutral: GitLab and Bitbucket differ
+ * delivers approved translations as one review. Provider-neutral: GitHub, GitLab and Bitbucket differ
  * only in how the repository is reached (`resolveRepository`) and the upload surface they store.
  */
 export async function executeRepositoryContentSync(
@@ -256,6 +269,7 @@ export async function executeRepositoryContentSync(
   // The code each target locale's existing file uses, so delivery writes to the same name.
   const localeCodes = new Map<string, string>();
   let translationFiles = 0;
+  const translationPaths: { repositoryPath: string; relativePath: string; locale: string }[] = [];
   let unmatched = 0;
   for (const file of listing.value) {
     const relativePath = relativizeContentSyncPath(input.syncConfig.providerFolder, file.path);
@@ -272,6 +286,7 @@ export async function executeRepositoryContentSync(
     if (classified.kind === "translation") {
       translationFiles += 1;
       rememberLocaleCode(localeCodes, classified.locale, template.match(relativePath));
+      translationPaths.push({ repositoryPath: file.path, relativePath, locale: classified.locale });
       continue;
     }
     if (classified.kind === "unmatched" || !inferSupportedSourceUploadFormat(file.path)) {
@@ -331,35 +346,78 @@ export async function executeRepositoryContentSync(
   const failedPaths: string[] = [];
   const versions: SyncedVersion[] = [];
   const deliverable: GitLabDeliverySourceFile[] = [];
-  for (const file of sourceFiles) {
-    const content = await reader.readFile({
-      commitSha: head.value.commitSha,
-      path: file.repositoryPath,
-    });
-    if (isErr(content)) {
-      logger.warn(
-        { projectId: input.projectId, code: content.error.code },
-        "content sync could not read a source file",
-      );
+  // Whether delivery runs and so needs every source file's bytes.
+  const delivering = Boolean(writer);
+  const pullStartedAt = Date.now();
+  let providerReads = 0;
+  const contentIds = new Map(listing.value.map((file) => [file.path, file.contentId]));
+  // A file whose bytes the listing names (git's blob id) as the ones last stored isn't read
+  // again from the provider: its stored copy stands in. The rest are read a few at once, all at
+  // the run's commit, and come back in listing order.
+  const pulledFiles = await mapWithConcurrency(
+    sourceFiles,
+    SOURCE_FILE_CONCURRENCY,
+    async (
+      file,
+    ): Promise<
+      | { file: typeof file; error: string }
+      | { file: typeof file; content: Buffer | null; stored: UploadRepositorySourceFileResult }
+    > => {
+      const contentId = contentIds.get(file.repositoryPath) ?? null;
+      if (contentId) {
+        const unchanged = await findUnchangedRepositorySourceFile({
+          organizationId: input.organizationId,
+          projectId: input.projectId,
+          sourcePath: file.projectPath,
+          contentId,
+          uploadSurface: input.uploadSurface,
+          withContent: delivering,
+        });
+        if (unchanged) {
+          return { file, content: unchanged.content, stored: unchanged.result };
+        }
+      }
+      providerReads += 1;
+      const content = await reader.readFile({
+        commitSha: head.value.commitSha,
+        path: file.repositoryPath,
+      });
+      if (isErr(content)) {
+        logger.warn(
+          { projectId: input.projectId, code: content.error.code },
+          "content sync could not read a source file",
+        );
+        return { file, error: "could not be read" };
+      }
+      const stored = await storeRepositorySourceFile({
+        organizationId: input.organizationId,
+        projectId: input.projectId,
+        sourcePath: file.projectPath,
+        content: content.value,
+        contentId,
+        commitSha: head.value.commitSha,
+        workflowRunId: input.runId,
+        uploadSurface: input.uploadSurface,
+        skipUnchanged: "content",
+      });
+      return { file, content: content.value, stored };
+    },
+  );
+  for (const pulledFile of pulledFiles) {
+    const file = pulledFile.file;
+    if ("error" in pulledFile) {
       pulled.failed += 1;
-      failedPaths.push(`${file.repositoryPath} (could not be read)`);
+      failedPaths.push(`${file.repositoryPath} (${pulledFile.error})`);
       continue;
     }
-    deliverable.push({
-      relativePath: file.relativePath,
-      projectPath: file.projectPath,
-      content: content.value,
-    });
-    const stored = await storeRepositorySourceFile({
-      organizationId: input.organizationId,
-      projectId: input.projectId,
-      sourcePath: file.projectPath,
-      content: content.value,
-      commitSha: head.value.commitSha,
-      workflowRunId: input.runId,
-      uploadSurface: input.uploadSurface,
-      skipUnchanged: "content",
-    });
+    const stored = pulledFile.stored;
+    if (pulledFile.content) {
+      deliverable.push({
+        relativePath: file.relativePath,
+        projectPath: file.projectPath,
+        content: pulledFile.content,
+      });
+    }
     if (stored.outcome === "uploaded") {
       pulled.uploaded += 1;
       versions.push({ path: stored.path, sourceFileVersionId: stored.sourceFileVersionId });
@@ -379,6 +437,12 @@ export async function executeRepositoryContentSync(
       }
     }
   }
+  const pullMetrics = {
+    sourceFiles: sourceFiles.length,
+    providerReads,
+    readsSkipped: sourceFiles.length - providerReads,
+    pullMs: Date.now() - pullStartedAt,
+  };
 
   if (pulled.failed > 0) {
     return err({
@@ -439,6 +503,27 @@ export async function executeRepositoryContentSync(
     );
   }
 
+  // Language files the repository already has come in once, before anything is translated
+  // here, so onboarding doesn't translate again what the repository has.
+  let existingTranslations: ExistingTranslationsSummary | undefined;
+  if (input.syncConfig.importExistingTranslations) {
+    existingTranslations = await importExistingRepositoryTranslations({
+      organizationId: input.organizationId,
+      projectId: input.projectId,
+      reader,
+      commitSha: head.value.commitSha,
+      files: matchTranslationsToSources({
+        translations: translationPaths,
+        sourceFiles,
+        template,
+        sourceCode: localeCodes.get(sourceLocale) ?? sourceLocale,
+      }),
+      status: input.syncConfig.existingTranslationStatus ?? "needs_review",
+      uploadSurface: input.uploadSurface,
+      importQueue: input.importQueue ?? createTranslationFileImportQueue(),
+    });
+  }
+
   // A file imported by this run has a fresh report; an unchanged file's hidden keys count only if
   // no run has shown them yet (its run may have failed on another file after this one was
   // ingested), while its clashes stand on every run until settled.
@@ -462,6 +547,7 @@ export async function executeRepositoryContentSync(
       automationId: input.automationId,
       provider: input.syncConfig.provider,
       pulled,
+      ...pullMetrics,
       unmatched,
       translationFiles,
       clashes: files.reduce((count, file) => count + file.clashes.length, 0),
@@ -522,6 +608,7 @@ export async function executeRepositoryContentSync(
       ...pulled,
       unmatched,
       translationFiles,
+      ...(existingTranslations ? { existingTranslations } : {}),
       commitSha: head.value.commitSha,
       files,
     },
@@ -529,17 +616,27 @@ export async function executeRepositoryContentSync(
   });
 }
 
-/** Remembers which run showed a report, so an unchanged file's report isn't repeated. */
-async function markSyncReportsShown(versionIds: string[], runId: string): Promise<void> {
-  if (versionIds.length === 0) {
-    return;
+/** Each language file whose source file this run imported, by the source's project path. */
+function matchTranslationsToSources(input: {
+  translations: { repositoryPath: string; relativePath: string; locale: string }[];
+  sourceFiles: { relativePath: string; projectPath: string }[];
+  template: ReturnType<typeof compileContentSyncPathTemplate>;
+  sourceCode: string;
+}): ExistingTranslationFile[] {
+  const sources = new Map(input.sourceFiles.map((file) => [file.relativePath, file.projectPath]));
+  const files: ExistingTranslationFile[] = [];
+  for (const translation of input.translations) {
+    const sourceRelative = input.template.rewriteLocale(translation.relativePath, input.sourceCode);
+    const sourcePath = sourceRelative === null ? undefined : sources.get(sourceRelative);
+    if (sourcePath) {
+      files.push({
+        repositoryPath: translation.repositoryPath,
+        sourcePath,
+        locale: translation.locale,
+      });
+    }
   }
-  await db
-    .update(schema.repositorySourceFileVersions)
-    .set({
-      syncReport: sql`coalesce(${schema.repositorySourceFileVersions.syncReport}, '{}'::jsonb) || ${JSON.stringify({ reportedRunId: runId })}::jsonb`,
-    })
-    .where(inArray(schema.repositorySourceFileVersions.id, versionIds));
+  return files;
 }
 
 /** The code a locale's files use; an exact code (`fr-FR`) beats a bare language (`fr`). */
@@ -554,106 +651,6 @@ function rememberLocaleCode(codes: Map<string, string>, locale: string, code: st
   ) {
     codes.set(locale, code);
   }
-}
-
-type SyncedVersion = {
-  path: string;
-  sourceFileVersionId: string;
-  /** Set for a file this run didn't store again. */
-  unchanged?: { storedFileId: string };
-  /** Set when this run queued the file's ingest again, so its report is this run's. */
-  requeued?: boolean;
-};
-
-type IngestOutcome = "ingested" | "skipped" | "failed" | "timeout" | "not_queued";
-
-/** How long a re-queued ingest may take to be picked up before the run gives up on it. */
-const INGEST_PICKUP_TIMEOUT_MS = 30_000;
-const INGEST_PICKUP_POLL_MS = 500;
-
-/**
- * Waits for the version's ingest. For a file stored by an earlier run, an ingest that never
- * ran or failed is queued again first, and keys an earlier run hid while the repository didn't
- * have the file are shown again, since no ingest will do it.
- */
-async function waitForIngest(
-  scope: { organizationId: string; projectId: string },
-  version: SyncedVersion,
-): Promise<IngestOutcome> {
-  if (!version.unchanged) {
-    return waitForSourceFileVersionIngest({
-      organizationId: scope.organizationId,
-      sourceFileVersionId: version.sourceFileVersionId,
-      timeoutMs: INGEST_WAIT_TIMEOUT_MS,
-    });
-  }
-  const [row] = await db
-    .select({
-      ingestState: schema.repositorySourceFileVersions.ingestState,
-      ingestWorkflowRunId: schema.repositorySourceFileVersions.ingestWorkflowRunId,
-      repositorySourceFileId: schema.repositorySourceFileVersions.repositorySourceFileId,
-    })
-    .from(schema.repositorySourceFileVersions)
-    .where(eq(schema.repositorySourceFileVersions.id, version.sourceFileVersionId))
-    .limit(1);
-  if (!row) {
-    return "failed";
-  }
-  if (row.ingestState === "pending" || row.ingestState === "failed") {
-    try {
-      await enqueueSourceFileIngestAfterUpload({
-        organizationId: scope.organizationId,
-        projectId: scope.projectId,
-        storedFileId: version.unchanged.storedFileId,
-        sourceFileVersionId: version.sourceFileVersionId,
-        sourcePath: version.path,
-      });
-    } catch (error) {
-      logger.warn(
-        { sourceFileVersionId: version.sourceFileVersionId, err: error },
-        "content sync could not queue an ingest again",
-      );
-      return "not_queued";
-    }
-    version.requeued = true;
-    // Until an ingest run claims the version it still reads as failed, which the waiter would
-    // take as the answer. A claim changes the run id (a fast failure keeps the new one), and
-    // another run's claim counts just as well.
-    const pickupDeadline = Date.now() + INGEST_PICKUP_TIMEOUT_MS;
-    for (;;) {
-      await new Promise((resolve) => setTimeout(resolve, INGEST_PICKUP_POLL_MS));
-      const [latest] = await db
-        .select({
-          ingestState: schema.repositorySourceFileVersions.ingestState,
-          ingestWorkflowRunId: schema.repositorySourceFileVersions.ingestWorkflowRunId,
-        })
-        .from(schema.repositorySourceFileVersions)
-        .where(eq(schema.repositorySourceFileVersions.id, version.sourceFileVersionId))
-        .limit(1);
-      if (
-        !latest ||
-        latest.ingestWorkflowRunId !== row.ingestWorkflowRunId ||
-        (latest.ingestState !== "pending" && latest.ingestState !== "failed")
-      ) {
-        break;
-      }
-      if (Date.now() > pickupDeadline) {
-        return "timeout";
-      }
-    }
-  }
-  const outcome = await waitForSourceFileVersionIngest({
-    organizationId: scope.organizationId,
-    sourceFileVersionId: version.sourceFileVersionId,
-    timeoutMs: INGEST_WAIT_TIMEOUT_MS,
-  });
-  if (outcome === "ingested") {
-    await unhideKeysSyncHid(db, {
-      repositorySourceFileId: row.repositorySourceFileId,
-      sourceFileVersionId: version.sourceFileVersionId,
-    });
-  }
-  return outcome;
 }
 
 function escapeLikePattern(value: string): string {
@@ -697,6 +694,7 @@ async function hideFilesMissingFromRepository(input: {
           schema.repositorySourceFiles.sourcePath,
           `${escapeLikePattern(input.syncConfig.projectFolder)}/%`,
         ),
+        eq(schema.repositorySourceFiles.branchName, DEFAULT_PROJECT_BRANCH_NAME),
         eq(schema.repositorySourceFileVersions.uploadSurface, input.uploadSurface),
       ),
     );
@@ -718,10 +716,13 @@ async function hideFilesMissingFromRepository(input: {
     if (classified?.kind !== "source") {
       continue;
     }
-    const missingKeys = await hideKeysMissingFromSync(db, {
-      organizationId: input.organizationId,
-      projectId: input.projectId,
-      repositorySourceFileId: file.id,
+    const missingKeys = await db.transaction(async (tx) => {
+      await tagSyncChanges(tx, { actor: { actorKind: "system" } });
+      return hideKeysMissingFromSync(tx, {
+        organizationId: input.organizationId,
+        projectId: input.projectId,
+        repositorySourceFileId: file.id,
+      });
     });
     if (missingKeys.length > 0) {
       reports.push({
@@ -735,47 +736,4 @@ async function hideFilesMissingFromRepository(input: {
     }
   }
   return reports;
-}
-
-async function loadSyncReports(
-  versions: SyncedVersion[],
-  /** Clashes still standing on each unchanged file, by version. */
-  settled: Map<string, string[]>,
-): Promise<(ContentSyncFileReport & { versionId: string })[]> {
-  if (versions.length === 0) {
-    return [];
-  }
-  const rows = await db
-    .select({
-      id: schema.repositorySourceFileVersions.id,
-      syncReport: schema.repositorySourceFileVersions.syncReport,
-    })
-    .from(schema.repositorySourceFileVersions)
-    .where(
-      inArray(
-        schema.repositorySourceFileVersions.id,
-        versions.map((version) => version.sourceFileVersionId),
-      ),
-    );
-  const reportById = new Map(rows.map((row) => [row.id, row.syncReport]));
-  return versions
-    .map((version) => {
-      const report = reportById.get(version.sourceFileVersionId);
-      const clashes =
-        settled.get(version.sourceFileVersionId) ??
-        (report?.clashes ?? []).map((clash) => clash.key);
-      const missing =
-        report && !(version.unchanged && !version.requeued && report.reportedRunId) ? report : null;
-      if (clashes.length === 0 && !missing?.missingKeys?.length) {
-        return null;
-      }
-      return {
-        versionId: version.sourceFileVersionId,
-        path: version.path,
-        clashes,
-        missingKeys: missing?.missingKeys ?? [],
-        ...(missing?.missingKeyCount ? { missingKeyCount: missing.missingKeyCount } : {}),
-      };
-    })
-    .filter((report) => report !== null);
 }

@@ -10,27 +10,30 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type * as React from "react";
+import * as React from "react";
 
 import { cn } from "@/lib/primitives/cn";
 import {
-  type LayoutDivProps,
+  type LayoutProps,
+  type LayoutBreakpoint,
   type LayoutSpace,
   alignItemsClassNames,
-  gapClassNames,
+  COLUMNS_GAP_CUSTOM_PROPERTY,
   justifyContentClassNames,
-  spaceCssValues,
+  layoutTextClassNames,
   withoutLayoutOverrides,
 } from "@/components/ui/layout/tokens";
 
 export type ColumnsAlign = keyof typeof justifyContentClassNames;
 export type ColumnsAlignY = keyof typeof alignItemsClassNames;
 export type ColumnsHeight = "unset" | "full";
-export type ColumnsCollapseBelow = "small" | "medium" | "large";
+export type ColumnsCollapseBelow = LayoutBreakpoint;
 
-export type ColumnsProps = LayoutDivProps & {
+export type ColumnsProps = LayoutProps & {
   spacing: LayoutSpace;
+  /** @deprecated Use alignX. */
   align?: ColumnsAlign;
+  alignX?: ColumnsAlign;
   alignY?: ColumnsAlignY;
   height?: ColumnsHeight;
   reversed?: boolean;
@@ -51,31 +54,38 @@ const collapseBelowClassNames = {
     "max-lg:flex-col max-lg:[&>[data-slot=column]]:w-full max-lg:[&>[data-slot=column]]:flex-none max-lg:[&>[data-slot=column]]:basis-auto",
 } as const;
 
+/**
+ * Parts of a page or panel side by side, each in a `Column` with its width. For a few controls on one
+ * line, use `Row`.
+ */
 function Columns({
   spacing,
   align = "start",
+  alignX,
   alignY = "stretch",
   height = "unset",
   reversed = false,
   collapseBelow,
+  tagName = "div",
   ...props
 }: ColumnsProps) {
-  return (
-    <div
-      {...withoutLayoutOverrides(props)}
-      data-slot="columns"
-      className={cn(
-        "flex w-full min-w-0",
-        reversed ? "flex-row-reverse" : "flex-row",
-        gapClassNames[spacing],
-        justifyContentClassNames[align],
-        alignItemsClassNames[alignY],
-        heightClassNames[height],
-        collapseBelow ? collapseBelowClassNames[collapseBelow] : undefined,
-      )}
-      style={{ "--layout-columns-gap": spaceCssValues[spacing] } as React.CSSProperties}
-    />
-  );
+  // One layout unit is two steps on Tailwind’s spacing scale.
+  return React.createElement(tagName, {
+    ...withoutLayoutOverrides(props),
+    "data-slot": "columns",
+    className: cn(
+      "flex w-full min-w-0 gap-(--layout-columns-gap)",
+      reversed ? "flex-row-reverse" : "flex-row",
+      justifyContentClassNames[alignX ?? align],
+      alignItemsClassNames[alignY],
+      heightClassNames[height],
+      collapseBelow ? collapseBelowClassNames[collapseBelow] : undefined,
+      layoutTextClassNames(props),
+    ),
+    style: {
+      [COLUMNS_GAP_CUSTOM_PROPERTY]: `calc(var(--spacing) * ${Number.parseFloat(spacing) * 2})`,
+    } as React.CSSProperties,
+  });
 }
 
 export { Columns };

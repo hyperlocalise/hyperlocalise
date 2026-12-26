@@ -16,10 +16,18 @@ import (
 
 const visualContextMatchQueueURLEnv = "VISUAL_CONTEXT_MATCH_QUEUE_URL"
 
+// A video scan is a version 2 message. A Lambda that only knows version 1 refuses it, and
+// the queue sends it again, so the two services can be deployed in any order.
+const (
+	visualContextVideoScanMessageVersion = 2
+	visualContextVideoScanMessageKind    = "video_scan"
+)
+
 // visualContextMatchMessage is the versioned contract consumed by
 // apps/visual-context-match-lambda.
 type visualContextMatchMessage struct {
 	SchemaVersion int    `json:"schemaVersion"`
+	Kind          string `json:"kind,omitempty"`
 	ProcessID     string `json:"processId"`
 }
 

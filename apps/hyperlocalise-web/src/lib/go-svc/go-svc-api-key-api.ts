@@ -22,16 +22,29 @@ export class GoSvcApiKeyApi {
   constructor(private readonly request: GoSvcRequest) {}
 
   list(organizationSlug: string, options: GoSvcRequestOptions = {}) {
-    return this.request.json<{ apiKeys: ApiKeySummary[] }>(
-      orgPath(organizationSlug, "api-keys"),
-      options,
-    );
+    return this.request.json<{
+      apiKeys: ApiKeySummary[];
+      grantablePermissions?: NonNullable<CreateApiKeyBody["permissions"]>;
+    }>(orgPath(organizationSlug, "api-keys"), options);
   }
 
   create(organizationSlug: string, body: CreateApiKeyBody, options: GoSvcRequestOptions = {}) {
     return this.request.json<{ apiKey: CreatedApiKey }>(orgPath(organizationSlug, "api-keys"), {
       method: "POST",
       body,
+      ...options,
+    });
+  }
+
+  update(
+    organizationSlug: string,
+    apiKeyId: string,
+    permissions: CreateApiKeyBody["permissions"],
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.empty(orgPath(organizationSlug, "api-keys", apiKeyId), {
+      method: "PATCH",
+      body: { permissions },
       ...options,
     });
   }

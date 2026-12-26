@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/autumn"
+	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
 )
 
 const (
@@ -31,7 +31,7 @@ func (api *editorCatAPI) postProjectVideoFrameText(w http.ResponseWriter, r *htt
 		writeEditorCatError(w, r, "origin_guard", editorCatFailure(403, "forbidden", "Cross-origin request denied"))
 		return
 	}
-	if api.pool == nil {
+	if api.Pool == nil {
 		writeEditorCatError(w, r, "availability", editorCatFailure(503, "editor_unavailable", "Editor service unavailable"))
 		return
 	}
@@ -49,7 +49,7 @@ func (api *editorCatAPI) postProjectVideoFrameText(w http.ResponseWriter, r *htt
 		writeEditorCatError(w, r, "resolve_actor", err)
 		return
 	}
-	if !actor.canEdit() {
+	if !actor.CanEdit() {
 		writeEditorCatError(w, r, "forbidden", editorCatFailure(403, "forbidden", "Insufficient permissions"))
 		return
 	}
@@ -57,13 +57,13 @@ func (api *editorCatAPI) postProjectVideoFrameText(w http.ResponseWriter, r *htt
 		writeEditorCatError(w, r, "provider", editorCatFailure(503, "provider_unavailable", "Translation is not configured (set AI_GATEWAY_API_KEY or OPENAI_API_KEY)"))
 		return
 	}
-	if status, code, message, ok := api.ai.ensureAIAllowed(ctx, actor.organizationID); !ok {
-		writeEditorCatError(w, r, "ai", editorCatFailure(status, code, message))
-		return
-	}
 	project, file, err := api.resolveEditorCatVideoFrameFile(ctx, actor, r)
 	if err != nil {
 		writeEditorCatError(w, r, "resolve_file", err)
+		return
+	}
+	if status, code, message, ok := api.ai.ensureAIAllowed(ctx, actor.OrganizationID, project.ID); !ok {
+		writeEditorCatError(w, r, "ai", editorCatFailure(status, code, message))
 		return
 	}
 	var body editorCatVideoFrameBody
@@ -76,7 +76,7 @@ func (api *editorCatAPI) postProjectVideoFrameText(w http.ResponseWriter, r *htt
 		writeEditorCatError(w, r, "frame", editorCatFailure(400, "invalid_video_frame", "Invalid video frame"))
 		return
 	}
-	scope := irisOrgScope{OrganizationID: actor.organizationID, UserID: actor.userID, Role: actor.role}
+	scope := irisOrgScope{OrganizationID: actor.OrganizationID, UserID: actor.UserID, Role: actor.Role}
 	chargeFrame := func(feature, model string, input, output int) {
 		api.ai.charge(ctx, scope, irisCharge{
 			OperationKey: irisOperationKey("editor-cat-video-frame-text:" + file.ID),
@@ -87,7 +87,7 @@ func (api *editorCatAPI) postProjectVideoFrameText(w http.ResponseWriter, r *htt
 				OutputTokens: output,
 				Properties: map[string]any{
 					"feature":    feature,
-					"user_id":    actor.userID,
+					"user_id":    actor.UserID,
 					"project_id": project.ID,
 					"file_id":    file.ID,
 				},
@@ -158,7 +158,7 @@ func (api *editorCatAPI) resolveEditorCatVideoFrameFile(ctx context.Context, act
 	}
 	var project editorCatProject
 	var err error
-	if actor.isVendor() {
+	if actor.IsVendor() {
 		project, err = api.resolveEditorCatVendorProjectAsset(ctx, actor, r.PathValue("projectId"), fileID)
 	} else {
 		project, err = api.resolveEditorCatTeamProjectAsset(ctx, actor, r.PathValue("projectId"), fileID)
@@ -167,11 +167,11 @@ func (api *editorCatAPI) resolveEditorCatVideoFrameFile(ctx context.Context, act
 		return editorCatProject{}, editorCatStoredAssetFile{}, err
 	}
 	var file editorCatStoredAssetFile
-	err = api.pool.QueryRow(ctx, `
+	err = api.Pool.QueryRow(ctx, `
         select id, organization_id, coalesce(project_id::text, ''), content_type, coalesce(sha256, ''), byte_size,
                coalesce(metadata, '{}'::jsonb)
         from stored_files where id=$1 and organization_id=$2 limit 1`,
-		fileID, actor.organizationID,
+		fileID, actor.OrganizationID,
 	).Scan(&file.ID, &file.OrganizationID, &file.ProjectID, &file.ContentType, &file.SHA256, &file.ByteSize, &file.Metadata)
 	if err != nil {
 		return editorCatProject{}, editorCatStoredAssetFile{}, editorCatFailure(404, "file_not_found", "File not found")

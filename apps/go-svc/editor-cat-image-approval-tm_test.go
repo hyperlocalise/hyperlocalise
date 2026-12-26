@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/stretchr/testify/require"
 )
 
@@ -23,7 +23,7 @@ type editorCatImageApprovalFixture struct {
 // memory attached to the project, and the given text layers on the source asset.
 func seedEditorCatImageApproval(t *testing.T, layers *editorCatImageTextLayers) editorCatImageApprovalFixture {
 	t.Helper()
-	api, scope := editorCatTestAPI(t, "translator")
+	api, scope := editorCatTestAPI(t, "reviewer")
 	fileID := mustEditorCatSourceFile(t, scope, "hero.png")
 	metadata := map[string]any{}
 	if layers != nil {
@@ -50,7 +50,7 @@ func seedEditorCatImageApproval(t *testing.T, layers *editorCatImageTextLayers) 
         insert into memories (organization_id, created_by_user_id, name, description, source)
         values ($1, $2, 'Project TM', '', 'native') returning id::text`,
 		scope.OrganizationID, scope.UserID).Scan(&memoryID))
-	_, err = scope.Pool.Exec(ctx, `insert into project_memories (organization_id, project_id, memory_id, priority) values ($1,$2,$3,0)`,
+	_, err = scope.Pool.Exec(ctx, `insert into project_memories (organization_id, project_id, memory_id, priority, writable) values ($1,$2,$3,0,true)`,
 		scope.OrganizationID, scope.ProjectID, memoryID)
 	require.NoError(t, err)
 	_, err = scope.Pool.Exec(ctx, `update projects set source_locale='en-US' where id=$1`, scope.ProjectID)
@@ -162,6 +162,16 @@ func TestEditorCatImageApprovalWritesTM(t *testing.T) {
 		f := seedEditorCatImageApproval(t, editorCatApprovalLayers("older-source-hash",
 			editorCatApprovalRegion("r1", "Sale", "Soldes"),
 		))
+		require.Equal(t, 0, f.setStatus(t, "approved"))
+		require.Empty(t, f.memoryPairs(t))
+	})
+
+	t.Run("a read-only attachment writes nothing", func(t *testing.T) {
+		f := seedEditorCatImageApproval(t, editorCatApprovalLayers("abc123",
+			editorCatApprovalRegion("r1", "Sale", "Soldes"),
+		))
+		_, err := f.scope.Pool.Exec(t.Context(), `update project_memories set writable=false where memory_id=$1`, f.memoryID)
+		require.NoError(t, err)
 		require.Equal(t, 0, f.setStatus(t, "approved"))
 		require.Empty(t, f.memoryPairs(t))
 	})

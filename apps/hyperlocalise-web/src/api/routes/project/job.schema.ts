@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { JOB_DESCRIPTION_MAX_LENGTH } from "@/lib/projects/jobs/job-description-limits";
+import { modelChoiceSchema } from "@/lib/providers/shared/model-preferences";
 import { pretranslationOverrideSchema } from "@/lib/projects/pretranslation-policy";
 import { DIFFERENT_REVIEWER_MODES } from "@/lib/projects/jobs/different-reviewer";
 import { z } from "zod";
@@ -21,8 +23,47 @@ import {
 } from "@/lib/projects/branches/project-branch-name";
 import * as schema from "@/lib/database/schema";
 import { supportedTranslationFileFormats } from "@/lib/translation/file-formats";
+import {
+  LANGUAGE_MODELS_METADATA_KEY,
+  MAX_LANGUAGE_MODELS_METADATA_LENGTH,
+} from "@/lib/translation/translation-model-choice";
 
-export const maxTranslationTargetLocales = 20;
+export const maxTranslationTargetLocales = 40;
+
+/** The refusal for a job with more target languages than {@link maxTranslationTargetLocales}. */
+export function tooManyTargetLocalesMessage(got?: number) {
+  const limit = `A job can have at most ${maxTranslationTargetLocales} target languages`;
+  return got === undefined ? limit : `${limit} (got ${got})`;
+}
+
+/** A job's target locales: 1 to {@link maxTranslationTargetLocales}, refused with a message that names the limit. */
+export const targetLocalesSchema = z
+  .array(z.string().trim().min(1).max(32))
+  .min(1)
+  .max(maxTranslationTargetLocales, {
+    error: (issue) =>
+      tooManyTargetLocalesMessage(Array.isArray(issue.input) ? issue.input.length : undefined),
+  });
+
+/**
+ * The message of a too-many-target-locales issue in `error`, if it has one, so a route can say why
+ * it refused the body instead of a generic "Invalid job payload".
+ */
+export function targetLocaleLimitMessage(error: z.ZodError): string | undefined {
+  const find = (issues: readonly z.core.$ZodIssue[]): string | undefined => {
+    for (const issue of issues) {
+      if (issue.code === "too_big" && issue.path.at(-1) === "targetLocales") return issue.message;
+      if (issue.code === "invalid_union") {
+        for (const branch of issue.errors) {
+          const message = find(branch);
+          if (message) return message;
+        }
+      }
+    }
+    return undefined;
+  };
+  return find(error.issues);
+}
 export const maxTranslationMetadataEntries = 50;
 
 export const jobProjectParamsSchema = z.object({
@@ -39,7 +80,14 @@ export const workspaceJobParamsSchema = z.object({
 });
 
 const metadataSchema = z
-  .record(z.string().max(100), z.string().max(1000))
+  .record(z.string().max(100), z.string().max(MAX_LANGUAGE_MODELS_METADATA_LENGTH))
+  .refine(
+    (metadata) =>
+      Object.entries(metadata).every(
+        ([key, value]) => value.length <= 1000 || key === LANGUAGE_MODELS_METADATA_KEY,
+      ),
+    { message: "metadata values must be at most 1000 characters" },
+  )
   .refine((metadata) => Object.keys(metadata).length <= maxTranslationMetadataEntries, {
     message: `metadata must contain at most ${maxTranslationMetadataEntries} entries`,
   })
@@ -48,7 +96,7 @@ const metadataSchema = z
 export const stringTranslationJobInputSchema = z.object({
   sourceText: z.string().trim().min(1).max(100_000),
   sourceLocale: z.string().trim().min(1).max(32),
-  targetLocales: z.array(z.string().trim().min(1).max(32)).min(1).max(maxTranslationTargetLocales),
+  targetLocales: targetLocalesSchema,
   metadata: metadataSchema,
   context: z.string().max(20_000).optional(),
   maxLength: z.int().positive().max(100_000).optional(),
@@ -67,7 +115,7 @@ export const fileTranslationJobInputSchema = z.object({
   sourceFileId: z.string().trim().min(1).max(128),
   fileFormat: z.enum(supportedTranslationFileFormats),
   sourceLocale: z.string().trim().min(1).max(32),
-  targetLocales: z.array(z.string().trim().min(1).max(32)).min(1).max(maxTranslationTargetLocales),
+  targetLocales: targetLocalesSchema,
   metadata: metadataSchema,
   /** Skip TM reuse so the agent translates untranslated strings. */
   ignoreTranslationMemory: z.boolean().optional(),
@@ -89,17 +137,14 @@ export type KeyJobNeeding = z.infer<typeof keyJobNeedingSchema>;
 export const keyTagSchema = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
 
 /**
- * A key job's strings, picked one way only: by id, by key name (in any file), or by tags (the
- * strings carrying every tag at creation). The job stores its languages; the keys go in
+ * A key job's strings, picked one way only: by id, by key name (in any file), by tags (the
+ * strings carrying every tag at creation), by file, or by the file versions that changed them. The job stores its languages; the keys go in
  * `translation_job_keys`.
  */
 export const keysTranslationJobInputSchema = z
   .object({
     sourceLocale: z.string().trim().min(1).max(32),
-    targetLocales: z
-      .array(z.string().trim().min(1).max(32))
-      .min(1)
-      .max(maxTranslationTargetLocales),
+    targetLocales: targetLocalesSchema,
     metadata: metadataSchema,
     stringIds: z.array(z.string().uuid()).min(1).max(maxKeyJobStrings).optional(),
     keys: z.array(z.string().trim().min(1).max(1_000)).min(1).max(maxKeyJobStrings).optional(),
@@ -114,6 +159,11 @@ export const keysTranslationJobInputSchema = z
      * at least one of `targetLocales`. Every string of the files when omitted.
      */
     needing: keyJobNeedingSchema.optional(),
+    /**
+     * The strings these source file versions added or changed, as the project's source changes
+     * list them. A string changed again by a later version belongs to that version only.
+     */
+    sourceVersionIds: z.array(z.string().uuid()).min(1).max(maxKeyJobFiles).optional(),
     /** AI translation only: also replace translations that are not approved yet. */
     overwriteUnapproved: z.boolean().optional(),
     /** AI translation only: changes to the project's pre-translation settings for this job. */
@@ -126,20 +176,18 @@ export const keysTranslationJobInputSchema = z
   })
   .refine(
     (input) =>
-      [input.stringIds, input.keys, input.tags, input.sourceFileIds].filter(
+      [input.stringIds, input.keys, input.tags, input.sourceFileIds, input.sourceVersionIds].filter(
         (list) => list !== undefined,
       ).length === 1,
-    { message: "Pick strings with one of stringIds, keys, tags, or sourceFileIds" },
+    {
+      message: "Pick strings with one of stringIds, keys, tags, sourceFileIds, or sourceVersionIds",
+    },
   )
   .refine((input) => input.needing === undefined || input.sourceFileIds !== undefined, {
     message: "needing applies to sourceFileIds only",
   });
 
 export type KeysTranslationJobInput = z.infer<typeof keysTranslationJobInputSchema>;
-
-export const addKeyJobStringsBodySchema = z.object({
-  stringIds: z.array(z.string().uuid()).min(1).max(maxKeyJobStrings),
-});
 
 const jobDueAtSchema = z.string().datetime({ offset: true });
 
@@ -177,23 +225,19 @@ export const taskAssignmentSchema = z.object({
   strategy: z.enum(["least_busy", "round_robin", "first"]).optional(),
 });
 
-/** A manager changes who a task is for. `direct` takes the audience away. */
-export const updateTaskAudienceBodySchema = z
-  .object({
-    mode: z.enum(["direct", "claim", "auto"]),
-    strategy: z.enum(["least_busy", "round_robin", "first"]).optional(),
-    assignees: z.array(taskAudienceEntrySchema).max(MAX_TASK_AUDIENCE_ENTRIES).default([]),
-    claimWithinHours: z.number().int().min(1).max(MAX_CLAIM_WITHIN_HOURS).nullable().optional(),
-  })
-  .refine((body) => body.mode === "direct" || body.assignees.length > 0, {
-    message: "Name at least one person or team",
-    path: ["assignees"],
-  });
-
 const createJobSharedFields = {
   ownerWorkosUserId: z.string().trim().min(1).max(256).optional(),
+  /**
+   * Gives a translation to the agent, which translates with AI. Without it a translation is a
+   * translate task for people: for the owner, or for nobody yet. A proofread task is always for
+   * people.
+   */
+  assignToAgent: z.boolean().optional(),
+  model: modelChoiceSchema.optional(),
+  /** What the person was told the AI work would cost, which the job's page compares with the charge. */
+  estimatedAiCostUsd: z.number().nonnegative().max(1_000_000).optional(),
   title: z.string().trim().min(1).max(256).optional(),
-  description: z.string().trim().max(2_048).optional(),
+  description: z.string().trim().max(JOB_DESCRIPTION_MAX_LENGTH).optional(),
   kind: z.enum(["translation", "proofread"]).optional(),
   dueAt: jobDueAtSchema.optional(),
   /**
@@ -240,7 +284,7 @@ export const createJobBodySchema = z.discriminatedUnion("type", [
 export const updateJobBodySchema = z
   .object({
     title: z.string().trim().min(1).max(256).optional(),
-    description: z.string().trim().max(2_048).nullable().optional(),
+    description: z.string().trim().max(JOB_DESCRIPTION_MAX_LENGTH).nullable().optional(),
     ownerWorkosUserId: z.string().trim().min(1).max(256).nullable().optional(),
     /** A vendor team to give a task to, in place of a person. */
     ownerTeamId: z.string().uuid().optional(),
@@ -261,55 +305,6 @@ export const updateJobBodySchema = z
   .refine((body) => body.ownerTeamId === undefined || body.ownerWorkosUserId === undefined, {
     message: "Give a task to a person or to a vendor team, not both",
   });
-
-/** How many jobs one bulk action may touch: a page of the jobs list. */
-export const MAX_BULK_JOB_IDS = 100;
-
-const bulkJobIdsSchema = z
-  .array(z.string().trim().min(1).max(128))
-  .min(1)
-  .max(MAX_BULK_JOB_IDS)
-  .transform((ids) => [...new Set(ids)]);
-
-/**
- * One action on many jobs from the jobs list. `update` takes the same owner and due date fields
- * as a single job update; each job is checked on its own, so one that cannot take the change
- * fails without stopping the rest.
- */
-export const bulkJobActionBodySchema = z.discriminatedUnion("action", [
-  z.object({
-    action: z.literal("update"),
-    jobIds: bulkJobIdsSchema,
-    changes: z
-      .object({
-        ownerWorkosUserId: z.string().trim().min(1).max(256).nullable().optional(),
-        ownerTeamId: z.string().uuid().optional(),
-        dueAt: jobDueAtSchema.nullable().optional(),
-      })
-      .refine(
-        (changes) =>
-          changes.ownerWorkosUserId !== undefined ||
-          changes.ownerTeamId !== undefined ||
-          changes.dueAt !== undefined,
-        { message: "At least one of ownerWorkosUserId, ownerTeamId, or dueAt is required" },
-      )
-      .refine(
-        (changes) => changes.ownerTeamId === undefined || changes.ownerWorkosUserId === undefined,
-        { message: "Give tasks to a person or to a vendor team, not both" },
-      ),
-  }),
-  z.object({ action: z.literal("cancel"), jobIds: bulkJobIdsSchema }),
-  z.object({ action: z.literal("delete"), jobIds: bulkJobIdsSchema }),
-]);
-
-export type BulkJobActionBody = z.infer<typeof bulkJobActionBodySchema>;
-
-export type BulkJobActionOutcome = "updated" | "cancelled" | "deleted" | "failed";
-
-/** A vendor team's manager hands a task of the team to a person in it, or back to the team. */
-export const handOutTeamTaskBodySchema = z.object({
-  ownerUserId: z.string().uuid().nullable(),
-});
 
 /** Statuses counted by project `openJobCount` and listed by `open=true`. */
 export const openJobStatusValues = ["queued", "running", "waiting_for_review"] as const;
@@ -341,17 +336,6 @@ export function isWithinOverviewTriageLookback(
   const updatedMs = Date.parse(updatedAt);
   return !Number.isNaN(updatedMs) && nowMs - updatedMs <= overviewTriageLookbackDays * MS_PER_DAY;
 }
-
-export const jobListQuerySchema = z.object({
-  kind: z.enum(schema.jobKindEnum.enumValues).optional(),
-  type: z.enum(schema.translationJobTypeEnum.enumValues).optional(),
-  status: z.enum(schema.jobStatusEnum.enumValues).optional(),
-  open: z.coerce.boolean().optional(),
-  /** Prefer review/failed before other open jobs, keep last 7 days, then apply `limit`. */
-  triage: z.coerce.boolean().optional(),
-  relationship: z.enum(["assigned", "created"]).optional(),
-  limit: z.coerce.number().int().min(1).max(100).default(50),
-});
 
 export const jobRecordSchema = z
   .object({
@@ -402,48 +386,9 @@ export const jobRecordSchema = z
   })
   .passthrough();
 
-export const workspaceJobRecordSchema = jobRecordSchema.extend({
-  projectName: z.string().nullable(),
-});
-
-export const jobStatusRecordSchema = z.object({
-  id: z.string(),
-  projectId: z.string().nullable(),
-  kind: z.enum(schema.jobKindEnum.enumValues),
-  type: z.enum(schema.translationJobTypeEnum.enumValues).nullable(),
-  status: z.enum(schema.jobStatusEnum.enumValues),
-  createdAt: z.string(),
-  updatedAt: z.string(),
-  completedAt: z.string().nullable(),
-  lastError: z.string().nullable(),
-});
-
-export const jobResponseSchema = z.object({
-  job: jobRecordSchema,
-});
-
 export const jobsResponseSchema = z.object({
   jobs: z.array(jobRecordSchema),
 });
 
-export const workspaceJobResponseSchema = z.object({
-  job: workspaceJobRecordSchema,
-});
-
-export const workspaceJobsResponseSchema = z.object({
-  jobs: z.array(workspaceJobRecordSchema),
-});
-
-export const jobStatusResponseSchema = z.object({
-  job: jobStatusRecordSchema,
-});
-
-export type CreateJobBody = z.infer<typeof createJobBodySchema>;
 export type StringTranslationJobInput = z.infer<typeof stringTranslationJobInputSchema>;
-export type FileTranslationJobInput = z.infer<typeof fileTranslationJobInputSchema>;
 export type JobRecord = z.infer<typeof jobRecordSchema>;
-export type WorkspaceJobRecord = z.infer<typeof workspaceJobRecordSchema>;
-export type JobResponse = z.infer<typeof jobResponseSchema>;
-export type JobsResponse = z.infer<typeof jobsResponseSchema>;
-export type WorkspaceJobResponse = z.infer<typeof workspaceJobResponseSchema>;
-export type WorkspaceJobsResponse = z.infer<typeof workspaceJobsResponseSchema>;

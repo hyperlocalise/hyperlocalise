@@ -155,3 +155,36 @@ export function validateJobLocalesAgainstProject(
 
   return ok(undefined);
 }
+
+/**
+ * Resolves a requested target locale to the project's stored spelling (HL-1150), so `pt-br` or
+ * `pt_BR` find `pt-BR` translations. Returns null when the locale is not one of the project's
+ * targets, so callers refuse it instead of silently falling back to the source text. A native
+ * project with no targets configured accepts any valid locale, in its canonical form, as jobs do.
+ */
+export function resolveProjectTargetLocale(
+  project: ProjectLocaleScope,
+  locale: string,
+): string | null {
+  const requested = locale.trim();
+  if (!requested) {
+    return null;
+  }
+  const exact = project.targetLocales.find((entry) => entry === requested);
+  if (exact) {
+    return exact;
+  }
+  const canonical = canonicalizeLocale(requested.replaceAll("_", "-"));
+  const requestedKey = localeKey(canonical ?? requested.replaceAll("_", "-"));
+  const match = project.targetLocales.find((entry) => {
+    const entryCanonical = canonicalizeLocale(entry.replaceAll("_", "-"));
+    return localeKey(entryCanonical ?? entry.replaceAll("_", "-")) === requestedKey;
+  });
+  if (match) {
+    return match;
+  }
+  if (project.source === "native" && project.targetLocales.length === 0) {
+    return canonical;
+  }
+  return null;
+}

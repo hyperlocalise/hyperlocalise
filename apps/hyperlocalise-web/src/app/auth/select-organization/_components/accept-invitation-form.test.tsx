@@ -21,6 +21,7 @@ const mocks = vi.hoisted(() => ({ acceptInvitationAction: vi.fn() }));
 
 vi.mock("../actions", () => ({ acceptInvitationAction: mocks.acceptInvitationAction }));
 
+import type { AcceptInvitationActionState } from "../actions";
 import { AcceptInvitationForm } from "./accept-invitation-form";
 
 function renderForm() {
@@ -35,8 +36,8 @@ describe("AcceptInvitationForm", () => {
   it.each([
     ["invitation_not_found", /expired or was withdrawn/],
     ["email_not_verified", /Verify your email address/],
-    ["workos_unavailable", /could not reach the sign-in service/],
-    ["workos_accept_failed", /could not reach the sign-in service/],
+    ["workos_unavailable", /Couldn't reach the sign-in service/],
+    ["workos_accept_failed", /Couldn't reach the sign-in service/],
     ["membership_not_activated", /not ready yet/],
   ])("explains %s beside the invitation", async (code, text) => {
     mocks.acceptInvitationAction.mockResolvedValue({ error: code });
@@ -51,7 +52,8 @@ describe("AcceptInvitationForm", () => {
   });
 
   it("tells screen readers while it is accepting", async () => {
-    mocks.acceptInvitationAction.mockReturnValue(new Promise(() => {}));
+    const accepting = Promise.withResolvers<AcceptInvitationActionState>();
+    mocks.acceptInvitationAction.mockReturnValue(accepting.promise);
     renderForm();
 
     await userEvent.click(screen.getByRole("button", { name: "Accept invitation to Gamma" }));
@@ -59,5 +61,10 @@ describe("AcceptInvitationForm", () => {
     expect(
       await screen.findByRole("button", { name: "Accepting invitation to Gamma…" }),
     ).toBeTruthy();
+
+    // React tracks pending actions globally and test files share one React, so an
+    // action that never settles would keep every later transition pending.
+    accepting.resolve({});
+    expect(await screen.findByRole("button", { name: "Accept invitation to Gamma" })).toBeTruthy();
   });
 });

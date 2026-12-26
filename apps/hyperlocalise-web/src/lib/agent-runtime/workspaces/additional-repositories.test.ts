@@ -22,6 +22,7 @@ const {
   runCommandMock,
   resolveGitLabAccessMock,
   resolveGitLabPipesWorkosUserIdMock,
+  writeGitLabArchiveToSandboxMock,
 } = vi.hoisted(() => {
   const sandboxState = { cwd: "" };
   return {
@@ -37,6 +38,7 @@ const {
     }),
     resolveGitLabAccessMock: vi.fn(),
     resolveGitLabPipesWorkosUserIdMock: vi.fn(),
+    writeGitLabArchiveToSandboxMock: vi.fn(),
   };
 });
 
@@ -48,6 +50,9 @@ vi.mock("@/lib/agents/repository-context", () => ({
 }));
 vi.mock("@/lib/bitbucket/pipes", () => ({ loadBitbucketAccess: vi.fn() }));
 vi.mock("@/lib/gitlab/access", () => ({ resolveGitLabAccess: resolveGitLabAccessMock }));
+vi.mock("@/lib/gitlab/gitlab-archive-sandbox", () => ({
+  writeGitLabArchiveToSandbox: writeGitLabArchiveToSandboxMock,
+}));
 vi.mock("@/lib/gitlab/pipes", () => ({
   resolveGitLabPipesWorkosUserId: resolveGitLabPipesWorkosUserIdMock,
 }));
@@ -100,6 +105,8 @@ describe("cloneAdditionalRepositories", () => {
     runCommandMock.mockClear();
     resolveGitLabAccessMock.mockReset();
     resolveGitLabPipesWorkosUserIdMock.mockReset();
+    writeGitLabArchiveToSandboxMock.mockReset();
+    writeGitLabArchiveToSandboxMock.mockResolvedValue({ depth: 1, fileCount: 1 });
   });
 
   afterEach(() => {
@@ -137,6 +144,72 @@ describe("cloneAdditionalRepositories", () => {
         status: "cloned",
       },
     ]);
+  });
+
+  it("loads GitLab repositories through the go-svc archive, never git inside the sandbox", async () => {
+    resolveGitLabPipesWorkosUserIdMock.mockResolvedValue("user_workos");
+    resolveGitLabAccessMock.mockResolvedValue({
+      ok: true,
+      value: { baseUrl: "https://git.acme.example/gitlab", accessToken: "server-token" },
+    });
+
+    const results = await cloneAdditionalRepositories({
+      sandboxId: "sbx_1",
+      organizationId: "org_1",
+      workosUserId: "user_workos",
+      repositories: [repository],
+    });
+
+    expect(results).toEqual([{ repository, path: relativePath, status: "cloned" }]);
+    expect(writeGitLabArchiveToSandboxMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        baseUrl: "https://git.acme.example/gitlab",
+        accessToken: "server-token",
+        repositoryFullName: "acme/web",
+        revision: "HEAD",
+        depth: 1,
+        pathPrefix: relativePath,
+      }),
+    );
+    // The sandbox's own egress is not on GitLab allow-lists, so it must not clone.
+    expect(gitCommands()).toHaveLength(0);
+  });
+
+  it("uses gitlab.com when the connection has no saved server", async () => {
+    resolveGitLabPipesWorkosUserIdMock.mockResolvedValue("user_workos");
+    resolveGitLabAccessMock.mockResolvedValue({
+      ok: true,
+      value: { baseUrl: null, accessToken: "token" },
+    });
+
+    await cloneAdditionalRepositories({
+      sandboxId: "sbx_1",
+      organizationId: "org_1",
+      workosUserId: "user_workos",
+      repositories: [repository],
+    });
+
+    expect(writeGitLabArchiveToSandboxMock).toHaveBeenCalledWith(
+      expect.objectContaining({ baseUrl: "https://gitlab.com" }),
+    );
+  });
+
+  it("reports a GitLab repository as failed when go-svc cannot archive it", async () => {
+    resolveGitLabPipesWorkosUserIdMock.mockResolvedValue("user_workos");
+    resolveGitLabAccessMock.mockResolvedValue({
+      ok: true,
+      value: { baseUrl: null, accessToken: "token" },
+    });
+    writeGitLabArchiveToSandboxMock.mockRejectedValue(new Error("gitlab_archive_too_large"));
+
+    const results = await cloneAdditionalRepositories({
+      sandboxId: "sbx_1",
+      organizationId: "org_1",
+      workosUserId: "user_workos",
+      repositories: [repository],
+    });
+
+    expect(results).toEqual([{ repository, path: relativePath, status: "failed" }]);
   });
 
   describe("when the folder is not empty", () => {

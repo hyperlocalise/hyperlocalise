@@ -18,9 +18,6 @@ export const GITLAB_PIPES_SLUG = "gitlab" satisfies PipesProviderSlug;
 /** GitLab.com REST API origin used for project listing and clone metadata. */
 export const GITLAB_API_ORIGIN = "https://gitlab.com";
 
-/** HTTP basic-auth username GitLab expects for OAuth access tokens. */
-export const GITLAB_GIT_OAUTH_USERNAME = "oauth2";
-
 /** Reporter and above can clone project source. */
 export const GITLAB_CLONE_MIN_ACCESS_LEVEL = 20;
 

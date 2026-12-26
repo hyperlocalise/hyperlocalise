@@ -31,11 +31,15 @@ vi.mock("drizzle-orm", () => ({
   and: vi.fn((...conditions: unknown[]) => ["and", conditions]),
   asc: vi.fn((field: unknown) => ["asc", field]),
   count: vi.fn(() => ({ count: "count" })),
+  desc: vi.fn((field: unknown) => ["desc", field]),
   eq: vi.fn((field: string, value: unknown) => ["eq", field, value]),
   ilike: vi.fn((field: string, value: unknown) => ["ilike", field, value]),
   inArray: vi.fn((field: string, values: unknown[]) => ["inArray", field, values]),
   or: vi.fn((...conditions: unknown[]) => ["or", conditions]),
-  sql: vi.fn((strings: TemplateStringsArray) => ({ sql: strings.join("") })),
+  sql: Object.assign(
+    vi.fn((strings: TemplateStringsArray) => ({ sql: strings.join("") })),
+    { raw: vi.fn((text: string) => ({ sql: text })) },
+  ),
 }));
 
 vi.mock("@/lib/database/client", () => ({
@@ -58,10 +62,12 @@ vi.mock("@/lib/database/client", () => ({
       type: "type",
       maxLength: "maxLength",
       isHidden: "isHidden",
+      hiddenBySyncAt: "hiddenBySyncAt",
       organizationId: "organizationId",
       projectId: "projectId",
       repositorySourceFileId: "repositorySourceFileId",
     },
+    translationJobDetails: { jobId: "jobId", sourceFileVersionId: "sourceFileVersionId" },
     projectTranslations: {
       id: "id",
       translationKeyId: "translationKeyId",
@@ -94,11 +100,14 @@ describe("loadProjectTranslationsAsPrefilledEntries", () => {
     expect(result).toEqual({
       prefilled: {},
       retryKeys: [],
+      waitingKeys: [],
       approvedKeys: [],
       truncated: false,
       loadedKeyCount: 0,
       maxKeyCount: 5_000,
       translatedKeyCount: 0,
+      openKeyCount: 0,
+      editedSegmentSources: {},
     });
     expect(selectMock).toHaveBeenCalledTimes(1);
   });
@@ -106,9 +115,9 @@ describe("loadProjectTranslationsAsPrefilledEntries", () => {
   it("maps existing project translations to entry keys", async () => {
     repoLimitMock.mockResolvedValueOnce([{ id: "repo_file_1", sourcePath: "locales/en.json" }]);
     offsetMock.mockResolvedValueOnce([
-      { id: "key_1", key: "greeting", sourceText: "Hello" },
-      { id: "key_2", key: "farewell", sourceText: "Goodbye" },
-      { id: "key_3", key: "empty", sourceText: "Pending" },
+      { id: "key_1", key: "greeting", sourceText: "Hello", hiddenBySyncAt: null },
+      { id: "key_2", key: "farewell", sourceText: "Goodbye", hiddenBySyncAt: null },
+      { id: "key_3", key: "empty", sourceText: "Pending", hiddenBySyncAt: null },
     ]);
 
     whereMock.mockImplementationOnce(() => ({
@@ -141,13 +150,44 @@ describe("loadProjectTranslationsAsPrefilledEntries", () => {
         farewell: "Au revoir",
       },
       retryKeys: [],
+      waitingKeys: [],
       approvedKeys: ["greeting"],
       truncated: false,
       loadedKeyCount: 3,
       maxKeyCount: 5_000,
       translatedKeyCount: 2,
+      openKeyCount: 1,
+      editedSegmentSources: {},
     });
     expect(selectMock).toHaveBeenCalledTimes(3);
+  });
+
+  it("returns the source text of split and joined segments the file still has", async () => {
+    repoLimitMock.mockResolvedValueOnce([{ id: "repo_file_1", sourcePath: "guide.html" }]);
+    offsetMock.mockResolvedValueOnce([
+      { id: "key_1", key: "a", sourceText: "Whole", hiddenBySyncAt: null },
+      { id: "key_2", key: "b#srx.0", sourceText: "First.", hiddenBySyncAt: null },
+      { id: "key_3", key: "c#join.d", sourceText: "Joined", hiddenBySyncAt: null },
+      { id: "key_4", key: "e#srx.0", sourceText: "Dropped.", hiddenBySyncAt: new Date(0) },
+    ]);
+    whereMock.mockImplementationOnce(() => ({ limit: repoLimitMock, orderBy: orderByMock }));
+    whereMock.mockImplementationOnce(() => ({ limit: repoLimitMock, orderBy: orderByMock }));
+    whereMock.mockImplementationOnce(
+      () =>
+        Promise.resolve([]) as unknown as {
+          limit: typeof repoLimitMock;
+          orderBy: typeof orderByMock;
+        },
+    );
+
+    const result = await loadProjectTranslationsAsPrefilledEntries({
+      organizationId: "org_1",
+      projectId: "project_1",
+      sourcePath: "guide.html",
+      targetLocale: "fr",
+    });
+
+    expect(result.editedSegmentSources).toEqual({ "b#srx.0": "First.", "c#join.d": "Joined" });
   });
 
   it("omits needs-review copies of multi-word source text so translate-with-agent can retry", async () => {
@@ -282,6 +322,42 @@ describe("loadProjectTranslationsAsPrefilledEntries", () => {
     expect(result.truncated).toBe(false);
     expect(result.loadedKeyCount).toBe(1);
     expect(result.translatedKeyCount).toBe(0);
+  });
+
+  it("has a job translate outdated text of a plugin's document again, unless it is approved", async () => {
+    const load = async (sourcePath: string) => {
+      const translations = [
+        { id: "t_1", translationKeyId: "key_1", text: "Vieux", status: "needs_review" },
+        { id: "t_2", translationKeyId: "key_2", text: "Approuvé", status: "approved" },
+      ].map((translation) => ({ ...translation, sourceOutdated: true }));
+      // The job names no file version, so the file is found by its path.
+      repoLimitMock.mockResolvedValueOnce([]);
+      repoLimitMock.mockResolvedValueOnce([{ id: "repo_file_1", sourcePath }]);
+      offsetMock.mockResolvedValueOnce([
+        { id: "key_1", key: "title", sourceText: "New title" },
+        { id: "key_2", key: "excerpt", sourceText: "New excerpt" },
+      ]);
+      const chain = { limit: repoLimitMock, orderBy: orderByMock };
+      whereMock.mockReturnValueOnce(chain).mockReturnValueOnce(chain).mockReturnValueOnce(chain);
+      whereMock.mockReturnValueOnce(Promise.resolve(translations) as unknown as typeof chain);
+      const { prefilled, retryKeys } = await loadProjectTranslationsAsPrefilledEntries({
+        organizationId: "org_1",
+        projectId: "project_1",
+        sourcePath,
+        targetLocale: "fr",
+        jobId: "job_1",
+      });
+      return { prefilled, retryKeys };
+    };
+
+    expect(await load("wordpress/blog-1a2b/post/42.json")).toEqual({
+      prefilled: { excerpt: "Approuvé" },
+      retryKeys: ["title"],
+    });
+    expect(await load("locales/en.json")).toEqual({
+      prefilled: { title: "Vieux", excerpt: "Approuvé" },
+      retryKeys: [],
+    });
   });
 
   it("prefills hidden keys with source text for file translation jobs", async () => {
@@ -487,11 +563,53 @@ describe("loadProjectTranslationsAsPrefilledEntries", () => {
     expect(result.translatedKeyCount).toBe(0);
   });
 
+  it("keeps same-as-source reviews when asked, as a download does", async () => {
+    repoLimitMock.mockResolvedValueOnce([{ id: "repo_file_1", sourcePath: "locales/en.json" }]);
+    offsetMock.mockResolvedValueOnce([
+      { id: "key_1", key: "workspace_knowledge", sourceText: "Enable workspace knowledge" },
+    ]);
+
+    whereMock.mockImplementationOnce(() => ({
+      limit: repoLimitMock,
+      orderBy: orderByMock,
+    }));
+    whereMock.mockImplementationOnce(() => ({
+      limit: repoLimitMock,
+      orderBy: orderByMock,
+    }));
+    whereMock.mockImplementationOnce(
+      () =>
+        Promise.resolve([
+          {
+            id: "translation_1",
+            translationKeyId: "key_1",
+            text: "Enable workspace knowledge",
+            status: "needs_review",
+          },
+        ]) as unknown as { limit: typeof repoLimitMock; orderBy: typeof orderByMock },
+    );
+
+    const result = await loadProjectTranslationsAsPrefilledEntries({
+      organizationId: "org_1",
+      projectId: "project_1",
+      sourcePath: "locales/en.json",
+      targetLocale: "vi",
+      readyTranslationsOnly: true,
+      keepSameAsSource: true,
+    });
+
+    expect(result.prefilled).toEqual({
+      workspace_knowledge: "Enable workspace knowledge",
+    });
+    expect(result.retryKeys).toEqual([]);
+    expect(result.translatedKeyCount).toBe(1);
+  });
+
   it("exports source fallback entries when no target translations exist", async () => {
     repoLimitMock.mockResolvedValueOnce([{ id: "repo_file_1", sourcePath: "locales/en.json" }]);
     offsetMock.mockResolvedValueOnce([
-      { id: "key_1", key: "greeting", sourceText: "Hello" },
-      { id: "key_2", key: "farewell", sourceText: "Goodbye" },
+      { id: "key_1", key: "greeting", sourceText: "Hello", hiddenBySyncAt: null },
+      { id: "key_2", key: "farewell", sourceText: "Goodbye", hiddenBySyncAt: null },
     ]);
 
     whereMock.mockImplementationOnce(() => ({
@@ -524,11 +642,14 @@ describe("loadProjectTranslationsAsPrefilledEntries", () => {
         farewell: "Goodbye",
       },
       retryKeys: [],
+      waitingKeys: [],
       approvedKeys: [],
       truncated: false,
       loadedKeyCount: 2,
       maxKeyCount: 5_000,
       translatedKeyCount: 0,
+      openKeyCount: 2,
+      editedSegmentSources: {},
     });
   });
 

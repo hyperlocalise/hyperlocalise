@@ -344,7 +344,7 @@ describe("source batch dispatch", () => {
     expect(enqueued).toHaveLength(1);
     const runs = await runPayloads(scope, batch.id);
     expect(runs).toHaveLength(1);
-    expect((runs[0]?.payload as { count: number }).count).toBe(2);
+    expect((runs[0]!.payload as { count: number }).count).toBe(2);
 
     expect(await dispatchVisualWorkflowsForSourceBatch({ ...input, queue })).toEqual([]);
   });

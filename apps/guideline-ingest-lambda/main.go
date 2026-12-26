@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log"
 	"log/slog"
 	"os"
 	"strings"
@@ -22,6 +21,8 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore/s3compat"
 	secretstore "github.com/hyperlocalise/hyperlocalise/internal/secretsmanager"
+	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
+	"github.com/hyperlocalise/hyperlocalise/internal/servicelog/lambdalog"
 	"github.com/hyperlocalise/hyperlocalise/internal/textextract"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -57,35 +58,47 @@ func (h *guidelineIngestHandler) Handle(ctx context.Context, event events.SQSEve
 	}
 	p, err := h.newProcessor(ctx)
 	if err != nil {
+		lambdalog.BatchFailed(ctx, h.logger, "guideline_ingest_batch_failed", "connect_database", err, len(event.Records))
 		return batchResponse{}, err
 	}
 	failed := make([]batchItemFailure, 0)
 	for _, record := range event.Records {
-		message, err := ingest.Decode(record.Body)
-		if err != nil {
-			h.logger.ErrorContext(ctx, "guideline_ingest_message_rejected", "message_id", record.MessageId)
+		retry := lambdalog.Message(ctx, h.logger, record, func(ctx context.Context) lambdalog.Result {
+			return ingestRecord(ctx, p, record)
+		})
+		if retry {
 			failed = append(failed, batchItemFailure{ItemIdentifier: record.MessageId})
-			continue
 		}
-		started := time.Now()
-		recordCtx, cancel := context.WithTimeout(ctx, recordTimeout)
-		result, err := p.process(recordCtx, message)
-		cancel()
-		attrs := []any{
-			"message_id", record.MessageId,
-			"operation", string(message.Operation),
-			"organization_id", message.OrganizationID,
-			"document_id", message.DocumentID,
-			"duration_ms", time.Since(started).Milliseconds(),
-		}
-		if err != nil {
-			h.logger.ErrorContext(ctx, "guideline_ingest_failed", append(attrs, "error", err)...)
-			failed = append(failed, batchItemFailure{ItemIdentifier: record.MessageId})
-			continue
-		}
-		h.logger.InfoContext(ctx, "guideline_ingest_processed", append(attrs, "outcome", string(result))...)
 	}
 	return batchResponse{BatchItemFailures: failed}, nil
+}
+
+func ingestRecord(ctx context.Context, p *processor, record events.SQSMessage) lambdalog.Result {
+	message, err := ingest.Decode(record.Body)
+	if err != nil {
+		return lambdalog.Rejected("guideline_ingest_message_rejected", "invalid_message").Again()
+	}
+	servicelog.Identify(ctx,
+		"organization_id", message.OrganizationID,
+		"project_id", message.ProjectID,
+		"document_id", message.DocumentID,
+		"revision_id", message.RevisionID,
+	)
+	servicelog.NoteContext(ctx, "operation", string(message.Operation))
+
+	recordCtx, cancel := context.WithTimeout(ctx, recordTimeout)
+	defer cancel()
+	result, err := p.process(recordCtx, message)
+	switch {
+	case err != nil:
+		return lambdalog.Failed("guideline_ingest_failed", "process", err).Again()
+	case result == outcomeStale || result == outcomeMissing:
+		return lambdalog.Skipped("guideline_ingest_skipped", string(result))
+	case result == outcomeFailed:
+		return lambdalog.Refused("guideline_ingest_failed", "extract", string(result))
+	default:
+		return lambdalog.Completed("guideline_ingest_processed", "result", string(result))
+	}
 }
 
 type databaseConnection struct {
@@ -197,38 +210,38 @@ func newIndex(ctx context.Context, secrets secretstore.API) (*guidelineindex.Ind
 }
 
 func main() {
-	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
+	logger := lambdalog.Setup("guideline-ingest-lambda")
 	ctx, cancel := context.WithTimeout(context.Background(), databaseInitializationTimeout)
 	defer cancel()
 	secretConfig, err := secretstore.ConfigFromEnv()
 	if err != nil {
-		log.Fatal(err)
+		lambdalog.Fatal("load_secret_configuration", err)
 	}
 	awsConfig, err := config.LoadDefaultConfig(ctx)
 	if err != nil {
-		log.Fatal(err)
+		lambdalog.Fatal("load_aws_configuration", err)
 	}
 	secrets := awssecretsmanager.NewFromConfig(awsConfig)
 	loader, err := secretstore.NewLoader(secrets, secretConfig)
 	if err != nil {
-		log.Fatal(err)
+		lambdalog.Fatal("configure_secret_loader", err)
 	}
 	database := &databaseConnection{provider: loader}
 	if _, err := database.currentPool(ctx); err != nil {
-		log.Fatalf("configure guideline ingest database: %v", err)
+		lambdalog.Fatal("connect_database", err)
 	}
 	defer database.pool.Close()
 	objects, err := newRegistry(ctx)
 	if err != nil {
-		log.Fatalf("configure guideline ingest object storage: %v", err)
+		lambdalog.Fatal("configure_object_storage", err)
 	}
 	index, err := newIndex(ctx, secrets)
 	if err != nil {
-		log.Fatalf("configure guideline index: %v", err)
+		lambdalog.Fatal("configure_index", err)
 	}
 	vision, err := newVision(ctx, secrets)
 	if err != nil {
-		log.Fatalf("configure guideline OCR: %v", err)
+		lambdalog.Fatal("configure_ocr", err)
 	}
 	extractor := textextract.New(textextract.Options{MaxBytes: maxGuidelineUploadBytes, MaxRunes: textextract.DefaultMaxRunes, PDFWorkers: 1, Vision: vision})
 	defer func() { _ = extractor.Close() }()
@@ -242,7 +255,7 @@ func main() {
 			}
 			return &processor{
 				store:     postgresDocumentStore{pool: pool},
-				indexer:   guidelines.NewService(guidelinepg.NewWithPool(pool), index),
+				indexer:   guidelines.NewService(guidelinepg.NewWithPool(pool), index, guidelines.WithAIPolicy(guidelinepg.AIPolicy(pool))),
 				extractor: extractor,
 				objects:   registryObjectReader{registry: objects},
 			}, nil

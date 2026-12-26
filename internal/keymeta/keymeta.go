@@ -1,4 +1,4 @@
-// Package keymeta holds the rules for a string's tags and design link, shared by the content
+// Package keymeta holds the rules for a string's tags, design link and context note, shared by the content
 // editor's routes in go-svc and the public API so both accept the same values. The web app's
 // label filter uses the same tag rule (labelIdSchema in content-editor-advanced-queue-filter.ts).
 package keymeta
@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"net/url"
 	"regexp"
+	"strings"
+	"unicode/utf8"
 )
 
 const (
@@ -16,6 +18,9 @@ const (
 	MaxTagLength = 64
 	// MaxDesignURLLength is the longest design link.
 	MaxDesignURLLength = 2048
+	// MaxContextLength is the longest context note, in characters. At 4 bytes a character it
+	// still fits the 16,384 bytes the editor's recommendation route accepts as context.
+	MaxContextLength = 4000
 )
 
 var tagPattern = regexp.MustCompile(`^[A-Za-z0-9_-]{1,64}$`)
@@ -46,6 +51,19 @@ func ValidDesignURL(value string) bool {
 	}
 	parsed, err := url.Parse(value)
 	return err == nil && (parsed.Scheme == "https" || parsed.Scheme == "http") && parsed.Host != ""
+}
+
+// NormalizeContext trims a context note. It answers nil for a blank note, which clears it, and
+// false when the note is longer than MaxContextLength characters or is not valid UTF-8.
+func NormalizeContext(value string) (*string, bool) {
+	trimmed := strings.TrimSpace(value)
+	if trimmed == "" {
+		return nil, true
+	}
+	if !utf8.ValidString(trimmed) || utf8.RuneCountInString(trimmed) > MaxContextLength {
+		return nil, false
+	}
+	return &trimmed, true
 }
 
 // TagsAfterChangeSQL is the expression for column's tags with the text[] parameters addParam

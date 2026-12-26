@@ -32,9 +32,12 @@ export const VISUAL_WORKFLOW_TEMPLATE_IDS = [
   "ai-translate-on-upload",
   "mtpe-on-upload",
   "tep-on-upload",
+  "two-step-review-on-upload",
   "review-done-qa",
   "route-by-content-type",
   "approve-image-before-publish",
+  "translate-in-tms",
+  "late-tms-jobs",
 ] as const;
 
 export type VisualWorkflowTemplateId = (typeof VISUAL_WORKFLOW_TEMPLATE_IDS)[number];
@@ -56,6 +59,10 @@ const ROW_HEIGHT = 180;
 const WAIT_POLL_INTERVAL_MS = 60_000;
 const WAIT_TIMEOUT_MS = 90 * 60_000;
 const GATHER_MINUTES = 5;
+/** People work on a TMS job for days, so looking twice an hour is often enough. */
+const TMS_POLL_INTERVAL_MS = 30 * 60_000;
+const TMS_WAIT_DAYS = 30;
+const TMS_JOB_DUE_IN_DAYS = 5;
 
 type TemplateNode = {
   id: string;
@@ -106,6 +113,7 @@ function buildDefinition(
 
 const POST_EDIT_DUE_IN_HOURS = 48;
 const TEP_STEP_DUE_IN_HOURS = 72;
+const REVIEW_STEP_DUE_IN_HOURS = 72;
 const QA_FIX_DUE_IN_HOURS = 24;
 const QA_GATE_REVIEW_DUE_IN_HOURS = 48;
 
@@ -294,50 +302,68 @@ function mtpeOnUpload(options: VisualWorkflowTemplateOptions) {
   );
 }
 
+type ChainStep = Pick<
+  Extract<VisualNodeConfig, { kind: "action.create_task" }>,
+  "step" | "title" | "dueInHours" | "differentReviewer"
+>;
+
+/**
+ * One task per language for each step, each opening when the one before it, for the same file and
+ * language, is done. Each task goes to a team, and the first of them to claim it does it.
+ */
+function claimTaskChain(
+  steps: readonly ChainStep[],
+  { afterJobId, column }: { afterJobId: string; column: number },
+): TemplateNode[] {
+  const idOf = (index: number) => (index === 0 ? "create_task" : `create_task_${index + 1}`);
+  return steps.map((step, index) => ({
+    id: idOf(index),
+    type: "action.create_task",
+    config: {
+      projectId: "{{ trigger.projectId }}",
+      sourceFileId: "",
+      targetLocales: "",
+      scope: ARRIVED_FILES,
+      split: "language",
+      assigneeWorkosUserId: "",
+      assignmentMode: "claim",
+      // The person picks the team before publishing.
+      assignTo: [{ id: "team", kind: "team", value: "" }],
+      ...step,
+      afterJobId: index === 0 ? afterJobId : `{{ nodes.${idOf(index - 1)}.jobIds }}`,
+    },
+    at: [column + index, 0],
+  }));
+}
+
 /**
  * Translate, edit and proofread what a sync or upload brought, with people. Five steps in a line.
- * Each task goes to a team, and the first of them to claim it does it; the editor and the
- * proofreader are never whoever had the task before. Each step's tasks open when the task before
- * them, for the same file and language, is done.
+ * The editor and the proofreader are never whoever had the task before.
  */
 function tepOnUpload(options: VisualWorkflowTemplateOptions) {
-  const steps = [
-    { suffix: "", step: "translate" },
-    { suffix: "_2", step: "edit" },
-    { suffix: "_3", step: "proofread" },
-  ] as const;
-
   return buildDefinition(
     "TEP: translate, edit, proofread",
     [
       sourceBatchTrigger(options),
-      ...steps.map(({ suffix, step }, index): TemplateNode => ({
-        id: `create_task${suffix}`,
-        type: "action.create_task",
-        config: {
-          projectId: "{{ trigger.projectId }}",
-          sourceFileId: "",
-          targetLocales: "",
-          scope: ARRIVED_FILES,
-          split: "language",
-          step,
-          assigneeWorkosUserId: "",
-          assignmentMode: "claim",
-          // The person picks the team before publishing.
-          assignTo: [{ id: "team", kind: "team", value: "" }],
+      ...claimTaskChain(
+        [
+          { step: "translate", title: "", dueInHours: TEP_STEP_DUE_IN_HOURS },
           // The editor is not the translator; the proofreader is neither of them.
-          ...(index === 0
-            ? {}
-            : {
-                differentReviewer: index === 1 ? ("previous" as const) : ("all_earlier" as const),
-              }),
-          title: "",
-          afterJobId:
-            index === 0 ? "" : `{{ nodes.create_task${steps[index - 1]!.suffix}.jobIds }}`,
-          dueInHours: TEP_STEP_DUE_IN_HOURS,
-        },
-        at: [1 + index, 0],
-      })),
+          {
+            step: "edit",
+            title: "",
+            dueInHours: TEP_STEP_DUE_IN_HOURS,
+            differentReviewer: "previous",
+          },
+          {
+            step: "proofread",
+            title: "",
+            dueInHours: TEP_STEP_DUE_IN_HOURS,
+            differentReviewer: "all_earlier",
+          },
+        ],
+        { afterJobId: "", column: 1 },
+      ),
       notifySlack(
         "notify_slack",
         `{{ trigger.count }} files are ready for translation. Translate, edit and proofread tasks are open to claim:\n${TASK_LINES}`,
@@ -349,6 +375,59 @@ function tepOnUpload(options: VisualWorkflowTemplateOptions) {
       ["create_task", "create_task_2"],
       ["create_task_2", "create_task_3"],
       ["create_task_3", "notify_slack"],
+    ],
+  );
+}
+
+/**
+ * Translate what a sync or upload brought with AI, then have two different people review each
+ * language, one after the other, as medical device rules ask. Five steps in a line. Both reviews
+ * are proofread tasks, so their titles tell them apart.
+ */
+function twoStepReviewOnUpload(options: VisualWorkflowTemplateOptions) {
+  return buildDefinition(
+    "Two-step review: AI translation, then two reviewers",
+    [
+      sourceBatchTrigger(options),
+      {
+        id: "machine_translate",
+        type: "action.machine_translate",
+        config: {
+          projectId: "{{ trigger.projectId }}",
+          sourceFileId: "",
+          targetLocales: "",
+          useTranslationMemory: true,
+          scope: ARRIVED_FILES,
+        },
+        at: [1, 0],
+      },
+      ...claimTaskChain(
+        [
+          { step: "proofread", title: "First review", dueInHours: REVIEW_STEP_DUE_IN_HOURS },
+          // Counted from when both tasks are made, so the second reviewer has as long as the first.
+          {
+            step: "proofread",
+            title: "Second review",
+            dueInHours: 2 * REVIEW_STEP_DUE_IN_HOURS,
+            differentReviewer: "all_earlier",
+          },
+        ],
+        {
+          afterJobId: "{{ nodes.machine_translate.jobIds }}",
+          column: 2,
+        },
+      ),
+      notifySlack(
+        "notify_slack",
+        `{{ trigger.count }} files are being translated with AI. Two people then review each language, one after the other:\n${TASK_LINES}`,
+        [4, 0],
+      ),
+    ],
+    [
+      ["trigger", "machine_translate"],
+      ["machine_translate", "create_task"],
+      ["create_task", "create_task_2"],
+      ["create_task_2", "notify_slack"],
     ],
   );
 }
@@ -392,6 +471,8 @@ function reviewDoneQa(options: VisualWorkflowTemplateOptions) {
           projectId: "{{ trigger.projectId }}",
           sourceFileId: "{{ trigger.sourceFileId }}",
           targetLocales: "{{ trigger.targetLocales }}",
+          // A task that covered several files comes back as one task, not one per file.
+          split: "all",
           step: "edit",
           assigneeWorkosUserId: "{{ trigger.assigneeId }}",
           title: "Fix {{ nodes.run_qa.errorCount }} QA errors",
@@ -693,6 +774,127 @@ function approveImageBeforePublish(options: VisualWorkflowTemplateOptions) {
   );
 }
 
+/**
+ * Send each new source file to the team's TMS, wait until its people are done, and bring the
+ * translations back for review. The TMS and its project are the person's to pick.
+ */
+function translateInTms(options: VisualWorkflowTemplateOptions) {
+  return buildDefinition(
+    "Translate in your TMS",
+    [
+      sourceUploadTrigger(options),
+      {
+        id: "tms_create_job",
+        type: "action.tms_create_job",
+        config: {
+          sourceFileId: "{{ trigger.sourceFileId }}",
+          languageIds: "",
+          title: "{{ trigger.fileName }}",
+          dueAt: `+${TMS_JOB_DUE_IN_DAYS}d`,
+        },
+        at: [1, 0],
+      },
+      {
+        id: "tms_check_progress",
+        type: "action.tms_check_progress",
+        config: { jobIds: "{{ nodes.tms_create_job.jobIds }}" },
+        at: [2, 0],
+      },
+      {
+        id: "wait",
+        type: "flow.wait",
+        config: {
+          mode: "condition",
+          condition: "{{ nodes.tms_check_progress.jobsEnded }}",
+          pollingIntervalMs: TMS_POLL_INTERVAL_MS,
+          timeoutMs: TMS_WAIT_DAYS * 24 * 60 * 60_000,
+        },
+        at: [3, 0],
+      },
+      {
+        id: "if",
+        type: "logic.if",
+        config: { condition: "{{ nodes.tms_check_progress.jobsDone }}" },
+        at: [4, 0],
+      },
+      {
+        id: "tms_get_translations",
+        type: "action.tms_get_translations",
+        config: {
+          jobIds: "{{ nodes.tms_create_job.jobIds }}",
+          sourceFileId: "{{ trigger.sourceFileId }}",
+          languageIds: "",
+          importMode: "needs_review",
+        },
+        at: [5, 0],
+      },
+      {
+        id: "run_qa",
+        type: "action.run_qa",
+        config: {
+          projectId: "{{ trigger.projectId }}",
+          sourceFileId: "{{ trigger.sourceFileId }}",
+          targetLocales: "{{ nodes.tms_get_translations.targetLocales }}",
+        },
+        at: [6, 0],
+      },
+      notifySlack(
+        "notify_slack",
+        "{{ trigger.sourcePath }} is back from the TMS and ready for review. {{ nodes.tms_get_translations.importedCount }} translations were imported, and QA found {{ nodes.run_qa.errorCount }} errors.",
+        [7, 0],
+      ),
+      notifySlack(
+        "notify_slack_2",
+        "The TMS job for {{ trigger.sourcePath }} was cancelled, so no translations were imported.",
+        [5, 1],
+      ),
+      notifySlack(
+        "notify_slack_3",
+        `The TMS job for {{ trigger.sourcePath }} is still open after ${TMS_WAIT_DAYS} days. This workflow no longer waits for it.`,
+        [4, 2],
+      ),
+    ],
+    [
+      ["trigger", "tms_create_job"],
+      ["tms_create_job", "tms_check_progress"],
+      ["tms_check_progress", "wait"],
+      ["wait", "if", "completed"],
+      ["wait", "notify_slack_3", "timed_out"],
+      ["if", "tms_get_translations", "true"],
+      ["if", "notify_slack_2", "false"],
+      ["tms_get_translations", "run_qa"],
+      ["run_qa", "notify_slack"],
+    ],
+  );
+}
+
+/** Look over the open jobs of a TMS project each morning, and list the late ones, if any. */
+function lateTmsJobs() {
+  return buildDefinition(
+    "Remind about late TMS jobs",
+    [
+      { id: "trigger", type: "trigger.scheduled", at: [0, 0] },
+      { id: "tms_check_progress", type: "action.tms_check_progress", at: [1, 0] },
+      {
+        id: "if",
+        type: "logic.if",
+        config: { condition: "{{ nodes.tms_check_progress.lateCount }} > 0" },
+        at: [2, 0],
+      },
+      notifySlack(
+        "notify_slack",
+        "Late jobs in the TMS: {{ nodes.tms_check_progress.lateCount }}\n{{#each nodes.tms_check_progress.lateJobs limit=10}}• {{ item.title }} ({{ item.languages }}), days late: {{ item.daysLate }}{{/each}}",
+        [3, 0],
+      ),
+    ],
+    [
+      ["trigger", "tms_check_progress"],
+      ["tms_check_progress", "if"],
+      ["if", "notify_slack", "true"],
+    ],
+  );
+}
+
 const TEMPLATE_BUILDERS: Record<
   VisualWorkflowTemplateId,
   (options: VisualWorkflowTemplateOptions) => VisualWorkflowV3Definition
@@ -700,10 +902,13 @@ const TEMPLATE_BUILDERS: Record<
   "ai-translate-on-upload": aiTranslateOnUpload,
   "mtpe-on-upload": mtpeOnUpload,
   "tep-on-upload": tepOnUpload,
+  "two-step-review-on-upload": twoStepReviewOnUpload,
   "review-done-qa": reviewDoneQa,
   "ai-translate-qa-gate": aiTranslateQaGate,
   "route-by-content-type": routeByContentType,
   "approve-image-before-publish": approveImageBeforePublish,
+  "translate-in-tms": translateInTms,
+  "late-tms-jobs": lateTmsJobs,
 };
 
 export function buildVisualWorkflowTemplate(

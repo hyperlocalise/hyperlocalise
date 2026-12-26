@@ -9,9 +9,9 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore/vercelblob"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/stretchr/testify/require"
 )
 
@@ -121,7 +121,7 @@ func TestEditorCatProjectAsset(t *testing.T) {
 	})
 }
 
-func editorCatBlobServer(t *testing.T, objects map[string]string) *vercelblob.Store {
+func editorCatBlobServer(t *testing.T, objects map[string]string) *objectstore.Registry {
 	t.Helper()
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		require.Equal(t, "Bearer vercel_blob_rw_store1_secret", r.Header.Get("authorization"))
@@ -137,7 +137,9 @@ func editorCatBlobServer(t *testing.T, objects map[string]string) *vercelblob.St
 		Token: "vercel_blob_rw_store1_secret", APIURL: server.URL + "/api", BlobBaseURL: server.URL + "/blob", HTTPClient: server.Client(),
 	})
 	require.NoError(t, err)
-	return store
+	registry, err := objectstore.AddLocation(nil, vercelblob.LocationID, store, vercelblob.LocationID)
+	require.NoError(t, err)
+	return registry
 }
 
 func mustEditorCatVercelBlobAsset(t *testing.T, scope *testenv.Scope, projectID, storedFileID, key, filename, contentType string, body []byte) {
@@ -158,7 +160,7 @@ func TestEditorCatProjectAssetVercelBlob(t *testing.T) {
 		key := "orgs/" + scope.OrganizationID + "/hero.png"
 		fileID := "file_" + uuid.NewString()
 		mustEditorCatVercelBlobAsset(t, scope, scope.ProjectID, fileID, key, "hero.png", "image/png", png)
-		api.blobs = editorCatBlobServer(t, map[string]string{key: string(png)})
+		api.objects = editorCatBlobServer(t, map[string]string{key: string(png)})
 
 		rec := editorCatRequestScope(api, scope, http.MethodGet, editorCatGoSvcAssetPath(scope, fileID), "")
 		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
@@ -180,7 +182,7 @@ func TestEditorCatProjectAssetVercelBlob(t *testing.T) {
 		fileID := "file_" + uuid.NewString()
 		key := "orgs/" + scope.OrganizationID + "/gone.png"
 		mustEditorCatVercelBlobAsset(t, scope, scope.ProjectID, fileID, key, "gone.png", "image/png", []byte("x"))
-		api.blobs = editorCatBlobServer(t, map[string]string{})
+		api.objects = editorCatBlobServer(t, map[string]string{})
 
 		rec := editorCatRequestScope(api, scope, http.MethodGet, editorCatGoSvcAssetPath(scope, fileID), "")
 		require.Equal(t, http.StatusNotFound, rec.Code, rec.Body.String())

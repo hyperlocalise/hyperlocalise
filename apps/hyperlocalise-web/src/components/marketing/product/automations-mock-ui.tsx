@@ -24,6 +24,8 @@ import { LAVENDER_MESH_GRADIENT_SRC } from "@/components/marketing/hero-frame-me
 import { REQUEST_DEMO_URL } from "@/components/marketing/request-demo";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
 
 import { automationsMockMessages } from "./automations-mock-ui.messages";
 import {
@@ -58,24 +60,32 @@ const SCENE_HOLD_MS = 2500;
 function StepIcon({ status }: { status: StepStatus }) {
   if (status === "running") {
     return (
-      <span className="inline-block size-3.5 animate-spin rounded-full border border-primary/40 border-t-primary" />
+      <span className="inline-block size-3.5 animate-spin rounded-full border border-primary-border border-t-primary" />
     );
   }
   if (status === "warning") {
-    return <span className="text-[11px] leading-none text-amber-700">⚠</span>;
+    return <span className="text-[11px] leading-none text-warning">⚠</span>;
   }
   if (status === "done") {
-    return <span className="text-[11px] leading-none text-emerald-400">✓</span>;
+    return <span className="text-[11px] leading-none text-success">✓</span>;
   }
-  return <span className="size-3.5 rounded-full border border-border/40" />;
+  return <span className="size-3.5 rounded-full border border-border-faint" />;
 }
 
 function TerminalPanel({ useCase, visibleSteps }: { useCase: UseCase; visibleSteps: Step[] }) {
   const progress = visibleSteps.length / useCase.steps.length;
 
   return (
-    <div className="flex h-full flex-col">
-      <div className="flex items-center gap-2 border-b border-border/50 px-4 py-3">
+    <Box display="flex" height="full" flexDirection="column">
+      <Box
+        display="flex"
+        alignY="center"
+        spacing="1u"
+        border="bottom"
+        borderTone="faint"
+        paddingX="2u"
+        paddingY="1.5u"
+      >
         <Image
           src={brandLogomarkSrc}
           alt="Hyperlocalise"
@@ -83,15 +93,25 @@ function TerminalPanel({ useCase, visibleSteps }: { useCase: UseCase; visibleSte
           height={14}
           className="size-3.5"
         />
-        <span className="text-xs font-semibold text-foreground">
+        <Text tagName="span" size="xsmall" weight="semibold" tone="content">
           <FormattedMessage {...automationsMockMessages.botLabel} />
-        </span>
-      </div>
+        </Text>
+      </Box>
 
-      <div className="flex items-center gap-1.5 border-b border-border/30 px-4 py-2.5 text-xs text-muted-foreground">
+      <Box
+        display="flex"
+        alignY="center"
+        spacing="0.75u"
+        border="bottom"
+        borderTone="faint"
+        paddingX="2u"
+        paddingY="1.25u"
+        textSize="xsmall"
+        textTone="subtle"
+      >
         {useCase.triggerIcon}
         <span>{useCase.triggerLabel}</span>
-      </div>
+      </Box>
 
       <div className="flex min-h-[10rem] flex-1 flex-col gap-2 px-4 py-4 font-mono">
         <AnimatePresence mode="popLayout">
@@ -109,7 +129,7 @@ function TerminalPanel({ useCase, visibleSteps }: { useCase: UseCase; visibleSte
                   "text-xs leading-relaxed",
                   step.status === "done" && "text-foreground/80",
                   step.status === "running" && "text-muted-foreground",
-                  step.status === "warning" && "text-amber-700",
+                  step.status === "warning" && "text-warning",
                   step.status === "pending" && "text-muted-foreground/40",
                 )}
               >
@@ -120,12 +140,12 @@ function TerminalPanel({ useCase, visibleSteps }: { useCase: UseCase; visibleSte
         </AnimatePresence>
       </div>
 
-      <div className="border-t border-border/30 px-4 py-3">
+      <Box border="top" borderTone="faint" paddingX="2u" paddingY="1.5u">
         <div className="mb-3 flex flex-wrap gap-1.5">
           {useCase.tools.map((tool) => (
             <span
               key={tool}
-              className="rounded-full border border-border/60 bg-muted/40 px-2.5 py-0.5 text-[10px] font-medium text-muted-foreground"
+              className="rounded-full border border-border-faint bg-muted-faint px-2.5 py-0.5 text-[10px] font-medium text-muted-foreground"
             >
               {tool}
             </span>
@@ -133,14 +153,14 @@ function TerminalPanel({ useCase, visibleSteps }: { useCase: UseCase; visibleSte
         </div>
         <div className="h-0.5 w-full overflow-hidden rounded-full bg-border/40">
           <motion.div
-            className="h-full rounded-full bg-primary/60"
+            className="h-full rounded-full bg-primary-solid/60"
             initial={{ width: 0 }}
             animate={{ width: `${progress * 100}%` }}
             transition={{ duration: 0.5, ease: "easeOut" }}
           />
         </div>
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }
 
@@ -308,7 +328,7 @@ export function AutomationsMockUI({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.25 }}
-            className="flex w-full flex-col overflow-hidden rounded-xl border border-border/80 bg-background/90 shadow-lg backdrop-blur-sm"
+            className="flex w-full flex-col overflow-hidden rounded-xl border border-border-faint bg-background/90 shadow-raised backdrop-blur-sm"
           >
             <TerminalPanel useCase={activeUseCase} visibleSteps={visibleSteps} />
           </motion.div>
@@ -327,9 +347,7 @@ export function AutomationsMockUI({
                 <Button
                   variant="outline"
                   size="lg"
-                  nativeButton={false}
                   render={<a href={REQUEST_DEMO_URL} target="_blank" rel="noopener noreferrer" />}
-                  className="cursor-pointer rounded-sm"
                 >
                   <FormattedMessage {...automationsMockMessages.requestDemo} />
                 </Button>

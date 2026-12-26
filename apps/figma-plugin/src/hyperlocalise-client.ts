@@ -581,3 +581,82 @@ export async function syncFigmaFrameVisualContext(input: {
   }
   return payload.visualContext;
 }
+
+export type PreviewUnresolvedKey = {
+  key: string;
+  sourcePath: string | null;
+  reason: "not_found" | "ambiguous";
+};
+
+export type PreviewBundleProblem = {
+  code: string;
+  path?: string;
+  message: string;
+};
+
+export type FigmaPreviewUploadResult =
+  | {
+      status: "sent";
+      captureId: string;
+      revisionId: string;
+      unresolved: PreviewUnresolvedKey[];
+      warnings: PreviewBundleProblem[];
+    }
+  /** The bundle breaks the preview rules. The frame's last working preview stays. */
+  | { status: "refused"; problems: PreviewBundleProblem[] }
+  /** The project or the size rules out an upload, so the file has to be saved instead. */
+  | { status: "unsupported"; reason: "too_large" | "not_native" };
+
+/** Sends one frame's `.hlpreview.zip` to go-svc, which stores it as the frame's preview. */
+export async function uploadFigmaPreview(input: {
+  apiUrl: string;
+  auth: string | FigmaResourceAuth;
+  projectId: string;
+  bytes: Uint8Array;
+}): Promise<FigmaPreviewUploadResult> {
+  const response = await fetch(
+    apiUrl(
+      input.apiUrl,
+      `/v1/figma/projects/${encodeURIComponent(input.projectId)}/visual-context/previews`,
+    ),
+    {
+      method: "POST",
+      headers: {
+        ...buildRequestHeaders(input.apiUrl, input.auth),
+        "Content-Type": "application/zip",
+      },
+      body: new Blob([new Uint8Array(input.bytes)], { type: "application/zip" }),
+    },
+  );
+  const payload = (await response.json().catch(() => null)) as
+    | ({
+        preview?: {
+          captureId: string;
+          revisionId: string;
+          unresolved?: PreviewUnresolvedKey[];
+          warnings?: PreviewBundleProblem[];
+        };
+        details?: { problems?: PreviewBundleProblem[] };
+      } & ErrorPayload)
+    | null;
+  if (payload?.error === "visual_context_bundle_invalid") {
+    return { status: "refused", problems: payload.details?.problems ?? [] };
+  }
+  if (payload?.error === "provider_cat_deferred") {
+    return { status: "unsupported", reason: "not_native" };
+  }
+  if (response.status === 413) {
+    return { status: "unsupported", reason: "too_large" };
+  }
+  throwIfFailed(response, payload, "figma_preview_failed", "Unable to send the HTML preview.");
+  if (!payload?.preview) {
+    throw new HyperlocaliseClientError("figma_preview_failed", "Unable to send the HTML preview.");
+  }
+  return {
+    status: "sent",
+    captureId: payload.preview.captureId,
+    revisionId: payload.preview.revisionId,
+    unresolved: payload.preview.unresolved ?? [],
+    warnings: payload.preview.warnings ?? [],
+  };
+}

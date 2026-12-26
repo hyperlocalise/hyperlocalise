@@ -12,61 +12,45 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import {
-  DownloadSimpleIcon,
-  ClockCounterClockwiseIcon,
-  KeyboardIcon,
-  DotsThreeIcon,
-  UploadSimpleIcon,
-} from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
-import { useHotkeys } from "react-hotkeys-hook";
-import { FormattedMessage, useIntl } from "react-intl";
+import { useHotkeys } from "@/hooks/use-hotkeys";
 
 import { ContentEditorActivityLogDialog } from "@/components/content-editor/activity-log/content-editor-activity-log-dialog";
-import { getCatShortcutLabel } from "@/components/content-editor/editor/content-editor-keyboard-shortcuts";
-import { ContentEditorShortcutHint } from "@/components/content-editor/editor/content-editor-shortcut-hints";
-import { contentEditorOverflowMenuMessages as messages } from "@/components/content-editor/shared/content-editor-chrome.messages";
+import { getCatShortcutHotkey } from "@/packages/content-editor/using-shortcuts/keyboard-shortcuts";
 import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
-import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuShortcut,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Spinner } from "@/components/ui/spinner";
-import { useIsMac } from "@/hooks/use-is-mac";
-import type { CatBilingualImportHandler } from "@/lib/projects/content-editor/content-editor-bilingual-import";
+import type { CatBilingualImportHandler } from "@/packages/content-editor/importing-and-exporting/bilingual-import";
 import type { ContentEditorFilteredExportFormat } from "@/lib/projects/content-editor/content-editor-filtered-export";
 
-import { ContentEditorExportDialog } from "./content-editor-export-dialog";
-import { ContentEditorImportDialog } from "./content-editor-import-dialog";
-import { ContentEditorShortcutsDialog } from "./content-editor-shortcuts-dialog";
+import { ContentEditorExportDialog } from "@/packages/content-editor/importing-and-exporting/export-dialog";
+import type { ContentEditorFindReplaceHandlers } from "@/packages/content-editor/replacing-text/find-replace";
+import { ContentEditorFindReplaceDialog } from "@/packages/content-editor/replacing-text/find-replace-dialog";
+import { ContentEditorImportDialog } from "@/packages/content-editor/importing-and-exporting/import-dialog";
 
+import { ContentEditorMoreMenu } from "@/packages/content-editor/using-toolbar/more-menu";
+
+/** The More actions menu of the open file, with the dialogs it opens. */
 export const ContentEditorOverflowMenu = observer(function ContentEditorOverflowMenu({
   filterLabel,
   onDownloadFilteredView,
   isDownloadingFilteredView = false,
   onImportBilingualFile,
   isImportingBilingualFile = false,
+  findReplace,
 }: {
   filterLabel: string;
   onDownloadFilteredView?: (format: ContentEditorFilteredExportFormat) => void;
   isDownloadingFilteredView?: boolean;
   onImportBilingualFile?: CatBilingualImportHandler;
   isImportingBilingualFile?: boolean;
+  /** Find and replace over the queue; omitted where the queue does not offer it. */
+  findReplace?: ContentEditorFindReplaceHandlers;
 }) {
-  const intl = useIntl();
-  const isMac = useIsMac();
   const store = useOptionalCatWorkspace();
 
-  useHotkeys("?", () => store?.ui.openChromeDialog("shortcuts"), {
-    enabled: Boolean(store),
-    useKey: true,
+  useHotkeys(getCatShortcutHotkey("findReplace"), () => store?.ui.openChromeDialog("findReplace"), {
+    enabled: Boolean(store && findReplace),
+    enableOnFormTags: true,
+    enableOnContentEditable: true,
     preventDefault: true,
   });
 
@@ -91,69 +75,14 @@ export const ContentEditorOverflowMenu = observer(function ContentEditorOverflow
 
   return (
     <>
-      <DropdownMenu>
-        <DropdownMenuTrigger
-          render={
-            <Button
-              type="button"
-              variant="outline"
-              size="icon-sm"
-              className="relative size-8 shrink-0"
-              aria-label={intl.formatMessage(messages.triggerAria)}
-              title={intl.formatMessage(messages.triggerAria)}
-            />
-          }
-        >
-          {isDownloadingFilteredView || isImportingBilingualFile ? (
-            <Spinner className="size-3.5" />
-          ) : (
-            <DotsThreeIcon className="size-4" aria-hidden />
-          )}
-          <ContentEditorShortcutHint shortcut="openShortcuts" placement="below" />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-60">
-          {onDownloadFilteredView || onImportBilingualFile || activityScope ? (
-            <>
-              <DropdownMenuGroup>
-                {onDownloadFilteredView ? (
-                  <DropdownMenuItem
-                    disabled={isDownloadingFilteredView}
-                    onClick={() => ui.openChromeDialog("export")}
-                  >
-                    <DownloadSimpleIcon className="size-4" aria-hidden />
-                    <FormattedMessage {...messages.downloadFilteredView} />
-                  </DropdownMenuItem>
-                ) : null}
-                {onImportBilingualFile ? (
-                  <DropdownMenuItem
-                    disabled={isImportingBilingualFile}
-                    onClick={() => ui.openChromeDialog("import")}
-                  >
-                    <UploadSimpleIcon className="size-4" aria-hidden />
-                    <FormattedMessage {...messages.importBilingualFile} />
-                  </DropdownMenuItem>
-                ) : null}
-                {activityScope ? (
-                  <DropdownMenuItem onClick={() => ui.openChromeDialog("activity")}>
-                    <ClockCounterClockwiseIcon className="size-4" aria-hidden />
-                    <FormattedMessage {...messages.fileActivity} />
-                  </DropdownMenuItem>
-                ) : null}
-              </DropdownMenuGroup>
-              <DropdownMenuSeparator />
-            </>
-          ) : null}
-          <DropdownMenuGroup>
-            <DropdownMenuItem onClick={() => ui.openChromeDialog("shortcuts")}>
-              <KeyboardIcon className="size-4" aria-hidden />
-              <FormattedMessage {...messages.keyboardShortcuts} />
-              <DropdownMenuShortcut>
-                {getCatShortcutLabel(isMac, "openShortcuts")}
-              </DropdownMenuShortcut>
-            </DropdownMenuItem>
-          </DropdownMenuGroup>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <ContentEditorMoreMenu
+        onFindReplace={findReplace ? () => ui.openChromeDialog("findReplace") : undefined}
+        onExport={onDownloadFilteredView ? () => ui.openChromeDialog("export") : undefined}
+        isExporting={isDownloadingFilteredView}
+        onImport={onImportBilingualFile ? () => ui.openChromeDialog("import") : undefined}
+        isImporting={isImportingBilingualFile}
+        onShowActivity={activityScope ? () => ui.openChromeDialog("activity") : undefined}
+      />
 
       {onDownloadFilteredView ? (
         <ContentEditorExportDialog
@@ -172,7 +101,16 @@ export const ContentEditorOverflowMenu = observer(function ContentEditorOverflow
           onOpenChange={closeDialog}
           locale={page.targetLocale || store.fileContext.targetLocale}
           isImporting={isImportingBilingualFile}
+          canApprove={store.fileContext.canApproveTranslations !== false}
           onImport={onImportBilingualFile}
+        />
+      ) : null}
+      {findReplace ? (
+        <ContentEditorFindReplaceDialog
+          open={ui.chromeDialog === "findReplace"}
+          onOpenChange={closeDialog}
+          locale={page.targetLocale || store.fileContext.targetLocale}
+          handlers={findReplace}
         />
       ) : null}
       {activityScope ? (
@@ -182,10 +120,6 @@ export const ContentEditorOverflowMenu = observer(function ContentEditorOverflow
           {...activityScope}
         />
       ) : null}
-      <ContentEditorShortcutsDialog
-        open={ui.chromeDialog === "shortcuts"}
-        onOpenChange={closeDialog}
-      />
     </>
   );
 });

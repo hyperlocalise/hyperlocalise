@@ -348,7 +348,7 @@ export function expandJobTemplateNode(input: {
       ...(createDefaultConfig("action.create_task") as CreateTaskConfig),
       ...workSettings(config),
       ...(scoped ? { split: "file_and_language" as const } : {}),
-      step: step.step === "post_edit" ? "edit" : "proofread",
+      step: step.step === "post_edit" ? "edit" : step.step,
       title: step.title ?? "",
       dueAt: index === lastIndex ? (config.dueAt ?? "") : "",
       afterJobId,

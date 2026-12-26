@@ -40,6 +40,7 @@ export default async function PrivacyPage({ params }: PrivacyPageProps) {
 
   return (
     <LegalPage
+      data-testid="page-privacy"
       locale={locale}
       eyebrow="Legal"
       title="Privacy policy"

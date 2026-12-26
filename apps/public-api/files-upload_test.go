@@ -92,7 +92,7 @@ func TestFileUploadRoute(t *testing.T) {
 		store, queue := &fakeResourceStore{}, &fakeIngestQueue{}
 		body, contentType := uploadForm(t, map[string]string{
 			"projectId": "proj_1", "sourcePath": "locales/en.json", "branch": "release", "sourceHash": "sha256:1",
-			"commitSha": "abc", "workflowRunId": "run-1", "keepApproved": "true", "sourceLocale": "en", "format": "json",
+			"commitSha": "abc", "workflowRunId": "run-1", "keepApproved": "true", "deleteMissingKeys": "true", "sourceLocale": "en", "format": "json",
 		}, "en.json", `{"hi":"Hi"}`)
 		w := post(handler(resourcePrincipal(writeScopes...), store, queue), body, contentType)
 		require.Equal(t, http.StatusCreated, w.Code, w.Body.String())
@@ -106,10 +106,24 @@ func TestFileUploadRoute(t *testing.T) {
 		require.Equal(t, "abc", in.CommitSHA)
 		require.Equal(t, "run-1", in.WorkflowRunID)
 		require.True(t, in.KeepApproved)
+		require.True(t, in.DeleteMissingKeys)
 		require.Equal(t, `{"hi":"Hi"}`, string(in.Content))
 		require.Equal(t, 1, queue.calls)
 		require.Equal(t, "proj_1", queue.project)
 		require.Equal(t, "version-1", queue.version)
+	})
+
+	t.Run("needs a role that may change projects", func(t *testing.T) {
+		for _, role := range []string{"translator", "reviewer"} {
+			store, queue := &fakeResourceStore{}, &fakeIngestQueue{}
+			scopes := authz.EffectivePermissions([]string{"files:read", "files:write"}, role)
+			body, contentType := uploadForm(t, valid, "en.json", "{}")
+			w := post(handler(resourcePrincipal(scopes...), store, queue), body, contentType)
+			require.Equal(t, http.StatusForbidden, w.Code, role)
+			require.Contains(t, w.Body.String(), "projects:write", role)
+			require.False(t, store.uploaded, role)
+			require.Zero(t, queue.calls, role)
+		}
 	})
 
 	t.Run("trims and decodes the project and path", func(t *testing.T) {
@@ -135,17 +149,18 @@ func TestFileUploadRoute(t *testing.T) {
 			filename string
 			content  string
 		}{
-			"no file":            {valid, "", ""},
-			"empty file":         {valid, "en.json", ""},
-			"no project":         {map[string]string{"sourcePath": "en.json"}, "en.json", "{}"},
-			"no path":            {map[string]string{"projectId": "p"}, "en.json", "{}"},
-			"unknown field":      {map[string]string{"projectId": "p", "sourcePath": "en.json", "uploadPathname": "x"}, "en.json", "{}"},
-			"bad keepApproved":   {map[string]string{"projectId": "p", "sourcePath": "en.json", "keepApproved": "yes"}, "en.json", "{}"},
-			"long branch":        {map[string]string{"projectId": "p", "sourcePath": "en.json", "branch": strings.Repeat("b", 257)}, "en.json", "{}"},
-			"unsupported format": {map[string]string{"projectId": "p", "sourcePath": "notes.exe"}, "notes.exe", "x"},
-			"long filename":      {valid, strings.Repeat("a", maxUploadFilenameRunes) + ".json", "{}"},
-			"non-UTF-8 filename": {valid, "en\xff.json", "{}"},
-			"long path basename": {map[string]string{"projectId": "p", "sourcePath": strings.Repeat("a", maxUploadFilenameRunes) + ".json"}, " ", "{}"},
+			"no file":               {valid, "", ""},
+			"empty file":            {valid, "en.json", ""},
+			"no project":            {map[string]string{"sourcePath": "en.json"}, "en.json", "{}"},
+			"no path":               {map[string]string{"projectId": "p"}, "en.json", "{}"},
+			"unknown field":         {map[string]string{"projectId": "p", "sourcePath": "en.json", "uploadPathname": "x"}, "en.json", "{}"},
+			"bad keepApproved":      {map[string]string{"projectId": "p", "sourcePath": "en.json", "keepApproved": "yes"}, "en.json", "{}"},
+			"bad deleteMissingKeys": {map[string]string{"projectId": "p", "sourcePath": "en.json", "deleteMissingKeys": "yes"}, "en.json", "{}"},
+			"long branch":           {map[string]string{"projectId": "p", "sourcePath": "en.json", "branch": strings.Repeat("b", 257)}, "en.json", "{}"},
+			"unsupported format":    {map[string]string{"projectId": "p", "sourcePath": "notes.exe"}, "notes.exe", "x"},
+			"long filename":         {valid, strings.Repeat("a", maxUploadFilenameRunes) + ".json", "{}"},
+			"non-UTF-8 filename":    {valid, "en\xff.json", "{}"},
+			"long path basename":    {map[string]string{"projectId": "p", "sourcePath": strings.Repeat("a", maxUploadFilenameRunes) + ".json"}, " ", "{}"},
 		} {
 			store := &fakeResourceStore{}
 			body, contentType := uploadForm(t, form.fields, form.filename, form.content)
@@ -268,28 +283,38 @@ func TestWebSourceIngestQueue(t *testing.T) {
 
 // memorySourceBlobs stands in for Vercel Blob in database tests.
 type memorySourceBlobs struct {
+	*memory.Store
 	mu      sync.Mutex
-	store   *memory.Store
 	deleted []string
 }
 
-func (b *memorySourceBlobs) PutBlob(ctx context.Context, input objectstore.PutInput) (vercelblob.Blob, error) {
-	info, err := b.store.Put(ctx, input)
-	return vercelblob.Blob{Info: info, Pathname: input.Key, URL: "https://blob.example/" + input.Key}, err
+func (b *memorySourceBlobs) Put(ctx context.Context, input objectstore.PutInput) (objectstore.Info, error) {
+	info, err := b.Store.Put(ctx, input)
+	info.URL = "https://blob.example/" + input.Key
+	info.DownloadURL = info.URL + "?download=1"
+	return info, err
 }
 
 func (b *memorySourceBlobs) Delete(ctx context.Context, key string) error {
 	b.mu.Lock()
 	b.deleted = append(b.deleted, key)
 	b.mu.Unlock()
-	return b.store.Delete(ctx, key)
+	return b.Store.Delete(ctx, key)
+}
+
+// sourceFileObjects holds both providers and writes uploads to blobs.
+func sourceFileObjects(t *testing.T, blobs *memorySourceBlobs) *objectstore.Registry {
+	t.Helper()
+	registry, err := objectstore.AddLocation(screenshotObjects(t), vercelblob.LocationID, blobs, vercelblob.LocationID)
+	require.NoError(t, err)
+	return registry
 }
 
 func TestSourceFileUploadDatabase(t *testing.T) {
 	f := newDBFixture(t)
 	ctx := t.Context()
-	blobs := &memorySourceBlobs{store: memory.New()}
-	f.store.sourceBlobs = blobs
+	blobs := &memorySourceBlobs{Store: memory.New()}
+	f.store.objects = sourceFileObjects(t, blobs)
 
 	t.Run("records the file, its version on main, and the activity", func(t *testing.T) {
 		uploaded, err := f.store.uploadSourceFile(ctx, f.actor, sourceUpload{
@@ -311,7 +336,7 @@ func TestSourceFileUploadDatabase(t *testing.T) {
 		require.Equal(t, "source", role)
 		require.Equal(t, "repository_file", kind)
 		require.Equal(t, "public_api", surface)
-		body, _, err := blobs.store.Get(ctx, key)
+		body, _, err := blobs.Get(ctx, key)
 		require.NoError(t, err)
 		content, err := io.ReadAll(body)
 		require.NoError(t, err)
@@ -319,17 +344,18 @@ func TestSourceFileUploadDatabase(t *testing.T) {
 		require.Equal(t, `{"hi":"Hi"}`, string(content))
 
 		var path, branch, hash, versionSurface string
-		var keepApproved bool
+		var keepApproved, deleteMissingKeys bool
 		require.NoError(t, f.pool.QueryRow(ctx, `SELECT v.source_path, sf.branch_name, v.source_hash, v.upload_surface,
-				v.keep_approved_translations
+				v.keep_approved_translations, v.delete_missing_keys
 			FROM repository_source_file_versions v JOIN repository_source_files sf ON sf.id = v.repository_source_file_id
 			WHERE v.id = $1 AND v.stored_file_id = $2`, uploaded.SourceFileVersionID, uploaded.ID).
-			Scan(&path, &branch, &hash, &versionSurface, &keepApproved))
+			Scan(&path, &branch, &hash, &versionSurface, &keepApproved, &deleteMissingKeys))
 		require.Equal(t, "locales/en.json", path)
 		require.Equal(t, "main", branch)
 		require.Equal(t, uploaded.SHA256, hash)
 		require.Equal(t, "public_api", versionSurface)
 		require.True(t, keepApproved)
+		require.False(t, deleteMissingKeys)
 
 		events := f.activities(t, "file_uploaded")
 		require.Len(t, events, 1)
@@ -349,6 +375,20 @@ func TestSourceFileUploadDatabase(t *testing.T) {
 		require.Empty(t, blobs.deleted, "nothing was stored, so nothing is cleaned up")
 	})
 
+	t.Run("refuses an archived project before storing", func(t *testing.T) {
+		f.exec(t, `UPDATE projects SET is_active = false WHERE id = $1`, f.project)
+		t.Cleanup(func() {
+			_, _ = f.pool.Exec(context.Background(), `UPDATE projects SET is_active = true WHERE id = $1`, f.project)
+		})
+		_, err := f.store.uploadSourceFile(ctx, f.actor, sourceUpload{
+			ProjectID: f.project, SourcePath: "en.json", Filename: "en.json", ContentType: "application/json", Content: []byte("{}"),
+		})
+		code, ok := nativeproject.AsError(err)
+		require.True(t, ok, err)
+		require.Equal(t, nativeproject.ArchivedCode, code)
+		require.Empty(t, blobs.deleted, "nothing was stored, so nothing is cleaned up")
+	})
+
 	t.Run("deletes the stored bytes when recording fails", func(t *testing.T) {
 		_, err := f.store.uploadSourceFile(ctx, f.actor, sourceUpload{
 			ProjectID: f.project, SourcePath: "en.json", Filename: "en.json", ContentType: "application/json",
@@ -356,9 +396,29 @@ func TestSourceFileUploadDatabase(t *testing.T) {
 		})
 		require.Error(t, err)
 		require.Len(t, blobs.deleted, 1)
-		_, _, err = blobs.store.Get(ctx, blobs.deleted[0])
+		_, _, err = blobs.Get(ctx, blobs.deleted[0])
 		require.Error(t, err)
 		blobs.deleted = nil
+	})
+
+	t.Run("records an upload kept in object storage", func(t *testing.T) {
+		blobDefault := f.store.objects
+		t.Cleanup(func() { f.store.objects = blobDefault })
+		f.store.objects = screenshotObjects(t)
+		uploaded, err := f.store.uploadSourceFile(ctx, f.actor, sourceUpload{
+			ProjectID: f.project, SourcePath: "s3.json", Filename: "s3.json", ContentType: "application/json", Content: []byte("{}"),
+		})
+		require.NoError(t, err)
+		var provider, url string
+		var downloadURL *string
+		require.NoError(t, f.pool.QueryRow(ctx, `SELECT storage_provider, storage_url, download_url FROM stored_files WHERE id = $1`, uploaded.ID).
+			Scan(&provider, &url, &downloadURL))
+		require.Equal(t, "r2-primary", provider)
+		require.Equal(t, "object://r2-primary/"+sourceFileStorageKey(f.actor.OrganizationID, f.project, uploaded.ID, "s3.json"), url)
+		require.Nil(t, downloadURL)
+		file, err := f.store.openStoredFile(ctx, f.actor, uploaded.ID)
+		require.NoError(t, err)
+		require.NoError(t, file.Body.Close())
 	})
 
 	t.Run("refuses a project of another TMS", func(t *testing.T) {

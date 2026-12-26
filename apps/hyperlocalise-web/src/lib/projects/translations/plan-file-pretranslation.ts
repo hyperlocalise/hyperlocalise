@@ -15,7 +15,7 @@ import {
   memoryPrefilledKeys,
   mergeTranslationPrefills,
 } from "@/lib/projects/translations/should-retry-same-as-source-prefill";
-import { EXACT_MEMORY_MATCH_SCORE } from "@/lib/translation/memory-match-score";
+import { isConfirmableMemoryMatchScore } from "@/lib/translation/memory-match-score";
 
 export type FilePretranslationPlan = {
   /** What `hl run` gets for the locale; the model translates the rest. */
@@ -27,13 +27,14 @@ export type FilePretranslationPlan = {
    * saved, so the job does not record it again.
    */
   projectKeys: string[];
-  /** Exact memory matches saved as approved. */
+  /** Exact and in-context memory matches saved as approved. */
   approvedKeys: string[];
   /** Approved keys also locked. */
   lockKeys: string[];
   /**
-   * With AI fill off, the keys left for people. They are prefilled with their source so the
-   * output file is written without the model, and nothing is saved for them.
+   * The keys left for people: what nothing filled with AI fill off, and the strings whose source
+   * text waits for review. They are prefilled with their source so the output file is written
+   * without the model, and nothing is saved for them.
    */
   heldKeys: string[];
 };
@@ -54,28 +55,34 @@ export function planFilePretranslation(input: {
   tmScores: Record<string, number>;
   projectPrefilled: Record<string, string>;
   retryKeys: readonly string[];
+  /** Untranslated keys whose source text waits for review: nothing fills them. */
+  waitingKeys: readonly string[];
 }): FilePretranslationPlan {
+  const waitingKeys = new Set(input.waitingKeys);
+  const tmPrefilled = Object.fromEntries(
+    Object.entries(input.tmPrefilled).filter(([key]) => !waitingKeys.has(key)),
+  );
   const prefilled = {
     ...input.copySourcePrefilled,
     ...mergeTranslationPrefills({
-      tmPrefilled: input.tmPrefilled,
+      tmPrefilled,
       projectPrefilled: input.projectPrefilled,
       retryKeys: input.retryKeys,
     }),
   };
-  const memoryKeys = memoryPrefilledKeys({ tmPrefilled: input.tmPrefilled, merged: prefilled });
+  const memoryKeys = memoryPrefilledKeys({ tmPrefilled, merged: prefilled });
   const retryKeys = new Set(input.retryKeys);
   const projectKeys = Object.keys(input.projectPrefilled).filter(
     (key) => !retryKeys.has(key) && prefilled[key] === input.projectPrefilled[key],
   );
   const approvedKeys = input.policy.confirmExactMatches
-    ? memoryKeys.filter((key) => input.tmScores[key] === EXACT_MEMORY_MATCH_SCORE)
+    ? memoryKeys.filter((key) => isConfirmableMemoryMatchScore(input.tmScores[key] ?? 0))
     : [];
   const lockKeys =
     input.policy.confirmExactMatches && input.policy.lockExactMatches ? approvedKeys : [];
-  const heldKeys = input.policy.aiFill
-    ? []
-    : input.translatableKeys.filter((key) => !(key in prefilled));
+  const heldKeys = input.translatableKeys.filter(
+    (key) => !(key in prefilled) && (!input.policy.aiFill || waitingKeys.has(key)),
+  );
   for (const key of heldKeys) prefilled[key] = input.sourceEntries[key]!;
   return { prefilled, memoryKeys, projectKeys, approvedKeys, lockKeys, heldKeys };
 }

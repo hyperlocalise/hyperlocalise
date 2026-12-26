@@ -42,6 +42,7 @@ import {
   Workspace,
   type BeforeModelChangeArgs,
   type DisableDropArgs,
+  type HiddenTabBehavior,
   type KeyboardMoveAnnouncementArgs,
   type PopoutWindow,
   type PopoutWindows,
@@ -52,6 +53,9 @@ import {
   type WorkspaceProps,
 } from "react-resizable-panels";
 
+import { Button } from "@/components/ui/button";
+import { Title, Text } from "@/components/ui/typography";
+import { Box } from "@/components/ui/layout/box";
 import { PopoutDocumentContext } from "@/components/ui/popout-document";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
@@ -60,37 +64,45 @@ import { ContentEditorLayoutOnboarding } from "./content-editor-layout-onboardin
 import { contentEditorLayoutOnboardingMessages as onboardingMessages } from "./content-editor-layout-onboarding.messages";
 import { ContentEditorLayoutPanelMenu } from "./content-editor-layout-panel-menu";
 import { ContentEditorLayoutToasts } from "./content-editor-layout-toasts";
-import { contentEditorLayoutMessages as layoutMessages } from "./content-editor-layout.messages";
-import { ContentEditorWorkspaceCompass } from "./content-editor-workspace-compass";
-import { contentEditorWorkspaceCompassMessages as compassMessages } from "./content-editor-workspace-compass.messages";
+import { ContentEditorViewBadge } from "@/packages/content-editor/arranging-panels/panel-badge";
+import { contentEditorLayoutMessages as layoutMessages } from "@/packages/content-editor/arranging-panels/layout.messages";
+import { ContentEditorWorkspaceCompass } from "@/packages/content-editor/arranging-panels/docking-compass";
+import { contentEditorWorkspaceCompassMessages as compassMessages } from "@/packages/content-editor/arranging-panels/docking-compass.messages";
 import { useContentEditorWorkspace } from "./content-editor-workspace-context";
-import { useContentEditorDragThreshold } from "./use-content-editor-drag-threshold";
+import { useContentEditorDragThreshold } from "@/packages/content-editor/arranging-panels/use-drag-threshold";
 import { CONTENT_EDITOR_WORKSPACE_ID, isRightToLeft } from "./content-editor-workspace-dom";
 import {
   contentEditorDropPlaceFromModel,
   formatContentEditorDropPlace,
   panelName,
   type ContentEditorDropPlace,
-} from "./content-editor-workspace-drop-place";
+} from "@/packages/content-editor/arranging-panels/drop-place";
 import { contentEditorWorkspaceHostMessages as messages } from "./content-editor-workspace-host.messages";
 import { CONTENT_EDITOR_TIPS } from "./store/content-editor-guidance-store";
-import { isContentEditorLayoutChangeBlockedByLock } from "./store/content-editor-layout-store";
+import { isContentEditorLayoutChangeBlockedByLock } from "@/packages/content-editor/arranging-panels/layout-store";
 import {
+  CONTENT_EDITOR_VIEWS,
   getContentEditorView,
   type ContentEditorViewDefinition,
-} from "./views/content-editor-view-registry";
+} from "@/packages/content-editor/arranging-panels/panels";
 import { ContentEditorViewOutlet } from "./views/content-editor-view-outlet";
+import { useViewAvailabilityContext } from "./views/use-content-editor-view-availability";
 import {
   CONTENT_EDITOR_LAYOUT_CENTER_TABSET_ID,
-  contentEditorLayoutFamilyForFileFamily,
   isContentEditorViewId,
   type ContentEditorLayoutModel,
   type ContentEditorLayoutTab,
   type ContentEditorLayoutTabData,
   type ContentEditorLayoutTabset,
   type ContentEditorLayoutTabsetData,
-} from "./views/content-editor-workspace-layout-model";
-import { selectFileFamily } from "./views/content-editor-workspace-view-model";
+} from "@/packages/content-editor/arranging-panels/layout-model";
+import { selectViewBadge } from "./views/content-editor-workspace-view-model";
+
+import {
+  ContentEditorEditorPanelSkeleton,
+  ContentEditorIntelligencePanelSkeleton,
+} from "@/packages/content-editor/arranging-panels/panel-skeletons";
+import { ContentEditorSideBySidePanelSkeleton } from "../side-by-side/content-editor-side-by-side-panel";
 
 /*
  * The dockable workspace. This is the only module that imports react-resizable-panels'
@@ -116,38 +128,72 @@ export const ContentEditorWorkspacePopoutsContext = createContext<PopoutWindows<
 
 // Tabs placed beside the content stack into a 46px rail of icons, like today's Details rail.
 const HEADER_CLASS_NAME =
-  "flex shrink-0 items-center gap-1 border-b border-border bg-background px-1 data-[tab-placement=left]:flex-col-reverse data-[tab-placement=left]:justify-end data-[tab-placement=left]:border-e data-[tab-placement=left]:border-b-0 data-[tab-placement=left]:bg-muted/40 data-[tab-placement=left]:px-0 data-[tab-placement=left]:py-1.5 data-[tab-placement=right]:flex-col-reverse data-[tab-placement=right]:justify-end data-[tab-placement=right]:border-s data-[tab-placement=right]:border-b-0 data-[tab-placement=right]:bg-muted/40 data-[tab-placement=right]:px-0 data-[tab-placement=right]:py-1.5";
+  "flex shrink-0 items-center gap-1 border-b border-border bg-background px-1 data-[tab-placement=left]:flex-col-reverse data-[tab-placement=left]:justify-end data-[tab-placement=left]:border-e data-[tab-placement=left]:border-b-0 data-[tab-placement=left]:bg-muted-faint data-[tab-placement=left]:px-0 data-[tab-placement=left]:py-1.5 data-[tab-placement=right]:flex-col-reverse data-[tab-placement=right]:justify-end data-[tab-placement=right]:border-s data-[tab-placement=right]:border-b-0 data-[tab-placement=right]:bg-muted-faint data-[tab-placement=right]:px-0 data-[tab-placement=right]:py-1.5";
 
 const RAIL_TAB_CLASS_NAME =
-  "in-data-[tab-placement=left]:size-9 in-data-[tab-placement=left]:justify-center in-data-[tab-placement=left]:rounded-lg in-data-[tab-placement=left]:px-0 in-data-[tab-placement=right]:size-9 in-data-[tab-placement=right]:justify-center in-data-[tab-placement=right]:rounded-lg in-data-[tab-placement=right]:px-0 in-data-[tab-placement=left]:data-tab-selected:bg-background in-data-[tab-placement=left]:data-tab-selected:shadow-xs in-data-[tab-placement=left]:data-tab-selected:ring-1 in-data-[tab-placement=left]:data-tab-selected:ring-border in-data-[tab-placement=right]:data-tab-selected:bg-background in-data-[tab-placement=right]:data-tab-selected:shadow-xs in-data-[tab-placement=right]:data-tab-selected:ring-1 in-data-[tab-placement=right]:data-tab-selected:ring-border";
+  "in-data-[tab-placement=left]:size-9 in-data-[tab-placement=left]:justify-center in-data-[tab-placement=left]:rounded-lg in-data-[tab-placement=left]:px-0 in-data-[tab-placement=right]:size-9 in-data-[tab-placement=right]:justify-center in-data-[tab-placement=right]:rounded-lg in-data-[tab-placement=right]:px-0 in-data-[tab-placement=left]:data-tab-selected:bg-background in-data-[tab-placement=left]:data-tab-selected:shadow-resting in-data-[tab-placement=left]:data-tab-selected:ring-1 in-data-[tab-placement=left]:data-tab-selected:ring-inset in-data-[tab-placement=left]:data-tab-selected:ring-border in-data-[tab-placement=right]:data-tab-selected:bg-background in-data-[tab-placement=right]:data-tab-selected:shadow-resting in-data-[tab-placement=right]:data-tab-selected:ring-1 in-data-[tab-placement=right]:data-tab-selected:ring-inset in-data-[tab-placement=right]:data-tab-selected:ring-border";
+
+function isOnlyEditorTabset(tabset: ContentEditorLayoutTabset) {
+  return tabset.tabs.length === 1 && tabset.tabs[0]?.data?.view === "segment";
+}
+
+/**
+ * Where a dragged panel will land among a tabset's tabs: a bar on the side of the tab it
+ * drops before or after, across a rail's icons and between a tab bar's names.
+ */
+const TAB_DROP_MARK_CLASS_NAME = cn(
+  "before:pointer-events-none before:absolute before:hidden before:rounded-full before:bg-primary-solid before:content-['']",
+  "data-drop-before:before:block data-drop-after:before:block",
+  // Tab bars: an upright bar at the tab's start or end.
+  "before:inset-y-1 before:w-0.5 data-drop-before:before:-start-[3px] data-drop-after:before:-end-[3px]",
+  // Rails: a level bar above or below the icon.
+  "in-data-[tab-placement=left]:before:inset-x-1 in-data-[tab-placement=left]:before:inset-y-auto in-data-[tab-placement=left]:before:h-0.5 in-data-[tab-placement=left]:before:w-auto",
+  "in-data-[tab-placement=right]:before:inset-x-1 in-data-[tab-placement=right]:before:inset-y-auto in-data-[tab-placement=right]:before:h-0.5 in-data-[tab-placement=right]:before:w-auto",
+  "in-data-[tab-placement=left]:data-drop-before:before:start-1 in-data-[tab-placement=left]:data-drop-before:before:-top-[3px] in-data-[tab-placement=left]:data-drop-after:before:end-1 in-data-[tab-placement=left]:data-drop-after:before:-bottom-[3px]",
+  "in-data-[tab-placement=right]:data-drop-before:before:start-1 in-data-[tab-placement=right]:data-drop-before:before:-top-[3px] in-data-[tab-placement=right]:data-drop-after:before:end-1 in-data-[tab-placement=right]:data-drop-after:before:-bottom-[3px]",
+);
 
 const CLASS_NAMES: WorkspaceClassNames<TabData, TabsetData> = {
   // The header comes before the panels for top and left tabs, and after them otherwise.
   // Fill the panel, so tall content (the grid) scrolls inside its view, not the whole panel.
-  tabset:
-    "flex size-full min-h-0 min-w-0 flex-col bg-background data-[tab-placement=left]:flex-row data-[tab-placement=right]:flex-row",
+  // The string editor tucked away beside the grid leaves no strip: it opens again with the
+  // file preview (syncContentEditorEditorWithPreview), so there is nothing to click.
+  tabset: (tabset) =>
+    cn(
+      "flex size-full min-h-0 min-w-0 flex-col bg-background data-[tab-placement=left]:flex-row data-[tab-placement=right]:flex-row",
+      // An area tucked away because none of its panels apply to the file leaves no strip
+      // either: it would have no tab to show.
+      tabset.collapsed && (isOnlyEditorTabset(tabset) || tabset.data?.autoTucked) && "hidden",
+    ),
   tabPanels: "min-h-0 min-w-0 flex-1",
   // A centre with one surface needs no tab strip: it looks the way the editor does today.
   header: (tabset) =>
     tabset.data?.role === "center" && tabset.tabs.length <= 1 ? "hidden" : HEADER_CLASS_NAME,
+  // A rail's tab list runs the rail's full height, so a panel dropped below the last icon
+  // still lands in the rail (at its end) instead of nowhere.
+  // Top and bottom strips scroll sideways once their tabs don't fit, so no tab is squeezed
+  // until its badge and close button sit over the next one.
   tabList:
-    "flex min-w-0 items-center gap-0.5 py-1 data-[tab-placement=left]:w-11.25 data-[tab-placement=left]:flex-col data-[tab-placement=left]:gap-1 data-[tab-placement=right]:w-11.25 data-[tab-placement=right]:flex-col data-[tab-placement=right]:gap-1",
+    "flex min-w-0 items-center gap-0.5 py-1 data-[tab-placement=top]:flex-1 data-[tab-placement=top]:overflow-x-auto data-[tab-placement=top]:px-1 data-[tab-placement=top]:[scrollbar-width:none] data-[tab-placement=bottom]:flex-1 data-[tab-placement=bottom]:overflow-x-auto data-[tab-placement=bottom]:px-1 data-[tab-placement=bottom]:[scrollbar-width:none] data-[tab-placement=left]:min-h-0 data-[tab-placement=left]:w-11.25 data-[tab-placement=left]:flex-1 data-[tab-placement=left]:flex-col data-[tab-placement=left]:gap-1 data-[tab-placement=right]:min-h-0 data-[tab-placement=right]:w-11.25 data-[tab-placement=right]:flex-1 data-[tab-placement=right]:flex-col data-[tab-placement=right]:gap-1",
   tab: cn(
-    "flex h-(--editor-header-h,2rem) min-w-0 cursor-default items-center gap-1.5 rounded-md px-2 text-xs font-medium text-muted-foreground outline-none select-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-tab-selected:bg-muted data-tab-selected:text-foreground",
+    "relative flex h-(--editor-header-h,2rem) min-w-0 shrink-0 cursor-default items-center gap-1.5 rounded-md px-2 text-xs font-medium text-muted-foreground outline-none select-none hover:bg-accent-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-tab-selected:bg-muted data-tab-selected:text-foreground",
     RAIL_TAB_CLASS_NAME,
+    TAB_DROP_MARK_CLASS_NAME,
   ),
   toolbar:
     "ms-auto flex items-center gap-0.5 px-1 in-data-[tab-placement=left]:ms-0 in-data-[tab-placement=left]:flex-col in-data-[tab-placement=left]:px-0 in-data-[tab-placement=right]:ms-0 in-data-[tab-placement=right]:flex-col in-data-[tab-placement=right]:px-0",
   tabContent: "flex h-full min-h-0 min-w-0 flex-col overflow-hidden",
   // The landing preview: a translucent primary fill where the panel will go.
   dropIndicator:
-    "rounded-md bg-primary/20 ring-2 ring-primary/60 ring-inset transition-[inset,width,height] duration-75",
+    "rounded-md bg-primary-muted ring-2 ring-primary/60 ring-inset transition-[inset,width,height] duration-75",
   dragPreview:
-    "rounded-md border border-border bg-popover px-2 py-1 text-xs font-medium text-popover-foreground shadow-md",
+    "rounded-md border border-border bg-popover px-2 py-1 text-xs font-medium text-popover-foreground shadow-floating",
 };
 
 /** The slot of the tabset a component is rendered in, derived from the layout. */
 function useParentTabsetSlot() {
+  // Calls a store method: the React Compiler would cache its answer.
+  "use no memo";
   const tabset = useParentTabset();
   const layout = useContentEditorWorkspace().layout;
   return tabset ? layout.slotOf(tabset.id) : null;
@@ -163,13 +209,25 @@ const ContentEditorWorkspaceTab = observer(function ContentEditorWorkspaceTab({
   const intl = useIntl();
   const tabset = useParentTabsetState();
   const slot = useParentTabsetSlot();
-  const { layout, guidance } = useContentEditorWorkspace();
+  const store = useContentEditorWorkspace();
+  const { layout, guidance } = store;
   const locked = layout.locked;
   const view = getContentEditorView(tab.data.view);
   const Icon = view.icon;
   const label = intl.formatMessage(view.title);
+  // What the panel holds for the current string, so it shows without opening the panel.
+  const badge = selectViewBadge(store, view.id);
+  const labelWithCount = badge
+    ? intl.formatMessage(messages.tabWithCount, { panel: label, count: badge.count })
+    : label;
+  const availability = useViewAvailabilityContext();
   const placement = tabProps["data-tab-placement"];
   const isRail = placement === "left" || placement === "right";
+  // A panel with nothing for this file or project (Source text where source can't be edited)
+  // keeps its place in the layout but shows no tab.
+  if (!view.availableFor(availability)) {
+    return null;
+  }
   const isSide = slot === "left" || slot === "right";
   // Rails, and side panels collapsed to a strip, show icons named by a tooltip. Top and
   // bottom panels collapse to a bar that keeps the tab names.
@@ -177,7 +235,12 @@ const ContentEditorWorkspaceTab = observer(function ContentEditorWorkspaceTab({
     const content = (
       <>
         <Icon className="size-4 shrink-0" aria-hidden />
-        <span className="truncate">{label}</span>
+        <Text tagName="span" maxWidth="10rem" lineClamp={1} size="inherit">
+          {label}
+        </Text>
+        {/* The space keeps the name and the count two words for tools that read the text. */}
+        {badge ? " " : null}
+        {badge ? <ContentEditorViewBadge badge={badge} /> : null}
         {/* Closing a panel only hides it; surfaces can't be closed, so they get no button. */}
         {locked ? null : (
           <TabCloseButton
@@ -192,29 +255,33 @@ const ContentEditorWorkspaceTab = observer(function ContentEditorWorkspaceTab({
     );
     // Until someone has moved a panel once, tool tabs say how.
     if (locked || view.kind !== "tool" || guidance.hasSeen(CONTENT_EDITOR_TIPS.tabTooltip)) {
-      return <div {...tabProps}>{content}</div>;
+      return (
+        <div {...tabProps} aria-label={labelWithCount}>
+          {content}
+        </div>
+      );
     }
     return (
       <Tooltip>
-        <TooltipTrigger render={<div {...tabProps} />}>{content}</TooltipTrigger>
+        <TooltipTrigger render={<div {...tabProps} aria-label={labelWithCount} />}>
+          {content}
+        </TooltipTrigger>
         <TooltipContent side={slot === "top" ? "bottom" : "top"}>
           {intl.formatMessage(onboardingMessages.tabHint)}
         </TooltipContent>
       </Tooltip>
     );
   }
-  const isOpen = Boolean(tabset && !tabset.isCollapsed && tabset.selectedTabId === tab.id);
   const opensLeft = placement === "right" || (!isRail && slot === "right");
   return (
     <Tooltip>
-      <TooltipTrigger render={<div {...tabProps} aria-label={label} />}>
-        <Icon className="size-5 shrink-0" aria-hidden />
+      <TooltipTrigger render={<div {...tabProps} aria-label={labelWithCount} />}>
+        <Box tagName="span" position="relative" display="inline-flex">
+          <Icon className="size-5 shrink-0" aria-hidden />
+          {badge ? <ContentEditorViewBadge badge={badge} pinned /> : null}
+        </Box>
       </TooltipTrigger>
-      <TooltipContent side={opensLeft ? "left" : "right"}>
-        {intl.formatMessage(isOpen ? messages.railTabTuck : messages.railTabOpen, {
-          panel: label,
-        })}
-      </TooltipContent>
+      <TooltipContent side={opensLeft ? "left" : "right"}>{label}</TooltipContent>
     </Tooltip>
   );
 });
@@ -227,7 +294,7 @@ const COLLAPSE_ICONS = {
 } as const;
 
 const HEADER_BUTTON_CLASS_NAME =
-  "inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden";
+  "inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-hidden";
 
 /** A sidebar panel's header: its name (the rail shows only icons), « / » and ⋯. */
 const ContentEditorWorkspaceSidebarHeader = observer(function ContentEditorWorkspaceSidebarHeader({
@@ -243,29 +310,46 @@ const ContentEditorWorkspaceSidebarHeader = observer(function ContentEditorWorks
   const canCollapse = Boolean(tabset && state?.isCollapsible && !state.isMaximized);
   const label = intl.formatMessage(messages.collapsePanel);
   return (
-    <div className="flex h-10 shrink-0 items-center gap-1 border-b border-border ps-3 pe-1">
-      <h2 className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
+    <Box
+      display="flex"
+      flexSize="fixed"
+      minHeight="bar"
+      alignY="center"
+      spacing="0.5u"
+      border="bottom"
+      paddingStart="1.5u"
+      paddingEnd="0.5u"
+    >
+      <Title
+        tagName="h2"
+        minWidth="0"
+        flexSize="grow"
+        lineClamp={1}
+        typographyRole="row-title"
+        tone="content"
+      >
         <FormattedMessage {...view.title} />
-      </h2>
+      </Title>
       {canCollapse ? (
-        <button
-          type="button"
-          aria-label={label}
-          title={label}
-          className={HEADER_BUTTON_CLASS_NAME}
-          onClick={() => tabset?.collapse()}
-        >
-          <CollapseIcon className="size-3.5 rtl:-scale-x-100" aria-hidden />
-        </button>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                type="button"
+                variant="quiet"
+                size="icon-compact"
+                aria-label={label}
+                onClick={() => tabset?.collapse()}
+              />
+            }
+          >
+            <CollapseIcon className="size-3.5 rtl:-scale-x-100" aria-hidden />
+          </TooltipTrigger>
+          <TooltipContent>{label}</TooltipContent>
+        </Tooltip>
       ) : null}
-      {tabset ? (
-        <ContentEditorLayoutPanelMenu
-          view={view}
-          tabsetId={tabset.id}
-          triggerClassName={HEADER_BUTTON_CLASS_NAME}
-        />
-      ) : null}
-    </div>
+      {tabset ? <ContentEditorLayoutPanelMenu view={view} tabsetId={tabset.id} /> : null}
+    </Box>
   );
 });
 
@@ -287,9 +371,15 @@ const ContentEditorWorkspaceTabContent = observer(function ContentEditorWorkspac
   return (
     <>
       {isRail ? <ContentEditorWorkspaceSidebarHeader view={view} /> : null}
-      <div className="flex min-h-0 flex-1 flex-col">
+      <Box
+        display="flex"
+        minHeight="0"
+        flexSize="grow"
+        flexDirection="column"
+        data-testid={`content-editor-panel-${view.id}`}
+      >
         <ContentEditorViewOutlet id={tab.data.view} />
-      </div>
+      </Box>
     </>
   );
 });
@@ -310,7 +400,6 @@ const ContentEditorWorkspaceTabsetPanelMenu = observer(
       <ContentEditorLayoutPanelMenu
         view={getContentEditorView(selected.data.view)}
         tabsetId={tabset.id}
-        triggerClassName={HEADER_BUTTON_CLASS_NAME}
       />
     );
   },
@@ -349,9 +438,17 @@ const ContentEditorWorkspaceCollapseButton = observer(
 function ContentEditorWorkspaceEmptyTabset() {
   const intl = useIntl();
   return (
-    <div className="flex h-full items-center justify-center p-4 text-xs text-muted-foreground">
+    <Box
+      display="flex"
+      height="full"
+      alignY="center"
+      alignX="center"
+      padding="2u"
+      textSize="xsmall"
+      textTone="subtle"
+    >
       {intl.formatMessage(messages.emptyPanel)}
-    </div>
+    </Box>
   );
 }
 
@@ -359,8 +456,27 @@ function ContentEditorWorkspaceEmptyTabset() {
 const renderTabContent = (tab: ContentEditorLayoutTab) => (
   <ContentEditorWorkspaceTabContent tab={tab} />
 );
+/**
+ * The panels library activates a focused tab on Enter or Space whatever the modifiers, and
+ * activating the selected tab of an open sidebar collapses it. A chord such as Ctrl/Cmd+Alt+Enter
+ * (maximize the centre) is a shortcut, so it doesn't reach the tab.
+ */
+function withoutChordActivation(props: TabRenderProps): TabRenderProps {
+  return {
+    ...props,
+    onKeyDown: (event) => {
+      if (
+        (event.key === "Enter" || event.key === " ") &&
+        (event.ctrlKey || event.metaKey || event.altKey)
+      ) {
+        return;
+      }
+      props.onKeyDown?.(event);
+    },
+  };
+}
 const renderTab = (tab: ContentEditorLayoutTab, props: TabRenderProps) => (
-  <ContentEditorWorkspaceTab tab={tab} tabProps={props} />
+  <ContentEditorWorkspaceTab tab={tab} tabProps={withoutChordActivation(props)} />
 );
 const renderDragPreview = (tab: ContentEditorLayoutTab) => (
   <ContentEditorWorkspaceTabLabel tab={tab} />
@@ -370,7 +486,8 @@ const renderDragPreview = (tab: ContentEditorLayoutTab) => (
 const renderTabsetToolbar = (tabset: ContentEditorLayoutTabset) =>
   tabset.collapsible && tabset.tabPlacement !== "left" && tabset.tabPlacement !== "right" ? (
     <>
-      <ContentEditorWorkspaceCollapseButton />
+      {/* The editor beside the preview opens and closes with the preview, not by hand. */}
+      {isOnlyEditorTabset(tabset) ? null : <ContentEditorWorkspaceCollapseButton />}
       <ContentEditorWorkspaceTabsetPanelMenu />
     </>
   ) : null;
@@ -448,27 +565,44 @@ function ContentEditorDockedWorkspace({
   className,
   ...props
 }: WorkspaceProps<TabData, TabsetData>) {
+  const guidance = useContentEditorWorkspace().guidance;
   const containerRef = useRef<HTMLDivElement>(null);
   const { keyboardPlace, getKeyboardMoveAnnouncement } = useKeyboardMoveAnnouncement(containerRef);
   useContentEditorDragThreshold(containerRef);
   return (
-    <div ref={containerRef} className="relative flex h-full min-h-0 min-w-0 flex-1">
+    <Box ref={containerRef} flexSize="fill" position="relative" display="flex" height="full">
       <Workspace<TabData, TabsetData>
         {...props}
         className={cn("h-full min-h-0 min-w-0 flex-1", className)}
         getKeyboardMoveAnnouncement={getKeyboardMoveAnnouncement}
       />
-      <ContentEditorWorkspaceCompass containerRef={containerRef} keyboardPlace={keyboardPlace} />
-    </div>
+      <ContentEditorWorkspaceCompass
+        containerRef={containerRef}
+        keyboardPlace={keyboardPlace}
+        isHintSeen={() => guidance.hasSeen(CONTENT_EDITOR_TIPS.dragHint)}
+        onHintSeen={() => guidance.markSeen(CONTENT_EDITOR_TIPS.dragHint)}
+      />
+    </Box>
   );
+}
+
+/**
+ * Hidden tools keep their state but stop their effects, so they don't fetch. Surfaces you
+ * type in stay mounted instead: stopping their effects tears down the text editor, which
+ * doesn't come back when the tab is shown again (Grid after File preview).
+ */
+export function contentEditorHiddenTabBehavior(tab: ContentEditorLayoutTab): HiddenTabBehavior {
+  const view = tab.data?.view;
+  return view && isContentEditorViewId(view) && getContentEditorView(view).kind === "surface"
+    ? "keep-mounted"
+    : "activity";
 }
 
 /** Props every workspace (main and popouts) shares. */
 const SHARED_WORKSPACE_PROPS = {
   classNames: CLASS_NAMES,
   lazyTabContent: true,
-  // Hidden tabs keep their state but stop their effects, so they don't fetch.
-  hiddenTabBehavior: "activity",
+  hiddenTabBehavior: contentEditorHiddenTabBehavior,
   tabsetMinWidth: "12rem",
   tabsetMinHeight: "6rem",
   disableDrop: disableContentEditorLayoutDrop,
@@ -498,11 +632,11 @@ function useContentEditorLayoutLockGuard() {
   );
 }
 
-const ROOT_ATTRIBUTES = ["class", "lang", "style"] as const;
+const ROOT_ATTRIBUTES = ["class", "lang", "dir", "style"] as const;
 
 /**
  * Copies the main `<html>` class (`next/font` variables, the `next-themes` light/dark
- * class), `lang` and `color-scheme` into a popout, and keeps them in sync.
+ * class), `lang`, `dir` and `color-scheme` into a popout, and keeps them in sync.
  */
 function syncPopoutRootAttributes(popout: PopoutWindow) {
   const source = document.documentElement;
@@ -575,11 +709,13 @@ function ContentEditorPopoutWorkspace({
  */
 export const ContentEditorWorkspaceHost = observer(function ContentEditorWorkspaceHost({
   className,
+  loading = false,
 }: {
   className?: string;
+  loading?: boolean;
 }) {
   const store = useContentEditorWorkspace();
-  const family = contentEditorLayoutFamilyForFileFamily(selectFileFamily(store));
+  const family = store.layoutFamily;
   const layout = store.layout;
   // Open the family's layout before paint, not while rendering: other observers read it.
   useLayoutEffect(() => {
@@ -588,8 +724,68 @@ export const ContentEditorWorkspaceHost = observer(function ContentEditorWorkspa
   if (layout.family !== family || !layout.model) {
     return null;
   }
-  return <ContentEditorWorkspaceHostForFamily key={family} className={className} />;
+  return loading ? (
+    <LoadingWorkspace key={family} model={layout.model} />
+  ) : (
+    <ContentEditorWorkspaceHostForFamily key={family} className={className} />
+  );
 });
+
+function renderLoadingPanel(tab: ContentEditorLayoutTab) {
+  const view = getContentEditorView(tab.data.view);
+  if (view.id === "grid") return <ContentEditorSideBySidePanelSkeleton />;
+  return view.kind === "surface" ? (
+    <ContentEditorEditorPanelSkeleton />
+  ) : (
+    <ContentEditorIntelligencePanelSkeleton />
+  );
+}
+
+/** Use the saved splits without mounting tools or writing layout changes before data arrives. */
+function LoadingWorkspace({ model }: { model: ContentEditorLayoutModel }) {
+  useMountedWorkspace();
+  return (
+    <Box inert aria-busy="true" height="full" minHeight="0" minWidth="0">
+      <Workspace<TabData, TabsetData>
+        id={WORKSPACE_ID + "-loading"}
+        className="h-full min-h-0 min-w-0 overflow-hidden"
+        defaultModel={model}
+        classNames={CLASS_NAMES}
+        tabsetMinWidth={SHARED_WORKSPACE_PROPS.tabsetMinWidth}
+        tabsetMinHeight={SHARED_WORKSPACE_PROPS.tabsetMinHeight}
+        lazyTabContent
+        renderSeparator={renderSeparator}
+        renderTab={(_tab, props) => (
+          <div {...props}>
+            <span className="size-4 rounded-sm bg-skeleton" />
+          </div>
+        )}
+        renderTabContent={renderLoadingPanel}
+      />
+    </Box>
+  );
+}
+
+/** Tells the layout which panels don't apply to the open file, so it tucks their areas. */
+function useTuckUnavailableAreas() {
+  const layout = useContentEditorWorkspace().layout;
+  const { fileFamily, canEditSourceText } = useViewAvailabilityContext();
+  useEffect(() => {
+    const context = { fileFamily, canEditSourceText };
+    layout.setUnavailableViews(
+      CONTENT_EDITOR_VIEWS.filter((view) => !view.availableFor(context)).map((view) => view.id),
+    );
+  }, [layout, fileFamily, canEditSourceText]);
+}
+
+function useMountedWorkspace() {
+  const layout = useContentEditorWorkspace().layout;
+  // While the host is on screen, the files and Details toggles act on its sidebars.
+  useLayoutEffect(() => {
+    layout.setHostMounted(true);
+    return () => layout.setHostMounted(false);
+  }, [layout]);
+}
 
 function ContentEditorWorkspaceHostForFamily({ className }: { className?: string }): ReactNode {
   const intl = useIntl();
@@ -598,15 +794,13 @@ function ContentEditorWorkspaceHostForFamily({ className }: { className?: string
   const [defaultModel] = useState<ContentEditorLayoutModel>(() => layout.model!);
   const workspaceRef = useWorkspaceRef<TabData, TabsetData>();
   const lockGuard = useContentEditorLayoutLockGuard();
-  // While the host is on screen, the files and Details toggles act on its sidebars.
-  useLayoutEffect(() => {
-    layout.setHostMounted(true);
-    return () => layout.setHostMounted(false);
-  }, [layout]);
+  useMountedWorkspace();
   const popouts = usePopoutWindows<TabData, TabsetData>({
     workspaceRef,
     onOpen: syncPopoutRootAttributes,
   });
+
+  useTuckUnavailableAreas();
 
   // Programmatic changes reach the workspace through `pendingModel`.
   useEffect(

@@ -51,10 +51,14 @@ func (s *Service) marshalTargetFileWithFallbacks(path, sourcePath, sourceLocale,
 		content, err := s.marshalXLSXTarget(path, sourcePath, sourceLocale, targetLocale, importSettings, values)
 		return content, targetRender{}, err
 	case ".docx":
-		content, err := s.marshalOfficeTarget(path, sourcePath, values, translationfileparser.MarshalDOCX)
+		content, err := s.marshalOfficeTarget(path, sourcePath, values, func(template []byte, values map[string]string) ([]byte, error) {
+			return translationfileparser.MarshalDOCXForLocale(template, values, targetLocale)
+		})
 		return content, targetRender{}, err
 	case ".pptx":
-		content, err := s.marshalOfficeTarget(path, sourcePath, values, translationfileparser.MarshalPPTX)
+		content, err := s.marshalOfficeTarget(path, sourcePath, values, func(template []byte, values map[string]string) ([]byte, error) {
+			return translationfileparser.MarshalPPTXForLocale(template, values, targetLocale)
+		})
 		return content, targetRender{}, err
 	case ".pdf":
 		return warningsOnly(s.marshalPDFTarget(path, sourcePath, values))
@@ -105,7 +109,7 @@ func (s *Service) marshalTemplateBasedTargetWithFallbacks(ext, path, sourcePath,
 		return warningsOnly(s.marshalPlainTextTarget(path, sourcePath, stagedEntries))
 	}
 	if isHTMLFileExt(ext) {
-		return s.marshalHTMLTargetWithFallbacks(path, sourcePath, stagedEntries)
+		return s.marshalHTMLTargetWithFallbacks(path, sourcePath, targetLocale, stagedEntries)
 	}
 	if ext == ".liquid" {
 		return s.marshalLiquidTargetWithFallbacks(path, sourcePath, stagedEntries)
@@ -491,7 +495,8 @@ func asciiDocRenderWarnings(path string, diags translationfileparser.AsciiDocRen
 	return []string{fmt.Sprintf("asciidoc render fell back to source for %d segments in %q due to unrecoverable placeholder corruption (keys: %s)", len(keys), path, strings.Join(keys, ", "))}
 }
 
-func (s *Service) marshalHTMLTargetWithFallbacks(path, sourcePath string, stagedEntries map[string]string) ([]byte, targetRender, error) {
+// The page is written from the source template, so its <html> says the target language.
+func (s *Service) marshalHTMLTargetWithFallbacks(path, sourcePath, targetLocale string, stagedEntries map[string]string) ([]byte, targetRender, error) {
 	sourceTemplate, err := s.readProjectFile(sourcePath)
 	if err != nil {
 		return nil, targetRender{}, fmt.Errorf("flush outputs: read template source %q: %w", sourcePath, err)
@@ -501,12 +506,14 @@ func (s *Service) marshalHTMLTargetWithFallbacks(path, sourcePath string, staged
 	if err != nil {
 		if os.IsNotExist(err) {
 			content, diags := translationfileparser.MarshalHTML(sourceTemplate, stagedEntries)
+			content = translationfileparser.SetHTMLDocumentLanguage(content, targetLocale)
 			return content, targetRender{warnings: htmlRenderWarnings(path, diags), fallbackKeys: diags.SourceFallbackKeys}, nil
 		}
 		return nil, targetRender{}, fmt.Errorf("flush outputs: read target file %q: %w", path, err)
 	}
 
 	content, diags := translationfileparser.MarshalHTMLWithTargetFallback(sourceTemplate, targetTemplate, stagedEntries)
+	content = translationfileparser.SetHTMLDocumentLanguage(content, targetLocale)
 	return content, targetRender{warnings: htmlRenderWarnings(path, diags), fallbackKeys: diags.SourceFallbackKeys}, nil
 }
 

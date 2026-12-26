@@ -1,0 +1,59 @@
+load("//tools/itest:defs.bzl", "go_integration_test")
+
+# Tests need PostgreSQL and Valkey; see tools/itest.
+# gazelle:map_kind go_test go_integration_test //tools/itest:defs.bzl
+
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "joblifecycle",
+    srcs = [
+        "aigate.go",
+        "cause.go",
+        "claim.go",
+        "complete.go",
+        "events.go",
+        "fail.go",
+        "followup.go",
+        "lifecycle.go",
+        "provenance.go",
+        "usage.go",
+    ],
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/filetranslation/joblifecycle",
+    visibility = ["//:__subpackages__"],
+    deps = [
+        "//internal/aipolicy",
+        "//internal/autumn",
+        "//internal/glossarymatch",
+        "//internal/i18n/translationfileparser",
+        "//internal/i18n/translator",
+        "//internal/jobwrite",
+        "//internal/nativejob",
+        "@com_github_google_uuid//:uuid",
+        "@com_github_jackc_pgx_v5//:pgx",
+        "@com_github_jackc_pgx_v5//pgconn",
+    ],
+)
+
+go_integration_test(
+    name = "joblifecycle_test",
+    srcs = [
+        "aigate_test.go",
+        "aipolicy_test.go",
+        "cause_test.go",
+        "lifecycle_integration_test.go",
+        "lifecycle_test.go",
+    ],
+    embed = [":joblifecycle"],
+    deps = [
+        "//internal/aipolicy",
+        "//internal/autumn",
+        "//internal/objectstore",
+        "//internal/objectstore/memory",
+        "//internal/storedfile",
+        "//internal/testenv",
+        "@com_github_google_uuid//:uuid",
+        "@com_github_jackc_pgx_v5//pgxpool",
+        "@com_github_stretchr_testify//require",
+    ],
+)

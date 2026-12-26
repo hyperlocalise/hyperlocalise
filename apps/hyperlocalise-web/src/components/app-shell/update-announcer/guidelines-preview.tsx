@@ -53,7 +53,7 @@ export function GuidelinesPreview() {
             src={posterSrc}
           />
           <span className="absolute inset-0 flex items-center justify-center">
-            <span className="flex size-12 items-center justify-center rounded-full bg-background/90 text-foreground shadow-lg ring-1 ring-black/10">
+            <span className="flex size-12 items-center justify-center rounded-full bg-background/90 text-foreground shadow-raised ring-1 ring-black/10">
               <PlayIcon className="size-5" weight="fill" />
             </span>
           </span>

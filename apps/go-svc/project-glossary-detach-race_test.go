@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/stretchr/testify/require"
 )
 
@@ -55,7 +55,7 @@ func TestProjectDeleteAndGlossaryDetachSerializeOnGlossaryLock(t *testing.T) {
 		}
 	}
 
-	rec := projectMutationRequest(projAPI, scope, http.MethodDelete, scope.OrgPath("/projects/"+projectA), nil)
+	rec := confirmedProjectDeleteRequest(t, projAPI, scope, projectA)
 	require.Equal(t, http.StatusNoContent, rec.Code, rec.Body.String())
 
 	var detachResp *httptest.ResponseRecorder

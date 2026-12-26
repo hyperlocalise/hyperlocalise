@@ -12,14 +12,16 @@
  */
 import { randomUUID } from "node:crypto";
 
-import { and, desc, eq, gt, inArray, isNotNull, isNull, lt, lte, or, sql } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNotNull, isNull, lt, lte, not, or, sql } from "drizzle-orm";
 
 import {
   BITBUCKET_CONTENT_SYNC_UPLOAD_SURFACE,
+  CONTENTFUL_CONTENT_SYNC_UPLOAD_SURFACE,
   GITLAB_CONTENT_SYNC_UPLOAD_SURFACE,
 } from "@/lib/agents/content-sync/content-sync-types";
 import { db, schema } from "@/lib/database/client";
 import { createLogger } from "@/lib/log";
+import { versionFileAwaitsSourceReviewSql } from "@/lib/projects/source-review/held-source-uploads";
 import type { VisualWorkflowExecutionQueue } from "@/lib/workflow/types";
 
 import type { VisualWorkflowSourceUploadTriggerConfig } from "../schema/types";
@@ -50,6 +52,7 @@ const SYNC_UPLOAD_SURFACES = [
   "content_sync",
   GITLAB_CONTENT_SYNC_UPLOAD_SURFACE,
   BITBUCKET_CONTENT_SYNC_UPLOAD_SURFACE,
+  CONTENTFUL_CONTENT_SYNC_UPLOAD_SURFACE,
 ];
 
 /** An upload with a caller's id is taken as over when nothing new came for this long. */
@@ -134,9 +137,20 @@ async function claimSourceBatchVersions(input: {
   organizationId: string;
   projectId: string;
   batchId: string;
-  onlyVersionId?: string;
+  onlyVersionIds?: string[];
+  releasesHold?: boolean;
 }): Promise<string | null> {
   return db.transaction(async (tx) => {
+    // Callers that claim the same batch at once take turns. With row locks alone, each one
+    // skipped the rows another had locked so far, so one sync was split across several runs.
+    await tx.execute(
+      sql`select pg_advisory_xact_lock(hashtextextended(${[
+        "source-batch-claim",
+        input.organizationId,
+        input.projectId,
+        input.batchId,
+      ].join(":")}, 0))`,
+    );
     const candidates = await tx
       .select({
         id: versions.id,
@@ -148,7 +162,10 @@ async function claimSourceBatchVersions(input: {
       .where(
         and(
           batchVersionsCondition(input),
-          input.onlyVersionId ? eq(versions.id, input.onlyVersionId) : undefined,
+          input.onlyVersionIds ? inArray(versions.id, input.onlyVersionIds) : undefined,
+          input.releasesHold ? undefined : isNull(versions.sourceReviewHold),
+          // Also before the ingest puts it on hold, which it does after marking it read.
+          not(versionFileAwaitsSourceReviewSql()),
           isNull(versions.automationBatchDispatchedAt),
           inArray(versions.ingestState, ["ingested", "skipped"]),
         ),
@@ -208,8 +225,13 @@ export async function dispatchVisualWorkflowsForSourceBatch(input: {
   projectId: string;
   /** The versions' `workflow_run_id`, or the id of a version stored without one. */
   batchId: string;
-  /** Only this version of the batch: a late retry of one file, not the files stored with it. */
-  onlyVersionId?: string;
+  /**
+   * Only these versions of the batch: a late retry of one file, or files whose source text was
+   * approved later, not the files stored with them.
+   */
+  onlyVersionIds?: string[];
+  /** Takes versions on hold for source review; only the sweep that ends the hold does. */
+  releasesHold?: boolean;
   queue?: VisualWorkflowExecutionQueue;
   now?: Date;
 }): Promise<VisualWorkflowDispatchResult[]> {
@@ -258,9 +280,9 @@ export async function dispatchVisualWorkflowsForSourceBatch(input: {
     await markDispatched();
     return [];
   }
-  // A late retry of one file is about that file alone: the batch's other failures were named in
-  // the batch's own run.
-  const failed = input.onlyVersionId
+  // A run for some files of a batch is about those alone: the batch's failures were named in the
+  // batch's own run.
+  const failed = input.onlyVersionIds
     ? []
     : await db
         .select({ id: versions.id })
@@ -378,7 +400,7 @@ export async function dispatchSourceBatchForIngestedVersion(input: {
     organizationId: input.organizationId,
     projectId: input.projectId,
     batchId: version.workflowRunId,
-    onlyVersionId: input.sourceFileVersionId,
+    onlyVersionIds: [input.sourceFileVersionId],
     queue: input.queue,
     now,
   });
@@ -484,7 +506,9 @@ export async function sweepSourceUploadBatches(input?: {
   // not waiting until the lease runs out, so a batch that keeps failing does not hold the others
   // back.
   const leaseExpiredBefore = new Date(now.getTime() - SOURCE_BATCH_CLAIM_LEASE_MS);
+  // One on hold for source review waits for its own sweep (`held-source-uploads.ts`).
   const waiting = sql`(${versions.automationBatchDispatchedAt} is null
+    and ${versions.sourceReviewHold} is null
     and ${versions.ingestState} in ('ingested', 'skipped')
     and (${versions.automationBatchClaimId} is null
       or ${versions.automationBatchClaimedAt} < ${leaseExpiredBefore}::timestamptz))`;
@@ -526,7 +550,7 @@ export async function sweepSourceUploadBatches(input?: {
     organizationId: string;
     projectId: string;
     batchId: string;
-    onlyVersionId?: string;
+    onlyVersionIds?: string[];
   }) => {
     try {
       const runs = await dispatchVisualWorkflowsForSourceBatch({
@@ -565,6 +589,7 @@ export async function sweepSourceUploadBatches(input?: {
     .where(
       and(
         isNull(versions.automationBatchDispatchedAt),
+        isNull(versions.sourceReviewHold),
         isNotNull(versions.automationBatchClaimId),
         lt(versions.automationBatchClaimedAt, leaseExpiredBefore),
         inArray(versions.ingestState, ["ingested", "skipped"]),
@@ -580,7 +605,7 @@ export async function sweepSourceUploadBatches(input?: {
       organizationId: claim.organizationId,
       projectId: claim.projectId,
       batchId: claim.workflowRunId ?? claim.versionId,
-      onlyVersionId: claim.versionId,
+      onlyVersionIds: [claim.versionId],
     });
   }
   return result;

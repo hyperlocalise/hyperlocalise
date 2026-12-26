@@ -10,11 +10,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { IntercomClient } from "intercom-client";
+import { type IntercomClient, IntercomError } from "intercom-client";
 
 import { toIntercomArticleFields } from "./article-markdown";
 import { createIntercomClient } from "./client";
-import type { IntercomRestEndpoint } from "./constants";
+import { INTERCOM_DRAFTS_API_VERSION, type IntercomRestEndpoint } from "./constants";
 import type {
   IntercomApiArticle,
   IntercomApiArticleContent,
@@ -58,16 +58,25 @@ export type IntercomArticleSummary = {
   authorId: number | null;
   defaultLocale: string | null;
   parentIds: number[];
-  localeUpdatedAt: Record<string, number>;
-  localeDraftUpdatedAt: Record<string, number>;
+  /** The newest edit in any language. `updatedAt` is about the default language only. */
+  lastEditedAt: number | null;
+  localeStates: Record<string, string>;
   localeContent: Record<string, IntercomLocaleContent>;
 };
+
+/** What a person can do about a failed call to Intercom, or what Intercom said. */
+export function intercomErrorMessage(error: unknown): string {
+  if (error instanceof IntercomError && error.statusCode === 401) {
+    return "Intercom no longer accepts this connection. In Integrations, disconnect Intercom, then connect it again.";
+  }
+  return error instanceof Error ? error.message : String(error);
+}
 
 export class IntercomArticleReadError extends Error {
   readonly articleId: string;
 
   constructor(articleId: string, cause?: unknown) {
-    super("intercom_article_read_failed", { cause });
+    super(intercomErrorMessage(cause), { cause });
     this.name = "IntercomArticleReadError";
     this.articleId = articleId;
   }
@@ -113,18 +122,24 @@ function readTranslatedLocaleEntries(
   });
 }
 
-function readLocaleTimestampField(
+function readLastEditedAt(article: IntercomApiArticle): number | null {
+  const times = [
+    article.updated_at,
+    ...readTranslatedLocaleEntries(article.translated_content).map(
+      ([, content]) => content.updated_at,
+    ),
+  ].filter((time): time is number => typeof time === "number" && Number.isFinite(time));
+  return times.length > 0 ? Math.max(...times) : null;
+}
+
+function readLocaleStates(
   value: IntercomApiArticleTranslatedContent | undefined,
-  field: "updated_at" | "draft_updated_at",
-): Record<string, number> {
-  const locales: Record<string, number> = {};
-  for (const [locale, content] of readTranslatedLocaleEntries(value)) {
-    const timestamp = content[field];
-    if (typeof timestamp === "number" && Number.isFinite(timestamp)) {
-      locales[locale] = timestamp;
-    }
-  }
-  return locales;
+): Record<string, string> {
+  return Object.fromEntries(
+    readTranslatedLocaleEntries(value).flatMap(([locale, { state }]) =>
+      state ? [[locale, state]] : [],
+    ),
+  );
 }
 
 function readIntercomArticleBody(content: {
@@ -173,25 +188,10 @@ export function mapIntercomArticleSummary(article: IntercomApiArticle): Intercom
     authorId: article.author_id ?? null,
     defaultLocale: article.default_locale ?? null,
     parentIds: readIntercomParentIds(article),
-    localeUpdatedAt: readLocaleTimestampField(article.translated_content, "updated_at"),
-    localeDraftUpdatedAt: readLocaleTimestampField(article.translated_content, "draft_updated_at"),
+    lastEditedAt: readLastEditedAt(article),
+    localeStates: readLocaleStates(article.translated_content),
     localeContent: readLocaleContent(article.translated_content),
   };
-}
-
-export function resolveIntercomLocaleRemoteEditedAt(
-  article: IntercomArticleSummary,
-  locale: string,
-): number | null {
-  const updatedAt = article.localeUpdatedAt[locale] ?? null;
-  const draftUpdatedAt = article.localeDraftUpdatedAt[locale] ?? null;
-  if (updatedAt == null) {
-    return draftUpdatedAt;
-  }
-  if (draftUpdatedAt == null) {
-    return updatedAt;
-  }
-  return Math.max(updatedAt, draftUpdatedAt);
 }
 
 export function mapIntercomHelpCenterSummary(
@@ -394,44 +394,18 @@ function resolveAllowedCollectionIds(input: {
   return new Set(configured.filter((id) => helpCenterIds.has(id)));
 }
 
-async function listArticlesFromUpdatedAtIndex(input: {
-  client: IntercomClient;
-  watermarkUpdatedAt: number | null;
-  includeDrafts: boolean;
-}): Promise<IntercomArticleSummary[]> {
+/**
+ * Intercom sorts articles by when their default language changed, so an article with a new translation
+ * can be on any page. That is why every page is read.
+ */
+async function listAllArticles(client: IntercomClient): Promise<IntercomArticleSummary[]> {
   const articles: IntercomArticleSummary[] = [];
-  let page = await input.client.articles.list({ per_page: 50 });
-
-  while (true) {
-    let reachedWatermark = false;
-    for (const item of page.data) {
-      const summary = mapIntercomArticleSummary(item as IntercomApiArticle);
-      if (!summary.id) {
-        continue;
-      }
-
-      if (
-        input.watermarkUpdatedAt != null &&
-        summary.updatedAt != null &&
-        summary.updatedAt < input.watermarkUpdatedAt
-      ) {
-        reachedWatermark = true;
-        break;
-      }
-
-      if (!input.includeDrafts && summary.state === "draft") {
-        continue;
-      }
-
+  for await (const item of await client.articles.list({ per_page: 50 })) {
+    const summary = mapIntercomArticleSummary(item as IntercomApiArticle);
+    if (summary.id) {
       articles.push(summary);
     }
-
-    if (reachedWatermark || !page.hasNextPage()) {
-      break;
-    }
-    page = await page.getNextPage();
   }
-
   return articles;
 }
 
@@ -442,12 +416,21 @@ function readSearchArticles(response: IntercomApiArticleSearchResponse): Interco
   return response.data?.articles ?? [];
 }
 
-function readSearchStartingAfter(response: IntercomApiArticleSearchResponse): string | null {
+/** What to add to the search's address for its next page. The client cannot do this itself. */
+function readNextSearchParams(
+  response: IntercomApiArticleSearchResponse,
+): Record<string, string> | null {
   const next = response.pages?.next;
-  if (typeof next === "string") {
-    return next.trim() || null;
+  if (!next) {
+    return null;
   }
-  return next?.starting_after?.trim() || null;
+  if (typeof next === "string") {
+    return Object.fromEntries(new URL(next, "https://api.intercom.io").searchParams);
+  }
+  if (next.starting_after?.trim()) {
+    return { starting_after: next.starting_after.trim() };
+  }
+  return next.page != null ? { page: String(next.page) } : null;
 }
 
 async function searchArticlesInHelpCenter(input: {
@@ -460,46 +443,29 @@ async function searchArticlesInHelpCenter(input: {
     return [];
   }
 
-  const summaries: IntercomArticleSummary[] = [];
-  const seenIds = new Set<string>();
-  let startingAfter: string | undefined;
-  let page = (await input.client.articles.search({
-    help_center_id: helpCenterNumericId,
-    state: input.includeDrafts ? "all" : "published",
-    highlight: false,
-  })) as IntercomApiArticleSearchResponse;
-
-  for (let pageCount = 0; pageCount < 100; pageCount += 1) {
+  const found = new Map<string, IntercomArticleSummary>();
+  let queryParams: Record<string, string> | null = {};
+  while (queryParams) {
+    const page = (await input.client.articles.search(
+      {
+        help_center_id: helpCenterNumericId,
+        state: input.includeDrafts ? "all" : "published",
+        highlight: false,
+      },
+      { queryParams },
+    )) as IntercomApiArticleSearchResponse;
+    const foundBefore = found.size;
     for (const article of readSearchArticles(page)) {
       const summary = mapIntercomArticleSummary(article);
-      if (!summary.id || seenIds.has(summary.id)) {
-        continue;
+      if (summary.id) {
+        found.set(summary.id, summary);
       }
-      seenIds.add(summary.id);
-      summaries.push(summary);
     }
-
-    if (page.hasNextPage?.()) {
-      if (!page.getNextPage) {
-        break;
-      }
-      page = await page.getNextPage();
-      continue;
-    }
-
-    startingAfter = readSearchStartingAfter(page) ?? undefined;
-    if (!startingAfter) {
-      break;
-    }
-    page = (await input.client.articles.search({
-      help_center_id: helpCenterNumericId,
-      state: input.includeDrafts ? "all" : "published",
-      highlight: false,
-      starting_after: startingAfter,
-    } as Parameters<IntercomClient["articles"]["search"]>[0])) as IntercomApiArticleSearchResponse;
+    // A page without anything new means that the search does not go on, whatever it says.
+    queryParams = found.size > foundBefore ? readNextSearchParams(page) : null;
   }
 
-  return summaries;
+  return [...found.values()];
 }
 
 export async function listIntercomArticlesSince(input: {
@@ -523,53 +489,43 @@ export async function listIntercomArticlesSince(input: {
   const configuredCollectionIds = (input.collectionIds ?? [])
     .map((id) => id.trim())
     .filter(Boolean);
-  const listed = await listArticlesFromUpdatedAtIndex({
-    client: input.client,
-    watermarkUpdatedAt: input.watermarkUpdatedAt,
-    includeDrafts: input.includeDrafts,
-  });
+  const isWanted = (article: IntercomArticleSummary) =>
+    (input.includeDrafts || article.state !== "draft") &&
+    (input.watermarkUpdatedAt == null ||
+      article.lastEditedAt == null ||
+      article.lastEditedAt >= input.watermarkUpdatedAt);
+  const listed = await listAllArticles(input.client);
 
-  const scopedFromList = listed.filter((article) => {
-    if (configuredCollectionIds.length > 0 || allowedCollectionIds.size > 0) {
-      return articleBelongsToCollections(article.parentIds, allowedCollectionIds);
+  const articlesById = new Map(
+    listed
+      .filter((article) => {
+        if (configuredCollectionIds.length > 0 || allowedCollectionIds.size > 0) {
+          return articleBelongsToCollections(article.parentIds, allowedCollectionIds);
+        }
+        return !helpCenterId;
+      })
+      .map((article) => [article.id, article]),
+  );
+
+  // Only the search tells which Help Center an article without a collection is in.
+  if (helpCenterId != null && configuredCollectionIds.length === 0) {
+    const searched = await searchArticlesInHelpCenter({
+      client: input.client,
+      helpCenterId,
+      includeDrafts: input.includeDrafts,
+    });
+    for (const article of searched) {
+      if (
+        !articlesById.has(article.id) &&
+        (article.parentIds.length === 0 ||
+          articleBelongsToCollections(article.parentIds, allowedCollectionIds))
+      ) {
+        articlesById.set(article.id, article);
+      }
     }
-    return !helpCenterId;
-  });
-
-  const shouldSearchStandalone = helpCenterId != null && configuredCollectionIds.length === 0;
-  if (!shouldSearchStandalone) {
-    return scopedFromList;
   }
 
-  const searched = await searchArticlesInHelpCenter({
-    client: input.client,
-    helpCenterId,
-    includeDrafts: input.includeDrafts,
-  });
-  const seen = new Set(scopedFromList.map((article) => article.id));
-  const merged = [...scopedFromList];
-  for (const article of searched) {
-    if (seen.has(article.id)) {
-      continue;
-    }
-    if (
-      article.parentIds.length > 0 &&
-      !articleBelongsToCollections(article.parentIds, allowedCollectionIds)
-    ) {
-      continue;
-    }
-    if (
-      input.watermarkUpdatedAt != null &&
-      article.updatedAt != null &&
-      article.updatedAt < input.watermarkUpdatedAt
-    ) {
-      continue;
-    }
-    seen.add(article.id);
-    merged.push(article);
-  }
-
-  return merged;
+  return [...articlesById.values()].filter(isWanted);
 }
 
 function isIntercomNotFoundError(error: unknown): boolean {
@@ -641,33 +597,85 @@ export function intercomArticleToImportPayload(
   throw new Error("intercom_source_locale_content_missing");
 }
 
-/** Writes a draft locale via `body_markdown` only — mutually exclusive with HTML `body`. */
-export async function updateIntercomArticleTranslatedContent(input: {
+/**
+ * The text of a published article's draft in each language, with the published text where there is no
+ * draft. Null when the article has no draft at all.
+ */
+export async function getIntercomArticleDraft(input: {
   client: IntercomClient;
   articleId: string;
-  authorId: number | null;
+}): Promise<IntercomArticleSummary | null> {
+  return requestIntercomArticleDraft(input, { method: "GET" });
+}
+
+async function requestIntercomArticleDraft(
+  { client, articleId }: { client: IntercomClient; articleId: string },
+  init: RequestInit,
+): Promise<IntercomArticleSummary | null> {
+  const response = await client.fetch(`articles/${encodeURIComponent(articleId)}/draft`, init, {
+    headers: {
+      "Intercom-Version": INTERCOM_DRAFTS_API_VERSION,
+      "Content-Type": "application/json",
+    },
+  });
+  const text = await response.text();
+  if (response.status === 404 && init.method === "GET") {
+    return null;
+  }
+  if (!response.ok) {
+    throw new IntercomError({
+      message: `Intercom answered ${response.status}: ${text.slice(0, 300)}`,
+      statusCode: response.status,
+    });
+  }
+  return mapIntercomArticleSummary(JSON.parse(text) as IntercomApiArticle);
+}
+
+/**
+ * Saves a translation as a draft, and returns what Intercom made of the text. A published translation
+ * stays online until somebody publishes the draft.
+ *
+ * Intercom takes markdown or HTML, not both.
+ */
+export async function saveIntercomTranslationDraft(input: {
+  client: IntercomClient;
+  article: IntercomArticleSummary;
   locale: string;
-  title: string;
-  description: string;
-  body: string;
-}): Promise<void> {
-  const numericId = parseIntercomNumericId(input.articleId);
-  if (numericId == null) {
+  fields: IntercomLocaleContent;
+}): Promise<IntercomLocaleContent | null> {
+  const { client, article, locale, fields } = input;
+  const articleId = parseIntercomNumericId(article.id);
+  if (articleId == null) {
     throw new Error("intercom_article_id_invalid");
   }
+  const content = {
+    title: fields.title,
+    description: fields.description,
+    body_markdown: fields.body,
+    ...(article.authorId != null ? { author_id: article.authorId } : {}),
+  };
 
-  await input.client.articles.update({
-    article_id: numericId,
+  if (isIntercomTranslationPublished(article, locale)) {
+    const saved = await requestIntercomArticleDraft(
+      { client, articleId: article.id },
+      { method: "PUT", body: JSON.stringify({ translated_content: { [locale]: content } }) },
+    );
+    return saved?.localeContent[locale] ?? null;
+  }
+
+  const saved = (await client.articles.update({
+    article_id: articleId,
     translated_content: {
       type: "article_translated_content",
-      [input.locale]: {
-        type: "article_content",
-        title: input.title,
-        description: input.description,
-        body_markdown: input.body,
-        state: "draft",
-        ...(input.authorId != null ? { author_id: input.authorId } : {}),
-      },
+      [locale]: { type: "article_content", ...content, state: "draft" },
     },
-  } as Parameters<IntercomClient["articles"]["update"]>[0]);
+  } as Parameters<IntercomClient["articles"]["update"]>[0])) as IntercomApiArticle;
+  return mapIntercomArticleSummary(saved).localeContent[locale] ?? null;
+}
+
+export function isIntercomTranslationPublished(
+  article: Pick<IntercomArticleSummary, "state" | "localeStates">,
+  locale: string,
+): boolean {
+  return article.state === "published" && article.localeStates[locale] === "published";
 }

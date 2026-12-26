@@ -53,8 +53,8 @@ export const homepageMessages = defineMessages({
   },
   mcpBody: {
     defaultMessage:
-      "Connect Hyperlocalise through MCP in the AI assistants your team already uses—translation, content ops, and guidelines without switching tools.",
-    id: "iRcEEhi/N4",
+      "Connect Hyperlocalise through MCP in the AI assistants your team already uses: translation, content ops, and guidelines without switching tools.",
+    id: "CP2WXzT381",
     description: "Marketing homepage mcpBody",
   },
   agentExample: {
@@ -100,8 +100,8 @@ export const homepageMessages = defineMessages({
     description: "Marketing homepage explorerTitle",
   },
   explorerBody: {
-    defaultMessage: "Get to know each product—and how it contributes to your content operations.",
-    id: "aVyIT73gXH",
+    defaultMessage: "Get to know each product and how it contributes to your content operations.",
+    id: "DTIelfjPfl",
     description: "Marketing homepage explorerBody",
   },
   preview: {
@@ -563,8 +563,8 @@ export const homepageMessages = defineMessages({
       "Label for glossary usage in the Translation pipeline illustration on the marketing homepage language section",
   },
   tmsPanelGlossaryValue: {
-    defaultMessage: "{count} terms applied",
-    id: "UilWmn1vP9",
+    defaultMessage: "{count, plural, one {# term} other {# terms}} applied",
+    id: "/Xq7HtbsPH",
     description:
       "Number of glossary terms applied in the Translation pipeline illustration on the marketing homepage language section",
   },
@@ -610,6 +610,11 @@ export const homepageMessages = defineMessages({
       "App and website localisation, help centres, paid campaigns, lifecycle email and new-market launches.",
     id: "K/6LHyFXoo",
     description: "Marketing homepage useCasesBody",
+  },
+  useCasesAll: {
+    defaultMessage: "See all use cases",
+    id: "AYKeIqxuIo",
+    description: "Marketing homepage link to the use cases directory",
   },
   integrationsAll: {
     defaultMessage: "See all integrations",

@@ -16,6 +16,7 @@ import type { ProjectFileContentEditorComment } from "@/api/routes/project/proje
 import { db, schema } from "@/lib/database/client";
 import { ProjectServiceBase } from "@/lib/projects/project-service-base";
 import type { ProjectTranslationService } from "@/lib/projects/translations/project-translation-service";
+import { tagSyncChanges, userOrSystemSyncActor } from "@/lib/sync/sync-changes";
 
 function formatCommentAuthor(
   user: {
@@ -156,6 +157,8 @@ export class NativeContentEditorCommentService extends ProjectServiceBase {
 
     const commentsByKeyId = new Map<string, ProjectFileContentEditorComment[]>();
     for (const row of rows) {
+      // Comments on a whole file have no key; the filter above never returns them.
+      if (!row.translationKeyId) continue;
       const comment = toCatComment(row);
       const existing = commentsByKeyId.get(row.translationKeyId) ?? [];
       existing.push(comment);
@@ -215,27 +218,30 @@ export class NativeContentEditorCommentService extends ProjectServiceBase {
           authorEmail: null,
         };
 
-    const [saved] = await this.database
-      .insert(schema.projectTranslationComments)
-      .values({
-        organizationId: input.organizationId,
-        projectId: input.projectId,
-        translationKeyId: key.id,
-        targetLocale: input.targetLocale,
-        type: "comment",
-        status: null,
-        text: input.text,
-        issueType: null,
-        authorUserId: input.actorUserId ?? null,
-      })
-      .returning({
-        id: schema.projectTranslationComments.id,
-        type: schema.projectTranslationComments.type,
-        status: schema.projectTranslationComments.status,
-        text: schema.projectTranslationComments.text,
-        createdAt: schema.projectTranslationComments.createdAt,
-        targetLocale: schema.projectTranslationComments.targetLocale,
-      });
+    const [saved] = await this.database.transaction(async (tx) => {
+      await tagSyncChanges(tx, { actor: userOrSystemSyncActor(input.actorUserId) });
+      return tx
+        .insert(schema.projectTranslationComments)
+        .values({
+          organizationId: input.organizationId,
+          projectId: input.projectId,
+          translationKeyId: key.id,
+          targetLocale: input.targetLocale,
+          type: "comment",
+          status: null,
+          text: input.text,
+          issueType: null,
+          authorUserId: input.actorUserId ?? null,
+        })
+        .returning({
+          id: schema.projectTranslationComments.id,
+          type: schema.projectTranslationComments.type,
+          status: schema.projectTranslationComments.status,
+          text: schema.projectTranslationComments.text,
+          createdAt: schema.projectTranslationComments.createdAt,
+          targetLocale: schema.projectTranslationComments.targetLocale,
+        });
+    });
 
     if (!saved) {
       return null;
@@ -306,21 +312,24 @@ export class NativeContentEditorCommentService extends ProjectServiceBase {
       return null;
     }
 
-    const [updated] = await this.database
-      .update(schema.projectTranslationComments)
-      .set({
-        status: "resolved",
-        updatedAt: new Date(),
-      })
-      .where(eq(schema.projectTranslationComments.id, existing.id))
-      .returning({
-        id: schema.projectTranslationComments.id,
-        type: schema.projectTranslationComments.type,
-        status: schema.projectTranslationComments.status,
-        text: schema.projectTranslationComments.text,
-        createdAt: schema.projectTranslationComments.createdAt,
-        targetLocale: schema.projectTranslationComments.targetLocale,
-      });
+    const [updated] = await this.database.transaction(async (tx) => {
+      await tagSyncChanges(tx, { actor: userOrSystemSyncActor(input.actorUserId) });
+      return tx
+        .update(schema.projectTranslationComments)
+        .set({
+          status: "resolved",
+          updatedAt: new Date(),
+        })
+        .where(eq(schema.projectTranslationComments.id, existing.id))
+        .returning({
+          id: schema.projectTranslationComments.id,
+          type: schema.projectTranslationComments.type,
+          status: schema.projectTranslationComments.status,
+          text: schema.projectTranslationComments.text,
+          createdAt: schema.projectTranslationComments.createdAt,
+          targetLocale: schema.projectTranslationComments.targetLocale,
+        });
+    });
 
     if (!updated) {
       return null;

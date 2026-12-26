@@ -25,7 +25,11 @@ vi.mock("@/lib/security/public-http-fetch", async (importOriginal) => {
   };
 });
 
-import { fetchMcpClientMetadataDocument, resolveMcpClientMetadata } from "./mcp-client-metadata";
+import {
+  fetchMcpClientMetadataDocument,
+  isRegisteredRedirectUri,
+  resolveMcpClientMetadata,
+} from "./mcp-client-metadata";
 
 describe("fetchMcpClientMetadataDocument", () => {
   beforeEach(() => {
@@ -101,7 +105,127 @@ describe("fetchMcpClientMetadataDocument", () => {
   });
 });
 
+describe("isRegisteredRedirectUri", () => {
+  it.each([
+    ["localhost on a random port", "http://localhost/callback", "http://localhost:60351/callback"],
+    ["127.0.0.1 on a random port", "http://127.0.0.1/callback", "http://127.0.0.1:60351/callback"],
+    ["[::1] on a random port", "http://[::1]/callback", "http://[::1]:60351/callback"],
+    [
+      "a port other than the registered one",
+      "http://localhost:3000/callback",
+      "http://localhost:60351/callback",
+    ],
+    [
+      "an exact non-loopback match",
+      "https://client.example/callback",
+      "https://client.example/callback",
+    ],
+  ])("accepts %s", (_case, registered, requested) => {
+    expect(isRegisteredRedirectUri([registered], requested)).toBe(true);
+  });
+
+  it.each([
+    ["another path", "http://localhost/callback", "http://localhost:60351/other"],
+    ["an added query", "http://localhost/callback", "http://localhost:60351/callback?next=x"],
+    ["an added fragment", "http://localhost/callback", "http://localhost:60351/callback#x"],
+    ["another loopback host", "http://localhost/callback", "http://127.0.0.1:60351/callback"],
+    ["another scheme", "http://localhost/callback", "https://localhost:60351/callback"],
+    [
+      "a host that starts with localhost",
+      "http://localhost/callback",
+      "http://localhost.attacker.example:60351/callback",
+    ],
+    [
+      "a loopback name used as credentials",
+      "http://localhost/callback",
+      "http://localhost:60351@attacker.example/callback",
+    ],
+    [
+      "credentials on a loopback host",
+      "http://localhost/callback",
+      "http://user:password@localhost:60351/callback",
+    ],
+    [
+      "another port on a non-loopback host",
+      "https://client.example/callback",
+      "https://client.example:8443/callback",
+    ],
+    ["an invalid URL", "http://localhost/callback", "http://localhost:port/callback"],
+  ])("rejects %s", (_case, registered, requested) => {
+    expect(isRegisteredRedirectUri([registered], requested)).toBe(false);
+  });
+});
+
 describe("resolveMcpClientMetadata", () => {
+  // Copied from the live documents on 22 December 2026.
+  it.each([
+    {
+      client_id: "https://claude.ai/oauth/mcp-oauth-client-metadata",
+      client_name: "Claude",
+      client_uri: "https://claude.ai",
+      redirect_uris: ["https://claude.ai/api/mcp/auth_callback"],
+      grant_types: [
+        "authorization_code",
+        "refresh_token",
+        "urn:ietf:params:oauth:grant-type:jwt-bearer",
+      ],
+      response_types: ["code"],
+      token_endpoint_auth_method: "none",
+    },
+    {
+      client_id: "https://chatgpt.com/oauth/client.json",
+      client_uri: "https://chatgpt.com/",
+      client_ip_ranges_uri: "https://openai.com/chatgpt-connectors-oauth.json",
+      redirect_uris: ["https://chatgpt.com/connector_platform_oauth_redirect"],
+      client_name: "ChatGPT",
+      logo_uri: "https://persistent.oaistatic.com/sonic/misc/openai-logo.png",
+      token_endpoint_auth_method: "private_key_jwt",
+      token_endpoint_auth_methods_supported: ["none", "private_key_jwt"],
+      grant_types: [
+        "authorization_code",
+        "refresh_token",
+        "urn:ietf:params:oauth:grant-type:jwt-bearer",
+      ],
+      response_types: ["code"],
+      token_endpoint_auth_signing_alg: "RS256",
+      jwks_uri: "https://chatgpt.com/oauth/jwks.json",
+    },
+  ])("accepts the published $client_name document", async (document) => {
+    const result = await resolveMcpClientMetadata(
+      { clientId: document.client_id, redirectUri: document.redirect_uris[0] },
+      { fetchDocument: vi.fn().mockResolvedValue(document) },
+    );
+
+    expect(result).toEqual({
+      ok: true,
+      value: {
+        clientId: document.client_id,
+        clientName: document.client_name,
+        redirectUris: document.redirect_uris,
+      },
+    });
+  });
+
+  it("accepts a random loopback port when the document registers none", async () => {
+    const clientId = "https://client.example/oauth/metadata.json";
+    const redirectUris = ["http://localhost/callback", "http://127.0.0.1/callback"];
+
+    const result = await resolveMcpClientMetadata(
+      { clientId, redirectUri: "http://localhost:60351/callback" },
+      {
+        fetchDocument: vi.fn().mockResolvedValue({
+          client_id: clientId,
+          redirect_uris: redirectUris,
+        }),
+      },
+    );
+
+    expect(result).toEqual({
+      ok: true,
+      value: { clientId, clientName: undefined, redirectUris },
+    });
+  });
+
   it("resolves a valid HTTPS Client ID Metadata Document", async () => {
     const clientId = "https://client.example/oauth/metadata.json";
     const redirectUri = "http://localhost:3000/callback";

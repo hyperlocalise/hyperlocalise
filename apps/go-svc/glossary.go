@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/languagelog"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/jackc/pgx/v5"
 )
@@ -30,6 +31,11 @@ type glossaryAPI struct {
 }
 
 type glossaryActor struct{ userID, organizationID, role string }
+
+// languageLog logs what the actor changes for open editors.
+func (a glossaryActor) languageLog() languagelog.Log {
+	return languagelog.Log{OrganizationID: a.organizationID, UserID: a.userID}
+}
 
 func (a glossaryActor) canManageGlossaries() bool {
 	return a.role == "admin" || a.role == "localization_manager"
@@ -88,12 +94,6 @@ func writeGlossaryError(w http.ResponseWriter, r *http.Request, phase string, er
 	glossaryJSON(w, failure.status, map[string]string{"error": failure.code, "message": failure.message})
 }
 
-func formatGlossaryTime(t time.Time) string {
-	// Microsecond precision matches PostgreSQL timestamptz so page cursors
-	// built from these strings do not skip same-millisecond rows.
-	return t.UTC().Format("2006-01-02T15:04:05.000000Z")
-}
-
 func formatGlossaryTimePtr(t *time.Time) *string {
 	if t == nil {
 		return nil
@@ -108,43 +108,66 @@ func (api *glossaryAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 		registerAuthenticated(mux, verifier, pattern, api.handle(fn))
 	}
 	owned := func(fn func(*glossaryAPI, *http.Request, glossaryActor, glossaryRecord) (any, int, error)) func(*http.Request, glossaryActor) (any, int, error) {
-		return api.withOwnedGlossary(fn)
+		return api.withOwnedGlossary(fn, nil)
+	}
+	// ownedOrLive also serves a live Crowdin glossary id with live.
+	ownedOrLive := func(fn func(*glossaryAPI, *http.Request, glossaryActor, glossaryRecord) (any, int, error), live liveGlossaryFn) func(*http.Request, glossaryActor) (any, int, error) {
+		return api.withOwnedGlossary(fn, live)
 	}
 	route("GET "+g, bindActor(api, (*glossaryAPI).listGlossaries))
 	route("POST "+g, bindActor(api, (*glossaryAPI).createGlossary))
-	route("GET "+g+"/{glossaryId}", owned((*glossaryAPI).getGlossaryHandler))
+	route("GET "+g+"/{glossaryId}", ownedOrLive((*glossaryAPI).getGlossaryHandler, (*glossaryAPI).getLiveGlossaryHandler))
 	route("PATCH "+g+"/{glossaryId}", owned((*glossaryAPI).patchGlossaryHandler))
 	route("DELETE "+g+"/{glossaryId}", owned((*glossaryAPI).deleteGlossaryHandler))
 	route("GET "+g+"/{glossaryId}/projects", owned((*glossaryAPI).listGlossaryProjects))
 	route("POST "+g+"/{glossaryId}/projects", owned((*glossaryAPI).attachGlossaryProject))
+	route("PUT "+g+"/{glossaryId}/projects", owned((*glossaryAPI).saveGlossaryProjects))
 	route("DELETE "+g+"/{glossaryId}/projects/{projectId}", owned((*glossaryAPI).detachGlossaryProject))
 	route("GET "+g+"/{glossaryId}/export", owned((*glossaryAPI).exportGlossaryHandler))
 	route("POST "+g+"/{glossaryId}/export", owned((*glossaryAPI).createGlossaryExportHandler))
 	route("GET "+g+"/{glossaryId}/import-reports", owned((*glossaryAPI).listGlossaryInterchangeRunsHandler))
 	route("GET "+g+"/{glossaryId}/import-reports/{reportId}", owned((*glossaryAPI).getGlossaryImportReportHandler))
+	route("POST "+g+"/{glossaryId}/import-reports/{reportId}/inspect", owned((*glossaryAPI).inspectGlossaryImportHandler))
+	route("POST "+g+"/{glossaryId}/import-reports/{reportId}/commit", owned((*glossaryAPI).commitGlossaryImportHandler))
 	route("GET "+g+"/{glossaryId}/import-reports/{reportId}/backup", owned((*glossaryAPI).getGlossaryImportBackupHandler))
 	route("GET "+g+"/{glossaryId}/import-reports/{reportId}/download", owned((*glossaryAPI).getGlossaryInterchangeDownloadHandler))
-	route("GET "+g+"/{glossaryId}/concepts", owned((*glossaryAPI).listConceptsHandler))
+	route("GET "+g+"/{glossaryId}/concepts", ownedOrLive((*glossaryAPI).listConceptsHandler, (*glossaryAPI).listLiveConceptsHandler))
 	route("POST "+g+"/{glossaryId}/concepts", owned((*glossaryAPI).createConceptHandler))
 	route("GET "+g+"/{glossaryId}/concepts/page", owned((*glossaryAPI).pageGlossaryConceptsHandler))
 	route("GET "+g+"/{glossaryId}/concepts/authors", owned((*glossaryAPI).listGlossaryConceptAuthorsHandler))
-	route("GET "+g+"/{glossaryId}/concepts/history", owned((*glossaryAPI).pageGlossaryHistoryHandler))
+	route("GET "+g+"/{glossaryId}/concepts/history", bindActor(api, (*glossaryAPI).pageGlossaryHistoryRoute))
+	route("GET "+g+"/{glossaryId}/concepts/history/actors", bindActor(api, (*glossaryAPI).listGlossaryHistoryActorsRoute))
+	route("GET "+g+"/{glossaryId}/concepts/history/export", bindActor(api, (*glossaryAPI).exportGlossaryHistoryRoute))
+	route("GET "+g+"/{glossaryId}/concepts/{conceptId}/history/{eventId}/snapshot", owned((*glossaryAPI).glossaryConceptSnapshotHandler))
+	route("POST "+g+"/{glossaryId}/concepts/{conceptId}/history/{eventId}/restore", owned((*glossaryAPI).restoreGlossaryHistoryHandler))
+	route("GET "+g+"/{glossaryId}/proposals", owned((*glossaryAPI).listGlossaryProposals))
+	route("POST "+g+"/{glossaryId}/proposals", owned((*glossaryAPI).createGlossaryProposal))
+	route("POST "+g+"/{glossaryId}/proposals/review", owned((*glossaryAPI).reviewGlossaryProposals))
+	route("GET "+g+"/{glossaryId}/term-candidates", owned((*glossaryAPI).findGlossaryTermCandidates))
+	route("POST "+g+"/{glossaryId}/term-candidates/accept", owned((*glossaryAPI).acceptGlossaryTermCandidates))
+	route("GET "+g+"/{glossaryId}/term-candidates/ignored", owned((*glossaryAPI).listIgnoredGlossaryTerms))
+	route("POST "+g+"/{glossaryId}/term-candidates/ignore", owned((*glossaryAPI).ignoreGlossaryTermCandidates))
+	route("POST "+g+"/{glossaryId}/term-candidates/restore", owned((*glossaryAPI).restoreIgnoredGlossaryTerms))
 	route("POST "+g+"/{glossaryId}/concepts/import", owned((*glossaryAPI).importGlossaryConceptsHandler))
 	route("POST "+g+"/{glossaryId}/concepts/import/uploads", owned((*glossaryAPI).createGlossaryImportUploadHandler))
 	route("POST "+g+"/{glossaryId}/concepts/import/from-tms", owned((*glossaryAPI).importGlossaryFromTMSHandler))
 	route("GET "+orgRoutePrefix+"/tms/glossaries", bindActor(api, (*glossaryAPI).listTMSGlossariesHandler))
-	route("GET "+g+"/{glossaryId}/concepts/{conceptId}", owned((*glossaryAPI).getConceptHandler))
+	route("GET "+orgRoutePrefix+"/tms/live-glossaries", bindActor(api, (*glossaryAPI).listLiveGlossariesHandler))
+	route("GET "+g+"/{glossaryId}/concepts/{conceptId}", ownedOrLive((*glossaryAPI).getConceptHandler, (*glossaryAPI).getLiveConceptHandler))
 	route("PATCH "+g+"/{glossaryId}/concepts/{conceptId}", owned((*glossaryAPI).patchConceptHandler))
 	route("DELETE "+g+"/{glossaryId}/concepts/{conceptId}", owned((*glossaryAPI).deleteConceptHandler))
 	route("GET "+g+"/{glossaryId}/concepts/{conceptId}/terms", owned((*glossaryAPI).listConceptTermsHandler))
 	route("POST "+g+"/{glossaryId}/concepts/{conceptId}/terms", owned((*glossaryAPI).createConceptTermHandler))
-	route("GET "+g+"/{glossaryId}/concepts/{conceptId}/terms/page", owned((*glossaryAPI).pageConceptTermsHandler))
+	route("GET "+g+"/{glossaryId}/concepts/{conceptId}/terms/page", ownedOrLive((*glossaryAPI).pageConceptTermsHandler, (*glossaryAPI).pageLiveConceptTermsHandler))
 	route("PATCH "+g+"/{glossaryId}/concepts/{conceptId}/terms/{termId}", owned((*glossaryAPI).patchTermHandler))
 	route("DELETE "+g+"/{glossaryId}/concepts/{conceptId}/terms/{termId}", owned((*glossaryAPI).deleteTermHandler))
 }
 
-func (api *glossaryAPI) withOwnedGlossary(fn func(*glossaryAPI, *http.Request, glossaryActor, glossaryRecord) (any, int, error)) func(*http.Request, glossaryActor) (any, int, error) {
+func (api *glossaryAPI) withOwnedGlossary(fn func(*glossaryAPI, *http.Request, glossaryActor, glossaryRecord) (any, int, error), live liveGlossaryFn) func(*http.Request, glossaryActor) (any, int, error) {
 	return func(r *http.Request, actor glossaryActor) (any, int, error) {
+		if externalID, ok := parseLiveGlossaryID(r.PathValue("glossaryId")); ok {
+			return api.serveLiveGlossary(r, actor, externalID, live)
+		}
 		g, err := ownedGlossary(r.Context(), api.pool, actor, r.PathValue("glossaryId"))
 		if err != nil {
 			return nil, 0, err
@@ -158,7 +181,7 @@ func (api *glossaryAPI) actor(ctx context.Context, claims AuthClaims, slug strin
 	if err != nil {
 		return glossaryActor{}, mapOrganizationAccessError(err, glossaryFailure)
 	}
-	return glossaryActor(resolved), nil
+	return glossaryActor{userID: resolved.UserID, organizationID: resolved.OrganizationID, role: resolved.Role}, nil
 }
 
 func (api *glossaryAPI) handle(fn func(*http.Request, glossaryActor) (any, int, error)) http.Handler {
@@ -236,23 +259,41 @@ type glossaryRecord struct {
 	LastSyncedAt         *string            `json:"lastSyncedAt"`
 	LastSyncErrorAt      *string            `json:"lastSyncErrorAt"`
 	LastSyncErrorMessage *string            `json:"lastSyncErrorMessage"`
-	CreatedAt            string             `json:"createdAt"`
-	UpdatedAt            string             `json:"updatedAt"`
+	// DefaultIncludeWordForms and DefaultCaseSensitive are the matching settings new terms start with.
+	DefaultIncludeWordForms bool `json:"defaultIncludeWordForms"`
+	DefaultCaseSensitive    bool `json:"defaultCaseSensitive"`
+	// RequiredLocales need a preferred term before a concept counts as complete.
+	RequiredLocales []string `json:"requiredLocales"`
+	// AllowProposals lets members who cannot edit the glossary propose terms for review.
+	AllowProposals bool `json:"allowProposals"`
+	// UpdatedByUserID is who last changed the glossary or its content; nil for provider syncs.
+	UpdatedByUserID *string `json:"updatedByUserId"`
+	UpdatedByName   *string `json:"updatedByName"`
+	CreatedAt       string  `json:"createdAt"`
+	UpdatedAt       string  `json:"updatedAt"`
+	// readLocales are the only languages the reader may see terms in, the source language
+	// included, or nil for every language. Set it with limitTo.
+	readLocales []string
 }
 
-const glossaryColumns = `g.id, g.organization_id, g.created_by_user_id, g.name, g.description, g.source_locale, g.target_locale, g.status, g.source, g.control_level, g.team_id, g.external_provider_kind, g.external_project_id, g.external_resource_type, g.external_glossary_id, g.locale_coverage, g.term_count, g.sync_state, g.term_capabilities, g.external_url, g.last_synced_at, g.last_sync_error_at, g.last_sync_error_message, g.created_at, g.updated_at`
+// glossaryUserNameSQL is a users row's (alias u) display name.
+const glossaryUserNameSQL = `coalesce(nullif(trim(concat(coalesce(u.first_name,''),' ',coalesce(u.last_name,''))),''), u.email, u.id::text)`
+
+const glossaryColumns = `g.id, g.organization_id, g.created_by_user_id, g.name, g.description, g.source_locale, g.target_locale, g.status, g.source, g.control_level, g.team_id, g.external_provider_kind, g.external_project_id, g.external_resource_type, g.external_glossary_id, g.locale_coverage, g.term_count, g.sync_state, g.term_capabilities, g.external_url, g.last_synced_at, g.last_sync_error_at, g.last_sync_error_message, g.default_include_word_forms, g.default_case_sensitive, g.required_locales, g.allow_proposals, g.updated_by_user_id, (select ` + glossaryUserNameSQL + ` from users u where u.id=g.updated_by_user_id), g.created_at, g.updated_at`
 
 func scanGlossary(row pgx.Row) (glossaryRecord, error) {
 	var g glossaryRecord
 	var created, updated time.Time
-	var coverage []byte
+	var coverage, requiredLocales []byte
 	var caps []byte
 	var lastSynced, lastSyncErr *time.Time
 	err := row.Scan(
 		&g.ID, &g.OrganizationID, &g.CreatedByUserID, &g.Name, &g.Description, &g.SourceLocale, &g.TargetLocale,
 		&g.Status, &g.Source, &g.ControlLevel, &g.TeamID, &g.ExternalProviderKind, &g.ExternalProjectID,
 		&g.ExternalResourceType, &g.ExternalGlossaryID, &coverage, &g.TermCount, &g.SyncState, &caps,
-		&g.ExternalURL, &lastSynced, &lastSyncErr, &g.LastSyncErrorMessage, &created, &updated,
+		&g.ExternalURL, &lastSynced, &lastSyncErr, &g.LastSyncErrorMessage,
+		&g.DefaultIncludeWordForms, &g.DefaultCaseSensitive, &requiredLocales, &g.AllowProposals, &g.UpdatedByUserID, &g.UpdatedByName,
+		&created, &updated,
 	)
 	if err != nil {
 		return g, err
@@ -260,6 +301,10 @@ func scanGlossary(row pgx.Row) (glossaryRecord, error) {
 	g.LocaleCoverage = []string{}
 	if len(coverage) > 0 {
 		_ = json.Unmarshal(coverage, &g.LocaleCoverage)
+	}
+	g.RequiredLocales = []string{}
+	if len(requiredLocales) > 0 {
+		_ = json.Unmarshal(requiredLocales, &g.RequiredLocales)
 	}
 	if len(caps) == 0 {
 		g.TermCapabilities = json.RawMessage(`{}`)
@@ -294,6 +339,12 @@ func glossaryLanguages(g glossaryRecord) []glossaryLanguage {
 // Team glossaries stay hidden from their creator unless that user is on the
 // glossary team or can see an attached project. Authorship alone is not access.
 func glossaryAccessPredicate(alias string, org, user, manager int) string {
+	return glossaryAccessPredicateFor(alias, org, user, manager, linkedProjectAccessSQL(org, user))
+}
+
+// glossaryAccessPredicateFor is glossaryAccessPredicate with projectSQL deciding which linked
+// projects p open the glossary.
+func glossaryAccessPredicateFor(alias string, org, user, manager int, projectSQL string) string {
 	o, u, m := itoa(org), itoa(user), itoa(manager)
 	return alias + `.organization_id=$` + o + ` and ($` + m +
 		` or ` + alias + `.control_level='org'` +
@@ -301,9 +352,7 @@ func glossaryAccessPredicate(alias string, org, user, manager int) string {
 		` and t.organization_id=$` + o + ` and t.id=` + alias + `.team_id)` +
 		` or exists(select 1 from project_glossaries pg join projects p on p.id=pg.project_id where pg.glossary_id=` + alias + `.id and pg.organization_id=$` + o +
 		` and p.organization_id=$` + o +
-		` and exists(select 1 from team_memberships m join teams t on t.id=m.team_id where m.user_id=$` + u +
-		` and t.organization_id=$` + o + ` and (t.id=p.team_id or (p.team_id is null and t.slug='default')))` +
-		` or ` + projectGrantAccessSQL("p.id", "$"+u, "$"+o) + `))`
+		` and ` + projectSQL + `))`
 }
 
 func itoa(n int) string {
@@ -322,7 +371,17 @@ func ownedGlossary(ctx context.Context, db dictionaryDB, actor glossaryActor, id
 	if errors.Is(err, pgx.ErrNoRows) {
 		return g, missingGlossary()
 	}
-	return g, err
+	if err != nil {
+		return g, err
+	}
+	limits, err := glossaryReadLocales(ctx, db, actor, []string{g.ID})
+	if err != nil {
+		return g, err
+	}
+	if locales, limited := limits[g.ID]; limited {
+		g.limitTo(locales)
+	}
+	return g, nil
 }
 
 func requireNativeGlossary(g glossaryRecord) error {
@@ -345,7 +404,7 @@ func readGlossaryBody(r *http.Request, allowed []string, target any) error {
 	selected := map[string]json.RawMessage{}
 	for _, key := range allowed {
 		if value, ok := fields[key]; ok {
-			if string(value) == "null" && key != "teamId" && key != "description" && key != "gender" && key != "termType" && key != "url" && key != "lemma" && key != "figure" {
+			if string(value) == "null" && key != "teamId" && key != "description" && key != "gender" && key != "termType" && key != "url" && key != "lemma" && key != "figure" && key != "pronunciation" {
 				return invalidGlossary()
 			}
 			selected[key] = value

@@ -1,0 +1,2 @@
+ALTER TABLE "project_visual_context_screenshots" ADD COLUMN "source" text DEFAULT 'upload' NOT NULL;--> statement-breakpoint
+ALTER TABLE "project_visual_context_screenshots" ADD CONSTRAINT "project_visual_context_screenshots_source_check" CHECK ("project_visual_context_screenshots"."source" in ('upload', 'figma', 'api', 'capture'));

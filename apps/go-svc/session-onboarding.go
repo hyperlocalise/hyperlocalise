@@ -18,10 +18,11 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
-// Account setup for clients that sign in with WorkOS directly (the Iris
-// desktop app): create a workspace, accept an invitation, set a name. The web
-// app does the same through its own session (src/lib/onboarding/workspace.ts,
-// src/lib/workos/pending-invitations.ts); keep the two in step.
+// Account setup for clients that sign in with WorkOS directly: create a
+// workspace (the Iris desktop app and the web app's onboarding both use this
+// route), accept an invitation, set a name. The web app still accepts
+// invitations through its own session (src/lib/workos/pending-invitations.ts);
+// keep the two in step.
 
 const (
 	sessionOnboardingRequestTimeout = 45 * time.Second
@@ -36,8 +37,22 @@ const (
 var workspaceSlugInvalidRun = regexp.MustCompile(`[^a-z0-9]+`)
 
 type sessionOnboardingAPI struct {
-	pool   dictionaryPool
-	workos sessionOnboardingWorkos
+	pool      dictionaryPool
+	workos    sessionOnboardingWorkos
+	analytics memberProductUsageTracker
+}
+
+// Where a workspace was created from, for the workspace_created analytics event. The web
+// app sends onboarding or another_workspace; Iris sends nothing and counts as desktop.
+const (
+	productUsageWorkspaceCreatedEvent = "workspace_created"
+	workspaceCreatedSourceDesktop     = "desktop"
+)
+
+var workspaceCreatedSources = map[string]bool{
+	"onboarding":                  true,
+	"another_workspace":           true,
+	workspaceCreatedSourceDesktop: true,
 }
 
 type sessionInvitation struct {
@@ -124,24 +139,55 @@ func (api *sessionOnboardingAPI) syncSessionUser(ctx context.Context, db diction
 	if user.ID != workosUserID || strings.TrimSpace(user.Email) == "" {
 		return "", user, errors.New("workos get user: unexpected user")
 	}
+	// Most calls find nothing to change. The upsert below locks the row even then, and waits for any
+	// other open transaction that has written this user.
+	var localUserID string
+	err = db.QueryRow(ctx, `
+        select id from users
+        where workos_user_id=$1 and email=$2
+            and first_name is not distinct from $3
+            and last_name is not distinct from $4
+            and avatar_url is not distinct from $5`,
+		workosUserID, user.Email, user.FirstName, user.LastName, user.ProfilePictureURL).Scan(&localUserID)
+	if err == nil {
+		return localUserID, user, nil
+	}
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return "", user, err
+	}
+	// Digest emails start with the account, here and in the insert below. Accounts from before that
+	// have no saved settings, which means no email, so they must not get any here.
 	if _, err := db.Exec(ctx, `
-        update users set workos_user_id=$1, updated_at=now()
-        where lower(email)=$2 and workos_user_id like $3
-        and not exists (select 1 from users where workos_user_id=$1)`,
+        with joined as (
+            update users set workos_user_id=$1, updated_at=now()
+            where lower(email)=$2 and workos_user_id like $3
+            and not exists (select 1 from users where workos_user_id=$1)
+            returning id
+        )
+        insert into user_notification_preferences (user_id, email_enabled, email_format)
+        select id, true, 'digest' from joined
+        on conflict (user_id) do nothing`,
 		workosUserID, strings.ToLower(strings.TrimSpace(user.Email)), invitedWorkosUserIDPrefix+"%"); err != nil {
 		return "", user, err
 	}
-	var localUserID string
 	err = db.QueryRow(ctx, `
-        insert into users (workos_user_id, email, first_name, last_name, avatar_url)
-        values ($1, $2, $3, $4, $5)
-        on conflict (workos_user_id) do update set
-            email=excluded.email,
-            first_name=excluded.first_name,
-            last_name=excluded.last_name,
-            avatar_url=excluded.avatar_url,
-            updated_at=now()
-        returning id`,
+        with saved as (
+            insert into users (workos_user_id, email, first_name, last_name, avatar_url)
+            values ($1, $2, $3, $4, $5)
+            on conflict (workos_user_id) do update set
+                email=excluded.email,
+                first_name=excluded.first_name,
+                last_name=excluded.last_name,
+                avatar_url=excluded.avatar_url,
+                updated_at=now()
+            -- xmax is 0 only on a row that this statement added.
+            returning id, xmax = 0 as is_new
+        ), emails as (
+            insert into user_notification_preferences (user_id, email_enabled, email_format)
+            select id, true, 'digest' from saved where is_new
+            on conflict (user_id) do nothing
+        )
+        select id from saved`,
 		workosUserID, user.Email, user.FirstName, user.LastName, user.ProfilePictureURL).Scan(&localUserID)
 	return localUserID, user, err
 }
@@ -150,9 +196,18 @@ func (api *sessionOnboardingAPI) createOrganization(r *http.Request, claims Auth
 	ctx := r.Context()
 	var body struct {
 		Name *string `json:"name"`
+		// Optional; where the workspace was created from, for analytics only.
+		Source *string `json:"source"`
 	}
 	if err := readSessionOnboardingBody(r, &body); err != nil {
 		return nil, 0, err
+	}
+	source := workspaceCreatedSourceDesktop
+	if body.Source != nil {
+		source = strings.TrimSpace(*body.Source)
+		if !workspaceCreatedSources[source] {
+			return nil, 0, invalidField("invalid_workspace_payload", "source", "Unknown workspace source")
+		}
 	}
 	name := ""
 	if body.Name != nil {
@@ -180,9 +235,20 @@ func (api *sessionOnboardingAPI) createOrganization(r *http.Request, claims Auth
 		if err != nil {
 			return nil, 0, err
 		}
+		api.trackWorkspaceCreated(ctx, source)
 		return map[string]any{"organization": organization}, http.StatusCreated, nil
 	}
 	return nil, 0, workspaceSettingsFailure(http.StatusConflict, "workspace_slug_conflict", "Unable to create a unique workspace URL right now. Please retry.")
+}
+
+func (api *sessionOnboardingAPI) trackWorkspaceCreated(ctx context.Context, source string) {
+	if api.analytics == nil {
+		return
+	}
+	api.analytics.Track(ctx, productUsageWorkspaceCreatedEvent, map[string]string{
+		"status": "created",
+		"source": source,
+	})
 }
 
 // provisionWorkspace creates the WorkOS organization and admin membership,

@@ -370,6 +370,16 @@ func TestParseXLSXLocaleWithOptionsReadsMappedTargetColumn(t *testing.T) {
 	}
 }
 
+func TestParseXLSXLocaleWithoutOptionsDoesNotUseMappedRowKeys(t *testing.T) {
+	got, err := ParseXLSXLocale(headerlessMultilingualXLSX(t), "en", "fr")
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	if _, ok := got["Strings!1:1"]; ok {
+		t.Fatalf("default parse keyed a headerless mapped row as Strings!1:1: %#v", got)
+	}
+}
+
 func TestMergedHeaderCellIsNotADataRowKey(t *testing.T) {
 	workbook := excelize.NewFile()
 	defer func() { _ = workbook.Close() }()
@@ -436,5 +446,86 @@ func TestParseSourceWithImportOptionsNotesSubfilterFormat(t *testing.T) {
 	}
 	if !strings.Contains(entryContext["html.body.p"], "ICU MessageFormat") {
 		t.Fatalf("context = %#v, want an ICU note", entryContext)
+	}
+}
+
+// HL-1240: reading a target locale through mapped columns returned the source column, so file
+// jobs stored the English source as every translation.
+func TestReadXLSXEntriesWithOptionsReadsMappedTargetColumnForTargetLocale(t *testing.T) {
+	content := buildXLSX(t, map[string][]xlsxTestCell{
+		"Strings": {
+			{cell: "A1", value: "Welcome back"},
+			{cell: "H1", value: "Willkommen zurück"},
+			{cell: "K1", value: "Bon retour"},
+			{cell: "T1", value: "Home banner"},
+			{cell: "A2", value: "Log in"},
+			{cell: "K2", value: "Connexion"},
+			{cell: "A3", value: "Sign up"},
+		},
+	}, []string{"Strings"})
+	opts := headerlessExcelOptions()
+	opts.Columns.Targets = map[string]int{"fr": 10, "de": 7}
+
+	source, err := ReadXLSXEntriesWithOptions(content, "en", "en", opts)
+	if err != nil {
+		t.Fatalf("read source: %v", err)
+	}
+	if len(source) != 3 || source[0].Text != "Welcome back" {
+		t.Fatalf("source entries = %#v", source)
+	}
+
+	for _, tc := range []struct {
+		locale string
+		want   []XLSXEntry
+	}{
+		{"fr", []XLSXEntry{
+			{Key: "Strings!1:1", Text: "Bon retour", Cell: "K1", Comment: "Home banner"},
+			{Key: "Strings!2:2", Text: "Connexion", Cell: "K2"},
+		}},
+		{"de", []XLSXEntry{
+			{Key: "Strings!1:1", Text: "Willkommen zurück", Cell: "H1", Comment: "Home banner"},
+		}},
+		{"ja", nil},
+	} {
+		got, err := ReadXLSXEntriesWithOptions(content, "en", tc.locale, opts)
+		if tc.locale == "ja" {
+			// A headerless sheet with no column for the locale is an error, never the source.
+			if err == nil {
+				t.Fatalf("ja: entries = %#v, want an error", got)
+			}
+			continue
+		}
+		if err != nil {
+			t.Fatalf("%s: read: %v", tc.locale, err)
+		}
+		if len(got) != len(tc.want) {
+			t.Fatalf("%s: entries = %#v, want %#v", tc.locale, got, tc.want)
+		}
+		for i, want := range tc.want {
+			if got[i].Key != want.Key || got[i].Text != want.Text || got[i].Cell != want.Cell || got[i].Comment != want.Comment {
+				t.Fatalf("%s: entry %d = %#v, want %#v", tc.locale, i, got[i], want)
+			}
+		}
+	}
+}
+
+func TestReadXLSXEntriesWithOptionsReadsMappedTargetOnHeaderSheet(t *testing.T) {
+	content := buildXLSX(t, map[string][]xlsxTestCell{
+		"Strings": {
+			{cell: "A1", value: "Key"},
+			{cell: "B1", value: "English"},
+			{cell: "A2", value: "home.title"},
+			{cell: "B2", value: "Home"},
+			{cell: "E2", value: "Accueil"},
+		},
+	}, []string{"Strings"})
+	opts := ExcelImportOptions{Columns: ExcelColumnScheme{Targets: map[string]int{"fr": 4}}}
+
+	got, err := ReadXLSXEntriesWithOptions(content, "en", "fr", opts)
+	if err != nil {
+		t.Fatalf("read: %v", err)
+	}
+	if len(got) != 1 || got[0].Key != "home.title" || got[0].Text != "Accueil" {
+		t.Fatalf("entries = %#v, want home.title = Accueil", got)
 	}
 }

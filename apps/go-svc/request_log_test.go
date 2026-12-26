@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"io"
@@ -13,6 +14,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
+	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/require"
 )
 
@@ -37,7 +40,7 @@ func (t *trackingFlusher) Flush() {
 
 func TestStatusRecorderForwardsFlush(t *testing.T) {
 	inner := &trackingFlusher{ResponseWriter: httptest.NewRecorder()}
-	wrapped := &statusRecorder{ResponseWriter: inner}
+	wrapped := &servicelog.ResponseRecorder{ResponseWriter: inner}
 	_, ok := any(wrapped).(http.Flusher)
 	require.True(t, ok)
 	wrapped.Flush()
@@ -46,7 +49,7 @@ func TestStatusRecorderForwardsFlush(t *testing.T) {
 
 func TestStatusRecorderUnwrapsWriteDeadline(t *testing.T) {
 	inner := &writeDeadlineRecorder{}
-	wrapped := &statusRecorder{ResponseWriter: &statusRecorder{ResponseWriter: inner}}
+	wrapped := &servicelog.ResponseRecorder{ResponseWriter: &servicelog.ResponseRecorder{ResponseWriter: inner}}
 	deadline := time.Now().Add(time.Minute)
 
 	require.NoError(t, http.NewResponseController(wrapped).SetWriteDeadline(deadline))
@@ -137,7 +140,7 @@ func TestRequestAccessLogCorrelatesWithRecordedSpan(t *testing.T) {
 
 	var buf bytes.Buffer
 	previous := slog.Default()
-	slog.SetDefault(slog.New(newTestDatadogHandler(&buf, slog.String("dd.service", "go-svc"))))
+	slog.SetDefault(slog.New(newTestDatadogHandler(&buf)))
 	t.Cleanup(func() { slog.SetDefault(previous) })
 
 	mux := http.NewServeMux()
@@ -189,7 +192,7 @@ func TestRequestAccessLogPathBounding(t *testing.T) {
 
 			var buf bytes.Buffer
 			previous := slog.Default()
-			slog.SetDefault(slog.New(newTestDatadogHandler(&buf, slog.String("dd.service", "go-svc"))))
+			slog.SetDefault(slog.New(newTestDatadogHandler(&buf)))
 			t.Cleanup(func() { slog.SetDefault(previous) })
 
 			mux := http.NewServeMux()
@@ -317,4 +320,45 @@ func findLogEntryPrefix(t *testing.T, buf *bytes.Buffer, prefix string) map[stri
 	}
 	t.Fatalf("no log line with prefix %q found in: %s", prefix, buf.String())
 	return nil
+}
+
+type rowFunc func(dest ...any) error
+
+func (f rowFunc) Scan(dest ...any) error { return f(dest...) }
+
+// memberDB answers the one query that resolves a workspace member.
+type memberDB struct{ dictionaryDB }
+
+func (memberDB) QueryRow(context.Context, string, ...any) pgx.Row {
+	return rowFunc(func(dest ...any) error {
+		for i, value := range []string{"user-1", "org-1", "membership-1", "workos-org-1"} {
+			*dest[i].(*string) = value
+		}
+		return nil
+	})
+}
+
+func TestRequestLogNamesTheOrganizationAndProject(t *testing.T) {
+	const projectID = "project_11111111-1111-4111-8111-111111111111"
+	var buf bytes.Buffer
+	previous := slog.Default()
+	slog.SetDefault(slog.New(slog.NewJSONHandler(&buf, nil)))
+	t.Cleanup(func() { slog.SetDefault(previous) })
+
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /v1/orgs/{organizationSlug}/projects/{projectId}", func(w http.ResponseWriter, r *http.Request) {
+		logAuthOK(r, "workos-user-1")
+		// The organization is named even when the person turns out not to have access to it.
+		_, err := resolveOrganizationActor(r.Context(), memberDB{}, nil, AuthClaims{UserID: "workos-user-1"}, r.PathValue("organizationSlug"))
+		require.Error(t, err)
+		w.WriteHeader(http.StatusForbidden)
+	})
+	requestLogMiddleware(mux).ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/v1/orgs/acme/projects/"+projectID, nil))
+
+	lines := strings.Split(strings.TrimSpace(buf.String()), "\n")
+	var entry map[string]any
+	require.NoError(t, json.Unmarshal([]byte(lines[len(lines)-1]), &entry))
+	require.Equal(t, "org-1", entry["organization_id"])
+	require.Equal(t, projectID, entry["project_id"])
+	require.Equal(t, "workos-user-1", entry["user_id"])
 }

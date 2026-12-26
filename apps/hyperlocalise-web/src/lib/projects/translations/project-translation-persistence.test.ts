@@ -55,6 +55,11 @@ vi.mock("@/lib/database/client", () => ({
     select: selectMock,
   },
   schema: {
+    jobs: {
+      id: "id",
+      organizationId: "organizationId",
+      generationProvenance: "generationProvenance",
+    },
     repositorySourceFiles: {
       id: "id",
       organizationId: "organizationId",
@@ -94,6 +99,10 @@ vi.mock("@/lib/database/client", () => ({
 }));
 
 vi.mock("./project-translation-revisions", () => ({
+  loadJobStartedAt: vi.fn(async () => null),
+  listLockedSegments: vi.fn(async () => new Set<string>()),
+  lockedSegmentId: vi.fn((keyId: string, locale: string) => `${keyId}:${locale}`),
+  translationSegmentNotLocked: vi.fn(() => ({ sql: "not locked" })),
   projectTranslationRevisionColumns: {},
   recordProjectTranslationRevisions: vi.fn(async () => new Map()),
   writeProjectTranslations: vi.fn(
@@ -112,7 +121,11 @@ vi.mock("@/lib/activity-log/file-segment-events", () => ({
 import { inArray } from "drizzle-orm";
 
 import { enqueueFileJobAgentTranslationActivities } from "@/lib/activity-log/file-segment-events";
-import { writeProjectTranslations } from "./project-translation-revisions";
+import {
+  listLockedSegments,
+  loadJobStartedAt,
+  writeProjectTranslations,
+} from "./project-translation-revisions";
 
 import {
   persistFileJobTranslations,
@@ -229,7 +242,7 @@ describe("persistFileJobTranslations", () => {
       targetEntries: { "Sheet1!A1": "titre de la promotion" },
     });
 
-    expect(result).toEqual({ matchedKeyCount: 0 });
+    expect(result).toEqual({ matchedKeyCount: 0, unsavedKeys: ["Sheet1!A1"] });
     expect(insertMock).not.toHaveBeenCalled();
   });
 
@@ -250,9 +263,10 @@ describe("persistFileJobTranslations", () => {
       }
       const start = (keyLookupIndex - 2) * PROJECT_TRANSLATION_WRITE_BATCH_SIZE;
       keyLookupIndex += 1;
-      return Promise.resolve(
-        keys.slice(start, start + PROJECT_TRANSLATION_WRITE_BATCH_SIZE),
-      ) as unknown as { limit: typeof limitMock };
+      return Object.assign(
+        Promise.resolve(keys.slice(start, start + PROJECT_TRANSLATION_WRITE_BATCH_SIZE)),
+        { limit: limitMock },
+      );
     });
     limitMock.mockResolvedValueOnce([{ sourceFileVersionId: "ver_1" }]).mockResolvedValueOnce([
       {
@@ -292,7 +306,10 @@ describe("persistFileJobTranslations", () => {
     expect(lookupBatches).toHaveLength(2);
     expect(lookupBatches[0]).toHaveLength(PROJECT_TRANSLATION_WRITE_BATCH_SIZE);
     expect(lookupBatches[1]).toHaveLength(1);
-    const lockBatches = stringBatches("externalStringId");
+    // Each batch reads its segment locks inside its own transaction.
+    const lockBatches = vi
+      .mocked(listLockedSegments)
+      .mock.calls.map((call) => call[1].translationKeyIds);
     expect(lockBatches).toHaveLength(2);
     expect(lockBatches[0]).toHaveLength(PROJECT_TRANSLATION_WRITE_BATCH_SIZE);
     expect(lockBatches[1]).toHaveLength(1);
@@ -366,6 +383,61 @@ describe("persistFileJobTranslations", () => {
     });
   });
 
+  it("names Lara for the strings it translated, and no engine for translation memory text", async () => {
+    whereMock
+      .mockImplementationOnce(() => ({ limit: limitMock }))
+      .mockImplementationOnce(() => ({ limit: limitMock }))
+      .mockImplementationOnce(() =>
+        Promise.resolve([
+          { id: "key_lara", key: "greeting", isHidden: false },
+          { id: "key_memory", key: "farewell", isHidden: false },
+        ]),
+      );
+    limitMock
+      .mockResolvedValueOnce([{ sourceFileVersionId: "ver_1" }])
+      .mockResolvedValueOnce([
+        { repositorySourceFileId: "repo_file_1", organizationId: "org_1", projectId: "project_1" },
+      ])
+      .mockResolvedValueOnce([
+        {
+          provenance: {
+            model: { provider: "lara", model: "lara", credentialSource: "gateway" },
+            guidelines: { documents: [] },
+            glossaries: [],
+            translationMemories: [],
+            customInstructions: false,
+          },
+        },
+      ]);
+    onConflictDoUpdateMock.mockImplementationOnce(() => ({
+      returning: vi.fn(async () => [
+        { id: "tr_1", translationKeyId: "key_lara", text: "Bonjour", status: "needs_review" },
+        { id: "tr_2", translationKeyId: "key_memory", text: "Salut", status: "needs_review" },
+      ]),
+    }));
+
+    await persistFileJobTranslations({
+      organizationId: "org_1",
+      projectId: "project_1",
+      jobId: "job_1",
+      sourcePath: "locales/en.json",
+      sourceLocale: "en",
+      targetLocale: "fr",
+      sourceEntries: { greeting: "Hello", farewell: "Bye" },
+      targetEntries: { greeting: "Bonjour", farewell: "Salut" },
+      memoryKeys: ["farewell"],
+    });
+
+    expect(
+      vi
+        .mocked(enqueueFileJobAgentTranslationActivities)
+        .mock.calls.map(([call]) => [call.modelId, call.segments.map((s) => s.segmentId)]),
+    ).toEqual([
+      ["lara/lara", ["key_lara"]],
+      [null, ["key_memory"]],
+    ]);
+  });
+
   it("records no activity when the job wrote nothing new", async () => {
     whereMock
       .mockImplementationOnce(() => ({ limit: limitMock }))
@@ -396,6 +468,62 @@ describe("persistFileJobTranslations", () => {
     });
 
     expect(enqueueFileJobAgentTranslationActivities).not.toHaveBeenCalled();
+  });
+
+  it("leaves a translation someone changed after the job started", async () => {
+    whereMock
+      .mockImplementationOnce(() => ({ limit: limitMock }))
+      .mockImplementationOnce(() => ({ limit: limitMock }))
+      .mockImplementationOnce(
+        () =>
+          Promise.resolve([
+            { id: "key_edited", key: "greeting", isHidden: false },
+            { id: "key_old", key: "farewell", isHidden: false },
+          ]) as unknown as { limit: typeof limitMock },
+      );
+    limitMock.mockResolvedValueOnce([{ sourceFileVersionId: "ver_1" }]).mockResolvedValueOnce([
+      {
+        repositorySourceFileId: "repo_file_1",
+        organizationId: "org_1",
+        projectId: "project_1",
+      },
+    ]);
+    const startedAt = new Date("2026-12-21T10:00:00Z");
+    vi.mocked(loadJobStartedAt).mockResolvedValueOnce(startedAt);
+    const row = (id: string, translationKeyId: string, updatedAt: string) => ({
+      id,
+      translationKeyId,
+      targetLocale: "fr",
+      text: "Typed by hand",
+      status: "draft",
+      provenance: "manual",
+      sourceJobId: null,
+      updatedAt: new Date(updatedAt),
+    });
+    vi.mocked(writeProjectTranslations).mockImplementationOnce(async (database, _scope, write) =>
+      write(
+        database as never,
+        new Map([
+          ["t_edited", row("t_edited", "key_edited", "2026-12-21T11:00:00Z")],
+          ["t_old", row("t_old", "key_old", "2026-12-21T09:00:00Z")],
+        ]) as never,
+      ),
+    );
+
+    await persistFileJobTranslations({
+      organizationId: "org_1",
+      projectId: "project_1",
+      jobId: "job_1",
+      sourcePath: "locales/en.json",
+      sourceLocale: "en",
+      targetLocale: "fr",
+      sourceEntries: { greeting: "Hello", farewell: "Bye" },
+      targetEntries: { greeting: "Bonjour", farewell: "Au revoir" },
+    });
+
+    expect(valuesMock).toHaveBeenCalledWith([
+      expect.objectContaining({ translationKeyId: "key_old", text: "Au revoir" }),
+    ]);
   });
 });
 

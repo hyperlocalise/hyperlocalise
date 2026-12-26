@@ -14,6 +14,18 @@ import type { Glossary as NativeGlossaryRecord } from "@/lib/database/types";
 import type { NormalizedGlossaryMatch } from "@/lib/providers/contracts/glossary-match";
 import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
 
+import { isValidatedTrailingSVariant } from "./glossary-term-match";
+import {
+  type GlossaryGender,
+  type GlossaryPartOfSpeech,
+  type GlossaryTermStatus,
+  type GlossaryTermType,
+  glossaryGenderValues,
+  glossaryPartOfSpeechValues,
+  glossaryTermStatusValues,
+  glossaryTermTypeValues,
+} from "./glossary-term-properties";
+
 export type GlossaryConcordanceQuery = {
   sourceLocale: string;
   targetLocales: string[];
@@ -29,15 +41,7 @@ export type GlossaryConcordanceContext = {
 
 const maxConcordanceSearchTerms = 50;
 
-export function isValidatedTrailingSVariant(singular: string, plural: string) {
-  const normalizedSingular = singular.toLocaleLowerCase();
-  const normalizedPlural = plural.toLocaleLowerCase();
-  return (
-    normalizedSingular.length >= 4 &&
-    /^[\p{L}]+$/u.test(normalizedSingular) &&
-    normalizedPlural === `${normalizedSingular}s`
-  );
-}
+export { isValidatedTrailingSVariant };
 
 export function buildGlossaryTsQuery(input: string): string | null {
   const words = input
@@ -62,48 +66,6 @@ export function buildGlossaryTsQuery(input: string): string | null {
 }
 
 export type NativeGlossary = NativeGlossaryRecord;
-
-export const glossaryPartOfSpeechValues = [
-  "adjective",
-  "adposition",
-  "adverb",
-  "auxiliary",
-  "coordinating conjunction",
-  "determiner",
-  "interjection",
-  "noun",
-  "numeral",
-  "particle",
-  "pronoun",
-  "proper noun",
-  "subordinating conjunction",
-  "verb",
-  "other",
-] as const;
-
-export type GlossaryPartOfSpeech = (typeof glossaryPartOfSpeechValues)[number];
-
-export const glossaryGenderValues = ["masculine", "feminine", "neuter", "other"] as const;
-export type GlossaryGender = (typeof glossaryGenderValues)[number];
-
-export const glossaryTermTypeValues = [
-  "full form",
-  "acronym",
-  "abbreviation",
-  "short form",
-  "phrase",
-  "variant",
-] as const;
-export type GlossaryTermType = (typeof glossaryTermTypeValues)[number];
-
-export const glossaryTermStatusValues = [
-  "preferred",
-  "admitted",
-  "draft",
-  "not_recommended",
-  "obsolete",
-] as const;
-export type GlossaryTermStatus = (typeof glossaryTermStatusValues)[number];
 
 export type GlossaryProjectRecord = {
   projectId: string;
@@ -179,33 +141,6 @@ export type GlossaryConcept = {
   externalUpdatedAt?: string | null;
   terms: GlossaryConceptTerm[];
 };
-
-export type GlossaryPrimaryTermCandidate = {
-  id?: number | string;
-  locale: string;
-  text: string;
-  status?: string | null;
-};
-
-export function selectGlossaryPrimaryTerm<T extends GlossaryPrimaryTermCandidate>(
-  terms: T[],
-  sourceLocale: string,
-): T | undefined {
-  const sourceTerms = terms.filter((term) => term.locale === sourceLocale);
-  return (
-    sourceTerms.find(
-      (term) => term.status?.trim().toLowerCase().replaceAll(" ", "_") === "preferred",
-    ) ??
-    [...sourceTerms].sort((left, right) => {
-      const leftId = left.id == null ? Number.NaN : Number(left.id);
-      const rightId = right.id == null ? Number.NaN : Number(right.id);
-      if (Number.isFinite(leftId) && Number.isFinite(rightId)) return leftId - rightId;
-      if (Number.isFinite(leftId)) return -1;
-      if (Number.isFinite(rightId)) return 1;
-      return String(left.id ?? "").localeCompare(String(right.id ?? ""));
-    })[0]
-  );
-}
 
 export type GlossaryConceptRequestTerm = {
   id?: number | string;

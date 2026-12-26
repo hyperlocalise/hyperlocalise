@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { Hono } from "hono";
 import { validator } from "hono/validator";
 
@@ -120,6 +120,7 @@ async function automationExists(organizationId: string, automationId: string) {
       and(
         eq(schema.workspaceAutomations.id, automationId),
         eq(schema.workspaceAutomations.organizationId, organizationId),
+        isNull(schema.workspaceAutomations.projectContentSyncId),
       ),
     )
     .limit(1);
@@ -285,7 +286,7 @@ export function createAutomationAssistantRoutes() {
       ) {
         return badRequestResponse(c, "page_context_mismatch");
       }
-      const aiFeaturesRejection = await rejectIfAiFeaturesUnavailable(c, organizationId);
+      const aiFeaturesRejection = await rejectIfAiFeaturesUnavailable(c, organizationId, null);
       if (aiFeaturesRejection) {
         return aiFeaturesRejection;
       }
@@ -298,7 +299,10 @@ export function createAutomationAssistantRoutes() {
           await endAutomationAssistantTurn(session.id);
           return conflictResponse(c, "session_out_of_date");
         }
-        const languageModel = await resolveHyperlocaliseAgentLanguageModel({ organizationId });
+        const languageModel = await resolveHyperlocaliseAgentLanguageModel({
+          organizationId,
+          projectId: null,
+        });
         return createAutomationAssistantTurnResponse({
           session,
           organizationId,

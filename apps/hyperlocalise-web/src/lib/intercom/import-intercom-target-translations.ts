@@ -17,6 +17,7 @@ import { getLatestRepositorySourceFileVersion } from "@/lib/file-storage/records
 import { createLogger } from "@/lib/log";
 import { hlEntriesPayloadToStringMap } from "@/lib/projects/files/hl-entries";
 import { replaceImageVariantBytes } from "@/lib/projects/files/image-variant-service";
+import { restoreInlineTagPlaceholders } from "@/lib/projects/translations/restore-inline-tags";
 import { importApprovedProjectTranslationsFromEntries } from "@/lib/projects/translations/project-translation-service";
 import {
   createTranslationSandbox,
@@ -26,7 +27,11 @@ import {
   writeFilesToSandbox,
 } from "@/lib/translation/sandbox";
 
-import { hashIntercomArticleContent, serializeIntercomArticleMarkdown } from "./article-markdown";
+import {
+  hashIntercomArticleContent,
+  isKnownIntercomText,
+  serializeIntercomArticleMarkdown,
+} from "./article-markdown";
 import {
   decideIntercomExistingTranslationAction,
   type IntercomExistingTranslationPolicy,
@@ -51,45 +56,55 @@ export type ImportIntercomTargetTranslationsResult = {
 };
 
 export type ExtractIntercomTargetEntries = (
+  sourceMarkdown: string,
   locales: ReadonlyArray<{ projectLocale: string; markdown: string }>,
 ) => Promise<Map<string, Record<string, string>>>;
 
-export async function extractIntercomTargetEntriesWithSandbox(
-  locales: ReadonlyArray<{ projectLocale: string; markdown: string }>,
-): Promise<Map<string, Record<string, string>>> {
-  const entriesByLocale = new Map<string, Record<string, string>>();
-  if (locales.length === 0) {
-    return entriesByLocale;
-  }
+const SOURCE_FILENAME = "source.md";
 
+/**
+ * The strings of each translation, by the keys that the source article's strings have. The two are lined
+ * up, since a translated article can have links, images and paragraphs of its own.
+ */
+export const extractIntercomTargetEntriesWithSandbox: ExtractIntercomTargetEntries = async (
+  sourceMarkdown,
+  locales,
+) => {
   const { sandboxId } = await createTranslationSandbox();
+  const extract = async (path: string, options: { locale?: string; sourcePath?: string } = {}) => {
+    const extracted = await extractSandboxEntries(sandboxId, path, options);
+    if (!extracted.ok) {
+      throw new Error(`intercom_target_entries_extract_failed:${path}`);
+    }
+    return hlEntriesPayloadToStringMap(extracted.entries);
+  };
   try {
     await prepareSandbox(sandboxId);
-    await writeFilesToSandbox(
-      sandboxId,
-      locales.map((locale) => ({
+    await writeFilesToSandbox(sandboxId, [
+      { path: SOURCE_FILENAME, content: sourceMarkdown },
+      ...locales.map((locale) => ({
         path: sandboxFilenameForLocale(locale.projectLocale),
         content: locale.markdown,
       })),
-    );
-
-    for (const locale of locales) {
-      const extracted = await extractSandboxEntries(
-        sandboxId,
-        sandboxFilenameForLocale(locale.projectLocale),
-        { locale: locale.projectLocale },
+    ]);
+    const sourceEntries = await extract(SOURCE_FILENAME);
+    const entriesByLocale = new Map<string, Record<string, string>>();
+    for (const { projectLocale: locale } of locales) {
+      const path = sandboxFilenameForLocale(locale);
+      entriesByLocale.set(
+        locale,
+        restoreInlineTagPlaceholders({
+          sourceEntries,
+          aligned: await extract(path, { locale, sourcePath: SOURCE_FILENAME }),
+          tagged: await extract(path, { locale }),
+        }),
       );
-      if (!extracted.ok) {
-        throw new Error(`intercom_target_entries_extract_failed:${locale.projectLocale}`);
-      }
-      entriesByLocale.set(locale.projectLocale, hlEntriesPayloadToStringMap(extracted.entries));
     }
+    return entriesByLocale;
   } finally {
     await disposeTranslationSandbox(sandboxId).catch(() => undefined);
   }
-
-  return entriesByLocale;
-}
+};
 
 function sandboxFilenameForLocale(projectLocale: string): string {
   return `${projectLocale.replace(/[^a-zA-Z0-9._-]/g, "_")}.md`;
@@ -112,6 +127,10 @@ export function remainingIntercomJobTargetLocales(input: {
   );
 }
 
+/**
+ * Takes over the translations that an article has in Intercom, as the automation's setting says. Text
+ * that was imported or pushed last is not news: people may have changed it here since.
+ */
 export async function importIntercomTargetTranslations(input: {
   organizationId: string;
   projectId: string;
@@ -122,9 +141,14 @@ export async function importIntercomTargetTranslations(input: {
     jobTargetLocales: readonly string[];
     intercomTargetLocales: readonly string[];
   };
+  sourceMarkdown: string;
   localeContent: Record<string, IntercomLocaleContentFields>;
   policy: IntercomExistingTranslationPolicy;
   storedImportedHashes?: Record<string, string> | null;
+  /** The article's `lastPushContentHash`, by Intercom language. */
+  pushedRecords?: Record<string, string> | null;
+  /** Looks at every text again, such as after the setting changed. */
+  ignoreSeen?: boolean;
   extractEntries?: ExtractIntercomTargetEntries;
   loadPresence?: typeof loadIntercomLocaleTranslationPresence;
   assertConfigStillCurrent?: () => Promise<void>;
@@ -152,6 +176,17 @@ export async function importIntercomTargetTranslations(input: {
 
   for (const candidate of candidates) {
     const incomingHash = hashIntercomArticleContent(candidate.fields);
+    const isSeen =
+      !input.ignoreSeen &&
+      isKnownIntercomText({
+        hash: incomingHash,
+        importedHash: importedTranslationHashes[candidate.projectLocale],
+        lastPush: input.pushedRecords?.[normalizeIntercomLocaleTag(candidate.intercomLocale)],
+      });
+    if (isSeen) {
+      skippedLocales.push(candidate.projectLocale);
+      continue;
+    }
     const action = decideIntercomExistingTranslationAction({
       policy: input.policy,
       presence: presenceByLocale.get(candidate.projectLocale) ?? {
@@ -189,6 +224,7 @@ export async function importIntercomTargetTranslations(input: {
   try {
     await input.assertConfigStillCurrent?.();
     entriesByLocale = await extractEntries(
+      input.sourceMarkdown,
       toImport.map((locale) => ({
         projectLocale: locale.projectLocale,
         markdown: serializeIntercomArticleMarkdown(locale.fields),
@@ -318,6 +354,7 @@ export async function loadIntercomLocaleTranslationPresence(input: {
     projectId: input.projectId,
     sourcePaths: [input.sourcePath],
     targetLocales: [...input.targetLocales],
+    includeImportedArticles: true,
   });
   const approvedByLocale = approvedByPath.get(input.sourcePath) ?? new Map();
 
@@ -351,7 +388,6 @@ export async function loadIntercomLocaleTranslationPresence(input: {
     .limit(1);
 
   const keyedProvenances = new Map<string, Set<string>>();
-  const keyedTranslationLocales = new Set<string>();
   if (sourceFile) {
     const keys = await db
       .select({ id: schema.projectTranslationKeys.id })
@@ -367,7 +403,6 @@ export async function loadIntercomLocaleTranslationPresence(input: {
         .select({
           targetLocale: schema.projectTranslations.targetLocale,
           provenance: schema.projectTranslations.provenance,
-          status: schema.projectTranslations.status,
         })
         .from(schema.projectTranslations)
         .where(
@@ -382,10 +417,6 @@ export async function loadIntercomLocaleTranslationPresence(input: {
           ),
         );
       for (const translation of translations) {
-        keyedTranslationLocales.add(translation.targetLocale);
-        if (translation.status !== "approved") {
-          continue;
-        }
         const set = keyedProvenances.get(translation.targetLocale) ?? new Set<string>();
         set.add(translation.provenance);
         keyedProvenances.set(translation.targetLocale, set);
@@ -397,7 +428,8 @@ export async function loadIntercomLocaleTranslationPresence(input: {
     const approved = approvedByLocale.get(targetLocale) ?? null;
     const variant = variants.find((row) => row.targetLocale === targetLocale);
     const provenances = new Set<string>();
-    if (variant?.status === "approved") {
+    // Drafts count too: they hold what somebody is working on.
+    if (variant) {
       provenances.add(variant.provenance);
     }
     for (const provenance of keyedProvenances.get(targetLocale) ?? []) {
@@ -410,7 +442,7 @@ export async function loadIntercomLocaleTranslationPresence(input: {
         (variant != null &&
           typeof variant.storedFileId === "string" &&
           variant.storedFileId.length > 0) ||
-        keyedTranslationLocales.has(targetLocale),
+        keyedProvenances.has(targetLocale),
       importProvenanceOnly:
         provenances.size > 0 && [...provenances].every((value) => value === "import"),
       contentHash:

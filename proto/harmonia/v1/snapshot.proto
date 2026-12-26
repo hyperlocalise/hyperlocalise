@@ -1,0 +1,19 @@
+syntax = "proto3";
+
+package harmonia.v1;
+
+import "harmonia/v1/entities.proto";
+
+option go_package = "github.com/hyperlocalise/hyperlocalise/proto/harmonia/v1;harmoniav1";
+
+// Snapshot is the state of a scope. A large snapshot arrives in several
+// frames; the client replaces its copy of the scope only when the last one
+// arrives.
+message Snapshot {
+  string subscription_id = 1;
+  repeated Record records = 2;
+  // True on the last frame of the snapshot.
+  bool complete = 3;
+  // Set on the last frame. Deltas continue from here.
+  string cursor = 4;
+}

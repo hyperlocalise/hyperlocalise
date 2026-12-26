@@ -1,0 +1,9 @@
+{
+  "name": "hyperlocalise-slack-mock-e2e",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@emulators/core": "0.15.0",
+    "@emulators/slack": "0.15.0"
+  }
+}

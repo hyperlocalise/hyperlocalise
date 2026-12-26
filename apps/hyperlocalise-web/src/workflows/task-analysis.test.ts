@@ -16,7 +16,6 @@ const steps = vi.hoisted(() => ({
   analyseTaskLanguageStep: vi.fn<
     (input: { targetLocale: string; withoutMemory?: boolean }) => Promise<{
       strings: number;
-      days: string[];
     }>
   >(),
   setTaskAnalysisStatusStep: vi.fn<(input: unknown) => Promise<void>>(),
@@ -36,7 +35,7 @@ const input = {
   repositorySourceFileId: "file_1",
 };
 const state = { organizationId: "org_1", jobId: "job_1", step: "review" };
-const recorded = (day: string) => Promise.resolve({ strings: 2, days: [day] });
+const recorded = () => Promise.resolve({ strings: 2 });
 
 beforeEach(() => {
   for (const step of Object.values(steps)) step.mockReset();
@@ -45,9 +44,7 @@ beforeEach(() => {
 
 describe("taskAnalysisWorkflow", () => {
   it("records each language and marks the analysis done", async () => {
-    steps.analyseTaskLanguageStep
-      .mockReturnValueOnce(recorded("2026-06-01"))
-      .mockReturnValueOnce(recorded("2026-06-01"));
+    steps.analyseTaskLanguageStep.mockReturnValueOnce(recorded()).mockReturnValueOnce(recorded());
     await expect(taskAnalysisWorkflow(input)).resolves.toEqual({ strings: 2 });
     expect(steps.analyseTaskLanguageStep.mock.calls.map(([call]) => call.targetLocale)).toEqual([
       "fr-FR",
@@ -64,9 +61,9 @@ describe("taskAnalysisWorkflow", () => {
 
   it("records a language without match bands only when its memory could not be read, and says the quote is not exact", async () => {
     steps.analyseTaskLanguageStep
-      .mockReturnValueOnce(recorded("2026-06-01"))
+      .mockReturnValueOnce(recorded())
       .mockRejectedValueOnce(new Error("reporting_memory_unavailable: memory down"))
-      .mockReturnValueOnce(recorded("2026-06-01"));
+      .mockReturnValueOnce(recorded());
     await expect(taskAnalysisWorkflow(input)).resolves.toEqual({ strings: 2 });
     expect(steps.analyseTaskLanguageStep.mock.calls.map(([call]) => call)).toMatchObject([
       { targetLocale: "fr-FR" },
@@ -84,7 +81,7 @@ describe("taskAnalysisWorkflow", () => {
 
   it("marks the analysis failed on any other failure, keeping the strings counted so far", async () => {
     steps.analyseTaskLanguageStep
-      .mockReturnValueOnce(recorded("2026-06-01"))
+      .mockReturnValueOnce(recorded())
       .mockRejectedValueOnce(new Error("connection reset"));
     await expect(taskAnalysisWorkflow(input)).rejects.toThrow("connection reset");
     // No recording without bands: strings without a band are priced as new work, and that stays.

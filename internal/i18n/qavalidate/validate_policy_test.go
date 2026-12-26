@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -49,7 +51,7 @@ func TestLoadPolicyRoundTripsDefaultPolicy(t *testing.T) {
 			t.Fatalf("check %s = %+v, want %+v", name, got.Checks[name], setting)
 		}
 	}
-	if len(got.GlossaryTerms) != 1 || got.GlossaryTerms[0] != want.GlossaryTerms[0] {
+	if len(got.GlossaryTerms) != 1 || !reflect.DeepEqual(got.GlossaryTerms[0], want.GlossaryTerms[0]) {
 		t.Fatalf("glossary terms = %+v", got.GlossaryTerms)
 	}
 	if words := got.AcceptedWordsByLocale["fr-FR"]; len(words) != 1 || words[0] != "Hyperlocalise" {
@@ -174,11 +176,17 @@ func TestValidateBatchOptInLocaleChecks(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	punctuationByDefault := false
 	for _, finding := range report.Results[0].Checks {
 		switch finding.CheckType {
-		case "numbers_mismatch", "punctuation_mismatch", "character_case_mismatch":
+		case "numbers_mismatch", "character_case_mismatch":
 			t.Fatalf("opt-in check %s ran while disabled by default", finding.CheckType)
+		case "punctuation_mismatch":
+			punctuationByDefault = finding.Severity == "warning"
 		}
+	}
+	if !punctuationByDefault {
+		t.Fatalf("punctuation_mismatch should warn by default, got %+v", report.Results[0].Checks)
 	}
 
 	policy.Checks["numbers_mismatch"] = Setting{Enabled: true, Severity: "error"}
@@ -284,13 +292,141 @@ func installFakeHunspell(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	script := "#!/bin/sh\nprintf 'Hunspell 1.7\\n'\nwhile IFS= read -r word; do\n" +
+	script := "#!/bin/sh\n[ \"$1\" = -l ] && exec tr -d '\\t'\nprintf 'Hunspell 1.7\\n'\ntr -d '\\t' | while IFS= read -r word; do\n" +
 		"  [ -z \"$word\" ] && continue\n  printf '& %s 4 0: aa, bb, cc, dd\\n\\n' \"$word\"\ndone\n"
 	if err := os.WriteFile(filepath.Join(binDir, "hunspell"), []byte(script), 0o700); err != nil {
 		t.Fatal(err)
 	}
 	t.Setenv("DICPATH", dictDir)
 	t.Setenv("PATH", binDir+string(os.PathListSeparator)+os.Getenv("PATH"))
+}
+
+// installWordListHunspell puts a hunspell script on PATH that knows exactly
+// words, which holds a word list for each dictionary, and logs its arguments.
+func installWordListHunspell(t *testing.T, words map[string][]string) (logPath string) {
+	t.Helper()
+	root := t.TempDir()
+	logPath = filepath.Join(root, "calls.log")
+	for dictionary, list := range words {
+		for name, contents := range map[string]string{".aff": "SET UTF-8\n", ".dic": "0\n", ".words": strings.Join(list, "\n") + "\n"} {
+			if err := os.WriteFile(filepath.Join(root, dictionary+name), []byte(contents), 0o600); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	script := `#!/bin/sh
+echo "$1 $(basename "$6")" >> "` + logPath + `"
+if [ "$1" = -l ]; then tr -d '\t' | grep -vxFf "$6.words"; exit 0; fi
+echo 'Hunspell 1.7'
+tr -d '\t' | while IFS= read -r word; do
+  if grep -qxF -- "$word" "$6.words"; then printf '*\n\n'; else printf '# %s 0\n\n' "$word"; fi
+done
+`
+	if err := os.WriteFile(filepath.Join(root, "hunspell"), []byte(script), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("DICPATH", root)
+	t.Setenv("PATH", root+string(os.PathListSeparator)+os.Getenv("PATH"))
+	return logPath
+}
+
+func TestValidateBatchSpellingAppliesSharedRules(t *testing.T) {
+	logPath := installWordListHunspell(t, map[string][]string{
+		"it_IT": {"Apri", "dell'area", "dell", "area"},
+		"vi_VN": {"hoá", "khoá", "hoa"},
+		"en_GB": {"colour"},
+		"en_US": {"color"},
+	})
+	segments := []Segment{
+		{ID: "source word", SourceText: "Open Crowdin", TargetText: "Apri Crowdin", TargetLocale: "it-IT"},
+		{ID: "not in this source", SourceText: "Open", TargetText: "Apri Crowdin", TargetLocale: "it-IT"},
+		{ID: "apostrophe", SourceText: "Area", TargetText: "dell’area", TargetLocale: "it-IT"},
+		{ID: "article and source word", SourceText: "App", TargetText: "dell’app", TargetLocale: "it-IT"},
+		{ID: "tone mark", SourceText: "Lock", TargetText: "khóa hóa", TargetLocale: "vi-VN"},
+		{ID: "misspelled", SourceText: "Lock", TargetText: "khóaa", TargetLocale: "vi-VN"},
+		{ID: "other variant", SourceText: "color", TargetText: "color", TargetLocale: "en-GB"},
+	}
+
+	report, err := ValidateBatch(context.Background(), segments, DefaultPolicy())
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string][]string{}
+	for _, result := range report.Results {
+		if len(result.SkippedChecks) > 0 {
+			t.Fatalf("%s skipped %v", result.ID, result.SkippedChecks)
+		}
+		for _, check := range result.Checks {
+			if check.CheckType == "spelling" {
+				got[result.ID] = append(got[result.ID], check.RelatedTokens[0])
+			}
+		}
+	}
+	want := map[string][]string{
+		"not in this source": {"Crowdin"},
+		"misspelled":         {"khóaa"},
+		"other variant":      {"color"},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("spelling findings = %v, want %v", got, want)
+	}
+
+	calls, err := os.ReadFile(logPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// One list and one suggest call for each checked language, and one list call for en-US.
+	if lines := strings.Count(string(calls), "\n"); lines != 7 {
+		t.Fatalf("hunspell ran %d times, want 7:\n%s", lines, calls)
+	}
+}
+
+func TestValidateBatchSpellingSkipsAcceptedPhrases(t *testing.T) {
+	installFakeHunspell(t)
+
+	policy := DefaultPolicy()
+	policy.AcceptedWordsByLocale = map[string][]string{"en-US": {"Hyper Localise", "Node.js", "می\u200cخواهم"}}
+
+	report, err := ValidateBatch(context.Background(), []Segment{
+		{ID: "phrase", SourceText: "src", TargetText: "Hyper Localise Node.<b>js</b> می\u200cخواهم", TargetLocale: "en-US"},
+		{ID: "alone", SourceText: "src", TargetText: "Hyper", TargetLocale: "en-US"},
+	}, policy)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if findings := spellingFindings(report.Results[0].Checks); len(findings) != 0 {
+		t.Fatalf("phrase findings = %+v", findings)
+	}
+	// The same word outside the phrase is still checked.
+	if findings := spellingFindings(report.Results[1].Checks); len(findings) != 1 {
+		t.Fatalf("alone findings = %+v", findings)
+	}
+}
+
+func TestValidateBatchSpellingMatchesCase(t *testing.T) {
+	installFakeHunspell(t)
+
+	policy := DefaultPolicy()
+	policy.AcceptedWordsByLocale = map[string][]string{"en-US": {"iPhone", "AuthKit"}}
+	policy.CaseSensitiveWordsByLocale = map[string][]string{"en_us": {"iPhone"}, "en-GB": {"iPad"}}
+
+	report, err := ValidateBatch(context.Background(), []Segment{
+		{ID: "exact", SourceText: "src", TargetText: "iPhone authkit", TargetLocale: "en-US"},
+		{ID: "other", SourceText: "src", TargetText: "iPhone iphone", TargetLocale: "en-US"},
+		{ID: "only", SourceText: "src", TargetText: "iPad", TargetLocale: "en-GB"},
+	}, policy)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if findings := spellingFindings(report.Results[0].Checks); len(findings) != 0 {
+		t.Fatalf("exact findings = %+v", findings)
+	}
+	if findings := spellingFindings(report.Results[1].Checks); len(findings) != 1 || findings[0].RelatedTokens[0] != "iphone" {
+		t.Fatalf("other casing findings = %+v", findings)
+	}
+	if findings := spellingFindings(report.Results[2].Checks); len(findings) != 0 {
+		t.Fatalf("case-sensitive only findings = %+v", findings)
+	}
 }
 
 func TestValidateBatchSpellingFindings(t *testing.T) {
@@ -349,7 +485,7 @@ func TestCollectSpellingSkipsWhenDictionaryMissing(t *testing.T) {
 
 	issues, skipped, err := collectSpelling(context.Background(), []Segment{
 		{ID: "one", TargetText: "Wrold", TargetLocale: "en-US"},
-	}, DefaultPolicy())
+	}, DefaultPolicy(), acceptedWordsByLocale(DefaultPolicy()), newCommandSpelling())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -363,11 +499,64 @@ func TestCollectSpellingDisabled(t *testing.T) {
 	policy.Checks["spelling"] = Setting{Enabled: false, Severity: "warning"}
 	issues, skipped, err := collectSpelling(context.Background(), []Segment{
 		{ID: "one", TargetText: "Wrold", TargetLocale: "en-US"},
-	}, policy)
+	}, policy, acceptedWordsByLocale(policy), newCommandSpelling())
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(issues) != 0 || len(skipped) != 0 {
 		t.Fatalf("issues = %v, skipped = %v", issues, skipped)
+	}
+}
+
+func TestValidateBatchWhitespaceMismatch(t *testing.T) {
+	segment := Segment{ID: "one", SourceText: "Welcome back", TargetText: " Bon retour", TargetLocale: "fr-FR"}
+
+	policy := DefaultPolicy()
+	policy.Checks["spelling"] = Setting{Enabled: false, Severity: "warning"}
+	report, err := ValidateBatch(context.Background(), []Segment{segment}, policy)
+	if err != nil {
+		t.Fatal(err)
+	}
+	checks := report.Results[0].Checks
+	if len(checks) != 1 || checks[0].CheckType != "whitespace_mismatch" || checks[0].Severity != "warning" {
+		t.Fatalf("checks = %+v, want one whitespace_mismatch warning", checks)
+	}
+
+	// A policy saved before the check existed keeps format on or off for it, as a warning.
+	delete(policy.Checks, "whitespace_mismatch")
+	policy.Checks["format"] = Setting{Enabled: false, Severity: "error"}
+	report, err = ValidateBatch(context.Background(), []Segment{segment}, policy)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(report.Results[0].Checks) != 0 {
+		t.Fatalf("checks = %+v, want none when format was off", report.Results[0].Checks)
+	}
+}
+
+func TestReconcileTurnsOffEveryCheckTheCallerLeftOut(t *testing.T) {
+	policy := Policy{Version: PolicyVersion, Checks: map[string]Setting{
+		"format":  {Enabled: true, Severity: "error"},
+		"made_up": {Enabled: true, Severity: "warning"},
+	}}
+	unknown, missing := policy.Reconcile()
+	if !slices.Equal(unknown, []string{"made_up"}) {
+		t.Fatalf("unknown = %v", unknown)
+	}
+	if len(missing) != len(checkTypes)-1 {
+		t.Fatalf("missing = %v, want every check but format", missing)
+	}
+	for name, setting := range policy.Checks {
+		if setting.Enabled != (name == "format") {
+			t.Errorf("%s enabled = %v", name, setting.Enabled)
+		}
+	}
+	if err := policy.Validate(); err != nil {
+		t.Fatal(err)
+	}
+
+	var empty Policy
+	if _, missing := empty.Reconcile(); len(missing) != len(checkTypes) {
+		t.Fatalf("missing = %v, want every check", missing)
 	}
 }

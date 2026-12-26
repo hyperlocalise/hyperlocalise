@@ -14,6 +14,9 @@ import { and, eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { validator } from "hono/validator";
 
+import { aiCostForRole } from "@/api/billing/ai-cost-for-role";
+import { readAiCreditLeft } from "@/lib/billing/ai-credit-left";
+import { readPastAutomationCost } from "@/lib/billing/past-automation-cost";
 import { isWorkspaceOperatorRole } from "@/api/auth/roles";
 import { workosAuthMiddleware, type AuthVariables } from "@/api/auth/workos";
 import { createAutumnBooleanFeatureMiddleware } from "@/api/middleware/autumn-boolean-feature";
@@ -48,7 +51,7 @@ import {
 } from "@/lib/agents/workspace-automations";
 import { resolveContentSyncRepositoryTarget } from "@/lib/agents/content-sync/content-sync-config";
 import {
-  type WorkspaceAutomationConfigValidationError,
+  type UpdateWorkspaceAutomationError,
   type WorkspaceAutomationKind,
   type WorkspaceAutomationRepositoryTarget,
   type WorkspaceAutomationToolConfig,
@@ -67,7 +70,6 @@ import {
 } from "@/lib/agents/github/github-auto-review-settings";
 import { db, schema } from "@/lib/database/client";
 import type { FileStorageAdapter } from "@/lib/file-storage/types";
-import { getFileStorageAdapter } from "@/lib/file-storage/get-file-storage-adapter";
 import { getLatestRepositorySourceFileVersion } from "@/lib/file-storage/records";
 import { isErr } from "@/lib/primitives/result/results";
 import {
@@ -382,8 +384,11 @@ function mapAutomationError(c: Parameters<typeof badRequestResponse>[0], error: 
 
 function mapAutomationConfigValidationError(
   c: Parameters<typeof badRequestResponse>[0],
-  error: WorkspaceAutomationConfigValidationError,
+  error: UpdateWorkspaceAutomationError,
 ) {
+  if (error.code === "version_conflict") {
+    return conflictResponse(c, error.code, error.message);
+  }
   return badRequestResponse(c, error.code, error.message);
 }
 
@@ -611,6 +616,23 @@ export function createWorkspaceAutomationRoutes(
         200,
       );
     })
+    .get("/:automationId/ai-cost", validateAutomationParams, async (c) => {
+      const organizationId = c.var.auth.organization.localOrganizationId;
+      const automation = await getWorkspaceAutomationById({
+        automationId: c.req.valid("param").automationId,
+        organizationId,
+      });
+      if (!automation) {
+        return notFoundResponse(c, "workspace_automation_not_found");
+      }
+
+      const [{ runUsd, runs, runsPerMonth }, credit] = await Promise.all([
+        readPastAutomationCost({ organizationId, automationId: automation.id }),
+        readAiCreditLeft(organizationId),
+      ]);
+      const estimate = aiCostForRole({ costUsd: runUsd, credit }, c.var.auth.membership.role);
+      return c.json({ estimate, runs, runsPerMonth }, 200);
+    })
     .get("/:automationId/knowledge-files", validateAutomationParams, async (c) => {
       const params = c.req.valid("param");
       const organizationId = c.var.auth.organization.localOrganizationId;
@@ -652,7 +674,7 @@ export function createWorkspaceAutomationRoutes(
           return badRequestResponse(c, "file_required", "A knowledge file is required.");
         }
 
-        const adapter = options.fileStorageAdapter ?? getFileStorageAdapter();
+        const adapter = options.fileStorageAdapter;
         const result = await createWorkspaceAutomationKnowledgeFile({
           organizationId,
           automationId: automation.id,
@@ -685,7 +707,7 @@ export function createWorkspaceAutomationRoutes(
           return notFoundResponse(c, "workspace_automation_not_found");
         }
 
-        const adapter = options.fileStorageAdapter ?? getFileStorageAdapter();
+        const adapter = options.fileStorageAdapter;
         const deleted = await deleteWorkspaceAutomationKnowledgeFile({
           organizationId,
           automationId: automation.id,
@@ -740,6 +762,7 @@ export function createWorkspaceAutomationRoutes(
           syncConfig: payload.syncConfig,
           nextRunAt: parseNextRunAt(payload.nextRunAt),
           authorUserId: payload.authorUserId,
+          expectedConfigVersion: payload.expectedConfigVersion,
         };
         const shouldEnforceAutomationLimit =
           existing.status === "archived" && payload.status && payload.status !== "archived";

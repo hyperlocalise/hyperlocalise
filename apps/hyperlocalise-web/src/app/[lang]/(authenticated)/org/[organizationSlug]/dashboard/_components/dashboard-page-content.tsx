@@ -12,29 +12,39 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import Link from "next/link";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import { useAppShellStore } from "@/components/app-shell/store/app-shell-store-context";
-import { QaAttentionCard } from "@/components/qa/qa-attention-card";
+import { UpdateAnnouncer } from "@/components/app-shell/update-announcer/update-announcer";
+import { useOptionalUserPreferences } from "@/components/user-preferences/user-preferences-provider";
+import { WorkspaceQaAttentionCard } from "@/components/qa/workspace-qa-attention-card";
 import { WORKSPACE_FEATURE_UNAVAILABLE_REASON } from "@/lib/flags/workos-flag-entities";
-import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import {
   OVERVIEW_PROJECT_LIMIT,
   mergeOverviewProjectsWithLive,
   type OverviewLiveProjectSource,
-  type WorkspaceOverviewSnapshot,
 } from "@/lib/workspace/overview-snapshot-model";
+import type { WorkspaceOverviewSnapshot } from "@/packages/workspace/viewing-overview/overview";
+import {
+  getStartedDownloadedMark,
+  getStartedHiddenMark,
+} from "@/packages/workspace/viewing-overview/get-started-marks";
+import type { OverviewViewer } from "@/packages/workspace/viewing-overview/overview-mode";
 
 import { useTmsLiveProjects } from "../../_hooks/use-tms-live-projects";
 import { dashboardPageContentMessages } from "./dashboard-page-content.messages";
 import { DashboardPageView } from "./dashboard-page-view";
 import { SlackConnectInviteBanner } from "./slack-connect-invite-banner";
+import {
+  overviewQueryError,
+  overviewSectionQueryKey,
+  useOverviewAdaptiveState,
+} from "./use-overview-adaptive-state";
 
 const EMPTY_OVERVIEW: WorkspaceOverviewSnapshot = {
   metrics: {
@@ -51,19 +61,18 @@ const EMPTY_OVERVIEW: WorkspaceOverviewSnapshot = {
 
 const EMPTY_LIVE_PROJECTS: OverviewLiveProjectSource[] = [];
 
-const overviewSectionQueryKey = (organizationSlug: string, section: string) =>
-  ["workspace-overview", organizationSlug, section] as const;
-
-function overviewQueryError(error: unknown): Error {
-  return new Error(goSvcErrorMessage(error, "Failed to load workspace overview"), { cause: error });
-}
-
 export function DashboardPageContent({
   organizationSlug,
+  userId,
   automationsEnabled = false,
+  queriesEnabled,
+  viewer,
 }: {
   organizationSlug: string;
+  userId: string;
   automationsEnabled?: boolean;
+  queriesEnabled: boolean;
+  viewer: OverviewViewer;
 }) {
   const intl = useIntl();
   const searchParams = useSearchParams();
@@ -134,6 +143,7 @@ export function DashboardPageContent({
 
   const boardQuery = useQuery({
     queryKey: overviewSectionQueryKey(organizationSlug, "board"),
+    enabled: queriesEnabled,
     queryFn: async () => {
       try {
         const body = await goSvcClient.overview.board(organizationSlug);
@@ -179,42 +189,81 @@ export function DashboardPageContent({
     [activityQuery.data, automationsQuery.data, boardQuery.data, metricsQuery.data, projects],
   );
 
+  const account = useOptionalUserPreferences();
+  const seen = account?.preferences.editorTipsSeen ?? [];
+  const hiddenMark = getStartedHiddenMark(organizationSlug);
+  const [isGetStartedHidden, setGetStartedHidden] = useState(false);
+
+  const hideGetStarted = () => {
+    setGetStartedHidden(true);
+    // When this fails, the steps come back on the next visit.
+    account?.update({ editorTipsSeen: [...seen, hiddenMark] }).catch(() => undefined);
+  };
+
+  const adaptive = useOverviewAdaptiveState({
+    organizationSlug,
+    viewer,
+    automationsEnabled,
+    queriesEnabled,
+    metricsQuery,
+    liveProjectsQuery: {
+      data: liveProjectsQuery.data,
+      isLoading: liveProjectsQuery.isLoading,
+      isError: liveProjectsQuery.isError,
+    },
+    previewProjectIds: projects.map((project) => project.id),
+    getStartedMarks: account?.isLoading
+      ? null
+      : {
+          // Nobody knows whether they were hidden when the account did not load.
+          isHidden: isGetStartedHidden || (account?.isError ?? false) || seen.includes(hiddenMark),
+          hasDownloaded: seen.includes(getStartedDownloadedMark(organizationSlug)),
+        },
+  });
+
+  // A launch can wait while a workspace is being set up.
+  const showsLaunches = adaptive.mode.kind !== "loading" && !adaptive.getStarted;
+
   return (
-    <DashboardPageView
-      organizationSlug={organizationSlug}
-      overview={overview}
-      automationsEnabled={automationsEnabled}
-      sectionStatus={{
-        metrics: {
-          isLoading: metricsQuery.isLoading,
-          isError: metricsQuery.isError && metricsQuery.data === undefined,
-        },
-        activity: { isLoading: activityQuery.isLoading, isError: activityQuery.isError },
-        projects: {
-          isLoading:
-            (storedProjectsQuery.isLoading ||
-              (storedProjectsQuery.isError && liveProjectsQuery.isFetching)) &&
-            liveProjects.length === 0 &&
-            storedProjects.length === 0,
-          isError:
-            storedProjectsQuery.isError &&
-            liveProjects.length === 0 &&
-            !liveProjectsQuery.isFetching,
-        },
-        board: { isLoading: boardQuery.isLoading, isError: boardQuery.isError },
-        automations: {
-          isLoading: automationsEnabled && automationsQuery.isLoading,
-          isError: automationsEnabled && automationsQuery.isError,
-        },
-      }}
-      onNewRequest={() => chatDock.openNewTab()}
-      qaAttentionCard={<QaAttentionCard organizationSlug={organizationSlug} />}
-      slackConnectCard={<SlackConnectInviteBanner organizationSlug={organizationSlug} />}
-      renderLink={({ href, className, children, onClick }) => (
-        <Link href={href} className={className} onClick={onClick}>
-          {children}
-        </Link>
-      )}
-    />
+    <>
+      <DashboardPageView
+        adaptive={adaptive}
+        canManageJobs={viewer.canManageJobs}
+        queriesEnabled={queriesEnabled}
+        organizationSlug={organizationSlug}
+        overview={overview}
+        automationsEnabled={automationsEnabled}
+        sectionStatus={{
+          metrics: {
+            isLoading: metricsQuery.isLoading,
+            isError: metricsQuery.isError && metricsQuery.data === undefined,
+          },
+          activity: { isLoading: activityQuery.isLoading, isError: activityQuery.isError },
+          projects: {
+            isLoading:
+              (storedProjectsQuery.isLoading ||
+                (storedProjectsQuery.isError && liveProjectsQuery.isFetching)) &&
+              liveProjects.length === 0 &&
+              storedProjects.length === 0,
+            isError:
+              storedProjectsQuery.isError &&
+              liveProjects.length === 0 &&
+              !liveProjectsQuery.isFetching,
+          },
+          board: { isLoading: boardQuery.isLoading, isError: boardQuery.isError },
+          automations: {
+            isLoading: automationsEnabled && automationsQuery.isLoading,
+            isError: automationsEnabled && automationsQuery.isError,
+          },
+        }}
+        onNewRequest={() => chatDock.openNewTab()}
+        onHideGetStarted={hideGetStarted}
+        qaAttentionCard={<WorkspaceQaAttentionCard organizationSlug={organizationSlug} />}
+        slackConnectCard={<SlackConnectInviteBanner organizationSlug={organizationSlug} />}
+      />
+      {showsLaunches ? (
+        <UpdateAnnouncer organizationSlug={organizationSlug} userId={userId} />
+      ) : null}
+    </>
   );
 }

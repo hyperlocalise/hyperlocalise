@@ -1,8 +1,14 @@
 package main
 
 import (
+	"encoding/json"
+	"fmt"
+	"net/http"
 	"reflect"
 	"testing"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/stretchr/testify/require"
 )
 
 func TestNormalizeEditorCatMentionIDs(t *testing.T) {
@@ -54,4 +60,261 @@ func TestThreadRootID(t *testing.T) {
 	if got := threadRootID(nil, "root"); got != "root" {
 		t.Fatalf("root comment root = %q", got)
 	}
+}
+
+func TestCommentThreadResolveRights(t *testing.T) {
+	for _, tc := range []struct {
+		role      string
+		ownThread bool
+		want      int
+	}{
+		{"translator", true, http.StatusOK},
+		{"translator", false, http.StatusForbidden},
+		{"developer", false, http.StatusForbidden},
+		{"reviewer", false, http.StatusOK},
+		{"localization_manager", false, http.StatusOK},
+	} {
+		t.Run(fmt.Sprintf("%s own=%t", tc.role, tc.ownThread), func(t *testing.T) {
+			api, scope := editorCatTestAPI(t, tc.role)
+			fileID := mustEditorCatSourceFile(t, scope, "a.json")
+			keyID := mustEditorCatKey(t, scope, fileID, "hello", "Hello")
+			commentID := mustEditorCatComment(t, scope, keyID, "fr", "comment", "", "Which one?")
+			if !tc.ownThread {
+				_, err := scope.Pool.Exec(t.Context(), `update project_translation_comments set author_user_id=$2 where id=$1`, commentID, mustSecondUser(t, scope))
+				require.NoError(t, err)
+			}
+			resolved := func() bool {
+				var value bool
+				require.NoError(t, scope.Pool.QueryRow(t.Context(), `select resolved_at is not null from project_translation_comments where id=$1`, commentID).Scan(&value))
+				return value
+			}
+			rec := editorCatRequestScope(api, scope, http.MethodGet, editorCatPathFor(scope, "/files/detail/cat/segments/"+keyID+"/comments?sourcePath=a.json&targetLocale=fr"), "")
+			require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+			require.Contains(t, rec.Body.String(), fmt.Sprintf(`"canResolve":%t`, tc.want == http.StatusOK))
+
+			path := editorCatPathFor(scope, "/files/detail/cat/comments/"+commentID)
+			rec = editorCatRequestScope(api, scope, http.MethodPatch, path+"/resolve", "")
+			require.Equal(t, tc.want, rec.Code, rec.Body.String())
+			require.Equal(t, tc.want == http.StatusOK, resolved())
+
+			_, err := scope.Pool.Exec(t.Context(), `update project_translation_comments set resolved_at=now() where id=$1`, commentID)
+			require.NoError(t, err)
+			rec = editorCatRequestScope(api, scope, http.MethodPatch, path+"/reopen", "")
+			require.Equal(t, tc.want, rec.Code, rec.Body.String())
+			require.Equal(t, tc.want != http.StatusOK, resolved())
+		})
+	}
+}
+
+func TestCanResolveCommentUsesTheCommentsLanguage(t *testing.T) {
+	me, other, parent := "me", "other", "root"
+	// Translates every language, approves only French.
+	reviewer := editorCatActor{UserID: me, Role: "reviewer", GrantScope: buildProjectGrantScope("reviewer", []projectGrantEntry{
+		{Role: "translator", Locales: []string{"fr-FR", "de-DE"}},
+		{Role: "reviewer", Locales: []string{"fr-FR"}},
+	})}
+	frenchOnly := editorCatActor{UserID: me, Role: "reviewer", GrantScope: buildProjectGrantScope("reviewer", []projectGrantEntry{
+		{Role: "reviewer", Locales: []string{"fr-FR"}},
+	})}
+	for _, tc := range []struct {
+		name        string
+		actor       editorCatActor
+		commentType string
+		author      *string
+		parent      *string
+		locale      string
+		want        bool
+	}{
+		{"approver's language", reviewer, "comment", &other, nil, "fr-FR", true},
+		{"another language", reviewer, "comment", &other, nil, "de-DE", false},
+		{"own thread", reviewer, "comment", &me, nil, "de-DE", true},
+		{"one language only", frenchOnly, "comment", &other, nil, "fr-FR", true},
+		{"language not shared", frenchOnly, "comment", &me, nil, "de-DE", false},
+		{"reply", reviewer, "comment", &me, &parent, "fr-FR", false},
+		{"issue without an author", reviewer, "issue", nil, nil, "de-DE", true},
+		{"thread without an author", reviewer, "comment", nil, nil, "de-DE", false},
+		{"through a task", editorCatActor{UserID: me, Role: "reviewer", TaskScope: &editorTaskScope{}}, "comment", &me, nil, "fr-FR", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			require.Equal(t, tc.want, tc.actor.CanResolveComment(tc.commentType, tc.author, tc.parent, tc.locale))
+		})
+	}
+}
+
+// stringCommentFixture is a workspace admin who comments on French strings, and the people who hear
+// about it.
+type stringCommentFixture struct{ taskFixture }
+
+func newStringCommentFixture(t *testing.T) stringCommentFixture {
+	t.Helper()
+	f := stringCommentFixture{newTaskFixture(t, "admin")}
+	mustSetProjectTeam(t, f.scope, f.scope.ProjectID, f.scope.MustTeam(t, "comments", "Comments", "member"))
+	return f
+}
+
+// member adds someone who can open the project.
+func (f stringCommentFixture) member(t *testing.T) string {
+	t.Helper()
+	id := f.mustOtherMember(t)
+	_, err := f.scope.Pool.Exec(t.Context(), `
+        insert into team_memberships (team_id, user_id, role)
+        select team_id, $2, 'member' from projects where id=$1`, f.scope.ProjectID, id)
+	require.NoError(t, err)
+	return id
+}
+
+// freelancer adds someone in a vendor team, who reaches strings only through their open tasks.
+func (f stringCommentFixture) freelancer(t *testing.T) string {
+	t.Helper()
+	id := f.mustOtherMember(t)
+	mustVendorTeam(t, f.scope, id)
+	return id
+}
+
+// translatedBy gives the fixture's string a French translation that the person wrote.
+func (f stringCommentFixture) translatedBy(t *testing.T, userID string) {
+	t.Helper()
+	id := mustEditorCatTranslation(t, f.scope, f.keyID, "fr", "Bonjour", "needs_review")
+	_, err := f.scope.Pool.Exec(t.Context(), `
+        insert into project_translation_revisions (
+            organization_id, project_id, translation_id, translation_key_id, target_locale, text, status,
+            provenance, actor_kind, actor_user_id
+        ) values ($1, $2, $3, $4, 'fr', 'Bonjour', 'needs_review', 'manual', 'user', $5)`,
+		f.scope.OrganizationID, f.scope.ProjectID, id, f.keyID, userID)
+	require.NoError(t, err)
+}
+
+// comment posts one as the admin and returns its id. extra is more JSON fields, after a comma.
+func (f stringCommentFixture) comment(t *testing.T, extra string) string {
+	t.Helper()
+	rec := f.cat(http.MethodPost, "/comments", `{"sourcePath":"`+f.path+`","targetLocale":"fr","externalStringId":"`+f.keyID+`","text":"Is this formal?"`+extra+`}`)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	var body struct {
+		Comment editorCatComment `json:"comment"`
+	}
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+	return body.Comment.ExternalCommentID
+}
+
+type stringCommentNotice struct {
+	Recipient, Type, JobID string
+	AboutComment           bool
+}
+
+// notices lists who was told about a comment, and what their notification is about.
+func (f stringCommentFixture) notices(t *testing.T, commentID string) []stringCommentNotice {
+	t.Helper()
+	rows, err := f.scope.Pool.Query(t.Context(), `
+        select recipient_user_id::text, type, coalesce(job_id, ''), translation_comment_id is not null
+        from issue_notifications where organization_id=$1 and payload->>'commentId'=$2`, f.scope.OrganizationID, commentID)
+	require.NoError(t, err)
+	notices, err := pgx.CollectRows(rows, pgx.RowToStructByPos[stringCommentNotice])
+	require.NoError(t, err)
+	return notices
+}
+
+func TestStringCommentTellsThePersonWhoWorksOnTheString(t *testing.T) {
+	t.Run("its last translator, nobody else, and once when they are mentioned too", func(t *testing.T) {
+		f := newStringCommentFixture(t)
+		translator, reviewer := f.member(t), f.member(t)
+		f.translatedBy(t, translator)
+		f.mustTask(t, taskSeed{owner: &reviewer})
+		require.Equal(t, []stringCommentNotice{{translator, "comment", "", true}}, f.notices(t, f.comment(t, "")))
+		require.Equal(t, []stringCommentNotice{{translator, "mentioned", "", true}},
+			f.notices(t, f.comment(t, `,"mentionedUserIds":["`+translator+`"]`)))
+		require.ElementsMatch(t, []stringCommentNotice{{translator, "comment", "", true}, {reviewer, "mentioned", "", true}},
+			f.notices(t, f.comment(t, `,"mentionedUserIds":["`+reviewer+`"]`)))
+	})
+
+	t.Run("and tells them how the thread goes on", func(t *testing.T) {
+		f := newStringCommentFixture(t)
+		translator := f.member(t)
+		before := f.comment(t, "")
+		f.translatedBy(t, translator)
+		root := f.comment(t, "")
+		require.Equal(t, []stringCommentNotice{{translator, "comment", "", true}},
+			f.notices(t, f.comment(t, `,"parentCommentId":"`+root+`"`)))
+		require.Empty(t, f.notices(t, f.comment(t, `,"parentCommentId":"`+before+`"`)), "a thread they were never told about")
+	})
+
+	t.Run("or the owner of an open task on it, when there is no translator to tell", func(t *testing.T) {
+		f := newStringCommentFixture(t)
+		first, second, other := f.member(t), f.member(t), f.member(t)
+		f.mustTask(t, taskSeed{owner: &other, locales: `["de"]`})
+		f.mustTask(t, taskSeed{owner: &other, status: "succeeded"})
+		f.mustTask(t, taskSeed{owner: &other, storedFileID: f.otherStoredFile})
+		require.Empty(t, f.notices(t, f.comment(t, "")), "no open French task on this file")
+
+		f.mustTask(t, taskSeed{owner: &first})
+		f.mustTask(t, taskSeed{owner: &second})
+		require.Equal(t, []stringCommentNotice{{first, "comment", "", true}}, f.notices(t, f.comment(t, "")))
+		// The admin wrote the text, so there is still nobody else to tell.
+		f.translatedBy(t, f.scope.UserID)
+		require.Len(t, f.notices(t, f.comment(t, "")), 1)
+		require.Equal(t, []stringCommentNotice{{other, "mentioned", "", true}},
+			f.notices(t, f.comment(t, `,"mentionedUserIds":["`+other+`"]`)), "a comment to someone goes to them only")
+	})
+
+	t.Run("a freelancer hears through their open task, and not once it is done", func(t *testing.T) {
+		f := newStringCommentFixture(t)
+		freelancer := f.freelancer(t)
+		f.translatedBy(t, freelancer)
+		require.Empty(t, f.notices(t, f.comment(t, "")), "no task to open the string from")
+
+		task := f.mustTask(t, taskSeed{owner: &freelancer})
+		root := f.comment(t, "")
+		require.Equal(t, []stringCommentNotice{{freelancer, "comment", task, false}}, f.notices(t, root))
+		reply := `,"parentCommentId":"` + root + `"`
+		require.Equal(t, []stringCommentNotice{{freelancer, "comment", task, false}}, f.notices(t, f.comment(t, reply)))
+
+		_, err := f.scope.Pool.Exec(t.Context(), `update jobs set status='succeeded' where id=$1`, task)
+		require.NoError(t, err)
+		require.Empty(t, f.notices(t, f.comment(t, reply)))
+	})
+
+	t.Run("everyone on the project, with the freelancer who has the string", func(t *testing.T) {
+		f := newStringCommentFixture(t)
+		member, freelancer, idle := f.member(t), f.freelancer(t), f.freelancer(t)
+		task := f.mustTask(t, taskSeed{owner: &freelancer})
+		root := f.comment(t, `,"text":"[@Everyone](mention:everyone) formal?"`)
+		require.ElementsMatch(t, []stringCommentNotice{{member, "mentioned", "", true}, {freelancer, "mentioned", task, false}}, f.notices(t, root))
+		require.NotContains(t, f.notices(t, root), idle)
+		require.Empty(t, f.notices(t, f.comment(t, `,"parentCommentId":"`+root+`"`)), "they don't follow the thread")
+	})
+
+	t.Run("a team it mentions, and not the whole project", func(t *testing.T) {
+		f := newStringCommentFixture(t)
+		reviewer, other := f.member(t), f.member(t)
+		f.mustTask(t, taskSeed{owner: &other})
+		team := f.scope.MustTeam(t, "reviewers", "Reviewers", "")
+		_, err := f.scope.Pool.Exec(t.Context(), `insert into team_memberships (team_id, user_id, role) values ($1, $2, 'member')`, team, reviewer)
+		require.NoError(t, err)
+		require.Equal(t, []stringCommentNotice{{reviewer, "mentioned", "", true}},
+			f.notices(t, f.comment(t, `,"text":"[@Reviewers](mention:team:`+team+`)"`)))
+	})
+
+	t.Run("nobody who has left the workspace", func(t *testing.T) {
+		f := newStringCommentFixture(t)
+		freelancer := f.freelancer(t)
+		f.mustTask(t, taskSeed{owner: &freelancer})
+		_, err := f.scope.Pool.Exec(t.Context(), `delete from organization_memberships where user_id=$1`, freelancer)
+		require.NoError(t, err)
+		require.Empty(t, f.notices(t, f.comment(t, "")))
+	})
+
+	t.Run("a string sent back has one notification, and its thread goes on", func(t *testing.T) {
+		f := newStringCommentFixture(t)
+		translator := f.member(t)
+		f.translatedBy(t, translator)
+		rec := f.cat(http.MethodPost, "/segments/"+f.keyID+"/send-back", `{"sourcePath":"`+f.path+`","targetLocale":"fr","reason":"Too formal"}`)
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		var body struct {
+			Comment editorCatComment `json:"comment"`
+		}
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+		reason := body.Comment.ExternalCommentID
+		require.Equal(t, []stringCommentNotice{{translator, "sent_back", "", true}}, f.notices(t, reason))
+		require.Equal(t, []stringCommentNotice{{translator, "comment", "", true}},
+			f.notices(t, f.comment(t, `,"parentCommentId":"`+reason+`"`)))
+	})
 }

@@ -9,6 +9,8 @@ import (
 	"path"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryinterchange"
 )
 
 // maxMemoryImportBytes caps inline TMX and CSV imports.
@@ -63,6 +65,13 @@ func (s apiServer) memoryExport(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid_query", "format must be tmx or csv")
 		return
 	}
+	// Exports hold approved entries unless reviewStatus names another status or "all".
+	reviewStatus, err := memoryinterchange.ParseExportReviewStatus(values.Get("reviewStatus"))
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid_query", "reviewStatus must be approved, pending, rejected, or all")
+		return
+	}
+	query.ReviewStatus = reviewStatus
 	file, err := s.store.exportMemoryEntries(r.Context(), p, memoryID, query)
 	if err != nil {
 		writeMemoryInterchangeError(w, err, "export translation memory")
@@ -112,17 +121,21 @@ func readMemoryImport(w http.ResponseWriter, r *http.Request) (memoryImportInput
 	extendUploadDeadlines(w)
 	mediaType, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type"))
 	var input memoryImportInput
+	var reviewStatus, conflictMode string
 	switch mediaType {
 	case "application/json":
 		var body struct {
 			Format         string  `json:"format"`
 			Content        string  `json:"content"`
 			SourceFilename *string `json:"sourceFilename"`
+			ReviewStatus   string  `json:"reviewStatus"`
+			ConflictMode   string  `json:"conflictMode"`
 		}
 		if !decodeJSONBodyLimit(w, r, &body, maxMemoryImportBytes+64*1024) {
 			return memoryImportInput{}, false
 		}
 		input = memoryImportInput{Format: body.Format, Content: body.Content, SourceFilename: trimmedOrNil(body.SourceFilename)}
+		reviewStatus, conflictMode = body.ReviewStatus, body.ConflictMode
 	case "multipart/form-data":
 		r.Body = http.MaxBytesReader(w, r.Body, maxMemoryImportBytes+64*1024)
 		reader, err := r.MultipartReader()
@@ -166,13 +179,21 @@ func readMemoryImport(w http.ResponseWriter, r *http.Request) (memoryImportInput
 						input.Format = strings.TrimPrefix(path.Ext(name), ".")
 					}
 				}
-			case "format":
+			case "format", "reviewStatus", "conflictMode":
+				name := part.FormName()
 				value, err := io.ReadAll(io.LimitReader(part, 64))
 				_ = part.Close()
 				if err != nil {
-					return invalid("format could not be read")
+					return invalid(name + " could not be read")
 				}
-				input.Format = string(value)
+				switch name {
+				case "format":
+					input.Format = string(value)
+				case "reviewStatus":
+					reviewStatus = string(value)
+				default:
+					conflictMode = string(value)
+				}
 			default:
 				_ = part.Close()
 				return invalid("Unknown form field: " + part.FormName())
@@ -192,5 +213,12 @@ func readMemoryImport(w http.ResponseWriter, r *http.Request) (memoryImportInput
 	if input.SourceFilename != nil && len(*input.SourceFilename) > 512 {
 		return invalid("sourceFilename is too long")
 	}
+	// Imported entries need review and existing entries are kept unless the caller asks
+	// otherwise.
+	options, err := memoryinterchange.ParseImportOptions(reviewStatus, conflictMode)
+	if err != nil {
+		return invalid("reviewStatus must be pending or approved, and conflictMode must be add or overwrite")
+	}
+	input.Options = options
 	return input, true
 }

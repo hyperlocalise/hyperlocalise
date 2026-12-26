@@ -12,7 +12,7 @@
  */
 import { env } from "@/lib/env";
 
-export const DEFAULT_OTA_PUBLIC_BASE_URL = "https://public-api.hyperlocalise.com/ota";
+import { DEFAULT_OTA_PUBLIC_BASE_URL } from "./default-base-url";
 
 function trimTrailingSlash(value: string): string {
   return value.replace(/\/+$/, "");

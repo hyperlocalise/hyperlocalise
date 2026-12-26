@@ -1,0 +1,1 @@
+ALTER TABLE "mailchimp_content_sync_states" ADD COLUMN "imported_translation_hashes" jsonb DEFAULT '{}'::jsonb NOT NULL;

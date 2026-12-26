@@ -13,7 +13,7 @@
 import {
   createCdnDestinationBodySchema,
   updateCdnDestinationBodySchema,
-} from "@/api/routes/cdn-destination/cdn-destination.schema";
+} from "./cdn-destination-schema";
 import {
   changedFieldNames,
   enqueueConfigurationActivity,
@@ -22,6 +22,7 @@ import { sessionActivityActor } from "@/lib/activity-log/file-segment-events";
 import { cdnDestinationErrorReply, toCdnDestinationView } from "@/lib/ota/cdn-destination-view";
 import {
   createCdnDestination,
+  testCdnDestination,
   updateCdnDestination,
   type CdnDestinationWriterError,
 } from "@/lib/ota/destinations";
@@ -49,7 +50,7 @@ function fail(status: number, code: string, message?: string, details?: unknown)
 
 function writerFailure(error: CdnDestinationWriterError): ActionResult {
   const reply = cdnDestinationErrorReply(error);
-  return fail(reply.status, reply.code, reply.message);
+  return fail(reply.status, reply.code, reply.message, reply.details);
 }
 
 function asString(value: unknown): string {
@@ -86,6 +87,8 @@ export async function runGoSvcCdnDestinationAction(
         asString(payload.destinationId),
         payload.body,
       );
+    case "test_cdn_destination":
+      return testDestination(organizationId, asString(payload.destinationId));
     default:
       return fail(400, "unknown_cdn_destination_action", "Unknown CDN destination action");
   }
@@ -126,6 +129,20 @@ async function createDestination(
     targetKind: "cdn_destination",
   });
   return { status: 201, body: { result: { destination: toCdnDestinationView(created.value) } } };
+}
+
+async function testDestination(
+  organizationId: string,
+  destinationId: string,
+): Promise<ActionResult> {
+  if (!uuidPattern.test(destinationId)) {
+    return writerFailure({ code: "destination_not_found" });
+  }
+  const tested = await testCdnDestination({ organizationId, destinationId });
+  if (isErr(tested)) {
+    return writerFailure(tested.error);
+  }
+  return { status: 200, body: { result: { destination: toCdnDestinationView(tested.value) } } };
 }
 
 async function updateDestination(

@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 
 import { resolveApiKeyTeamAccessContext } from "@/api/auth/api-key-access";
 import type { ApiAuthContext } from "@/api/auth/workos";
@@ -255,18 +255,6 @@ export async function getSanityConnectionSession(input: {
   };
 }
 
-export async function listSanityConnections(input: {
-  organizationId: string;
-}): Promise<SanityConnectionSummary[]> {
-  const rows = await db
-    .select()
-    .from(schema.sanityConnections)
-    .where(eq(schema.sanityConnections.organizationId, input.organizationId))
-    .orderBy(desc(schema.sanityConnections.createdAt));
-
-  return rows.map(serializeConnection);
-}
-
 export async function getSanityConnection(input: {
   organizationId: string;
   connectionId: string;
@@ -318,65 +306,6 @@ export async function createSanityConnection(input: {
   return {
     connection: serializeConnection(connection),
   };
-}
-
-export async function updateSanityConnection(input: {
-  organizationId: string;
-  userId: string;
-  connectionId: string;
-  displayName?: string;
-  apiKeyId?: string;
-  enabled?: boolean;
-}): Promise<SanityConnectionSummary | null> {
-  const existing = await getSanityConnection({
-    organizationId: input.organizationId,
-    connectionId: input.connectionId,
-  });
-  if (!existing) {
-    return null;
-  }
-
-  if (input.apiKeyId) {
-    await assertApiKeyUsableForSanity({
-      organizationId: input.organizationId,
-      apiKeyId: input.apiKeyId,
-    });
-  }
-
-  const [connection] = await db
-    .update(schema.sanityConnections)
-    .set({
-      displayName: input.displayName,
-      apiKeyId: input.apiKeyId,
-      enabled: input.enabled,
-      updatedByUserId: input.userId,
-    })
-    .where(
-      and(
-        eq(schema.sanityConnections.organizationId, input.organizationId),
-        eq(schema.sanityConnections.id, input.connectionId),
-      ),
-    )
-    .returning();
-
-  return connection ? serializeConnection(connection) : null;
-}
-
-export async function deleteSanityConnection(input: {
-  organizationId: string;
-  connectionId: string;
-}): Promise<boolean> {
-  const [deleted] = await db
-    .delete(schema.sanityConnections)
-    .where(
-      and(
-        eq(schema.sanityConnections.organizationId, input.organizationId),
-        eq(schema.sanityConnections.id, input.connectionId),
-      ),
-    )
-    .returning({ id: schema.sanityConnections.id });
-
-  return Boolean(deleted);
 }
 
 export async function touchSanityConnectionUsage(connectionId: string) {

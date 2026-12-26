@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { isWorkspaceOperatorRole } from "@/api/auth/policy";
+import { hasCapability, isWorkspaceOperatorRole } from "@/api/auth/policy";
 import { evaluateWorkspaceFeatureFlags } from "@/lib/flags/workspace-flags";
 import { requireAppAuthContext } from "@/lib/workos/app-auth";
 import { generateAuthenticatedPageMetadata } from "@/lib/seo/authenticated-page-metadata";
@@ -37,11 +37,23 @@ async function OrganizationDashboardPageContent({
   const { organizationSlug } = await params;
   const auth = await requireAppAuthContext({ organizationSlug });
   const flags = await evaluateWorkspaceFeatureFlags(auth);
+  const { role } = auth.membership;
 
   return (
     <DashboardPageContent
       organizationSlug={organizationSlug}
-      automationsEnabled={flags.automations && isWorkspaceOperatorRole(auth.membership.role)}
+      userId={auth.user.localUserId}
+      automationsEnabled={flags.automations && isWorkspaceOperatorRole(role)}
+      queriesEnabled={flags.queriesBoard}
+      viewer={{
+        isContributor: role === "translator" || role === "reviewer",
+        canManageJobs: isWorkspaceOperatorRole(role),
+        canCreateProject: hasCapability(role, "projects:create"),
+        canAddContent: hasCapability(role, "projects:write"),
+        canInviteMembers: hasCapability(role, "members:invite"),
+        canImportLanguageAssets:
+          hasCapability(role, "memories:write") && hasCapability(role, "glossaries:write"),
+      }}
     />
   );
 }

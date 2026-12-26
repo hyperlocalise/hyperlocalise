@@ -27,9 +27,11 @@ func revokeUnitDeleteSteps() []dbStep {
 		{op: opExec, tag: pgconn.NewCommandTag("DELETE 1")},
 		{op: opExec},
 		{op: opExec},
+		{op: opQuery},
 		{op: opExec},
 		{op: opExec},
 		{op: opExec},
+		{op: opQuery},
 	}
 }
 
@@ -106,6 +108,44 @@ func TestRevokeOrganizationMembershipAccessScripted(t *testing.T) {
 		require.True(t, deleted)
 		requireScriptDone(t, pool)
 	})
+
+	t.Run("pauses automations that use their account and logs each", func(t *testing.T) {
+		steps := revokeUnitDeleteSteps()
+		steps[len(steps)-1] = dbStep{op: opQuery, table: [][]any{{"automation_1", "Weekly sync"}}}
+		steps = append(steps,
+			dbStep{op: opQuery},
+			dbStep{op: opExec},
+		)
+		pool := &scriptPool{steps: steps}
+		deleted, err := (&memberAPI{pool: pool}).revokeOrganizationMembershipAccess(ctx, actor, member, nil)
+		require.NoError(t, err)
+		require.True(t, deleted)
+		requireScriptDone(t, pool)
+	})
+
+	t.Run("no workos user skips the automation pause", func(t *testing.T) {
+		steps := revokeUnitDeleteSteps()
+		steps = append(steps[:len(steps)-1], dbStep{op: opQuery})
+		pool := &scriptPool{steps: steps}
+		deleted, err := (&memberAPI{pool: pool}).revokeOrganizationMembershipAccess(ctx, actor, revokeUnitMember(""), nil)
+		require.NoError(t, err)
+		require.True(t, deleted)
+		requireScriptDone(t, pool)
+	})
+
+	for name, step := range map[string]dbStep{
+		"automation scan": {op: opQuery, table: [][]any{{"automation_1"}}},
+		"automation rows": {op: opQuery, rowsErr: boom},
+	} {
+		t.Run(name+" fails", func(t *testing.T) {
+			steps := revokeUnitDeleteSteps()
+			steps[len(steps)-1] = step
+			pool := &scriptPool{steps: steps}
+			_, err := (&memberAPI{pool: pool}).revokeOrganizationMembershipAccess(ctx, actor, member, nil)
+			require.Error(t, err)
+			requireScriptDone(t, pool)
+		})
+	}
 
 	for i := 3; i < len(revokeUnitDeleteSteps()); i++ {
 		t.Run("cleanup statement fails", func(t *testing.T) {
@@ -184,4 +224,49 @@ func TestRevokeMemberDropsPersonalProjectGrants(t *testing.T) {
         select count(*)::int from project_access_grants where organization_id=$1 and user_id=$2`,
 		scope.OrganizationID, userID).Scan(&grants))
 	require.Equal(t, 0, grants)
+}
+
+func TestRevokeMemberReleasesOpenTasks(t *testing.T) {
+	api, scope, _ := memberTestAPI(t, "admin")
+	userID, workosUserID, _ := mustActiveMember(t, scope, uniqueTestEmail("freelancer"), "translator")
+	for id, status := range map[string]string{
+		"job_open_" + scope.Slug:    "queued",
+		"job_review_" + scope.Slug:  "waiting_for_review",
+		"job_done_" + scope.Slug:    "succeeded",
+		"job_dropped_" + scope.Slug: "cancelled",
+	} {
+		_, err := scope.Pool.Exec(t.Context(), `
+            insert into jobs (id, organization_id, kind, status, input_payload, owner_user_id, assignee_type)
+            values ($1, $2, 'sync', $3::job_status, '{}'::jsonb, $4, 'user')`,
+			id, scope.OrganizationID, status, userID)
+		require.NoError(t, err)
+	}
+
+	rec := memberRequest(api, scope, http.MethodDelete, scope.OrgPath("/members/"+workosUserID), "")
+	require.Equal(t, http.StatusNoContent, rec.Code, rec.Body.String())
+
+	owners := map[string]*string{}
+	rows, err := scope.Pool.Query(t.Context(), `
+        select id, owner_user_id::text from jobs where organization_id=$1`, scope.OrganizationID)
+	require.NoError(t, err)
+	for rows.Next() {
+		var id string
+		var owner *string
+		require.NoError(t, rows.Scan(&id, &owner))
+		owners[id] = owner
+	}
+	require.NoError(t, rows.Err())
+	require.Nil(t, owners["job_open_"+scope.Slug])
+	require.Nil(t, owners["job_review_"+scope.Slug])
+	require.NotNil(t, owners["job_done_"+scope.Slug])
+	require.NotNil(t, owners["job_dropped_"+scope.Slug])
+
+	// The release is recorded, so the job change pump gives the tasks out again. It names nobody:
+	// the admin who removed the member did not give the tasks back, and hears about them too.
+	var changes int
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `
+        select count(*)::int from job_change_events
+        where organization_id=$1 and type='job.assignee_changed' and actor_user_id is null`,
+		scope.OrganizationID).Scan(&changes))
+	require.Equal(t, 2, changes)
 }

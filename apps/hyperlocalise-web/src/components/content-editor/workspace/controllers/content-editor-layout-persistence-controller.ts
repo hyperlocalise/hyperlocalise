@@ -16,23 +16,38 @@ import type {
   ContentEditorWorkspaceOrchestrator,
   WorkspaceControllerLifecycle,
 } from "../content-editor-workspace-orchestrator";
-import { parseHiddenViews } from "../store/content-editor-layout-store";
-import type { ContentEditorViewId } from "../views/content-editor-view-registry";
+import { parseHiddenViews } from "@/packages/content-editor/arranging-panels/layout-store";
+import type { ContentEditorViewId } from "@/packages/content-editor/arranging-panels/panels";
 import {
   CONTENT_EDITOR_LAYOUT_LOCKED_STORAGE_KEY,
   contentEditorLayoutHiddenStorageKey,
+  contentEditorLayoutStartingPresetStorageKey,
   contentEditorLayoutStorageKey,
   contentEditorLayoutUpdatedAtStorageKey,
   type ContentEditorLayoutFamily,
   type ContentEditorLayoutModel,
-} from "../views/content-editor-workspace-layout-model";
+} from "@/packages/content-editor/arranging-panels/layout-model";
 
 export type ContentEditorLayoutPersistenceWorkspace = Pick<
   ContentEditorWorkspaceOrchestrator,
   "layout"
 >;
 
-export type ContentEditorLayoutStorage = Pick<Storage, "getItem" | "setItem">;
+export type ContentEditorLayoutStorage = Pick<Storage, "getItem" | "setItem"> &
+  Partial<Pick<Storage, "removeItem" | "key" | "length">>;
+
+/**
+ * What the editor saved before the dockable workspace: the view mode, the per-file-family
+ * personas, and the fixed Details panel's collapsed state and sections. Nothing reads them
+ * any more, so they're removed once.
+ */
+export const CONTENT_EDITOR_LEGACY_LAYOUT_STORAGE_KEYS = [
+  "content-editor-workspace-view-mode:v1",
+  "content-editor-details-panel-collapsed:v1",
+  "content-editor-details-collapsed-sections:v1",
+] as const;
+export const CONTENT_EDITOR_LEGACY_PERSONA_STORAGE_KEY_PREFIX =
+  "content-editor-workspace-persona:v1";
 
 /** A family's layout as the account keeps it. `model` is normalized before use. */
 export type ContentEditorSavedLayout = {
@@ -107,6 +122,7 @@ type PendingLayout = {
  */
 export class ContentEditorLayoutPersistenceController implements WorkspaceControllerLifecycle {
   private disposers: IReactionDisposer[] = [];
+  private stopListeningForPageHide: (() => void) | null = null;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private readonly pending = new Map<ContentEditorLayoutFamily, PendingLayout>();
   private server: ContentEditorLayoutServer | null = null;
@@ -138,12 +154,18 @@ export class ContentEditorLayoutPersistenceController implements WorkspaceContro
 
   start() {
     this.disposeReactions();
+    if (!this.workspace.layout.persistent) {
+      // A demo's layout: nothing to load from the account, and nothing to save.
+      return;
+    }
     this.started = true;
+    this.removeLegacyKeys();
     this.disposers = [
       reaction(
         () => this.workspace.layout.revision,
         () => {
-          const { family, model, hiddenViews, lastChangeIsOwn } = this.workspace.layout;
+          // Areas tucked away for the open file are saved as they were left.
+          const { family, savedModel: model, hiddenViews, lastChangeIsOwn } = this.workspace.layout;
           if (!family || !model) {
             return;
           }
@@ -151,6 +173,18 @@ export class ContentEditorLayoutPersistenceController implements WorkspaceContro
           this.pending.set(family, { model, hiddenViews: [...hiddenViews], own });
           this.schedule();
         },
+      ),
+      reaction(
+        () => {
+          const { family, pickedPresets } = this.workspace.layout;
+          return family ? { family, preset: pickedPresets.get(family) } : null;
+        },
+        (picked) => {
+          if (picked?.preset) {
+            this.write(contentEditorLayoutStartingPresetStorageKey(picked.family), picked.preset);
+          }
+        },
+        { equals: (a, b) => a?.family === b?.family && a?.preset === b?.preset },
       ),
       reaction(
         () => this.workspace.layout.locked,
@@ -162,6 +196,7 @@ export class ContentEditorLayoutPersistenceController implements WorkspaceContro
         { fireImmediately: true },
       ),
     ];
+    this.stopListeningForPageHide = this.listenForPageHide();
   }
 
   dispose() {
@@ -175,10 +210,51 @@ export class ContentEditorLayoutPersistenceController implements WorkspaceContro
   private disposeReactions() {
     for (const dispose of this.disposers) dispose();
     this.disposers = [];
+    this.stopListeningForPageHide?.();
+    this.stopListeningForPageHide = null;
+  }
+
+  /**
+   * A reload or a closed tab ends the visit before the debounced save: write what is waiting
+   * now. Local storage keeps it, stamped newer than the account's copy, so the next visit
+   * sends it to the account if this one could not.
+   */
+  private readonly flushOnPageHide = () => this.flush();
+
+  private listenForPageHide() {
+    if (typeof window === "undefined") {
+      return () => {};
+    }
+    window.addEventListener("pagehide", this.flushOnPageHide);
+    return () => window.removeEventListener("pagehide", this.flushOnPageHide);
   }
 
   private storage() {
     return this.options.storage === undefined ? browserStorage() : this.options.storage;
+  }
+
+  /** Best effort: storage can be blocked, and the old keys are harmless if they stay. */
+  private removeLegacyKeys() {
+    try {
+      const storage = this.storage();
+      if (!storage?.removeItem) {
+        return;
+      }
+      const keys: string[] = [...CONTENT_EDITOR_LEGACY_LAYOUT_STORAGE_KEYS];
+      if (storage.key && storage.length !== undefined) {
+        for (let index = 0; index < storage.length; index += 1) {
+          const key = storage.key(index);
+          if (key?.startsWith(CONTENT_EDITOR_LEGACY_PERSONA_STORAGE_KEY_PREFIX)) {
+            keys.push(key);
+          }
+        }
+      }
+      for (const key of keys) {
+        storage.removeItem(key);
+      }
+    } catch {
+      // Nothing to do: the layout doesn't read these keys.
+    }
   }
 
   private write(key: string, value: string) {

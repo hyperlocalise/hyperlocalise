@@ -24,6 +24,7 @@ import {
   index,
   unique,
   uniqueIndex,
+  bigserial,
   boolean,
   date,
   primaryKey,
@@ -38,8 +39,8 @@ import {
   TASK_ANALYSIS_STATUSES,
   type CompletionSource,
   type TaskAnalysisStatus,
-} from "@/lib/reporting/report-units";
-import type { MatchBucket } from "@/lib/reporting/word-analysis";
+} from "@/packages/reports/measuring-work/report-units";
+import type { MatchBucket } from "@/packages/reports/measuring-work/match-bands";
 
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
 const organizationId = () =>
@@ -283,8 +284,9 @@ const summarySource = () => text("source").notNull().default("");
 /**
  * Reports' daily summary, worked out from `reporting_analyses` and `reporting_activity` so the
  * Reports page never joins those two large tables while it is read. One set of rows per workspace,
- * project and UTC day, rewritten whole by `refreshSummaryDay`. There is no unique key, so the
- * foreign-key actions below, which mirror the raw tables, can never fail.
+ * project and UTC day, changed by what each changed string adds and takes away
+ * (`refreshStrings`). There is no unique key, so the foreign-key actions below, which mirror the
+ * raw tables, can never fail.
  */
 export const reportingDailyByTask = pgTable(
   "reporting_daily_by_task",
@@ -429,8 +431,110 @@ export const reportingTaskAnalyses = pgTable(
   (t) => [primaryKey({ columns: [t.organizationId, t.jobId, t.step] })],
 );
 /**
- * Workspace, project and day whose summary rows need working out again. A write bumps
- * `generation`; a refresh removes the mark only if no write bumped it while the refresh ran.
+ * How the daily summary counts one analysis at the moment. A refresh works out how a changed
+ * string counts now, takes away what is stored here and adds the new, so it never reads the
+ * strings that did not change. The rows of a project, added up, are its summary rows.
+ */
+export const reportingCountedAnalyses = pgTable("reporting_counted_analyses", {
+  analysisId: uuid("analysis_id")
+    .primaryKey()
+    .references(() => reportingAnalyses.id, { onDelete: "cascade" }),
+  payable: boolean("payable").notNull(),
+  /** The analysis is current, so it counts as arrived in its task. */
+  arrived: boolean("arrived").notNull(),
+  /** It carries the text's source counts for its task. */
+  representative: boolean("representative").notNull(),
+  done: boolean("done").notNull(),
+  abandoned: boolean("abandoned").notNull(),
+  /** It is the one the project counts the string on, however many tasks hold it. */
+  projectArrived: boolean("project_arrived").notNull(),
+  projectRepresentative: boolean("project_representative").notNull(),
+  projectDone: boolean("project_done").notNull(),
+  projectAbandoned: boolean("project_abandoned").notNull(),
+  /** It is the string's newest, which the project's current strings count. */
+  newest: boolean("newest").notNull(),
+  /** The day it was finished, and how; null until it is. */
+  finishedDay: date("finished_day", { mode: "string" }),
+  finishedBy: uuid("finished_by"),
+  finishedSource: text("finished_source"),
+  finishedUnchanged: boolean("finished_unchanged"),
+  finishedPostEditBucket: text("finished_post_edit_bucket"),
+});
+
+/**
+ * Strings whose summary counts must be worked out again. Rows are only ever added by writers and
+ * removed by the refresh that counts them, so writers never wait for each other or for a refresh;
+ * a string can be in it more than once.
+ */
+export const reportingSummaryStrings = pgTable(
+  "reporting_summary_strings",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    organizationId: organizationId(),
+    projectId: text("project_id").notNull(),
+    segmentId: text("segment_id").notNull(),
+    markedAt: timestamp("marked_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("reporting_summary_strings_project").on(t.organizationId, t.projectId, t.segmentId),
+  ],
+);
+
+/** How each project's summary is being kept, for `refreshPendingSummary`. */
+export const reportingSummaryProjects = pgTable(
+  "reporting_summary_projects",
+  {
+    projectId: text("project_id")
+      .primaryKey()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    organizationId: organizationId(),
+    /**
+     * Every string is being counted from the start. The summary rows keep their last numbers
+     * until the last string is counted, and are then replaced in one go.
+     */
+    rebuilding: boolean("rebuilding").notNull().default(false),
+    /**
+     * How far a rebuild has added up its new rows: the counts of every analysis made until then
+     * are in `reporting_summary_rebuilt_rows`. Null before the first step, `infinity` after the
+     * last.
+     */
+    rebuiltUntil: timestamp("rebuilt_until", { withTimezone: true, mode: "string" }),
+    /** When every string was last counted from the start. */
+    rebuiltAt: timestamp("rebuilt_at", { withTimezone: true }).notNull().defaultNow(),
+    /** When strings were last counted: a project unchanged since `rebuiltAt` needs no rebuild. */
+    refreshedAt: timestamp("refreshed_at", { withTimezone: true }).notNull().defaultNow(),
+    /** Fewer strings to take at once, set when a refresh timed out and doubled as they succeed. */
+    stringLimit: integer("string_limit"),
+    /** Set when a refresh timed out, so the next run starts with other projects. */
+    timedOutAt: timestamp("timed_out_at", { withTimezone: true }),
+  },
+  (t) => [
+    index("reporting_summary_projects_organization").on(t.organizationId),
+    index("reporting_summary_projects_rebuilt").on(t.rebuiltAt),
+  ],
+);
+
+/**
+ * What a rebuild has added up so far, kept so that a run that is cut off loses only its last step.
+ * A row holds counts to add to one row of `summaryTable`, by column; several can be for the same
+ * one. They are summed into the summary tables, and removed, when the rebuild ends.
+ */
+export const reportingSummaryRebuiltRows = pgTable(
+  "reporting_summary_rebuilt_rows",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    summaryTable: text("summary_table").notNull(),
+    counts: jsonb("counts").$type<Record<string, unknown>>().notNull(),
+  },
+  (t) => [index("reporting_summary_rebuilt_rows_table").on(t.projectId, t.summaryTable)],
+);
+
+/**
+ * @deprecated Days marked by a version of the app from before strings were marked. Each run turns
+ * them into `reporting_summary_strings`; nothing writes them any more.
  */
 export const reportingSummaryQueue = pgTable(
   "reporting_summary_queue",
@@ -535,3 +639,41 @@ export const reportingAudit = pgTable("reporting_audit", {
   after: jsonb("after"),
   createdAt: createdAt(),
 });
+
+/**
+ * A report a person gets by email every day, week or month. go-svc saves these and works out the
+ * dates (`reporting-emails.go`); the `report-emails` cron builds and sends the emails. Each is
+ * read with its owner's own access at the time it is sent.
+ */
+export const reportingEmails = pgTable(
+  "reporting_emails",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    organizationId: organizationId(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** The Reports page's tab. */
+    report: text("report").notNull(),
+    /** The page's filters, as the query string of its address, without the dates. */
+    view: text("view").notNull().default(""),
+    frequency: text("frequency", { enum: ["daily", "weekly", "monthly"] }).notNull(),
+    /** The day a weekly email comes, 1 (Monday) to 7 (Sunday); null for the others. */
+    weekday: integer("weekday"),
+    timeZone: text("time_zone").notNull(),
+    /** When the next email is due. Its UTC day is the day after the last one it covers. */
+    nextRunAt: timestamp("next_run_at", { withTimezone: true }).notNull(),
+    /** Not before this: `nextRunAt`, or later while it is being sent or after a failure. */
+    tryAfter: timestamp("try_after", { withTimezone: true }).notNull(),
+    attempts: integer("attempts").notNull().default(0),
+    lastSentAt: timestamp("last_sent_at", { withTimezone: true }),
+    /** Why the last email that was due was not sent; null once one is sent again. */
+    lastError: text("last_error"),
+    createdAt: createdAt(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("reporting_emails_view").on(t.organizationId, t.userId, t.report, t.view),
+    index("reporting_emails_due").on(t.tryAfter),
+  ],
+);

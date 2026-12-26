@@ -17,12 +17,12 @@ import type {
   OrgAgentsRpcAppType,
   OrgInboxRpcAppType,
   OrgIntegrationsRpcAppType,
-  OrgKnowledgeRpcAppType,
   OrgProjectsRpcAppType,
   OrgTmsRpcAppType,
   OrgWorkspaceRpcAppType,
   V1RpcAppType,
 } from "@/api/rpc-apps";
+import { watchedFetch } from "@/lib/connection/watched-fetch";
 
 /**
  * Copy named paths off a Hono RPC proxy. Spreading the proxy itself yields an
@@ -44,17 +44,25 @@ function apiOrigin() {
 }
 
 function createOrgSlugClient(origin: string) {
-  const inbox = hc<OrgInboxRpcAppType>(origin).api.orgs[":organizationSlug"];
-  const knowledge = hc<OrgKnowledgeRpcAppType>(origin).api.orgs[":organizationSlug"];
-  const projects = hc<OrgProjectsRpcAppType>(origin).api.orgs[":organizationSlug"];
-  const tms = hc<OrgTmsRpcAppType>(origin).api.orgs[":organizationSlug"];
-  const integrations = hc<OrgIntegrationsRpcAppType>(origin).api.orgs[":organizationSlug"];
-  const agents = hc<OrgAgentsRpcAppType>(origin).api.orgs[":organizationSlug"];
-  const workspace = hc<OrgWorkspaceRpcAppType>(origin).api.orgs[":organizationSlug"];
+  const inbox = hc<OrgInboxRpcAppType>(origin, { fetch: watchedFetch }).api.orgs[
+    ":organizationSlug"
+  ];
+  const projects = hc<OrgProjectsRpcAppType>(origin, { fetch: watchedFetch }).api.orgs[
+    ":organizationSlug"
+  ];
+  const tms = hc<OrgTmsRpcAppType>(origin, { fetch: watchedFetch }).api.orgs[":organizationSlug"];
+  const integrations = hc<OrgIntegrationsRpcAppType>(origin, { fetch: watchedFetch }).api.orgs[
+    ":organizationSlug"
+  ];
+  const agents = hc<OrgAgentsRpcAppType>(origin, { fetch: watchedFetch }).api.orgs[
+    ":organizationSlug"
+  ];
+  const workspace = hc<OrgWorkspaceRpcAppType>(origin, { fetch: watchedFetch }).api.orgs[
+    ":organizationSlug"
+  ];
 
   return {
     ...pickClientPaths(inbox, ["conversations", "workflow-approvals"]),
-    ...pickClientPaths(knowledge, ["glossaries", "translation-memories"]),
     ...pickClientPaths(projects, [
       "projects",
       "jobs",
@@ -65,47 +73,31 @@ function createOrgSlugClient(origin: string) {
       "visual-workflow-batches",
       "visual-workflow-scope",
       "language-groups",
-      "job-templates",
+      "ai-action-costs",
     ]),
     ...pickClientPaths(tms, [
       "external-tms-provider-credential",
       "tms-provider",
-      "tms-agent-automation",
       "tms-dashboard-summary",
       "provider-credential",
     ]),
     ...pickClientPaths(integrations, [
       "contentful-connections",
-      "webflow-connections",
-      "storyblok-connections",
+      "zendesk-connections",
+      "account-syncs",
       "mcp-server-connections",
       "semrush-connections",
       "zernio-connections",
-      "ahrefs-connections",
-      "braze",
-      "loops",
-      "customer-io",
-      "hubspot",
-      "mailchimp",
-      "linear",
-      "iterable",
-      "intercom-connections",
       "canva-connections",
-      "figma-connections",
-      "sanity-connections",
-      "google-drive",
     ]),
     ...pickClientPaths(agents, [
-      "agent-email",
       "agent-slack",
       "slack-connect",
+      "slack-direct-messages",
       "github-installation",
       "gitlab",
-      "bitbucket",
-      "intercom",
-      "sanity",
     ]),
-    ...pickClientPaths(workspace, ["webhook-endpoints", "cdn-destinations", "sample-workspace"]),
+    ...pickClientPaths(workspace, ["webhook-endpoints", "sample-workspace"]),
   };
 }
 
@@ -117,8 +109,8 @@ export function createApiClient() {
       orgs: {
         ":organizationSlug": createOrgSlugClient(origin),
       },
-      v1: hc<V1RpcAppType>(origin).api.v1,
-      auth: hc<AuthRpcAppType>(origin).api.auth,
+      v1: hc<V1RpcAppType>(origin, { fetch: watchedFetch }).api.v1,
+      auth: hc<AuthRpcAppType>(origin, { fetch: watchedFetch }).api.auth,
     },
   };
 }

@@ -12,7 +12,7 @@
  */
 import { randomBytes } from "node:crypto";
 
-import { eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 
 import { env } from "@/lib/env";
 import { db, schema, type DatabaseClient } from "@/lib/database/client";
@@ -50,24 +50,21 @@ export function buildContentfulProviderWebhookName(displayName: string) {
   return `Hyperlocalise: ${trimmed}`.slice(0, 255);
 }
 
-export function buildContentfulProviderWebhookFilters(contentTypeIds: string[]) {
-  if (contentTypeIds.length === 0) {
-    return [];
+/**
+ * Which events the webhook gets. The environment is always named: without a filter for it, Contentful
+ * leaves out every environment but `master`, or sends events of all of them.
+ */
+export function buildContentfulProviderWebhookFilters(input: {
+  environmentId: string;
+  contentTypeIds: string[];
+}): Array<Record<string, unknown>> {
+  const environment = {
+    equals: [{ doc: "sys.environment.sys.id" }, input.environmentId],
+  };
+  if (input.contentTypeIds.length === 0) {
+    return [environment];
   }
-
-  if (contentTypeIds.length === 1) {
-    return [
-      {
-        equals: [{ doc: "sys.contentType.sys.id" }, contentTypeIds[0]],
-      },
-    ];
-  }
-
-  return [
-    {
-      in: [{ doc: "sys.contentType.sys.id" }, contentTypeIds],
-    },
-  ];
+  return [environment, { in: [{ doc: "sys.contentType.sys.id" }, input.contentTypeIds] }];
 }
 
 function buildWebhookHeaders(webhookSecret: string | null) {
@@ -86,6 +83,42 @@ function buildWebhookHeaders(webhookSecret: string | null) {
       key: CONTENTFUL_WEBHOOK_SECRET_HEADER,
       secret: true,
     },
+  ];
+}
+
+/**
+ * The content types whose publishes the webhook reports: those of the connection, and those of the
+ * project syncs that run on publish. None means all of them.
+ */
+async function listReportedContentTypes(input: {
+  connection: ContentfulConnectionRow;
+  alsoContentTypeIds: string[];
+  db: DatabaseClient;
+}): Promise<string[]> {
+  const { connection } = input;
+  if (connection.contentTypeIds.length === 0) {
+    return [];
+  }
+  const { syncConfig, organizationId } = schema.projectContentSyncs;
+  const syncs = await input.db
+    .select({
+      contentTypeIds: sql<string[]>`coalesce(${syncConfig}->'contentTypeIds', '[]'::jsonb)`,
+    })
+    .from(schema.projectContentSyncs)
+    .where(
+      and(
+        eq(organizationId, connection.organizationId),
+        sql`${syncConfig}->>'provider' = 'contentful'`,
+        sql`${syncConfig}->>'connectionId' = ${connection.id}`,
+        sql`${syncConfig}->>'syncOnPush' = 'true'`,
+      ),
+    );
+  return [
+    ...new Set([
+      ...connection.contentTypeIds,
+      ...syncs.flatMap(({ contentTypeIds }) => contentTypeIds),
+      ...input.alsoContentTypeIds,
+    ]),
   ];
 }
 
@@ -188,6 +221,8 @@ export async function syncContentfulProviderWebhook(input: {
   subscription: ContentfulWebhookSubscriptionRow;
   accessToken: string;
   webhookSecret?: string | null;
+  /** Content types of a sync that is about to be saved. */
+  alsoContentTypeIds?: string[];
   db?: DatabaseClient;
 }): Promise<{
   subscription: ContentfulWebhookSubscriptionRow;
@@ -210,7 +245,14 @@ export async function syncContentfulProviderWebhook(input: {
   });
 
   const name = buildContentfulProviderWebhookName(input.connection.displayName);
-  const filters = buildContentfulProviderWebhookFilters(input.connection.contentTypeIds);
+  const filters = buildContentfulProviderWebhookFilters({
+    environmentId: input.connection.environmentId,
+    contentTypeIds: await listReportedContentTypes({
+      connection: input.connection,
+      alsoContentTypeIds: input.alsoContentTypeIds ?? [],
+      db: input.db ?? db,
+    }),
+  });
   const pendingSecret = resolvePendingWebhookSecret({
     webhookSecret: input.webhookSecret,
     providerWebhookId: input.subscription.providerWebhookId,
@@ -312,6 +354,7 @@ export async function syncContentfulProviderWebhookForConnection(input: {
   connectionId: string;
   accessToken: string;
   webhookSecret?: string | null;
+  alsoContentTypeIds?: string[];
 }) {
   const [connection] = await db
     .select()
@@ -338,5 +381,6 @@ export async function syncContentfulProviderWebhookForConnection(input: {
     subscription,
     accessToken: input.accessToken,
     webhookSecret: input.webhookSecret,
+    alsoContentTypeIds: input.alsoContentTypeIds,
   });
 }

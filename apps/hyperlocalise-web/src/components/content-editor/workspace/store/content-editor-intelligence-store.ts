@@ -10,39 +10,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { makeAutoObservable } from "mobx";
+import { compareStructural, makeAutoObservable, observableRef, observableShallow } from "mobx";
 
 import type {
   ContentEditorFormatCheck,
   ContentEditorSegmentIntelligence,
-} from "@/components/content-editor/shared/types";
-import type { GlossaryTermStatus } from "@/lib/glossary/glossary";
-
-export type ContentEditorGlossaryWizardGlossary = {
-  id: string;
-  name: string;
-  teamId: string;
-};
-
-export type ContentEditorGlossaryTermMetadataDraft = {
-  partOfSpeech: string;
-  gender: string | null;
-  termType: string | null;
-  status: GlossaryTermStatus;
-};
-
-export const preferredGlossaryTermMetadataDraft: ContentEditorGlossaryTermMetadataDraft = {
-  partOfSpeech: "",
-  gender: null,
-  termType: null,
-  status: "preferred",
-};
-
-function cloneGlossaryTermMetadata(
-  draft: ContentEditorGlossaryTermMetadataDraft,
-): ContentEditorGlossaryTermMetadataDraft {
-  return { ...draft };
-}
+} from "@/packages/strings/describing-strings/string-types";
+import { ContentEditorAddToGlossaryStore } from "@/packages/content-editor/using-glossaries/add-to-glossary-store";
 
 export class ContentEditorIntelligenceStore {
   formatChecks: ContentEditorFormatCheck[] = [];
@@ -59,23 +33,24 @@ export class ContentEditorIntelligenceStore {
   isValidating = false;
   formatCheckLoadingSegmentIds = new Set<string>();
 
-  glossaryCreated: ContentEditorGlossaryWizardGlossary[] = [];
-  glossarySelectedId = "";
-  glossaryCreateDialogOpen = false;
-  glossaryNewName = "";
-  glossaryPrimaryTerm = "";
-  glossaryDefinition = "";
-  glossaryTranslatable = true;
-  glossaryTargetDraft = "";
-  glossarySourceMetadata: ContentEditorGlossaryTermMetadataDraft = cloneGlossaryTermMetadata(
-    preferredGlossaryTermMetadataDraft,
-  );
-  glossaryTargetMetadata: ContentEditorGlossaryTermMetadataDraft = cloneGlossaryTermMetadata(
-    preferredGlossaryTermMetadataDraft,
-  );
+  /** What is typed in the form that adds a concept to a glossary. */
+  readonly addToGlossary = new ContentEditorAddToGlossaryStore();
 
   constructor() {
-    makeAutoObservable(this, {}, { autoBind: true });
+    // Server snapshots and check results are replaced whole, never changed in place, so
+    // only the records' keys are observable. That also lets `reconcileRecord` keep an
+    // unchanged entry: a deep record would hold a converted copy, never the same object.
+    makeAutoObservable(
+      this,
+      {
+        formatChecks: observableRef,
+        segmentFormatChecks: observableShallow,
+        fileIntelligence: observableRef,
+        bySegment: observableShallow,
+        addToGlossary: false,
+      },
+      { autoBind: true },
+    );
   }
 
   setFormatCheckLoading(segmentId: string, loading: boolean) {
@@ -113,11 +88,24 @@ export class ContentEditorIntelligenceStore {
   }
 
   setFileIntelligence(intelligence: ContentEditorSegmentIntelligence) {
+    // Every queue page carries the same file intelligence. Keep the current object
+    // while it is equal, so its readers do not re-render on each page.
+    if (compareStructural(this.fileIntelligence, intelligence)) {
+      return;
+    }
     this.fileIntelligence = intelligence;
   }
 
   replaceSegments(bySegment: Record<string, ContentEditorSegmentIntelligence>) {
     this.bySegment = bySegment;
+  }
+
+  /**
+   * Makes `bySegment` hold exactly `next`, writing only the entries whose value
+   * changed. Readers of an unchanged row's intelligence do not re-render.
+   */
+  reconcileSegments(next: Record<string, ContentEditorSegmentIntelligence>) {
+    reconcileRecord(this.bySegment, next);
   }
 
   /** Checks shown for the selected segment. */
@@ -129,11 +117,15 @@ export class ContentEditorIntelligenceStore {
     this.segmentFormatChecks = segmentFormatChecks;
   }
 
+  /** Makes `segmentFormatChecks` hold exactly `next`, writing only what changed. */
+  reconcileSegmentChecks(next: Record<string, ContentEditorFormatCheck[]>) {
+    reconcileRecord(this.segmentFormatChecks, next);
+  }
+
   revealAgentContexts(segmentIds: Iterable<string>) {
-    this.revealedAgentContextSegmentIds = new Set([
-      ...this.revealedAgentContextSegmentIds,
-      ...segmentIds,
-    ]);
+    for (const segmentId of segmentIds) {
+      this.revealedAgentContextSegmentIds.add(segmentId);
+    }
   }
 
   setValidating(validating: boolean) {
@@ -209,71 +201,18 @@ export class ContentEditorIntelligenceStore {
   endContextLookup(segmentId: string) {
     this.contextLoadingSegmentIds.delete(segmentId);
   }
+}
 
-  primeGlossaryWizard(input: {
-    sourceTerm: string;
-    targetTerm: string;
-    selectedGlossaryId: string;
-    defaultGlossaryName: string;
-  }) {
-    this.glossarySelectedId = input.selectedGlossaryId;
-    this.glossaryNewName = input.defaultGlossaryName;
-    this.glossaryPrimaryTerm = input.sourceTerm;
-    this.glossaryDefinition = "";
-    this.glossaryTranslatable = true;
-    this.glossaryTargetDraft = input.targetTerm;
-    this.glossarySourceMetadata = cloneGlossaryTermMetadata(preferredGlossaryTermMetadataDraft);
-    this.glossaryTargetMetadata = cloneGlossaryTermMetadata(preferredGlossaryTermMetadataDraft);
-    this.glossaryCreateDialogOpen = false;
-  }
-
-  setGlossarySelectedId(glossaryId: string) {
-    this.glossarySelectedId = glossaryId;
-  }
-
-  setGlossaryCreateDialogOpen(open: boolean, defaultGlossaryName?: string) {
-    this.glossaryCreateDialogOpen = open;
-    if (open && defaultGlossaryName !== undefined) {
-      this.glossaryNewName = defaultGlossaryName;
+/** Deletes keys missing from `next` and assigns keys whose value is not the same object. */
+function reconcileRecord<T>(target: Record<string, T>, next: Record<string, T>) {
+  for (const key of Object.keys(target)) {
+    if (!Object.hasOwn(next, key)) {
+      delete target[key];
     }
   }
-
-  setGlossaryNewName(name: string) {
-    this.glossaryNewName = name;
-  }
-
-  setGlossaryPrimaryTerm(term: string) {
-    this.glossaryPrimaryTerm = term;
-  }
-
-  setGlossaryDefinition(definition: string) {
-    this.glossaryDefinition = definition;
-  }
-
-  setGlossaryTranslatable(translatable: boolean) {
-    this.glossaryTranslatable = translatable;
-  }
-
-  setGlossaryTargetDraft(term: string) {
-    this.glossaryTargetDraft = term;
-  }
-
-  setGlossarySourceMetadata(draft: ContentEditorGlossaryTermMetadataDraft) {
-    this.glossarySourceMetadata = cloneGlossaryTermMetadata(draft);
-  }
-
-  setGlossaryTargetMetadata(draft: ContentEditorGlossaryTermMetadataDraft) {
-    this.glossaryTargetMetadata = cloneGlossaryTermMetadata(draft);
-  }
-
-  rememberCreatedGlossary(glossary: ContentEditorGlossaryWizardGlossary) {
-    if (this.glossaryCreated.some((item) => item.id === glossary.id)) {
-      this.glossarySelectedId = glossary.id;
-      this.glossaryCreateDialogOpen = false;
-      return;
+  for (const [key, value] of Object.entries(next)) {
+    if (target[key] !== value) {
+      target[key] = value;
     }
-    this.glossaryCreated = [...this.glossaryCreated, glossary];
-    this.glossarySelectedId = glossary.id;
-    this.glossaryCreateDialogOpen = false;
   }
 }

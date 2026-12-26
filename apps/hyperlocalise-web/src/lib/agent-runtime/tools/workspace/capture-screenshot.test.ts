@@ -332,7 +332,6 @@ describe("buildScreenshotServeUrl", () => {
         organizationSlug: "acme",
         projectId: "project_1",
         fileId: "file_1",
-        fallbackUrl: "https://blob.example/private.png",
       }),
     ).toBe("/api/orgs/acme/projects/project_1/assets/file_1");
   });
@@ -343,20 +342,18 @@ describe("buildScreenshotServeUrl", () => {
         organizationSlug: "acme",
         projectId: null,
         fileId: "file_1",
-        fallbackUrl: "https://blob.example/private.png",
       }),
     ).toBe("/api/orgs/acme/files/file_1");
   });
 
-  it("keeps the storage URL when the organization slug is unavailable", () => {
+  it("has no app URL when the organization slug is unavailable", () => {
     expect(
       buildScreenshotServeUrl({
         organizationSlug: null,
         projectId: "project_1",
         fileId: "file_1",
-        fallbackUrl: "https://blob.example/private.png",
       }),
-    ).toBe("https://blob.example/private.png");
+    ).toBeNull();
   });
 });
 

@@ -32,7 +32,7 @@ const (
 	JudgeModeLLM = "llm"
 	// JudgeModeDecision scores the weighted localisation rubric with one
 	// decision-model call per case. Provider is auto, gemini or gateway and
-	// Model a decision model such as google/gemini-decision-1.
+	// Model a decision model such as google/gemini-decision-2.
 	JudgeModeDecision = "decision"
 )
 

@@ -7,6 +7,8 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/aipolicy"
+	guidelinepg "github.com/hyperlocalise/hyperlocalise/internal/guidelines/postgres"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -36,6 +38,8 @@ type guidelineDocumentRecord struct {
 	UpdatedAt       string   `json:"updatedAt"`
 	createdAtCursor string   `json:"-"`
 	Content         *string  `json:"content,omitempty"`
+	// Source is the document in another tool that this guideline takes its text from.
+	Source *guidelineDocumentSource `json:"source"`
 
 	organizationID    string
 	storageLocationID string
@@ -58,7 +62,7 @@ type guidelineDocumentInsert struct {
 
 const guidelineDocumentColumns = `d.id::text, d.organization_id::text, d.project_id, d.locale, d.locales, d.is_global, d.title, d.filename, d.content_type, d.byte_size,
 	char_length(d.content), d.truncated, d.revision_id::text, d.version, d.mandatory, d.status, d.error_code,
-	d.indexed_revision_id is not distinct from d.revision_id, d.created_at, d.updated_at, d.storage_location_id, d.storage_key`
+	d.indexed_revision_id is not distinct from d.revision_id, d.created_at, d.updated_at, d.storage_location_id, d.storage_key, ` + guidelineDocumentSourceColumn
 
 func scanGuidelineDocument(row pgx.Row, withContent bool) (guidelineDocumentRecord, error) {
 	var record guidelineDocumentRecord
@@ -66,15 +70,20 @@ func scanGuidelineDocument(row pgx.Row, withContent bool) (guidelineDocumentReco
 	var locales pgtype.Array[string]
 	var createdAt, updatedAt time.Time
 	var content string
+	var source []byte
 	dest := []any{
 		&record.ID, &record.organizationID, &projectID, &locale, &locales, &record.IsGlobal, &record.Title, &record.Filename, &record.ContentType, &record.ByteSize,
 		&record.CharacterCount, &record.Truncated, &record.RevisionID, &record.Version, &record.Mandatory, &record.Status, &errorCode,
-		&record.Indexed, &createdAt, &updatedAt, &record.storageLocationID, &record.storageKey,
+		&record.Indexed, &createdAt, &updatedAt, &record.storageLocationID, &record.storageKey, &source,
 	}
 	if withContent {
 		dest = append(dest, &content)
 	}
 	if err := row.Scan(dest...); err != nil {
+		return guidelineDocumentRecord{}, err
+	}
+	var err error
+	if record.Source, err = parseGuidelineDocumentSource(source); err != nil {
 		return guidelineDocumentRecord{}, err
 	}
 	record.ProjectID = guidelineOptionalText(projectID)
@@ -276,7 +285,7 @@ func replaceGuidelineDocumentFile(ctx context.Context, pool dictionaryPool, scop
 			mandatory = coalesce($9, d.mandatory),
 			revision_id = $10, version = d.version + 1, filename = $11, content_type = $12, byte_size = $13,
 			storage_location_id = $14, storage_key = $15, content = '', truncated = false, status = 'processing',
-			error_code = null, enqueued_at = now(), updated_at = now()
+			error_code = null, enqueued_at = now(), sweep_attempts = 0, updated_at = now()
 		where `+guidelineDocumentProjectFilter+` and d.id = $2
 		returning `+guidelineDocumentColumns,
 		scope.organizationID, id, change.title, change.setLocale, change.locale, change.setLocales, append([]string{}, change.locales...),
@@ -312,13 +321,17 @@ func deleteGuidelineDocument(ctx context.Context, db dictionaryDB, scope guideli
 
 // listGuidelineDocumentsToSweep selects rows whose ingest message may have been
 // lost: processing past the grace period, ready but not indexed at the current
-// revision, or failed after a transient enqueue error.
+// revision, or failed after a transient enqueue error. A ready document waits while
+// AI is switched off, because indexing it needs a model, and so does an image or a scan
+// that only a model can read.
 func listGuidelineDocumentsToSweep(ctx context.Context, db dictionaryDB, olderThan time.Duration, limit int) ([]guidelineDocumentRecord, error) {
 	rows, err := db.Query(ctx, `select `+guidelineDocumentColumns+` from guideline_documents d
 		where d.enqueued_at < now() - make_interval(secs => $1)
 			and (d.status = 'processing'
-				or (d.status = 'ready' and d.indexed_revision_id is distinct from d.revision_id)
-				or (d.status = 'failed' and d.error_code = 'guideline_ingest_enqueue_failed'))
+				or (d.status = 'ready' and d.indexed_revision_id is distinct from d.revision_id
+					and not `+guidelinepg.AIOffSQL("d")+`)
+				or (d.status = 'failed' and d.error_code = 'guideline_ingest_enqueue_failed')
+				or (d.status = 'failed' and d.error_code = '`+aipolicy.CodeDisabled+`' and not `+guidelinepg.AIOffSQL("d")+`))
 		order by d.enqueued_at limit $2`, olderThan.Seconds(), limit)
 	if err != nil {
 		return nil, fmt.Errorf("list guideline documents to sweep: %w", err)
@@ -335,11 +348,32 @@ func listGuidelineDocumentsToSweep(ctx context.Context, db dictionaryDB, olderTh
 	return records, rows.Err()
 }
 
+// failExhaustedGuidelineDocuments gives up on documents that are still
+// processing after the sweep has republished them maxAttempts times.
+func failExhaustedGuidelineDocuments(ctx context.Context, db dictionaryDB, olderThan time.Duration, maxAttempts int) (int64, error) {
+	tag, err := db.Exec(ctx, `update guideline_documents set status = 'failed', error_code = 'processing_stalled', updated_at = now()
+		where status = 'processing' and enqueued_at < now() - make_interval(secs => $1) and sweep_attempts >= $2`,
+		olderThan.Seconds(), maxAttempts)
+	if err != nil {
+		return 0, fmt.Errorf("fail exhausted guideline documents: %w", err)
+	}
+	return tag.RowsAffected(), nil
+}
+
+// countGuidelineDocumentSweep records a republished message. Only documents
+// that still wait for the worker count: a ready one keeps its text while its
+// index catches up, so the sweep never gives up on it.
+func countGuidelineDocumentSweep(ctx context.Context, db dictionaryDB, id, revisionID string) error {
+	_, err := db.Exec(ctx, `update guideline_documents set sweep_attempts = sweep_attempts + 1
+		where id = $1 and revision_id = $2 and status = 'processing'`, id, revisionID)
+	return err
+}
+
 func touchGuidelineDocumentEnqueued(ctx context.Context, db dictionaryDB, id, revisionID string) error {
 	_, err := db.Exec(ctx, `update guideline_documents set
 			enqueued_at = now(),
-			status = case when status = 'failed' and error_code = 'guideline_ingest_enqueue_failed' then 'processing' else status end,
-			error_code = case when status = 'failed' and error_code = 'guideline_ingest_enqueue_failed' then null else error_code end,
+			status = case when status = 'failed' and error_code in ('guideline_ingest_enqueue_failed', '`+aipolicy.CodeDisabled+`') then 'processing' else status end,
+			error_code = case when status = 'failed' and error_code in ('guideline_ingest_enqueue_failed', '`+aipolicy.CodeDisabled+`') then null else error_code end,
 			updated_at = now()
 		where id = $1 and revision_id = $2`, id, revisionID)
 	return err

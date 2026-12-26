@@ -606,7 +606,8 @@ func marshalOOXMLPart(content []byte, root *ooxmlNode, paragraphs []*ooxmlParagr
 			continue
 		}
 		source := paragraph.spans().segment()
-		if !ooxmlHasLetter(source) || normalizeOOXMLText(value) == source {
+		// Placeholders are compared as they are: normalizing drops their delimiters.
+		if !ooxmlHasLetter(source) || value == source || normalizeOOXMLText(value) == source {
 			continue
 		}
 		paragraph := paragraph
@@ -641,8 +642,8 @@ func ooxmlEntriesToMaps(entries []OOXMLEntry) (map[string]string, map[string]str
 
 func ooxmlIngestEntries(entries []OOXMLEntry) map[string]IngestEntry {
 	out := make(map[string]IngestEntry, len(entries))
-	for _, entry := range entries {
-		out[entry.Key] = IngestEntry{Text: entry.Text, Context: entry.Context, InlineTags: entry.InlineTags}
+	for index, entry := range entries {
+		out[entry.Key] = IngestEntry{Text: entry.Text, Context: entry.Context, InlineTags: entry.InlineTags, Position: index + 1}
 	}
 	return out
 }

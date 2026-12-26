@@ -14,7 +14,6 @@
  */
 import * as React from "react";
 import { flushSync } from "react-dom";
-import { Menu as MenuPrimitive } from "@base-ui/react/menu";
 import { DesktopIcon, MoonIcon, SunIcon } from "@phosphor-icons/react";
 import { useTheme } from "next-themes";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -27,6 +26,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { useOptionalUserPreferences } from "@/components/user-preferences/user-preferences-provider";
@@ -48,7 +48,8 @@ function ThemeToggleIcon({ theme }: { theme: ThemeOption }) {
   return <SunIcon className="size-4" />;
 }
 
-function useThemeToggleState() {
+/** The chosen theme and a way to change it, for any control that offers themes. */
+export function useThemeChoice() {
   const { resolvedTheme, setTheme, theme } = useTheme();
   const preferences = useOptionalUserPreferences();
   const [mounted, setMounted] = React.useState(false);
@@ -95,7 +96,7 @@ function useThemeToggleState() {
   return { activeTheme, mounted, changeTheme, triggerTheme };
 }
 
-const THEME_SEGMENTS = [
+export const THEME_OPTIONS = [
   { value: "light", icon: SunIcon, label: themeToggleMessages.light },
   { value: "dark", icon: MoonIcon, label: themeToggleMessages.dark },
   { value: "system", icon: DesktopIcon, label: themeToggleMessages.system },
@@ -104,27 +105,26 @@ const THEME_SEGMENTS = [
 /** Icon-only segmented control. Must be rendered inside a `DropdownMenuContent`. */
 function ThemeMenuSegmentedControl() {
   const intl = useIntl();
-  const { activeTheme, changeTheme } = useThemeToggleState();
+  const { activeTheme, changeTheme } = useThemeChoice();
 
   return (
-    <MenuPrimitive.RadioGroup
+    <DropdownMenuRadioGroup
       aria-label={intl.formatMessage(themeToggleMessages.colorThemeAria)}
       value={activeTheme}
       onValueChange={(value) => changeTheme(value as ThemeOption)}
-      className="mx-1 my-1 grid grid-cols-3 gap-1 rounded-xl bg-muted p-1"
+      layout="segmented"
     >
-      {THEME_SEGMENTS.map(({ value, icon: Icon, label }) => (
-        <MenuPrimitive.RadioItem
-          key={value}
-          value={value}
-          aria-label={intl.formatMessage(label)}
-          title={intl.formatMessage(label)}
-          className="flex h-8 cursor-default items-center justify-center rounded-lg text-muted-foreground outline-hidden transition-[background-color,color,box-shadow] duration-150 select-none data-checked:bg-background data-checked:text-foreground data-checked:shadow-sm data-highlighted:text-foreground data-highlighted:ring-2 data-highlighted:ring-ring/40 data-checked:dark:bg-accent"
-        >
-          <Icon className="size-4" />
-        </MenuPrimitive.RadioItem>
+      {THEME_OPTIONS.map(({ value, icon: Icon, label }) => (
+        <Tooltip key={value}>
+          <TooltipTrigger
+            render={<DropdownMenuRadioItem value={value} aria-label={intl.formatMessage(label)} />}
+          >
+            <Icon className="size-4" />
+          </TooltipTrigger>
+          <TooltipContent>{intl.formatMessage(label)}</TooltipContent>
+        </Tooltip>
       ))}
-    </MenuPrimitive.RadioGroup>
+    </DropdownMenuRadioGroup>
   );
 }
 
@@ -134,7 +134,7 @@ type ThemeToggleProps = {
 
 export function ThemeToggle({ variant = "dropdown" }: ThemeToggleProps) {
   const intl = useIntl();
-  const { activeTheme, changeTheme, triggerTheme } = useThemeToggleState();
+  const { activeTheme, changeTheme, triggerTheme } = useThemeChoice();
 
   if (variant === "segmented") {
     return <ThemeMenuSegmentedControl />;
@@ -147,11 +147,11 @@ export function ThemeToggle({ variant = "dropdown" }: ThemeToggleProps) {
           render={
             <DropdownMenuTrigger
               render={
-                <Button variant="outline" size="icon-sm" className="rounded-full">
+                <Button variant="outline" size="icon-sm" shape="pill">
                   <ThemeToggleIcon theme={triggerTheme} />
-                  <span className="sr-only">
+                  <VisuallyHidden>
                     <FormattedMessage {...themeToggleMessages.changeTheme} />
-                  </span>
+                  </VisuallyHidden>
                 </Button>
               }
             />

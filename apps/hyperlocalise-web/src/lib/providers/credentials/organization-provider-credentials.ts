@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { withModelSettings } from "@/lib/providers/model-preferences";
 import { and, desc, eq, sql } from "drizzle-orm";
 
 import { assertCapability } from "@/api/auth/policy";
@@ -22,6 +23,7 @@ import type {
   OrganizationMembershipRole,
 } from "@/lib/database/types";
 import { isSupportedModelForProvider } from "@/lib/providers/shared/catalog";
+import { chosenModels } from "@/lib/providers/shared/model-preferences";
 import { validateProviderCredential } from "@/lib/providers/credentials/validation";
 import {
   decryptProviderCredential,
@@ -109,28 +111,12 @@ export async function upsertOrganizationProviderCredential(input: {
 
   const now = new Date();
   const encrypted = unwrapProviderCredentialCrypto(encryptProviderCredential(input.apiKey));
-  const [row] = await db
-    .insert(schema.organizationLlmProviderCredentials)
-    .values({
-      organizationId: input.organizationId,
-      createdByUserId: input.userId,
-      updatedByUserId: input.userId,
-      provider: input.provider,
-      defaultModel: input.defaultModel,
-      maskedApiKeySuffix: maskProviderCredentialSuffix(input.apiKey),
-      encryptionAlgorithm: encrypted.algorithm,
-      ciphertext: encrypted.ciphertext,
-      iv: encrypted.iv,
-      authTag: encrypted.authTag,
-      keyVersion: encrypted.keyVersion,
-      lastValidatedAt: now,
-    })
-    .onConflictDoUpdate({
-      target: [
-        schema.organizationLlmProviderCredentials.organizationId,
-        schema.organizationLlmProviderCredentials.provider,
-      ],
-      set: {
+  const [row] = await withModelSettings(input.organizationId, async (tx) =>
+    tx
+      .insert(schema.organizationLlmProviderCredentials)
+      .values({
+        organizationId: input.organizationId,
+        createdByUserId: input.userId,
         updatedByUserId: input.userId,
         provider: input.provider,
         defaultModel: input.defaultModel,
@@ -141,19 +127,37 @@ export async function upsertOrganizationProviderCredential(input: {
         authTag: encrypted.authTag,
         keyVersion: encrypted.keyVersion,
         lastValidatedAt: now,
-        updatedAt: now,
-      },
-    })
-    .returning({
-      organizationId: schema.organizationLlmProviderCredentials.organizationId,
-      provider: schema.organizationLlmProviderCredentials.provider,
-      defaultModel: schema.organizationLlmProviderCredentials.defaultModel,
-      maskedApiKeySuffix: schema.organizationLlmProviderCredentials.maskedApiKeySuffix,
-      lastValidatedAt: schema.organizationLlmProviderCredentials.lastValidatedAt,
-      createdAt: schema.organizationLlmProviderCredentials.createdAt,
-      updatedAt: schema.organizationLlmProviderCredentials.updatedAt,
-      inserted: sql<boolean>`(xmax = 0)`,
-    });
+      })
+      .onConflictDoUpdate({
+        target: [
+          schema.organizationLlmProviderCredentials.organizationId,
+          schema.organizationLlmProviderCredentials.provider,
+        ],
+        set: {
+          updatedByUserId: input.userId,
+          provider: input.provider,
+          defaultModel: input.defaultModel,
+          maskedApiKeySuffix: maskProviderCredentialSuffix(input.apiKey),
+          encryptionAlgorithm: encrypted.algorithm,
+          ciphertext: encrypted.ciphertext,
+          iv: encrypted.iv,
+          authTag: encrypted.authTag,
+          keyVersion: encrypted.keyVersion,
+          lastValidatedAt: now,
+          updatedAt: now,
+        },
+      })
+      .returning({
+        organizationId: schema.organizationLlmProviderCredentials.organizationId,
+        provider: schema.organizationLlmProviderCredentials.provider,
+        defaultModel: schema.organizationLlmProviderCredentials.defaultModel,
+        maskedApiKeySuffix: schema.organizationLlmProviderCredentials.maskedApiKeySuffix,
+        lastValidatedAt: schema.organizationLlmProviderCredentials.lastValidatedAt,
+        createdAt: schema.organizationLlmProviderCredentials.createdAt,
+        updatedAt: schema.organizationLlmProviderCredentials.updatedAt,
+        inserted: sql<boolean>`(xmax = 0)`,
+      }),
+  );
 
   const created = Boolean(row.inserted);
   if (created) {
@@ -211,17 +215,21 @@ export async function deleteOrganizationProviderCredential(input: {
 }) {
   assertProviderCredentialAdmin(input.role);
 
-  const deleted = await db
-    .delete(schema.organizationLlmProviderCredentials)
-    .where(
-      and(
-        eq(schema.organizationLlmProviderCredentials.organizationId, input.organizationId),
-        eq(schema.organizationLlmProviderCredentials.provider, input.provider),
-      ),
-    )
-    .returning({ id: schema.organizationLlmProviderCredentials.id });
+  return withModelSettings(input.organizationId, async (tx, { preferences }) => {
+    if (chosenModels(preferences).some((m) => m.source === "byok" && m.provider === input.provider))
+      throw new Error("provider_in_use");
+    const deleted = await tx
+      .delete(schema.organizationLlmProviderCredentials)
+      .where(
+        and(
+          eq(schema.organizationLlmProviderCredentials.organizationId, input.organizationId),
+          eq(schema.organizationLlmProviderCredentials.provider, input.provider),
+        ),
+      )
+      .returning({ id: schema.organizationLlmProviderCredentials.id });
 
-  return deleted.length > 0;
+    return deleted.length > 0;
+  });
 }
 
 export async function getOrganizationProviderCredentialBySlugAndUser(input: {

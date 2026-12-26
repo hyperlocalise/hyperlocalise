@@ -21,7 +21,6 @@ import { createProjectFileRecord } from "@/app/[lang]/(authenticated)/org/[organ
 
 const {
   useProjectPageQueryMock,
-  useAppShellSidebarMock,
   loadJobContentEditorTargetFileMock,
   loadJobContentEditorProviderJobFilesMock,
   loadJobContentEditorJobSourceFilesMock,
@@ -32,7 +31,6 @@ const {
   ProjectFileContentEditorWorkspaceMock,
 } = vi.hoisted(() => ({
   useProjectPageQueryMock: vi.fn(),
-  useAppShellSidebarMock: vi.fn(),
   loadJobContentEditorTargetFileMock: vi.fn(),
   loadJobContentEditorProviderJobFilesMock: vi.fn(),
   loadJobContentEditorJobSourceFilesMock: vi.fn(),
@@ -75,10 +73,6 @@ vi.mock("../../../../_components/project-page-shell", async (importOriginal) => 
     useProjectPageQuery: (...args: unknown[]) => useProjectPageQueryMock(...args),
   };
 });
-
-vi.mock("@/components/app-shell/store/use-app-shell-sidebar", () => ({
-  useAppShellSidebar: (...args: unknown[]) => useAppShellSidebarMock(...args),
-}));
 
 vi.mock("./load-job-content-editor-files", () => ({
   loadJobContentEditorTargetFile: (...args: unknown[]) =>
@@ -368,7 +362,7 @@ describe("JobContentEditorPageContent CAT shell", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByLabelText("Source file")).toHaveTextContent("home.json");
+      expect(screen.getByRole("button", { name: /^Source file/ })).toHaveTextContent("home.json");
       expect(screen.getByLabelText("Target locale")).toBeInTheDocument();
       expect(screen.getByTestId("content-editor-workspace")).toHaveAttribute(
         "data-source-path",
@@ -381,10 +375,8 @@ describe("JobContentEditorPageContent CAT shell", () => {
     });
     expect(screen.getByLabelText("Code repositories for string context")).toBeInTheDocument();
 
-    await user.click(screen.getByLabelText("Source file"));
-    expect(screen.getAllByLabelText("Code repositories for string context").length).toBeGreaterThan(
-      0,
-    );
+    await user.click(screen.getByRole("button", { name: /^Source file/ }));
+    expect(screen.getByRole("button", { name: /^Code repository/ })).toBeInTheDocument();
   });
 
   it("routes All Files selection from a single-file workspace", async () => {
@@ -483,7 +475,7 @@ describe("JobContentEditorPageContent CAT shell", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByLabelText("Source file")).toHaveTextContent("en-US.json");
+      expect(screen.getByRole("button", { name: /^Source file/ })).toHaveTextContent("en-US.json");
       expect(screen.getByTestId("content-editor-workspace")).toHaveAttribute(
         "data-repo",
         "acme/web",
@@ -643,7 +635,7 @@ describe("JobContentEditorPageContent CAT shell", () => {
         "*",
       );
     });
-    expect(screen.getByLabelText("Source file")).toHaveTextContent("All Files");
+    expect(screen.getByRole("button", { name: /^Source file/ })).toHaveTextContent("All Files");
     expect(screen.getByLabelText("Code repositories for string context")).toHaveTextContent(
       "acme/docs",
     );

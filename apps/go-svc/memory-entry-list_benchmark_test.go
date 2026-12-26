@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"github.com/hyperlocalise/hyperlocalise/internal/memoryentries"
 	"strings"
 	"testing"
 )
@@ -17,7 +18,7 @@ func BenchmarkBuildMemoryEntryTsQuery(b *testing.B) {
 			b.ReportAllocs()
 			b.SetBytes(int64(len(input)))
 			for b.Loop() {
-				if buildMemoryEntryTsQuery(input) == "" {
+				if memoryentries.TsQuery(input) == "" {
 					b.Fatal("empty query")
 				}
 			}
@@ -34,7 +35,7 @@ func BenchmarkMemoryEntryListWhere(b *testing.B) {
 	}
 	b.ReportAllocs()
 	for b.Loop() {
-		if _, args, err := memoryEntryListWhere(memoryUnitMemoryID, filters); err != nil || len(args) != 12 {
+		if _, args, err := memoryEntryListWhere(memoryRecord{ID: memoryUnitMemoryID}, filters); err != nil || len(args) != 12 {
 			b.Fatalf("args=%d err=%v", len(args), err)
 		}
 	}

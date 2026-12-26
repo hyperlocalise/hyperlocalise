@@ -15,6 +15,7 @@
 import { useRef, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { Box } from "@/components/ui/layout/box";
 import { TypographyP } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
 
@@ -25,7 +26,7 @@ import {
 } from "../../_components/issue-detail/issue-detail-panel";
 import { useIssueDetailQuery } from "../../_components/issue-detail/use-issue-detail-query";
 
-import { inboxNotificationsMessages as messages } from "./inbox-notifications.messages";
+import { inboxNotificationsMessages as messages } from "@/packages/inbox/browsing-inbox/inbox-notifications.messages";
 
 export function InboxIssuePanel({
   organizationSlug,
@@ -47,11 +48,20 @@ export function InboxIssuePanel({
 
   if (issueQuery.isError || (!issueQuery.isLoading && !issueQuery.data)) {
     return (
-      <section className="flex h-full min-h-0 flex-1 items-center justify-center p-6">
-        <TypographyP className="text-center" tone="subtle">
+      <Box
+        tagName="section"
+        display="flex"
+        height="full"
+        minHeight="0"
+        flexSize="grow"
+        alignY="center"
+        alignX="center"
+        padding="3u"
+      >
+        <TypographyP alignment="center" tone="subtle">
           <FormattedMessage {...messages.issuePanelNotFound} />
         </TypographyP>
-      </section>
+      </Box>
     );
   }
 

@@ -55,6 +55,18 @@ func New() (*Tool, error) {
 	return t, nil
 }
 
+// NewWithProviders returns a tool with only the given providers, for callers that configure
+// their own credentials instead of reading them from the environment.
+func NewWithProviders(providers ...Provider) (*Tool, error) {
+	t := &Tool{providers: map[string]Provider{}}
+	for _, provider := range providers {
+		if err := t.Register(provider); err != nil {
+			return nil, fmt.Errorf("creating translator: %w", err)
+		}
+	}
+	return t, nil
+}
+
 func (t *Tool) Register(provider Provider) error {
 	if provider == nil {
 		return fmt.Errorf("register translation provider: provider must not be nil")

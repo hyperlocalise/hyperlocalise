@@ -1,0 +1,46 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "nativeproject",
+    srcs = [
+        "archived.go",
+        "branch.go",
+        "branch-apply.go",
+        "branch-queries.go",
+        "branch-settings.go",
+        "branch-synced-keys.go",
+        "branch-unchanged.go",
+        "branch_three_way.go",
+        "branches.go",
+        "copy.go",
+        "create.go",
+        "identifier.go",
+        "pretranslation.go",
+        "screenshots.go",
+    ],
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/nativeproject",
+    visibility = ["//:__subpackages__"],
+    deps = [
+        "//internal/i18n/memoryinterchange",
+        "//internal/projectmemory",
+        "//internal/querylog",
+        "//internal/synctag",
+        "@com_github_google_uuid//:uuid",
+        "@com_github_jackc_pgx_v5//:pgx",
+        "@com_github_jackc_pgx_v5//pgconn",
+    ],
+)
+
+go_test(
+    name = "nativeproject_test",
+    srcs = [
+        "branch-settings_test.go",
+        "branch_diff_test.go",
+        "branch_test.go",
+        "branch_three_way_test.go",
+        "pretranslation_test.go",
+    ],
+    data = glob(["testdata/**"]),
+    embed = [":nativeproject"],
+    deps = ["@com_github_stretchr_testify//require"],
+)

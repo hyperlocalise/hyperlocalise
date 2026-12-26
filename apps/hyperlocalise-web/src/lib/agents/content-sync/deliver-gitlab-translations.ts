@@ -18,11 +18,26 @@ import { db, schema } from "@/lib/database/client";
 import { createLogger } from "@/lib/log";
 import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
+import { DEFAULT_PROJECT_BRANCH_NAME } from "@/lib/projects/branches/project-branch-name";
 import { loadProjectHtmlTranslationDownload } from "@/lib/projects/files/html-translation-download";
+import { readIngestSourceTexts } from "@/lib/projects/files/ingest-source-texts";
+import { loadProjectLottieTranslationDownload } from "@/lib/projects/files/lottie-translation-download";
+import {
+  loadProjectOfficeTranslationDownload,
+  officeTranslationDownloadFilename,
+} from "@/lib/projects/files/office-translation-download";
+import type { RepositorySourceFileImportSettings } from "@/lib/projects/files/source-file-import-settings-schema";
+import {
+  isWrittenInSourceFormat,
+  renderSourceFormatTranslationFile,
+} from "@/lib/projects/files/source-format-translation-download";
 import { applyProjectSourceText } from "@/lib/projects/files/source-text-editing";
 import { isSourceEditableSourcePath } from "@/lib/projects/files/source-text-editable-paths";
 import { loadProjectTranslationsAsPrefilledEntries } from "@/lib/projects/translations/project-translation-service";
-import { inferSupportedTranslationFileFormat } from "@/lib/translation/file-formats";
+import {
+  inferSupportedOfficeTranslationFileFormat,
+  inferSupportedTranslationFileFormat,
+} from "@/lib/translation/file-formats";
 
 import { isContentSyncJsonCompatiblePath } from "./content-sync-export";
 import {
@@ -58,7 +73,7 @@ export type GitLabDeliverySummary = {
   heldBack: number;
   /** Lists inside sent files that wait until every item is approved. */
   listsHeldBack: number;
-  /** Source files in a format a GitLab sync can't write back (YAML, PO, Lottie…). */
+  /** Source files in a format a repository sync can't write back (subtitles, PDF, media). */
   unsupported: number;
   /** Language files skipped because the repository's copy, or the source, couldn't be read. */
   unreadable: number;
@@ -134,16 +149,10 @@ export async function deliverGitLabTranslations(
       joinContentSyncPath(input.syncConfig.providerFolder, file.relativePath),
     ),
   );
-  const formats = new Map<GitLabDeliverySourceFile, "json" | "html">();
+  const formats = new Map<GitLabDeliverySourceFile, DeliveryFormat>();
   const locales = [input.sourceLocale, ...input.targetLocales];
   for (const file of input.sourceFiles) {
-    const format = isContentSyncJsonCompatiblePath(file.relativePath)
-      ? isContentSyncLottieFile(file.content)
-        ? null
-        : "json"
-      : inferSupportedTranslationFileFormat(file.relativePath) === "html"
-        ? "html"
-        : null;
+    const format = deliveryFormatOf(file);
     if (!format) {
       summary.unsupported += 1;
       continue;
@@ -223,6 +232,7 @@ export async function deliverGitLabTranslations(
     const current = existing.get(candidate.path) ?? null;
     const built = await buildLanguageFile({
       ...input,
+      path: candidate.path,
       file: candidate.file,
       format: formats.get(candidate.file)!,
       locale: candidate.locale,
@@ -238,8 +248,27 @@ export async function deliverGitLabTranslations(
       summary.unsupported += 1;
     } else if (built.kind === "file") {
       summary.listsHeldBack += built.listsHeldBack;
-      if (!current || !current.equals(built.content)) {
-        changes.push({ path: candidate.path, content: built.content, exists: current !== null });
+      const path = built.path ?? candidate.path;
+      if (path !== candidate.path) {
+        // An `.xls` source is written as `.xlsx`, so it is compared with the `.xlsx` that is there.
+        if (sourcePaths.has(path) || (sourcesByPath.get(path) ?? 0) > 0) {
+          summary.conflicts += 1;
+          continue;
+        }
+        let renamed: Buffer | null = null;
+        if (input.repositoryPaths.has(path)) {
+          const read = await input.reader.readFile({ commitSha: input.head.commitSha, path });
+          if (!isErr(read)) {
+            renamed = read.value;
+          } else if (read.error.code !== "content_sync_file_not_found") {
+            return withError(summary, read.error);
+          }
+        }
+        if (!renamed?.equals(built.content)) {
+          changes.push({ path, content: built.content, exists: renamed !== null });
+        }
+      } else if (!current || !current.equals(built.content)) {
+        changes.push({ path, content: built.content, exists: current !== null });
       }
     }
   }
@@ -494,6 +523,31 @@ function branchHolds(
   );
 }
 
+/**
+ * How a source file's language files are built: JSON-like catalogs merged into the language
+ * file the repository has; HTML, Office and Lottie as whole documents once every segment is
+ * approved; every other string format written by the shared source-format writer, the
+ * language file's own text kept for strings not approved yet.
+ */
+type DeliveryFormat = "json" | "html" | "office" | "lottie" | "rendered";
+
+function deliveryFormatOf(file: GitLabDeliverySourceFile): DeliveryFormat | null {
+  if (isContentSyncJsonCompatiblePath(file.relativePath)) {
+    return isContentSyncLottieFile(file.content) ? "lottie" : "json";
+  }
+  const format = inferSupportedTranslationFileFormat(file.relativePath);
+  if (format === "html") {
+    return "html";
+  }
+  if (format === "lottie") {
+    return "lottie";
+  }
+  if (inferSupportedOfficeTranslationFileFormat(file.relativePath)) {
+    return "office";
+  }
+  return isWrittenInSourceFormat(file.relativePath) ? "rendered" : null;
+}
+
 type FileKeys = {
   /** Keys the importer made of the file and still has: what is text to translate. */
   known: Set<string>;
@@ -501,9 +555,11 @@ type FileKeys = {
   dropped: Set<string>;
   /** Keys someone hid by hand: left as the file or the source has them. */
   hidden: Set<string>;
+  /** The file's import settings, so a language file is read as its source is. */
+  importSettings: RepositorySourceFileImportSettings | null;
 };
 
-async function loadFileKeys(
+export async function loadFileKeys(
   input: { organizationId: string; projectId: string },
   projectPath: string,
 ): Promise<FileKeys> {
@@ -512,6 +568,7 @@ async function loadFileKeys(
       key: schema.projectTranslationKeys.key,
       isHidden: schema.projectTranslationKeys.isHidden,
       hiddenBySyncAt: schema.projectTranslationKeys.hiddenBySyncAt,
+      importSettings: schema.repositorySourceFiles.importSettings,
     })
     .from(schema.projectTranslationKeys)
     .innerJoin(
@@ -523,6 +580,9 @@ async function loadFileKeys(
         eq(schema.projectTranslationKeys.organizationId, input.organizationId),
         eq(schema.projectTranslationKeys.projectId, input.projectId),
         eq(schema.repositorySourceFiles.sourcePath, projectPath),
+        // Sync ingest writes `main`. A version clone copies the same sourcePath; mixing
+        // those keys would drop or hide main strings, or ship a page too early.
+        eq(schema.repositorySourceFiles.branchName, DEFAULT_PROJECT_BRANCH_NAME),
       ),
     );
   const dropped = rows.filter((row) => row.hiddenBySyncAt !== null);
@@ -532,11 +592,18 @@ async function loadFileKeys(
     hidden: new Set(
       rows.filter((row) => row.isHidden && row.hiddenBySyncAt === null).map((row) => row.key),
     ),
+    importSettings: rows[0]?.importSettings ?? null,
   };
 }
 
 type BuiltFile =
-  | { kind: "file"; content: Buffer; listsHeldBack: number }
+  | {
+      kind: "file";
+      content: Buffer;
+      listsHeldBack: number;
+      /** Set when the language file's name differs from the candidate's (`.xls` to `.xlsx`). */
+      path?: string;
+    }
   | { kind: "held_back" }
   | { kind: "unchanged" }
   | { kind: "unreadable" }
@@ -546,8 +613,11 @@ async function buildLanguageFile(input: {
   organizationId: string;
   projectId: string;
   file: GitLabDeliverySourceFile;
-  format: "json" | "html";
+  format: DeliveryFormat;
+  /** Where the language file goes. */
+  path: string;
   locale: string;
+  sourceLocale: string;
   code: string;
   keys: FileKeys;
   existing: Buffer | null;
@@ -570,15 +640,46 @@ async function buildLanguageFile(input: {
   }
   const approvedCount = Object.keys(approved).length;
 
-  if (input.format === "html") {
-    // A page is one document: it goes out whole, once every segment that is text to translate
-    // is approved.
+  if (input.format === "html" || input.format === "office" || input.format === "lottie") {
+    // A page, a document or an animation is one piece: it goes out whole, once every segment
+    // that is text to translate is approved.
     if (approvedCount === 0) {
       return { kind: "unchanged" };
     }
     const translatable = loaded.loadedKeyCount - input.keys.dropped.size - input.keys.hidden.size;
     if (approvedCount < translatable) {
       return { kind: "held_back" };
+    }
+    if (input.format === "office") {
+      const office = await loadProjectOfficeTranslationDownload({
+        organizationId: input.organizationId,
+        projectId: input.projectId,
+        sourcePath: input.file.projectPath,
+        targetLocale: input.locale,
+        approvedTranslationsOnly: true,
+      });
+      if (isErr(office) || !office.value) {
+        return { kind: "unreadable" };
+      }
+      const path = officeTranslationDownloadFilename(input.path, office.value);
+      return {
+        kind: "file",
+        content: office.value.content,
+        listsHeldBack: 0,
+        ...(path !== input.path ? { path } : {}),
+      };
+    }
+    if (input.format === "lottie") {
+      const lottie = await loadProjectLottieTranslationDownload({
+        organizationId: input.organizationId,
+        projectId: input.projectId,
+        sourcePath: input.file.projectPath,
+        prefilled: approved,
+      });
+      if (isErr(lottie) || !lottie.value) {
+        return { kind: "unreadable" };
+      }
+      return { kind: "file", content: Buffer.from(lottie.value.content), listsHeldBack: 0 };
     }
     const download = await loadProjectHtmlTranslationDownload({
       organizationId: input.organizationId,
@@ -597,6 +698,9 @@ async function buildLanguageFile(input: {
   if (approvedCount === 0) {
     return { kind: "unchanged" };
   }
+  if (input.format === "rendered") {
+    return renderLanguageFile({ ...input, approved });
+  }
   return buildContentSyncJsonTranslationFile({
     source: input.file.content,
     existing: input.existing,
@@ -607,3 +711,62 @@ async function buildLanguageFile(input: {
     ...(input.file.relativePath.toLowerCase().endsWith(".arb") ? { arbLocale: input.code } : {}),
   });
 }
+
+/**
+ * A string format the JSON merge doesn't cover (YAML, PO, XLIFF, Android XML, .strings,
+ * properties, CSV, Markdown…), written into the source file's own shape by the shared writer.
+ * The repository's language file is read as its source is, and its text kept for strings not
+ * approved yet, so a delivery never puts source text over a translation the repository has.
+ */
+async function renderLanguageFile(input: {
+  organizationId: string;
+  projectId: string;
+  file: GitLabDeliverySourceFile;
+  locale: string;
+  sourceLocale: string;
+  keys: FileKeys;
+  existing: Buffer | null;
+  approved: Record<string, string>;
+}): Promise<BuiltFile> {
+  const values: Record<string, string> = {};
+  if (input.existing) {
+    const read = await readIngestSourceTexts({
+      sourcePath: input.file.projectPath,
+      content: input.existing,
+      importSettings: input.keys.importSettings,
+      request: { sourceLocale: input.sourceLocale, locale: input.locale },
+    });
+    if (isErr(read)) {
+      return { kind: "unreadable" };
+    }
+    for (const [key, text] of Object.entries(read.value)) {
+      if (!input.keys.dropped.has(key)) {
+        values[key] = text;
+      }
+    }
+  }
+  for (const [key, text] of Object.entries(input.approved)) {
+    const span = SRX_SPAN_KEY.exec(key);
+    if (span) {
+      // A sentence's translation replaces the whole string the language file had.
+      delete values[key.slice(0, span.index)];
+    }
+    values[key] = text;
+  }
+  const rendered = await renderSourceFormatTranslationFile({
+    organizationId: input.organizationId,
+    projectId: input.projectId,
+    sourcePath: input.file.projectPath,
+    source: input.file.content,
+    sourceLocale: input.sourceLocale,
+    targetLocale: input.locale,
+    values,
+  });
+  if (isErr(rendered)) {
+    return { kind: "unreadable" };
+  }
+  return { kind: "file", content: Buffer.from(rendered.value.content), listsHeldBack: 0 };
+}
+
+/** Key suffix of one sentence of a string that SRX segmentation split at ingest. */
+const SRX_SPAN_KEY = /#srx\.\d+$/;

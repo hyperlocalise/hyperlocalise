@@ -2,7 +2,7 @@
 
 Cache the merged word set returned by the project dictionaries `resolved` endpoint. Keep organization membership and project access checks live, and reload active dictionary metadata on every request. Preserve the existing response shape, including `wordsVersion`.
 
-Use a versioned cache key containing a hash of the organization, project, normalized locale, and ordered dictionary IDs, word versions, and priorities. The metadata query orders attachments by priority, creation time, and dictionary ID. Changes to membership in the active set or precedence select a new key. Existing transactional word-version increments cover word creation, deletion, and import. Expire entries after ten minutes.
+Use a versioned cache key containing a hash of the organization, project, normalized locale, and ordered dictionary IDs, word versions, and priorities. The metadata query orders attachments by priority, creation time, and dictionary ID. Changes to membership in the active set or precedence select a new key. Existing transactional word-version increments cover word creation, deletion, and import, and changes to Match case and shared locales. Expire entries after ten minutes.
 
 On a miss, reload metadata and words in a read-only repeatable-read transaction. Populate the key derived from that snapshot only after the transaction commits. This prevents concurrent mutations from pairing a word set with unrelated versions. Cache only bounded JSON word arrays. Limit each Valkey operation to 100 milliseconds and fall back to the database on missing, malformed, or unavailable cache entries. Cache writes never determine request success.
 

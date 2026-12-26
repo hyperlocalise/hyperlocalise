@@ -10,20 +10,33 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { getStepMetadata } from "workflow";
+
+import type { FailureCounts } from "@/lib/job-events/failure-cause";
+
 import type {
   PretranslationOverride,
   PretranslationPolicy,
 } from "@/lib/projects/pretranslation-policy";
 import type { AiFeaturesError } from "@/lib/billing/ai-features";
+import type { LaraCharacters } from "@/lib/billing/lara-characters";
+import type { LaraCreditHoldError } from "@/lib/billing/lara-credit-hold";
+import type { DatabaseClient } from "@/lib/database/client";
 import type {
   SandboxTranslationContext,
   StringTranslationJobResult,
 } from "@/lib/translation/domain";
 import type { GlossaryValidationFailure } from "@/lib/glossary/validate-glossary-terms-in-translation";
-import type { CliTokenUsage } from "@/lib/translation/cli-token-usage";
+import type { CliBilledTokenUsage, CliTokenUsage } from "@/lib/translation/cli-token-usage";
 import type { ClaimedTranslationJob } from "@/lib/translation/jobs";
 import type { RecordJobEventsInput } from "@/lib/job-events/job-events-writer";
+import type {
+  TranslationModelChoice,
+  TranslationModelGroup,
+} from "@/lib/translation/translation-model-choice";
 import type { TranslationJobEventData } from "@/lib/workflow/types";
+
+const EXECUTE_TRANSLATION_JOB_MAX_RETRIES = 3;
 
 export async function claimTranslationJobStep(input: {
   event: TranslationJobEventData;
@@ -41,22 +54,87 @@ export async function claimTranslationJobStep(input: {
 export type AiFeaturesAllowedStepResult = { ok: true } | { ok: false; error: AiFeaturesError };
 
 export async function ensureAiFeaturesAllowedStep(input: {
+  modelSource?: "managed" | "byok";
   organizationId: string;
+  projectId: string;
 }): Promise<AiFeaturesAllowedStepResult> {
   "use step";
   const { ensureAiFeaturesAllowed } = await import("@/lib/billing/ai-features");
-  const result = await ensureAiFeaturesAllowed(input);
+  const result = await ensureAiFeaturesAllowed({ ...input, capability: "translation" });
   if (!result.ok) {
     return { ok: false, error: result.error };
   }
   return { ok: true };
 }
 
+/** The models a job translates its languages on, read once so that the whole run keeps them. */
+export async function resolveTranslationModelGroupsStep(input: {
+  organizationId: string;
+  metadata: Record<string, string> | undefined;
+  targetLocales: string[];
+}): Promise<{ ok: true; groups: TranslationModelGroup[] } | { ok: false; code: string }> {
+  "use step";
+  const { resolveTranslationModelGroups } =
+    await import("@/lib/translation/translation-model-groups");
+  const groups = await resolveTranslationModelGroups(input);
+  return groups.ok ? { ok: true, groups: groups.value } : { ok: false, code: groups.error.code };
+}
+
+/** The credit held for a job, or null when it needs none. See `holdLaraCredit`. */
+export type HoldLaraCreditStepResult =
+  | { ok: true; holdId: string | null }
+  | { ok: false; error: LaraCreditHoldError };
+
+/** Holds what a job's strings cost with Lara Think. `characters` is counted once per language. */
+export async function holdLaraCreditStep(input: {
+  organizationId: string;
+  jobId: string;
+  workflowRunId: string;
+  /** Which of the job's models this is, when its languages use several. */
+  part?: number;
+  model: TranslationModelChoice | null;
+  characters: number;
+}): Promise<HoldLaraCreditStepResult> {
+  "use step";
+  const { holdLaraCredit } = await import("@/lib/billing/lara-credit-hold");
+  const held = await holdLaraCredit({
+    organizationId: input.organizationId,
+    workKey: [`job:${input.jobId}:run:${input.workflowRunId}`, input.part || null]
+      .filter(Boolean)
+      .join(":"),
+    model: input.model,
+    characters: () => input.characters,
+  });
+  return held.ok ? { ok: true, holdId: held.value } : { ok: false, error: held.error };
+}
+
+/** Gives back what `holdLaraCredit` held, once the job's usage is recorded or the job stopped. */
+export async function releaseLaraCreditStep(input: { organizationId: string; holdId: string }) {
+  "use step";
+  const { releaseLaraCredit } = await import("@/lib/billing/lara-credit-hold");
+  await releaseLaraCredit(input);
+}
+
 export async function executeClaimedTranslationJobStep(job: ClaimedTranslationJob) {
   "use step";
-  const { executeClaimedTranslationJob } = await import("@/lib/translation/jobs");
-  return executeClaimedTranslationJob(job);
+  const [{ executeClaimedTranslationJob }, { isPermanentModelFailure }] = await Promise.all([
+    import("@/lib/translation/jobs"),
+    import("@/lib/translation/model-failure"),
+  ]);
+  const execution = await executeClaimedTranslationJob(job);
+  // A failed call is tried again while the step has attempts left, unless asking cannot help.
+  if (
+    !execution.ok &&
+    execution.cause &&
+    !execution.final &&
+    !isPermanentModelFailure(execution.cause) &&
+    getStepMetadata().attempt <= EXECUTE_TRANSLATION_JOB_MAX_RETRIES
+  ) {
+    throw new Error(`string translation failed: ${execution.cause}`);
+  }
+  return execution;
 }
+executeClaimedTranslationJobStep.maxRetries = EXECUTE_TRANSLATION_JOB_MAX_RETRIES;
 
 export async function completeTranslationJobStep(input: {
   jobId: string;
@@ -69,6 +147,43 @@ export async function completeTranslationJobStep(input: {
   return completeTranslationJob(input);
 }
 
+/** Records what Lara translated in one run of a job. A record that is refused fails no job. */
+async function recordJobLaraUsage(
+  database: DatabaseClient,
+  usage: {
+    jobId: string;
+    workflowRunId: string;
+    projectId?: string;
+    characters: LaraCharacters | undefined;
+  },
+) {
+  if (!usage.characters) return;
+  const { recordLaraUsage } = await import("@/lib/billing/lara-usage");
+  const { isErr } = await import("@/lib/primitives/result/results");
+  const { eq } = await import("drizzle-orm");
+  const { schema } = await import("@/lib/database/client");
+  const [job] = await database
+    .select({ organizationId: schema.jobs.organizationId })
+    .from(schema.jobs)
+    .where(eq(schema.jobs.id, usage.jobId))
+    .limit(1);
+  if (!job) return;
+  const recorded = await recordLaraUsage(database, {
+    organizationId: job.organizationId,
+    workKey: `job:${usage.jobId}:run:${usage.workflowRunId}`,
+    characters: usage.characters,
+    projectId: usage.projectId,
+    jobId: usage.jobId,
+  });
+  if (isErr(recorded)) {
+    console.error("[translation-job] Lara usage was not recorded", {
+      jobId: usage.jobId,
+      workflowRunId: usage.workflowRunId,
+      error: recorded.error,
+    });
+  }
+}
+
 export async function failTranslationJobStep(input: {
   jobId: string;
   projectId: string;
@@ -77,10 +192,28 @@ export async function failTranslationJobStep(input: {
   message: string;
   failedLocales?: string[];
   followUpJobId?: string | null;
+  /** Why most strings failed, and how many failed for each reason. */
+  cause?: string;
+  failureCounts?: FailureCounts;
+  /** The part of the run that crashed. */
+  stage?: string;
+  /** Source characters of the Lara translations kept, by language. */
+  laraCharacters?: LaraCharacters;
 }) {
   "use step";
   const { failTranslationJob } = await import("@/lib/translation/jobs");
-  const failedJob = await failTranslationJob(input);
+  const { laraCharacters, ...failure } = input;
+  const failedJob = await failTranslationJob(failure);
+  if (laraCharacters) {
+    // The job failed, but the strings Lara translated before that stay in the project.
+    const { db } = await import("@/lib/database/client");
+    await recordJobLaraUsage(db, {
+      jobId: input.jobId,
+      workflowRunId: input.workflowRunId,
+      projectId: input.projectId,
+      characters: laraCharacters,
+    });
+  }
   const { recordJobEvents } = await import("@/lib/job-events/job-events-writer");
   await recordJobEvents({
     jobId: input.jobId,
@@ -92,6 +225,9 @@ export async function failTranslationJobStep(input: {
           code: input.code,
           failedLocales: input.failedLocales ?? [],
           followUpJobId: input.followUpJobId ?? null,
+          ...(input.cause ? { cause: input.cause } : {}),
+          ...(input.failureCounts ? { failureCounts: input.failureCounts } : {}),
+          ...(input.stage ? { stage: input.stage } : {}),
         },
       },
     ],
@@ -147,6 +283,7 @@ export async function markEmailTranslationJobSucceeded(input: {
   outputFilename: string;
   targetLocale: string;
   tokenUsage?: CliTokenUsage | null;
+  laraCharacters?: LaraCharacters;
 }) {
   "use step";
   const { and, eq } = await import("drizzle-orm");
@@ -185,16 +322,26 @@ export async function markEmailTranslationJobSucceeded(input: {
       .set({ outcomeKind: "file_result" })
       .where(eq(schema.translationJobDetails.jobId, input.jobId));
 
+    await recordJobLaraUsage(tx, {
+      jobId: input.jobId,
+      workflowRunId: input.workflowRunId,
+      characters: input.laraCharacters,
+    });
+
     return updatedJob;
   });
 
   const { completeAndTrackBillableUsage, formatUsageControlError } =
     await import("@/lib/billing/usage-control");
-  const { loadSandboxByokCredential } = await import("@/lib/translation/sandbox-byok");
+  const { loadSandboxByokCredentialForJob } = await import("@/lib/translation/sandbox-byok");
   const { withCliBillingMetadata } = await import("@/lib/translation/cli-token-usage");
   const { isErr } = await import("@/lib/primitives/result/results");
   const operationKey = `job:${input.jobId}:translation_jobs`;
-  const byok = await loadSandboxByokCredential(succeededJob.organizationId);
+  const byok =
+    // Without token usage, as after a Lara or image job, there is no model to bill.
+    !input.tokenUsage || (input.tokenUsage.modelId && input.tokenUsage.credentialSource)
+      ? null
+      : await loadSandboxByokCredentialForJob(input.jobId);
   const billedTokenUsage = withCliBillingMetadata(input.tokenUsage, byok);
   const trackUsageResult = await completeAndTrackBillableUsage({
     organizationId: succeededJob.organizationId,
@@ -324,9 +471,14 @@ export async function getStoredFileStep(fileId: string, organizationId: string) 
   return file;
 }
 
+/**
+ * The project path of a stored file. Branches share stored files, so `branchName` picks whose
+ * path it is; `main` is preferred without one.
+ */
 export async function getRepositorySourcePathForStoredFileStep(
   fileId: string,
   organizationId: string,
+  branchName?: string | null,
 ) {
   "use step";
   const { getRepositorySourceFileVersionForStoredFile } =
@@ -334,6 +486,7 @@ export async function getRepositorySourcePathForStoredFileStep(
   const version = await getRepositorySourceFileVersionForStoredFile({
     fileId,
     organizationId,
+    branchName,
   });
 
   return version?.sourcePath ?? null;
@@ -343,11 +496,16 @@ export async function getRepositorySourcePathForStoredFileStep(
 export async function getPlaceholderPatternsForStoredFileStep(
   fileId: string,
   organizationId: string,
+  branchName?: string | null,
 ): Promise<string[]> {
   "use step";
   const { getRepositorySourceFilePlaceholderPatternsForStoredFile } =
     await import("@/lib/file-storage/records");
-  return getRepositorySourceFilePlaceholderPatternsForStoredFile({ fileId, organizationId });
+  return getRepositorySourceFilePlaceholderPatternsForStoredFile({
+    fileId,
+    organizationId,
+    branchName,
+  });
 }
 
 /** `.xlsx` bytes for a legacy `.xls` source, or `null` when the workbook cannot be read. */
@@ -365,13 +523,16 @@ export async function convertXlsSourceForSandboxStep(
 
 export async function getStoredFileContentStep(fileId: string, organizationId: string) {
   "use step";
-  const { get } = await import("@vercel/blob");
   const { and, eq } = await import("drizzle-orm");
   const { db, schema } = await import("@/lib/database/client");
-  const { env } = await import("@/lib/env");
+  const { readStoredFileBytes } = await import("@/lib/file-storage/stored-file-store");
 
   const [file] = await db
-    .select({ storageKey: schema.storedFiles.storageKey })
+    .select({
+      id: schema.storedFiles.id,
+      organizationId: schema.storedFiles.organizationId,
+      storageKey: schema.storedFiles.storageKey,
+    })
     .from(schema.storedFiles)
     .where(
       and(eq(schema.storedFiles.id, fileId), eq(schema.storedFiles.organizationId, organizationId)),
@@ -382,17 +543,11 @@ export async function getStoredFileContentStep(fileId: string, organizationId: s
     throw new Error(`stored file ${fileId} not found`);
   }
 
-  const storedObject = await get(file.storageKey, {
-    access: env.FILE_STORAGE_ACCESS,
-    token: env.BLOB_READ_WRITE_TOKEN,
-  });
-
-  if (!storedObject?.stream) {
+  const content = await readStoredFileBytes(file);
+  if (!content) {
     throw new Error(`stored file ${fileId} content not found`);
   }
-
-  const arrayBuffer = await new Response(storedObject.stream).arrayBuffer();
-  return Buffer.from(arrayBuffer);
+  return content;
 }
 
 /** The source file with source text edited in the project written in, so a job translates it. */
@@ -400,7 +555,8 @@ export async function applyProjectSourceTextStep(input: {
   organizationId: string;
   projectId: string;
   sourcePath: string;
-  content: Buffer;
+  /** A step gets a `Buffer` argument back as a plain `Uint8Array`. */
+  content: Uint8Array;
   jobId?: string;
 }) {
   "use step";
@@ -433,7 +589,12 @@ export async function applyProjectSourceTextStep(input: {
       }
     }
   }
-  return (await applyProjectSourceText({ ...input, repositorySourceFileId })).content;
+  const content = Buffer.from(
+    input.content.buffer,
+    input.content.byteOffset,
+    input.content.byteLength,
+  );
+  return (await applyProjectSourceText({ ...input, content, repositorySourceFileId })).content;
 }
 
 export async function storeOutputFileStep(input: {
@@ -445,91 +606,102 @@ export async function storeOutputFileStep(input: {
   content: Buffer;
 }) {
   "use step";
-  const { del, put } = await import("@vercel/blob");
-  const { db, schema } = await import("@/lib/database/client");
-  const { env } = await import("@/lib/env");
-  const { createStoredFileId, sha256Hex, storageKey } = await import("@/lib/file-storage/records");
-  const { FileTranslationWorkflowError } = await import("@/workflows/file-translation-partial");
-
-  const id = createStoredFileId();
-  const key = storageKey({
+  const { createStoredFile } = await import("@/lib/file-storage/records");
+  return createStoredFile({
     organizationId: input.organizationId,
     projectId: input.projectId,
-    id,
+    createdByUserId: null,
+    role: "output",
+    sourceKind: "job_output",
+    sourceJobId: input.jobId,
     filename: input.filename,
-  });
-  const uploaded = await put(key, input.content, {
-    access: env.FILE_STORAGE_ACCESS,
-    addRandomSuffix: false,
     contentType: input.contentType,
-    token: env.BLOB_READ_WRITE_TOKEN,
+    content: input.content,
+    metadata: {},
   });
-
-  try {
-    const [file] = await db
-      .insert(schema.storedFiles)
-      .values({
-        id,
-        organizationId: input.organizationId,
-        projectId: input.projectId,
-        createdByUserId: null,
-        role: "output",
-        sourceKind: "job_output",
-        sourceInteractionId: null,
-        sourceJobId: input.jobId,
-        storageProvider: "vercel_blob",
-        storageKey: uploaded.pathname,
-        storageUrl: uploaded.url,
-        downloadUrl: uploaded.downloadUrl ?? null,
-        filename: input.filename,
-        contentType: uploaded.contentType,
-        byteSize: input.content.byteLength,
-        sha256: await sha256Hex(input.content),
-        etag: uploaded.etag ?? null,
-        metadata: {},
-      })
-      .returning();
-
-    if (!file) {
-      throw new FileTranslationWorkflowError(
-        "output_store_failed",
-        "failed to create stored file record",
-      );
-    }
-
-    return file;
-  } catch (error) {
-    await del(uploaded.pathname, { token: env.BLOB_READ_WRITE_TOKEN });
-    throw error;
-  }
 }
 
-export async function reuseFileTranslationMemoryEntriesStep(input: {
+/**
+ * Records one language's match analysis for Reports and fills its strings from the memory, in
+ * one step so a large memory is matched once per language.
+ */
+/** Retries of a language's memory step whose memory-match Lambda failed; one more attempt follows. */
+const PREPARE_FILE_LOCALE_MEMORY_MAX_RETRIES = 2;
+
+export async function prepareFileLocaleMemoryStep(input: {
+  organizationId: string;
   projectId: string;
+  jobId: string;
   sourceLocale: string;
   targetLocale: string;
   sourceEntries: Record<string, string>;
+  reuseMemory: boolean;
   memoryThreshold?: number;
+  /** The parts the language's matching ran in before this step, if it ran in parts. */
+  matchedChunks?: number;
+  /** Strings the project already has translated, which are not work for this job. */
+  savedKeys?: string[];
 }): Promise<{ prefilled: Record<string, string>; scoresByKey: Record<string, number> }> {
   "use step";
-  const { reuseFileTranslationMemoryEntries } = await import("@/lib/translation/file-memory");
+  const { prepareFileLocaleMemory } = await import("@/lib/translation/file-locale-memory");
   // Step results are stored with the run; the match details the workflow never reads would only
   // bloat them, as a large file holds a match per string.
-  const { prefilled, scoresByKey } = await reuseFileTranslationMemoryEntries(input);
-  return { prefilled, scoresByKey };
+  // A failed memory-match Lambda is retried; the last attempt goes on without fuzzy matches.
+  const { attempt } = getStepMetadata();
+  return prepareFileLocaleMemory({
+    ...input,
+    retryMatchFailures: attempt <= PREPARE_FILE_LOCALE_MEMORY_MAX_RETRIES,
+  });
 }
+prepareFileLocaleMemoryStep.maxRetries = PREPARE_FILE_LOCALE_MEMORY_MAX_RETRIES;
+
+/** How many parts a language's memory matching runs in; see `planFileLocaleMemory`. */
+export async function planFileLocaleMemoryStep(input: {
+  projectId: string;
+  sourceLocale: string;
+  targetLocale: string;
+  textCount: number;
+}): Promise<{ chunks: number }> {
+  "use step";
+  const { planFileLocaleMemory } = await import("@/lib/translation/file-locale-memory");
+  return planFileLocaleMemory(input);
+}
+
+/** Matches one part of a language's texts and keeps the matches; see `matchFileLocaleMemoryChunk`. */
+export async function matchFileLocaleMemoryChunkStep(input: {
+  jobId: string;
+  organizationId?: string;
+  projectId: string;
+  sourceLocale: string;
+  targetLocale: string;
+  chunk: number;
+  chunkCount: number;
+  texts: string[];
+}): Promise<void> {
+  "use step";
+  const { matchFileLocaleMemoryChunk } = await import("@/lib/translation/file-locale-memory");
+  const { attempt } = getStepMetadata();
+  await matchFileLocaleMemoryChunk({
+    ...input,
+    retryMatchFailures: attempt <= PREPARE_FILE_LOCALE_MEMORY_MAX_RETRIES,
+  });
+}
+matchFileLocaleMemoryChunkStep.maxRetries = PREPARE_FILE_LOCALE_MEMORY_MAX_RETRIES;
 
 /** The project's pre-translation settings with the job's overrides. */
 export async function resolveFilePretranslationPolicyStep(input: {
   organizationId: string;
   projectId: string;
   override?: PretranslationOverride;
+  ignoreTranslationMemory?: boolean;
 }): Promise<PretranslationPolicy> {
   "use step";
   const { loadProjectPretranslationPolicy } =
     await import("@/lib/projects/load-project-pretranslation-policy");
   const { resolvePretranslationPolicy } = await import("@/lib/projects/pretranslation-policy");
-  return resolvePretranslationPolicy(await loadProjectPretranslationPolicy(input), input.override);
+  return resolvePretranslationPolicy(await loadProjectPretranslationPolicy(input), input.override, {
+    ignoreTranslationMemory: input.ignoreTranslationMemory,
+  });
 }
 
 export async function loadProjectTranslationsAsPrefilledEntriesStep(input: {
@@ -542,7 +714,10 @@ export async function loadProjectTranslationsAsPrefilledEntriesStep(input: {
   "use step";
   const { loadProjectTranslationsAsPrefilledEntries } =
     await import("@/lib/projects/translations/project-translation-service");
-  return loadProjectTranslationsAsPrefilledEntries(input);
+  // Only file writers read the segment sources, so they stay out of the step's saved result.
+  const { editedSegmentSources: _sources, ...prefill } =
+    await loadProjectTranslationsAsPrefilledEntries(input);
+  return prefill;
 }
 
 export async function persistFileTranslationMemoryEntriesStep(input: {
@@ -571,6 +746,10 @@ export async function persistFileProjectTranslationsStep(input: {
   targetEntries: Record<string, string>;
   approvedKeys?: string[];
   lockKeys?: string[];
+  /** Keys holding the translation memory's text, saved with the `memory` origin. */
+  memoryKeys?: string[];
+  /** The job's key for each stored key spelled otherwise in the file. */
+  fileKeyByStoredKey?: Record<string, string>;
 }) {
   "use step";
   const { persistFileJobTranslations } =
@@ -630,29 +809,46 @@ export async function completeFileTranslationJobStep(input: {
   projectId: string;
   workflowRunId: string;
   outputFiles: Array<{ fileId: string; locale: string; filename: string }>;
-  tokenUsage?: CliTokenUsage | null;
+  /** Tokens the job spent, one entry for each model. */
+  tokenUsage?: CliBilledTokenUsage[];
+  /** Source characters of the Lara translations kept, by language. */
+  laraCharacters?: LaraCharacters;
   failedLocales?: string[];
   followUpJobId?: string | null;
   message?: string;
   code?: string;
+  /** Why most strings of the failed languages failed, and how many for each reason. */
+  cause?: string;
+  failureCounts?: FailureCounts;
 }) {
   "use step";
   const { and, eq } = await import("drizzle-orm");
   const { db, schema } = await import("@/lib/database/client");
   const { updateJobs } = await import("@/lib/job-change-events/job-writes");
 
+  const { loadEarlierOutputFiles } = await import("@/lib/translation/earlier-output-files");
+
   const didSucceed = await db.transaction(async (tx) => {
+    const earlierOutputFiles = await loadEarlierOutputFiles(tx, {
+      jobId: input.jobId,
+      coveredLocales: [
+        ...input.outputFiles.map((file) => file.locale),
+        ...(input.failedLocales ?? []),
+      ],
+    });
     const [updatedJob] = await updateJobs(tx, {
       set: {
         status: "succeeded",
         outcomePayload: {
-          outputFiles: input.outputFiles,
+          outputFiles: [...earlierOutputFiles, ...input.outputFiles],
           ...(input.failedLocales && input.failedLocales.length > 0
             ? { failedLocales: input.failedLocales }
             : {}),
           ...(input.followUpJobId ? { followUpJobId: input.followUpJobId } : {}),
           ...(input.message ? { message: input.message } : {}),
           ...(input.code ? { code: input.code } : {}),
+          ...(input.cause ? { cause: input.cause } : {}),
+          ...(input.failureCounts ? { failureCounts: input.failureCounts } : {}),
         },
         lastError: null,
         completedAt: new Date(),
@@ -674,6 +870,13 @@ export async function completeFileTranslationJobStep(input: {
       .update(schema.translationJobDetails)
       .set({ outcomeKind: "file_result" })
       .where(eq(schema.translationJobDetails.jobId, input.jobId));
+
+    await recordJobLaraUsage(tx, {
+      jobId: input.jobId,
+      workflowRunId: input.workflowRunId,
+      projectId: input.projectId,
+      characters: input.laraCharacters,
+    });
 
     return true;
   });
@@ -707,8 +910,7 @@ export async function completeFileTranslationJobStep(input: {
   });
   const { completeAndTrackBillableUsage, formatUsageControlError } =
     await import("@/lib/billing/usage-control");
-  const { loadSandboxByokCredential } = await import("@/lib/translation/sandbox-byok");
-  const { withCliBillingMetadata } = await import("@/lib/translation/cli-token-usage");
+  const { billedModelUsage } = await import("@/lib/translation/cli-token-usage");
   const { isErr } = await import("@/lib/primitives/result/results");
   const operationKey = `job:${input.jobId}:translation_jobs`;
   const [jobForUsage] = await db
@@ -720,16 +922,12 @@ export async function completeFileTranslationJobStep(input: {
     throw new Error(`translation job ${input.jobId} has no organization for usage tracking`);
   }
 
-  const byok = await loadSandboxByokCredential(jobForUsage.organizationId);
-  const billedTokenUsage = withCliBillingMetadata(input.tokenUsage, byok);
   const trackUsageResult = await completeAndTrackBillableUsage({
     organizationId: jobForUsage.organizationId,
     operationKey,
     autumnEventName: "translation_job.completed",
     unit: "job",
-    tokenUsage: billedTokenUsage,
-    aiCreditModelId: billedTokenUsage?.modelId,
-    aiCreditCredentialSource: billedTokenUsage?.credentialSource,
+    ...billedModelUsage(input.tokenUsage ?? []),
     jobId: input.jobId,
     aiCreditSource: "translation_job_complete",
   });
@@ -760,6 +958,8 @@ export async function localizeImageVariantForJobStep(input: {
   targetLocale: string;
   sourceLocale?: string | null;
   sourceStoredFileId: string;
+  /** The job's version branch; its variant is never stored over another branch's. */
+  branchName?: string | null;
   sourceJobId: string;
   createdByUserId?: string | null;
   /** Project context assembled for the job: glossary, guidelines, project context. */
@@ -783,6 +983,7 @@ export async function localizeImageVariantForJobStep(input: {
   const version = await getRepositorySourceFileVersionForStoredFile({
     fileId: input.sourceStoredFileId,
     organizationId: input.organizationId,
+    branchName: input.branchName,
   });
 
   const filename = localizedImageOutputFilename(
@@ -885,8 +1086,11 @@ export async function readImageSourceTextForJobStep(input: {
   "use step";
   const { readStoredImageText } = await import("@/lib/projects/files/image-variant-service");
   const { listGlossaryTermsForProject } = await import("@/lib/glossary/query-glossary-terms");
+  const { projectSearchesGuidelines } =
+    await import("@/lib/knowledge-memory/live-project-guidelines");
+  const { resolveWorkspaceKnowledgeFlag } = await import("@/lib/flags/workspace-flags");
   // Reviewed text layers are free to read. Extraction is a model call, so it runs
-  // only when the project has glossary terms to match.
+  // only when the project has glossary terms or guidelines to match.
   const hasGlossaryTerms =
     (
       await listGlossaryTermsForProject({
@@ -897,11 +1101,17 @@ export async function readImageSourceTextForJobStep(input: {
         maxPairs: 1,
       })
     ).length > 0;
+  const allowExtraction =
+    hasGlossaryTerms ||
+    ((await resolveWorkspaceKnowledgeFlag({ organizationId: input.organizationId }).catch(
+      () => false,
+    )) &&
+      (await projectSearchesGuidelines(input)));
   const result = await readStoredImageText({
     organizationId: input.organizationId,
     projectId: input.projectId,
     storedFileId: input.storedFileId,
-    allowExtraction: hasGlossaryTerms,
+    allowExtraction,
   });
   return result.ok ? result.value : "";
 }
@@ -913,6 +1123,8 @@ export async function localizeVideoVariantForJobStep(input: {
   targetLocale: string;
   sourceLocale?: string | null;
   sourceStoredFileId: string;
+  /** The job's version branch; its variant is never stored over another branch's. */
+  branchName?: string | null;
   sourceJobId: string;
   createdByUserId?: string | null;
 }) {
@@ -926,6 +1138,7 @@ export async function localizeVideoVariantForJobStep(input: {
   const version = await getRepositorySourceFileVersionForStoredFile({
     fileId: input.sourceStoredFileId,
     organizationId: input.organizationId,
+    branchName: input.branchName,
   });
 
   const filename = localizedVideoOutputFilename(
@@ -980,6 +1193,10 @@ export async function localizeVideoVariantForJobStep(input: {
   };
 }
 
+/**
+ * Records strings as work for the job in Reports after it started: the project had a translation,
+ * which failed a check, so the model or a person has to do it again.
+ */
 export async function captureFileAnalysisStep(input: {
   organizationId: string;
   projectId: string;
@@ -989,15 +1206,14 @@ export async function captureFileAnalysisStep(input: {
   sourceEntries: Record<string, string>;
 }) {
   "use step";
-  try {
-    const { captureAnalysis } = await import("@/lib/reporting/capture");
-    await captureAnalysis(input);
-  } catch (error) {
-    console.warn("[file-translation-workflow] analysis capture failed", {
-      jobId: input.jobId,
-      error,
-    });
-  }
+  const { captureAnalysis } = await import("@/lib/reporting/capture");
+  await captureAnalysis({
+    ...input,
+    // A file job's memory units are keyed by the string key they were translated under.
+    segmentContexts: Object.fromEntries(
+      Object.keys(input.sourceEntries).map((key) => [key, { segmentKey: key }]),
+    ),
+  });
 }
 
 export async function captureFileCompletionsStep(input: {

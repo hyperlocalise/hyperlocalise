@@ -18,11 +18,11 @@ onto stamped text nodes.
 ```bash
 cd apps/figma-plugin
 vp install
-vp run dev   # talks to http://localhost:3000
+vp run dev   # talks to http://localhost:3000, and go-svc on http://localhost:8080
 ```
 
 Vite writes `dist/ui.html` and `dist/code.js`. `vp run build` embeds
-`https://www.hyperlocalise.com` instead (see `vite/app-url.ts`). Import the plugin in Figma using `manifest.json`.
+`https://www.hyperlocalise.com` and `https://api.hyperlocalise.com` instead (see `vite/app-url.ts`). Import the plugin in Figma using `manifest.json`.
 
 1. In Figma, go to **Plugins → Development → Import plugin from manifest…**
 2. Select `apps/figma-plugin/manifest.json`.
@@ -116,6 +116,14 @@ For projects whose strings already exist as keys (for example repository JSON), 
   visual context with a marker per key (`POST …/visual-context`). Re-sending a frame
   replaces its screenshot. The file link (Share → Copy link) is asked for on first send
   and saved in root plugin data because published plugins cannot read `figma.fileKey`.
+- **Send HTML previews** converts each top-level frame with linked layers into a portable
+  HTML preview bundle (`.hlpreview.zip`, see
+  [`docs/adr/2026-12-21-figma-frame-html-previews-design.md`](../../docs/adr/2026-12-21-figma-frame-html-previews-design.md))
+  and sends it to go-svc (`POST /v1/figma/projects/{projectId}/visual-context/previews`), one
+  frame at a time. The panel lists each frame's fidelity, the strings go-svc could not connect,
+  its warnings, and the problems of a refused bundle. A bundle over 25 MB, or for a project of
+  another TMS, is saved to disk instead. `src/frame-preview-sandbox.ts` reads the frame;
+  `src/frame-preview.ts` writes the HTML and labels its fidelity.
 - **Preview** writes one locale's current translations onto linked layers
   (`POST …/keys/translations`) and flags overflow and character-limit breaks. **Restore
   source** puts the original text back.

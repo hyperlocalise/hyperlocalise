@@ -80,6 +80,7 @@ describe("runApplyJobTemplateAction", () => {
     const result = await runApplyJobTemplateAction(
       {
         ...base,
+        visualWorkflowId: "workflow_1",
         afterJobId: ["job_ai"],
         dueAt: "2026-12-20T17:00:00Z",
         stepAssignments: {
@@ -101,6 +102,7 @@ describe("runApplyJobTemplateAction", () => {
         organizationId: "org_1",
         templateId: "tpl_1",
         idempotencyKey: "visual-workflow:run_1/apply_job_template/-1",
+        visualWorkflowId: "workflow_1",
         body: {
           projectId: "proj_1",
           sourceFileIds: ["file_1"],

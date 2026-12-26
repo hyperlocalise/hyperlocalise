@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -546,7 +547,8 @@ func decodeEntriesCommandStrings(raw []byte) (map[string]string, error) {
 	}
 	out := make(map[string]string, len(payload))
 	for key, value := range payload {
-		if key == translationfileparser.DocumentEntriesMetaKey {
+		if strings.HasPrefix(key, "__hl_") {
+			// Reserved: the document envelope and the file order.
 			continue
 		}
 		var text string
@@ -623,6 +625,7 @@ func TestEntriesCommandReadsXLSXTargetColumnWithSourceLocale(t *testing.T) {
 	}
 
 	target := run("--source-locale", "en", "--locale", "fr")
+	delete(target, translationfileparser.EntriesOrderMetaKey)
 	if len(target) != 1 {
 		t.Fatalf("expected only translated cells, got %#v", target)
 	}
@@ -660,12 +663,28 @@ func TestEntriesCommandReadsDOCXParagraphsWithContext(t *testing.T) {
 	if err := root.Execute(); err != nil {
 		t.Fatalf("execute entries: %v", err)
 	}
-	var payload map[string]struct {
+	var raw map[string]json.RawMessage
+	if err := json.Unmarshal(out.Bytes(), &raw); err != nil {
+		t.Fatalf("decode output %s: %v", out.Bytes(), err)
+	}
+	var order []string
+	if err := json.Unmarshal(raw[translationfileparser.EntriesOrderMetaKey], &order); err != nil {
+		t.Fatalf("decode order %s: %v", out.Bytes(), err)
+	}
+	if want := []string{"word/document.xml#0"}; !slices.Equal(order, want) {
+		t.Fatalf("order = %v, want %v", order, want)
+	}
+	delete(raw, translationfileparser.EntriesOrderMetaKey)
+	payload := map[string]struct {
 		Text    string `json:"text"`
 		Context string `json:"context"`
-	}
-	if err := json.Unmarshal(out.Bytes(), &payload); err != nil {
-		t.Fatalf("decode output %s: %v", out.Bytes(), err)
+	}{}
+	for key, value := range raw {
+		entry := payload[key]
+		if err := json.Unmarshal(value, &entry); err != nil {
+			t.Fatalf("decode entry %s: %v", value, err)
+		}
+		payload[key] = entry
 	}
 	if len(payload) != 1 {
 		t.Fatalf("expected only the lettered paragraph, got %+v", payload)

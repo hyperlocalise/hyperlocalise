@@ -1,0 +1,44 @@
+---
+title: "v1.19.0"
+description: "Hyperlocalise CLI v1.19.0: hl sync build downloads a zip of translations, hl sync push --translations uploads existing translations, export options on hl sync pull, and locale code mapping with platform tokens in paths."
+---
+
+`hl sync build` exports many translated files from Hyperlocalise at once and downloads them as one zip, and `hl sync push --translations` uploads the translations already in your repository. `hl sync pull` can now export from a version branch, take only approved translations and skip untranslated strings or files. Target paths can use the project's locale code mapping, `locales.mapping` in `i18n.yml`, and platform tokens such as `{{androidCode}}` and `{{iosCode}}`.
+
+[View the GitHub release](https://github.com/hyperlocalise/hyperlocalise/releases/tag/v1.19.0) · [Full changelog](https://github.com/hyperlocalise/hyperlocalise/compare/v1.18.0...v1.19.0)
+
+## Features
+
+- Add [`hl sync build`](/cli/commands/sync-pull#build-a-zip) ([#3844](https://github.com/hyperlocalise/hyperlocalise/pull/3844)). It starts an export on Hyperlocalise, waits for it to finish, and writes one zip (`--zip`, default `translations.zip`):
+  - `--locale` and `--source-path` choose what to build. By default it builds every target locale and every file on the branch.
+  - `--path-template` sets each file's path in the zip, with `{{sourcePath}}`, `{{sourceDir}}`, `{{sourceName}}`, `{{sourceExt}}` and the locale tokens. Default: `{{target}}/{{sourcePath}}`.
+  - Also accepts `--branch`, `--approved-only`, `--skip-untranslated-strings`, `--skip-untranslated-files`, `--timeout` (default `30m`) and `--output text|json`.
+  - Lists skipped files and files that couldn't be exported, and exits non-zero when the build fails, times out or can't export a file.
+- [`hl sync pull`](/cli/commands/sync-pull) gains export options on the Hyperlocalise API path ([#3844](https://github.com/hyperlocalise/hyperlocalise/pull/3844)):
+  - `--branch` exports from a version branch (default `main`). An unknown branch fails the pull.
+  - `--approved-only` exports only approved translations.
+  - `--skip-untranslated-strings` leaves untranslated strings out instead of writing the source text. JSON, JSONC and YAML only; other formats are reported as failed files.
+  - `--skip-untranslated-files` doesn't write a file that has no translated strings, and reports it under `untranslated`.
+  - `--concurrency` sets how many files download at once (default `4`).
+  - `--output json` adds `untranslated`, `failed` and `failures` to the report.
+- [`hl sync push --translations`](/cli/commands/sync-push#upload-existing-translations) uploads each target locale's existing local file after the sources ([#3844](https://github.com/hyperlocalise/hyperlocalise/pull/3844)):
+  - `--import-status` sets the status of imported translations: `needs_review` (default), `approve_changed` or `approved`.
+  - `--allow-equal-to-source` imports translations identical to the source, and `--overwrite-approved` replaces approved translations.
+  - `--wait` waits until each file is processed (`--wait-timeout`, default `10m`). Push exits non-zero when a translation upload fails.
+  - `hl sync push` also gains `--branch` to upload to a version branch.
+- [Locale codes in paths](/cli/configuration/path-templates#locale-codes-in-paths) ([#3844](https://github.com/hyperlocalise/hyperlocalise/pull/3844)):
+  - The new `locales.mapping` in `i18n.yml` maps a locale to the code written into `{{target}}` and `[locale]`, for example `pt-BR: pt_BR`. On the Hyperlocalise API path it's merged over the project's locale code mapping, and the config wins.
+  - New path tokens: `{{androidCode}}` (`pt-rBR`, `b+zh+Hans`), `{{iosCode}}` (`zh-CN` becomes `zh-Hans`), `{{twoLetterCode}}` (`pt`) and `{{underscoreLocale}}` (`pt_BR`).
+
+## Fixes
+
+- Project locale codes such as `..` that would write outside the locale folder are rejected ([#3847](https://github.com/hyperlocalise/hyperlocalise/pull/3847)).
+- Glossary QA matches the target term exactly, so a near form of an approved term no longer passes, and a near form of a forbidden term is no longer flagged ([#3849](https://github.com/hyperlocalise/hyperlocalise/pull/3849)).
+- Translated files are written for the target locale ([#3835](https://github.com/hyperlocalise/hyperlocalise/pull/3835)):
+  - A multi-language CSV or TSV gets each translation in the target locale's column (`fr-FR`, `fr_FR`, or `fr` when no column names the region).
+  - A Rails-style YAML file whose only top-level key is the source locale (`en:`) gets the target locale as that key.
+  - Word and PowerPoint files are marked with the target language, and right-to-left languages are set to read right to left.
+
+## Maintenance
+
+- Update Go dependencies ([#3840](https://github.com/hyperlocalise/hyperlocalise/pull/3840)).

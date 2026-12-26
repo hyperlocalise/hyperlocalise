@@ -11,7 +11,7 @@
 //	AISDK_LIVE_VIDEO=/path/to/clip.mp4
 //	AISDK_LIVE_AUDIO=/path/to/voice.mp3
 //	AISDK_LIVE_PDF=/path/to/brand-book.pdf
-//	AISDK_LIVE_MODEL=google/gemini-decision-1 (default)
+//	AISDK_LIVE_MODEL=google/gemini-decision-2 (default)
 //
 // Each test logs latency, token usage, and the answering model so the ADR can
 // record real numbers.

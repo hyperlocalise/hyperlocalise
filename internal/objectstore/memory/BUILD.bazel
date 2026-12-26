@@ -1,0 +1,19 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "memory",
+    srcs = ["store.go"],
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/objectstore/memory",
+    visibility = ["//:__subpackages__"],
+    deps = ["//internal/objectstore"],
+)
+
+go_test(
+    name = "memory_test",
+    srcs = ["store_test.go"],
+    embed = [":memory"],
+    deps = [
+        "//internal/objectstore",
+        "@com_github_stretchr_testify//require",
+    ],
+)

@@ -117,7 +117,7 @@ describe("cancelNativeJob", () => {
     return { organization, user, machine, edit, proofread, statusOf };
   }
 
-  it("skips a step: the task that comes after opens", async () => {
+  it("without cascade, leaves the tasks after it waiting: a cancelled step opens nothing", async () => {
     const t = await chain();
     const result = await cancelNativeJob({
       organizationId: t.organization.id,
@@ -127,7 +127,29 @@ describe("cancelNativeJob", () => {
     });
     expect(isOk(result) && result.value.laterJobIds).toEqual([]);
 
-    await openWaitingTasks(db, { organizationId: t.organization.id });
+    expect(await openWaitingTasks(db, { organizationId: t.organization.id })).toBe(0);
+    expect(await t.statusOf(t.machine.id)).toBe("cancelled");
+    expect(await t.statusOf(t.edit.id)).toBe("queued");
+    expect(await t.statusOf(t.proofread.id)).toBe("queued");
+
+    // The waiting tasks can still be cancelled by hand.
+    const edit = await cancelNativeJob({
+      organizationId: t.organization.id,
+      jobId: t.edit.id,
+      actorUserId: t.user.id,
+      accessWhere: eq(schema.jobs.organizationId, t.organization.id),
+      cascade: true,
+    });
+    expect(isOk(edit) && edit.value.laterJobIds).toEqual([t.proofread.id]);
+  });
+
+  it("opens the task after a job only once that job is marked done", async () => {
+    const t = await chain();
+    await db
+      .update(schema.jobs)
+      .set({ status: "succeeded" })
+      .where(eq(schema.jobs.id, t.machine.id));
+    expect(await openWaitingTasks(db, { organizationId: t.organization.id })).toBe(1);
     expect(await t.statusOf(t.edit.id)).toBe("waiting_for_review");
     expect(await t.statusOf(t.proofread.id)).toBe("queued");
   });

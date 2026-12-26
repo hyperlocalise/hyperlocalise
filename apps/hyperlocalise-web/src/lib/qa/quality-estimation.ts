@@ -26,8 +26,8 @@ import {
   mqmDimensions,
   mqmSubcategoriesByDimension,
   type QeAnnotatedError,
-} from "./mqm";
-import { QA_DOMAIN_PROFILES, type QaDomain } from "./quality-domains";
+} from "@/packages/qa/setting-checks/mqm";
+import { QA_DOMAIN_PROFILES, type QaDomain } from "@/packages/qa/setting-checks/quality-domains";
 
 /**
  * Per-segment quality estimation (QE): a language model reads each source and translation,
@@ -103,18 +103,22 @@ export type QeGenerate = (input: {
   onUsage?: QeUsageHandler;
 }) => Promise<QeModelOutput>;
 
-const defaultGenerate: QeGenerate = async ({ prompt, abortSignal, onUsage }) => {
-  const result = await generateText({
-    model: getHyperlocaliseAgentModel(),
-    output: Output.object({ schema: qeOutputSchema }),
-    temperature: 0,
-    abortSignal,
-    prompt,
-  });
-  const tokenUsage = extractGenerateResultTokenUsage(result);
-  if (tokenUsage) onUsage?.(tokenUsage);
-  return result.output;
-};
+export function qualityGenerator(model: import("ai").LanguageModel): QeGenerate {
+  return async ({ prompt, abortSignal, onUsage }) => {
+    const result = await generateText({
+      model,
+      output: Output.object({ schema: qeOutputSchema }),
+      temperature: 0,
+      abortSignal,
+      prompt,
+    });
+    const tokenUsage = extractGenerateResultTokenUsage(result);
+    if (tokenUsage) onUsage?.(tokenUsage);
+    return result.output;
+  };
+}
+const defaultGenerate: QeGenerate = (input) =>
+  qualityGenerator(getHyperlocaliseAgentModel())(input);
 
 export function buildQualityEstimatePrompt(input: QeBatchInput) {
   const guidance = QA_DOMAIN_PROFILES[input.domain].estimatorGuidance;

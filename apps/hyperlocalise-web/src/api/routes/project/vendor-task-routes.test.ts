@@ -26,10 +26,15 @@ import type { OrganizationMembershipRole } from "@/lib/database/types";
 import {
   findOwnedFileTask,
   resolveTaskRouteProjectAccess,
+  TASK_PASSAGE_MAX_LENGTH,
   taskRouteAccessCovers,
   taskRouteAccessIsTaskScoped,
 } from "@/lib/projects/jobs/task-access";
 import { ensureTeamMembership } from "@/lib/teams/default-workspace-team";
+import {
+  generateContentEditorAiRecommendation,
+  loadContentEditorSegmentConcordance,
+} from "@/lib/translation/content-editor-core";
 
 import { insertStoredSourceFile } from "../public-jobs/public-jobs.fixture";
 import { createProjectTestFixture } from "./project.fixture";
@@ -60,13 +65,17 @@ vi.mock("@/api/billing/ai-features-response", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/api/billing/ai-features-response")>()),
   rejectIfAiFeaturesUnavailable: vi.fn(async () => null),
 }));
-vi.mock("@/lib/translation/content-editor-core", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/translation/content-editor-core")>()),
-  generateContentEditorAiRecommendation: vi.fn(async () => ({
-    ok: true,
-    value: { text: "Bonjour" },
-  })),
-}));
+vi.mock("@/lib/translation/content-editor-core", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@/lib/translation/content-editor-core")>();
+  return {
+    ...original,
+    loadContentEditorSegmentConcordance: vi.fn(original.loadContentEditorSegmentConcordance),
+    generateContentEditorAiRecommendation: vi.fn(async () => ({
+      ok: true,
+      value: { text: "Bonjour" },
+    })),
+  };
+});
 
 const fixture = createProjectTestFixture();
 
@@ -214,10 +223,9 @@ async function setUp(
     otherFile,
     addFile,
     addTask,
-    markDone: (jobId: string) => request("POST", `/jobs/${jobId}/mark-done`),
-    suggest: (targetLocale: string, sourceText = "Hello") =>
+    suggest: (targetLocale: string, sourceText = "Hello", sourcePath = "locales/app.json") =>
       request("POST", `/projects/${project.id}/files/detail/cat/recommendation`, {
-        sourcePath: "locales/app.json",
+        sourcePath,
         sourceLocale: "en-US",
         targetLocale,
         key: "greeting",
@@ -251,62 +259,13 @@ async function jobStatus(jobId: string) {
   return job?.status;
 }
 
-describe("Mark done for a vendor", () => {
-  it("finishes an open task they own, and then the task is no longer theirs to act on", async () => {
-    const s = await setUp("vendor");
-    const task = await s.addTask({ step: "edit" });
-
-    await db
-      .update(schema.jobs)
-      .set({ createdByUserId: s.adminId, workflowRunId: "run_secret", lastError: "secret error" })
-      .where(eq(schema.jobs.id, task));
-
-    const response = await s.markDone(task);
-    expect(response.status).toBe(200);
-    const body = await response.text();
-    expect((JSON.parse(body) as { job: { status: string } }).job.status).toBe("succeeded");
-    // The reply says it is done, and nothing about who made the job or how it ran.
-    for (const hidden of [s.adminId, "run_secret", "secret error", s.file.storedFileId]) {
-      expect(body).not.toContain(hidden);
-    }
-    expect(await jobStatus(task)).toBe("succeeded");
-
-    expect((await s.markDone(task)).status).toBe(404);
-  });
-
-  it("does not finish anything else", async () => {
-    const s = await setUp("vendor");
-    const earlier = await s.addTask({ ownerUserId: s.adminId });
-    const cases: Array<[string, string]> = [
-      ["another person's task", earlier],
-      ["a waiting task", await s.addTask({ status: "queued", afterJobId: earlier })],
-      ["a translate task", await s.addTask({ kind: "translation", step: "translate" })],
-      ["a task on chosen strings", await s.addTask({ storedFileId: null })],
-    ];
-    for (const [name, jobId] of cases) {
-      const before = await jobStatus(jobId);
-      expect((await s.markDone(jobId)).status, name).toBe(404);
-      expect(await jobStatus(jobId), name).toBe(before);
-    }
-  });
-
-  it("is not helped by a team they were left in", async () => {
-    const s = await setUp("vendor");
-    await s.joinProjectTeam();
-    const adminsTask = await s.addTask({ ownerUserId: s.adminId });
-    expect((await s.markDone(adminsTask)).status).toBe(404);
-    expect(await jobStatus(adminsTask)).toBe("waiting_for_review");
-  });
-
-  it("is refused on every other job action", async () => {
+describe("the job routes for a vendor", () => {
+  it("is refused: their tasks are read and finished through go-svc", async () => {
     const s = await setUp("vendor");
     const task = await s.addTask();
     for (const [method, path] of [
       ["GET", `/jobs/${task}`],
       ["PATCH", `/jobs/${task}`],
-      ["POST", `/jobs/${task}/cancel`],
-      ["POST", `/jobs/${task}/retry`],
-      ["POST", `/jobs/${task}/mark-failed`],
       ["GET", `/projects/${s.project.id}/jobs`],
       ["GET", `/projects/${s.project.id}`],
       ["GET", `/projects`],
@@ -315,37 +274,6 @@ describe("Mark done for a vendor", () => {
       expect(response.status, `${method} ${path}`).toBe(403);
     }
     expect(await jobStatus(task)).toBe("waiting_for_review");
-  });
-});
-
-describe("Mark done for a task owner outside the project's team", () => {
-  it("lets a translator finish a task they own", async () => {
-    const s = await setUp("translator");
-    const task = await s.addTask();
-    expect((await s.markDone(task)).status).toBe(200);
-    expect(await jobStatus(task)).toBe("succeeded");
-  });
-
-  it("still hides a task that is not theirs", async () => {
-    const s = await setUp("translator");
-    const adminsTask = await s.addTask({ ownerUserId: s.adminId });
-    expect((await s.markDone(adminsTask)).status).toBe(404);
-  });
-
-  it("still refuses a member, who cannot work on jobs", async () => {
-    const s = await setUp("member");
-    const task = await s.addTask();
-    expect((await s.markDone(task)).status).toBe(403);
-    expect(await jobStatus(task)).toBe("waiting_for_review");
-  });
-
-  it("changes nothing for a translator on the team", async () => {
-    const s = await setUp("translator");
-    await s.joinProjectTeam();
-    const adminsTask = await s.addTask({ ownerUserId: s.adminId });
-    // On the team they can see it, but only its owner or a reviewer may finish it.
-    expect((await s.markDone(adminsTask)).status).toBe(403);
-    expect((await s.markDone(await s.addTask())).status).toBe(200);
   });
 });
 
@@ -500,10 +428,24 @@ describe("the task's file", () => {
     expect(await s.errorCode(await s.download(s.file.sourcePath, "de-DE"))).toBe(
       "project_not_found",
     );
-    // Past the access check, the route answers with the file itself.
+    // Past the access check, the route goes on to write the file. The fixture's upload has
+    // no readable content, so the file itself cannot be written.
     const own = await s.download(s.file.sourcePath, "fr-FR");
-    expect(own.status).toBe(200);
-    expect(own.headers.get("content-disposition")).toContain("app-fr-FR.json");
+    expect(await s.errorCode(own)).toBe("translation_file_unavailable");
+  });
+
+  it("gives a vendor a pseudo-translation of the task's file only", async () => {
+    const s = await setUp("vendor");
+    await s.addTask({ targetLocales: ["fr-FR"] });
+    const pseudo = (sourcePath: string) =>
+      s.request(
+        "GET",
+        `/projects/${s.project.id}/files/translations/download?sourcePath=${encodeURIComponent(sourcePath)}&pseudo=true&locale=en-XC`,
+      );
+
+    expect(await s.errorCode(await pseudo(s.otherFile.sourcePath))).toBe("project_not_found");
+    // Past the access check: no go-svc runs here to change the text.
+    expect((await pseudo(s.file.sourcePath)).status).not.toBe(404);
   });
 
   it("does not open the default branch's file to a task on another branch of that path", async () => {
@@ -563,10 +505,10 @@ describe("the task's file", () => {
 });
 
 describe("creating a job with an owner", () => {
-  it("gives a vendor a proofread task on a file, and no other job", async () => {
+  it("gives a vendor a translate or proofread task on a file, never the agent's job", async () => {
     const s = await setUp("vendor");
     const headers = await fixture.authHeadersFor(s.admin);
-    const create = (kind: "proofread" | "translation") =>
+    const create = (kind: "proofread" | "translation", extra: Record<string, unknown> = {}) =>
       app.request(
         `http://localhost/api/orgs/${s.admin.organization.slug}/projects/${s.project.id}/jobs`,
         {
@@ -583,22 +525,47 @@ describe("creating a job with an owner", () => {
               sourceLocale: "en-US",
               targetLocales: ["fr-FR"],
             },
+            ...extra,
           }),
         },
       );
+    const stored = async (response: Response) => {
+      const { job } = (await response.json()) as { job: { id: string } };
+      const [row] = await db
+        .select({
+          ownerUserId: schema.jobs.ownerUserId,
+          assigneeType: schema.jobs.assigneeType,
+          status: schema.jobs.status,
+        })
+        .from(schema.jobs)
+        .where(eq(schema.jobs.id, job.id));
+      return row;
+    };
 
-    const refused = await create("translation");
+    // A translation given to the agent has no owner, so a vendor never holds it.
+    const refused = await create("translation", { assignToAgent: true });
     expect(refused.status).toBe(400);
-    expect(await s.errorCode(refused)).toBe("vendor_owner_not_allowed");
+    expect(await s.errorCode(refused)).toBe("invalid_job_assignees");
 
-    const made = await create("proofread");
-    expect(made.status).toBe(201);
-    const { job } = (await made.json()) as { job: { id: string } };
-    const [stored] = await db
-      .select({ ownerUserId: schema.jobs.ownerUserId })
-      .from(schema.jobs)
-      .where(eq(schema.jobs.id, job.id));
-    expect(stored?.ownerUserId).toBe(s.personId);
+    // Without the agent, a translation with an owner is a translate task for that person.
+    const translate = await create("translation");
+    expect(translate.status).toBe(201);
+    expect(await stored(translate)).toEqual({
+      ownerUserId: s.personId,
+      assigneeType: "user",
+      status: "waiting_for_review",
+    });
+
+    const proofread = await create("proofread", {
+      fileInput: {
+        sourceFileId: s.otherFile.storedFileId,
+        fileFormat: "json",
+        sourceLocale: "en-US",
+        targetLocales: ["fr-FR"],
+      },
+    });
+    expect(proofread.status).toBe(201);
+    expect((await stored(proofread))?.ownerUserId).toBe(s.personId);
   });
 });
 
@@ -721,10 +688,55 @@ describe("the AI suggestion through a task", () => {
 
     expect((await s.suggest("fr-FR")).status).toBe(200);
     expect((await s.suggest("de-DE")).status).toBe(404);
-    expect((await s.suggest("fr-FR", "Only in the other file")).status).toBe(404);
+    expect(
+      (await s.suggest("fr-FR", "Only in the other file", s.otherFile.sourcePath)).status,
+    ).toBe(404);
 
     await db.update(schema.jobs).set({ status: "succeeded" }).where(eq(schema.jobs.id, task));
     expect((await s.suggest("fr-FR")).status).toBe(404);
+    expect((await s.suggest("fr-FR", "Bonjour tout le monde")).status).toBe(404);
+  });
+
+  it("is given for a passage of the task's file, without looking the passage up", async () => {
+    const s = await setUp("vendor");
+    await s.addTask();
+    vi.mocked(loadContentEditorSegmentConcordance).mockClear();
+    vi.mocked(generateContentEditorAiRecommendation).mockClear();
+
+    // A sentence of the translation: no string of the task has it as its source.
+    expect((await s.suggest("fr-FR", "Bonjour tout le monde")).status).toBe(200);
+    expect((await s.suggest("fr-FR", "Only in the other file")).status).toBe(200);
+    expect((await s.suggest("de-DE", "Hallo zusammen")).status).toBe(404);
+
+    expect(loadContentEditorSegmentConcordance).not.toHaveBeenCalled();
+    const calls = vi.mocked(generateContentEditorAiRecommendation).mock.calls;
+    expect(calls).toHaveLength(2);
+    for (const [input] of calls) {
+      // Empty, not missing: missing ones would be looked up by the text.
+      expect(input).toMatchObject({ glossaryTerms: [], translationMemoryMatches: [] });
+    }
+  });
+
+  it("looks up only the task's strings inside a passage", async () => {
+    const s = await setUp("vendor");
+    await s.addTask();
+    vi.mocked(loadContentEditorSegmentConcordance).mockClear();
+
+    expect((await s.suggest("fr-FR", "# Hello\n\nOnly in the other file")).status).toBe(200);
+
+    expect(loadContentEditorSegmentConcordance).toHaveBeenCalledTimes(1);
+    expect(loadContentEditorSegmentConcordance).toHaveBeenCalledWith(
+      expect.objectContaining({ sourceText: "Hello", targetLocale: "fr-FR" }),
+    );
+  });
+
+  it("refuses a passage that is too long", async () => {
+    const s = await setUp("vendor");
+    await s.addTask();
+
+    const response = await s.suggest("fr-FR", "a".repeat(TASK_PASSAGE_MAX_LENGTH + 1));
+    expect(response.status).toBe(400);
+    expect(await s.errorCode(response)).toBe("passage_too_long");
   });
 
   it("follows the person's role: refused to a vendor whose role runs no AI actions", async () => {
@@ -797,12 +809,15 @@ describe("a task given to a vendor team", () => {
     expect((await patch({ ownerTeamId: teamId })).status).toBe(200);
     expect(await ownerOf(task)).toEqual({ ownerUserId: null, ownerTeamId: teamId });
 
-    // Only an open or waiting task on a file, and only a vendor team.
+    // Only an open or waiting task on a file, and only a vendor team. An open translate task on a
+    // file is one; an AI translation job is not.
     const translate = await s.addTask({ kind: "translation", step: "translate" });
-    const translateResponse = await s.request("PATCH", `/jobs/${translate}`, {
-      ownerTeamId: teamId,
-    });
-    expect(await s.errorCode(translateResponse)).toBe("team_not_assignable");
+    expect((await s.request("PATCH", `/jobs/${translate}`, { ownerTeamId: teamId })).status).toBe(
+      200,
+    );
+    const aiJob = await s.addTask({ kind: "translation", status: "queued" });
+    const aiResponse = await s.request("PATCH", `/jobs/${aiJob}`, { ownerTeamId: teamId });
+    expect(await s.errorCode(aiResponse)).toBe("team_not_assignable");
     const finished = await s.addTask({ ownerUserId: s.adminId, status: "succeeded" });
     const finishedResponse = await s.request("PATCH", `/jobs/${finished}`, {
       ownerTeamId: teamId,

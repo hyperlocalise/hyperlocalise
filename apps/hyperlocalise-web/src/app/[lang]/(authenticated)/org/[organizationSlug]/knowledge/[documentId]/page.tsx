@@ -1,8 +1,7 @@
-import { hasCapability } from "@/api/auth/policy";
 import { FeatureTeaserPage } from "@/components/feature-teaser/feature-teaser-page";
 import { autumnFeatureIds } from "@/lib/billing/autumn-ids";
 import { getAutumnWorkspaceBooleanFeatureEnabled } from "@/lib/flags/workspace-flags";
-import { requireAppAuthContext } from "@/lib/workos/app-auth";
+import { requireAppCapability } from "@/lib/workos/app-auth";
 import { generateAuthenticatedPageMetadata } from "@/lib/seo/authenticated-page-metadata";
 
 import { GuidelineDocumentDetailContent } from "../_components/guideline-document-detail-content";
@@ -25,21 +24,21 @@ async function GuidelineDocumentLoader({
   params: Promise<{ organizationSlug: string; documentId: string }>;
 }) {
   const { organizationSlug, documentId } = await params;
-  const auth = await requireAppAuthContext({ organizationSlug });
+  const auth = await requireAppCapability("workspace:update", { organizationSlug });
   const knowledgeEnabled = await getAutumnWorkspaceBooleanFeatureEnabled(
     autumnFeatureIds.guidelines,
     auth,
   );
 
   if (!knowledgeEnabled) {
-    return <FeatureTeaserPage feature="guideline" scope="workspace" />;
+    return <FeatureTeaserPage feature="guideline" />;
   }
 
   return (
     <GuidelineDocumentDetailContent
       organizationSlug={organizationSlug}
       documentId={documentId}
-      canUpdate={hasCapability(auth.membership.role, "workspace:update")}
+      canUpdate
     />
   );
 }

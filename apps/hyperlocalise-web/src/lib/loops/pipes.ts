@@ -13,7 +13,7 @@
 import { eq } from "drizzle-orm";
 
 import { db, schema } from "@/lib/database/client";
-import { getPipesAccountStatus, loadPipesApiKey, upsertPipesApiKey } from "@/lib/pipes/accounts";
+import { getPipesAccountStatus, loadPipesApiKey } from "@/lib/pipes/accounts";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
 
 import { LOOPS_PIPES_SLUG } from "./constants";
@@ -29,19 +29,9 @@ const LOOPS_NOT_CONNECTED: LoopsPipesError = {
   message: "Connect Loops in Integrations before using it.",
 };
 
-const LOOPS_API_KEY_REQUIRED: LoopsPipesError = {
-  code: "loops_api_key_required",
-  message: "Paste a Loops API key to connect.",
-};
-
 const LOOPS_NEEDS_REAUTHORIZATION: LoopsPipesError = {
   code: "loops_pipes_needs_reauthorization",
   message: "Reconnect Loops in Integrations, then try again.",
-};
-
-const LOOPS_PIPES_PROVIDER_MISSING: LoopsPipesError = {
-  code: "loops_pipes_provider_missing",
-  message: "Loops isn't available yet. Contact support to turn it on.",
 };
 
 function mapPipesError(code: string): LoopsPipesError {
@@ -101,32 +91,6 @@ export async function loadLoopsPipesApiKey(input: {
     workosUserId: input.workosUserId,
   });
   if (isErr(result)) {
-    return err(mapPipesError(result.error.code));
-  }
-  return ok(result.value);
-}
-
-export async function saveLoopsPipesApiKey(input: {
-  localOrganizationId: string;
-  workosUserId: string;
-  apiKey: string;
-}): Promise<Result<LoopsPipesConnectionStatus, LoopsPipesError>> {
-  if (!input.apiKey.trim()) {
-    return err(LOOPS_API_KEY_REQUIRED);
-  }
-
-  const result = await upsertPipesApiKey({
-    provider: LOOPS_PIPES_SLUG,
-    localOrganizationId: input.localOrganizationId,
-    workosUserId: input.workosUserId,
-    secret: input.apiKey,
-  });
-  if (isErr(result)) {
-    // At save time the key was already validated, so "not connected" means
-    // WorkOS itself does not know the loops provider yet.
-    if (result.error.code === "pipes_not_connected") {
-      return err(LOOPS_PIPES_PROVIDER_MISSING);
-    }
     return err(mapPipesError(result.error.code));
   }
   return ok(result.value);

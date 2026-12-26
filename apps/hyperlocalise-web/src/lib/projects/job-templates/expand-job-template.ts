@@ -14,13 +14,23 @@ import { err, ok, type Result } from "@/lib/primitives/result/results";
 import type { DifferentReviewer } from "@/lib/projects/jobs/different-reviewer";
 
 import {
+  JOB_TEMPLATE_STEP_ORDER_ERROR_CODE,
+  jobTemplateStepOrderError,
   MAX_JOB_TEMPLATE_APPLY_JOBS,
   type JobTemplateHead,
   type JobTemplateResolvedAssignment,
   type JobTemplateStep,
+  type JobTemplateStepKind,
 } from "./job-template-types";
 
 const HOUR_MS = 60 * 60 * 1000;
+
+/** The task step (`VisualTaskStep`) each template step makes. */
+const TASK_STEP_FOR_TEMPLATE_STEP: Record<JobTemplateStepKind, ExpandedJobTemplateStep["step"]> = {
+  translate: "translate",
+  post_edit: "edit",
+  proofread: "proofread",
+};
 
 export type ExpandJobTemplateInput = {
   template: { id: string; revision: number; head: JobTemplateHead; steps: JobTemplateStep[] };
@@ -39,7 +49,7 @@ export type ExpandJobTemplateInput = {
 /** One task to make, with everything but the job it comes after. */
 export type ExpandedJobTemplateStep = {
   stepId: string;
-  step: "edit" | "proofread";
+  step: "translate" | "edit" | "proofread";
   titlePrefix?: string;
   assignment: JobTemplateResolvedAssignment;
   dueAt?: Date;
@@ -69,6 +79,8 @@ export type ExpandJobTemplateError = {
     | "job_template_too_many_jobs"
     | "job_template_same_assignee"
     | "job_template_after_with_ai_head"
+    | "job_template_after_with_translate_step"
+    | typeof JOB_TEMPLATE_STEP_ORDER_ERROR_CODE
     | "job_template_no_target_locales";
   message: string;
   details?: Record<string, unknown>;
@@ -89,6 +101,17 @@ export function expandJobTemplate(
     return err({
       code: "job_template_after_with_ai_head",
       message: "A template that starts with AI translation cannot come after another job.",
+    });
+  }
+  // A template saved before the rule, or edited outside the app, is checked again here.
+  const orderError = jobTemplateStepOrderError(template.head, template.steps);
+  if (orderError) {
+    return err({ code: JOB_TEMPLATE_STEP_ORDER_ERROR_CODE, message: orderError });
+  }
+  if (input.after && template.steps[0]?.step === "translate") {
+    return err({
+      code: "job_template_after_with_translate_step",
+      message: "A template that starts with a translate step cannot come after another job.",
     });
   }
   if (input.targetLocales.length === 0) {
@@ -177,7 +200,7 @@ export function expandJobTemplate(
                 : undefined;
           return {
             stepId: step.id,
-            step: step.step === "post_edit" ? "edit" : "proofread",
+            step: TASK_STEP_FOR_TEMPLATE_STEP[step.step],
             ...(step.title ? { titlePrefix: step.title } : {}),
             assignment: assignments[index],
             ...(dueAt ? { dueAt } : {}),

@@ -13,6 +13,8 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
+import { DoneMark } from "@/components/ui/done-mark";
+import { FailureNotice } from "@/components/ui/failure-notice";
 import {
   fromVisualWorkflowV3Definition,
   toVisualWorkflowV3Definition,
@@ -38,6 +40,7 @@ import {
   visualWorkflowCallWorkflowDraft,
   visualWorkflowObjectNodesDraft,
 } from "./visual-workflow-editor.fixture";
+import { SHOW_WIRING_STORAGE_KEY } from "@/packages/workflows/arranging-steps/canvas";
 import { VisualWorkflowEditor } from "./visual-workflow-editor";
 
 const edgeKindsDraft = {
@@ -126,7 +129,12 @@ const invalidStepDraft = {
   ],
 };
 
+/** Steps list their data ports only while Show wiring is on, or while they are selected. */
+const withWiringShown = () => window.localStorage.setItem(SHOW_WIRING_STORAGE_KEY, "true");
+
 const meta = {
+  // The canvas remembers Show wiring, so one story would change the next.
+  beforeEach: () => window.localStorage.removeItem(SHOW_WIRING_STORAGE_KEY),
   title: "App/Automations/Visual Workflow",
   component: VisualWorkflowEditor,
   parameters: {
@@ -170,6 +178,13 @@ const tepTemplateDraft = fromVisualWorkflowV3Definition(
   buildVisualWorkflowTemplate("tep-on-upload"),
 );
 
+const twoStepReviewTemplateDraft = fromVisualWorkflowV3Definition(
+  buildVisualWorkflowTemplate("two-step-review-on-upload"),
+);
+const translateInTmsTemplateDraft = fromVisualWorkflowV3Definition(
+  buildVisualWorkflowTemplate("translate-in-tms"),
+);
+
 /** The MTPE template as it opens: four steps in a line, one run for a whole sync. */
 export const MtpeTemplate: Story = {
   name: "Template: MTPE",
@@ -194,6 +209,36 @@ export const TepTemplate: Story = {
   },
 };
 
+/** The two-step review template as it opens: AI translation, then two reviews by different people. */
+export const TwoStepReviewTemplate: Story = {
+  name: "Template: Two-step review",
+  args: {
+    initialName: "Two-step review: AI translation, then two reviewers",
+    initialNodes: twoStepReviewTemplateDraft.nodes,
+    initialEdges: twoStepReviewTemplateDraft.edges,
+    previewMode: true,
+    playgroundMode: true,
+  },
+};
+
+/** The template that sends a file to another TMS. Its first TMS step asks which TMS to use. */
+export const TranslateInTmsTemplate: Story = {
+  name: "Template: Translate in your TMS",
+  args: {
+    initialName: "Translate in your TMS",
+    initialNodes: translateInTmsTemplateDraft.nodes,
+    initialEdges: translateInTmsTemplateDraft.edges,
+    previewMode: true,
+    playgroundMode: true,
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: /TMS job.*TMS is required/ }));
+    await expect(
+      await canvas.findByRole("textbox", { name: "TMS project ID" }),
+    ).toBeInTheDocument();
+  },
+};
+
 export const SampleWorkflow: Story = {
   name: "Sample workflow",
   args: {
@@ -211,7 +256,7 @@ export const KeyboardShortcuts: Story = {
     docs: {
       description: {
         story:
-          "Hold Alt (Option on a Mac) to see each action's shortcut. Press ? for the full list. Save and test still run from a field; N and F do not.",
+          "Hold Ctrl (⌘ on a Mac) to see each action's shortcut. Press ? for the full list. Save and test still run from a field; N and F do not.",
       },
     },
   },
@@ -339,7 +384,10 @@ export const UndoRedo: Story = {
     };
     const edge = /visual-workflow-edge-switch-.+-case-ready$/;
 
-    await expect(canvas.getByRole("button", { name: "Undo" })).toBeDisabled();
+    await expect(await canvas.findByRole("button", { name: "Undo" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
     await click("Add node from Case 2");
     await click(/Assign values into the workflow context/);
     await expect(await canvas.findByTestId(edge)).toBeInTheDocument();
@@ -348,21 +396,27 @@ export const UndoRedo: Story = {
     await waitFor(async () => {
       await expect(canvas.queryByTestId(edge)).not.toBeInTheDocument();
     });
-    await expect(canvas.getByRole("button", { name: "Undo" })).toBeDisabled();
+    await expect(await canvas.findByRole("button", { name: "Undo" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
 
     await click("Redo");
     const restored = await canvas.findByTestId(edge);
-    await expect(canvas.getByRole("button", { name: "Redo" })).toBeDisabled();
+    await expect(await canvas.findByRole("button", { name: "Redo" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
 
     const stepId = /^visual-workflow-edge-switch-(.+)-case-ready$/.exec(
       restored.dataset.testid ?? "",
     )?.[1];
     const step = canvasElement.querySelector(
-      `.react-flow__node[data-id="${stepId}"] [data-slot="card"]`,
+      `.react-flow__node[data-id="${stepId}"] [data-slot="step"]`,
     ) as HTMLElement;
-    await waitFor(() => expect(stepBandShadow(step)).toContain(stepBandColour(step, "fresh")));
+    await expectBand(step, "fresh");
     await userEvent.click(step);
-    await waitFor(() => expect(stepBandShadow(step)).toContain(stepBandColour(step, "--ring")));
+    await expectBand(step, "--ring");
   },
 };
 
@@ -434,16 +488,19 @@ export const UndoNoticeDismissedOnEdit: Story = {
 
     const channel = await canvas.findByLabelText("Slack channel ID");
     await userEvent.type(channel, "#deploys");
-    await userEvent.click(canvas.getByRole("button", { name: "Back" }));
+    await userEvent.click(await canvas.findByRole("button", { name: "Back" }));
 
-    await userEvent.click(canvas.getByRole("button", { name: "Undo" }));
+    await userEvent.click(await canvas.findByRole("button", { name: "Undo" }));
     await expect(await page.findByText("Undo changing a step's settings")).toBeInTheDocument();
 
-    await userEvent.type(canvas.getByRole("textbox", { name: "Workflow name" }), "!");
+    await userEvent.type(await canvas.findByRole("textbox", { name: "Workflow name" }), "!");
     await waitFor(async () => {
       await expect(page.queryByText("Undo changing a step's settings")).not.toBeInTheDocument();
     });
-    await expect(canvas.getByRole("button", { name: "Redo" })).toBeDisabled();
+    await expect(await canvas.findByRole("button", { name: "Redo" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
   },
 };
 
@@ -464,7 +521,8 @@ export const SwitchCaseDelete: Story = {
       await canvas.findByTestId("visual-workflow-edge-switch-ready-case-ready"),
     ).toBeInTheDocument();
 
-    const switchTitle = await canvas.findByText("Switch", {}, { timeout: 10_000 });
+    // The list of steps beside the canvas has a Switch too.
+    const switchTitle = (await canvas.findAllByText("Switch", {}, { timeout: 10_000 }))[0]!;
     switchTitle.click();
 
     const removeFirst = await canvas.findByRole(
@@ -474,17 +532,114 @@ export const SwitchCaseDelete: Story = {
     );
     removeFirst.click();
 
-    await expect(
-      canvas.queryByTestId("visual-workflow-edge-switch-pending-case-pending"),
-    ).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        canvas.queryByTestId("visual-workflow-edge-switch-pending-case-pending"),
+      ).not.toBeInTheDocument(),
+    );
     await expect(
       await canvas.findByTestId("visual-workflow-edge-switch-ready-case-ready"),
     ).toBeInTheDocument();
-    await expect(canvas.queryByTestId("visual-workflow-validation-issues")).not.toBeInTheDocument();
+    // The step behind the deleted case has nothing leading to it now, and that is the only issue.
+    await expect(
+      await canvas.findByRole("button", { name: /Connect every step to the workflow/ }),
+    ).toBeInTheDocument();
+  },
+};
+
+/** The test run needs values first; the notice is above the button and opens the first step. */
+export const TestNotStarted: Story = {
+  args: {
+    initialName: "Upload, translate, tell the team",
+    initialNodes: tepTemplateDraft.nodes,
+    initialEdges: tepTemplateDraft.edges,
+    actionsFailure: (
+      <FailureNotice
+        title="Couldn't publish the workflow"
+        reason="Fix the issues in the workflow before publishing."
+        onDismiss={() => {}}
+      />
+    ),
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Test workflow" }));
+    const notice = await canvas.findByText(/test values? (is|are) missing/);
+    await expect(notice).toBeVisible();
+    await expect(canvas.getByRole("button", { name: "Show" })).toBeEnabled();
+  },
+};
+
+const testRun = (status: string) => ({
+  id: "run-test",
+  status,
+  triggerSource: "manual",
+  mode: "test",
+  definitionVersion: 3,
+  createdAt: "2026-12-24T02:00:00.000Z",
+  updatedAt: "2026-12-24T02:01:00.000Z",
+  inputSnapshot: {},
+  outputSummary: {},
+  error: null,
+  nodeRuns: [
+    {
+      id: "node-run-1",
+      nodeId: "request",
+      status: "succeeded",
+      outputSnapshot: { status: 200, ok: true, headers: {}, body: "ok" },
+    },
+  ],
+});
+
+/** A test run that waits for a person says so above the button, and leads to the run. */
+export const TestNeedsAttention: Story = {
+  args: {
+    initialName: edgeKindsDraft.name,
+    initialNodes: edgeKindsDraft.nodes,
+    initialEdges: edgeKindsDraft.edges.filter((edge) => edge.data.kind === "execution"),
+    initialTestSetup: {
+      data: {
+        trigger: { triggeredAt: "2026-12-24T02:00:00.000Z" },
+        request: { status: 200, ok: true, headers: {}, body: "ok", items: [] },
+      },
+      realNodeIds: [],
+      failures: {},
+    },
+    organizationSlug: "acme",
+    visualWorkflowId: "workflow-1",
+    workflowStatus: "active",
+    onSave: fn(),
+    onStatusChange: fn(),
+    visualWorkflowsApi: {
+      createVisualWorkflowRun: async () => ({ run: testRun("needs_attention") }),
+      listVisualWorkflowRuns: async () => [testRun("needs_attention")],
+      getVisualWorkflowRun: async () => testRun("needs_attention"),
+    } as never,
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Test workflow" }));
+    await expect(await canvas.findByText("The test run needs your attention")).toBeVisible();
+
+    await userEvent.click(canvas.getByRole("button", { name: "See run" }));
+    await userEvent.click(await canvas.findByRole("button", { name: "Use as test data" }));
+    await waitFor(() => expect(canvas.getByText("Copied to 1 step")).toBeVisible());
+  },
+};
+
+/** For two seconds the Save button says that it saved, and the switch what it changed. */
+export const JustSaved: Story = {
+  args: {
+    ...TestNeedsAttention.args,
+    savedLabel: "Saved",
+    statusMark: <DoneMark>Active</DoneMark>,
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole("switch", { name: "Active" })).toBeChecked();
+    await waitFor(() => expect(canvas.getByText("Saved")).toBeVisible());
   },
 };
 
 export const PortCompatibility: Story = {
+  beforeEach: withWiringShown,
   name: "Port compatibility",
   parameters: {
     docs: {
@@ -502,14 +657,16 @@ export const PortCompatibility: Story = {
     playgroundMode: true,
   },
   play: async ({ canvas }) => {
-    const executionInput = canvas.getAllByLabelText("Execution input");
-    const dataOutput = canvas.getByLabelText("Data output: triggeredAt, string");
-    const dataInput = canvas.getByLabelText("Data input: url, string");
-    const optionalInput = canvas.getByLabelText("Data input: body, unknown, optional");
-    const arrayInput = canvas.getByLabelText("Data output: items, array");
+    const executionInput = await canvas.findAllByLabelText("Execution input");
+    const dataOutput = await canvas.findByLabelText("Data output: triggeredAt, string");
+    const dataInput = await canvas.findByLabelText("Data input: url, string");
+    const optionalInput = await canvas.findByLabelText("Data input: body, unknown, optional");
+    const arrayInput = await canvas.findByLabelText("Data output: items, array");
 
     await expect(executionInput).toHaveLength(1);
-    await expect(canvas.getAllByLabelText("Execution success")).toHaveLength(2);
+    await waitFor(async () =>
+      expect(await canvas.findAllByLabelText("Execution success")).toHaveLength(2),
+    );
 
     await expect(dataOutput).toBeInTheDocument();
     await expect(dataInput).toBeInTheDocument();
@@ -517,14 +674,17 @@ export const PortCompatibility: Story = {
     await expect(arrayInput).toBeInTheDocument();
 
     await expect(
-      canvas.getByTestId("visual-workflow-edge-trigger-request-triggeredAt"),
+      await canvas.findByTestId("visual-workflow-edge-trigger-request-triggeredAt"),
     ).toBeInTheDocument();
 
-    await expect(canvas.getByTitle("url: string")).toBeInTheDocument();
-    await expect(canvas.getByTitle("body: unknown (optional)")).toBeInTheDocument();
+    await expect(await canvas.findByTestId("visual-workflow-port-url")).toBeInTheDocument();
+    // A request has a body, and so has its response.
+    await waitFor(async () =>
+      expect(await canvas.findAllByTestId("visual-workflow-port-body")).toHaveLength(2),
+    );
 
     for (const type of ["string", "number", "boolean", "object", "array", "unknown"]) {
-      await expect(canvas.getAllByText(type).length).toBeGreaterThan(0);
+      await expect((await canvas.findAllByText(type)).length).toBeGreaterThan(0);
     }
 
     // A handle's glyph is hollow until a wire is attached, then filled.
@@ -535,14 +695,14 @@ export const PortCompatibility: Story = {
     await expect(optionalInput.querySelector("svg")).toHaveAttribute("fill", "var(--card)");
     await expect(executionInput[0]).toHaveAttribute("data-connected");
 
-    await expect(dataInput.className).toContain("[&.connectingto.valid]:text-emerald-500");
+    await expect(dataInput.className).toContain("[&.connectingto.valid]:text-success");
     await expect(dataInput.querySelector("svg")?.getAttribute("class")).toContain(
       "group-[.connectingto]/handle:opacity-30",
     );
 
     // A port's dot takes its type's colour and sits on the card's edge, clear of the port's name.
     await expect(getComputedStyle(dataInput).color).not.toBe(getComputedStyle(optionalInput).color);
-    const urlName = within(canvas.getByTitle("url: string")).getByText("url");
+    const urlName = within(canvas.getByTestId("visual-workflow-port-url")).getByText("url");
     await expect(dataInput.getBoundingClientRect().right).toBeLessThanOrEqual(
       urlName.getBoundingClientRect().left,
     );
@@ -554,13 +714,15 @@ export const PortCompatibility: Story = {
 
     await expect(canvas.queryByTestId("visual-workflow-validation-issues")).not.toBeInTheDocument();
 
-    const requestNode = canvas.getByTitle("url: string").closest(".react-flow__node");
+    const requestNode = (await canvas.findByTestId("visual-workflow-port-url")).closest(
+      ".react-flow__node",
+    );
     await expect(requestNode).not.toBeNull();
     await userEvent.click(requestNode!);
 
     // A wired setting names the output that feeds it, in place of a box to type in.
     const urlLabel = await canvas.findByText("URL", { selector: "label" });
-    const urlField = urlLabel.closest<HTMLElement>('[data-slot="bound-field"]');
+    const urlField = urlLabel.parentElement!.parentElement;
     await expect(urlField).not.toBeNull();
     await expect(within(urlField!).queryByRole("textbox")).not.toBeInTheDocument();
     await expect(urlField!.querySelector('[data-slot="bound-source"]')).toHaveTextContent(
@@ -601,25 +763,28 @@ export const StepSettingsTabs: Story = {
 
     await userEvent.click(await stepTitled("Notify Slack"));
     await expectSelectedTab("Configuration");
-    await expect(canvas.getByLabelText("Slack channel ID")).toBeVisible();
+    await waitFor(async () =>
+      expect(await canvas.findByLabelText("Slack channel ID")).toBeVisible(),
+    );
     await expect(canvas.queryByRole("tab", { name: "Inputs" })).not.toBeInTheDocument();
 
     // The tabs share the header's one row with the two icon buttons, and none is cut short.
-    const tabs = canvas.getByRole("tablist", { name: "Step settings" });
+    const tabs = await canvas.findByRole("tablist", { name: "Step settings" });
     const middle = (element: Element) => {
       const box = element.getBoundingClientRect();
       return box.top + box.height / 2;
     };
+    const settings = within(canvas.getByRole("complementary", { name: "Workflow steps" }));
     for (const name of ["Back", "Delete step"]) {
       await expect(
-        Math.abs(middle(canvas.getByRole("button", { name })) - middle(tabs)),
+        Math.abs(middle(settings.getByRole("button", { name })) - middle(tabs)),
       ).toBeLessThan(1);
     }
     for (const label of tabs.querySelectorAll("[role=tab] > span")) {
       await expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth);
     }
 
-    await userEvent.click(canvas.getByRole("tab", { name: "Outputs" }));
+    await userEvent.click(await canvas.findByRole("tab", { name: "Outputs" }));
     await expect(
       await canvas.findByText("Output fields (path, type, optional)"),
     ).toBeInTheDocument();
@@ -629,7 +794,7 @@ export const StepSettingsTabs: Story = {
     await expectSelectedTab("Outputs");
 
     // The issue is about a setting of the Slack step's own form.
-    await userEvent.click(canvas.getByText("Slack channel ID is required."));
+    await userEvent.click(await canvas.findByText("Slack channel ID is required."));
     await expectSelectedTab("Configuration");
     await expect(await canvas.findByLabelText("Slack channel ID")).toHaveAttribute(
       "aria-invalid",
@@ -673,7 +838,7 @@ export const StepTestChoices: Story = {
     await expect(
       await canvas.findByText("On error is set to Stop, so the test run stops at this step."),
     ).toBeInTheDocument();
-    await expect(canvas.getByLabelText("Error message")).toBeVisible();
+    await waitFor(() => expect(canvas.getByLabelText("Error message")).toBeVisible());
 
     // Running for real replaces the test data, and the card says so.
     await userEvent.click(canvas.getByRole("combobox", { name: "In a test run" }));
@@ -694,7 +859,50 @@ export const StepTestChoices: Story = {
   },
 };
 
+const failedRun = {
+  id: "run-1",
+  status: "failed",
+  triggerSource: "scheduled",
+  mode: "live",
+  definitionVersion: 3,
+  createdAt: "2026-12-24T02:00:00.000Z",
+  updatedAt: "2026-12-24T02:01:00.000Z",
+  inputSnapshot: {},
+  outputSummary: {},
+  error: { code: "request_failed", message: "The access token has expired." },
+  nodeRuns: [],
+};
+
+export const OpenedOnARun: Story = {
+  name: "Opened on a run",
+  parameters: {
+    docs: {
+      description: {
+        story: "A notification about a failed run opens the workflow on that run, not the canvas.",
+      },
+    },
+  },
+  args: {
+    initialName: invalidStepDraft.name,
+    initialNodes: invalidStepDraft.nodes,
+    initialEdges: invalidStepDraft.edges,
+    organizationSlug: "acme",
+    visualWorkflowId: "workflow-1",
+    initialRunId: failedRun.id,
+    visualWorkflowsApi: {
+      listVisualWorkflowRuns: async () => [failedRun],
+      getVisualWorkflowRun: async () => failedRun,
+    } as never,
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByText(/The access token has expired/, {}, { timeout: 10_000 }),
+    ).toBeVisible();
+  },
+};
+
 export const LeaveStepSettings: Story = {
+  beforeEach: withWiringShown,
   name: "Leave a step's settings",
   parameters: {
     docs: {
@@ -712,9 +920,9 @@ export const LeaveStepSettings: Story = {
     playgroundMode: true,
   },
   play: async ({ canvas }) => {
-    const requestNode = (await canvas.findByTitle("url: string", {}, { timeout: 10_000 })).closest(
-      ".react-flow__node",
-    );
+    const requestNode = (
+      await canvas.findByTestId("visual-workflow-port-url", {}, { timeout: 10_000 })
+    ).closest(".react-flow__node");
     await expect(requestNode).not.toBeNull();
     const openSettings = async () => {
       await userEvent.click(within(requestNode as HTMLElement).getByText("HTTP Request"));
@@ -728,7 +936,7 @@ export const LeaveStepSettings: Story = {
 
     await openSettings();
     // The step is deleted from the same row that leads back to the picker.
-    const back = canvas.getByRole("button", { name: "Back" });
+    const back = await canvas.findByRole("button", { name: "Back" });
     await expect(
       within(back.parentElement as HTMLElement).getByRole("button", { name: "Delete step" }),
     ).toHaveClass("text-destructive");
@@ -747,6 +955,7 @@ export const LeaveStepSettings: Story = {
 };
 
 export const UnsavedChanges: Story = {
+  beforeEach: withWiringShown,
   name: "Unsaved changes",
   parameters: {
     docs: {
@@ -769,9 +978,9 @@ export const UnsavedChanges: Story = {
     const expectUnsaved = (unsaved: boolean) =>
       waitFor(() => expect(args.onUnsavedChangesChange).toHaveBeenLastCalledWith(unsaved));
     const name = await canvas.findByRole("textbox", { name: "Workflow name" });
-    const requestNode = (await canvas.findByTitle("url: string", {}, { timeout: 10_000 })).closest(
-      ".react-flow__node",
-    );
+    const requestNode = (
+      await canvas.findByTestId("visual-workflow-port-url", {}, { timeout: 10_000 })
+    ).closest(".react-flow__node");
     await expectUnsaved(false);
 
     await userEvent.type(name, "!");
@@ -793,15 +1002,21 @@ function stepBandShadow(step: Element) {
   return band ? getComputedStyle(band).boxShadow : "";
 }
 
-// The colour of a step's band, as the browser writes it in a computed style.
+// The colour of a step's band, as the browser writes it in a computed style. Read it before a
+// waitFor, never inside one: the probe changes the page, which makes waitFor check again at once.
 function stepBandColour(step: Element, token: "--destructive" | "--ring" | "fresh") {
-  const source = token === "fresh" ? "var(--color-violet-600, #7c3aed)" : `var(${token})`;
+  const source = token === "fresh" ? "var(--category-2)" : `var(${token})`;
   const probe = document.createElement("span");
-  probe.style.color = `color-mix(in srgb, ${source} 50%, transparent)`;
+  probe.style.color = `color-mix(in oklab, ${source} 50%, transparent)`;
   step.appendChild(probe);
   const colour = getComputedStyle(probe).color;
   probe.remove();
   return colour;
+}
+
+async function expectBand(step: Element, token: "--destructive" | "--ring" | "fresh") {
+  const colour = stepBandColour(step, token);
+  await waitFor(() => expect(stepBandShadow(step)).toContain(colour));
 }
 
 export const InvalidStep: Story = {
@@ -822,11 +1037,11 @@ export const InvalidStep: Story = {
     playgroundMode: true,
   },
   play: async ({ canvas }) => {
-    const step = (await canvas.findByTitle("This step has a problem")).closest(
-      '[data-slot="card"]',
+    const step = (await canvas.findByText("This step has a problem")).closest(
+      '[data-slot="step"]',
     ) as HTMLElement;
-    await expect(stepBandShadow(step)).toContain(stepBandColour(step, "--destructive"));
-    await expect(canvas.getByText("Slack channel ID is required.")).toBeInTheDocument();
+    await expectBand(step, "--destructive");
+    await expect(await canvas.findByText("Slack channel ID is required.")).toBeInTheDocument();
     // One broken step needs no arrows.
     await expect(canvas.queryByRole("button", { name: "Next issue" })).not.toBeInTheDocument();
 
@@ -834,13 +1049,15 @@ export const InvalidStep: Story = {
     // middle.
     const band = step.querySelector('[data-slot="step-band"]') as HTMLElement;
     await expect(getComputedStyle(band).top).toBe("1.5px");
-    await expect(stepBandShadow(step)).toMatch(/ 0px 0px 0px 3px$/);
+    await expect(stepBandShadow(step)).toContain(" 0px 0px 0px 3px");
 
-    await userEvent.click(canvas.getByRole("button", { name: "Show on canvas" }));
+    await userEvent.click(
+      await canvas.findByRole("button", { name: /Slack channel ID is required/ }),
+    );
 
-    await waitFor(() => expect(stepBandShadow(step)).toContain(stepBandColour(step, "--ring")));
+    await expectBand(step, "--ring");
     await expect(stepBandShadow(step)).not.toContain(stepBandColour(step, "--destructive"));
-    await expect(canvas.getByTitle("This step has a problem")).toBeInTheDocument();
+    await expect(await canvas.findByText("This step has a problem")).toBeInTheDocument();
 
     await expect(await canvas.findByLabelText("Slack channel ID")).toHaveAttribute(
       "aria-invalid",
@@ -850,11 +1067,10 @@ export const InvalidStep: Story = {
 };
 
 export const TypedDataPortsNarrow: Story = {
+  beforeEach: withWiringShown,
   name: "Typed data ports — narrow viewport",
+  globals: { viewport: { value: "mobile1", isRotated: false } },
   parameters: {
-    viewport: {
-      defaultViewport: "mobile1",
-    },
     docs: {
       description: {
         story:
@@ -905,6 +1121,7 @@ export const RetryAttemptWiring: Story = {
 };
 
 export const WaitBranches: Story = {
+  beforeEach: withWiringShown,
   name: "Wait duration and branches",
   parameters: {
     docs: {
@@ -925,31 +1142,33 @@ export const WaitBranches: Story = {
     await expect(
       await canvas.findByLabelText("Completed", {}, { timeout: 10_000 }),
     ).toBeInTheDocument();
-    await expect(canvas.getByLabelText("Timed out")).toBeInTheDocument();
-    await expect(canvas.getByLabelText("Error")).toBeInTheDocument();
+    await expect(await canvas.findByLabelText("Timed out")).toBeInTheDocument();
+    await expect(await canvas.findByLabelText("Error")).toBeInTheDocument();
 
     await expect(
-      canvas.getByLabelText("Data input: durationMs, number, optional"),
+      await canvas.findByLabelText("Data input: durationMs, number, optional"),
     ).toBeInTheDocument();
     await expect(
-      canvas.getByLabelText("Data input: timestamp, string, optional"),
+      await canvas.findByLabelText("Data input: timestamp, string, optional"),
     ).toBeInTheDocument();
     await expect(
-      canvas.getByLabelText("Data input: condition, unknown, optional"),
+      await canvas.findByLabelText("Data input: condition, unknown, optional"),
     ).toBeInTheDocument();
 
-    await expect(canvas.getByLabelText("Data output: status, string")).toBeInTheDocument();
+    await expect(await canvas.findByLabelText("Data output: status, string")).toBeInTheDocument();
     await expect(
-      canvas.getByLabelText("Data output: resumedAt, string, optional"),
+      await canvas.findByLabelText("Data output: resumedAt, string, optional"),
     ).toBeInTheDocument();
 
     await expect(
-      canvas.getByTestId("visual-workflow-edge-wait-completed-completed"),
+      await canvas.findByTestId("visual-workflow-edge-wait-completed-completed"),
     ).toBeInTheDocument();
     await expect(
-      canvas.getByTestId("visual-workflow-edge-wait-timed-out-timed_out"),
+      await canvas.findByTestId("visual-workflow-edge-wait-timed-out-timed_out"),
     ).toBeInTheDocument();
-    await expect(canvas.getByTestId("visual-workflow-edge-wait-error-error")).toBeInTheDocument();
+    await expect(
+      await canvas.findByTestId("visual-workflow-edge-wait-error-error"),
+    ).toBeInTheDocument();
 
     await expect(canvas.queryByTestId("visual-workflow-validation-issues")).not.toBeInTheDocument();
 
@@ -966,14 +1185,15 @@ export const WaitBranches: Story = {
       }),
     ).toBeInTheDocument();
     await expect(
-      canvas.getByRole("textbox", {
+      await canvas.findByRole("textbox", {
         name: "Duration (ms)",
       }),
-    ).toHaveValue("60000");
+    ).toHaveTextContent("60000");
   },
 };
 
 export const HumanApprovalBranches: Story = {
+  beforeEach: withWiringShown,
   name: "Human approval configuration and decisions",
   parameters: {
     docs: {
@@ -997,9 +1217,11 @@ export const HumanApprovalBranches: Story = {
       ).toBeInTheDocument();
     }
 
-    await expect(canvas.getByLabelText("Data input: reviewerId, string")).toBeInTheDocument();
-    await expect(canvas.getByLabelText("Data input: prompt, string")).toBeInTheDocument();
-    await expect(canvas.getByLabelText("Data output: decision, string")).toBeInTheDocument();
+    await expect(
+      await canvas.findByLabelText("Data input: reviewerId, string"),
+    ).toBeInTheDocument();
+    await expect(await canvas.findByLabelText("Data input: prompt, string")).toBeInTheDocument();
+    await expect(await canvas.findByLabelText("Data output: decision, string")).toBeInTheDocument();
 
     const approvalNode = canvas
       .getByLabelText("Data input: reviewerId, string")
@@ -1010,9 +1232,9 @@ export const HumanApprovalBranches: Story = {
     await expect(
       await canvas.findByRole("combobox", { name: "Reviewer type" }),
     ).toBeInTheDocument();
-    await expect(canvas.getByRole("textbox", { name: "Reviewer or team ID" })).toHaveValue(
-      "localization-reviewers",
-    );
+    await expect(
+      await canvas.findByRole("combobox", { name: "Reviewer or team ID" }),
+    ).toHaveTextContent("localization-reviewers");
     await expect(canvas.queryByTestId("visual-workflow-validation-issues")).not.toBeInTheDocument();
   },
 };
@@ -1044,7 +1266,7 @@ export const HumanApprovalSucceeded: Story = {
 
 export const HumanApprovalFailedNarrow: Story = {
   name: "Human approval — failed, narrow viewport",
-  parameters: { viewport: { defaultViewport: "mobile1" } },
+  globals: { viewport: { value: "mobile1", isRotated: false } },
   args: {
     initialName: visualWorkflowHumanApprovalDraft.name,
     initialNodes: humanApprovalNodesWithStatus("failed"),
@@ -1086,6 +1308,7 @@ export const HumanApprovalInvalid: Story = {
 };
 
 export const MergeBranches: Story = {
+  beforeEach: withWiringShown,
   name: "Merge inputs and branches",
   parameters: {
     docs: {
@@ -1106,25 +1329,29 @@ export const MergeBranches: Story = {
     await expect(
       await canvas.findByLabelText("Merge input: Email", {}, { timeout: 10_000 }),
     ).toBeInTheDocument();
-    await expect(canvas.getByLabelText("Merge input: Slack")).toBeInTheDocument();
-    await expect(canvas.getByLabelText("Completed")).toBeInTheDocument();
-    await expect(canvas.getByLabelText("Timed out")).toBeInTheDocument();
-    await expect(canvas.getByLabelText("Error")).toBeInTheDocument();
+    await expect(await canvas.findByLabelText("Merge input: Slack")).toBeInTheDocument();
+    await expect(await canvas.findByLabelText("Completed")).toBeInTheDocument();
+    await expect(await canvas.findByLabelText("Timed out")).toBeInTheDocument();
+    await expect(await canvas.findByLabelText("Error")).toBeInTheDocument();
     await expect(
-      canvas.getByLabelText("Data input: value.email-input, unknown, optional"),
+      await canvas.findByLabelText("Data input: value.email-input, unknown, optional"),
     ).toBeInTheDocument();
     await expect(
-      canvas.getByLabelText("Data input: value.slack-input, unknown, optional"),
+      await canvas.findByLabelText("Data input: value.slack-input, unknown, optional"),
     ).toBeInTheDocument();
     await expect(canvas.queryByTestId("visual-workflow-validation-issues")).not.toBeInTheDocument();
 
-    const mergeNode = canvas.getByLabelText("Merge input: Email").closest(".react-flow__node");
+    const mergeNode = (await canvas.findByLabelText("Merge input: Email")).closest(
+      ".react-flow__node",
+    );
     await expect(mergeNode).not.toBeNull();
     await userEvent.click(mergeNode!);
     await expect(await canvas.findByRole("combobox", { name: "Merge mode" })).toBeInTheDocument();
-    await expect(canvas.getByRole("textbox", { name: "Merge input 1" })).toHaveValue("Email");
-    await expect(canvas.getByRole("textbox", { name: "Merge input 2" })).toHaveValue("Slack");
-    await expect(canvas.getByRole("textbox", { name: "Timeout (ms)" })).toHaveValue("60000");
+    await expect(await canvas.findByRole("textbox", { name: "Input 1" })).toHaveValue("Email");
+    await expect(await canvas.findByRole("textbox", { name: "Input 2" })).toHaveValue("Slack");
+    await expect(
+      await canvas.findByRole("textbox", { name: "Timeout (ms, optional)" }),
+    ).toHaveValue("60000");
   },
 };
 
@@ -1186,11 +1413,11 @@ export const TerminalNodes: Story = {
   },
   play: async ({ canvas }) => {
     await expect(
-      await canvas.findByText("Stop workflow", {}, { timeout: 10_000 }),
-    ).toBeInTheDocument();
-    const returnTitle = canvas.getByText("Return outputs");
+      await canvas.findAllByText("Stop workflow", {}, { timeout: 10_000 }),
+    ).not.toHaveLength(0);
+    const returnTitle = (await canvas.findAllByText("Return outputs"))[0]!;
     await expect(returnTitle).toBeInTheDocument();
-    await expect(canvas.getByText("Fail workflow")).toBeInTheDocument();
+    await expect(await canvas.findAllByText("Fail workflow")).not.toHaveLength(0);
 
     const returnNode = returnTitle.closest(".react-flow__node");
     await expect(returnNode).not.toBeNull();
@@ -1202,13 +1429,14 @@ export const TerminalNodes: Story = {
       "result",
     );
     await expect(
-      canvas.getByRole("combobox", { name: "Returned output 1 type" }),
+      await canvas.findByRole("combobox", { name: "Returned output 1 type" }),
     ).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Add returned output" })).toBeEnabled();
+    await expect(await canvas.findByRole("button", { name: "Add returned output" })).toBeEnabled();
   },
 };
 
 export const TryCatchNode: Story = {
+  beforeEach: withWiringShown,
   name: "Try / Catch focused node",
   parameters: {
     docs: {
@@ -1227,20 +1455,20 @@ export const TryCatchNode: Story = {
   },
   play: async ({ canvas }) => {
     await expect(await canvas.findByLabelText("Try", {}, { timeout: 10_000 })).toBeInTheDocument();
-    await expect(canvas.getByLabelText("Success")).toBeInTheDocument();
-    await expect(canvas.getByLabelText("Catch")).toBeInTheDocument();
-    await expect(canvas.getByLabelText("Finally")).toBeInTheDocument();
+    await expect(await canvas.findByLabelText("Success")).toBeInTheDocument();
+    await expect(await canvas.findByLabelText("Catch")).toBeInTheDocument();
+    await expect(await canvas.findByLabelText("Finally")).toBeInTheDocument();
     await expect(
-      canvas.getByLabelText("Data output: errorCode, string, optional"),
+      await canvas.findByLabelText("Data output: errorCode, string, optional"),
     ).toBeInTheDocument();
     await expect(
-      canvas.getByLabelText("Data output: errorMessage, string, optional"),
+      await canvas.findByLabelText("Data output: errorMessage, string, optional"),
     ).toBeInTheDocument();
     await expect(
-      canvas.getByLabelText("Data output: failedNodeId, string, optional"),
+      await canvas.findByLabelText("Data output: failedNodeId, string, optional"),
     ).toBeInTheDocument();
     await expect(
-      canvas.getByLabelText("Data output: attempt, object, optional"),
+      await canvas.findByLabelText("Data output: attempt, object, optional"),
     ).toBeInTheDocument();
 
     // Execution handles keep to the step's top part, so none shares a spot with a data port.
@@ -1248,9 +1476,9 @@ export const TryCatchNode: Story = {
       .getByLabelText("Data output: errorCode, string, optional")
       .getBoundingClientRect();
     for (const label of ["Try", "Success", "Catch", "Finally"]) {
-      await expect(canvas.getByLabelText(label).getBoundingClientRect().bottom).toBeLessThan(
-        firstDataPort.top,
-      );
+      await expect(
+        (await canvas.findByLabelText(label)).getBoundingClientRect().bottom,
+      ).toBeLessThan(firstDataPort.top);
     }
     await expect(canvas.queryByTestId("visual-workflow-validation-issues")).not.toBeInTheDocument();
   },
@@ -1258,9 +1486,7 @@ export const TryCatchNode: Story = {
 
 export const TryCatchEditorNarrow: Story = {
   name: "Try / Catch editor — narrow viewport",
-  parameters: {
-    viewport: { defaultViewport: "mobile1" },
-  },
+  globals: { viewport: { value: "mobile1", isRotated: false } },
   args: {
     initialName: visualWorkflowTryCatchDraft.name,
     initialNodes: visualWorkflowTryCatchDraft.nodes.map((node) =>
@@ -1287,6 +1513,7 @@ const callWorkflowNodesWithStatus = (status: "idle" | "running" | "succeeded" | 
   );
 
 export const CallWorkflowConfigured: Story = {
+  beforeEach: withWiringShown,
   name: "Call Workflow — configured",
   args: {
     initialName: visualWorkflowCallWorkflowDraft.name,
@@ -1299,10 +1526,14 @@ export const CallWorkflowConfigured: Story = {
     await expect(
       await canvas.findAllByText("Call workflow", {}, { timeout: 10_000 }),
     ).not.toHaveLength(0);
-    await expect(canvas.getByLabelText("Data input: value.customerId, string")).toBeInTheDocument();
-    await expect(canvas.getByLabelText("Data output: value.result, object")).toBeInTheDocument();
     await expect(
-      canvas.getByLabelText("Data output: value.warnings, array, optional"),
+      await canvas.findByLabelText("Data input: value.customerId, string"),
+    ).toBeInTheDocument();
+    await expect(
+      await canvas.findByLabelText("Data output: value.result, object"),
+    ).toBeInTheDocument();
+    await expect(
+      await canvas.findByLabelText("Data output: value.warnings, array, optional"),
     ).toBeInTheDocument();
   },
 };
@@ -1340,11 +1571,12 @@ export const CallWorkflowSucceeded: Story = {
 
 export const CallWorkflowFailedNarrow: Story = {
   name: "Call Workflow — failed, narrow",
-  parameters: { viewport: { defaultViewport: "mobile1" } },
+  globals: { viewport: { value: "mobile1", isRotated: false } },
   args: { ...CallWorkflowConfigured.args, initialNodes: callWorkflowNodesWithStatus("failed") },
 };
 
 export const CreateAndMergeObjects: Story = {
+  beforeEach: withWiringShown,
   name: "Create and Merge Objects — configured",
   args: {
     initialName: visualWorkflowObjectNodesDraft.name,
@@ -1357,10 +1589,16 @@ export const CreateAndMergeObjects: Story = {
     await expect(
       await canvas.findByLabelText("Data input: createdAt, string", {}, { timeout: 10_000 }),
     ).toBeInTheDocument();
-    await expect(canvas.getByLabelText("Data input: locale, string, optional")).toBeInTheDocument();
-    await expect(canvas.getByLabelText("Data input: Base context, object")).toBeInTheDocument();
-    await expect(canvas.getByLabelText("Data input: Overrides, object")).toBeInTheDocument();
-    await expect(canvas.getAllByLabelText("Data output: value, object")).toHaveLength(3);
+    await expect(
+      await canvas.findByLabelText("Data input: locale, string, optional"),
+    ).toBeInTheDocument();
+    await expect(
+      await canvas.findByLabelText("Data input: Base context, object"),
+    ).toBeInTheDocument();
+    await expect(await canvas.findByLabelText("Data input: Overrides, object")).toBeInTheDocument();
+    await waitFor(async () =>
+      expect(await canvas.findAllByLabelText("Data output: value, object")).toHaveLength(3),
+    );
 
     const createNode = canvas
       .getByLabelText("Data input: createdAt, string")
@@ -1370,11 +1608,11 @@ export const CreateAndMergeObjects: Story = {
     await expect(await canvas.findByRole("textbox", { name: "Object field 1 name" })).toHaveValue(
       "createdAt",
     );
-    await expect(canvas.getByRole("textbox", { name: "Object field 2 default" })).toHaveValue(
-      "en-AU",
-    );
-    await userEvent.click(canvas.getByRole("button", { name: "Add object field" }));
-    await expect(canvas.getByRole("textbox", { name: "Object field 3 name" })).toHaveValue(
+    await expect(
+      await canvas.findByRole("textbox", { name: "Object field 2 default" }),
+    ).toHaveValue("en-AU");
+    await userEvent.click(await canvas.findByRole("button", { name: "Add object field" }));
+    await expect(await canvas.findByRole("textbox", { name: "Object field 3 name" })).toHaveValue(
       "field3",
     );
   },
@@ -1382,7 +1620,7 @@ export const CreateAndMergeObjects: Story = {
 
 export const CreateAndMergeObjectsNarrow: Story = {
   name: "Create and Merge Objects — narrow preview",
-  parameters: { viewport: { defaultViewport: "mobile1" } },
+  globals: { viewport: { value: "mobile1", isRotated: false } },
   args: {
     ...CreateAndMergeObjects.args,
     initialNodes: visualWorkflowObjectNodesDraft.nodes.map((node) =>
@@ -1439,6 +1677,7 @@ const selectPathNodes = [
 ];
 
 export const SelectPathConfigured: Story = {
+  beforeEach: withWiringShown,
   name: "Get Field — configured",
   args: {
     initialName: "Select customer locale",
@@ -1468,27 +1707,31 @@ export const SelectPathConfigured: Story = {
     await expect(
       await canvas.findByLabelText("Data input: value, unknown", {}, { timeout: 10_000 }),
     ).toBeInTheDocument();
-    await expect(canvas.getByLabelText("Data input: path, array, optional")).toBeInTheDocument();
-    await expect(canvas.getByLabelText("Data output: value, string")).toBeInTheDocument();
-    await expect(canvas.getByLabelText("Data output: found, boolean")).toBeInTheDocument();
+    await expect(
+      await canvas.findByLabelText("Data input: path, array, optional"),
+    ).toBeInTheDocument();
+    await expect(await canvas.findByLabelText("Data output: value, string")).toBeInTheDocument();
+    await expect(await canvas.findByLabelText("Data output: found, boolean")).toBeInTheDocument();
     const selectNode = canvas
       .getByLabelText("Data output: found, boolean")
       .closest(".react-flow__node");
     await userEvent.click(selectNode!);
-    await expect(await canvas.findByRole("textbox", { name: "Path" })).toHaveValue(
+    await expect(await canvas.findByRole("textbox", { name: "Path" })).toHaveTextContent(
       "customer.orders[0].locale",
     );
-    await expect(canvas.getByRole("textbox", { name: "Default value" })).toHaveValue("en");
+    await expect(await canvas.findByRole("textbox", { name: "Default value" })).toHaveValue("en");
   },
 };
 
 export const SelectPathNarrow: Story = {
   name: "Get Field — narrow",
-  parameters: { viewport: { defaultViewport: "mobile1" } },
+  globals: { viewport: { value: "mobile1", isRotated: false } },
   args: { ...SelectPathConfigured.args },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText("Succeeded", {}, { timeout: 10_000 })).toBeInTheDocument();
-    await expect(canvas.getByText(/en-AU/)).toBeInTheDocument();
+    await expect(await canvas.findAllByText("Succeeded", {}, { timeout: 10_000 })).not.toHaveLength(
+      0,
+    );
+    await expect(await canvas.findAllByText(/en-AU/)).not.toHaveLength(0);
   },
 };
 
@@ -1533,6 +1776,7 @@ const coalesceNodes = [
 ];
 
 export const CoalesceConfigured: Story = {
+  beforeEach: withWiringShown,
   name: "Default Value — configured",
   args: {
     initialName: "Choose requested or default value",
@@ -1567,21 +1811,23 @@ export const CoalesceConfigured: Story = {
       ),
     ).toBeInTheDocument();
     await expect(
-      canvas.getByLabelText("Data input: Fallback value, string, optional"),
+      await canvas.findByLabelText("Data input: Fallback value, string, optional"),
     ).toBeInTheDocument();
-    await expect(canvas.getByLabelText("Data output: value, string")).toBeInTheDocument();
+    await expect(await canvas.findByLabelText("Data output: value, string")).toBeInTheDocument();
     const coalesceNode = canvas
       .getByLabelText("Data output: value, string")
       .closest(".react-flow__node");
     await userEvent.click(coalesceNode!);
-    await expect(canvas.getByRole("textbox", { name: "Value 1 name" })).toHaveValue(
+    await expect(await canvas.findByRole("textbox", { name: "Value 1 name" })).toHaveValue(
       "Requested value",
     );
-    await expect(canvas.getByRole("textbox", { name: "Value 2 default" })).toHaveValue("en");
-    await expect(canvas.getByRole("checkbox", { name: "Null" })).toBeChecked();
-    await expect(canvas.getByRole("checkbox", { name: "Empty strings" })).toBeChecked();
-    await userEvent.click(canvas.getByRole("button", { name: "Add value" }));
-    await expect(canvas.getByRole("textbox", { name: "Value 3 name" })).toHaveValue("Value 3");
+    await expect(await canvas.findByRole("textbox", { name: "Value 2 default" })).toHaveValue("en");
+    await expect(await canvas.findByRole("checkbox", { name: "Null" })).toBeChecked();
+    await expect(await canvas.findByRole("checkbox", { name: "Empty strings" })).toBeChecked();
+    await userEvent.click(await canvas.findByRole("button", { name: "Add value" }));
+    await expect(await canvas.findByRole("textbox", { name: "Value 3 name" })).toHaveValue(
+      "Value 3",
+    );
   },
 };
 
@@ -1611,11 +1857,16 @@ export const CoalesceInvalid: Story = {
 
 export const CoalesceNarrow: Story = {
   name: "Default Value — narrow",
-  parameters: { viewport: { defaultViewport: "mobile1" } },
+  globals: { viewport: { value: "mobile1", isRotated: false } },
   args: { ...CoalesceConfigured.args },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText("Succeeded", {}, { timeout: 10_000 })).toBeInTheDocument();
-    await expect(canvas.getAllByText(/2026-10-23/).length).toBeGreaterThan(0);
+    // The name shares its row with the badge only, so it stays readable on a phone.
+    const name = canvas.getByRole("textbox", { name: "Workflow name" });
+    await expect(name.offsetWidth).toBeGreaterThan(150);
+    await expect(await canvas.findAllByText("Succeeded", {}, { timeout: 10_000 })).not.toHaveLength(
+      0,
+    );
+    await expect((await canvas.findAllByText(/2026-10-23/)).length).toBeGreaterThan(0);
   },
 };
 
@@ -1657,6 +1908,7 @@ const compareNodes = [
 ];
 
 export const CompareConfigured: Story = {
+  beforeEach: withWiringShown,
   name: "Compare — configured",
   args: {
     initialName: "Compare requested locale",
@@ -1723,11 +1975,13 @@ export const CompareInvalid: Story = {
 
 export const CompareNarrow: Story = {
   name: "Compare — narrow",
-  parameters: { viewport: { defaultViewport: "mobile1" } },
+  globals: { viewport: { value: "mobile1", isRotated: false } },
   args: { ...CompareConfigured.args },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText("Succeeded", {}, { timeout: 10_000 })).toBeInTheDocument();
-    await expect(canvas.getByText(/true/)).toBeInTheDocument();
+    await expect(await canvas.findAllByText("Succeeded", {}, { timeout: 10_000 })).not.toHaveLength(
+      0,
+    );
+    await expect(await canvas.findAllByText(/true/)).not.toHaveLength(0);
   },
 };
 
@@ -1833,6 +2087,7 @@ const arrayTransformEdges = [
 ];
 
 export const ArrayTransformConfigured: Story = {
+  beforeEach: withWiringShown,
   name: "Array Transform — configured",
   args: {
     initialName: "Reduce ordered values",
@@ -1845,16 +2100,28 @@ export const ArrayTransformConfigured: Story = {
     await expect(
       await canvas.findByLabelText("Data input: collection, array", {}, { timeout: 10_000 }),
     ).toBeInTheDocument();
-    await expect(canvas.getByLabelText("Data input: initialValue, number")).toBeInTheDocument();
-    await expect(canvas.getByLabelText("Data output: item, number")).toBeInTheDocument();
-    await expect(canvas.getByLabelText("Data output: index, number")).toBeInTheDocument();
-    await expect(canvas.getByLabelText("Data output: accumulator, number")).toBeInTheDocument();
-    const output = canvas.getByLabelText("Data output: value, number");
+    await expect(
+      await canvas.findByLabelText("Data input: initialValue, number"),
+    ).toBeInTheDocument();
+    await expect(await canvas.findByLabelText("Data output: item, number")).toBeInTheDocument();
+    await expect(await canvas.findByLabelText("Data output: index, number")).toBeInTheDocument();
+    await expect(
+      await canvas.findByLabelText("Data output: accumulator, number"),
+    ).toBeInTheDocument();
+    const output = (await canvas.findAllByLabelText("Data output: value, number"))[0]!;
     await userEvent.click(output.closest(".react-flow__node")!);
-    await expect(canvas.getByRole("combobox", { name: "Operation" })).toHaveTextContent("reduce");
-    await expect(canvas.getByRole("combobox", { name: "Item type" })).toHaveTextContent("number");
-    await expect(canvas.getByRole("combobox", { name: "Result type" })).toHaveTextContent("number");
-    await expect(canvas.getByRole("textbox", { name: "Initial value" })).toHaveValue("0");
+    await expect(await canvas.findByRole("combobox", { name: "Operation" })).toHaveTextContent(
+      "reduce",
+    );
+    await expect(await canvas.findByRole("combobox", { name: "Item type" })).toHaveTextContent(
+      "number",
+    );
+    await expect(await canvas.findByRole("combobox", { name: "Result type" })).toHaveTextContent(
+      "number",
+    );
+    await expect(await canvas.findByRole("textbox", { name: "Initial value" })).toHaveTextContent(
+      "0",
+    );
   },
 };
 
@@ -1877,6 +2144,7 @@ export const ArrayTransformValidationError: Story = {
 };
 
 export const ArrayTransformFind: Story = {
+  beforeEach: withWiringShown,
   name: "Array Transform — find",
   args: {
     ...ArrayTransformConfigured.args,
@@ -1905,9 +2173,11 @@ export const ArrayTransformFind: Story = {
   },
   play: async ({ canvas }) => {
     await expect(
-      await canvas.findByLabelText("Data output: found, boolean", {}, { timeout: 10_000 }),
+      await canvas.findAllByLabelText("Data output: found, boolean", {}, { timeout: 10_000 }),
+    ).not.toHaveLength(0);
+    await expect(
+      await canvas.findByLabelText("Data output: value, number, optional"),
     ).toBeInTheDocument();
-    await expect(canvas.getByLabelText("Data output: value, number, optional")).toBeInTheDocument();
     await expect(
       canvas.queryByLabelText("Data input: initialValue, number"),
     ).not.toBeInTheDocument();
@@ -1916,11 +2186,13 @@ export const ArrayTransformFind: Story = {
 
 export const ArrayTransformNarrow: Story = {
   name: "Array Transform — narrow",
-  parameters: { viewport: { defaultViewport: "mobile1" } },
+  globals: { viewport: { value: "mobile1", isRotated: false } },
   args: { ...ArrayTransformConfigured.args },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText("Succeeded", {}, { timeout: 10_000 })).toBeInTheDocument();
-    await expect(canvas.getByText(/10/)).toBeInTheDocument();
+    await expect(await canvas.findAllByText("Succeeded", {}, { timeout: 10_000 })).not.toHaveLength(
+      0,
+    );
+    await expect(await canvas.findAllByText(/10/)).not.toHaveLength(0);
   },
 };
 
@@ -2036,6 +2308,7 @@ const jsonOperationEdges = [
 ];
 
 export const JsonOperationsConfigured: Story = {
+  beforeEach: withWiringShown,
   name: "JSON Operations — configured and connected",
   args: {
     initialName: "Parse and validate a JSON payload",
@@ -2051,25 +2324,34 @@ export const JsonOperationsConfigured: Story = {
       { timeout: 10_000 },
     );
     await expect(parseInput).toBeInTheDocument();
-    await expect(canvas.getAllByLabelText("Data input: value, unknown")).toHaveLength(2);
-    await expect(canvas.getByLabelText("Data input: schema, object")).toBeInTheDocument();
-    await expect(canvas.getByLabelText("Data output: text, string, optional")).toBeInTheDocument();
-    await expect(canvas.getByLabelText("Data output: valid, boolean")).toBeInTheDocument();
-    await expect(canvas.getByLabelText("Data output: errors, array, optional")).toBeInTheDocument();
+    await waitFor(async () =>
+      expect(await canvas.findAllByLabelText("Data input: value, unknown")).toHaveLength(2),
+    );
+    await expect(await canvas.findByLabelText("Data input: schema, object")).toBeInTheDocument();
+    await expect(
+      await canvas.findByLabelText("Data output: text, string, optional"),
+    ).toBeInTheDocument();
+    await expect(await canvas.findByLabelText("Data output: valid, boolean")).toBeInTheDocument();
+    await expect(
+      await canvas.findByLabelText("Data output: errors, array, optional"),
+    ).toBeInTheDocument();
 
     await userEvent.click(parseInput.closest(".react-flow__node")!);
-    await expect(canvas.getByText(/connect a string output/i)).toBeInTheDocument();
+    await expect(await canvas.findByText(/connect a string output/i)).toBeInTheDocument();
 
-    const schemaPort = canvas.getByLabelText("Data input: schema, object");
+    const schemaPort = await canvas.findByLabelText("Data input: schema, object");
     await userEvent.click(schemaPort.closest(".react-flow__node")!);
-    await expect(canvas.getByRole("textbox", { name: "Schema" })).toHaveTextContent(
+    await expect(await canvas.findByRole("textbox", { name: "Schema" })).toHaveTextContent(
       /"type": "object"/,
     );
-    await expect(canvas.getByText(/remote references are not supported/i)).toBeInTheDocument();
+    await expect(
+      await canvas.findByText(/remote references are not supported/i),
+    ).toBeInTheDocument();
   },
 };
 
 export const JsonOperationsInvalid: Story = {
+  beforeEach: withWiringShown,
   name: "JSON Operations — invalid JSON preview",
   args: {
     ...JsonOperationsConfigured.args,
@@ -2101,17 +2383,19 @@ export const JsonOperationsInvalid: Story = {
       { timeout: 10_000 },
     );
     await userEvent.click(parseInput.closest(".react-flow__node")!);
-    await expect(canvas.getByText(/invalid_json_syntax/)).toBeInTheDocument();
-    await expect(canvas.getByText(/JSON text is not valid/)).toBeInTheDocument();
+    await expect(await canvas.findAllByText(/invalid_json_syntax/)).not.toHaveLength(0);
+    await expect(await canvas.findAllByText(/JSON text is not valid/)).not.toHaveLength(0);
   },
 };
 
 export const JsonOperationsNarrow: Story = {
   name: "JSON Operations — narrow",
-  parameters: { viewport: { defaultViewport: "mobile1" } },
+  globals: { viewport: { value: "mobile1", isRotated: false } },
   args: { ...JsonOperationsConfigured.args },
   play: async ({ canvas }) => {
-    await expect(await canvas.findAllByText("Succeeded", {}, { timeout: 10_000 })).toHaveLength(4);
+    await waitFor(async () =>
+      expect(await canvas.findAllByText("Succeeded", {}, { timeout: 10_000 })).toHaveLength(4),
+    );
     await expect(canvas.getAllByText(/Ada/).length).toBeGreaterThan(0);
   },
 };
@@ -2271,6 +2555,7 @@ const fileOperationEdges = [
 ];
 
 export const FileOperationsConfigured: Story = {
+  beforeEach: withWiringShown,
   name: "File Operations — configured and connected",
   parameters: {
     docs: {
@@ -2295,20 +2580,27 @@ export const FileOperationsConfigured: Story = {
         { timeout: 10_000 },
       ),
     ).toBeInTheDocument();
-    await expect(canvas.getAllByLabelText("Data output: fileId, string, optional")).toHaveLength(3);
-    await expect(canvas.getAllByLabelText("Error")).toHaveLength(3);
+    await waitFor(async () =>
+      expect(await canvas.findAllByLabelText("Data output: fileId, string, optional")).toHaveLength(
+        3,
+      ),
+    );
+    await waitFor(async () => expect(await canvas.findAllByLabelText("Error")).toHaveLength(3));
 
-    const convertInput = canvas.getAllByLabelText("Data input: fileId, string")[1]!;
+    const convertInput = (await canvas.findAllByLabelText("Data input: fileId, string"))[1]!;
     await userEvent.click(convertInput.closest(".react-flow__node")!);
-    await expect(canvas.getByRole("combobox", { name: "Target format" })).toHaveTextContent("YAML");
-    await expect(canvas.getByRole("textbox", { name: "Filename" })).toHaveTextContent(
+    await expect(await canvas.findByRole("combobox", { name: "Target format" })).toHaveTextContent(
+      "YAML",
+    );
+    await expect(await canvas.findByRole("textbox", { name: "Filename" })).toHaveTextContent(
       "messages.yaml",
     );
-    await expect(canvas.getByRole("textbox", { name: "Locale" })).toHaveTextContent("en-AU");
+    await expect(await canvas.findByRole("textbox", { name: "Locale" })).toHaveTextContent("en-AU");
   },
 };
 
 export const FileOperationsValidationError: Story = {
+  beforeEach: withWiringShown,
   name: "File Operations — validation error",
   args: {
     ...FileOperationsConfigured.args,
@@ -2346,10 +2638,12 @@ export const FileOperationsValidationError: Story = {
 
 export const FileOperationsNarrow: Story = {
   name: "File Operations — narrow",
-  parameters: { viewport: { defaultViewport: "mobile1" } },
+  globals: { viewport: { value: "mobile1", isRotated: false } },
   args: { ...FileOperationsConfigured.args },
   play: async ({ canvas }) => {
-    await expect(await canvas.findAllByText("Succeeded", {}, { timeout: 10_000 })).toHaveLength(4);
+    await waitFor(async () =>
+      expect(await canvas.findAllByText("Succeeded", {}, { timeout: 10_000 })).toHaveLength(4),
+    );
     await expect(canvas.getAllByText(/messages\.yaml/).length).toBeGreaterThan(0);
   },
 };
@@ -2480,6 +2774,7 @@ const textOperationEdges = [
 ];
 
 export const TextOperationsConfigured: Story = {
+  beforeEach: withWiringShown,
   name: "Text Operations — configured and connected",
   parameters: {
     docs: {
@@ -2510,13 +2805,13 @@ export const TextOperationsConfigured: Story = {
       { timeout: 10_000 },
     );
     await expect(nameInput).toBeInTheDocument();
-    await expect(canvas.getByLabelText("Data input: count, number")).toBeInTheDocument();
+    await expect(canvas.getByLabelText("Data input: count, number, optional")).toBeInTheDocument();
     await expect(canvas.getByLabelText("Data input: renderedText, string")).toBeInTheDocument();
     await expect(canvas.getAllByLabelText("Data output: text, string")).toHaveLength(2);
     await expect(canvas.getByText(/Preview: Hello, Ada/)).toBeInTheDocument();
 
     await userEvent.click(nameInput.closest(".react-flow__node")!);
-    await expect(canvas.getByRole("textbox", { name: "Template" })).toHaveValue(
+    await expect(canvas.getByRole("textbox", { name: "Template" })).toHaveTextContent(
       "Hello, {{name}}. You have {{count}} items.",
     );
     await expect(canvas.getByRole("textbox", { name: "Placeholder 1 name" })).toHaveValue("name");
@@ -2524,6 +2819,7 @@ export const TextOperationsConfigured: Story = {
 };
 
 export const TextOperationsValidationError: Story = {
+  beforeEach: withWiringShown,
   name: "Text Operations — validation error",
   args: {
     ...TextOperationsConfigured.args,
@@ -2550,17 +2846,19 @@ export const TextOperationsValidationError: Story = {
     );
     await userEvent.click(nameInput.closest(".react-flow__node")!);
     await expect(
-      canvas.getByText("Fix the step configuration before saving this workflow."),
+      await canvas.findByRole("button", { name: /Template is not valid/ }),
     ).toBeInTheDocument();
   },
 };
 
 export const TextOperationsNarrow: Story = {
   name: "Text Operations — narrow",
-  parameters: { viewport: { defaultViewport: "mobile1" } },
+  globals: { viewport: { value: "mobile1", isRotated: false } },
   args: { ...TextOperationsConfigured.args },
   play: async ({ canvas }) => {
-    await expect(await canvas.findAllByText("Succeeded", {}, { timeout: 10_000 })).toHaveLength(3);
+    await waitFor(async () =>
+      expect(await canvas.findAllByText("Succeeded", {}, { timeout: 10_000 })).toHaveLength(3),
+    );
     await expect(canvas.getByText(/Preview: Hello, Ada/)).toBeInTheDocument();
   },
 };
@@ -2639,6 +2937,7 @@ const createTranslationJobEdges = [
 ];
 
 export const CreateTranslationJobConfigured: Story = {
+  beforeEach: withWiringShown,
   name: "Create Translation Job — configured and connected",
   parameters: {
     docs: {
@@ -2662,12 +2961,18 @@ export const CreateTranslationJobConfigured: Story = {
       { timeout: 10_000 },
     );
     await expect(sourceInput).toBeInTheDocument();
-    await expect(canvas.getByLabelText("Data output: jobId, string")).toBeInTheDocument();
-    await expect(canvas.getByLabelText("Data output: createdAt, string")).toBeInTheDocument();
+    await expect(await canvas.findByLabelText("Data output: jobId, string")).toBeInTheDocument();
+    await expect(
+      await canvas.findByLabelText("Data output: createdAt, string"),
+    ).toBeInTheDocument();
     await userEvent.click(sourceInput.closest(".react-flow__node")!);
-    await expect(canvas.getByRole("combobox", { name: "Source type" })).toHaveTextContent("Text");
-    await expect(canvas.getByRole("textbox", { name: "Source locale" })).toHaveValue("en-AU");
-    await expect(canvas.getByRole("textbox", { name: "Instructions" })).toHaveValue(
+    await expect(await canvas.findByRole("combobox", { name: "Source type" })).toHaveTextContent(
+      "Text",
+    );
+    await expect(await canvas.findByRole("textbox", { name: "Source locale" })).toHaveTextContent(
+      "en-AU",
+    );
+    await expect(await canvas.findByRole("textbox", { name: "Instructions" })).toHaveTextContent(
       "Keep the product name unchanged.",
     );
   },
@@ -2708,9 +3013,11 @@ export const CreateTranslationJobValidationError: Story = {
     ),
   },
   play: async ({ canvas }) => {
-    const node = await canvas.findByText("Create translation job", {}, { timeout: 10_000 });
+    const node = (
+      await canvas.findAllByText("Create translation job", {}, { timeout: 10_000 })
+    )[0]!;
     await userEvent.click(node.closest(".react-flow__node")!);
-    await expect(canvas.getByRole("textbox", { name: "Source text" })).toHaveAttribute(
+    await expect(await canvas.findByRole("textbox", { name: "Source text" })).toHaveAttribute(
       "aria-invalid",
       "true",
     );
@@ -2762,10 +3069,12 @@ export const CreateTranslationJobEmpty: Story = {
 
 export const CreateTranslationJobNarrow: Story = {
   name: "Create Translation Job — narrow",
-  parameters: { viewport: { defaultViewport: "mobile1" } },
+  globals: { viewport: { value: "mobile1", isRotated: false } },
   args: { ...CreateTranslationJobConfigured.args },
   play: async ({ canvas }) => {
-    await expect(await canvas.findAllByText("Succeeded", {}, { timeout: 10_000 })).toHaveLength(2);
+    await waitFor(async () =>
+      expect(await canvas.findAllByText("Succeeded", {}, { timeout: 10_000 })).toHaveLength(2),
+    );
     await expect(canvas.getByText(/job_story_translation/)).toBeInTheDocument();
   },
 };
@@ -2855,6 +3164,7 @@ const translationQaEdges: VisualWorkflowRfEdge[] = [
 ];
 
 export const TranslationQaConfigured: Story = {
+  beforeEach: withWiringShown,
   name: "Translation QA — configured and connected",
   parameters: {
     docs: {
@@ -2878,16 +3188,19 @@ export const TranslationQaConfigured: Story = {
       { timeout: 10_000 },
     );
     await expect(sourceInput).toBeInTheDocument();
-    await expect(canvas.getByLabelText("Data output: passed, boolean")).toBeInTheDocument();
+    await expect(await canvas.findByLabelText("Data output: passed, boolean")).toBeInTheDocument();
     await expect(
-      canvas.getByLabelText("Data output: findings, array, optional"),
+      await canvas.findByLabelText("Data output: findings, array, optional"),
     ).toBeInTheDocument();
     await userEvent.click(sourceInput.closest(".react-flow__node")!);
-    await expect(canvas.getByRole("combobox", { name: "QA input" })).toHaveTextContent(
+    await expect(await canvas.findByRole("combobox", { name: "QA input" })).toHaveTextContent(
       "Source and translation",
     );
-    await expect(canvas.getByRole("textbox", { name: "Source locale" })).toHaveValue("en-AU");
-    await expect(canvas.getByRole("checkbox", { name: "placeholder mismatch" })).toBeChecked();
+    // The locale comes from the trigger, so the setting names its source and has no box.
+    await expect(canvas.queryByRole("textbox", { name: "Source locale" })).not.toBeInTheDocument();
+    await expect(
+      await canvas.findByRole("checkbox", { name: "placeholder mismatch" }),
+    ).toBeChecked();
   },
 };
 
@@ -2925,9 +3238,9 @@ export const TranslationQaValidationError: Story = {
     ),
   },
   play: async ({ canvas }) => {
-    const node = await canvas.findByText("Run QA checks", {}, { timeout: 10_000 });
+    const node = (await canvas.findAllByText("Run QA checks", {}, { timeout: 10_000 }))[0]!;
     await userEvent.click(node.closest(".react-flow__node")!);
-    await expect(canvas.getByRole("textbox", { name: "Translation" })).toHaveAttribute(
+    await expect(await canvas.findByRole("textbox", { name: "Translation" })).toHaveAttribute(
       "aria-invalid",
       "true",
     );
@@ -2973,10 +3286,257 @@ export const TranslationQaEmpty: Story = {
 
 export const TranslationQaNarrow: Story = {
   name: "Translation QA — narrow",
-  parameters: { viewport: { defaultViewport: "mobile1" } },
+  globals: { viewport: { value: "mobile1", isRotated: false } },
   args: { ...TranslationQaConfigured.args },
   play: async ({ canvas }) => {
-    await expect(await canvas.findAllByText("Succeeded", {}, { timeout: 10_000 })).toHaveLength(2);
+    await waitFor(async () =>
+      expect(await canvas.findAllByText("Succeeded", {}, { timeout: 10_000 })).toHaveLength(2),
+    );
     await expect(canvas.getByText(/inline_story_translation_qa/)).toBeInTheDocument();
+  },
+};
+
+const createPullRequestNodes: VisualWorkflowRfNode[] = [
+  {
+    id: "trigger-create-pr",
+    type: "trigger.manual",
+    position: { x: 80, y: 210 },
+    data: {
+      catalogType: "trigger.manual",
+      config: { kind: "trigger.manual" },
+      outputFields: [
+        { path: "repositoryId", type: "string" },
+        { path: "repositoryFullName", type: "string" },
+        { path: "headRef", type: "string" },
+        { path: "changeReference", type: "string" },
+        { path: "reviewers", type: "array" },
+      ],
+      runStatus: "succeeded",
+      lastOutput: {
+        repositoryId: "repo_123",
+        repositoryFullName: "hyperlocalise/product",
+        headRef: "hyperlocalise/update-checkout-copy",
+        changeReference: "5f42db1",
+        reviewers: ["octocat", "hubot"],
+      },
+    },
+  },
+  {
+    id: "create-pull-request",
+    type: "action.create_pull_request",
+    position: { x: 500, y: 150 },
+    data: {
+      catalogType: "action.create_pull_request",
+      config: {
+        kind: "action.create_pull_request",
+        provider: "github",
+        connectionId: "installation_123",
+        repositoryId: "repo_123",
+        repositoryFullName: "hyperlocalise/product",
+        headRef: "hyperlocalise/update-checkout-copy",
+        baseRef: "main",
+        changeReference: "5f42db1",
+        title: "Update checkout translations",
+        description: "Prepared localisation changes for checkout.",
+        draft: true,
+        reviewers: "octocat, hubot",
+        labels: "localisation, automation",
+        onError: "branch",
+      },
+      runStatus: "succeeded",
+      lastOutput: {
+        provider: "github",
+        pullRequestId: "PR_kwDOStory42",
+        number: 42,
+        url: "https://github.com/hyperlocalise/product/pull/42",
+        state: "open",
+        draft: true,
+        headRef: "hyperlocalise/update-checkout-copy",
+        headRevision: "5f42db1",
+        baseRef: "main",
+        baseRevision: "7796aa0",
+        repositoryId: "repo_123",
+        createdAt: "2026-12-17T00:00:00.000Z",
+        updatedAt: "2026-12-17T00:00:00.000Z",
+        existing: false,
+      },
+    },
+  },
+];
+
+const createPullRequestEdges: VisualWorkflowRfEdge[] = [
+  {
+    id: "trigger-create-pr-execution",
+    source: "trigger-create-pr",
+    target: "create-pull-request",
+    sourceHandle: "success",
+    targetHandle: "input",
+    data: { kind: "execution" },
+  },
+  ...["repositoryId", "repositoryFullName", "headRef", "changeReference", "reviewers"].map(
+    (handle) => ({
+      id: `trigger-create-pr-${handle}`,
+      source: "trigger-create-pr",
+      target: "create-pull-request",
+      sourceHandle: handle,
+      targetHandle: handle,
+      data: { kind: "data" as const },
+    }),
+  ),
+];
+
+export const CreatePullRequestConfigured: Story = {
+  beforeEach: withWiringShown,
+  name: "Create Pull Request — configured and connected",
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "Creates a draft pull request from prepared repository changes, with typed inputs and redacted output metadata.",
+      },
+    },
+  },
+  args: {
+    initialName: "Open a localisation pull request",
+    initialNodes: createPullRequestNodes,
+    initialEdges: createPullRequestEdges,
+    previewMode: true,
+    playgroundMode: true,
+  },
+  play: async ({ canvas }) => {
+    const repositoryInput = await canvas.findByLabelText(
+      "Data input: repositoryFullName, string",
+      {},
+      { timeout: 10_000 },
+    );
+    await expect(repositoryInput).toBeInTheDocument();
+    await expect(await canvas.findByLabelText("Data output: url, string")).toBeInTheDocument();
+    await expect(
+      await canvas.findByLabelText("Data output: existing, boolean"),
+    ).toBeInTheDocument();
+    await userEvent.click(repositoryInput.closest(".react-flow__node")!);
+    await expect(await canvas.findByRole("combobox", { name: "Provider" })).toHaveTextContent(
+      "GitHub",
+    );
+    // The repository comes from the trigger, so the setting names its source and has no box.
+    await expect(canvas.queryByRole("textbox", { name: "Repository" })).not.toBeInTheDocument();
+    await expect(
+      await canvas.findByText(/repositoryFullName/, { selector: '[data-slot="bound-source"] *' }),
+    ).toBeInTheDocument();
+    await expect(await canvas.findByRole("checkbox", { name: "Create as draft" })).toBeChecked();
+  },
+};
+
+function createPullRequestState(
+  runStatus: "idle" | "running" | "succeeded" | "failed" | "blocked" | "needs_attention",
+  lastOutput?: Record<string, unknown>,
+  lastError?: { code: string; message: string },
+): VisualWorkflowRfNode[] {
+  return createPullRequestNodes.map((node) =>
+    node.id === "create-pull-request"
+      ? { ...node, data: { ...node.data, runStatus, lastOutput, lastError } }
+      : node,
+  );
+}
+
+export const CreatePullRequestUnconfigured: Story = {
+  name: "Create Pull Request — unconfigured",
+  args: {
+    ...CreatePullRequestConfigured.args,
+    initialNodes: createPullRequestNodes.map((node) =>
+      node.id === "create-pull-request" && node.data.config.kind === "action.create_pull_request"
+        ? {
+            ...node,
+            data: {
+              ...node.data,
+              config: {
+                ...node.data.config,
+                connectionId: "",
+                repositoryId: "",
+                repositoryFullName: "",
+                headRef: "",
+                changeReference: "",
+                title: "",
+              },
+              runStatus: "idle" as const,
+              lastOutput: undefined,
+            },
+          }
+        : node,
+    ),
+    initialEdges: [createPullRequestEdges[0]!],
+  },
+};
+
+export const CreatePullRequestDisconnected: Story = {
+  name: "Create Pull Request — disconnected",
+  args: {
+    ...CreatePullRequestConfigured.args,
+    initialNodes: createPullRequestState("blocked", undefined, {
+      code: "pull_request_provider_unavailable",
+      message: "Reconnect the repository provider before running this step.",
+    }),
+  },
+};
+
+export const CreatePullRequestRunning: Story = {
+  name: "Create Pull Request — running",
+  args: { ...CreatePullRequestConfigured.args, initialNodes: createPullRequestState("running") },
+};
+
+export const CreatePullRequestSucceeded: Story = {
+  name: "Create Pull Request — succeeded",
+  args: { ...CreatePullRequestConfigured.args },
+};
+
+export const CreatePullRequestFailed: Story = {
+  name: "Create Pull Request — failed",
+  args: {
+    ...CreatePullRequestConfigured.args,
+    initialNodes: createPullRequestState("failed", undefined, {
+      code: "pull_request_rejected",
+      message: "The provider rejected the pull request.",
+    }),
+  },
+};
+
+export const CreatePullRequestPermissionError: Story = {
+  name: "Create Pull Request — permission error",
+  args: {
+    ...CreatePullRequestConfigured.args,
+    initialNodes: createPullRequestState("failed", undefined, {
+      code: "pull_request_permission_denied",
+      message: "The connection cannot create pull requests in this repository.",
+    }),
+  },
+};
+
+export const CreatePullRequestNeedsAttention: Story = {
+  name: "Create Pull Request — needs attention",
+  args: {
+    ...CreatePullRequestConfigured.args,
+    initialNodes: createPullRequestState("needs_attention", undefined, {
+      code: "pull_request_needs_attention",
+      message: "Check the repository before retrying because the write outcome is unknown.",
+    }),
+  },
+};
+
+export const CreatePullRequestEmpty: Story = {
+  name: "Create Pull Request — empty",
+  args: { ...CreatePullRequestConfigured.args, initialNodes: createPullRequestState("idle") },
+};
+
+export const CreatePullRequestNarrow: Story = {
+  name: "Create Pull Request — narrow",
+  globals: { viewport: { value: "mobile1", isRotated: false } },
+  args: { ...CreatePullRequestConfigured.args },
+  play: async ({ canvas }) => {
+    await waitFor(async () =>
+      expect(await canvas.findAllByText("Succeeded", {}, { timeout: 10_000 })).toHaveLength(2),
+    );
+    await expect(
+      canvas.getByText(/github.com\/hyperlocalise\/product\/pull\/42/),
+    ).toBeInTheDocument();
   },
 };

@@ -14,12 +14,14 @@ func TestParseFormat(t *testing.T) {
 	}{
 		{"csv", FormatCSV, true},
 		{"CSV", FormatCSV, true},
+		{"docx", FormatDOCX, true},
+		{"DOCX", FormatDOCX, true},
 		{" tmx ", FormatTMX, true},
 		{"xlf", FormatXLF, true},
 		{"xliff", FormatXLIFF, true},
 		{"XLSX", FormatXLSX, true},
 		{"", "", false},
-		{"docx", "", false},
+		{"pdf", "", false},
 		{"csv,tmx", "", false},
 	}
 	for _, tc := range tests {

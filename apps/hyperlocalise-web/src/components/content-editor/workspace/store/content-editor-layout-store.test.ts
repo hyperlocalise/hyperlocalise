@@ -13,17 +13,20 @@
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { ContentEditorLayoutPersistenceController } from "../controllers/content-editor-layout-persistence-controller";
-import { createContentEditorLayoutPreset } from "../views/content-editor-layout-presets";
+import { createContentEditorLayoutPreset } from "@/packages/content-editor/arranging-panels/starting-layouts";
+import { findLayoutViewTabset } from "@/packages/content-editor/arranging-panels/layout-slots";
 import {
   createDefaultContentEditorLayout,
   hideContentEditorLayoutView,
+  moveContentEditorLayoutViewToSlot,
   selectVisibleLayoutViews,
   type ContentEditorLayoutModel,
-} from "../views/content-editor-workspace-layout-model";
+} from "@/packages/content-editor/arranging-panels/layout-model";
 import {
   ContentEditorLayoutStore,
+  fixedContentEditorLayoutDeps,
   isContentEditorLayoutChangeBlockedByLock,
-} from "./content-editor-layout-store";
+} from "@/packages/content-editor/arranging-panels/layout-store";
 
 function withRightCollapsed(model: ContentEditorLayoutModel, collapsed: boolean) {
   const copy: ContentEditorLayoutModel = JSON.parse(JSON.stringify(model));
@@ -38,17 +41,23 @@ const userChange = (reason: string) => ({ reason, isUserInteraction: true });
 const setModel = { reason: "set-model", isUserInteraction: false };
 
 describe("ContentEditorLayoutStore", () => {
-  it("starts a family without a saved layout from its first preset", () => {
-    const readInitialPreset = vi.fn(() => "grid" as const);
-    const layout = new ContentEditorLayoutStore({ readSavedLayout: () => null, readInitialPreset });
+  it("starts a family without a saved layout from its default preset", () => {
+    const layout = new ContentEditorLayoutStore({ readSavedLayout: () => null });
     layout.openFamily("strings");
-    expect(readInitialPreset).toHaveBeenCalledWith("strings");
-    expect(layout.model).toEqual(createContentEditorLayoutPreset("grid", "strings"));
+    expect(layout.model).toEqual(createContentEditorLayoutPreset("sidebars", "strings"));
 
-    // Without an earlier choice, visual files start from Visual.
+    // Visual files start from Visual.
     const fresh = new ContentEditorLayoutStore({ readSavedLayout: () => null });
     fresh.openFamily("visual");
     expect(fresh.model).toEqual(createContentEditorLayoutPreset("visual", "visual"));
+  });
+
+  it("opens every family on a fixed layout's preset", () => {
+    const layout = new ContentEditorLayoutStore(fixedContentEditorLayoutDeps("visual"));
+    expect(layout.persistent).toBe(false);
+
+    layout.openFamily("strings");
+    expect(layout.model).toEqual(createContentEditorLayoutPreset("visual", "strings"));
   });
 
   it("keeps panels hidden that were hidden when the layout was saved", () => {
@@ -97,9 +106,11 @@ describe("ContentEditorLayoutStore", () => {
     expect(layout.isHidden("tm")).toBe(true);
     expect(layout.lastChange).toBeNull();
 
+    // Review was picked, so it is the starting layout Reset returns to.
     layout.resetLayout();
     layout.handleModelChanged(layout.pendingModel!, setModel);
-    expect(layout.model).toEqual(opened);
+    expect(layout.model).toEqual(createContentEditorLayoutPreset("review", "strings"));
+    expect(layout.model).not.toEqual(opened);
     expect(layout.lastChange?.summary).toEqual({ kind: "reset" });
   });
 
@@ -163,6 +174,22 @@ describe("ContentEditorLayoutStore", () => {
     expect(isContentEditorLayoutChangeBlockedByLock("collapse")).toBe(false);
     layout.notifyChangeBlockedByLock();
     expect(layout.blockedChangeCount).toBe(1);
+  });
+
+  it("refuses Move to and Show side by side while locked, with the Unlock toast", () => {
+    const layout = new ContentEditorLayoutStore({ readSavedLayout: () => null });
+    layout.openFamily("strings");
+    layout.setLocked(true);
+
+    layout.moveViewToSlot("tm", "bottom");
+    layout.placeViewBeside("qa", "tm");
+    expect(layout.pendingModel).toBeNull();
+    expect(layout.blockedChangeCount).toBe(2);
+
+    layout.setLocked(false);
+    layout.moveViewToSlot("tm", "bottom");
+    expect(layout.pendingModel).not.toBeNull();
+    expect(layout.blockedChangeCount).toBe(2);
   });
 
   it("opens a family from its saved layout, or the default", () => {
@@ -250,6 +277,63 @@ describe("ContentEditorLayoutStore", () => {
     layout.resetLayout();
     expect(layout.pendingModel).toEqual(createDefaultContentEditorLayout("strings"));
   });
+
+  it("resets to the starting layout someone picked, in this visit and the next", () => {
+    const layout = new ContentEditorLayoutStore({ readSavedLayout: () => null });
+    layout.openFamily("strings");
+    layout.applyPreset("review");
+    layout.handleModelChanged(layout.pendingModel!, setModel);
+    layout.handleModelChanged(
+      hideContentEditorLayoutView(layout.model!, "qa"),
+      userChange("close"),
+    );
+    layout.resetLayout();
+    expect(layout.pendingModel).toEqual(createContentEditorLayoutPreset("review", "strings"));
+    // Another family keeps its own.
+    expect(layout.startingPresetFor("visual")).toBe("visual");
+
+    const next = new ContentEditorLayoutStore({
+      readSavedLayout: () => null,
+      readStartingPreset: (family) => (family === "strings" ? "review" : null),
+    });
+    next.openFamily("strings");
+    expect(next.model).toEqual(createContentEditorLayoutPreset("review", "strings"));
+    next.resetLayout();
+    expect(next.pendingModel).toEqual(createContentEditorLayoutPreset("review", "strings"));
+  });
+
+  it("tucks an area away while none of its panels apply, and saves it as it was", () => {
+    const arranged = moveContentEditorLayoutViewToSlot(
+      createContentEditorLayoutPreset("visual", "visual"),
+      "glossary",
+      "bottom",
+    );
+    const layout = new ContentEditorLayoutStore({ readSavedLayout: () => arranged });
+    layout.openFamily("visual");
+    const opened = layout.model!;
+
+    // An image opens: Glossary doesn't apply.
+    layout.setUnavailableViews(["glossary", "unicode"]);
+    layout.handleModelChanged(layout.pendingModel!, setModel);
+    expect(findLayoutViewTabset(layout.model!, "glossary")?.collapsed).toBe(true);
+    expect(layout.savedModel).toEqual(opened);
+    // Not a change to undo or announce.
+    expect(layout.canUndo).toBe(false);
+    expect(layout.lastChange).toBeNull();
+
+    // A Markdown file opens: Glossary is back.
+    layout.setUnavailableViews([]);
+    layout.handleModelChanged(layout.pendingModel!, setModel);
+    expect(layout.model).toEqual(opened);
+  });
+
+  it("ignores a saved starting layout that no longer exists", () => {
+    const layout = new ContentEditorLayoutStore({
+      readSavedLayout: () => null,
+      readStartingPreset: () => "retired-preset",
+    });
+    expect(layout.startingPresetFor("strings")).toBe("sidebars");
+  });
 });
 
 describe("ContentEditorLayoutPersistenceController", () => {
@@ -292,6 +376,42 @@ describe("ContentEditorLayoutPersistenceController", () => {
     expect(storage.setItem).toHaveBeenCalledTimes(6);
   });
 
+  it("saves the starting layout someone picks", () => {
+    const storage = { getItem: vi.fn(() => null), setItem: vi.fn() };
+    const layout = new ContentEditorLayoutStore({ readSavedLayout: () => null });
+    const controller = new ContentEditorLayoutPersistenceController(
+      { layout },
+      { storage, debounceMs: 60_000 },
+    );
+    controller.start();
+    layout.openFamily("strings");
+    layout.applyPreset("review");
+    expect(storage.setItem).toHaveBeenCalledWith(
+      "content-editor-layout-starting:v1:strings",
+      "review",
+    );
+    controller.dispose();
+  });
+
+  it("neither loads nor saves a fixed layout", () => {
+    vi.useFakeTimers();
+    const storage = { getItem: vi.fn(() => null), setItem: vi.fn() };
+    const layout = new ContentEditorLayoutStore(fixedContentEditorLayoutDeps("visual"));
+    const controller = new ContentEditorLayoutPersistenceController(
+      { layout },
+      { storage, debounceMs: 0 },
+    );
+    controller.start();
+    layout.openFamily("strings");
+    layout.handleModelChanged(withRightCollapsed(layout.model!, true), userChange("collapse"));
+    layout.setLocked(true);
+    vi.runAllTimers();
+    controller.dispose();
+
+    expect(storage.getItem).not.toHaveBeenCalled();
+    expect(storage.setItem).not.toHaveBeenCalled();
+  });
+
   it("saves Lock layout as soon as it changes", () => {
     const storage = { getItem: vi.fn(() => null), setItem: vi.fn() };
     const layout = new ContentEditorLayoutStore({ readSavedLayout: () => null });
@@ -305,10 +425,10 @@ describe("ContentEditorLayoutPersistenceController", () => {
     ).toBe(true);
   });
 
-  it("starts a family without a saved layout from the old panels' collapsed state", () => {
+  it("starts a family without a saved layout from the files panel's collapsed state", () => {
     const layout = new ContentEditorLayoutStore({
       readSavedLayout: () => null,
-      readInitialCollapsedSidebars: () => ({ left: true, right: false }),
+      readInitialCollapsedSidebars: () => ({ left: true }),
     });
     layout.openFamily("strings");
     expect(layout.visibleViews).toEqual(["grid", "tm"]);

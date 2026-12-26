@@ -10,13 +10,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { isTranslationImportAllowed } from "@/api/auth/capability-guards";
 import { isWorkspaceOperatorRole } from "@/api/auth/policy";
 import { requireAppAuthContext } from "@/lib/workos/app-auth";
-import {
-  isReleaseCatAdaptiveWorkspaceEnabled,
-  isReleaseCatDockingWorkspaceEnabled,
-  isReleaseContentEditorAllFilesEnabled,
-} from "@/lib/flags/release-flags";
+import { isReleaseContentEditorAllFilesEnabled } from "@/lib/flags/release-flags";
 import { CONTENT_EDITOR_ALL_FILES_SOURCE_PATH } from "@/lib/projects/content-editor-all-files";
 import { parseProjectFileContentEditorSearchParams } from "@/lib/projects/project-file-content-editor-routing";
 import {
@@ -85,12 +82,9 @@ async function ProjectStringsPageLoader({
   const rawSearchParams = await searchParams;
   const auth = await requireAppAuthContext({ organizationSlug });
   const target = await resolveProjectResourceTarget(auth, projectId);
-  const [contentEditorAllFilesEnabled, adaptiveWorkspaceEnabled, dockingWorkspaceEnabled] =
-    await Promise.all([
-      isReleaseContentEditorAllFilesEnabled(contentEditorAllFilesProviderKindFromTarget(target)),
-      isReleaseCatAdaptiveWorkspaceEnabled(auth),
-      isReleaseCatDockingWorkspaceEnabled(auth),
-    ]);
+  const contentEditorAllFilesEnabled = await isReleaseContentEditorAllFilesEnabled(
+    contentEditorAllFilesProviderKindFromTarget(target),
+  );
   const defaultSourcePath = contentEditorAllFilesEnabled
     ? CONTENT_EDITOR_ALL_FILES_SOURCE_PATH
     : rawSearchParams.sourcePath?.trim()
@@ -114,8 +108,6 @@ async function ProjectStringsPageLoader({
           : false
       }
       contentEditorAllFilesEnabled={contentEditorAllFilesEnabled}
-      adaptiveWorkspaceEnabled={adaptiveWorkspaceEnabled}
-      dockingWorkspaceEnabled={dockingWorkspaceEnabled}
       highlightLocale={parsedSearchParams.highlightLocale}
       initialSegmentKey={parsedSearchParams.initialSegmentKey}
       initialQueueFilter={parseCatWorkspaceQueueFilterParam(rawSearchParams.queueFilter) ?? "all"}
@@ -129,7 +121,9 @@ async function ProjectStringsPageLoader({
       resourceType={parsedSearchParams.resourceType}
       branch={parsedSearchParams.branch}
       sourcePaths={parsedSearchParams.sourcePaths}
+      canImportTranslations={isTranslationImportAllowed(auth.membership.role)}
       canManageAutomations={isWorkspaceOperatorRole(auth.membership.role)}
+      canHideFiles={isWorkspaceOperatorRole(auth.membership.role)}
     />
   );
 }

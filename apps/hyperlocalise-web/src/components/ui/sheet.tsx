@@ -13,138 +13,249 @@
  * Version 2.0 or later.
  */
 import * as React from "react";
-import { Dialog as SheetPrimitive } from "@base-ui/react/dialog";
+import * as SDK from "@ui-sdk/react/drawer";
 import { FormattedMessage } from "react-intl";
 
+import { type WithoutStyling, withoutLayoutOverrides } from "@/components/ui/layout/tokens";
 import { cn } from "@/lib/primitives/cn";
 import { Button } from "@/components/ui/button";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { XIcon } from "@phosphor-icons/react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { sheetMessages } from "@/components/ui/sheet.messages";
-import { usePopoutPortalContainer } from "@/components/ui/popout-document";
+import {
+  ModalPanelContext,
+  ModalPortalContext,
+  useHydrated,
+  useModalPanel,
+  useTopLayerContainer,
+} from "@/components/ui/popout-document";
 
-function Sheet({ ...props }: SheetPrimitive.Root.Props) {
-  return <SheetPrimitive.Root data-slot="sheet" {...props} />;
-}
+type SheetSide = NonNullable<SDK.DrawerProps["side"]>;
 
-function SheetTrigger({ ...props }: SheetPrimitive.Trigger.Props) {
-  return <SheetPrimitive.Trigger data-slot="sheet-trigger" {...props} />;
-}
+const SheetSideContext = React.createContext<SheetSide>("end");
 
-function SheetClose({ ...props }: SheetPrimitive.Close.Props) {
-  return <SheetPrimitive.Close data-slot="sheet-close" {...props} />;
-}
-
-function SheetPortal({ container, ...props }: SheetPrimitive.Portal.Props) {
-  const popoutContainer = usePopoutPortalContainer();
+/**
+ * Details, settings or a longer form, on a panel from the edge of the screen. For a short task, use
+ * `Dialog`. `side="end"` is the right in English and the left in Arabic.
+ * It can be swiped away on touch screens. Renders at the end of the page, or of the modal around
+ * it. Pass `container` to keep the theme of a light or dark area.
+ */
+function Sheet({ side = "end", container, children, ...props }: SDK.DrawerProps) {
+  const defaultContainer = useTopLayerContainer();
   return (
-    <SheetPrimitive.Portal
-      data-slot="sheet-portal"
-      container={container ?? popoutContainer}
-      {...props}
-    />
+    <SDK.Drawer side={side} container={container ?? defaultContainer} {...props}>
+      <SheetSideContext value={side}>{children}</SheetSideContext>
+    </SDK.Drawer>
   );
 }
 
-function SheetOverlay({ className, ...props }: SheetPrimitive.Backdrop.Props) {
-  return (
-    <SheetPrimitive.Backdrop
-      data-slot="sheet-overlay"
-      className={cn(
-        "fixed inset-0 z-50 bg-black/50 transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0 supports-backdrop-filter:backdrop-blur-xs dark:bg-black/80",
-        className,
-      )}
-      {...props}
-    />
-  );
+/** Unstyled. Pass a `Button` or another control as `render`. */
+function SheetTrigger(props: WithoutStyling<React.ComponentProps<typeof SDK.DrawerTrigger>>) {
+  return <SDK.DrawerTrigger {...withoutLayoutOverrides(props)} />;
 }
 
+/** Unstyled. Pass a `Button`, a link or another control as `render`. */
+function SheetClose(props: WithoutStyling<React.ComponentProps<typeof SDK.DrawerClose>>) {
+  return <SDK.DrawerClose {...withoutLayoutOverrides(props)} />;
+}
+
+const sheetSizeClassNames = {
+  /** For the app's side navigation. */
+  xs: "w-72",
+  /** Leaves part of the page visible on phones. */
+  sm: "w-9/10 max-w-sm",
+  md: "w-full sm:max-w-md",
+  lg: "w-full sm:max-w-lg",
+  xl: "w-full sm:max-w-xl",
+  "2xl": "w-full sm:max-w-2xl",
+  "4xl": "w-full sm:max-w-4xl",
+} as const;
+
+export type SheetSize = keyof typeof sheetSizeClassNames;
+
+const sheetToneClassNames = {
+  standard: "bg-surface-raised text-popover-foreground",
+  sidebar: "bg-sidebar text-sidebar-foreground",
+} as const;
+
+export type SheetTone = keyof typeof sheetToneClassNames;
+
+/**
+ * The panel. Like every part in this file it takes no `className` or `style`. When none of the
+ * props fit, add one here or change the layout of the children.
+ */
 function SheetContent({
-  className,
+  size = "sm",
+  tone = "standard",
   children,
-  side = "right",
+  scroll = "none",
   showCloseButton = true,
+  ref,
   ...props
-}: SheetPrimitive.Popup.Props & {
-  side?: "top" | "right" | "bottom" | "left";
+}: WithoutStyling<
+  Omit<React.ComponentProps<typeof SDK.DrawerContent>, "children" | "container">
+> & {
+  children?: React.ReactNode;
+  /**
+   * Width of a sheet at the start or end. From `md` up it covers the whole width of a phone. A
+   * sheet at the top or bottom is always full width, and as tall as its content allows.
+   */
+  size?: SheetSize;
+  /** `sidebar` matches the app's side navigation. */
+  tone?: SheetTone;
+  /**
+   * `content` scrolls everything in the sheet together. To keep the header and footer in place,
+   * leave this out and put the part between them in a `SheetBody`.
+   */
+  scroll?: "none" | "content";
   showCloseButton?: boolean;
 }) {
+  const side = React.useContext(SheetSideContext);
+  const [panel, panelRef] = useModalPanel(ref);
+  const closeButton = showCloseButton && (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <SDK.DrawerClose
+            render={
+              <Button variant="ghost" corner="inset" size="icon-sm">
+                <XIcon />
+                <span className="sr-only">
+                  <FormattedMessage {...sheetMessages.close} />
+                </span>
+              </Button>
+            }
+          />
+        }
+      />
+      <TooltipContent side="bottom" align="end">
+        <FormattedMessage {...sheetMessages.close} />
+      </TooltipContent>
+    </Tooltip>
+  );
+  // The server has no page to render it into.
+  if (!useHydrated()) return null;
   return (
-    <SheetPortal>
-      <SheetOverlay />
-      <SheetPrimitive.Popup
-        data-slot="sheet-content"
-        data-side={side}
+    <>
+      <SDK.DrawerBackdrop className="bg-overlay supports-backdrop-filter:backdrop-blur-xs" />
+      <SDK.DrawerContent
+        {...withoutLayoutOverrides(props)}
+        ref={panelRef}
         className={cn(
-          "fixed z-50 flex flex-col bg-popover bg-clip-padding text-sm text-popover-foreground shadow-lg transition duration-200 ease-in-out data-ending-style:opacity-0 data-starting-style:opacity-0 data-[side=bottom]:inset-x-0 data-[side=bottom]:bottom-0 data-[side=bottom]:h-auto data-[side=bottom]:border-t data-[side=bottom]:data-ending-style:translate-y-[2.5rem] data-[side=bottom]:data-starting-style:translate-y-[2.5rem] data-[side=left]:inset-y-0 data-[side=left]:left-0 data-[side=left]:h-full data-[side=left]:w-3/4 data-[side=left]:border-e data-[side=left]:data-ending-style:translate-x-[-2.5rem] rtl:data-[side=left]:data-ending-style:-translate-x-[-2.5rem] data-[side=left]:data-starting-style:translate-x-[-2.5rem] rtl:data-[side=left]:data-starting-style:-translate-x-[-2.5rem] data-[side=right]:inset-y-0 data-[side=right]:right-0 data-[side=right]:h-full data-[side=right]:w-3/4 data-[side=right]:border-s data-[side=right]:data-ending-style:translate-x-[2.5rem] rtl:data-[side=right]:data-ending-style:-translate-x-[2.5rem] data-[side=right]:data-starting-style:translate-x-[2.5rem] rtl:data-[side=right]:data-starting-style:-translate-x-[2.5rem] data-[side=top]:inset-x-0 data-[side=top]:top-0 data-[side=top]:h-auto data-[side=top]:border-b data-[side=top]:data-ending-style:translate-y-[-2.5rem] data-[side=top]:data-starting-style:translate-y-[-2.5rem] data-[side=left]:sm:max-w-sm data-[side=right]:sm:max-w-sm",
-          className,
+          // ui-sdk places and slides it. Moving it here too would fight a swipe.
+          "relative flex flex-col bg-clip-padding text-sm shadow-raised outline-none data-[side=top]:border-b data-[side=right]:border-l data-[side=bottom]:border-t data-[side=left]:border-r",
+          sheetToneClassNames[tone],
+          side === "top" || side === "bottom"
+            ? "h-auto max-h-[85dvh] w-full overflow-hidden data-[side=bottom]:rounded-t-2xl data-[side=top]:rounded-b-2xl"
+            : cn("h-full", sheetSizeClassNames[size]),
         )}
-        {...props}
       >
-        {children}
-        {showCloseButton && (
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <SheetPrimitive.Close
-                  data-slot="sheet-close"
-                  render={
-                    <Button variant="ghost" className="absolute top-4 end-4" size="icon-sm">
-                      <XIcon />
-                      <span className="sr-only">
-                        <FormattedMessage {...sheetMessages.close} />
-                      </span>
-                    </Button>
-                  }
-                />
-              }
-            />
-            <TooltipContent side="bottom" align="end">
-              <FormattedMessage {...sheetMessages.close} />
-            </TooltipContent>
-          </Tooltip>
-        )}
-      </SheetPrimitive.Popup>
-    </SheetPortal>
+        <ModalPortalContext value>
+          <ModalPanelContext value={panel}>
+            {scroll === "content" ? (
+              <ScrollArea overscroll="contain" height="fill">
+                <div className="relative flex flex-col">
+                  {children}
+                  {closeButton}
+                </div>
+              </ScrollArea>
+            ) : (
+              <>
+                {children}
+                {closeButton}
+              </>
+            )}
+          </ModalPanelContext>
+        </ModalPortalContext>
+      </SDK.DrawerContent>
+    </>
   );
 }
 
-function SheetHeader({ className, ...props }: React.ComponentProps<"div">) {
+type SheetSectionProps = WithoutStyling<React.ComponentProps<"div">> & {
+  /** A line between this section and the body. */
+  divider?: boolean;
+};
+
+function SheetHeader({ divider = false, ...props }: SheetSectionProps) {
   return (
     <div
+      {...withoutLayoutOverrides(props)}
       data-slot="sheet-header"
-      className={cn("flex flex-col gap-1.5 p-6", className)}
-      {...props}
+      className={cn(
+        // Extra space at the end keeps the text clear of the close button.
+        "flex shrink-0 flex-col gap-1.5 p-6 pe-14",
+        divider && "border-b border-border",
+      )}
     />
   );
 }
 
-function SheetFooter({ className, ...props }: React.ComponentProps<"div">) {
+/** The part between the header and the footer. It scrolls while they stay in place. */
+function SheetBody(props: WithoutStyling<React.ComponentProps<"div">>) {
+  return (
+    <ScrollArea overscroll="contain" height="fill">
+      <div {...withoutLayoutOverrides(props)} data-slot="sheet-body" className="px-6 pb-6" />
+    </ScrollArea>
+  );
+}
+
+const sheetFooterLayoutClassNames = {
+  stack: "flex-col",
+  row: "flex-row flex-wrap items-center justify-end",
+} as const;
+
+function SheetFooter({
+  divider = false,
+  layout = "stack",
+  ...props
+}: SheetSectionProps & {
+  /** `stack` gives every action the full width. `row` puts them side by side at the end. */
+  layout?: keyof typeof sheetFooterLayoutClassNames;
+}) {
   return (
     <div
+      {...withoutLayoutOverrides(props)}
       data-slot="sheet-footer"
-      className={cn("mt-auto flex flex-col gap-2 p-6", className)}
-      {...props}
+      className={cn(
+        "mt-auto flex shrink-0 gap-2 p-6",
+        sheetFooterLayoutClassNames[layout],
+        divider && "border-t border-border",
+      )}
     />
   );
 }
 
-function SheetTitle({ className, ...props }: SheetPrimitive.Title.Props) {
+type SheetTextProps = {
+  /** Keep the text for screen readers only. */
+  visuallyHidden?: boolean;
+};
+
+function SheetTitle({
+  visuallyHidden = false,
+  ...props
+}: WithoutStyling<React.ComponentProps<typeof SDK.DrawerTitle>> & SheetTextProps) {
   return (
-    <SheetPrimitive.Title
-      data-slot="sheet-title"
-      className={cn("text-base font-semibold text-balance text-foreground", className)}
-      {...props}
+    <SDK.DrawerTitle
+      {...withoutLayoutOverrides(props)}
+      className={
+        visuallyHidden
+          ? "sr-only"
+          : "text-base font-semibold text-balance wrap-anywhere text-foreground"
+      }
     />
   );
 }
 
-function SheetDescription({ className, ...props }: SheetPrimitive.Description.Props) {
+function SheetDescription({
+  visuallyHidden = false,
+  ...props
+}: WithoutStyling<React.ComponentProps<typeof SDK.DrawerDescription>> & SheetTextProps) {
   return (
-    <SheetPrimitive.Description
-      data-slot="sheet-description"
-      className={cn("text-sm text-muted-foreground", className)}
-      {...props}
+    <SDK.DrawerDescription
+      {...withoutLayoutOverrides(props)}
+      className={visuallyHidden ? "sr-only" : "text-sm wrap-anywhere text-muted-foreground"}
     />
   );
 }
@@ -155,6 +266,7 @@ export {
   SheetClose,
   SheetContent,
   SheetHeader,
+  SheetBody,
   SheetFooter,
   SheetTitle,
   SheetDescription,

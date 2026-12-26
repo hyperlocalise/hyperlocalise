@@ -15,6 +15,12 @@
 import { defineMessages } from "react-intl";
 
 export const appShellNavigationMessages = defineMessages({
+  scopedNavigationAriaLabel: {
+    defaultMessage: "Section navigation",
+    id: "DbIxOXyX+Z",
+    description:
+      "Accessible name for the project, domain or Hyperlab menu shown beside the page content",
+  },
   allProjects: {
     defaultMessage: "All projects",
     id: "SUXI1fXBfn",
@@ -55,6 +61,12 @@ export const appShellNavigationMessages = defineMessages({
     id: "P8NGHREOfh",
     description:
       "Sidebar QA badge description with the number of errors in the latest completed QA scans",
+  },
+  unreadBadge: {
+    defaultMessage: "{count, number} unread",
+    id: "8RhJpVwj06",
+    description:
+      "What the dot on the sidebar's Inbox item means, for its tooltip and screen readers: the number of unread notifications",
   },
   previewBadge: {
     defaultMessage: "Preview",

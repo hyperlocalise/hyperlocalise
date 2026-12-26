@@ -13,12 +13,13 @@
 import "dotenv/config";
 
 import { eq } from "drizzle-orm";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
 import { generateMcpToken, hashMcpToken } from "@/api/auth/mcp";
 import { createMcpTestApp } from "@/api/routes/mcp/mcp.fixture";
 import { createAuthTestFixture } from "@/api/test-auth.fixture";
 import { db, schema } from "@/lib/database/client";
+import { env } from "@/lib/env";
 import { createZernioConnection } from "@/lib/zernio/connections";
 import { isOk } from "@/lib/primitives/result/results";
 
@@ -42,6 +43,11 @@ vi.mock("@/api/auth/workos-session", async (importOriginal) => {
 const mcpApp = createMcpTestApp();
 const fixture = createAuthTestFixture();
 const fetchMock = vi.fn();
+const originalZernioToolsEnabled = env.MCP_ZERNIO_TOOLS_ENABLED;
+
+function setZernioToolsEnabled(value: boolean) {
+  Object.defineProperty(env, "MCP_ZERNIO_TOOLS_ENABLED", { configurable: true, value });
+}
 
 function jsonFetchResponse(body: unknown, status = 200) {
   return {
@@ -149,8 +155,11 @@ async function seedValidConnection(apiKey = "zernio_mcp_key_1234") {
 
 describe("MCP Zernio tools", () => {
   beforeAll(async () => {
+    setZernioToolsEnabled(true);
     await db.$client.query("select 1");
   });
+
+  afterAll(() => setZernioToolsEnabled(originalZernioToolsEnabled));
 
   afterEach(async () => {
     vi.unstubAllGlobals();

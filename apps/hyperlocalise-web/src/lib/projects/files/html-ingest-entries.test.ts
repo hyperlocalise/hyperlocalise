@@ -344,6 +344,21 @@ describe("sentence layout (CLI 1.16.0+)", () => {
     ).toEqual({ "html.body.p": "Body" });
   });
 
+  it("skips self-closing void tags listed in excludedElements", () => {
+    const html = `<html><body><div><img src="app.png" alt="App Store" /><img src="play.png" alt="Google Play"><p>Deposit to earn</p></div></body></html>`;
+    expect(extractHtmlIngestEntries(html, { ...SENTENCES, excludedElements: ["img"] })).toEqual({
+      "html.body.div.p": "Deposit to earn",
+    });
+  });
+
+  it("skips attributes listed in excludedAttributes while keeping other attributes", () => {
+    const html = `<html><body><a href="/go" title="Open app"><img src="app.png" alt="App Store" /></a><p>Deposit to earn</p></body></html>`;
+    expect(extractHtmlIngestEntries(html, { ...SENTENCES, excludedAttributes: ["alt"] })).toEqual({
+      "html.body.a.title": "Open app",
+      "html.body.p": "Deposit to earn",
+    });
+  });
+
   it("reads Mailchimp head metadata once", () => {
     const html = `<!doctype html><html><head>
 <title data-hl-mailchimp-field="subject">Campaign subject</title>
@@ -461,7 +476,9 @@ describe("layout whitespace", () => {
     expect(got.map((entry) => entry.key)).toEqual(["html.table.tr.td", "html.table.tr.td.2"]);
     expect(got[0]?.text).toBe("Dear trader,");
     expect(got[1]?.text).toMatch(
-      /^\x1eHLHTPH_[0-9A-F]{12}_0\x1fBold\x1eHLHTPH_[0-9A-F]{12}_1\x1f lead$/,
+      new RegExp(
+        `^${String.fromCharCode(30)}HLHTPH_[0-9A-F]{12}_0${String.fromCharCode(31)}Bold${String.fromCharCode(30)}HLHTPH_[0-9A-F]{12}_1${String.fromCharCode(31)} lead$`,
+      ),
     );
     expect(extractHtmlIngestEntries(html, { sentences: false })["html.table.tr.td"]).toBe(
       "Dear trader,",
@@ -519,7 +536,7 @@ describe("attributes and Outlook blocks", () => {
       "html.td.a.aria-label": "Open Acme",
     });
     expect(got["html.form.input.value.2"]).toBeUndefined();
-    expect(got["html.p"]).toMatch(/^Tap \x1eHLHTPH_/);
+    expect(got["html.p"]).toMatch(new RegExp(`^Tap ${String.fromCharCode(30)}HLHTPH_`));
     expect(got["html.td.if"]).toContain("Open Acme");
     expect(got["html.td"]).toBeDefined();
     expect(applyHtmlIngestTranslations(html, got, { sentences: true })).toBe(html);

@@ -12,14 +12,18 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ImageIcon, PaperPlaneRightIcon } from "@phosphor-icons/react";
 import { DefaultChatTransport, readUIMessageStream, type UIMessage } from "ai";
-import { ImageSquareIcon, PaperPlaneTiltIcon } from "@phosphor-icons/react";
+import { isComposing } from "@ui-sdk/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text, Title } from "@/components/ui/typography";
 import { Textarea } from "@/components/ui/textarea";
 import { isApiResponseErrorCode, readApiResponseError } from "@/lib/api-error";
 import {
@@ -28,6 +32,7 @@ import {
 } from "@/lib/agents/workspace-automation-web-chat-constants";
 import { cn } from "@/lib/primitives/cn";
 
+import { uploadWebChatImages } from "./upload-web-chat-images";
 import { webChatPageMessages } from "./web-chat-page.messages";
 
 type WebChatMessage = {
@@ -91,7 +96,7 @@ export function WebChatPage({
         `/api/public/web-chat/${encodeURIComponent(organizationSlug)}/${encodeURIComponent(automationId)}/conversation`,
       );
       if (!response.ok) {
-        throw await readApiResponseError(response, "Failed to load conversation");
+        throw await readApiResponseError(response, "Couldn't load conversation");
       }
       return response.json() as Promise<{
         conversation: { id: string; title: string } | null;
@@ -102,23 +107,22 @@ export function WebChatPage({
 
   const sendMutation = useMutation({
     mutationFn: async (input: { text: string; files: File[] }) => {
-      const formData = new FormData();
-      if (input.text) {
-        formData.set("text", input.text);
-      }
-      for (const file of input.files) {
-        formData.append("files", file);
-      }
+      const uploadIds = await uploadWebChatImages({
+        organizationSlug,
+        automationId,
+        files: input.files,
+      });
 
       const response = await fetch(
         `/api/public/web-chat/${encodeURIComponent(organizationSlug)}/${encodeURIComponent(automationId)}/messages`,
         {
           method: "POST",
-          body: formData,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: input.text, uploadIds }),
         },
       );
       if (!response.ok) {
-        throw await readApiResponseError(response, "Failed to send message");
+        throw await readApiResponseError(response, "Couldn't send the message");
       }
 
       const body = (await response.json()) as {
@@ -192,7 +196,7 @@ export function WebChatPage({
     };
   }, [pendingPreviews]);
 
-  async function handleSubmit() {
+  function handleSubmit() {
     const text = draft.trim();
     if ((!text && pendingFiles.length === 0) || sendMutation.isPending || !available) {
       return;
@@ -200,42 +204,66 @@ export function WebChatPage({
     const files = pendingFiles;
     setDraft("");
     setPendingFiles([]);
-    await sendMutation.mutateAsync({ text, files });
+    sendMutation.mutate({ text, files });
   }
 
   return (
     <div className="mx-auto flex min-h-svh w-full max-w-2xl flex-col px-4 py-6">
-      <header className="border-b border-border pb-4">
-        <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+      <Box
+        display="flex"
+        flexDirection="column"
+        spacing="0.5u"
+        tagName="header"
+        border="bottom"
+        paddingBottom="2u"
+      >
+        <Text size="xsmall" weight="medium" capitalization="label" tone="subtle">
           {organizationName}
-        </p>
-        <h1 className="mt-1 text-2xl font-medium tracking-tight">{agentName}</h1>
-      </header>
+        </Text>
+        <Title tagName="h1" typographyRole="page-title">
+          {agentName}
+        </Title>
+      </Box>
 
       {!available ? (
-        <div className="flex flex-1 flex-col items-center justify-center gap-2 text-center">
-          <h2 className="text-lg font-medium">
+        <Box
+          display="flex"
+          flexSize="grow"
+          flexDirection="column"
+          alignY="center"
+          alignX="center"
+          spacing="1u"
+          textAlign="center"
+        >
+          <Title tagName="h2" typographyRole="section-title">
             <FormattedMessage {...webChatPageMessages.unavailableTitle} />
-          </h2>
-          <p className="max-w-sm text-sm text-muted-foreground">
+          </Title>
+          <Text size="small" tone="subtle" maxWidth="24rem">
             <FormattedMessage {...webChatPageMessages.unavailableDescription} />
-          </p>
-        </div>
+          </Text>
+        </Box>
       ) : (
         <>
-          <div className="flex flex-1 flex-col gap-4 overflow-y-auto py-6">
+          <Box
+            display="flex"
+            flexSize="grow"
+            flexDirection="column"
+            spacing="2u"
+            overflow="scrollY"
+            paddingY="3u"
+          >
             {conversationQuery.isError ? (
-              <p className="text-sm text-destructive">
+              <Text size="small" tone="critical">
                 <FormattedMessage {...webChatPageMessages.loadError} />
-              </p>
+              </Text>
             ) : null}
             {messages.length === 0 && !streamingText ? (
-              <p className="text-sm text-muted-foreground">
+              <Text size="small" tone="subtle">
                 <FormattedMessage
                   {...webChatPageMessages.emptyState}
                   values={{ name: agentName }}
                 />
-              </p>
+              </Text>
             ) : null}
             {messages.map((message) => (
               <article
@@ -243,16 +271,17 @@ export function WebChatPage({
                 className={cn(
                   "max-w-[85%] rounded-2xl px-4 py-3 text-sm",
                   message.senderType === "user"
-                    ? "self-end bg-primary text-primary-foreground"
+                    ? "self-end bg-primary-solid text-primary-foreground"
                     : "self-start bg-muted text-foreground",
                 )}
               >
-                <p className="whitespace-pre-wrap">{message.text}</p>
+                <Text size="inherit" preserveWhitespace>
+                  {message.text}
+                </Text>
                 {message.attachments?.length ? (
-                  <div className="mt-2 flex flex-wrap gap-2">
+                  <Box display="flex" flexWrap="wrap" spacing="1u" paddingTop="1u">
                     {message.attachments.map((attachment) =>
                       attachment.contentType.startsWith("image/") ? (
-                        // eslint-disable-next-line @next/next/no-img-element
                         <img
                           key={attachment.id}
                           src={attachment.url}
@@ -260,32 +289,35 @@ export function WebChatPage({
                           className="max-h-48 rounded-lg"
                         />
                       ) : (
-                        <span key={attachment.id}>{attachment.filename}</span>
+                        <Text tagName="span" size="inherit" key={attachment.id}>
+                          {attachment.filename}
+                        </Text>
                       ),
                     )}
-                  </div>
+                  </Box>
                 ) : null}
               </article>
             ))}
             {streamingText ? (
               <article className="max-w-[85%] self-start rounded-2xl bg-muted px-4 py-3 text-sm text-foreground">
-                <p className="whitespace-pre-wrap">{streamingText}</p>
+                <Text size="inherit" preserveWhitespace>
+                  {streamingText}
+                </Text>
               </article>
             ) : null}
-          </div>
+          </Box>
 
           <form
             className="sticky bottom-0 flex flex-col gap-3 border-t border-border bg-background pt-4 pb-2"
             onSubmit={(event) => {
               event.preventDefault();
-              void handleSubmit();
+              handleSubmit();
             }}
           >
             {pendingPreviews.length > 0 ? (
-              <div className="flex flex-wrap gap-2">
+              <Row spacing="1u" wrap="wrap" constrainChildren={false}>
                 {pendingPreviews.map((preview) => (
-                  <div key={preview.file.name} className="relative">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <Box key={preview.file.name} position="relative">
                     <img
                       src={preview.url}
                       alt={preview.file.name}
@@ -293,9 +325,10 @@ export function WebChatPage({
                     />
                     <Button
                       type="button"
-                      size="icon-sm"
+                      size="icon-xs"
                       variant="secondary"
-                      className="absolute -top-2 -right-2 size-6 rounded-full"
+                      shape="pill"
+                      corner="outside"
                       aria-label={intl.formatMessage(webChatPageMessages.removeImage, {
                         filename: preview.file.name,
                       })}
@@ -307,9 +340,9 @@ export function WebChatPage({
                     >
                       ×
                     </Button>
-                  </div>
+                  </Box>
                 ))}
-              </div>
+              </Row>
             ) : null}
             <input
               ref={fileInputRef}
@@ -317,6 +350,8 @@ export function WebChatPage({
               accept={[...WEB_CHAT_IMAGE_CONTENT_TYPES].join(",")}
               multiple
               className="sr-only"
+              tabIndex={-1}
+              aria-hidden
               onChange={(event) => {
                 const next = [...(event.target.files ?? [])].filter(isAllowedImage);
                 event.target.value = "";
@@ -325,43 +360,45 @@ export function WebChatPage({
                 );
               }}
             />
-            <div className="flex items-end gap-2">
+            <Row spacing="1u" alignY="end">
               <Button
                 type="button"
                 variant="ghost"
-                size="icon"
-                className="size-10 shrink-0"
+                size="icon-lg"
+
                 aria-label={intl.formatMessage(webChatPageMessages.attachImage)}
                 disabled={sendMutation.isPending}
                 onClick={() => fileInputRef.current?.click()}
               >
-                <ImageSquareIcon className="size-5" />
+                <ImageIcon className="size-5" />
               </Button>
               <Textarea
+                aria-label={intl.formatMessage(webChatPageMessages.composerPlaceholder)}
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
                 placeholder={intl.formatMessage(webChatPageMessages.composerPlaceholder)}
                 disabled={sendMutation.isPending}
-                className="min-h-11 max-h-40 resize-none"
+                minHeight="line"
+                maxHeight="small"
                 onKeyDown={(event) => {
-                  if (event.key === "Enter" && !event.shiftKey) {
+                  if (event.key === "Enter" && !event.shiftKey && !isComposing(event)) {
                     event.preventDefault();
-                    void handleSubmit();
+                    handleSubmit();
                   }
                 }}
               />
               <Button
                 type="submit"
-                size="icon"
-                className="size-10 shrink-0"
+                size="icon-lg"
+
                 disabled={sendMutation.isPending || (!draft.trim() && pendingFiles.length === 0)}
                 aria-label={intl.formatMessage(
                   sendMutation.isPending ? webChatPageMessages.sending : webChatPageMessages.send,
                 )}
               >
-                <PaperPlaneTiltIcon className="size-5" />
+                <PaperPlaneRightIcon className="size-5" />
               </Button>
-            </div>
+            </Row>
           </form>
         </>
       )}

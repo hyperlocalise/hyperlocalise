@@ -8,10 +8,10 @@ set -euo pipefail
 
 # Hunspell reads the first .dic line as the word count (atoi) and loads an
 # empty word list when it cannot parse one, which silently flags every word
-# in that locale. Strip a leading '#' and surrounding whitespace (ms_MY ships
+# in that locale. Strip a leading '#' and surrounding whitespace (some ship
 # "#30975"), rewrite the line to a bare integer, and fail when nothing
 # numeric remains. Matches parseDicWordCount in
-# apps/go-svc/internal/hunspell/encoding.go. The word list is never modified.
+# internal/hunspell/encoding.go. The word list is never modified.
 normalize_dic_word_count_header() {
     local file="$1"
     local locale="${2:-}"
@@ -56,10 +56,12 @@ STAGE_LICENSE="${3:?licence staging dir required}"
 MANIFEST="${REPO_ROOT}/internal/i18n/spellcheck/DICTIONARIES.md"
 
 # Commit pins select the upstream snapshots; checksums verify downloaded content.
-LIBREOFFICE_COMMIT="32b006a2c22a4ac7e8ed3f03346f7b3d85a970a4"
-LIBREOFFICE_SHA256="cbd790eca560de5e8ec8bd64117a00dfd0bc06b091c8f52d23e44ea00d3e8461"
-HUNSPELL_MS_COMMIT="d8b98cfc76ff54d620d5acd068704f86d8314208"
-HUNSPELL_MS_SHA256="1929c3f0e8b36042b70ea035d4c5714ef2a07c29ab9728fd70b62e72f4102340"
+LIBREOFFICE_COMMIT="79195b017e6d70151337856c59e7d13d311d6630"
+LIBREOFFICE_SHA256="52531f63952dd20ab372b88ce38540a25159398015c5bd357fb9bf8a12f8f4b6"
+MIMOS_MS_COMMIT="65e552e7216cecab2b497c898a9a7ee1e2e2de11"
+MIMOS_MS_AFF_SHA256="4ff67ba40ffbeb7d61e7a0e47f92c978d3495e73a7b3f57b2d5e3b7e7223294b"
+MIMOS_MS_DIC_SHA256="99333684ccf14f2db7fe7fafa3103e0a4ae2050b4a0c0729847c0e2b1dce813b"
+MIMOS_MS_TXT_SHA256="3b43e0d92a1d2aea2c1016c0b790bbc5570f690842fe2ba28d4fadb0c29e6846"
 
 if [ ! -f "$MANIFEST" ]; then
     echo "fetch-dictionaries: manifest not found at $MANIFEST" >&2
@@ -85,16 +87,18 @@ fetch_and_verify \
 tar -xzf "$WORK/libreoffice.tar.gz" -C "$WORK"
 LIBRE_ROOT="$WORK/dictionaries-${LIBREOFFICE_COMMIT}"
 
-echo "fetch-dictionaries: downloading syafiqhadzir/hunspell-ms@${HUNSPELL_MS_COMMIT}"
-fetch_and_verify \
-    "https://github.com/syafiqhadzir/hunspell-ms/archive/${HUNSPELL_MS_COMMIT}.tar.gz" \
-    "$HUNSPELL_MS_SHA256" \
-    "$WORK/hunspell-ms.tar.gz"
-tar -xzf "$WORK/hunspell-ms.tar.gz" -C "$WORK"
-MS_ROOT="$WORK/hunspell-ms-${HUNSPELL_MS_COMMIT}"
+# That repository holds many dictionaries, so fetch only the Malay files. They
+# are staged under the names in the manifest.
+echo "fetch-dictionaries: downloading titoBouzout/Dictionaries@${MIMOS_MS_COMMIT} Malays"
+MS_ROOT="$WORK/mimos-ms"
+MS_URL="https://raw.githubusercontent.com/titoBouzout/Dictionaries/${MIMOS_MS_COMMIT}"
+mkdir -p "$MS_ROOT"
+fetch_and_verify "$MS_URL/Malays.aff" "$MIMOS_MS_AFF_SHA256" "$MS_ROOT/ms_MY.aff"
+fetch_and_verify "$MS_URL/Malays.dic" "$MIMOS_MS_DIC_SHA256" "$MS_ROOT/ms_MY.dic"
+fetch_and_verify "$MS_URL/Malays.txt" "$MIMOS_MS_TXT_SHA256" "$MS_ROOT/Malays.txt"
 
 # Parse the supported-locales table directly to avoid a duplicate manifest.
-rows="$(awk -v libre_commit="$LIBREOFFICE_COMMIT" -v ms_commit="$HUNSPELL_MS_COMMIT" '
+rows="$(awk -v libre_commit="$LIBREOFFICE_COMMIT" -v ms_commit="$MIMOS_MS_COMMIT" '
     BEGIN { FS = "|" }
     /^## Supported locales/ { intable = 1; next }
     intable && /^## / { intable = 0 }
@@ -104,7 +108,7 @@ rows="$(awk -v libre_commit="$LIBREOFFICE_COMMIT" -v ms_commit="$HUNSPELL_MS_COM
         gsub(/^[ \t]+|[ \t]+$/, "", aff);   gsub(/`/, "", aff)
         gsub(/^[ \t]+|[ \t]+$/, "", dic);   gsub(/`/, "", dic)
         gsub(/^[ \t]+|[ \t]+$/, "", evidence); gsub(/`/, "", evidence)
-        if (pinned ~ ms_commit)         repo = "hunspell-ms"
+        if (pinned ~ ms_commit)         repo = "mimos-ms"
         else if (pinned ~ libre_commit) repo = "libreoffice"
         else                            repo = "unknown"
         print bcp47 "\t" aff "\t" dic "\t" evidence "\t" repo
@@ -132,7 +136,7 @@ missing=0
 
 while IFS=$'\t' read -r bcp47 aff dic evidence_csv repo; do
     case "$repo" in
-        hunspell-ms) root="$MS_ROOT" ;;
+        mimos-ms) root="$MS_ROOT" ;;
         libreoffice) root="$LIBRE_ROOT" ;;
         *)
             echo "fetch-dictionaries: unknown repo '$repo' for $bcp47" >&2

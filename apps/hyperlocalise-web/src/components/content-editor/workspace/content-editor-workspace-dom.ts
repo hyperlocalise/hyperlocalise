@@ -17,12 +17,25 @@ export function findContentEditorWorkspaceElement(doc: Document = document) {
   return doc.getElementById(CONTENT_EDITOR_WORKSPACE_ID);
 }
 
-/** Focuses a panel's tab, so Ctrl+M (move) and the arrow keys act on it next. */
-export function focusContentEditorLayoutTab(view: string, doc: Document = document) {
+function findContentEditorLayoutTab(view: string, doc: Document) {
   const workspace = findContentEditorWorkspaceElement(doc);
-  const tab = Array.from(workspace?.querySelectorAll<HTMLElement>("[data-tab]") ?? []).find(
+  return Array.from(workspace?.querySelectorAll<HTMLElement>("[data-tab]") ?? []).find(
     (element) => element.dataset.tabId === view,
   );
+}
+
+/**
+ * Whether a panel shows a tab that can take focus. The centre hides its tab bar while it holds
+ * one panel, and a panel that doesn't apply to the file shows no tab.
+ */
+export function hasFocusableContentEditorLayoutTab(view: string, doc: Document = document) {
+  const tab = findContentEditorLayoutTab(view, doc);
+  return Boolean(tab && tab.getClientRects().length > 0);
+}
+
+/** Focuses a panel's tab, so Ctrl+M (move) and the arrow keys act on it next. */
+export function focusContentEditorLayoutTab(view: string, doc: Document = document) {
+  const tab = findContentEditorLayoutTab(view, doc);
   if (!tab) {
     return false;
   }

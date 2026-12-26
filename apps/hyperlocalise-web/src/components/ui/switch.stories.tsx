@@ -13,29 +13,56 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect } from "storybook/test";
 
+import { Label } from "./label";
+import { Row } from "./layout/row";
 import { Switch } from "./switch";
 
 const meta = {
   title: "UI/Switch",
   component: Switch,
+  tags: ["autodocs"],
+  args: { size: "default", disabled: false },
+  argTypes: {
+    size: { control: "inline-radio", options: ["sm", "default"] },
+    checked: { control: "boolean" },
+  },
 } satisfies Meta<typeof Switch>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Overview: Story = {
-  render: () => (
-    <div className="flex items-center gap-6 p-6">
-      <Switch aria-label="Enable automated pull requests" defaultChecked />
-      <Switch aria-label="Sync provider glossaries" />
-      <Switch aria-label="Compact notification toggle" size="sm" defaultChecked />
-      <Switch aria-label="Locked automation toggle" disabled />
-    </div>
+/** Name it for what it turns on, not for what a press does, so the name stays true in both states. */
+export const Default: Story = {
+  render: (args) => (
+    <Label>
+      <Switch {...args} />
+      Automated pull requests
+    </Label>
   ),
   play: async ({ canvas, userEvent }) => {
-    const toggle = canvas.getByRole("switch", { name: /enable automated pull requests/i });
-    await expect(toggle).toHaveAttribute("aria-checked", "true");
-    await userEvent.click(toggle);
+    const toggle = canvas.getByRole("switch", { name: "Automated pull requests" });
     await expect(toggle).toHaveAttribute("aria-checked", "false");
+    await userEvent.click(toggle);
+    await expect(toggle).toHaveAttribute("aria-checked", "true");
   },
+};
+
+/** `sm` is for toolbars and dense rows. */
+export const Sizes: Story = {
+  render: () => (
+    <Row spacing="3u" alignY="center">
+      <Switch aria-label="Default" defaultChecked />
+      <Switch aria-label="Small" size="sm" defaultChecked />
+    </Row>
+  ),
+};
+
+/** Can't be changed. Say why beside it, because a disabled switch can't explain itself. */
+export const Disabled: Story = {
+  render: () => (
+    <Row spacing="3u" alignY="center">
+      <Switch aria-label="Off and locked" disabled />
+      <Switch aria-label="On and locked" disabled defaultChecked />
+    </Row>
+  ),
 };

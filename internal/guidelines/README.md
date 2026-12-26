@@ -13,7 +13,8 @@ The Postgres source returns ready rows in `guideline_documents` (`doc:<id>`).
 Only `ready` rows with extracted content are returned. A row with
 `mandatory = true` is the product switch **Always apply**: the document is
 returned in full and must fit in the check prompt. Otherwise only its search
-hits are used, and those hits can be dropped when the prompt is full. A row
+hits are used, and a translation leaves out hits that are not related to its
+text or do not fit in the prompt. A row
 with a locale applies only when `Scope.Locale` matches; a null locale
 applies to every locale.
 
@@ -46,6 +47,10 @@ A lost publish is recovered by the `/internal/guidelines/sweep` route, which a
 Vercel cron calls every 15 minutes. It republishes rows that have been
 `processing` too long, `ready` rows whose index lags the current revision, and
 `failed` rows with `guideline_ingest_enqueue_failed` after a transient SQS error.
+A row still `processing` after 24 republished messages (`sweep_attempts`, about
+six hours) becomes `failed` with `processing_stalled`; uploading a new file
+starts over. A stored object that no longer exists fails at once with
+`file_missing`.
 
 For rebuilds, enumerate canonical organization/project scopes and call Sync. For
 an incompatible index schema/chunker change, build under a new deployment prefix
@@ -63,6 +68,14 @@ Service without an index returns mandatory documents only.
 to the requested limit. go-svc uses `voyage/rerank-3-lite` through AI Gateway
 (`internal/rerank`) when `AI_GATEWAY_API_KEY` is set. A rerank failure keeps the
 index's RRF order.
+
+Vector search returns the nearest passages, however far they are.
+`Result.Relevance` holds the reranker's score of each passage, and the retrieve
+route for translation prompts drops passages below `guidelineMinRelevance`. The
+log event `guideline_passages_dropped` has the count and the highest dropped
+score, for tuning that value. Passages without a score are kept, so nothing is
+dropped while the reranker is unavailable. Checks do not drop any: one search
+covers a whole batch of segments, and the classifier judges each passage itself.
 
 ## Checks
 
@@ -107,4 +120,4 @@ Models are configured with `AI_GATEWAY_API_KEY`, optionally
 `openai/gpt-6-luna`). Without the gateway key the routes return 503.
 
 Translation prompts get guideline documents from `POST /internal/guidelines/retrieve`,
-which uses the same `Service.Retrieve` path.
+which uses the same `Service.Retrieve` path and then drops unrelated passages.

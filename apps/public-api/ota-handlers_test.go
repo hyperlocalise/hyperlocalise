@@ -80,12 +80,12 @@ func TestPublicOFREPConsumerRoute(t *testing.T) {
 		{ID: "f-exp", Key: "checkout-cta", Kind: "experiment"},
 	})
 	store.SetRows([]experiment.EvalRow{{
-		FlagID: "f-exp", ExperimentID: "exp-1", Seed: 1, VariantKey: "treatment",
+		FlagID: "f-exp", ExperimentID: "exp-1", Seed: 1, VariantID: "v-1", VariantKey: "treatment",
 		AllocStart: 0, AllocEnd: 9999, Enabled: true, Payload: []byte(`true`),
 	}})
 	store.SetOtaBindings([]experiment.OtaBinding{{
-		FlagKey: "checkout-cta", VariantKey: "treatment",
-		Hash: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", Branch: "main", Format: "json",
+		VariantID: "v-1",
+		Hash:      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", Branch: "main", Format: "json",
 	}})
 	h := newHandlerWithOutbound(
 		authFunc(func(context.Context, string) (principal, error) {

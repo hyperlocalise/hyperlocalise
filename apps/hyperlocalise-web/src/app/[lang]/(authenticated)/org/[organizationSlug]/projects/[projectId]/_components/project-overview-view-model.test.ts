@@ -12,10 +12,9 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import type { ApiJob } from "../../../jobs/_components/jobs-page-view";
+import type { ApiJob } from "../../../jobs/_components/job-row";
 import {
   buildProjectOverviewJobItems,
-  formatProjectLocaleRoute,
   projectOverviewMeshTone,
   stripTrailingJobTimestamp,
 } from "./project-overview-view-model";
@@ -127,13 +126,6 @@ describe("buildProjectOverviewJobItems", () => {
     });
 
     expect(items.map((item) => item.job?.id)).toEqual(["job-1", "job-2"]);
-  });
-});
-
-describe("formatProjectLocaleRoute", () => {
-  it("formats source and target preview", () => {
-    expect(formatProjectLocaleRoute("en-US", ["fr-FR", "de-DE"])).toBe("en-US → fr-FR, de-DE");
-    expect(formatProjectLocaleRoute(null, [])).toBe("—");
   });
 });
 

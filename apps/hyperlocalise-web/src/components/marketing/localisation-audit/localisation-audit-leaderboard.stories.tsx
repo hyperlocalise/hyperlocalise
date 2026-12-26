@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect } from "storybook/test";
+import { expect, waitFor } from "storybook/test";
 
 import { LocalisationAuditLeaderboard } from "./localisation-audit-leaderboard";
 import { localisationAuditLeaderboardEntries } from "./localisation-audit.fixture";
@@ -62,10 +62,10 @@ export const ShowMore: Story = {
     entries: localisationAuditLeaderboardEntries(28),
   },
   play: async ({ canvas, userEvent }) => {
-    await expect(canvas.getByRole("link", { name: /Northstar/ })).toBeInTheDocument();
-    await expect(canvas.queryByText("Site 26")).not.toBeInTheDocument();
-    await userEvent.click(canvas.getByRole("button", { name: "Show more" }));
-    await expect(canvas.getByText("Site 26")).toBeInTheDocument();
+    await expect(await canvas.findByRole("link", { name: /Northstar/ })).toBeInTheDocument();
+    await expect(canvas.getByText("Site 26")).not.toBeVisible();
+    await userEvent.click(await canvas.findByRole("button", { name: "Show more" }));
+    await waitFor(async () => expect(await canvas.findByText("Site 26")).toBeVisible());
     await expect(canvas.queryByRole("button", { name: "Show more" })).not.toBeInTheDocument();
   },
 };

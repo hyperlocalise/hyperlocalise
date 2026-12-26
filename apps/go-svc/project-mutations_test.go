@@ -10,8 +10,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/autumn"
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
+	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/stretchr/testify/require"
 )
 
@@ -86,6 +86,10 @@ func TestCreateProjectHappyPath(t *testing.T) {
 		where pm.project_id = $1 and m.source = 'native'`,
 		resp.Project.ID).Scan(&memoryCount))
 	require.Equal(t, 1, memoryCount, "expected exactly one default native TM attached")
+	var writable bool
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select writable from project_memories where project_id = $1`,
+		resp.Project.ID).Scan(&writable))
+	require.True(t, writable, "the project's own TM takes its approved translations")
 
 	var storedIdentifier string
 	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select identifier from projects where id=$1`,

@@ -15,18 +15,24 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 const {
   enqueueApprovedActivityMock,
   enqueueTranslationUpdatedActivityMock,
+  findMustFixMock,
   getMessageFormatMock,
   getSegmentDetailMock,
+  isAwaitingSourceReviewMock,
   isLockedMock,
   saveTranslationMock,
+  taskRuleAllowsMock,
   updateStatusMock,
 } = vi.hoisted(() => ({
   enqueueApprovedActivityMock: vi.fn(),
   enqueueTranslationUpdatedActivityMock: vi.fn(),
+  findMustFixMock: vi.fn(),
   getMessageFormatMock: vi.fn(),
   getSegmentDetailMock: vi.fn(),
+  isAwaitingSourceReviewMock: vi.fn(async () => false),
   isLockedMock: vi.fn(),
   saveTranslationMock: vi.fn(),
+  taskRuleAllowsMock: vi.fn(async () => true),
   updateStatusMock: vi.fn(),
 }));
 
@@ -49,6 +55,20 @@ vi.mock("@/lib/projects/files/source-file-message-format", () => ({
   getRepositorySourceFileMessageFormat: getMessageFormatMock,
 }));
 
+vi.mock("@/lib/projects/jobs/translator-task-strings", () => ({
+  taskRuleAllowsStringWrite: taskRuleAllowsMock,
+}));
+
+vi.mock("@/lib/projects/source-review/source-review", () => ({
+  isAwaitingSourceReview: isAwaitingSourceReviewMock,
+  SOURCE_REVIEW_PENDING_CODE: "source_review_pending",
+  SOURCE_REVIEW_PENDING_MESSAGE: "The source text waits for review.",
+}));
+
+vi.mock("@/lib/qa/translation-must-fix", () => ({
+  findTranslationMustFixViolation: findMustFixMock,
+}));
+
 import { setMcpTranslationStatus, updateMcpTranslation } from "./mcp-update-translation";
 
 const INPUT = {
@@ -57,6 +77,7 @@ const INPUT = {
   translationKeyId: "key_1",
   targetLocale: "fr-FR",
   actorUserId: "user_1",
+  actorRole: "admin" as const,
 };
 
 function stubSegment(sourceText: string, targetText?: string) {
@@ -100,6 +121,23 @@ describe("updateMcpTranslation message format", () => {
       projectId: INPUT.projectId,
       sourcePath: "locales/en.json",
     });
+  });
+
+  it("neither saves nor approves a string whose source text waits for review", async () => {
+    stubSegment("Hello", "Bonjour");
+    getMessageFormatMock.mockResolvedValue("auto");
+    isAwaitingSourceReviewMock.mockResolvedValueOnce(true).mockResolvedValueOnce(true);
+
+    expect(await updateMcpTranslation({ ...INPUT, targetText: "Bonjour" })).toMatchObject({
+      ok: false,
+      error: "source_review_pending",
+    });
+    expect(await setMcpTranslationStatus({ ...INPUT, status: "approved" })).toMatchObject({
+      ok: false,
+      error: "source_review_pending",
+    });
+    expect(saveTranslationMock).not.toHaveBeenCalled();
+    expect(updateStatusMock).not.toHaveBeenCalled();
   });
 
   it("rejects a dropped i18next interpolation when the file is i18next", async () => {
@@ -377,5 +415,52 @@ describe("setMcpTranslationStatus", () => {
       actorUserId: INPUT.actorUserId,
       actor: { actorCredentialId: null, actorKind: "agent", actorUserId: INPUT.actorUserId },
     });
+  });
+});
+
+describe("must-fix QA checks", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    isLockedMock.mockResolvedValue(false);
+    getSegmentDetailMock.mockResolvedValue({
+      segment: { sourcePath: "locales/en.json", sourceText: "Save", maxLength: 5 },
+      target: { text: "Enregistrer", status: "needs_review" },
+    });
+    findMustFixMock.mockResolvedValue({ checkType: "length", message: "Too long." });
+  });
+
+  it.each([true, false])("refuses to save text that fails one (approve: %s)", async (approve) => {
+    const result = await updateMcpTranslation({ ...INPUT, targetText: "Enregistrer", approve });
+
+    expect(result).toEqual({ ok: false, error: "qa_must_fix_failed", message: "Too long." });
+    expect(findMustFixMock).toHaveBeenCalledWith(
+      expect.objectContaining({ targetText: "Enregistrer", targetLocale: "fr-FR", maxLength: 5 }),
+    );
+    expect(saveTranslationMock).not.toHaveBeenCalled();
+  });
+
+  it("refuses to approve saved text that fails one", async () => {
+    const result = await setMcpTranslationStatus({ ...INPUT, status: "approved" });
+
+    expect(result).toEqual({ ok: false, error: "qa_must_fix_failed", message: "Too long." });
+    expect(updateStatusMock).not.toHaveBeenCalled();
+  });
+
+  it("still lets saved text that fails one be sent back", async () => {
+    updateStatusMock.mockResolvedValue({ text: "Enregistrer" });
+
+    const result = await setMcpTranslationStatus({ ...INPUT, status: "needs_review" });
+
+    expect(result.ok).toBe(true);
+    expect(findMustFixMock).not.toHaveBeenCalled();
+  });
+
+  it("changes nothing when the checks cannot run", async () => {
+    findMustFixMock.mockRejectedValue(new Error("go-svc is down"));
+
+    const result = await updateMcpTranslation({ ...INPUT, targetText: "Sauver", approve: true });
+
+    expect(result).toMatchObject({ ok: false, error: "qa_check_unavailable" });
+    expect(saveTranslationMock).not.toHaveBeenCalled();
   });
 });

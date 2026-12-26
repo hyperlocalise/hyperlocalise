@@ -19,6 +19,7 @@ import { updateJobs } from "@/lib/job-change-events/job-writes";
 import { createLogger } from "@/lib/log";
 import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
+import { PROJECT_ARCHIVED_ERROR, projectIsArchived } from "@/lib/projects/archived-project";
 import { cancelledSet } from "@/lib/projects/jobs/cancel-native-job";
 import {
   finishWorkflowTaskJob,
@@ -33,6 +34,13 @@ import {
   createFileTranslationJob,
   enqueueExistingFileTranslationJob,
 } from "@/lib/projects/jobs/enqueue-file-translation-job";
+import { memberCoversTaskLocales } from "@/lib/projects/jobs/task-audience";
+import { openTasksWaitingFor } from "@/lib/projects/jobs/waiting-task";
+import {
+  isFileAwaitingSourceReview,
+  SOURCE_REVIEW_PENDING_CODE,
+  SOURCE_REVIEW_PENDING_FILE_MESSAGE,
+} from "@/lib/projects/source-review/source-review";
 import {
   assertOrganizationCanCreatePersonTasksInTransaction,
   checkOrganizationCanCreateJobs,
@@ -58,8 +66,10 @@ export type ApplyJobTemplateInput = {
   organizationId: string;
   templateId: string;
   body: JobTemplateApplyBody;
-  /** Who applied it, kept on the AI jobs. */
+  /** Who applied it, kept as the maker of its tasks and AI jobs. */
   userId?: string | null;
+  /** The visual workflow that applied it, kept on its tasks: its author is then their maker. */
+  visualWorkflowId?: string;
   apiKeyId?: string | null;
   /** The same key and request returns the first apply's chains instead of making new ones. */
   idempotencyKey?: string;
@@ -109,9 +119,9 @@ export function hashJobTemplateApply(templateId: string, body: JobTemplateApplyB
 }
 
 /**
- * Applies a job template: one chain of post-edit and proofread tasks per file and language,
- * each after the one before, with an AI translation job per file first when the template starts
- * with one. Every task is made in one transaction, so an apply makes all its tasks or none.
+ * Applies a job template: one chain of translate, post-edit and proofread tasks per file and
+ * language, each after the one before, with an AI translation job per file first when the
+ * template starts with one. A translate step is only ever a chain's first task. Every task is made in one transaction, so an apply makes all its tasks or none.
  * Nothing reads the template afterwards: the tasks are ordinary jobs.
  */
 export async function applyJobTemplate(
@@ -156,6 +166,7 @@ export async function applyJobTemplate(
   if (!project) {
     return err({ code: "project_not_found", message: "Choose a project in this organization." });
   }
+  if (await projectIsArchived(input.body.projectId)) return err(PROJECT_ARCHIVED_ERROR);
   const sourceLocale = input.body.sourceLocale ?? project.sourceLocale;
   if (!sourceLocale) {
     return err({
@@ -180,6 +191,14 @@ export async function applyJobTemplate(
   });
   if (isErr(expanded)) return expanded;
 
+  // A step names one person for every language. Where that person's project access does not
+  // cover a chain's language, its task is made without an owner instead of given to them.
+  const uncovered = await directAssigneesOutsideLocales({
+    organizationId: input.organizationId,
+    projectId: input.body.projectId,
+    chains: expanded.value.chains,
+  });
+
   // Check every task before making anything; each chain's first task comes after the job given.
   type PlannedTask = { chain: ExpandedJobTemplateChain; index: number };
   const planned: PlannedTask[] = expanded.value.chains.flatMap((chain) =>
@@ -193,11 +212,14 @@ export async function applyJobTemplate(
         taskInput({
           organizationId: input.organizationId,
           projectId: input.body.projectId,
+          createdByUserId: input.userId ?? null,
+          visualWorkflowId: input.visualWorkflowId,
           sourceLocale,
           branch: input.body.branch,
           chain,
           step: chain.steps[index],
           afterJobId: index === 0 ? input.body.after : undefined,
+          leaveUnassigned: isUncovered(uncovered, chain.steps[index], chain.targetLocale),
         }),
       ),
   );
@@ -215,6 +237,23 @@ export async function applyJobTemplate(
       });
     }
     prepared.push(result.value);
+  }
+
+  if (expanded.value.aiHead) {
+    for (const sourceFileId of sourceFileIds) {
+      const waits = await isFileAwaitingSourceReview({
+        projectId: input.body.projectId,
+        storedFileId: sourceFileId,
+        branchName: input.body.branch,
+      });
+      if (waits) {
+        return err({
+          code: SOURCE_REVIEW_PENDING_CODE,
+          message: SOURCE_REVIEW_PENDING_FILE_MESSAGE,
+          details: { sourceFileId },
+        });
+      }
+    }
   }
 
   // Check the hourly rate for the whole apply before making anything, AI jobs included, so a
@@ -320,8 +359,9 @@ export async function applyJobTemplate(
     return err(workflowTaskInsertError(error));
   }
 
-  // An AI job that cannot start is cancelled, so the tasks after it open without machine
-  // translation instead of waiting for a job nothing will run.
+  // An AI job that cannot start is cancelled and the tasks after it opened without machine
+  // translation, instead of waiting for a job nothing will run: a cancelled job opens nothing by
+  // itself (`waiting-task.ts`).
   const aiStatuses = new Map<string, string>();
   for (const jobId of aiJobIds.values()) {
     const enqueued = await enqueueExistingFileTranslationJob({
@@ -340,6 +380,12 @@ export async function applyJobTemplate(
       message: "AI translation could not start, so the tasks after it opened without it.",
     });
     aiStatuses.set(jobId, cancelled ? "cancelled" : "failed");
+    if (cancelled) {
+      await openTasksWaitingFor(db, {
+        organizationId: input.organizationId,
+        afterJobIds: [jobId],
+      });
+    }
   }
   for (const [position, task] of prepared.entries()) {
     await finishWorkflowTaskJob(task, inserted[position]);
@@ -362,17 +408,22 @@ class ApplicationRaceError extends Error {}
 function taskInput(input: {
   organizationId: string;
   projectId: string;
+  createdByUserId: string | null;
+  visualWorkflowId?: string;
   sourceLocale: string;
   branch?: string;
   chain: ExpandedJobTemplateChain;
   step: ExpandedJobTemplateStep;
   afterJobId?: string;
+  /** Make the task with no owner although the step names one (`directAssigneesOutsideLocales`). */
+  leaveUnassigned?: boolean;
 }): CreateWorkflowTaskJobInput {
   const { step, chain } = input;
   const assignment = step.assignment;
   return {
     organizationId: input.organizationId,
     projectId: input.projectId,
+    createdByUserId: input.createdByUserId,
     sourceFileId: chain.sourceFileId,
     sourceLocale: input.sourceLocale,
     targetLocales: [chain.targetLocale],
@@ -380,10 +431,14 @@ function taskInput(input: {
     titlePrefix: step.titlePrefix,
     dueAt: step.dueAt,
     afterJobId: input.afterJobId,
-    metadata: step.metadata,
+    metadata: input.visualWorkflowId
+      ? { ...step.metadata, visualWorkflowId: input.visualWorkflowId }
+      : step.metadata,
     branchName: input.branch ?? null,
     differentReviewer: step.differentReviewer,
-    ...(assignment.mode === "direct" ? { assigneeWorkosUserId: assignment.workosUserId } : {}),
+    ...(assignment.mode === "direct" && !input.leaveUnassigned
+      ? { assigneeWorkosUserId: assignment.workosUserId }
+      : {}),
     ...(assignment.mode === "claim" || assignment.mode === "auto"
       ? {
           audience: {
@@ -396,6 +451,83 @@ function taskInput(input: {
         }
       : {}),
   };
+}
+
+/** Pairs of a direct step's person (WorkOS id) and a language their project access leaves out. */
+type UncoveredAssignees = Set<string>;
+
+function uncoveredKey(workosUserId: string, locale: string): string {
+  return JSON.stringify([workosUserId, locale]);
+}
+
+function isUncovered(
+  uncovered: UncoveredAssignees,
+  step: ExpandedJobTemplateStep,
+  locale: string,
+): boolean {
+  return (
+    step.assignment.mode === "direct" &&
+    uncovered.has(uncoveredKey(step.assignment.workosUserId, locale))
+  );
+}
+
+/**
+ * The direct assignees whose project access grants leave out a chain's language
+ * (`memberCoversTaskLocales`). A person who is not a member is left to the task's own check.
+ */
+async function directAssigneesOutsideLocales(input: {
+  organizationId: string;
+  projectId: string;
+  chains: ExpandedJobTemplateChain[];
+}): Promise<UncoveredAssignees> {
+  const pairs = new Map<string, { workosUserId: string; locale: string }>();
+  for (const chain of input.chains) {
+    for (const step of chain.steps) {
+      if (step.assignment.mode !== "direct") continue;
+      const { workosUserId } = step.assignment;
+      pairs.set(uncoveredKey(workosUserId, chain.targetLocale), {
+        workosUserId,
+        locale: chain.targetLocale,
+      });
+    }
+  }
+  const uncovered: UncoveredAssignees = new Set();
+  if (pairs.size === 0) return uncovered;
+  const workosUserIds = [...new Set([...pairs.values()].map((pair) => pair.workosUserId))];
+  const members = await db
+    .select({ id: schema.users.id, workosUserId: schema.users.workosUserId })
+    .from(schema.users)
+    .innerJoin(
+      schema.organizationMemberships,
+      eq(schema.organizationMemberships.userId, schema.users.id),
+    )
+    .where(
+      and(
+        inArray(schema.users.workosUserId, workosUserIds),
+        eq(schema.organizationMemberships.organizationId, input.organizationId),
+      ),
+    );
+  const localIds = new Map(members.map((member) => [member.workosUserId, member.id]));
+  const checks = await mapWithConcurrency(
+    [...pairs.entries()],
+    PREPARE_CONCURRENCY,
+    async ([key, pair]) => {
+      const userId = localIds.get(pair.workosUserId);
+      const covered =
+        !userId ||
+        (await memberCoversTaskLocales({
+          organizationId: input.organizationId,
+          projectId: input.projectId,
+          userId,
+          locales: [pair.locale],
+        }));
+      return { key, covered };
+    },
+  );
+  for (const check of checks) {
+    if (!check.covered) uncovered.add(check.key);
+  }
+  return uncovered;
 }
 
 function chainsOf(
@@ -422,7 +554,8 @@ function chainsOf(
     entry.jobs.push({
       id: prepared[position].jobId,
       stepId: chain.steps[index].stepId,
-      kind: "proofread",
+      // A translate task is a translation job; post-edit and proofread tasks are proofread jobs.
+      kind: chain.steps[index].step === "translate" ? "translation" : "proofread",
       status: status ?? "planned",
       after: prepared[position].input.afterJobId ?? null,
     });

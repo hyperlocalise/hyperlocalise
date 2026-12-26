@@ -17,6 +17,8 @@ import { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 
 import { cn } from "@/lib/primitives/cn";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 
 /**
  * Decorative locales the hero price cycles through. The amount stays in USD and is
@@ -132,10 +134,12 @@ export function PricingHeroVisual({ planName, amount }: PricingHeroVisualProps) 
     >
       <CurrencyGlyphField tone="primary" className="-z-10" />
 
-      <div className="w-full max-w-xs rounded-2xl border border-border bg-background p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_16px_40px_-20px_rgba(0,0,0,0.2)] sm:p-6">
-        <div className="flex items-center justify-between gap-3">
-          <span className="text-sm font-semibold text-foreground">{planName}</span>
-          <span className="relative inline-flex h-6 min-w-16 items-center justify-center overflow-hidden rounded-full bg-primary/10 px-2.5 font-mono text-[0.6875rem] font-medium text-primary">
+      <div className="w-full max-w-xs rounded-2xl border border-border bg-background p-5 shadow-raised sm:p-6">
+        <Row spacing="1.5u" alignX="spaceBetween" alignY="center">
+          <Text tagName="span" size="small" weight="semibold" tone="content">
+            {planName}
+          </Text>
+          <span className="relative inline-flex h-6 min-w-16 items-center justify-center overflow-hidden rounded-full bg-primary-muted px-2.5 font-mono text-[0.6875rem] font-medium text-primary">
             <AnimatePresence mode="popLayout" initial={false}>
               <motion.span
                 key={frame.locale}
@@ -148,7 +152,7 @@ export function PricingHeroVisual({ planName, amount }: PricingHeroVisualProps) 
               </motion.span>
             </AnimatePresence>
           </span>
-        </div>
+        </Row>
 
         <div className="mt-5 flex h-14 items-baseline gap-2 overflow-hidden">
           <AnimatePresence mode="popLayout" initial={false}>
@@ -163,7 +167,9 @@ export function PricingHeroVisual({ planName, amount }: PricingHeroVisualProps) 
               <span className="font-heading text-5xl leading-none font-semibold tracking-tight text-foreground">
                 {formatUsd(frame.locale, amount)}
               </span>
-              <span className="text-sm text-muted-foreground">{frame.perMonth}</span>
+              <Text tagName="span" size="small" tone="subtle">
+                {frame.perMonth}
+              </Text>
             </motion.span>
           </AnimatePresence>
         </div>
@@ -174,7 +180,7 @@ export function PricingHeroVisual({ planName, amount }: PricingHeroVisualProps) 
               key={item.locale}
               className={cn(
                 "h-1 flex-1 rounded-full transition-colors duration-500",
-                itemIndex === index ? "bg-primary" : "bg-primary/15",
+                itemIndex === index ? "bg-primary-solid" : "bg-primary-muted",
               )}
             />
           ))}

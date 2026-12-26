@@ -62,6 +62,16 @@ function requireConnection(store: PluginStore) {
   return { auth, projectId, appUrl: store.settings.value.appUrl };
 }
 
+/** Someone else may have applied a translation to this page since the plugin opened. */
+function requireSourceOnCanvas(store: PluginStore, { appliedLocale }: FigmaFileInfo) {
+  if (
+    appliedLocale?.projectId === store.settings.value.projectId &&
+    !projectLocalesMatch(appliedLocale.locale, store.sourceLocale.value)
+  ) {
+    throw new Error(store.sourceNotShownMessage.value);
+  }
+}
+
 /** With `forUpload`, the upload options filter layers, merge duplicates and name new keys. */
 async function extractPage(
   store: PluginStore,
@@ -79,6 +89,9 @@ async function extractPage(
   );
   store.file.value = result.file;
   store.pageRef.current = pageId;
+  if (forUpload) {
+    requireSourceOnCanvas(store, result.file);
+  }
   return result;
 }
 
@@ -200,7 +213,7 @@ async function applyLocaleToPage(
     copyPageName = copy.copyPageName;
   }
 
-  const { preserveFormatting, sampleValues } = store.settings.value;
+  const { preserveFormatting, projectId, sampleValues } = store.settings.value;
   const extracted = await requestFromSandbox(
     { type: "extract", pageId: canvasPageId, preserveFormatting, wholePage: true },
     "extracted",
@@ -216,6 +229,7 @@ async function applyLocaleToPage(
       pageId: canvasPageId,
       translations,
       sourceByKey,
+      projectId,
       preserveFormatting,
       // Copies are never uploaded, so their placeholders can show sample values.
       format: { locale, sampleValues, placeholders: Boolean(copyPageName) },
@@ -230,6 +244,7 @@ async function createJobForPage(store: PluginStore, pageId: string, locale: stri
   const { auth, projectId, appUrl } = requireConnection(store);
   store.pageRef.current = pageId;
   const extracted = await extractPage(store, pageId);
+  requireSourceOnCanvas(store, extracted.file);
   if (extracted.segments.length === 0) {
     throw new Error("No text found on the selected page.");
   }
@@ -277,12 +292,13 @@ function recordApplied(
   pageIds: string[],
   locale: string,
 ) {
+  const recorded = appliedPageIds.length > 0 ? appliedPageIds : pageIds;
+  const { appliedLocaleByPage, projectId } = store.settings.value;
+  store.pages.value = store.pages.value.map((page) =>
+    recorded.includes(page.pageId) ? { ...page, appliedLocale: { projectId, locale } } : page,
+  );
   store.updateSettings({
-    appliedLocaleByPage: recordAppliedLocales(
-      store.settings.value.appliedLocaleByPage,
-      appliedPageIds.length > 0 ? appliedPageIds : pageIds,
-      locale,
-    ),
+    appliedLocaleByPage: recordAppliedLocales(appliedLocaleByPage, recorded, locale),
   });
 }
 

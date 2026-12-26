@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -360,6 +361,7 @@ func (api *projectAPI) liveFiles(r *http.Request, actor projectActor, id livePro
 	if err != nil {
 		return nil, 0, liveProviderFailure(conn, err)
 	}
+	files = withoutStringsOfFiles(files)
 	if len(files) > limit {
 		files = files[:limit]
 	}
@@ -369,6 +371,29 @@ func (api *projectAPI) liveFiles(r *http.Request, actor projectActor, id livePro
 		records = append(records, liveFile(conn.ProviderKind, id.externalProjectID, file, now))
 	}
 	return map[string]any{"files": records}, http.StatusOK, nil
+}
+
+// withoutStringsOfFiles leaves out the strings listed below a file that is listed
+// itself, as Smartling's are ("app.json/keys/…"). In a file tree a path can't be
+// both a file and a folder, and the file stands for its strings.
+func withoutStringsOfFiles(files []tmscatalog.File) []tmscatalog.File {
+	paths := make(map[string]bool, len(files))
+	for _, file := range files {
+		if file.ResourceType == "file" {
+			paths[file.SourcePath] = true
+		}
+	}
+	return slices.DeleteFunc(files, func(file tmscatalog.File) bool {
+		if file.ResourceType != "key" {
+			return false
+		}
+		for index, char := range file.SourcePath {
+			if char == '/' && paths[file.SourcePath[:index]] {
+				return true
+			}
+		}
+		return false
+	})
 }
 
 func liveFile(providerKind, externalProjectID string, file tmscatalog.File, now string) liveFileRecord {
@@ -474,6 +499,9 @@ func (api *projectAPI) fileBranchesHandler(r *http.Request, actor projectActor) 
 		}
 		ctx, cancel := context.WithTimeout(r.Context(), projectRequestTimeout)
 		defer cancel()
+		if err := api.requireAccessibleNativeProject(ctx, actor, projectID); err != nil {
+			return nil, 0, err
+		}
 		if err := nativeproject.EnsureDefaultBranch(ctx, api.pool, actor.organizationID, projectID, actor.userID); err != nil {
 			return nil, 0, err
 		}

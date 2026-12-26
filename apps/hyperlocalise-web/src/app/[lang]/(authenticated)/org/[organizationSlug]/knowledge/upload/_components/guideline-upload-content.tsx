@@ -1,3 +1,5 @@
+"use client";
+
 /*
  * Copyright (c) 2026 Hyperlocalise Pty Ltd
  *
@@ -10,67 +12,46 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-"use client";
-
-import { useMemo } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { ArrowLeftIcon } from "@phosphor-icons/react";
+import { useMemo, useState } from "react";
 import { observer } from "mobx-react-lite";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { FormattedMessage, useIntl } from "react-intl";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useIntl } from "react-intl";
 import { toast } from "sonner";
 
-import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
-import { TypographyH1, TypographyP } from "@/components/ui/typography";
+import { useBulkRun } from "@/hooks/use-bulk-run";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { GuidelineUploadForm } from "@/packages/guidelines/adding-guidelines/guideline-upload-form";
+import { GuidelineUploadStore } from "@/packages/guidelines/adding-guidelines/guideline-upload-store";
 
-import { useGuidelineDocumentUpload } from "../../_components/guideline-documents-section";
-import { GuidelineTextDocumentDialog } from "../../_components/guideline-text-document-dialog";
-import { KnowledgeUploadSection } from "../../_components/knowledge-upload-section";
 import {
-  GuidelineUploadPageStoreProvider,
-  useGuidelineUploadPageStore,
-} from "../store/guideline-upload-store-context";
-import { GuidelineScopeToolbar } from "./guideline-scope-fields";
-import { guidelineUploadMessages as messages } from "./guideline-upload.messages";
+  guidelineAssignmentsQueryKey,
+  rememberAddedGuidelines,
+  useUploadGuideline,
+} from "../../_components/guideline-documents";
+import { WorkspaceGuidelineTextDialog } from "../../_components/workspace-guideline-text-dialog";
+import { WorkspaceNotionPageDialog } from "../../_components/workspace-notion-page-dialog";
+import { guidelineUploadContentMessages as messages } from "./guideline-upload-content.messages";
 
-export function GuidelineUploadContent({
+/** Adds guidelines, gives them to the chosen projects and goes back to the list. */
+export const GuidelineUploadContent = observer(function GuidelineUploadContent({
   organizationSlug,
-  projectId: deprecatedProjectId,
   initialProjectId,
   backHref,
 }: {
   organizationSlug: string;
-  /** @deprecated Project upload route is retired; use initialProjectId preselect. */
-  projectId?: string;
+  /** The project whose page people come from. */
   initialProjectId?: string;
   backHref: string;
 }) {
-  return (
-    <GuidelineUploadPageStoreProvider
-      organizationSlug={organizationSlug}
-      initialProjectId={initialProjectId ?? deprecatedProjectId}
-    >
-      <GuidelineUploadContentView backHref={backHref} />
-    </GuidelineUploadPageStoreProvider>
-  );
-}
-
-const GuidelineUploadContentView = observer(function GuidelineUploadContentView({
-  backHref,
-}: {
-  backHref: string;
-}) {
-  const store = useGuidelineUploadPageStore();
-  const { organizationSlug } = store;
+  const [store] = useState(() => new GuidelineUploadStore(initialProjectId));
   const router = useRouter();
   const intl = useIntl();
   const queryClient = useQueryClient();
   const { client, loading } = useGoSvcClient();
-  const uploadDocument = useGuidelineDocumentUpload(organizationSlug);
+  const upload = useUploadGuideline(organizationSlug);
 
   const projectsQuery = useQuery({
     queryKey: ["guideline-upload-projects", organizationSlug],
@@ -95,113 +76,86 @@ const GuidelineUploadContentView = observer(function GuidelineUploadContentView(
       queryKey: ["guideline-documents", organizationSlug],
     });
     void queryClient.invalidateQueries({
-      queryKey: ["guideline-document-assignments", organizationSlug],
+      queryKey: guidelineAssignmentsQueryKey(organizationSlug),
     });
   };
 
-  const finishCreate = async (documentId: string | undefined) => {
-    const projectIds = store.projectIdsToAttach;
-    try {
-      if (documentId) {
-        for (const projectId of projectIds) {
-          await client.guidelines.attachDocumentProject(organizationSlug, documentId, projectId);
-        }
-      }
-      invalidateGuidelineLists();
-      router.push(backHref);
-    } catch (error) {
-      invalidateGuidelineLists();
-      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.assignFailed)));
-    }
-  };
+  const attachRun = useBulkRun<"attach">();
+  // Set once the guideline is saved: sending the form again would save it twice.
+  const [isSaved, setIsSaved] = useState(false);
 
-  const uploadStagedFile = () => {
-    const file = store.stagedFile;
-    if (!file || !store.validateScope()) return;
-    uploadDocument.mutate(
-      { file, title: file.name, locales: store.locales, isGlobal: store.isGlobal },
-      {
-        onSuccess: (document) => {
-          void finishCreate(document.id);
-        },
+  const finishCreate = async (documentIds: string[]) => {
+    setIsSaved(true);
+    const result = await attachRun.run("attach", {
+      items: documentIds.flatMap((documentId) =>
+        store.projectIdsToAttach.map((projectId) => ({ documentId, projectId })),
+      ),
+      run: async ([assignment]) => {
+        if (!assignment) return;
+        const { documentId, projectId } = assignment;
+        await client.guidelines.attachDocumentProject(organizationSlug, documentId, projectId);
       },
-    );
+    });
+    invalidateGuidelineLists();
+    const succeeded = result.succeeded.length;
+    const total = succeeded + result.failed.length + result.skipped.length;
+    if (result.failed.length > 0) {
+      toast.warning(
+        intl.formatMessage(messages.assignPartial, {
+          succeeded,
+          total,
+          reason: goSvcErrorMessage(result.firstError, intl.formatMessage(messages.assignFailed)),
+        }),
+      );
+    } else if (result.skipped.length > 0) {
+      // oxlint-disable-next-line hyperlocalise/no-success-toast -- People go on to another page.
+      toast.info(intl.formatMessage(messages.assignStopped, { succeeded, total }));
+    }
+    rememberAddedGuidelines(queryClient, organizationSlug, documentIds);
+    router.push(backHref);
   };
-
-  const uploading = uploadDocument.isPending;
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
-      <header className="flex flex-col gap-3">
-        <Button
-          type="button"
-          nativeButton={false}
-          variant="ghost"
-          size="sm"
-          className="-ms-2 w-fit text-muted-foreground"
-          render={<Link href={backHref} />}
-        >
-          <ArrowLeftIcon data-icon="inline-start" />
-          <FormattedMessage {...messages.backToGuideline} />
-        </Button>
-        <div className="flex flex-col gap-1">
-          <TypographyH1 className="text-2xl md:text-3xl">
-            <FormattedMessage {...messages.title} />
-          </TypographyH1>
-          <TypographyP tone="subtle">
-            <FormattedMessage {...messages.description} />
-          </TypographyP>
-        </div>
-      </header>
-
-      <GuidelineScopeToolbar
-        localeSuggestions={localeSuggestions}
-        projects={projectsQuery.data ?? []}
-        loadingProjects={projectsQuery.isPending}
-      />
-
-      <KnowledgeUploadSection
-        showTitle={false}
-        className="space-y-4"
-        selectedFile={store.stagedFile}
-        onStartMarkdownText={() => store.startMarkdownText()}
-        onFilesSelected={(files) => store.stageFile(files[0] ?? null)}
-      />
-
-      <footer className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center justify-end gap-3 border-t border-border bg-background/85 px-4 py-3 backdrop-blur supports-[backdrop-filter]:bg-background/70">
-        {store.canUploadFile ? null : (
-          <p className="me-auto text-xs text-muted-foreground">
-            <FormattedMessage {...messages.chooseFileHint} />
-          </p>
-        )}
-        <Button
-          type="button"
-          nativeButton={false}
-          variant="outline"
-          render={<Link href={backHref} />}
-        >
-          <FormattedMessage {...messages.cancel} />
-        </Button>
-        <Button
-          type="button"
-          disabled={!store.canUploadFile || uploading}
-          onClick={uploadStagedFile}
-        >
-          {uploading ? <Spinner data-icon="inline-start" /> : null}
-          <FormattedMessage {...messages.uploadFile} />
-        </Button>
-      </footer>
-
-      <GuidelineTextDocumentDialog
+    <GuidelineUploadForm
+      store={store}
+      localeSuggestions={localeSuggestions}
+      projects={projectsQuery.data ?? []}
+      loadingProjects={projectsQuery.isPending}
+      backLink={<Link href={backHref} />}
+      isSaved={isSaved}
+      assigning={
+        attachRun.progress && {
+          ...attachRun.progress,
+          onStop: attachRun.stop,
+          isStopping: attachRun.isStopping,
+        }
+      }
+      onUpload={async (file) => {
+        const document = await upload({
+          file,
+          title: file.name,
+          locales: store.locales,
+          isGlobal: store.isGlobal,
+        });
+        void finishCreate([document.id]);
+      }}
+    >
+      <WorkspaceGuidelineTextDialog
         open={store.textDialogOpen}
         onOpenChange={(open) => store.setTextDialogOpen(open)}
         organizationSlug={organizationSlug}
         initialLocales={store.locales}
         initialIsGlobal={store.isGlobal}
-        onSaved={(documentId) => {
-          void finishCreate(documentId);
-        }}
+        onSaved={(guidelineId) => void finishCreate([guidelineId])}
       />
-    </div>
+      <WorkspaceNotionPageDialog
+        open={store.notionDialogOpen}
+        onOpenChange={(open) => store.setNotionDialogOpen(open)}
+        organizationSlug={organizationSlug}
+        locales={store.locales}
+        isGlobal={store.isGlobal}
+        onLinked={(guidelineIds) => void finishCreate(guidelineIds)}
+      />
+    </GuidelineUploadForm>
   );
 });

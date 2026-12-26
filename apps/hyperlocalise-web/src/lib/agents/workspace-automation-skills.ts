@@ -30,6 +30,10 @@ export const WORKSPACE_AUTOMATION_SKILL_TOOLS = [
   "push_webflow_translations",
   "import_storyblok_stories",
   "push_storyblok_translations",
+  "import_zendesk_articles",
+  "push_zendesk_translations",
+  "import_notion_pages",
+  "push_notion_translations",
   "import_google_drive_files",
   "push_google_drive_translations",
   "import_braze_templates",
@@ -256,6 +260,38 @@ export const WORKSPACE_AUTOMATION_SKILLS: readonly WorkspaceAutomationSkill[] = 
     keywords: {
       strong: ["storyblok"],
       weak: ["stories", "story", "cms", "import", "translate"],
+    },
+  },
+  {
+    id: "translate-zendesk-articles",
+    name: "Translate Zendesk articles",
+    category: "translate",
+    description:
+      "Import Zendesk help center articles into a project, open native translation jobs, and push approved translations on demand.",
+    grants:
+      "Reads help center articles, sections and categories, writes source files and native jobs. Push saves translations in the help center when you run Push to Zendesk.",
+    tools: ["import_zendesk_articles", "push_zendesk_translations"],
+    triggers: ["manual", "scheduled"],
+    sharedSkills: [],
+    keywords: {
+      strong: ["zendesk"],
+      weak: ["help center", "articles", "article", "support", "help", "import", "translate"],
+    },
+  },
+  {
+    id: "translate-notion-pages",
+    name: "Translate Notion pages",
+    category: "translate",
+    description:
+      "Import Notion pages and the rows of databases into a project, open native translation jobs, and push approved translations on demand.",
+    grants:
+      "Reads the chosen pages and databases, writes source files and native jobs. Push writes each translation to a page of its own in Notion when you run Push to Notion.",
+    tools: ["import_notion_pages", "push_notion_translations"],
+    triggers: ["manual", "scheduled"],
+    sharedSkills: [],
+    keywords: {
+      strong: ["notion"],
+      weak: ["page", "pages", "wiki", "database", "docs", "import", "translate"],
     },
   },
   {
@@ -519,6 +555,8 @@ export const MAX_WORKSPACE_AUTOMATION_SKILLS = WORKSPACE_AUTOMATION_SKILLS.lengt
 export const CMS_TRANSLATION_SKILL_IDS = [
   "translate-webflow-items",
   "translate-storyblok-stories",
+  "translate-zendesk-articles",
+  "translate-notion-pages",
   "translate-sanity-documents",
   "translate-google-drive-files",
   "translate-intercom-articles",
@@ -573,6 +611,8 @@ export type WorkspaceAutomationSkillIntegration =
   | "sanity"
   | "webflow"
   | "storyblok"
+  | "zendesk"
+  | "notion"
   | "braze"
   | "customer_io"
   | "iterable"
@@ -598,6 +638,10 @@ const SKILL_TOOL_INTEGRATIONS: Record<
   push_webflow_translations: "webflow",
   import_storyblok_stories: "storyblok",
   push_storyblok_translations: "storyblok",
+  import_zendesk_articles: "zendesk",
+  push_zendesk_translations: "zendesk",
+  import_notion_pages: "notion",
+  push_notion_translations: "notion",
   import_google_drive_files: "google_drive",
   push_google_drive_translations: "google_drive",
   import_braze_templates: "braze",
@@ -729,6 +773,12 @@ export function workspaceAutomationSkillToolEnabled(
     case "import_storyblok_stories":
     case "push_storyblok_translations":
       return Boolean(toolConfig.storyblok?.enabled);
+    case "import_zendesk_articles":
+    case "push_zendesk_translations":
+      return Boolean(toolConfig.zendesk?.enabled);
+    case "import_notion_pages":
+    case "push_notion_translations":
+      return Boolean(toolConfig.notion?.enabled);
     case "import_google_drive_files":
     case "push_google_drive_translations":
       return Boolean(toolConfig.googleDrive?.enabled);

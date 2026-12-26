@@ -1,0 +1,23 @@
+load("@rules_go//go:def.bzl", "go_binary", "go_library", "go_test")
+
+go_library(
+    name = "envcheck_lib",
+    srcs = [
+        "analyze.go",
+        "main.go",
+    ],
+    importpath = "github.com/hyperlocalise/hyperlocalise/tools/envcheck",
+    visibility = ["//visibility:private"],
+)
+
+go_binary(
+    name = "envcheck",
+    embed = [":envcheck_lib"],
+    visibility = ["//visibility:public"],
+)
+
+go_test(
+    name = "envcheck_test",
+    srcs = ["analyze_test.go"],
+    embed = [":envcheck_lib"],
+)

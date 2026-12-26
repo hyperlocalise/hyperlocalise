@@ -56,7 +56,7 @@ func TestDictionaryCreateDeleteImportAndAttachPublishActivity(t *testing.T) {
 	require.Equal(t, "Brand names", events[3].Payload["name"])
 }
 
-func TestDictionaryWordCreateDoesNotPublishImportActivity(t *testing.T) {
+func TestDictionaryWordCreatePublishesWordsAdded(t *testing.T) {
 	api, scope := dictionaryTestAPI(t, "admin")
 	publisher := &recordingActivityLogPublisher{}
 	api.activityLog = publisher
@@ -64,7 +64,14 @@ func TestDictionaryWordCreateDoesNotPublishImportActivity(t *testing.T) {
 
 	rec := dictionaryRequest(api, scope, "POST", scope.OrgPath("/dictionaries/"+id+"/words"), `{"locale":"en-US","word":"AuthKit"}`)
 	require.Equal(t, 201, rec.Code, rec.Body.String())
-	require.Empty(t, publisher.recorded())
+	events := publisher.recorded()
+	require.Len(t, events, 1)
+	require.Equal(t, "dictionary_words_added", events[0].EventType)
+	require.Equal(t, "dictionary", events[0].TargetKind)
+	require.Equal(t, id, events[0].TargetID)
+	require.Equal(t, []string{"AuthKit"}, events[0].Payload["words"])
+	require.Equal(t, 1, events[0].Payload["itemCount"])
+	require.Equal(t, "en-US", events[0].Payload["locale"])
 }
 
 func TestDictionaryDetachPublishesActivityOnce(t *testing.T) {

@@ -1,15 +1,61 @@
-load("@rules_go//go:def.bzl", "go_library")
+load("@rules_go//go:def.bzl", "go_library", "go_test")
 
 go_library(
     name = "translator",
-    srcs = glob(["*.go"], exclude = ["*_test.go"]),
+    srcs = [
+        "bootstrap.go",
+        "debug_log.go",
+        "failure.go",
+        "openai_client.go",
+        "prompts.go",
+        "provider_ai_gateway.go",
+        "provider_anthropic.go",
+        "provider_azure_openai.go",
+        "provider_bedrock.go",
+        "provider_gemini.go",
+        "provider_groq.go",
+        "provider_lmstudio.go",
+        "provider_mistral.go",
+        "provider_ollama.go",
+        "provider_openai.go",
+        "provider_openai_compatible.go",
+        "provider_openrouter.go",
+        "response.go",
+        "tool.go",
+        "types.go",
+        "usage.go",
+    ],
     importpath = "github.com/hyperlocalise/hyperlocalise/internal/i18n/translator",
-    visibility = ["//visibility:public"],
+    visibility = ["//:__subpackages__"],
     deps = [
         "@com_github_openai_openai_go_v4//:openai-go",
         "@com_github_openai_openai_go_v4//option",
         "@io_opentelemetry_go_otel//:otel",
-        "@io_opentelemetry_go_otel//attribute:attribute",
-        "@io_opentelemetry_go_otel//codes:codes",
+        "@io_opentelemetry_go_otel//attribute",
+        "@io_opentelemetry_go_otel//codes",
+    ],
+)
+
+go_test(
+    name = "translator_test",
+    srcs = [
+        "bootstrap_test.go",
+        "broken-answers_test.go",
+        "debug_log_test.go",
+        "failure_test.go",
+        "prompts_test.go",
+        "provider_ai_gateway_test.go",
+        "provider_bedrock_test.go",
+        "provider_openrouter_test.go",
+        "translator_benchmark_test.go",
+        "translator_test.go",
+        "types_test.go",
+        "usage_test.go",
+    ],
+    embed = [":translator"],
+    deps = [
+        "@com_github_openai_openai_go_v4//:openai-go",
+        "@com_github_openai_openai_go_v4//option",
+        "@com_github_openai_openai_go_v4//packages/respjson",
     ],
 )

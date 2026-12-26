@@ -345,9 +345,14 @@ func (api *API) Delivery(r *http.Request, actor Actor) (any, int, error) {
 		if err != nil {
 			return err
 		}
+		// Tasks finish by today, but fall due after it too.
+		period := view.period(query.from, query.to)
+		if dateBy == "due" {
+			period = view.duePeriod(query.from, query.to)
+		}
 		delivery, err = queryReportingDelivery(ctx, db, reportingDeliveryInput{
 			scope:  view.scope(query.projectID, query.jobID, query.targetLocale),
-			period: view.period(query.from, query.to).withWeekStart(query.weekStart),
+			period: period.withWeekStart(query.weekStart),
 			query:  query, dateBy: dateBy, now: api.Now().UTC(),
 		})
 		return err

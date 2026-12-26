@@ -25,6 +25,10 @@ import { REQUEST_DEMO_URL } from "@/components/marketing/request-demo";
 import { Button } from "@/components/ui/button";
 import { rewriteAppLocalePath } from "@/lib/app-i18n/rewrite-app-locale-path";
 import { useAppLocale } from "@/lib/app-i18n/use-app-locale";
+import { Text } from "@/components/ui/typography";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
 
 import type { ProductPageContent } from "./product-page-content";
 import { AutomationEditorMock } from "./automation-editor-mock";
@@ -77,7 +81,7 @@ function ProductHero({ content }: ProductPageProps) {
   //       </div>
   //       <Button
   //         size="lg"
-  //         nativeButton={false}
+  //
   //         render={<a href={REQUEST_DEMO_URL} target="_blank" rel="noopener noreferrer" />}
   //       >
   //         <ProductMessage messageKey="ctaJoinWaitlist" />
@@ -93,21 +97,20 @@ function ProductHero({ content }: ProductPageProps) {
   }
 
   return (
-    <div className="flex flex-col gap-16">
+    <Rows spacing="8u">
       <div className="mx-auto flex w-full max-w-6xl flex-col items-center gap-12 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex max-w-xl flex-col gap-8 text-center lg:text-left">
-          <div className="flex flex-col gap-8">
+        <div className="flex max-w-xl flex-col gap-8 text-center lg:text-start">
+          <Rows spacing="4u">
             <h1 className="font-heading text-[clamp(2.5rem,5vw,4.75rem)] leading-[1] font-semibold tracking-normal text-balance">
               <ProductMessage messageKey={content.hero.headlineKey} />
             </h1>
             <p className="max-w-lg text-md leading-8 text-muted-foreground text-balance sm:text-lg">
               <ProductMessage messageKey={content.hero.subcopyKey} />
             </p>
-          </div>
+          </Rows>
           <div className="flex justify-center lg:justify-start">
             <Button
               size="lg"
-              nativeButton={false}
               render={<a href={REQUEST_DEMO_URL} target="_blank" rel="noopener noreferrer" />}
             >
               <ProductMessage messageKey="ctaJoinWaitlist" />
@@ -118,11 +121,11 @@ function ProductHero({ content }: ProductPageProps) {
         {isAutomation && <GlobeHeroVisual />}
       </div>
       {isAutomation && (
-        <div className="mx-auto w-full max-w-6xl border-t border-border/60 pt-10">
+        <div className="mx-auto w-full max-w-6xl border-t border-border-faint pt-10">
           <IntegrationStripSection />
         </div>
       )}
-    </div>
+    </Rows>
   );
 }
 
@@ -142,15 +145,15 @@ function ProductShowcase({ content }: ProductPageProps) {
   if (content.visualKind === "knowledge") {
     return (
       <div className="mx-auto max-w-6xl space-y-10">
-        <div className="relative">
+        <Box position="relative">
           <div
             aria-hidden
             className="pointer-events-none absolute inset-x-[8%] -top-8 -bottom-10 rounded-lg bg-[radial-gradient(circle_at_top,rgba(96,116,9,0.16),transparent_58%),radial-gradient(circle_at_bottom_right,rgba(9,108,229,0.1),transparent_46%)] blur-3xl"
           />
-          <div className="relative grid overflow-hidden rounded-lg border border-border bg-background p-2 shadow-2xl shadow-gray-alpha-100 sm:p-3">
+          <div className="relative grid overflow-hidden rounded-lg border border-border bg-background p-2 shadow-floating sm:p-3">
             <KnowledgeMockUI />
           </div>
-        </div>
+        </Box>
       </div>
     );
   }
@@ -193,7 +196,7 @@ function ProductDetailsSection({ content }: ProductPageProps) {
         </p>
       </div>
 
-      <div className="divide-y divide-border/70 border-y border-border">
+      <div className="divide-y divide-border-faint border-y border-border">
         {content.proofPoints.map((point) => (
           <div key={point.titleKey} className="grid gap-3 py-8 sm:grid-cols-[12rem_minmax(0,1fr)]">
             <div className="text-base font-semibold leading-7">
@@ -206,35 +209,34 @@ function ProductDetailsSection({ content }: ProductPageProps) {
         ))}
 
         {content.visualKind === "automation" ? (
-          <div className="py-8">
+          <Box paddingY="4u">
             <AutomationHowItWorksIntegrations />
-          </div>
+          </Box>
         ) : null}
 
         <div className="flex flex-col gap-4 py-8 sm:flex-row sm:items-center sm:justify-between">
-          <div>
+          <Rows spacing="1u">
             <div className="text-base font-semibold leading-7">
               <ProductMessage messageKey="exploreRestTitle" />
             </div>
-            <p className="mt-2 text-sm leading-6 text-muted-foreground">
+            <Text lineHeight="loose" size="small" tone="subtle">
               <ProductMessage messageKey="exploreRestDescription" />
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
+            </Text>
+          </Rows>
+          <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
             {content.related.map((link) => (
               <Button
                 key={link.href}
                 variant="outline"
                 size="sm"
-                className="rounded-full"
-                nativeButton={false}
+                shape="pill"
                 render={<Link href={rewriteAppLocalePath(link.href, locale)} />}
               >
                 <ProductMessage messageKey={link.labelKey} />
                 <ArrowRightIcon data-icon="inline-end" className="size-3.5" />
               </Button>
             ))}
-          </div>
+          </Row>
         </div>
       </div>
     </div>
@@ -243,19 +245,16 @@ function ProductDetailsSection({ content }: ProductPageProps) {
 
 function ProductCta({ content }: ProductPageProps) {
   return (
-    <div id="waitlist" className="text-center">
+    <Rows spacing="4u" textAlign="center" id="waitlist">
       <h2 className="font-heading text-4xl leading-[1.04] font-semibold tracking-normal text-balance sm:text-5xl">
         <ProductMessage messageKey={content.cta.headlineKey} />
       </h2>
-      <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-        <Button
-          nativeButton={false}
-          render={<a href={REQUEST_DEMO_URL} target="_blank" rel="noopener noreferrer" />}
-        >
+      <div className="flex flex-col items-center justify-center gap-3 sm:flex-row">
+        <Button render={<a href={REQUEST_DEMO_URL} target="_blank" rel="noopener noreferrer" />}>
           <ProductMessage messageKey="ctaJoinEarlyAccess" />
         </Button>
       </div>
-    </div>
+    </Rows>
   );
 }
 
@@ -263,8 +262,8 @@ export function ProductPage({ content, faqItems, faqHeading, faqSubheading }: Pr
   const showFaq = faqItems && faqHeading && faqSubheading;
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <main className="mx-auto max-w-7xl">
+    <Box minHeight="screen" background="canvas" textColor="foreground">
+      <Box tagName="main" centered maxWidth="page">
         <section className="px-5 py-20 sm:px-8 sm:py-24 lg:px-10 lg:py-20">
           <ProductHero content={content} />
         </section>
@@ -308,7 +307,7 @@ export function ProductPage({ content, faqItems, faqHeading, faqSubheading }: Pr
         <section className="border-t border-border px-5 pt-16 sm:px-8 lg:px-10">
           <MarketingFooter columns={footerColumns} />
         </section>
-      </main>
-    </div>
+      </Box>
+    </Box>
   );
 }

@@ -12,63 +12,60 @@
  */
 import { makeAutoObservable } from "mobx";
 
-import type { SegmentActivityFilter } from "@/components/content-editor/activity-log/content-editor-segment-activity-model";
+import type { SegmentActivityFilter } from "@/packages/content-editor/viewing-activity/activity-kinds";
 
-import { ContentEditorDetailsSectionsStore } from "./content-editor-details-sections-store";
-import type { ContentEditorLayoutStore } from "./content-editor-layout-store";
-import type { ContentEditorViewId } from "../views/content-editor-view-registry";
-import { sameSegmentIdList } from "@/components/content-editor/side-by-side/content-editor-side-by-side-visible-range";
-import type { ContentEditorFileViewerId } from "@/components/content-editor/workspace/content-editor-file-view-capabilities";
+import { ContentEditorDetailsSectionsStore } from "@/packages/content-editor/describing-keys/details-sections-store";
+import type { ContentEditorLayoutStore } from "@/packages/content-editor/arranging-panels/layout-store";
+import type { ContentEditorViewId } from "@/packages/content-editor/arranging-panels/panels";
+import { sameSegmentIdList } from "@/packages/content-editor/editing-side-by-side/rows-on-screen";
+import type { ContentEditorFileViewerId } from "@/packages/content-editor/showing-files/file-viewer-id";
 import {
   readCatFileViewSourcePaneVisible,
   writeCatFileViewSourcePaneVisible,
-} from "@/components/content-editor/file-view/content-editor-file-view-source-pane";
+} from "@/packages/content-editor/showing-files/file-view-source-pane";
 import {
-  contentEditorPageLimitForViewMode,
-  readCatWorkspaceViewMode,
-  writeCatWorkspaceViewMode,
-  type ContentEditorWorkspaceViewMode,
-} from "@/components/content-editor/workspace/content-editor-workspace-view-mode";
-import {
+  readContentEditorChangesBaseline,
   readContentEditorDensity,
   readContentEditorOneLine,
+  readContentEditorSegmentNumbers,
+  readContentEditorTmMatchColumn,
+  readContentEditorTrackChanges,
+  showsContentEditorSegmentNumbers,
+  writeContentEditorChangesBaseline,
   writeContentEditorDensity,
   writeContentEditorOneLine,
-  type ContentEditorDensity,
+  writeContentEditorSegmentNumbers,
+  writeContentEditorTmMatchColumn,
+  writeContentEditorTrackChanges,
 } from "@/components/content-editor/workspace/content-editor-density";
+import { type ContentEditorChangesBaseline } from "@/packages/content-editor/comparing-versions/changes-baseline";
+import { type ContentEditorDensity } from "@/packages/content-editor/browsing-strings/row-density";
 import {
-  readCatDetailsPanelCollapsed,
   readCatFilesPanelCollapsed,
   readCatHiddenFilesHidden,
   readCatShortcutHintsHidden,
-  writeCatDetailsPanelCollapsed,
   writeCatFilesPanelCollapsed,
   writeCatHiddenFilesHidden,
   writeCatShortcutHintsHidden,
-} from "@/components/content-editor/workspace/content-editor-workspace-panel-state";
-import {
-  DESIGNER_PERSONA_FILE_FAMILIES,
-  defaultPersonaForFileFamily,
-  readCatWorkspacePersona,
-  writeCatWorkspacePersona,
-  type ContentEditorWorkspacePersona,
-} from "@/components/content-editor/workspace/content-editor-workspace-persona";
+} from "@/packages/content-editor/arranging-panels/remembered-panels";
 import {
   contentEditorFilteredExportFormats,
   type ContentEditorFilteredExportFormat,
 } from "@/lib/projects/content-editor/content-editor-filtered-export";
 
 /** Dialogs opened from the queue toolbar's "…" menu. */
-export type ContentEditorChromeDialog = "export" | "import" | "activity" | "shortcuts";
+export type ContentEditorChromeDialog = "export" | "import" | "activity" | "findReplace";
 
 /** Tabs on the Details panel's icon rail. */
 export type ContentEditorDetailsTab = "details" | "qa" | "comments" | "unicode" | "activity";
 
-/** The docked view that stands in for a Details tab; tabs without one open the sidebar. */
-const DETAILS_TAB_VIEWS: Partial<Record<ContentEditorDetailsTab, ContentEditorViewId>> = {
+/** The docked view that stands in for each Details tab. */
+const DETAILS_TAB_VIEWS: Record<ContentEditorDetailsTab, ContentEditorViewId> = {
   details: "tm",
   qa: "qa",
   comments: "comments",
+  unicode: "unicode",
+  activity: "activity",
 };
 
 export type ContentEditorWorkspaceUiStoreDeps = {
@@ -77,27 +74,20 @@ export type ContentEditorWorkspaceUiStoreDeps = {
 };
 
 export class ContentEditorWorkspaceUiStore {
-  viewMode: ContentEditorWorkspaceViewMode;
   /** True while the translation/editor pane is waiting for a new file snapshot. */
   translationViewLoading = false;
   /** Rows intersecting the side-by-side scrollport. Used for QA after hydration. */
   visibleSideBySideSegmentIds: string[] = [];
   /** Rendered side-by-side rows, including overscan. Used to fetch translations. */
   loadSideBySideSegmentIds: string[] = [];
-  /** Bumped when the reviewer asks to open the full QA list in the sidebar. */
-  qaDetailsRevealNonce = 0;
   /** Latest request to search the translation memory, e.g. for the selected words. */
   tmSearchRequest: { query: string; nonce: number } | null = null;
   /** Nonce of the last search request the search box has acted on. */
   tmSearchHandledNonce = 0;
   /** Format check currently waiting on a Luna guideline explanation. */
   explainingGuidelineCheckId: string | null = null;
-  /** True when the workspace was given a multilingual table configuration. */
-  multilingualViewAvailable = false;
   /** Today's left file tree pane is collapsed to zero width. */
   private fixedFilesPanelCollapsed = readCatFilesPanelCollapsed();
-  /** Today's right segment details pane is collapsed to its icon rail. */
-  private fixedDetailsPanelCollapsed = readCatDetailsPanelCollapsed();
   private readonly layout: ContentEditorLayoutStore | null;
   /** Tab the Details panel shows when it is open. */
   detailsTab: ContentEditorDetailsTab = "details";
@@ -112,9 +102,23 @@ export class ContentEditorWorkspaceUiStore {
   density: ContentEditorDensity = readContentEditorDensity();
   /** Clip every row but the open one to one line. Follows the account preference. */
   oneLine = readContentEditorOneLine();
+  /**
+   * This browser's choice for the grid's # column, or `null` to follow the density.
+   * Local only until the Layout menu (HL-1048) gives it a home.
+   */
+  segmentNumbersChoice: boolean | null = readContentEditorSegmentNumbers();
+  /** Show each string's best translation memory match % in a column after Status. */
+  showTmMatchColumn = readContentEditorTmMatchColumn();
+  /** Show what changed in the open string's translation, kept while moving between strings. */
+  trackChanges = readContentEditorTrackChanges();
+  /** Which earlier text the open string's translation is compared with. */
+  changesBaseline: ContentEditorChangesBaseline = readContentEditorChangesBaseline();
   /** Keyboard shortcut strip under the editor is turned off. */
   shortcutHintsHidden = readCatShortcutHintsHidden();
-  /** Files whose strings are all hidden are left out of the file tree and picker. */
+  /**
+   * Hidden files (a TMS or a manager hid them, or all their strings are hidden) are left out of
+   * the file tree and picker.
+   */
   hiddenFilesHidden = readCatHiddenFilesHidden();
   /** Toolbar dialog currently open, if any. Only one can be open at a time. */
   chromeDialog: ContentEditorChromeDialog | null = null;
@@ -128,47 +132,11 @@ export class ContentEditorWorkspaceUiStore {
   fileViewDocumentReviewBlocked = true;
   /** Generate/regenerate instructions dialog is open. */
   fileViewGenerateDialogOpen = false;
-  /** AI context drawer is open in file view. */
-  fileViewAiDrawerOpen = false;
   /** Source/original pane is visible next to the target. */
   fileViewSourcePaneVisible = readCatFileViewSourcePaneVisible(true);
   #fileViewViewerId: ContentEditorFileViewerId | null | undefined;
-  // Explicit initial modes (e.g. marketing demos) must not overwrite the
-  // visitor's real CAT workspace preference.
-  #persistViewMode: boolean;
 
-  /**
-   * Whether the adaptive workspace persona system is active.
-   * Controlled by the release-content-editor-adaptive-workspace release flag.
-   */
-  adaptiveWorkspaceEnabled = false;
-
-  /**
-   * Whether the desktop workspace renders through the dockable workspace host.
-   * Controlled by the release-content-editor-docking-workspace release flag.
-   */
-  dockingWorkspaceEnabled = false;
-
-  /**
-   * Current workspace persona. Stored per-file-family so switching between
-   * an image file and a string file remembers a separate preference for each.
-   * Null means the persona has not been resolved yet for the current file family.
-   */
-  workspacePersona: ContentEditorWorkspacePersona | null = null;
-
-  /**
-   * File family used to scope persona persistence (e.g. "image", "text").
-   * Starts as null so the initial applyFileFamily("text") does not early return
-   * before reading saved preferences from localStorage.
-   */
-  #currentFileFamily: string | null = null;
-
-  constructor(
-    initialViewMode?: ContentEditorWorkspaceViewMode,
-    deps: ContentEditorWorkspaceUiStoreDeps = {},
-  ) {
-    this.viewMode = initialViewMode ?? readCatWorkspaceViewMode();
-    this.#persistViewMode = initialViewMode === undefined;
+  constructor(deps: ContentEditorWorkspaceUiStoreDeps = {}) {
     this.layout = deps.layout ?? null;
     makeAutoObservable<this, "layout">(this, { layout: false }, { autoBind: true });
   }
@@ -182,168 +150,6 @@ export class ContentEditorWorkspaceUiStore {
   get filesPanelCollapsed(): boolean {
     const docked = this.dockedLayout;
     return docked ? !docked.isVisible("files") : this.fixedFilesPanelCollapsed;
-  }
-
-  /** The Details panel is tucked into its rail: today's pane, or the right sidebars when docked. */
-  get detailsPanelCollapsed(): boolean {
-    const docked = this.dockedLayout;
-    return docked ? docked.isSlotCollapsed("right") : this.fixedDetailsPanelCollapsed;
-  }
-
-  get pageLimit() {
-    return contentEditorPageLimitForViewMode(this.viewMode);
-  }
-
-  get isSideBySideView() {
-    return this.viewMode === "side-by-side";
-  }
-
-  get isFileView() {
-    return this.viewMode === "file";
-  }
-
-  get resolvedPersona(): ContentEditorWorkspacePersona {
-    return this.workspacePersona ?? defaultPersonaForFileFamily(this.#currentFileFamily ?? "text");
-  }
-
-  get isDesignerPersona(): boolean {
-    return this.resolvedPersona === "designer";
-  }
-
-  get isReviewerPersona(): boolean {
-    return this.resolvedPersona === "reviewer";
-  }
-
-  get isTranslatorPersona(): boolean {
-    return this.resolvedPersona === "translator";
-  }
-
-  setDockingWorkspaceEnabled(enabled: boolean) {
-    this.dockingWorkspaceEnabled = enabled;
-  }
-
-  setAdaptiveWorkspaceEnabled(enabled: boolean) {
-    if (this.adaptiveWorkspaceEnabled === enabled) {
-      return;
-    }
-    this.adaptiveWorkspaceEnabled = enabled;
-    if (enabled && this.#currentFileFamily) {
-      const isDesignerFamily = Boolean(
-        this.#currentFileFamily &&
-        DESIGNER_PERSONA_FILE_FAMILIES.has(this.#currentFileFamily as never),
-      );
-      if (isDesignerFamily) {
-        this.#applyPersonaLayout(this.resolvedPersona, { persistViewMode: false });
-      } else {
-        const savedViewMode = readCatWorkspaceViewMode();
-        if (savedViewMode === "multilingual" && this.multilingualViewAvailable) {
-          this.setViewMode("multilingual", { persistViewMode: false });
-        } else {
-          this.#applyPersonaLayout(this.resolvedPersona, { persistViewMode: false });
-        }
-      }
-    }
-  }
-
-  setViewMode(mode: ContentEditorWorkspaceViewMode, options?: { persistViewMode?: boolean }) {
-    const previousMode = this.viewMode;
-    this.viewMode = mode;
-    const shouldPersistViewMode = (options?.persistViewMode ?? true) && this.#persistViewMode;
-    if (shouldPersistViewMode) {
-      if (
-        !this.adaptiveWorkspaceEnabled ||
-        mode === "multilingual" ||
-        (previousMode === "multilingual" && mode !== "file")
-      ) {
-        writeCatWorkspaceViewMode(mode);
-      }
-    }
-    if (mode !== "side-by-side") {
-      this.setSideBySideViewport({ visibleSegmentIds: [], loadSegmentIds: [] });
-    }
-    if (this.adaptiveWorkspaceEnabled && this.#persistViewMode) {
-      const isFileOnlyDesignerFamily = Boolean(
-        this.#currentFileFamily &&
-        DESIGNER_PERSONA_FILE_FAMILIES.has(this.#currentFileFamily as never) &&
-        this.#currentFileFamily !== "document",
-      );
-      const targetPersona: ContentEditorWorkspacePersona | null =
-        mode === "side-by-side"
-          ? isFileOnlyDesignerFamily
-            ? null
-            : "reviewer"
-          : mode === "comfortable"
-            ? isFileOnlyDesignerFamily
-              ? null
-              : "translator"
-            : mode === "file"
-              ? "designer"
-              : null;
-      if (targetPersona && this.workspacePersona !== targetPersona) {
-        this.workspacePersona = targetPersona;
-        writeCatWorkspacePersona(this.#currentFileFamily ?? "text", targetPersona);
-      }
-    }
-  }
-
-  #applyPersonaLayout(
-    persona: ContentEditorWorkspacePersona,
-    options?: { persistViewMode?: boolean },
-  ) {
-    if (!this.#persistViewMode) {
-      return;
-    }
-    if (persona === "designer") {
-      this.setViewMode("file", options);
-    } else if (persona === "reviewer") {
-      this.setViewMode("side-by-side", options);
-    } else if (persona === "translator") {
-      this.setViewMode("comfortable", options);
-    }
-  }
-
-  /**
-   * Called when the active file family changes (e.g. switching from a string
-   * file to an image file). Loads the stored persona preference for the new
-   * family, falling back to the auto-detected default.
-   */
-  applyFileFamily(fileFamily: string) {
-    if (this.#currentFileFamily === fileFamily) {
-      return;
-    }
-
-    this.#currentFileFamily = fileFamily;
-    const stored = readCatWorkspacePersona(fileFamily);
-    this.workspacePersona = stored;
-
-    if (this.adaptiveWorkspaceEnabled) {
-      const isDesignerFamily = Boolean(
-        fileFamily && DESIGNER_PERSONA_FILE_FAMILIES.has(fileFamily as never),
-      );
-      if (isDesignerFamily) {
-        this.#applyPersonaLayout(this.resolvedPersona, { persistViewMode: false });
-      } else {
-        const savedViewMode = readCatWorkspaceViewMode();
-        if (savedViewMode === "multilingual" && this.multilingualViewAvailable) {
-          this.setViewMode("multilingual", { persistViewMode: false });
-        } else {
-          this.#applyPersonaLayout(this.resolvedPersona, { persistViewMode: false });
-        }
-      }
-    }
-  }
-
-  /**
-   * Explicitly set the workspace persona. Persists the choice under the
-   * current file family so it is restored on future visits, and drives the
-   * corresponding workspace layout preset.
-   */
-  setWorkspacePersona(persona: ContentEditorWorkspacePersona, fileFamily?: string) {
-    const family = fileFamily ?? this.#currentFileFamily ?? "text";
-    this.#currentFileFamily = family;
-    this.workspacePersona = persona;
-    writeCatWorkspacePersona(family, persona);
-    this.#applyPersonaLayout(persona);
   }
 
   setFilesPanelCollapsed(collapsed: boolean, options?: { persist?: boolean }) {
@@ -371,53 +177,10 @@ export class ContentEditorWorkspaceUiStore {
     this.setFilesPanelCollapsed(!this.filesPanelCollapsed);
   }
 
-  setDetailsPanelCollapsed(collapsed: boolean, options?: { persist?: boolean }) {
-    if (this.detailsPanelCollapsed === collapsed) {
-      return;
-    }
-
-    const docked = this.dockedLayout;
-    if (docked) {
-      docked.setSlotCollapsed("right", collapsed);
-      return;
-    }
-
-    this.fixedDetailsPanelCollapsed = collapsed;
-    if (options?.persist ?? true) {
-      writeCatDetailsPanelCollapsed(collapsed);
-    }
-  }
-
-  toggleDetailsPanel() {
-    this.setDetailsPanelCollapsed(!this.detailsPanelCollapsed);
-  }
-
-  /** Opens the Details panel on `tab`. */
+  /** Opens the docked view that shows the Details tab `tab`. */
   openDetailsTab(tab: ContentEditorDetailsTab) {
     this.detailsTab = tab;
-    const view = DETAILS_TAB_VIEWS[tab];
-    const docked = this.dockedLayout;
-    if (docked && view) {
-      docked.openView(view);
-      return;
-    }
-    this.setDetailsPanelCollapsed(false);
-  }
-
-  /**
-   * A click on a rail icon: opens the panel on that tab, or collapses the panel
-   * when the icon belongs to the tab that is already open. `shownTab` is the tab
-   * on screen, which differs from `detailsTab` when that tab is hidden for this string.
-   */
-  selectDetailsTab(
-    tab: ContentEditorDetailsTab,
-    shownTab: ContentEditorDetailsTab = this.detailsTab,
-  ) {
-    if (!this.detailsPanelCollapsed && shownTab === tab) {
-      this.setDetailsPanelCollapsed(true);
-      return;
-    }
-    this.openDetailsTab(tab);
+    this.dockedLayout?.openView(DETAILS_TAB_VIEWS[tab]);
   }
 
   setSegmentActivityFilter(filter: SegmentActivityFilter) {
@@ -440,6 +203,47 @@ export class ContentEditorWorkspaceUiStore {
 
     this.oneLine = oneLine;
     writeContentEditorOneLine(oneLine);
+  }
+
+  /** The grid shows the # (segment number) column. */
+  get showSegmentNumbers(): boolean {
+    return showsContentEditorSegmentNumbers(this.density, this.segmentNumbersChoice);
+  }
+
+  setShowSegmentNumbers(show: boolean) {
+    if (this.segmentNumbersChoice === show) {
+      return;
+    }
+
+    this.segmentNumbersChoice = show;
+    writeContentEditorSegmentNumbers(show);
+  }
+
+  setShowTmMatchColumn(show: boolean) {
+    if (this.showTmMatchColumn === show) {
+      return;
+    }
+
+    this.showTmMatchColumn = show;
+    writeContentEditorTmMatchColumn(show);
+  }
+
+  setTrackChanges(track: boolean) {
+    if (this.trackChanges === track) {
+      return;
+    }
+
+    this.trackChanges = track;
+    writeContentEditorTrackChanges(track);
+  }
+
+  setChangesBaseline(baseline: ContentEditorChangesBaseline) {
+    if (this.changesBaseline === baseline) {
+      return;
+    }
+
+    this.changesBaseline = baseline;
+    writeContentEditorChangesBaseline(baseline);
   }
 
   setShortcutHintsHidden(hidden: boolean) {
@@ -482,11 +286,6 @@ export class ContentEditorWorkspaceUiStore {
     this.tmSearchHandledNonce = Math.max(this.tmSearchHandledNonce, nonce);
   }
 
-  revealQaDetails() {
-    this.openDetailsTab("qa");
-    this.qaDetailsRevealNonce += 1;
-  }
-
   setExplainingGuidelineCheckId(checkId: string | null) {
     this.explainingGuidelineCheckId = checkId;
   }
@@ -513,22 +312,6 @@ export class ContentEditorWorkspaceUiStore {
     this.translationViewLoading = loading;
   }
 
-  setMultilingualViewAvailable(available: boolean) {
-    if (this.multilingualViewAvailable === available) {
-      return;
-    }
-    this.multilingualViewAvailable = available;
-    if (available && this.adaptiveWorkspaceEnabled && this.#persistViewMode) {
-      const isDesignerFamily = Boolean(
-        this.#currentFileFamily &&
-        DESIGNER_PERSONA_FILE_FAMILIES.has(this.#currentFileFamily as never),
-      );
-      if (!isDesignerFamily && readCatWorkspaceViewMode() === "multilingual") {
-        this.setViewMode("multilingual", { persistViewMode: false });
-      }
-    }
-  }
-
   applyFileViewViewer(viewerId: ContentEditorFileViewerId | null) {
     if (this.#fileViewViewerId === viewerId) {
       return;
@@ -540,7 +323,6 @@ export class ContentEditorWorkspaceUiStore {
     this.fileViewVideoDirty = false;
     this.fileViewDocumentReviewBlocked = true;
     this.fileViewGenerateDialogOpen = false;
-    this.fileViewAiDrawerOpen = false;
   }
 
   setFileViewImageLayersDirty(dirty: boolean) {
@@ -557,10 +339,6 @@ export class ContentEditorWorkspaceUiStore {
 
   setFileViewGenerateDialogOpen(open: boolean) {
     this.fileViewGenerateDialogOpen = open;
-  }
-
-  setFileViewAiDrawerOpen(open: boolean) {
-    this.fileViewAiDrawerOpen = open;
   }
 
   setFileViewSourcePaneVisible(visible: boolean, options?: { persist?: boolean }) {

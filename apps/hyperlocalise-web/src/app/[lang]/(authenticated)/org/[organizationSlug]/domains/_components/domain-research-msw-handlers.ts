@@ -107,17 +107,20 @@ export function mergedResearchCatalog(linkedDomainId: string): DomainResearchCat
 
 export function domainResearchMswHandlers() {
   return [
-    http.get("*/v1/orgs/:organizationSlug/domains/:linkedDomainId/research", ({ params }) => {
-      const linkedDomainId = String(params.linkedDomainId);
-      const catalog = mergedResearchCatalog(linkedDomainId);
-      if (!catalog) {
-        return HttpResponse.json({ error: "linked_domain_not_found" }, { status: 404 });
-      }
-      return HttpResponse.json({
-        catalog,
-        linkedDomain: linkedDomainPublic(catalog.domain),
-      });
-    }),
+    http.get(
+      "*/v1/orgs/:organizationSlug/domains/linked-domains/:linkedDomainId/research",
+      ({ params }) => {
+        const linkedDomainId = String(params.linkedDomainId);
+        const catalog = mergedResearchCatalog(linkedDomainId);
+        if (!catalog) {
+          return HttpResponse.json({ error: "linked_domain_not_found" }, { status: 404 });
+        }
+        return HttpResponse.json({
+          catalog,
+          linkedDomain: linkedDomainPublic(catalog.domain),
+        });
+      },
+    ),
     http.get("*/v1/orgs/:organizationSlug/domains/:linkedDomainId/search-console", ({ params }) => {
       const domain = getResearchPrototypeDomain(String(params.linkedDomainId));
       if (!domain) {

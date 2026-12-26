@@ -14,6 +14,8 @@
 
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState, type ComponentProps, type ReactNode } from "react";
+import { ContentEditorSourceReviewContext } from "@/packages/strings/describing-strings/source-review";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { createContentEditorWorkspaceState } from "@/components/content-editor/shared/content-editor.fixture";
@@ -21,14 +23,17 @@ import { renderWithContentEditorProviders } from "@/components/content-editor/sh
 import { ContentEditorWorkspaceContext } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { createCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-orchestrator";
 
-import { ContentEditorSideBySideRow } from "./content-editor-side-by-side-row";
+import { ContentEditorWorkspaceSideBySideRow } from "./content-editor-workspace-side-by-side-row";
 
-function renderRow(overrides: Partial<Parameters<typeof ContentEditorSideBySideRow>[0]> = {}) {
+function renderRow(
+  overrides: Partial<ComponentProps<typeof ContentEditorWorkspaceSideBySideRow>> = {},
+  wrap: (row: ReactNode) => ReactNode = (row) => row,
+) {
   const state = createContentEditorWorkspaceState({ selectedSegmentId: "seg-02" });
   const workspace = createCatWorkspace(state);
   const segment = state.segments!.find((item) => item.id === "seg-02")!;
 
-  const props: Parameters<typeof ContentEditorSideBySideRow>[0] = {
+  const props: ComponentProps<typeof ContentEditorWorkspaceSideBySideRow> = {
     segment,
     isFocused: true,
     isHovered: false,
@@ -47,13 +52,67 @@ function renderRow(overrides: Partial<Parameters<typeof ContentEditorSideBySideR
     workspace,
     ...renderWithContentEditorProviders(
       <ContentEditorWorkspaceContext.Provider value={workspace}>
-        <ContentEditorSideBySideRow {...props} />
+        {wrap(<ContentEditorWorkspaceSideBySideRow {...props} />)}
       </ContentEditorWorkspaceContext.Provider>,
     ),
   };
 }
 
+/** A row that opens when it asks to, as the list does. */
+function OpeningRow(props: ComponentProps<typeof ContentEditorWorkspaceSideBySideRow>) {
+  const [isOpen, setIsOpen] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setIsOpen(true)}>
+        Next string
+      </button>
+      <ContentEditorWorkspaceSideBySideRow
+        {...props}
+        isFocused={isOpen}
+        onFocus={() => setIsOpen(true)}
+      />
+    </>
+  );
+}
+
+function renderOpeningRow(density: "compact" | "comfortable") {
+  const { props, workspace, unmount } = renderRow({ isDirty: false, density });
+  unmount();
+  renderWithContentEditorProviders(
+    <ContentEditorWorkspaceContext.Provider value={workspace}>
+      <OpeningRow {...props} />
+    </ContentEditorWorkspaceContext.Provider>,
+  );
+  return props;
+}
+
 describe("ContentEditorSideBySideRow", () => {
+  it.each(["compact", "comfortable"] as const)(
+    "puts the caret in the input when the translation is clicked (%s)",
+    async (density) => {
+      const user = userEvent.setup();
+      const { segment } = renderOpeningRow(density);
+
+      await user.click(screen.getByRole("button", { name: segment.targetText }));
+
+      await waitFor(() =>
+        expect(screen.getByRole("textbox", { name: "Target translation" })).toHaveFocus(),
+      );
+    },
+  );
+
+  it("leaves the focus where it is when the row is opened another way", async () => {
+    const user = userEvent.setup();
+    renderOpeningRow("compact");
+
+    await user.click(screen.getByRole("button", { name: "Next string" }));
+    await screen.findByRole("textbox", { name: "Target translation" });
+    // The editor takes the focus on the next frame, if at all.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    expect(screen.getByRole("button", { name: "Next string" })).toHaveFocus();
+  });
+
   it("shows no tick box outside Select mode", () => {
     renderRow({ isFocused: false });
 
@@ -258,6 +317,35 @@ describe("ContentEditorSideBySideRow", () => {
     expect(onApprove).not.toHaveBeenCalled();
   });
 
+  it("saves a draft with Ctrl+S while the target editor is focused", async () => {
+    const user = userEvent.setup();
+    const onSaveDraft = vi.fn();
+
+    renderRow({ onSaveDraft });
+
+    const targetEditor = await waitFor(() => {
+      const editor = document.querySelector(
+        '[aria-label="Target translation"][contenteditable="true"]',
+      );
+      expect(editor).toBeTruthy();
+      return editor as HTMLElement;
+    });
+    await user.click(targetEditor);
+    await user.keyboard("{Control>}s{/Control}");
+
+    expect(onSaveDraft).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not save with Ctrl+S when the row is not open", async () => {
+    const user = userEvent.setup();
+    const onSaveDraft = vi.fn();
+
+    renderRow({ onSaveDraft, isFocused: false });
+    await user.keyboard("{Control>}s{/Control}");
+
+    expect(onSaveDraft).not.toHaveBeenCalled();
+  });
+
   it("calls onSaveDraft when Draft is clicked", async () => {
     const user = userEvent.setup();
     const onSaveDraft = vi.fn();
@@ -369,6 +457,96 @@ describe("ContentEditorSideBySideRow", () => {
     expect(onUseTmMatch).toHaveBeenCalledWith(match);
   });
 
+  it("offers TM for the form being edited in an Android plural row", async () => {
+    const user = userEvent.setup();
+    const onUseTmMatch = vi.fn();
+    const state = createContentEditorWorkspaceState({ selectedSegmentId: "seg-02" });
+    const base = state.segments!.find((item) => item.id === "seg-02")!;
+    const forms = ["one", "other"].map((category) => ({
+      ...base,
+      id: `files-${category}`,
+      key: `files.${category}`,
+      sourceText: category === "one" ? "%d file" : "%d files",
+      targetText: "",
+      pluralBase: "files",
+      pluralCategory: category,
+    }));
+    const match = {
+      id: "tm-other",
+      sourceText: "%d files",
+      targetText: "%d tệp",
+      matchPercent: 100,
+      matchKind: "exact" as const,
+    };
+
+    renderRow({
+      segment: forms[1]!,
+      pluralForms: forms,
+      onPluralFormFocus: vi.fn(),
+      onPluralFormChange: vi.fn(),
+      intelligence: { ...state.intelligence!, translationMemoryMatches: [match] },
+      onUseTmMatch,
+    });
+
+    expect(screen.getByText("Suggestions for the other form")).toBeInTheDocument();
+    const strip = screen.getByRole("group", { name: "Translation memory" });
+    await user.click(within(strip).getByRole("button", { name: /^Use/ }));
+    expect(onUseTmMatch).toHaveBeenCalledWith(match);
+  });
+
+  it("opens an Android plural row from the keyboard", async () => {
+    const user = userEvent.setup();
+    const onFocus = vi.fn();
+    const state = createContentEditorWorkspaceState({ selectedSegmentId: "seg-02" });
+    const base = state.segments!.find((item) => item.id === "seg-02")!;
+    const forms = ["one", "other"].map((category) => ({
+      ...base,
+      id: `files-${category}`,
+      targetText: `target ${category}`,
+      pluralBase: "files",
+      pluralCategory: category,
+    }));
+
+    renderRow({ segment: forms[1]!, pluralForms: forms, isFocused: false, onFocus });
+
+    const preview = screen.getByRole("button", { name: /target other/ });
+    preview.focus();
+    onFocus.mockClear();
+    await user.keyboard("{Enter}");
+    expect(onFocus).toHaveBeenCalledTimes(1);
+  });
+
+  it("says which plural forms a match fills", () => {
+    const state = createContentEditorWorkspaceState({ selectedSegmentId: "seg-02" });
+    const base = state.segments!.find((item) => item.id === "seg-02")!;
+
+    renderRow({
+      segment: {
+        ...base,
+        sourceText: "{count, plural, one {# item} other {# items}}",
+        messageFormat: "icu",
+        targetLocale: "pl-PL",
+      },
+      intelligence: {
+        ...state.intelligence!,
+        translationMemoryMatches: [
+          {
+            id: "tm-en-shaped",
+            sourceText: "{count, plural, one {# item} other {# items}}",
+            targetText: "{count, plural, one {# element} other {# elementu}}",
+            matchPercent: 100,
+            matchKind: "exact",
+          },
+        ],
+      },
+      onUseTmMatch: vi.fn(),
+    });
+
+    expect(screen.getByRole("group", { name: "Translation memory" })).toHaveTextContent(
+      "Fills one, other only. Using it keeps the text already in few, many.",
+    );
+  });
+
   it("does not offer a fuzzy translation memory match in the row", () => {
     const state = createContentEditorWorkspaceState({ selectedSegmentId: "seg-02" });
 
@@ -477,7 +655,7 @@ describe("ContentEditorSideBySideRow", () => {
     expect(screen.getByRole("meter")).toHaveAttribute("aria-valuenow", "5");
   });
 
-  it("hides an empty character count and keeps Generate AI next to Query", () => {
+  it("keeps the character count line on an empty translation and Generate AI next to Query", () => {
     const state = createContentEditorWorkspaceState({ selectedSegmentId: "seg-02" });
     const segment = {
       ...state.segments!.find((item) => item.id === "seg-02")!,
@@ -494,15 +672,17 @@ describe("ContentEditorSideBySideRow", () => {
       onAddToIssueSheet: vi.fn(),
     });
 
-    expect(screen.queryByText(/0 characters/i)).not.toBeInTheDocument();
+    // The line stays at zero, so the first keystroke does not push the row down.
+    expect(screen.getByText(/0 characters/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Generate AI suggestion/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "String actions" })).toBeInTheDocument();
   });
 
-  it("shows a loading status while format checks are loading", () => {
+  it("shows a clean row's check over the editor without adding a line", () => {
     renderRow({ isFormatChecksLoading: true, formatChecks: [] });
 
-    expect(screen.getByRole("status", { name: /Checking format & QA/i })).toBeInTheDocument();
+    const status = screen.getByRole("status", { name: /Checking format & QA/i });
+    expect(status).toHaveClass("absolute");
   });
 
   it("shows a loading status instead of a stale Fix action while format checks reload", () => {
@@ -527,6 +707,7 @@ describe("ContentEditorSideBySideRow", () => {
     });
 
     expect(screen.getByRole("status", { name: /Checking format & QA/i })).toBeInTheDocument();
+    // The stale issue keeps its space but is hidden from sight and from assistive tech.
     expect(screen.queryByRole("button", { name: /^Fix$/i })).not.toBeInTheDocument();
     expect(screen.queryByText(/Spelling:/)).not.toBeInTheDocument();
   });
@@ -598,8 +779,8 @@ describe("ContentEditorSideBySideRow", () => {
 
     const mark = document.querySelector("[data-qa-highlight]");
     expect(mark).toHaveTextContent("Drive");
-    expect(mark?.className).toContain("bg-warning/25");
-    expect(mark?.className).not.toContain("bg-destructive/20");
+    expect(mark?.className).toContain("bg-warning-muted");
+    expect(mark?.className).not.toContain("bg-destructive-muted");
   });
 
   it("highlights a token that follows a blank line in the target editor", async () => {
@@ -629,7 +810,7 @@ describe("ContentEditorSideBySideRow", () => {
       return highlighted as HTMLElement;
     });
     expect(mark.textContent).toBe("After");
-    expect(mark.className).toContain("bg-destructive/20");
+    expect(mark.className).toContain("bg-destructive-muted");
   });
 
   it("highlights a glossary source term only when it is a whole word", () => {
@@ -724,8 +905,8 @@ describe("ContentEditorSideBySideRow", () => {
     expect(screen.queryByRole("button", { name: /^Fix$/i })).not.toBeInTheDocument();
   });
 
-  it("shows the first issue and a count for additional QA issues", async () => {
-    const { workspace } = renderRow({
+  it("shows every QA issue, errors before warnings", () => {
+    renderRow({
       formatChecks: [
         {
           id: "spelling",
@@ -752,13 +933,12 @@ describe("ContentEditorSideBySideRow", () => {
       ],
     });
 
-    expect(screen.getByText("Spelling")).toBeInTheDocument();
-    expect(screen.queryByText("Terminology consistency")).not.toBeInTheDocument();
-    await userEvent.setup().click(screen.getByRole("button", { name: /\+2 more/i }));
-    expect(workspace.ui.qaDetailsRevealNonce).toBe(1);
+    expect(screen.getByTestId("content-editor-inline-qa").textContent).toMatch(
+      /Too long.*Spelling.*Ambiguous noun: review/,
+    );
   });
 
-  it("shows a QA count on collapsed rows without the issue text", () => {
+  it("shows the issue text on collapsed rows", () => {
     renderRow({
       isFocused: false,
       isHovered: false,
@@ -774,9 +954,7 @@ describe("ContentEditorSideBySideRow", () => {
     });
 
     const status = screen.getByRole("button", { name: /Format & QA failed/i });
-    expect(status).toHaveAttribute("data-status", "fail");
-    expect(status).toHaveTextContent("1");
-    expect(screen.queryByText("Terminology consistency")).not.toBeInTheDocument();
+    expect(status).toHaveTextContent("Ambiguous noun: review");
   });
 
   it("shows a clear QA mark on collapsed rows when every check passed", () => {
@@ -796,7 +974,7 @@ describe("ContentEditorSideBySideRow", () => {
     expect(screen.getByRole("button", { name: /No QA issues/i })).toBeInTheDocument();
   });
 
-  it("keeps hovered rows compact and does not reveal QA details", () => {
+  it("does not open the QA box on hovered rows", () => {
     renderRow({
       isFocused: false,
       isHovered: true,
@@ -811,8 +989,8 @@ describe("ContentEditorSideBySideRow", () => {
       ],
     });
 
-    expect(screen.getByRole("button", { name: /Format & QA warning/i })).toHaveTextContent("1");
-    expect(screen.queryByText("Terminology consistency")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Format & QA warning/i })).toBeInTheDocument();
+    expect(screen.queryByTestId("content-editor-inline-qa")).not.toBeInTheDocument();
   });
 
   it("prefers the loading status over a stale format check result on collapsed rows", () => {
@@ -1027,15 +1205,21 @@ describe("ContentEditorSideBySideRow", () => {
     expect(screen.getByRole("button", { name: /Approve/i })).toBeEnabled();
   });
 
-  it.each([
-    { isApproving: true },
-    { isSavingDraft: true },
-    { isTargetLoading: true },
-    { isImageBusy: true },
-  ] as const)("disables approve during busy state %j", (busyState) => {
-    renderRow(busyState);
+  it.each([{ isSavingDraft: true }, { isTargetLoading: true }, { isImageBusy: true }] as const)(
+    "disables approve during busy state %j",
+    (busyState) => {
+      renderRow(busyState);
 
-    expect(screen.getByRole("button", { name: /Approve/i })).toBeDisabled();
+      expect(screen.getByRole("button", { name: /Approve/i })).toBeDisabled();
+    },
+  );
+
+  it("marks approve busy while approving", () => {
+    renderRow({ isApproving: true });
+
+    const approve = screen.getByRole("button", { name: /Approve/i });
+    expect(approve).toHaveAttribute("aria-busy", "true");
+    expect(approve).toHaveAttribute("aria-disabled", "true");
   });
 
   it("locks the focused row from the target toolbar", async () => {
@@ -1071,6 +1255,59 @@ describe("ContentEditorSideBySideRow", () => {
     expect(onToggleLocked).toHaveBeenCalledTimes(1);
   });
 
+  it("shows a string outside the translator's task read-only, saying why", () => {
+    const state = createContentEditorWorkspaceState({ selectedSegmentId: "seg-02" });
+    const segment = {
+      ...state.segments!.find((item) => item.id === "seg-02")!,
+      outsideTask: true,
+    };
+
+    renderRow({ segment, isDirty: false, onToggleLocked: vi.fn() });
+
+    expect(
+      screen.getByText(
+        "This string isn't in your task for this language, so you can only read it.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Not in your task")).toBeInTheDocument();
+    expect(screen.queryByText("Locked")).not.toBeInTheDocument();
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Approve/i })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Unlock string to allow edits" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("holds back a string whose source text waits for review, and lets a reviewer approve it", async () => {
+    const user = userEvent.setup();
+    const approve = vi.fn(async () => undefined);
+    const state = createContentEditorWorkspaceState({ selectedSegmentId: "seg-02" });
+    const segment = {
+      ...state.segments!.find((item) => item.id === "seg-02")!,
+      sourceReviewPending: true,
+    };
+
+    const { unmount } = renderRow({ segment, isDirty: false });
+    expect(
+      screen.getByText(
+        "The source text waits for review. You can translate it once it's approved.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Source to review")).toBeInTheDocument();
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    // Someone who may not approve source text is offered no button for it.
+    expect(screen.queryByRole("button", { name: /Approve/i })).not.toBeInTheDocument();
+    unmount();
+
+    renderRow({ segment, isDirty: false }, (row) => (
+      <ContentEditorSourceReviewContext.Provider value={{ isPending: false, approve }}>
+        {row}
+      </ContentEditorSourceReviewContext.Provider>
+    ));
+    await user.click(screen.getByRole("button", { name: "Approve source" }));
+    expect(approve).toHaveBeenCalledWith(["seg-02"]);
+  });
+
   it("hides the lock toggle when the user cannot edit", () => {
     renderRow({ canEdit: false, onToggleLocked: vi.fn() });
 
@@ -1081,27 +1318,208 @@ describe("ContentEditorSideBySideRow", () => {
 });
 
 describe("ContentEditorSideBySideRow in Compact density", () => {
-  it("floats approve, save draft, copy and clear in one row toolbar on the focused row", () => {
+  it("says that a string waits for source review, open or closed, and approves it in one click", async () => {
+    const user = userEvent.setup();
+    const approve = vi.fn(async () => undefined);
+    const state = createContentEditorWorkspaceState({ selectedSegmentId: "seg-02" });
+    const segment = {
+      ...state.segments!.find((item) => item.id === "seg-02")!,
+      targetText: "",
+      sourceReviewPending: true,
+    };
+    const { unmount } = renderRow({
+      segment,
+      density: "compact",
+      isDirty: false,
+      isFocused: false,
+    });
+    expect(screen.getByRole("button", { name: "Source to review" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: /The source text waits for review/ })).toBeVisible();
+    expect(screen.queryByText("Click to translate")).not.toBeInTheDocument();
+    unmount();
+
+    renderRow({ segment, density: "compact", isDirty: false }, (row) => (
+      <ContentEditorSourceReviewContext.Provider value={{ isPending: false, approve }}>
+        {row}
+      </ContentEditorSourceReviewContext.Provider>
+    ));
+    expect(screen.getByText(/The source text waits for review/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Approve source" }));
+    expect(approve).toHaveBeenCalledWith(["seg-02"]);
+  });
+
+  it("says who locked an open string, and unlocks it there", async () => {
+    const user = userEvent.setup();
+    const onToggleLocked = vi.fn();
+    const state = createContentEditorWorkspaceState({ selectedSegmentId: "seg-02" });
+    const segment = {
+      ...state.segments!.find((item) => item.id === "seg-02")!,
+      isLocked: true,
+      lockedBy: { name: "Mai Tran", at: "2026-12-18T09:00:00.000Z" },
+    };
+    renderRow({
+      segment,
+      density: "compact",
+      isDirty: false,
+      onToggleLocked,
+    });
+
+    expect(screen.getByText(/Locked by Mai Tran on Dec 18/)).toBeInTheDocument();
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Approve/i })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /^Unlock/ }));
+
+    expect(onToggleLocked).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the unlock button for a locked plural message", () => {
+    const state = createContentEditorWorkspaceState({ selectedSegmentId: "seg-06" });
+    const segment = { ...state.segments!.find((item) => item.id === "seg-06")!, isLocked: true };
+    renderRow({ segment, density: "compact", isDirty: false, onToggleLocked: vi.fn() });
+
+    expect(screen.getAllByRole("button", { name: "Unlock string to allow edits" })).toHaveLength(1);
+  });
+
+  it("says why a string outside the translator's task is read-only", () => {
+    const state = createContentEditorWorkspaceState({ selectedSegmentId: "seg-02" });
+    const segment = { ...state.segments!.find((item) => item.id === "seg-02")!, outsideTask: true };
+    renderRow({ segment, density: "compact", isDirty: false, onToggleLocked: vi.fn() });
+
+    expect(
+      screen.getByRole("img", {
+        name: "This string isn't in your task for this language, so you can only read it.",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Unlock string to allow edits" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("edits the focused row in its cell, with Approve and a menu at the end of the row", async () => {
+    const user = userEvent.setup();
     const { container } = renderRow({ density: "compact" });
 
-    const toolbar = container.querySelector<HTMLElement>('[data-slot="row-toolbar"]');
-    expect(toolbar).not.toBeNull();
-    const inToolbar = within(toolbar!);
-    expect(inToolbar.getByRole("button", { name: /Approve/i })).toBeInTheDocument();
-    expect(inToolbar.getByRole("button", { name: /Draft/i })).toBeInTheDocument();
-    expect(inToolbar.getByRole("button", { name: /Copy source/i })).toBeInTheDocument();
-    expect(inToolbar.getByRole("button", { name: /Clear target/i })).toBeInTheDocument();
+    // No action line or floating toolbar under the editor; the character count stays, on
+    // one line and in words, without the limit status.
+    expect(container.querySelector('[data-slot="target-toolbar"]')).toBeNull();
+    expect(container.querySelector('[data-slot="row-toolbar"]')).toBeNull();
+    const meter = container.querySelector<HTMLElement>("[data-state][aria-live='polite']");
+    expect(meter?.textContent).toMatch(/^\d+( \/ \d+)? characters$/);
+    const actions = container.querySelector<HTMLElement>('[data-slot="cell-actions"]');
+    expect(actions).not.toBeNull();
+    expect(within(actions!).getByRole("button", { name: /Approve/i })).toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: /Approve/i })).toHaveLength(1);
+
+    // Draft, copy and clear move into the string's menu.
+    await user.click(within(actions!).getByRole("button", { name: "String actions" }));
+    expect(await screen.findByRole("menuitem", { name: /Draft/i })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: /Copy source/i })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: /Clear target/i })).toBeInTheDocument();
   });
 
   it("drops the source cell footer and shows the status as a dot", () => {
-    const { container } = renderRow({ density: "compact", isDirty: false });
+    const { container } = renderRow({ density: "compact", isDirty: false, isFocused: false });
 
     expect(container.querySelector("[data-density='compact']")).not.toBeNull();
-    // Tags and the key live in Details; the badge moves to the dot's tooltip.
+    // Tags and the key live in the Key details panel; the badge moves to the dot's tooltip.
     expect(screen.queryByText("high impact")).not.toBeInTheDocument();
     expect(screen.queryByText("Needs review")).not.toBeInTheDocument();
     expect(screen.getByRole("img", { name: /Needs review/i })).toBeInTheDocument();
+  });
+
+  it("says in the status dot's tooltip that the source changed after the translation", async () => {
+    const user = userEvent.setup();
+    const state = createContentEditorWorkspaceState({ selectedSegmentId: "seg-02" });
+    const segment = {
+      ...state.segments!.find((item) => item.id === "seg-02")!,
+      sourceOutdated: true,
+    };
+    renderRow({ density: "compact", segment, isDirty: false, isFocused: false });
+
+    expect(screen.queryByText(/Source changed/)).not.toBeInTheDocument();
+    await user.hover(screen.getByRole("img", { name: /Needs review/i }));
+
+    expect(await screen.findByText("Needs review · Source changed")).toBeInTheDocument();
+  });
+
+  it("keeps the focused row's source to its text", () => {
+    renderRow({ density: "compact", isDirty: false });
+
+    expect(screen.queryByText("high impact")).not.toBeInTheDocument();
+  });
+
+  it("shows the focused row's QA issues as the row's status mark, not under the editor", () => {
+    renderRow({
+      density: "compact",
+      formatChecks: [
+        {
+          id: "check-terminology",
+          label: "Terminology consistency",
+          status: "warn",
+          message: "Ambiguous noun: review",
+          category: "terminology",
+        },
+      ],
+    });
+
+    expect(screen.queryByText(/Ambiguous noun: review/)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /1/ })).toHaveAttribute("data-status", "warn");
+  });
+
+  it("generates the AI suggestion from the string's menu", async () => {
+    const user = userEvent.setup();
+    const onGenerateAiRecommendation = vi.fn();
+    const state = createContentEditorWorkspaceState({ selectedSegmentId: "seg-02" });
+    const { container } = renderRow({
+      density: "compact",
+      canUseAiRecommendation: true,
+      intelligence: { ...state.intelligence!, aiSuggestion: undefined },
+      onUseAiSuggestion: vi.fn(),
+      onGenerateAiRecommendation,
+    });
+
+    expect(screen.queryByRole("button", { name: /Generate AI suggestion/i })).toBeNull();
+    const actions = container.querySelector<HTMLElement>('[data-slot="cell-actions"]')!;
+    await user.click(within(actions).getByRole("button", { name: "String actions" }));
+    await user.click(await screen.findByRole("menuitem", { name: /Generate AI suggestion/i }));
+    expect(onGenerateAiRecommendation).toHaveBeenCalledTimes(1);
+  });
+
+  it("uses the AI suggestion from the string's menu", async () => {
+    const user = userEvent.setup();
+    const onUseAiSuggestion = vi.fn();
+    const state = createContentEditorWorkspaceState({ selectedSegmentId: "seg-02" });
+    const { container } = renderRow({
+      density: "compact",
+      canUseAiRecommendation: true,
+      intelligence: state.intelligence!,
+      onUseAiSuggestion,
+      onGenerateAiRecommendation: vi.fn(),
+    });
+
+    const actions = container.querySelector<HTMLElement>('[data-slot="cell-actions"]')!;
+    await user.click(within(actions).getByRole("button", { name: "String actions" }));
+    await user.click(await screen.findByRole("menuitem", { name: /Use AI suggestion/i }));
+    expect(onUseAiSuggestion).toHaveBeenCalledTimes(1);
+  });
+
+  it("opens the QA panel from the row's QA mark", async () => {
+    const user = userEvent.setup();
+    const { workspace } = renderRow({
+      density: "compact",
+      formatChecks: [
+        {
+          id: "check-terminology",
+          label: "Terminology consistency",
+          status: "warn",
+          message: "Ambiguous noun: review",
+          category: "terminology",
+        },
+      ],
+    });
+
+    await user.click(screen.getByRole("button", { name: /Format & QA warning/i }));
+    expect(workspace.ui.detailsTab).toBe("qa");
   });
 
   it("shows only copy and clear on a row that is not focused", () => {
@@ -1131,10 +1549,32 @@ describe("ContentEditorSideBySideRow in Compact density", () => {
 
     rerender(
       <ContentEditorWorkspaceContext.Provider value={workspace}>
-        <ContentEditorSideBySideRow {...props} isFocused />
+        <ContentEditorWorkspaceSideBySideRow {...props} isFocused />
       </ContentEditorWorkspaceContext.Provider>,
     );
 
     expect(container.querySelector("[data-segment-row]")).toHaveAttribute("data-focused", "true");
+  });
+
+  it("shows the best TM match % pill when the Match column is on", () => {
+    const { container } = renderRow({ showTmMatch: true, tmMatchPercent: 92 });
+
+    const cell = container.querySelector('[data-slot="tm-match"]');
+    expect(cell).not.toBeNull();
+    expect(cell).toHaveTextContent("92%");
+  });
+
+  it("keeps the Match cell empty when a string has no TM match", () => {
+    const { container } = renderRow({ showTmMatch: true });
+
+    const cell = container.querySelector('[data-slot="tm-match"]');
+    expect(cell).not.toBeNull();
+    expect(cell).toHaveTextContent("");
+  });
+
+  it("omits the Match cell when the Match column is off", () => {
+    const { container } = renderRow({ showTmMatch: false, tmMatchPercent: 100 });
+
+    expect(container.querySelector('[data-slot="tm-match"]')).toBeNull();
   });
 });

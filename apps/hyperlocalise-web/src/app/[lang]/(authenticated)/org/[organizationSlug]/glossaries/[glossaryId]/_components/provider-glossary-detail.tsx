@@ -12,32 +12,48 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { GlossariesIcon } from "@/components/ui/app-icons";
+import { PageHeader } from "@/components/ui/page-header";
 import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeftIcon, BookOpenTextIcon } from "@phosphor-icons/react";
 
-import type { GlossaryConceptRecord } from "@/api/routes/glossary/glossary.schema";
+import type { GlossaryConceptRecord } from "@/lib/glossary/glossary-api.schema";
+import { LoadError } from "@/components/ui/load-error";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
-import { readApiError } from "@/lib/api-error";
-import { apiClient } from "@/lib/api-client-instance";
-import { TypographyH1, TypographyP } from "@/components/ui/typography";
-import { selectGlossaryPrimaryTerm, type GlossaryTermStatus } from "@/lib/glossary/glossary";
+import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { Text } from "@/components/ui/typography";
+import { Language } from "@/components/ui/language";
+import { LockedNote } from "@/components/ui/locked";
+import { ProviderConceptTable } from "@/packages/glossaries/browsing-concepts/provider-concept-table";
+import { selectGlossaryPrimaryTerm } from "@/lib/glossary/glossary-primary-term";
+import { type GlossaryTermStatus } from "@/lib/glossary/glossary-term-properties";
 
 import { glossaryDetailPageContentMessages as messages } from "./glossary-detail-page-content.messages";
+import { glossaryConceptListMessages } from "@/packages/glossaries/browsing-concepts/glossary-concept-list.messages";
 import { useGlossary } from "./use-glossary";
 
 function ProviderGlossaryDetailSkeleton() {
   return (
-    <main className="mx-auto flex w-full max-w-7xl flex-col gap-6" aria-busy="true">
-      <Skeleton className="h-12 w-96 max-w-full" />
-      <Skeleton className="h-4 w-full max-w-2xl" />
-      <Skeleton className="h-48 w-full rounded-lg" />
-    </main>
+    <Box
+      tagName="main"
+      centered
+      width="full"
+      maxWidth="page"
+      display="flex"
+      flexDirection="column"
+      spacing="3u"
+      aria-busy="true"
+    >
+      <Skeleton height={12} width={96} maxWidth="full" />
+      <Skeleton height={4} width="full" maxWidth={168} />
+      <Skeleton shape="control" height={48} width="full" />
+    </Box>
   );
 }
 
@@ -52,151 +68,154 @@ export function ProviderGlossaryDetail({
 }) {
   const intl = useIntl();
   const router = useRouter();
+  const { client: goSvcClient } = useGoSvcClient();
   const glossaryHref = `/org/${organizationSlug}/glossaries/${glossaryId}`;
   const conceptHref = (id: string) => `${glossaryHref}/concepts/${id}`;
-  const { glossaryQuery, glossary, isLiveCrowdin, sourceLanguage } = useGlossary({
-    organizationSlug,
-    glossaryId,
-    canManageGlossaries,
-  });
+  const { glossaryQuery, glossary, glossaryLoadFailed, isLiveCrowdin, sourceLanguage } =
+    useGlossary({
+      organizationSlug,
+      glossaryId,
+      canManageGlossaries,
+    });
   const conceptsQuery = useQuery({
     queryKey: ["provider-glossary-concepts", organizationSlug, glossaryId],
     enabled: isLiveCrowdin,
     queryFn: async () => {
-      const response = await apiClient.api.orgs[":organizationSlug"].glossaries[
-        ":glossaryId"
-      ].concepts.$get({
-        param: { organizationSlug, glossaryId },
-      });
-      if (!response.ok) {
-        throw new Error(
-          await readApiError(response, intl.formatMessage(messages.loadConceptsFailed)),
-        );
+      try {
+        const body = await goSvcClient.glossary.concepts.list(organizationSlug, glossaryId);
+        return body.concepts as unknown as GlossaryConceptRecord[];
+      } catch (error) {
+        throw new Error(goSvcErrorMessage(error, intl.formatMessage(messages.loadConceptsFailed)), {
+          cause: error,
+        });
       }
-      return (await response.json()).concepts as GlossaryConceptRecord[];
     },
   });
 
   if (glossaryQuery.isLoading || conceptsQuery.isLoading) {
     return <ProviderGlossaryDetailSkeleton />;
   }
+  if (glossaryLoadFailed) {
+    return (
+      <Box
+        tagName="main"
+        centered
+        width="full"
+        maxWidth="page"
+        paddingY="4u"
+        data-testid="page-provider-glossary"
+      >
+        <LoadError
+          title={<FormattedMessage {...messages.loadGlossaryFailed} />}
+          description={glossaryQuery.error?.message}
+          onRetry={() => void glossaryQuery.refetch()}
+          retrying={glossaryQuery.isFetching}
+        />
+      </Box>
+    );
+  }
   if (!glossary) {
     return (
-      <TypographyP className="py-8" size="small" tone="subtle">
-        <FormattedMessage {...messages.notFound} />
-      </TypographyP>
+      <Box paddingY="4u">
+        <Text size="small" tone="subtle">
+          <FormattedMessage {...messages.notFound} />
+        </Text>
+      </Box>
     );
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-7xl flex-col gap-6">
-      <section className="flex flex-col gap-3">
-        <div>
-          <Button
-            nativeButton={false}
-            render={<OrgNavLink href={`/org/${organizationSlug}/glossaries`} />}
-            variant="ghost"
-            size="sm"
-            className="-ms-2 text-muted-foreground"
-          >
-            <ArrowLeftIcon data-icon="inline-start" />
-            <FormattedMessage {...messages.backToList} />
-          </Button>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <BookOpenTextIcon className="size-5 text-muted-foreground" />
+    <Box
+      tagName="main"
+      centered
+      width="full"
+      maxWidth="page"
+      display="flex"
+      flexDirection="column"
+      spacing="3u"
+      data-testid="page-provider-glossary"
+    >
+      <PageHeader
+        titleVisibility="visible"
+        back={{
+          label: <FormattedMessage {...messages.backToList} />,
+          link: <OrgNavLink href={`/org/${organizationSlug}/glossaries`} />,
+        }}
+        icon={GlossariesIcon}
+        title={glossary.name}
+        badge={
           <Badge variant="outline">
             <FormattedMessage {...messages.sourceProvider} />
           </Badge>
-          {glossary.languages.map((language) => (
-            <Badge key={language.locale} variant="outline">
-              {language.name} <span className="ml-1 text-[10px] opacity-70">{language.locale}</span>
-            </Badge>
-          ))}
-        </div>
-        <TypographyH1 className="text-3xl md:text-4xl" weight="bold" wrapStyle="balance">
-          {glossary.name}
-        </TypographyH1>
-        <TypographyP className="max-w-3xl leading-6" size="small" tone="subtle">
-          {glossary.description || intl.formatMessage(messages.descriptionFallback)}
-        </TypographyP>
-      </section>
+        }
+        description={glossary.description || intl.formatMessage(messages.descriptionFallback)}
+        meta={
+          <>
+            {glossary.languages.map((language) => (
+              <Badge key={language.locale} variant="outline">
+                <Language locale={language.locale} />
+              </Badge>
+            ))}
+          </>
+        }
+      />
 
       {isLiveCrowdin ? (
-        <section className="grid gap-4 rounded-lg border border-border p-4">
-          <div>
-            <TypographyP size="small" weight="medium" tone="content">
-              <FormattedMessage {...messages.conceptsTitle} />
-            </TypographyP>
-            <TypographyP size="xsmall" tone="subtle">
+        <Box
+          tagName="section"
+          display="grid"
+          spacing="2u"
+          borderRadius="medium"
+          border="standard"
+          padding="2u"
+        >
+          <Box>
+            <Text size="small" weight="medium" tone="content">
+              <FormattedMessage {...glossaryConceptListMessages.conceptsTitle} />
+            </Text>
+            <LockedNote kind="viewOnly">
               <FormattedMessage {...messages.providerReadOnly} />
-            </TypographyP>
-          </div>
+            </LockedNote>
+          </Box>
           {conceptsQuery.isError ? (
-            <TypographyP size="small" tone="critical">
-              {conceptsQuery.error.message}
-            </TypographyP>
+            <LoadError
+              title={<FormattedMessage {...messages.loadConceptsFailed} />}
+              description={conceptsQuery.error?.message}
+              onRetry={() => void conceptsQuery.refetch()}
+              retrying={conceptsQuery.isFetching}
+            />
           ) : (
-            <div className="overflow-x-auto rounded-lg border border-border">
-              <table className="w-full min-w-[640px] text-left text-sm">
-                <thead className="border-b border-border bg-muted/30 text-xs text-muted-foreground">
-                  <tr>
-                    <th className="px-3 py-2">{sourceLanguage.name}</th>
-                    <th className="px-3 py-2">
-                      <FormattedMessage {...messages.definitionLabel} />
-                    </th>
-                    <th className="px-3 py-2">
-                      <FormattedMessage {...messages.subjectLabel} />
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {(conceptsQuery.data ?? []).map((concept) => {
-                    const primary = selectGlossaryPrimaryTerm(
-                      concept.terms.map((term) => ({
-                        id: term.id,
-                        locale: term.locale,
-                        text: term.term,
-                        status: term.status as GlossaryTermStatus,
-                      })),
-                      glossary.sourceLocale,
-                    );
-                    return (
-                      <tr
-                        key={concept.id}
-                        className="cursor-pointer border-b border-border last:border-b-0 hover:bg-muted/20"
-                        onClick={() => router.push(conceptHref(concept.id))}
-                      >
-                        <td className="px-3 py-3 font-medium">
-                          <Link
-                            href={conceptHref(concept.id)}
-                            className="hover:underline"
-                            onClick={(event) => event.stopPropagation()}
-                          >
-                            {primary?.text ?? concept.primaryTerm}
-                          </Link>
-                        </td>
-                        <td className="max-w-xs truncate px-3 py-3 text-muted-foreground">
-                          {concept.definition || "—"}
-                        </td>
-                        <td className="px-3 py-3 text-muted-foreground">
-                          {concept.subject || "—"}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+            <ProviderConceptTable
+              concepts={(conceptsQuery.data ?? []).map((concept) => ({
+                id: concept.id,
+                primaryTerm:
+                  selectGlossaryPrimaryTerm(
+                    concept.terms.map((term) => ({
+                      id: term.id,
+                      locale: term.locale,
+                      text: term.term,
+                      status: term.status as GlossaryTermStatus,
+                    })),
+                    glossary.sourceLocale,
+                  )?.text ?? concept.primaryTerm,
+                definition: concept.definition,
+                subject: concept.subject,
+              }))}
+              sourceLocale={sourceLanguage.locale}
+              renderConceptLink={(conceptId, props) => (
+                <Link href={conceptHref(conceptId)} {...props} />
+              )}
+              onOpen={(conceptId) => router.push(conceptHref(conceptId))}
+            />
           )}
-        </section>
+        </Box>
       ) : (
-        <section className="rounded-lg border border-border p-4">
-          <TypographyP size="small" tone="subtle">
+        <Box tagName="section" borderRadius="medium" border="standard" padding="2u">
+          <LockedNote kind="viewOnly">
             <FormattedMessage {...messages.providerReadOnly} />
-          </TypographyP>
-        </section>
+          </LockedNote>
+        </Box>
       )}
-    </main>
+    </Box>
   );
 }

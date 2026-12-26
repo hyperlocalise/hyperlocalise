@@ -10,12 +10,34 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-export const FILE_TRANSLATION_MAX_TRANSLATIONS_PER_SESSION = 100;
+import { countRunes } from "@/lib/qa/count-runes";
+
+/**
+ * Translations one sandbox `hl run` asks for. Each page is a workflow step whose result the
+ * workflow replays, so fewer, larger pages keep its history small; 200 at four workers still ends
+ * well inside the sandbox command timeout.
+ */
+export const FILE_TRANSLATION_MAX_TRANSLATIONS_PER_SESSION = 200;
 export const FILE_TRANSLATION_MIN_PAGES = 2;
 export const FILE_TRANSLATION_TIME_PER_KEY_LOCALE_MS = 3_000;
 export const FILE_TRANSLATION_SANDBOX_OVERHEAD_MS = 2 * 60 * 1_000;
 export const FILE_TRANSLATION_MIN_SANDBOX_TIMEOUT_MS = 10 * 60 * 1_000;
 export const FILE_TRANSLATION_MAX_SANDBOX_TIMEOUT_MS = 24 * 60 * 60 * 1_000;
+
+/** Source characters of the strings each language still needs, counted once per language. */
+export function countPendingFileCharacters(
+  sourceEntries: Record<string, string>,
+  targetLocales: string[],
+  prefilledByLocale: Record<string, Record<string, string>>,
+): number {
+  let characters = 0;
+  for (const [key, sourceText] of Object.entries(sourceEntries)) {
+    if (!sourceText.trim()) continue;
+    const pending = targetLocales.filter((locale) => !prefilledByLocale[locale]?.[key]?.trim());
+    if (pending.length > 0) characters += pending.length * countRunes(sourceText);
+  }
+  return characters;
+}
 
 export function countPendingFileTranslations(
   sourceEntries: Record<string, string>,

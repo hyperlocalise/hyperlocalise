@@ -40,9 +40,10 @@ type projectGrantRecord struct {
 }
 
 type projectGrantProject struct {
-	id            string
-	teamID        *string
-	targetLocales []string
+	id                string
+	teamID            *string
+	targetLocales     []string
+	owningTeamLocales []string
 }
 
 func (api *teamAPI) registerProjectGrants(route func(string, func(*http.Request, teamActor) (any, int, error))) {
@@ -52,6 +53,8 @@ func (api *teamAPI) registerProjectGrants(route func(string, func(*http.Request,
 	route("PATCH "+g+"/{grantId}", bindActor(api, (*teamAPI).updateProjectGrantHandler))
 	route("DELETE "+g+"/{grantId}", bindActor(api, (*teamAPI).deleteProjectGrantHandler))
 	route("GET "+orgRoutePrefix+"/teams/{teamId}/project-grants", bindActor(api, (*teamAPI).listTeamProjectGrantsHandler))
+	route("GET "+orgRoutePrefix+"/projects/{projectId}/access-people", bindActor(api, (*teamAPI).listProjectAccessPeopleHandler))
+	route("PUT "+orgRoutePrefix+"/projects/{projectId}/owning-team-locales", bindActor(api, (*teamAPI).updateOwningTeamLocalesHandler))
 }
 
 // manageableGrantProject loads a native or provider project the actor may share: any project
@@ -64,7 +67,7 @@ func (api *teamAPI) manageableGrantProject(ctx context.Context, actor teamActor,
 	var project projectGrantProject
 	var locales []byte
 	err := api.pool.QueryRow(ctx, `
-        select p.id, p.team_id, coalesce(p.target_locales, '[]'::jsonb)
+        select p.id, p.team_id, coalesce(p.target_locales, '[]'::jsonb), p.owning_team_locales
         from projects p
         where p.id = $1 and p.organization_id = $2
           and ($3 or exists (
@@ -73,7 +76,7 @@ func (api *teamAPI) manageableGrantProject(ctx context.Context, actor teamActor,
             where m.user_id = $4 and m.role = 'manager' and t.organization_id = $2
               and (t.id = p.team_id or (p.team_id is null and t.slug = 'default'))
           ))`, projectID, actor.organizationID, actor.canManageTeams(), actor.userID).
-		Scan(&project.id, &project.teamID, &locales)
+		Scan(&project.id, &project.teamID, &locales, &project.owningTeamLocales)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return projectGrantProject{}, teamFailure(404, "project_not_found")
 	}
@@ -114,7 +117,13 @@ func (api *teamAPI) listProjectGrantsHandler(r *http.Request, actor teamActor) (
 	if targetLocales == nil {
 		targetLocales = []string{}
 	}
-	return map[string]any{"grants": grants, "owningTeam": owningTeam, "targetLocales": targetLocales}, 200, nil
+	owningTeamLocales := project.owningTeamLocales
+	if owningTeamLocales == nil {
+		owningTeamLocales = []string{}
+	}
+	return map[string]any{
+		"grants": grants, "owningTeam": owningTeam, "owningTeamLocales": owningTeamLocales, "targetLocales": targetLocales,
+	}, 200, nil
 }
 
 // listTeamProjectGrantsHandler lists the projects shared with a team, for anyone who can see it.

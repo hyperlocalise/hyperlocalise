@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => ({
   prepareSourceIngestSandboxStep: vi.fn(),
   writeSourceIngestFileStep: vi.fn(),
   extractSourceIngestEntriesStep: vi.fn(),
+  extractBilingualDocumentEntriesStep: vi.fn(),
   extractOfficeSourceEntriesStep: vi.fn(),
   loadSourceFileImportSettingsStep: vi.fn(),
   loadSourceFileSegmentationStep: vi.fn(),
@@ -31,6 +32,7 @@ const mocks = vi.hoisted(() => ({
   stopSourceIngestSandboxStep: vi.fn(),
   ensureImageVariantsForSourceFileStep: vi.fn(),
   ensureVideoVariantsForSourceFileStep: vi.fn(),
+  markFileVariantsSourceOutdatedStep: vi.fn(),
   getProjectTargetLocalesStep: vi.fn(),
   getProjectSourceLocaleStep: vi.fn(),
   applyFigmaKeyMetadataStep: vi.fn(),
@@ -38,8 +40,13 @@ const mocks = vi.hoisted(() => ({
 }));
 const cliRelease = vi.hoisted(() => ({ parsesOffice: false }));
 vi.mock("workflow", () => ({ getWorkflowMetadata: () => ({ workflowRunId: "run" }) }));
+const readScannedPdf = vi.hoisted(() => vi.fn());
 vi.mock("./steps/source-file-ingest", () => mocks);
+vi.mock("./steps/scanned-pdf", () => ({ readScannedPdf }));
 vi.mock("./steps/translation-job", () => ({ getStoredFileContentStep: vi.fn(async () => "{}") }));
+vi.mock("@/lib/translation/mp4-duration", () => ({
+  assertMp4DurationSupported: () => ({ ok: true }),
+}));
 vi.mock("@/lib/translation/sandbox-cli-version", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/translation/sandbox-cli-version")>()),
   sandboxCliParsesOffice: () => cliRelease.parsesOffice,
@@ -88,6 +95,12 @@ beforeEach(() => {
 describe("sourceFileIngestWorkflow reconciliation", () => {
   it("reconciles a valid empty snapshot before dispatching automations", async () => {
     await sourceFileIngestWorkflow(event);
+    expect(mocks.writeSourceIngestFileStep).toHaveBeenCalledWith(
+      expect.anything(),
+      "en.json",
+      "{}",
+      { sourceTextOnly: true },
+    );
     expect(mocks.reconcileSourceFileTranslationKeysStep).toHaveBeenCalledWith({
       organizationId: "org",
       projectId: "project",
@@ -95,6 +108,7 @@ describe("sourceFileIngestWorkflow reconciliation", () => {
       sourceFileVersionId: "version",
       workflowRunId: "run",
       entries: [],
+      sourcePath: "en.json",
     });
     expect(mocks.dispatchSourceUploadAutomationsStep).toHaveBeenCalledOnce();
     expect(mocks.markSourceFileIngestStateStep).not.toHaveBeenCalled();
@@ -124,6 +138,45 @@ describe("sourceFileIngestWorkflow reconciliation", () => {
     mocks.dispatchSourceUploadAutomationsStep.mockRejectedValue(new Error("Dispatch failed"));
     await expect(sourceFileIngestWorkflow(event)).rejects.toThrow("Dispatch failed");
     expect(mocks.markSourceFileIngestStateStep).not.toHaveBeenCalled();
+  });
+});
+
+describe("sourceFileIngestWorkflow scanned PDFs", () => {
+  beforeEach(() => {
+    mocks.getStoredFileMetadataStep.mockResolvedValue({ filename: "scan.pdf" });
+    mocks.extractSourceIngestEntriesStep.mockResolvedValue("scanned_pdf");
+  });
+
+  it("makes strings of the text read from the scan", async () => {
+    readScannedPdf.mockResolvedValue({ ok: true, pages: [["Terms", "Rent"], [], ["Signature"]] });
+
+    await sourceFileIngestWorkflow({ ...event, sourcePath: "scan.pdf" });
+
+    expect(readScannedPdf).toHaveBeenCalledWith({
+      organizationId: "org",
+      projectId: "project",
+      storedFileId: "stored",
+    });
+    expect(mocks.parseHlEntriesStep).toHaveBeenCalledWith({
+      "page-1#1": { text: "Terms", context: "Page 1, block 1", position: 1 },
+      "page-1#2": { text: "Rent", context: "Page 1, block 2", position: 2 },
+      "page-3#1": { text: "Signature", context: "Page 3, block 1", position: 3 },
+    });
+    expect(mocks.reconcileSourceFileTranslationKeysStep).toHaveBeenCalledOnce();
+  });
+
+  it("fails the import with the reason the scan was not read", async () => {
+    readScannedPdf.mockResolvedValue({ ok: false, reason: "this PDF is a scan of 201 pages" });
+
+    await expect(sourceFileIngestWorkflow({ ...event, sourcePath: "scan.pdf" })).rejects.toThrow();
+
+    expect(mocks.markSourceFileIngestStateStep).toHaveBeenCalledWith(
+      expect.objectContaining({
+        ingestState: "failed",
+        ingestError: "this PDF is a scan of 201 pages",
+      }),
+    );
+    expect(mocks.reconcileSourceFileTranslationKeysStep).not.toHaveBeenCalled();
   });
 });
 
@@ -274,6 +327,30 @@ describe("sourceFileIngestWorkflow documents", () => {
     expect(mocks.ensureImageVariantsForSourceFileStep).toHaveBeenCalled();
     expect(mocks.extractSourceIngestEntriesStep).not.toHaveBeenCalled();
     expect(mocks.reconcileSourceFileTranslationKeysStep).not.toHaveBeenCalled();
+  });
+
+  it("marks translated images and videos outdated on a new source file", async () => {
+    mocks.getProjectTargetLocalesStep.mockResolvedValue(["fr"]);
+    await sourceFileIngestWorkflow({ ...event, sourcePath: "hero.png" });
+    expect(mocks.markFileVariantsSourceOutdatedStep).toHaveBeenLastCalledWith({
+      kind: "image",
+      organizationId: "org",
+      projectId: "project",
+      sourcePath: "hero.png",
+      repositorySourceFileId: "file",
+      sourceFileVersionId: "version",
+    });
+    await sourceFileIngestWorkflow({ ...event, sourcePath: "intro.mp4" });
+    expect(mocks.markFileVariantsSourceOutdatedStep).toHaveBeenLastCalledWith(
+      expect.objectContaining({ kind: "video", sourcePath: "intro.mp4" }),
+    );
+  });
+
+  it("marks nothing outdated when a file is read again or holds strings", async () => {
+    mocks.getProjectTargetLocalesStep.mockResolvedValue(["fr"]);
+    await sourceFileIngestWorkflow({ ...event, sourcePath: "hero.png", reingest: true });
+    await sourceFileIngestWorkflow(event);
+    expect(mocks.markFileVariantsSourceOutdatedStep).not.toHaveBeenCalled();
   });
 });
 
@@ -430,5 +507,21 @@ describe("sourceFileIngestWorkflow Office files", () => {
     expect(mocks.loadSourceFileSegmentationStep).not.toHaveBeenCalled();
     expect(mocks.getProjectSourceLocaleStep).not.toHaveBeenCalled();
     expect(mocks.extractOfficeSourceEntriesStep).not.toHaveBeenCalled();
+  });
+});
+
+describe("sourceFileIngestWorkflow for a Trados or memoQ file", () => {
+  it("reads it without a sandbox, whose CLI does not know these files", async () => {
+    const entries = { "a#segment=1": "One." };
+    mocks.extractBilingualDocumentEntriesStep.mockResolvedValue(entries);
+    mocks.parseHlEntriesStep.mockResolvedValue([{ key: "a#segment=1", text: "One." }]);
+    mocks.reconcileSourceFileTranslationKeysStep.mockResolvedValue({ status: "reconciled" });
+
+    await expect(
+      sourceFileIngestWorkflow({ ...event, sourcePath: "docs/menu.sdlxliff" }),
+    ).resolves.toEqual({ status: "ingested", importedKeyCount: 1 });
+
+    expect(mocks.parseHlEntriesStep).toHaveBeenCalledWith(entries);
+    expect(mocks.createSourceIngestSandboxStep).not.toHaveBeenCalled();
   });
 });

@@ -24,8 +24,6 @@ const { envMock, sandboxMocks } = vi.hoisted(() => {
       OPENAI_API_KEY: "test-openai-api-key" as string | undefined,
       AI_GATEWAY_API_KEY: undefined as string | undefined,
       AI_GATEWAY_BASE_URL: undefined as string | undefined,
-      FILE_STORAGE_PROVIDER: "vercel_blob",
-      FILE_STORAGE_ACCESS: "private",
     },
     sandboxMocks: { create, get, output, runCommand, update },
   };
@@ -601,7 +599,7 @@ describe("sandbox translation temporary config", () => {
     expect(config).toContain("Project: Marketing Site");
     expect(config).toContain("Project translation context: Use concise product-marketing copy.");
     expect(config).toContain(
-      "String description (guidance only; do not translate or use as the translation): Homepage launch banner.",
+      "Job context (guidance only; do not translate or use as the translation): Homepage launch banner.",
     );
     expect(config).toContain(
       "Never translate them, never repeat them, and never use them as the translation value.",
@@ -792,7 +790,7 @@ describe("sandbox translation failure reasons", () => {
       userFacingFailureReason(new Error("translation failed for fr-FR: exitCode=1 kind=unknown"), {
         fileFormat: "markdown",
       }),
-    ).toBe("translating the markdown file failed. This is usually temporary — try again.");
+    ).toBe("translating the markdown file failed. This is usually temporary. Try again.");
 
     expect(
       userFacingFailureReason(
@@ -809,7 +807,7 @@ describe("sandbox translation failure reasons", () => {
       userFacingFailureReason(new Error("translation failed for fr-FR: boom"), {
         sourceExtension: ".md",
       }),
-    ).toBe("translating the markdown file failed. This is usually temporary — try again.");
+    ).toBe("translating the markdown file failed. This is usually temporary. Try again.");
   });
 
   it("maps extract-entry parser failures to parse errors", () => {
@@ -842,11 +840,11 @@ describe("sandbox translation failure reasons", () => {
         ),
       ),
     ).toBe(
-      "the translation environment disconnected mid-run. This is usually temporary — try again.",
+      "the translation environment disconnected mid-run. This is usually temporary. Try again.",
     );
 
     expect(userFacingFailureReason(new TypeError("terminated"))).toBe(
-      "the translation environment disconnected mid-run. This is usually temporary — try again.",
+      "the translation environment disconnected mid-run. This is usually temporary. Try again.",
     );
   });
 });

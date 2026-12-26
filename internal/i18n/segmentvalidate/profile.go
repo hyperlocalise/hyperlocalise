@@ -24,11 +24,13 @@ func validateProfileParityWithTokens(format MessageFormat, source, translated st
 	if err != nil {
 		return false, err
 	}
-	hasWS, err := validateWhitespaceProfileWithTokens(source, translated)
+	// Special characters come before whitespace: a whitespace difference is only a warning by
+	// default (whitespace_mismatch), so it must not hide a broken escape, which is a format error.
+	hasSpecial, err := validateSpecialCharParityWithTokens(source, translated)
 	if err != nil {
 		return false, err
 	}
-	hasSpecial, err := validateSpecialCharParityWithTokens(source, translated)
+	hasWS, err := validateWhitespaceProfileWithTokens(source, translated)
 	if err != nil {
 		return false, err
 	}

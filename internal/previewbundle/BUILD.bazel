@@ -1,0 +1,38 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "previewbundle",
+    srcs = [
+        "archive.go",
+        "bundle.go",
+        "css.go",
+        "html.go",
+        "manifest.go",
+        "problem.go",
+        "resource.go",
+    ],
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/previewbundle",
+    visibility = ["//:__subpackages__"],
+    deps = [
+        "@org_golang_x_net//html",
+        "@org_golang_x_net//html/atom",
+    ],
+)
+
+go_test(
+    name = "previewbundle_test",
+    srcs = ["previewbundle_test.go"],
+    data = glob(["testdata/**"]),
+    embed = [":previewbundle"],
+    deps = [
+        "@com_github_stretchr_testify//require",
+        "@org_golang_x_net//html",
+    ],
+)
+
+# apps/go-svc tests upload the bundle the Figma plugin writes.
+filegroup(
+    name = "testdata_figma_product_card",
+    srcs = glob(["testdata/fixtures/valid/figma-product-card/**"]),
+    visibility = ["//apps/go-svc:__pkg__"],
+)

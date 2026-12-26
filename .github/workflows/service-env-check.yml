@@ -1,9 +1,11 @@
 name: Service Env Check
 
+# Runs on prod only: on main it ran on every merge, about 36 times a day.
+# It checks env names against the live prod task definitions.
 on:
   push:
     branches:
-      - main
+      - prod
   workflow_dispatch:
 
 permissions:
@@ -20,8 +22,8 @@ env:
 jobs:
   check:
     name: Live service env check
-    if: github.ref == 'refs/heads/main'
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    if: github.ref == 'refs/heads/prod'
+    runs-on: blacksmith-2vcpu-ubuntu-2404
     timeout-minutes: 10
     permissions:
       contents: read
@@ -39,7 +41,7 @@ jobs:
       - name: Authenticate with AWS
         # Same OIDC mechanism as ./.github/actions/aws-auth, minus the ECR
         # login: this read-only role has no ecr:GetAuthorizationToken.
-        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6
         with:
           role-to-assume: ${{ env.AWS_SERVICE_ENV_CHECK_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}

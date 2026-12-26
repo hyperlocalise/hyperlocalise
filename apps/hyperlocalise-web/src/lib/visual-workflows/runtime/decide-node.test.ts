@@ -14,6 +14,9 @@ import { Experimental_DecisionRefusalError } from "ai";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import type { VisualDecideConfig } from "../schema/decide-config";
+import type { CanonicalVisualWorkflowNode } from "../schema/types";
+import { resolveWorkflowNodeInputs } from "./bindings";
+import { createVisualWorkflowExecutionContext } from "./context";
 import {
   runVisualDecideNode,
   toDecisionQuestion,
@@ -250,6 +253,26 @@ describe("runVisualDecideNode", () => {
     ]);
   });
 
+  it("reads a typed value with its templates filled in, as a durable run resolves it", async () => {
+    const { decide, deps } = dependencies({ content_type: { type: "choice", choice: "legal" } });
+    const node = {
+      id: "decide",
+      type: "ai.decide",
+      config: textConfig({
+        inputs: [{ id: TEXT_ID, name: "String", type: "text", value: "{{ trigger.copy }}" }],
+      }),
+    } as CanonicalVisualWorkflowNode;
+    const { config } = resolveWorkflowNodeInputs(
+      node,
+      createVisualWorkflowExecutionContext({ triggerInput: { copy: "By continuing you agree." } }),
+    );
+
+    expect(await run(config as VisualDecideConfig, deps)).toMatchObject({ ok: true });
+    expect(decide.mock.calls[0]?.[0].state).toEqual([
+      { type: "text", text: "String:\nBy continuing you agree." },
+    ]);
+  });
+
   it("sends images to the image model when the workspace allows them", async () => {
     const { deps, decide, loadFile } = dependencies({
       approved: { type: "boolean", probability: 0.95 },
@@ -273,7 +296,7 @@ describe("runVisualDecideNode", () => {
       expect.objectContaining({ organizationId: ORGANIZATION_ID, fileId: "file_hero" }),
     );
     const call = decide.mock.calls[0]?.[0];
-    expect(call?.model).toBe("google/gemini-decision-1");
+    expect(call?.model).toBe("google/gemini-decision-2");
     expect(call?.state).toEqual([
       { type: "text", text: "Image:" },
       expect.objectContaining({ type: "file", mediaType: "image/png", filename: "hero.png" }),

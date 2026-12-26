@@ -12,11 +12,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { PlusIcon, ArrowUpRightIcon, XIcon } from "@phosphor-icons/react";
+import { ArrowUpRightIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { FormattedMessage } from "react-intl";
 
+import { Box } from "@/components/ui/layout/box";
 import {
   buildHomepageFaqJsonLd,
   type HomepageFaqItem,
@@ -31,17 +32,24 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { TypographyH2 } from "@/components/ui/typography";
+import { Title, TypographyP } from "@/components/ui/typography";
 
 import { homepageFaqSectionMessages } from "./homepage-faq-section.messages";
 
 type HomepageFaqSectionProps = {
   items: readonly HomepageFaqItem[];
+  variant?: "default" | "use-case";
   heading?: ReactNode;
   subheading?: ReactNode;
 };
 
-export function HomepageFaqSection({ items, heading, subheading }: HomepageFaqSectionProps) {
+export function HomepageFaqSection({
+  items,
+  heading,
+  subheading,
+  variant,
+}: HomepageFaqSectionProps) {
+  const useCase = variant === "use-case";
   const locale = useAppLocale();
   const faqJsonLd = buildHomepageFaqJsonLd(locale, items);
 
@@ -51,25 +59,42 @@ export function HomepageFaqSection({ items, heading, subheading }: HomepageFaqSe
       <section
         id="faq"
         aria-labelledby="homepage-faq-heading"
-        className="grid gap-14 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:items-stretch lg:gap-20 xl:gap-28"
+        className={
+          useCase
+            ? "grid gap-8 lg:grid-cols-[minmax(0,37fr)_minmax(0,73fr)] lg:gap-x-[8.33%]"
+            : "grid gap-14 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:items-stretch lg:gap-20 xl:gap-28"
+        }
       >
-        <div className="flex flex-col justify-between gap-16 lg:min-h-[32rem] lg:py-2">
+        <div
+          className={
+            useCase ? "space-y-8" : "flex flex-col justify-between gap-16 lg:min-h-[32rem] lg:py-2"
+          }
+        >
           <div className="max-w-md">
-            <TypographyH2
+            <Title
               id="homepage-faq-heading"
-              className="pb-0 text-balance text-[clamp(2.75rem,6vw,4.5rem)] leading-[1.02] font-semibold tracking-[-0.04em] normal-case text-foreground"
+              tagName="h2"
+              typographyRole="marketing-section"
+              weight={useCase ? "medium" : "semibold"}
+              wrapStyle="balance"
             >
               {heading ?? <FormattedMessage {...homepageFaqSectionMessages.heading} />}
-            </TypographyH2>
-            <p className="mt-4 font-sans text-2xl font-medium tracking-tight text-muted-foreground sm:text-3xl">
-              {subheading ?? <FormattedMessage {...homepageFaqSectionMessages.subheading} />}
-            </p>
+            </Title>
+            <Box paddingTop="2u">
+              <TypographyP
+                size={useCase ? "large" : "xxlarge"}
+                weight={useCase ? "regular" : "medium"}
+                tone="subtle"
+              >
+                {subheading ?? <FormattedMessage {...homepageFaqSectionMessages.subheading} />}
+              </TypographyP>
+            </Box>
           </div>
 
           <div className="space-y-3">
-            <p className="text-sm text-muted-foreground">
+            <TypographyP size="small" tone="subtle">
               <FormattedMessage {...homepageFaqSectionMessages.moreQuestions} />
-            </p>
+            </TypographyP>
             <Link
               href={rewriteAppLocalePath(contactUrl, locale)}
               className="group/contact inline-flex items-center gap-3 rounded-sm text-base font-medium text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
@@ -85,33 +110,12 @@ export function HomepageFaqSection({ items, heading, subheading }: HomepageFaqSe
           </div>
         </div>
 
-        <Accordion className="rounded-none border-0 bg-transparent">
+        <Accordion variant="page" defaultValue={useCase && items.length ? ["faq-1"] : undefined}>
           {items.map((item, index) => (
-            <AccordionItem
-              key={item.question}
-              value={`faq-${index + 1}`}
-              className="border-border data-open:bg-transparent not-last:border-b last:border-b"
-            >
-              <AccordionTrigger
-                className={[
-                  "gap-8 px-0 py-7 text-[1.05rem] leading-snug font-medium tracking-tight hover:no-underline sm:py-8 sm:text-xl",
-                  "**:data-[slot=accordion-trigger-icon]:hidden",
-                ].join(" ")}
-              >
-                <span className="pe-2">{item.question}</span>
-                <span className="ms-auto inline-flex size-5 shrink-0 items-center justify-center text-foreground">
-                  <PlusIcon
-                    className="size-5 group-aria-expanded/accordion-trigger:hidden"
-                    aria-hidden
-                  />
-                  <XIcon
-                    className="hidden size-5 group-aria-expanded/accordion-trigger:inline"
-                    aria-hidden
-                  />
-                </span>
-              </AccordionTrigger>
-              <AccordionContent className="max-w-2xl px-0 pb-7 text-pretty text-[0.95rem] leading-7 text-muted-foreground sm:pb-8 sm:text-base">
-                <p>{item.answer}</p>
+            <AccordionItem key={item.question} value={`faq-${index + 1}`}>
+              <AccordionTrigger>{item.question}</AccordionTrigger>
+              <AccordionContent>
+                <TypographyP size={useCase ? "large" : "medium"}>{item.answer}</TypographyP>
               </AccordionContent>
             </AccordionItem>
           ))}

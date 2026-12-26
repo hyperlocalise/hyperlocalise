@@ -9,32 +9,52 @@
 #   2. Hunspell reports the pair under "LOADED DICTIONARY",
 #   3. the word list is non-empty (a real word is accepted and nonsense is not),
 # where step 3 uses words sampled from the dictionary itself so the check works
-# for Latin, Devanagari and Hangul alike.
+# for every script alike.
 set -uo pipefail
 
 DICT_DIR="${DICT_DIR:-/usr/share/hunspell}"
 
 # BCP 47 -> dictionary basename, mirroring internal/i18n/spellcheck/registry.go.
 LOCALES="
+ar-SA:ar
+bg-BG:bg_BG
+ca-ES:ca
+cs-CZ:cs_CZ
+da-DK:da_DK
 de-DE:de_DE_frami
+el-GR:el_GR
 en-AU:en_AU
 en-GB:en_GB
 en-US:en_US
 es-AR:es_AR
 es-ES:es_ES
 es-MX:es_MX
+et-EE:et_EE
+fa-IR:fa-IR
 fr-FR:fr
 hi-IN:hi_IN
+hr-HR:hr_HR
+hu-HU:hu_HU
 id-ID:id_ID
 it-IT:it_IT
 ko-KR:ko_KR
+lt-LT:lt
+lv-LV:lv_LV
 ms-MY:ms_MY
+nb-NO:nb_NO
 nl-NL:nl_NL
 pl-PL:pl_PL
 pt-BR:pt_BR
 pt-PT:pt_PT
+ro-RO:ro_RO
+ru-RU:ru_RU
+sk-SK:sk_SK
+sl-SI:sl_SI
+sr-Latn-RS:sr-Latn
+sr-RS:sr
 sv-SE:sv_SE
 tr-TR:tr_TR
+uk-UA:uk_UA
 vi-VN:vi_VN
 "
 
@@ -45,7 +65,7 @@ echo "DICPATH  : ${DICPATH:-<unset>}"
 echo "dict dir : ${DICT_DIR}"
 
 echo
-printf '%-8s %-16s %-10s %-8s %-9s %s\n' LOCALE DICTIONARY ENCODING STEMS LOADED "WORD LIST"
+printf '%-10s %-16s %-10s %-8s %-9s %s\n' LOCALE DICTIONARY ENCODING STEMS LOADED "WORD LIST"
 
 pass=0
 fail=0
@@ -56,7 +76,7 @@ for entry in $LOCALES; do
     dic="${DICT_DIR}/${dict}.dic"
 
     if [ ! -r "$aff" ] || [ ! -r "$dic" ]; then
-        printf '%-8s %-16s %s\n' "$bcp47" "$dict" "FAIL: .aff/.dic not readable"
+        printf '%-10s %-16s %s\n' "$bcp47" "$dict" "FAIL: .aff/.dic not readable"
         fail=$((fail + 1))
         continue
     fi
@@ -76,23 +96,30 @@ for entry in $LOCALES; do
     #
     # Strip affix flags and morphology, keep stems of at least five characters
     # so the nonsense word below cannot be a real word, and let Hunspell pick
-    # the first stem it accepts (bare stems may require an affix).
+    # the first stem it accepts (bare stems may require an affix). The length is
+    # checked again because Hunspell can print only a part of a stem.
     sample="$(awk 'NR > 1 {
             sub(/\/.*$/, ""); sub(/\t.*$/, "");
             gsub(/^[ \t]+|[ \t]+$/, "");
             if ($0 != "" && $0 !~ /[ 0-9._-]/) print
         }' "$dic" \
+        | iconv -c -f "${encoding/ISO8859/ISO-8859}" -t UTF-8 \
         | grep -E '^.{5,}$' \
         | hunspell -i UTF-8 -d "$dict" -G 2>/dev/null \
-        | head -n1)"
+        | grep -m1 -E '^.{5,}$')"
 
     if [ -z "$sample" ]; then
         wordlist="FAIL: empty word list"
     else
         # Repeat the final character; bash string ops are character-based under
         # a UTF-8 locale, so this stays in-script for Hangul and Devanagari.
+        # Estonian has compounds of "aa", so try the first character after the last.
         last="${sample: -1}"
+        first="${sample:0:1}"
         nonsense="${sample}${last}${last}${last}${last}"
+        if [ -z "$(printf '%s\n' "$nonsense" | hunspell -i UTF-8 -d "$dict" -l 2>/dev/null)" ]; then
+            nonsense="${sample}${first}${first}${first}${first}"
+        fi
         if [ -n "$(printf '%s\n' "$nonsense" | hunspell -i UTF-8 -d "$dict" -l 2>/dev/null)" ]; then
             wordlist="ok (accepts ${sample}, flags ${nonsense})"
         else
@@ -100,7 +127,7 @@ for entry in $LOCALES; do
         fi
     fi
 
-    printf '%-8s %-16s %-10s %-8s %-9s %s\n' \
+    printf '%-10s %-16s %-10s %-8s %-9s %s\n' \
         "$bcp47" "$dict" "$encoding" "$header" "$loaded" "$wordlist"
 
     case "${loaded}|${wordlist}" in

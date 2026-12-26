@@ -12,11 +12,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PageHeaderTitle } from "@/components/ui/page-header";
+import { Box } from "@/components/ui/layout/box";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { TypographyP } from "@/components/ui/typography";
+import { Title } from "@/components/ui/typography";
 import { useAppShellBreadcrumbAppend } from "@/components/app-shell/store/use-app-shell-breadcrumb";
 import { cn } from "@/lib/primitives/cn";
 
@@ -86,20 +88,22 @@ export function IssueDetailPageContent({
 
   if (isMissing) {
     return (
-      <main className="mx-auto flex w-full max-w-3xl flex-col gap-3 py-16">
-        <TypographyP className="text-center" tone="subtle">
+      <Box tagName="main" centered width="full" maxWidth="article" paddingY="8u">
+        <Title tagName="h1" typographyRole="page-title" alignment="center" wrapStyle="balance">
           <FormattedMessage {...messages.notFound} />
-        </TypographyP>
-      </main>
+        </Title>
+      </Box>
     );
   }
 
   return (
     <main
       className={pageShellClassName}
+      data-testid={isLoading ? undefined : "page-issue-detail"}
       aria-busy={isLoading}
       aria-label={isLoading ? intl.formatMessage(messages.loadingAria) : undefined}
     >
+      {issueTitle ? <PageHeaderTitle visibility="shell">{issueTitle}</PageHeaderTitle> : null}
       <IssueDetailLinkScopeProvider scope={detailScope}>
         <IssueDetailNavigationGuard panelRef={panelRef} isDirty={isDraftDirty}>
           {resolvedProjectId ? (

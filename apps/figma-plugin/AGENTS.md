@@ -12,10 +12,10 @@ This plugin uses [Vite+](https://vite.plus) (`vp`) for formatting (oxfmt), linti
 
 Do not install Vitest, Oxlint, or Oxfmt directly. Import test utilities from `vite-plus/test`.
 
-The plugin UI talks to `hyperlocalise-web`. The app URL is embedded at build
+The plugin UI talks to `hyperlocalise-web`, and to go-svc for HTML previews only. Both URLs are embedded at build
 time from the Vite mode in [`vite/app-url.ts`](./vite/app-url.ts): `vp run build`
-uses `https://www.hyperlocalise.com`, and `vp run dev` and tests use
-`http://localhost:3000`. There is no env var.
+uses `https://www.hyperlocalise.com` and `https://api.hyperlocalise.com`, and `vp run dev` and tests use
+`http://localhost:3000` and `http://localhost:8080`. There is no env var.
 
 The plugin UI uses **Preact** and [`@create-figma-plugin/ui`](https://yuanqing.github.io/create-figma-plugin/ui/) for Figma-native controls (`Button`, `Dropdown`, `Textbox`, etc.). Import `@create-figma-plugin/ui/css/base.css` from `ui.css`.
 
@@ -34,6 +34,8 @@ Figma bundling uses two Vite builds:
 - **Sample values** (ICU placeholders and plurals) render only on page copies, pseudo pages, and plural layers (`hyperlocalise:plural:v1`). Original pages keep raw placeholders, because Upload reads their canvas text as source.
 - **Upload metadata** (context, character limit, labels) never goes into the stored `figma.k.* → text` file. It rides in the stored file's `figmaKeyMetadata`, and source ingest applies it.
 - **Sync to editor** sends one frame per request (PNG, or JPEG when the PNG is over ~4 MB of base64) to `POST /api/integrations/figma/visual-context`. Keep requests under Vercel's 4.5 MB body limit.
+
+- **HTML previews** (`.hlpreview.zip`) go to go-svc (`uploadFigmaPreview`), not the web app: a bundle can pass Vercel's body limit and the plugin cannot reach object storage. They are saved to disk only when a bundle is over 25 MB or the project belongs to another TMS. Keep `capturedAt` in the manifest: it makes each export new content, so sending an earlier version of a design again makes it the current preview. A linked layer's element holds one run of text, so the editor can replace it; each linked layer is its own manifest node, even when two show the same key. When the fixture output changes on purpose, run `UPDATE_FIGMA_PREVIEW_FIXTURE=1 vp test src/frame-preview.test.ts` so go-svc's validator fixture (`internal/previewbundle/testdata/fixtures/valid/figma-product-card`) matches.
 
 End-user steps: [Localize Figma](../../docs/platform/connections/figma.mdx). Plugin overview: [README.md](./README.md).
 

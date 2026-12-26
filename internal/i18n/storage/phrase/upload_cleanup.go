@@ -8,6 +8,8 @@ import (
 
 	"github.com/antihax/optional"
 	phraseapi "github.com/phrase/phrase-go/v4"
+
+	"github.com/hyperlocalise/hyperlocalise/internal/tmsapi"
 )
 
 var phraseUploadIDRE = regexp.MustCompile(`^[A-Za-z0-9._-]+$`)
@@ -108,12 +110,12 @@ func (c *HTTPClient) listUnmentionedKeysPage(ctx context.Context, projectID stri
 		if keys, ok := decodeSuccessfulAPIBody[[]phraseapi.TranslationKey](resp, err); ok {
 			return keys, nil
 		}
-		if !shouldRetry(apiResponseHTTPResponse(resp), err) || attempt >= maxRetries {
+		if !tmsapi.ShouldRetry(apiResponseHTTPResponse(resp), err) || attempt >= maxRetries {
 			return nil, phraseAPIError("GET", fmt.Sprintf("/projects/%s/keys", projectID), resp, err)
 		}
-		delay := retryDelay(attempt, apiResponseHTTPResponse(resp))
+		delay := tmsapi.RetryDelay(attempt, apiResponseHTTPResponse(resp))
 		attempt++
-		if err := sleepWithContext(ctx, delay); err != nil {
+		if err := tmsapi.Sleep(ctx, delay); err != nil {
 			return nil, err
 		}
 	}
@@ -132,12 +134,12 @@ func (c *HTTPClient) deleteUnmentionedKeys(ctx context.Context, projectID string
 		if affected, ok := decodeSuccessfulAPIBody[phraseapi.AffectedResources](resp, err); ok {
 			return affected, nil
 		}
-		if !shouldRetry(apiResponseHTTPResponse(resp), err) || attempt >= maxRetries {
+		if !tmsapi.ShouldRetry(apiResponseHTTPResponse(resp), err) || attempt >= maxRetries {
 			return phraseapi.AffectedResources{}, phraseAPIError("DELETE", fmt.Sprintf("/projects/%s/keys", projectID), resp, err)
 		}
-		delay := retryDelay(attempt, apiResponseHTTPResponse(resp))
+		delay := tmsapi.RetryDelay(attempt, apiResponseHTTPResponse(resp))
 		attempt++
-		if err := sleepWithContext(ctx, delay); err != nil {
+		if err := tmsapi.Sleep(ctx, delay); err != nil {
 			return phraseapi.AffectedResources{}, err
 		}
 	}

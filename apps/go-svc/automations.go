@@ -53,6 +53,8 @@ type automationError struct {
 	status        int
 	code, message string
 	details       map[string]any
+	// workflowRejected: the web app definitely did not run the workflow action.
+	workflowRejected bool
 }
 
 func (e *automationError) Error() string { return e.code }
@@ -119,6 +121,7 @@ func (api *automationAPI) register(mux *http.ServeMux, verifier SessionVerifier)
 	route("PATCH "+visual+"/{visualWorkflowId}", bindActor(api, (*automationAPI).patchVisualWorkflow))
 	route("DELETE "+visual+"/{visualWorkflowId}", bindActor(api, (*automationAPI).deleteVisualWorkflow))
 	route("POST "+visual+"/{visualWorkflowId}/publish", bindActor(api, (*automationAPI).publishVisualWorkflow))
+	route("GET "+visual+"/{visualWorkflowId}/webhook-url", bindActor(api, (*automationAPI).visualWorkflowWebhookURL))
 	route("POST "+visual+"/{visualWorkflowId}/test", bindActor(api, (*automationAPI).testVisualWorkflow))
 	route("GET "+visual+"/{visualWorkflowId}/runs", bindActor(api, (*automationAPI).listVisualWorkflowRuns))
 	route("POST "+visual+"/{visualWorkflowId}/runs", bindActor(api, (*automationAPI).createVisualWorkflowRun))
@@ -176,9 +179,9 @@ func (api *automationAPI) actor(ctx context.Context, claims AuthClaims, slug str
 		return automationActor{}, mapOrganizationAccessError(err, automationFailure)
 	}
 	return automationActor{
-		userID:         resolved.userID,
-		organizationID: resolved.organizationID,
-		role:           resolved.role,
+		userID:         resolved.UserID,
+		organizationID: resolved.OrganizationID,
+		role:           resolved.Role,
 		workosUserID:   claims.UserID,
 	}, nil
 }

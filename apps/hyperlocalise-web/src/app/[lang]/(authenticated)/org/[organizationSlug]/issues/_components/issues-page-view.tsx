@@ -13,11 +13,12 @@
  * Version 2.0 or later.
  */
 import type { ReactNode } from "react";
-import { CopyIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { IssueGroupedList } from "../../_components/issue-grouped-list";
-import { PageHeader, WorkspacePageShell } from "../../_components/workspace-resource-shared";
+import { IssueListEmpty } from "@/packages/queries/tracking-queries/issue-list-empty";
+import { WorkspaceIssueGroupedList } from "../../_components/workspace-issue-grouped-list";
+import { PageHeaderTitle } from "@/components/ui/page-header";
+import { PageShell } from "@/components/ui/page-shell";
 import { issuesPageViewMessages } from "./issues-page-view.messages";
 
 export const ISSUES_PAGE_SIZE = 50;
@@ -52,16 +53,18 @@ export function IssuesPageView({
   isError,
   isFetchingMore,
   hasMore,
-  actions,
   filterBar,
   bulkActionBar,
   activeStatus,
+  isFiltered = false,
+  locales,
   canEditIssues = false,
   selectionEnabled = false,
   isIssueSelected,
   selectionDisabled = false,
   disableInlineEdits = false,
   onIssueSelectionChange,
+  newIssueId,
   onLoadMore,
   onIssueRowClick,
 }: {
@@ -78,35 +81,35 @@ export function IssuesPageView({
   isError: boolean;
   isFetchingMore: boolean;
   hasMore: boolean;
-  actions?: ReactNode;
   filterBar: ReactNode;
   bulkActionBar?: ReactNode;
   activeStatus?: string;
+  /** A view, search or filter narrows the list. */
+  isFiltered?: boolean;
+  /** The languages of the workspace, for the picture when there are no queries. */
+  locales?: readonly string[];
   canEditIssues?: boolean;
   selectionEnabled?: boolean;
   isIssueSelected?: (issue: OrganizationIssue) => boolean;
   selectionDisabled?: boolean;
   disableInlineEdits?: boolean;
   onIssueSelectionChange?: (issue: OrganizationIssue, checked: boolean) => void;
+  /** The query just created here, which flashes once. */
+  newIssueId?: string | null;
   onLoadMore: () => void;
   onIssueRowClick: (issue: OrganizationIssue) => void;
 }) {
   const intl = useIntl();
 
   return (
-    <WorkspacePageShell>
-      <PageHeader
-        icon={CopyIcon}
-        label="Workspace"
-        title={intl.formatMessage(issuesPageViewMessages.pageTitle)}
-        actions={actions}
-      >
-        {filterBar}
-      </PageHeader>
+    <PageShell data-testid="page-issues">
+      <PageHeaderTitle visibility="shell">
+        {intl.formatMessage(issuesPageViewMessages.pageTitle)}
+      </PageHeaderTitle>
 
-      {canEditIssues ? bulkActionBar : null}
+      {filterBar}
 
-      <IssueGroupedList
+      <WorkspaceIssueGroupedList
         organizationSlug={organizationSlug}
         issues={issues}
         summary={summary}
@@ -123,12 +126,15 @@ export function IssuesPageView({
         selectionDisabled={selectionDisabled}
         disableInlineEdits={disableInlineEdits}
         onIssueSelectionChange={onIssueSelectionChange}
+        newIssueId={newIssueId}
         onIssueActivate={onIssueRowClick}
         loadMoreLabel={<FormattedMessage {...issuesPageViewMessages.loadMore} />}
         loadingMoreLabel={<FormattedMessage {...issuesPageViewMessages.loadingMore} />}
-        empty={<FormattedMessage {...issuesPageViewMessages.empty} />}
+        empty={<IssueListEmpty isFiltered={isFiltered} locales={locales} />}
         error={<FormattedMessage {...issuesPageViewMessages.loadError} />}
       />
-    </WorkspacePageShell>
+
+      {canEditIssues ? bulkActionBar : null}
+    </PageShell>
   );
 }

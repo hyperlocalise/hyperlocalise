@@ -352,9 +352,9 @@ func TestRegistryObjectReader(t *testing.T) {
 }
 
 func TestExtractWrapsObjectErrors(t *testing.T) {
-	p := &processor{store: &fakeStore{doc: processingDoc()}, indexer: &fakeIndexer{}, extractor: fakeExtractor{}, objects: fakeObjects{err: objectstore.ErrNotFound}}
+	p := &processor{store: &fakeStore{doc: processingDoc()}, indexer: &fakeIndexer{}, extractor: fakeExtractor{}, objects: fakeObjects{err: objectstore.ErrUnknownLocation}}
 	_, err := p.process(context.Background(), extractMessage())
-	require.ErrorIs(t, err, objectstore.ErrNotFound)
+	require.ErrorIs(t, err, objectstore.ErrUnknownLocation)
 	require.ErrorContains(t, err, "open guideline object")
 }
 

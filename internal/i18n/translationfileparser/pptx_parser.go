@@ -60,6 +60,16 @@ func ReadPPTXEntries(content []byte) ([]OOXMLEntry, error) {
 // MarshalPPTX writes values into a copy of template. Paragraphs without a
 // value keep their source text, and every other part is carried over.
 func MarshalPPTX(template []byte, values map[string]string) ([]byte, error) {
+	return marshalPPTX(template, values, "")
+}
+
+// MarshalPPTXForLocale is MarshalPPTX that also marks the PowerPoint file as written in targetLocale: the
+// language of its text, and right-to-left reading for a right-to-left language.
+func MarshalPPTXForLocale(template []byte, values map[string]string, targetLocale string) ([]byte, error) {
+	return marshalPPTX(template, values, targetLocale)
+}
+
+func marshalPPTX(template []byte, values map[string]string, targetLocale string) ([]byte, error) {
 	pkg, err := openOOXMLPackage(template, pptxFormat)
 	if err != nil {
 		return nil, err
@@ -77,6 +87,9 @@ func MarshalPPTX(template []byte, values map[string]string) ([]byte, error) {
 		if updated := marshalOOXMLPart(slide.content, root, paragraphs, slide.name, values, writePPTXText); updated != nil {
 			replacements[slide.name] = updated
 		}
+	}
+	if err := setOOXMLPackageLanguage(pkg, replacements, pptxFormat, targetLocale); err != nil {
+		return nil, err
 	}
 	if len(replacements) == 0 {
 		return slices.Clone(template), nil

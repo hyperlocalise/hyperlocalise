@@ -2,6 +2,7 @@ package config
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 )
 
@@ -12,6 +13,7 @@ const (
 
 	mtProviderGoogle = "google"
 	mtProviderDeepL  = "deepl"
+	mtProviderLara   = "lara"
 )
 
 type TranslationConfig struct {
@@ -43,10 +45,18 @@ type MTProfile struct {
 	AccessKeyIDEnv     string `json:"access_key_id_env,omitempty"`
 	SecretAccessKeyEnv string `json:"secret_access_key_env,omitempty"`
 	SessionTokenEnv    string `json:"session_token_env,omitempty"`
+	AccessKeySecretEnv string `json:"access_key_secret_env,omitempty"`
 	Region             string `json:"region,omitempty"`
 	BaseURL            string `json:"base_url,omitempty"`
 	CustomModel        string `json:"custom_model,omitempty"`
+	// NoTrace asks Lara not to keep the text or learn from it.
+	NoTrace bool `json:"no_trace,omitempty"`
+	// ReasoningEffort turns on Lara Think, Lara's reasoning mode: low, medium or high.
+	ReasoningEffort string `json:"reasoning_effort,omitempty" jsonschema:"enum=low,enum=medium,enum=high"`
 }
+
+// mtReasoningEfforts are the values of MTProfile.ReasoningEffort.
+var mtReasoningEfforts = []string{"low", "medium", "high"}
 
 func (c I18NConfig) validateMT() error {
 	if c.MT == nil {
@@ -88,8 +98,28 @@ func validateMTProfile(fieldPrefix string, profile MTProfile) error {
 		if strings.TrimSpace(profile.BaseURL) == "" {
 			return fmt.Errorf("%s.base_url: must not be empty", fieldPrefix)
 		}
+	case mtProviderLara:
+		if strings.TrimSpace(profile.AccessKeyIDEnv) == "" {
+			return fmt.Errorf("%s.access_key_id_env: must not be empty", fieldPrefix)
+		}
+		if strings.TrimSpace(profile.AccessKeySecretEnv) == "" {
+			return fmt.Errorf("%s.access_key_secret_env: must not be empty", fieldPrefix)
+		}
 	default:
 		return fmt.Errorf("%s.provider: unsupported provider %q", fieldPrefix, profile.Provider)
+	}
+
+	if profile.NoTrace && provider != mtProviderLara {
+		return fmt.Errorf("%s.no_trace: only supported for provider %q", fieldPrefix, mtProviderLara)
+	}
+
+	if profile.ReasoningEffort != "" {
+		if provider != mtProviderLara {
+			return fmt.Errorf("%s.reasoning_effort: only supported for provider %q", fieldPrefix, mtProviderLara)
+		}
+		if !slices.Contains(mtReasoningEfforts, profile.ReasoningEffort) {
+			return fmt.Errorf("%s.reasoning_effort: must be one of %s", fieldPrefix, strings.Join(mtReasoningEfforts, ", "))
+		}
 	}
 
 	return nil

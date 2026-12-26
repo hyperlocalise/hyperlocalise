@@ -16,7 +16,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { IntlProvider } from "react-intl";
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const mocks = vi.hoisted(() => ({
   listDocuments: vi.fn(),
@@ -60,6 +60,10 @@ function wrapper({ children }: { children: ReactNode }) {
   );
 }
 
+beforeEach(() => {
+  mocks.listProjects.mockResolvedValue({ projects: [] });
+});
+
 afterEach(() => {
   vi.clearAllMocks();
 });
@@ -78,8 +82,9 @@ describe("KnowledgePageContent", () => {
       { wrapper },
     );
 
-    expect(await screen.findByRole("heading", { name: "Guideline" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Create Guideline" })).toBeNull();
+    expect(await screen.findByRole("heading", { name: "Guidelines" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /add sources|create guideline/i })).toBeNull();
+    expect(screen.queryByRole("link", { name: /add sources|create guideline/i })).toBeNull();
   });
 
   it("links writers to the org upload page with the project preselected", async () => {
@@ -95,7 +100,7 @@ describe("KnowledgePageContent", () => {
       { wrapper },
     );
 
-    expect(await screen.findByRole("button", { name: "Create Guideline" })).toHaveAttribute(
+    expect(await screen.findByRole("link", { name: "Create Guideline" })).toHaveAttribute(
       "href",
       "/org/acme/knowledge/upload?project=project_1",
     );
@@ -109,7 +114,7 @@ describe("KnowledgePageContent", () => {
       wrapper,
     });
 
-    expect(await screen.findByRole("button", { name: "Create Guideline" })).toHaveAttribute(
+    expect(await screen.findByRole("link", { name: "Create Guideline" })).toHaveAttribute(
       "href",
       "/org/acme/knowledge/upload",
     );

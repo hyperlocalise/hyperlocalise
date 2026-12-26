@@ -19,6 +19,7 @@ import {
   visualDecideInputSchema,
   visualDecideQuestionSchema,
 } from "./decide-config";
+import { VISUAL_ISSUE_PRIORITIES, VISUAL_ISSUE_TRACKERS, VISUAL_TMS_PROVIDERS } from "./types";
 import { isValidTextPlaceholderName, parseTextTemplate } from "./text-template";
 import {
   MAX_SOURCE_PATH_PATTERN_LENGTH,
@@ -34,10 +35,11 @@ import {
 } from "../catalog/ai-agent-tools";
 import { WORKFLOW_LIMITS } from "../runtime/limits";
 
-import { contentSyncProviderSchema } from "@/lib/agents/content-sync/content-sync-types";
+import { WORKFLOW_SYNC_PROVIDERS } from "@/lib/agents/content-sync/content-sync-types";
 import { EMAIL_PROVIDER_SLUGS } from "@/lib/email/constants";
 import { isSupportedModelForProvider, llmProviderSchema } from "@/lib/providers/shared/catalog";
-import { translationQaCheckTypes } from "@/lib/qa/types";
+import { machineTranslationChoiceSchema } from "@/lib/providers/shared/model-preferences";
+import { translationQaCheckTypes } from "@/packages/qa/setting-checks/qa-check";
 import {
   JOB_CHANGE_EVENT_TYPES,
   JOB_STATUSES,
@@ -57,13 +59,17 @@ const visualKeyValuePairSchema = z.object({
 
 const visualNodeErrorBehaviorSchema = z.enum(["stop", "continue", "branch"]);
 
-/** A model the translation runs with; only models the provider's catalogue lists are accepted. */
-const visualTranslationModelSchema = z
+/** A workspace-key model the translation runs with; only models the provider's catalogue lists are accepted. */
+const visualLlmTranslationModelSchema = z
   .object({ provider: llmProviderSchema, id: z.string().trim().min(1).max(128) })
   .refine((model) => isSupportedModelForProvider(model.provider, model.id), {
     message: "unsupported_model",
     path: ["id"],
   });
+const visualTranslationModelSchema = z.union([
+  machineTranslationChoiceSchema,
+  visualLlmTranslationModelSchema,
+]);
 
 const visualTargetLocalesSchema = z.string().trim().max(2000);
 const MAX_SCOPE_LOCALES = 200;
@@ -125,6 +131,9 @@ export const visualNotifySendSchema = z.discriminatedUnion("mode", [
 
 const visualIdListSchema = z.string().trim().max(2000);
 const visualCrowdinIdSchema = z.string().trim().max(256);
+const visualTmsIdSchema = z.string().trim().max(256);
+/** Empty until the person picks a TMS; publishing asks for one. */
+const visualTmsProviderSchema = z.enum(["", ...VISUAL_TMS_PROVIDERS]);
 const visualDueAtSchema = z.string().trim().max(256).optional();
 /** Up to a year ahead, in whole hours. */
 const MAX_DUE_IN_HOURS = 24 * 366;
@@ -169,8 +178,10 @@ export const visualCatalogTypeSchema = z.enum([
   "trigger.job_changed",
   "action.http",
   "action.content_sync",
+  "action.create_pull_request",
   "action.notify_slack",
   "action.notify_email",
+  "action.create_issue",
   "action.machine_translate",
   "action.create_translation_job",
   "action.create_task",
@@ -178,6 +189,7 @@ export const visualCatalogTypeSchema = z.enum([
   "action.check_progress",
   "action.run_qa",
   "action.list_source_files",
+  "action.promote_to_master_tm",
   "action.list_review_work",
   "action.translation_as_source",
   "action.find_string_context",
@@ -189,6 +201,9 @@ export const visualCatalogTypeSchema = z.enum([
   "action.crowdin_pre_translate",
   "action.crowdin_create_task",
   "action.crowdin_check_progress",
+  "action.tms_create_job",
+  "action.tms_check_progress",
+  "action.tms_get_translations",
   "logic.if",
   "logic.switch",
   "logic.set",
@@ -486,7 +501,7 @@ const visualNodeConfigBaseSchema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("action.content_sync"),
     projectId: z.string().trim().max(128),
-    provider: contentSyncProviderSchema,
+    provider: z.enum(WORKFLOW_SYNC_PROVIDERS),
     connectionId: z.string().trim().max(256),
     resourceKey: z.string().trim().max(512),
     providerFolder: z
@@ -501,6 +516,22 @@ const visualNodeConfigBaseSchema = z.discriminatedUnion("kind", [
       .regex(/^[^\\:*?"<>|]*$/, "invalid_folder_path"),
     branch: z.string().trim().max(256).optional(),
     pathTemplate: z.string().trim().max(512).optional(),
+    onError: visualNodeErrorBehaviorSchema.optional(),
+  }),
+  z.object({
+    kind: z.literal("action.create_pull_request"),
+    provider: z.enum(["github", "gitlab", "bitbucket"]),
+    connectionId: z.string().trim().max(256),
+    repositoryId: z.string().trim().max(256),
+    repositoryFullName: z.string().trim().max(512),
+    headRef: z.string().trim().max(256),
+    baseRef: z.string().trim().max(256),
+    changeReference: z.string().trim().max(512),
+    title: z.string().trim().max(512),
+    description: z.string().max(65_536),
+    draft: z.boolean(),
+    reviewers: z.string().max(8_192),
+    labels: z.string().max(8_192),
     onError: visualNodeErrorBehaviorSchema.optional(),
   }),
   z.object({
@@ -522,6 +553,17 @@ const visualNodeConfigBaseSchema = z.discriminatedUnion("kind", [
     subject: z.string().max(1000),
     message: z.string().max(4000),
     send: visualNotifySendSchema.optional(),
+    onError: visualNodeErrorBehaviorSchema.optional(),
+  }),
+  z.object({
+    kind: z.literal("action.create_issue"),
+    // Empty until the person picks a tracker; publishing asks for one.
+    tracker: z.enum(["", ...VISUAL_ISSUE_TRACKERS]),
+    destination: z.string().trim().max(256),
+    title: z.string().max(1000),
+    description: z.string().max(4000),
+    priority: z.enum(["", ...VISUAL_ISSUE_PRIORITIES]),
+    workosUserId: z.string().trim().min(1).max(128).optional(),
     onError: visualNodeErrorBehaviorSchema.optional(),
   }),
   z.object({
@@ -636,6 +678,12 @@ const visualNodeConfigBaseSchema = z.discriminatedUnion("kind", [
     onError: visualNodeErrorBehaviorSchema.optional(),
   }),
   z.object({
+    kind: z.literal("action.promote_to_master_tm"),
+    projectId: z.string().trim().max(128),
+    targetLocale: z.string().trim().max(64),
+    onError: visualNodeErrorBehaviorSchema.optional(),
+  }),
+  z.object({
     kind: z.literal("action.list_review_work"),
     projectId: z.string().trim().max(128),
     pathPrefix: z.string().trim().max(1024),
@@ -734,6 +782,38 @@ const visualNodeConfigBaseSchema = z.discriminatedUnion("kind", [
     languageIds: visualTargetLocalesSchema,
     taskIds: visualIdListSchema,
     preTranslationId: z.string().trim().max(256),
+    workosUserId: z.string().trim().min(1).max(128).optional(),
+    onError: visualNodeErrorBehaviorSchema.optional(),
+  }),
+  z.object({
+    kind: z.literal("action.tms_create_job"),
+    provider: visualTmsProviderSchema,
+    tmsProjectId: visualTmsIdSchema,
+    sourceFileId: z.string().trim().max(256),
+    languageIds: visualTargetLocalesSchema,
+    title: z.string().max(256),
+    description: z.string().max(1900),
+    dueAt: visualDueAtSchema,
+    assigneeIds: visualIdListSchema,
+    workosUserId: z.string().trim().min(1).max(128).optional(),
+    onError: visualNodeErrorBehaviorSchema.optional(),
+  }),
+  z.object({
+    kind: z.literal("action.tms_check_progress"),
+    provider: visualTmsProviderSchema,
+    tmsProjectId: visualTmsIdSchema,
+    jobIds: visualIdListSchema,
+    workosUserId: z.string().trim().min(1).max(128).optional(),
+    onError: visualNodeErrorBehaviorSchema.optional(),
+  }),
+  z.object({
+    kind: z.literal("action.tms_get_translations"),
+    provider: visualTmsProviderSchema,
+    tmsProjectId: visualTmsIdSchema,
+    jobIds: visualIdListSchema,
+    sourceFileId: z.string().trim().max(256),
+    languageIds: visualTargetLocalesSchema,
+    importMode: z.enum(["needs_review", "approve_changed"]),
     workosUserId: z.string().trim().min(1).max(128).optional(),
     onError: visualNodeErrorBehaviorSchema.optional(),
   }),
@@ -1097,7 +1177,8 @@ const visualNodeConfigBaseSchema = z.discriminatedUnion("kind", [
     prompt: z.string().max(4_000),
     artifactReference: z.string().trim().max(512).optional(),
     jobReference: z.string().trim().max(256).optional(),
-    deadline: z.string().datetime({ offset: true }),
+    deadline: z.string().datetime({ offset: true }).optional(),
+    dueInHours: visualDueInHoursSchema.optional(),
   }),
   z
     .object({

@@ -32,13 +32,13 @@ export const jobsPageContentMessages = defineMessages({
     description: "Button to open the create job dialog from the jobs page",
   },
   loadJobsFailed: {
-    defaultMessage: "Failed to load jobs",
-    id: "tuH9VcQWRE",
+    defaultMessage: "Couldn't load jobs",
+    id: "O15kI8iaKz",
     description: "Fallback error when native jobs fail to load",
   },
   loadTmsJobsFailed: {
-    defaultMessage: "Failed to load TMS jobs",
-    id: "PhiMU1WefX",
+    defaultMessage: "Couldn't load TMS jobs",
+    id: "3Ic54UM/fB",
     description: "Fallback error when TMS jobs fail to load",
   },
 });

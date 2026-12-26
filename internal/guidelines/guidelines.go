@@ -33,6 +33,9 @@ type Document struct {
 	Scope      Scope  `json:"scope"`
 	Content    string `json:"content"`
 	Mandatory  bool   `json:"mandatory"`
+	// AIDisabled is set when no model may read the text, because AI is switched off for every
+	// project the document applies to.
+	AIDisabled bool `json:"-"`
 }
 
 // Source loads current authorized documents from the primary database.
@@ -69,11 +72,22 @@ type Result struct {
 	Mandatory       []Document `json:"mandatory"`
 	Passages        []Chunk    `json:"passages"`
 	SearchAvailable bool       `json:"searchAvailable"`
+	// Relevance is the reranker's score of each passage, by chunk ID. It is nil when the passages
+	// are in index order. Search always returns the nearest passages, however far they are, so a
+	// caller that must leave out unrelated ones compares this score.
+	Relevance map[string]float64 `json:"-"`
 }
 
-// Reranker returns up to topN indexes into passages, most relevant first.
+// Ranked is one passage's place in a ranking. Index points into the ranked passages, and Score is
+// its relevance from 0 to 1.
+type Ranked struct {
+	Index int
+	Score float64
+}
+
+// Reranker returns up to topN passages, most relevant first.
 type Reranker interface {
-	Rerank(ctx context.Context, query string, passages []string, topN int) ([]int, error)
+	Rerank(ctx context.Context, query string, passages []string, topN int) ([]Ranked, error)
 }
 
 // rerankCandidates is how many index hits are reranked down to the caller's limit.
@@ -84,6 +98,7 @@ type Service struct {
 	source   Source
 	index    Index
 	reranker Reranker
+	aiOff    func(context.Context, Scope) (bool, error)
 }
 
 // Option configures optional Service dependencies.
@@ -92,6 +107,23 @@ type Option func(*Service)
 // WithReranker reorders search hits. A reranker failure keeps index order.
 func WithReranker(reranker Reranker) Option {
 	return func(s *Service) { s.reranker = reranker }
+}
+
+// ErrAIDisabled means a document was not indexed because AI is switched off for its workspace,
+// team or project. The index computes embeddings, so nothing is sent to it.
+var ErrAIDisabled = errors.New("AI is switched off")
+
+// WithAIPolicy asks off before guideline text or a query is sent to the index or the reranker.
+// Mandatory guidelines are still returned. Deletions are not held back.
+func WithAIPolicy(off func(ctx context.Context, scope Scope) (bool, error)) Option {
+	return func(s *Service) { s.aiOff = off }
+}
+
+func (s *Service) aiDisabled(ctx context.Context, scope Scope) (bool, error) {
+	if s.aiOff == nil {
+		return false, nil
+	}
+	return s.aiOff(ctx, scope)
 }
 
 // NewService wires dependencies without creating a new process or database.
@@ -152,16 +184,34 @@ func (s *Service) current(ctx context.Context, scope Scope) ([]Document, error) 
 	return docs, nil
 }
 
+// forModels leaves out the documents no model may read. The index and the reranker are models.
+func forModels(docs []Document) []Document {
+	allowed := make([]Document, 0, len(docs))
+	for _, doc := range docs {
+		if !doc.AIDisabled {
+			allowed = append(allowed, doc)
+		}
+	}
+	return allowed
+}
+
 // Sync indexes current canonical revisions. A worker may safely retry this call.
+// It returns ErrAIDisabled while AI is switched off for the scope, and leaves out documents
+// for which it is off.
 func (s *Service) Sync(ctx context.Context, scope Scope) error {
 	if s.index == nil {
 		return errors.New("guideline index not configured")
+	}
+	if off, err := s.aiDisabled(ctx, scope); err != nil {
+		return err
+	} else if off {
+		return ErrAIDisabled
 	}
 	docs, err := s.current(ctx, scope)
 	if err != nil {
 		return err
 	}
-	for _, doc := range docs {
+	for _, doc := range forModels(docs) {
 		if err := s.index.Upsert(ctx, doc); err != nil {
 			return fmt.Errorf("index guideline: %w", err)
 		}
@@ -171,12 +221,18 @@ func (s *Service) Sync(ctx context.Context, scope Scope) error {
 
 // IndexDocument indexes one canonical revision loaded by the caller. Workers use
 // it for documents scoped to a locale, which a scope-wide Sync does not load.
+// It returns ErrAIDisabled while AI is switched off.
 func (s *Service) IndexDocument(ctx context.Context, doc Document) error {
 	if s.index == nil {
 		return errors.New("guideline index not configured")
 	}
 	if err := ValidateDocument(doc); err != nil {
 		return err
+	}
+	if off, err := s.aiDisabled(ctx, doc.Scope); err != nil {
+		return err
+	} else if off || doc.AIDisabled {
+		return ErrAIDisabled
 	}
 	if err := s.index.Upsert(ctx, doc); err != nil {
 		return fmt.Errorf("index guideline: %w", err)
@@ -228,8 +284,12 @@ func (s *Service) Retrieve(ctx context.Context, scope Scope, text string, limit 
 	if s.reranker != nil {
 		candidates = max(limit, rerankCandidates)
 	}
-	if s.index != nil && strings.TrimSpace(text) != "" && len(docs) > 0 {
-		hits, err = s.index.Search(ctx, Query{Scope: scope, Text: text, Documents: docs, Limit: candidates})
+	off, err := s.aiDisabled(ctx, scope)
+	if err != nil {
+		return result, err
+	}
+	if !off && s.index != nil && strings.TrimSpace(text) != "" && len(forModels(docs)) > 0 {
+		hits, err = s.index.Search(ctx, Query{Scope: scope, Text: text, Documents: forModels(docs), Limit: candidates})
 		if ctx.Err() != nil {
 			return result, ctx.Err()
 		}
@@ -243,8 +303,15 @@ func (s *Service) Retrieve(ctx context.Context, scope Scope, text string, limit 
 	}
 	canonical := make(map[string]Chunk)
 	for _, doc := range docs {
+		// Workspace-wide reads are for agents and checks, so they leave these documents out whole.
+		if doc.AIDisabled && scope.ProjectID == "" {
+			continue
+		}
 		if doc.Mandatory {
 			result.Mandatory = append(result.Mandatory, doc)
+		}
+		if doc.AIDisabled {
+			continue
 		}
 		for _, chunk := range Chunks(doc) {
 			canonical[chunk.ID] = chunk
@@ -264,18 +331,19 @@ func (s *Service) Retrieve(ctx context.Context, scope Scope, text string, limit 
 			break
 		}
 	}
-	passages, err := s.rerank(ctx, text, result.Passages, limit)
+	passages, relevance, err := s.rerank(ctx, text, result.Passages, limit)
 	if err != nil {
 		return result, err
 	}
-	result.Passages = passages
+	result.Passages, result.Relevance = passages, relevance
 	return result, nil
 }
 
-// rerank only returns an error when ctx ends; provider failures keep index order.
-func (s *Service) rerank(ctx context.Context, text string, passages []Chunk, limit int) ([]Chunk, error) {
-	if s.reranker == nil || len(passages) < 2 {
-		return passages[:min(len(passages), limit)], nil
+// rerank only returns an error when ctx ends; provider failures keep index order and give no scores.
+func (s *Service) rerank(ctx context.Context, text string, passages []Chunk, limit int) ([]Chunk, map[string]float64, error) {
+	indexOrder := passages[:min(len(passages), limit)]
+	if s.reranker == nil || len(passages) == 0 {
+		return indexOrder, nil, nil
 	}
 	texts := make([]string, len(passages))
 	for i, passage := range passages {
@@ -283,22 +351,25 @@ func (s *Service) rerank(ctx context.Context, text string, passages []Chunk, lim
 	}
 	order, err := s.reranker.Rerank(ctx, text, texts, limit)
 	if ctx.Err() != nil {
-		return nil, ctx.Err()
+		return nil, nil, ctx.Err()
 	}
 	if err != nil || len(order) == 0 {
-		return passages[:min(len(passages), limit)], nil
+		return indexOrder, nil, nil //nolint:nilerr // without the reranker the index order is good enough
 	}
 	ranked := make([]Chunk, 0, min(len(order), limit))
+	relevance := make(map[string]float64, len(order))
 	seen := make(map[int]bool, len(order))
-	for _, index := range order {
-		if index < 0 || index >= len(passages) || seen[index] {
-			return passages[:min(len(passages), limit)], nil
+	for _, item := range order {
+		if item.Index < 0 || item.Index >= len(passages) || seen[item.Index] {
+			return indexOrder, nil, nil
 		}
-		seen[index] = true
-		ranked = append(ranked, passages[index])
+		seen[item.Index] = true
+		passage := passages[item.Index]
+		ranked = append(ranked, passage)
+		relevance[passage.ID] = item.Score
 		if len(ranked) == limit {
 			break
 		}
 	}
-	return ranked, nil
+	return ranked, relevance, nil
 }

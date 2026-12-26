@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	editor_export "github.com/hyperlocalise/hyperlocalise/internal/i18n/editor-export"
+	"github.com/hyperlocalise/hyperlocalise/internal/nativejob"
 )
 
 const (
@@ -61,7 +62,7 @@ func (s apiServer) projectBilingualFile(w http.ResponseWriter, r *http.Request) 
 	branch, branchOK := parseBilingualBranch(values.Get("branch"))
 	if locale == "" || len(locale) > maxLocaleLength || formatErr != nil || !member(includeHidden, "", "true", "false") ||
 		!validOptionalText(filePath, maxFilePathLength) || !branchOK {
-		writeError(w, http.StatusBadRequest, "invalid_query", "locale is required; format must be csv, tmx, xlf, xliff, or xlsx")
+		writeError(w, http.StatusBadRequest, "invalid_query", "locale is required; format must be csv, docx, tmx, xlf, xliff, or xlsx")
 		return
 	}
 	rows, err := s.store.exportBilingualRows(r.Context(), p, projectID, bilingualExportQuery{
@@ -123,10 +124,12 @@ func (s apiServer) importBilingualFile(w http.ResponseWriter, r *http.Request, p
 		return
 	}
 	counts, err := s.store.importBilingualRows(r.Context(), p, projectID, bilingualImportInput{
-		Locale:   form.locale,
-		FilePath: form.filePath,
-		Rows:     rows,
-		Branch:   form.branch,
+		Locale:               form.locale,
+		FilePath:             form.filePath,
+		Rows:                 rows,
+		Branch:               form.branch,
+		Status:               form.status,
+		AllowExceedMaxLength: form.allowExceedMaxLength,
 	})
 	if err != nil {
 		writeBilingualStoreError(w, err, "import bilingual file")
@@ -138,15 +141,41 @@ func (s apiServer) importBilingualFile(w http.ResponseWriter, r *http.Request, p
 }
 
 type bilingualForm struct {
-	locale   string
-	filePath *string
-	branch   string
-	format   editor_export.Format
-	body     []byte
+	locale               string
+	filePath             *string
+	branch               string
+	status               bilingualImportStatus
+	allowExceedMaxLength bool
+	format               editor_export.Format
+	body                 []byte
+}
+
+func parseBilingualImportStatus(raw string) (bilingualImportStatus, bool) {
+	switch strings.TrimSpace(raw) {
+	case "", string(bilingualImportStatusApproveChanged):
+		return bilingualImportStatusApproveChanged, true
+	case string(bilingualImportStatusNeedsReview):
+		return bilingualImportStatusNeedsReview, true
+	case string(bilingualImportStatusApproved):
+		return bilingualImportStatusApproved, true
+	default:
+		return "", false
+	}
+}
+
+func parseBilingualBool(raw string) (bool, bool) {
+	switch strings.TrimSpace(raw) {
+	case "", "false":
+		return false, true
+	case "true":
+		return true, true
+	default:
+		return false, false
+	}
 }
 
 func parseBilingualBranch(raw string) (string, bool) {
-	name := normalizeBranchName(raw)
+	name := nativejob.NormalizeBranchName(raw)
 	if name == "" {
 		return "main", true
 	}
@@ -227,6 +256,18 @@ func readBilingualForm(w http.ResponseWriter, r *http.Request) (bilingualForm, b
 			form.branch = branch
 		case "format":
 			rawFormat = string(value)
+		case "status":
+			status, ok := parseBilingualImportStatus(string(value))
+			if !ok {
+				return invalid("status must be needs_review, approve_changed, or approved")
+			}
+			form.status = status
+		case "allowExceedMaxLength":
+			allow, ok := parseBilingualBool(string(value))
+			if !ok {
+				return invalid("allowExceedMaxLength must be true or false")
+			}
+			form.allowExceedMaxLength = allow
 		default:
 			return invalid("Unknown form field: " + name)
 		}
@@ -240,13 +281,16 @@ func readBilingualForm(w http.ResponseWriter, r *http.Request) (bilingualForm, b
 	if form.branch == "" {
 		form.branch = "main"
 	}
+	if form.status == "" {
+		form.status = bilingualImportStatusApproveChanged
+	}
 	if rawFormat != "" {
 		form.format, err = editor_export.ParseFormat(rawFormat)
 	} else {
 		form.format, err = editor_export.FormatFromFilename(filename)
 	}
 	if err != nil {
-		writeError(w, http.StatusBadRequest, "unsupported_bilingual_format", "Upload a CSV, TMX, XLF, XLIFF, or XLSX file, or set format")
+		writeError(w, http.StatusBadRequest, "unsupported_bilingual_format", "Upload a CSV, DOCX, TMX, XLF, XLIFF, or XLSX file, or set format")
 		return bilingualForm{}, false
 	}
 	return form, true

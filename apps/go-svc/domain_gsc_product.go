@@ -9,6 +9,7 @@ import (
 
 	"github.com/hyperlocalise/hyperlocalise/internal/gsc"
 	"golang.org/x/sync/errgroup"
+	"golang.org/x/text/language"
 )
 
 func (h *handler) registerDomainSearchConsole(mux *http.ServeMux, verifier SessionVerifier) {
@@ -16,8 +17,6 @@ func (h *handler) registerDomainSearchConsole(mux *http.ServeMux, verifier Sessi
 	read := func(actor workspaceActor) bool { return actor.canReadProjects() }
 	route := func(pattern string, fn func(*http.Request, workspaceActor) (any, int, error)) {
 		registerAuthenticated(mux, verifier, pattern, h.workspaceHandle(
-			workspaceDomainsFlag,
-			"Workspace domains is not enabled for this organization",
 			"Insufficient permissions",
 			read,
 			fn,
@@ -59,6 +58,16 @@ func (h *handler) getDomainSearchConsole(r *http.Request, actor workspaceActor) 
 		}, http.StatusOK, nil
 	}
 	sites, err := h.gsc.ListSites(r.Context(), token)
+	if gscTokenRefused(err) {
+		// The person took the access away at Google, which WorkOS does not know. Only connecting again
+		// helps, so say that instead of failing.
+		return map[string]any{
+			"searchConsole": emptyGscSnapshot(dateRange, "needs_reauthorization", map[string]any{
+				"connected": false, "needsReauthorization": true,
+			}),
+			"linkedDomain": domain.public(),
+		}, http.StatusOK, nil
+	}
 	if err != nil {
 		return nil, 0, gscProviderError(err)
 	}
@@ -186,19 +195,21 @@ func isGscDateRange(value string) bool {
 	}
 }
 
+// locationCodeBase is what DataForSEO adds to a country's UN M49 number to make its location code.
+const locationCodeBase = 2000
+
+// gscCountryForMarket returns the market's country as Search Console writes it: ISO 3166-1 alpha-3,
+// in lower case. It is empty for an unknown market, whose numbers then cover every country.
 func gscCountryForMarket(marketID string) string {
-	switch marketID {
-	case "france-fr":
-		return "fra"
-	case "germany-de":
-		return "deu"
-	case "japan-ja":
-		return "jpn"
-	case "vietnam-vi":
-		return "vnm"
-	default:
+	market, ok := researchMarketByID(marketID)
+	if !ok {
 		return ""
 	}
+	region, err := language.EncodeM49(market.LocationCode - locationCodeBase)
+	if err != nil {
+		return ""
+	}
+	return strings.ToLower(region.ISO3())
 }
 
 func gscSnapshotForPipesError(dateRange string, err error) (map[string]any, bool) {
@@ -281,6 +292,13 @@ func gscMetric(row gsc.SearchAnalyticsRow, key, value string) map[string]any {
 	return map[string]any{
 		key: value, "clicks": row.Clicks, "impressions": row.Impressions, "ctr": row.CTR, "position": row.Position,
 	}
+}
+
+// gscTokenRefused says whether Google no longer accepts the connection's token. A 403 is something
+// else: the account lacks a permission, and connecting it again changes nothing.
+func gscTokenRefused(err error) bool {
+	typed, ok := gsc.AsError(err)
+	return ok && typed.Code == gsc.ErrorCodeAuthFailed && typed.StatusCode != http.StatusForbidden
 }
 
 func gscProviderError(err error) error {

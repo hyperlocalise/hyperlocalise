@@ -18,9 +18,10 @@ import type {
   GoSvcRequestOptions,
 } from "./go-svc-client.types";
 import { orgPath, type GoSvcRequest } from "./go-svc-request";
-import type { MqmDimension, MqmSeverity, MqmSubcategory } from "@/lib/qa/mqm";
-import type { TranslationQaQuality } from "@/lib/qa/qa-scoring";
-import type { QaSegmentHistoryPage } from "@/lib/qa/segment-history";
+import type { MqmDimension, MqmSeverity, MqmSubcategory } from "@/packages/qa/setting-checks/mqm";
+import type { QaCustomCheck } from "@/packages/qa/setting-checks/qa-policy";
+import type { TranslationQaQuality } from "@/packages/qa/setting-checks/qa-scoring";
+import type { QaSegmentHistoryPage } from "@/packages/content-editor/viewing-check-history/check-history-page";
 
 export class GoSvcQaReportApi {
   readonly findings: GoSvcQaReportFindingsApi;
@@ -33,6 +34,21 @@ export class GoSvcQaReportApi {
 
   validateSegment(body: ValidateSegmentBody, options: GoSvcRequestOptions = {}) {
     return this.request.json<ValidateSegmentResult>("/internal/qa/validate-segment", {
+      method: "POST",
+      body,
+      ...options,
+    });
+  }
+
+  /** Runs a project's own QA rules; the result has one list of failed checks per segment. */
+  runCustomChecks(
+    body: {
+      checks: readonly QaCustomCheck[];
+      segments: readonly { sourceText: string; targetText: string; targetLocale: string }[];
+    },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ results: GoSvcRecord[][] }>("/internal/qa/custom-checks", {
       method: "POST",
       body,
       ...options,
@@ -97,10 +113,15 @@ export class GoSvcQaReportFindingsApi {
     });
   }
 
-  review(organizationSlug: string, findingId: string, body: GoSvcRecord) {
+  review(
+    organizationSlug: string,
+    findingId: string,
+    body: GoSvcRecord,
+    options: GoSvcRequestOptions = {},
+  ) {
     return this.request.json<GoSvcRecord>(
       orgPath(organizationSlug, "qa-reports", "findings", findingId),
-      { method: "PATCH", body },
+      { method: "PATCH", body, ...options },
     );
   }
 
@@ -158,6 +179,14 @@ export class GoSvcQaReportFindingsApi {
 
 export class GoSvcProjectQaReportApi {
   constructor(private readonly request: GoSvcRequest) {}
+
+  /** Starts a scan of the whole project; 409 `scan_in_progress` while one is running. */
+  start(organizationSlug: string, projectId: string, options: GoSvcRequestOptions = {}) {
+    return this.request.json<{ run: { id: string; status: string } }>(
+      orgPath(organizationSlug, "projects", projectId, "qa-reports"),
+      { method: "POST", ...options },
+    );
+  }
 
   list(organizationSlug: string, projectId: string, options: GoSvcRequestOptions = {}) {
     return this.request.json<GoSvcRecord>(

@@ -1,57 +1,255 @@
 ---
-title: "Sync content with a repository"
-description: "Move source files into Platform from a GitHub, GitLab or Bitbucket repository and return translations."
+title: "Sync content into a project"
+description: "Bring source text into Platform from repositories, content systems, help centers, marketing tools, Notion or Google Drive, and return translations."
 ---
 
-Content sync moves files between a connected repository and a native project. A project's **Sync** settings sync with GitLab or Bitbucket. To sync a GitHub repository, use its **Automation** settings under **Integrations → GitHub**, or a visual workflow **Content sync** step.
+Content sync moves files between a connected repository and a native project. Add syncs on a project's **Sync** page: one project can have several, each with its own repository, folder and branch, or its own content from [Contentful](#sync-with-contentful), [Zendesk](#sync-with-zendesk), [Intercom](#sync-with-intercom), [Sanity](#sync-with-sanity), [Webflow](#sync-with-webflow), [Storyblok](#sync-with-storyblok), [Braze](#sync-with-braze), [Iterable](#sync-with-iterable), [Customer.io](#sync-with-customerio), [Loops](#sync-with-loops), [HubSpot](#sync-with-hubspot), [Mailchimp](#sync-with-mailchimp), [Notion](#sync-with-notion) or [Google Drive](#sync-with-google-drive). A GitHub repository can also sync from its **Automation** settings under **Integrations → GitHub**, and a visual workflow can run a **Content sync** step.
 
 Connecting GitHub, GitLab or Bitbucket gives Platform access to repositories. It does not start a file sync or generate translations.
 
+## See everything that feeds a project
+
+A project's **Sync** page, under **Files** in the project sidebar, lists each place that content comes from or goes back to: the project's own syncs, GitHub repositories set up in **Integrations**, automations, **Content sync** steps of active visual workflows, and files that people, plugins, the CLI and the API added. Each row shows the project folder, what goes back, when it runs, what happens to new content and how the last run went. The **CLI and API** row names the API keys that sent files. Select a row's name to change it where it was set up, **Sync now** to run a sync, or **Add content** to add another place.
+
+Everyone with access to the project can open the page. Only admins and localization managers see repositories set up in **Integrations**, automations, workflows and API key names on it. The page is for native projects.
+
 ## Configure content sync
 
-1. [Connect GitLab](/platform/integrations#connect-gitlab-for-the-workspace) under **Integrations**.
-2. Open the project’s **Settings** and select **Sync**.
+1. Connect [GitHub](/platform/connections/github), [GitLab](/platform/integrations#connect-gitlab-for-the-workspace) or [Bitbucket](/platform/connections/bitbucket) under **Integrations**.
+2. Open the project’s **Sync** page and select **Add content** → **Repository or connected service**.
 3. Choose the repository, the repository folder that holds the source files, the project folder they should appear in, and the language file paths described [below](#pull-from-gitlab).
-4. Choose a schedule: only when you select **Sync now**, every hour, or every day. Then select **Save**.
+4. Choose a schedule: only when you select **Sync now**, every hour, or every day. For GitHub and Bitbucket, you can also turn on **Sync on push**. Then select **Save**.
 5. Select **Sync now** for the first run.
 6. Check the run under **Recent syncs** and confirm the source paths in **Files**.
 
-Only one sync of a project runs at a time. **GitHub** shows in the Sync settings' service picker but can't be chosen there for now.
+To change or remove a sync later, select its name on the **Sync** page. Removing a sync keeps the files it brought in.
+
+### Use several syncs in one project
+
+Add a sync for each repository, folder or branch that belongs to the project, for example a website and a mobile app that share translators. Each sync has its own schedule, runs and pull request, and different syncs can run at the same time.
+
+- Give every sync a project folder of its own. Two syncs can't use the same project folder, or one inside the other, because each run hides the files in its folder that its repository no longer has.
+- Two syncs can't read the same repository folder and branch.
+- A GitHub repository whose **Automation** settings in **Integrations** already sync into the project can't be added as well. Turn that off first.
 
 Admins, localization managers, and developers can change the sync and start it. Other members with access to the project can see its settings and runs. Sync is available on every plan.
 
-Content sync automations created on the project's **Automations** page before the Sync panel keep running. A visual workflow can also run a **Content sync** step, for GitHub, GitLab or Bitbucket, when you need more steps around it. A GitHub step sends translations that are already ready back through a pull request; review it before merging.
+Content sync automations created on the project's **Automations** page before project syncs keep running. A visual workflow can also run a **Content sync** step, for GitHub, GitLab or Bitbucket, when you need more steps around it. Each step keeps one pull request of its own and updates it on every run. The step runs only with GitHub, GitLab and Bitbucket. Every other service syncs from a project's **Sync** page.
 
 ## Pull from GitLab
 
-A workspace connected to GitLab, GitLab.com or its own server, can pull a repository's source files into a project from the project's **Sync** settings or with the visual workflow **Content sync** step, and send approved translations back as one merge request per sync.
+A workspace connected to GitLab, GitLab.com or its own server, can pull a repository's source files into a project from the project's **Sync** page or with the visual workflow **Content sync** step, and send approved translations back as one merge request per sync.
 
-1. Connect GitLab under **Integrations**, with an access token whose user or group has the Developer role on the repository (Reporter pulls only; a project marked *pull only* in the repository list can't receive merge requests). Runs use one of the workspace's connections, not a member's GitLab.com sign-in: with several connections, the Sync panel shows a **GitLab connection** field, and the sync keeps the connection it was saved with even if the default changes later.
-2. Open the project's **Settings**, select **Sync** and choose **GitLab** as the repository service; or, in a visual workflow, add a **Content sync** step and choose **GitLab** as the source. Then pick the repository.
+1. Connect GitLab under **Integrations**, with an access token whose user or group has the Developer role on the repository (Reporter pulls only; a project marked *pull only* in the repository list can't receive merge requests). Runs use one of the workspace's connections, not a member's GitLab.com sign-in: with several connections, the sync shows a **GitLab connection** field, and the sync keeps the connection it was saved with even if the default changes later.
+2. On the project's **Sync** page, add a repository and choose **GitLab** as the repository service; or, in a visual workflow, add a **Content sync** step and choose **GitLab** as the source. Then pick the repository.
 3. Set the repository folder, the project folder, and **Language file paths**: where each language's files sit under the repository folder, with `{{locale}}` standing for the language code, for example `{{locale}}.json` or `{{locale}}/pages/*.html`. Only the source language's files are imported. A code in the repository names a project language the same way as in other integrations: the same tag whatever its case (`pt-br` is `pt-BR`), or the one project language of that family (`fr` for `fr-FR`); where the project has two, such as `en-US` and `en-GB`, a plain `en` file is skipped.
 4. Leave **Branch** empty to read the repository's default branch.
 
 Each run reads the branch's latest commit. A file whose content hasn't changed since the last run isn't imported again, though its strings are still checked against the text already known. Keys the repository no longer has, and whole files it dropped, are hidden in the project, not deleted, so their translations stay and translation jobs skip them; a key that comes back is shown again.
 
-By default the repository's source text replaces the project's whenever the file changed. With the project setting **Allow source text editing** on, a run keeps source text edited in the project, takes changes made in the repository, and reports a string as a clash when both sides changed it differently, keeping the project's text; see [Edit source text in Hyperlocalise](/platform/guides/update-source-content#edit-source-text-in-hyperlocalise). **Recent syncs** in the Sync settings, or the step's output in a visual workflow, lists the hidden keys and the clashes per file and counts the files that were not imported: a path that matched no language, a format the sync can't read, or a second copy of a source file under another language code.
+By default the repository's source text replaces the project's whenever the file changed. With the project setting **Allow source text editing** on, a run keeps source text edited in the project, takes changes made in the repository, and reports a string as a clash when both sides changed it differently, keeping the project's text; see [Edit source text in Hyperlocalise](/platform/guides/update-source-content#edit-source-text-in-hyperlocalise). **Recent syncs** on the sync's page, or the step's output in a visual workflow, lists the hidden keys and the clashes per file and counts the files that were not imported: a path that matched no language, a format the sync can't read, or a second copy of a source file under another language code.
 
 ### What goes back to GitLab
 
-After the pull, each run writes one language file per source file and target language, named the way the repository already names that language (`fr.json` stays `fr.json`; a language with no file yet gets the project's tag written the repository's way, such as `de-DE.json` or `de_DE.json`), to one branch per sync, rebuilt on the current target each run, and opens a merge request from it or updates the open one. Only approved translations go, and only where they differ from what the repository has: a key with none keeps whatever the repository's language file had, a language file's own extra keys (such as plural forms) and settings stay, keys you hid in the editor keep the repository's text (or the source's), and keys the repository dropped are never written back. A list with an item that has no translation yet is left as the repository has it, and **Recent syncs** says so. A Flutter ARB file gets its own language in `@@locale`. JSON files keep the source file's nesting and the language file's indentation. An HTML page is sent whole, once every segment in it is approved; until then **Recent syncs** says how many language files with some approved text wait. Other formats, and files that can't be read, are counted as not sent. When nothing changes the merge request is left as it is, and every run links to it; if a translation is taken back out of approval and the merge request still carries it, the run closes that merge request, saying why above whatever its description said. A sent JSON file follows the source file's key order and JSON escaping, so the first merge request for a file written another way shows that reordering too. A merge request you close stays closed until the translations to send change; one the run closed itself says why in its description and never holds the next one back. Where two source files would name the same language file, or a target language's file would be the source file itself, neither is sent, and the run says so. If GitLab refuses the write (a token without the `api` scope, a project rule), the run still succeeds with the pull and says why translations weren't sent. Make translation fixes in Hyperlocalise rather than in the merge request, which is rebuilt on each run; its title is left alone, so marking it as a draft holds it.
+After the pull, each run writes one language file per source file and target language, named the way the repository already names that language (`fr.json` stays `fr.json`; a language with no file yet gets the project's tag written the repository's way, such as `de-DE.json` or `de_DE.json`), to one branch per sync, rebuilt on the current target each run, and opens a merge request from it or updates the open one. Only approved translations go, and only where they differ from what the repository has: a key with none keeps whatever the repository's language file had, a language file's own extra keys (such as plural forms) and settings stay, keys you hid in the editor keep the repository's text (or the source's), and keys the repository dropped are never written back. A list with an item that has no translation yet is left as the repository has it, and **Recent syncs** says so. A Flutter ARB file gets its own language in `@@locale`. JSON files keep the source file's nesting and the language file's indentation. An HTML page is sent whole, once every segment in it is approved; until then **Recent syncs** says how many language files with some approved text wait. Office documents and Lottie animations are sent the same way, whole once approved. YAML, PO, XLIFF, Android XML, Apple `.strings` and `.xcstrings`, properties, CSV, Markdown and the other string formats are written into the source file's own shape, as downloads are: approved translations go in, and a string with none keeps the text the repository's language file has for it (or the source's, when the language file doesn't exist yet). Subtitles, PDFs and media, and files that can't be read, are counted as not sent. When nothing changes the merge request is left as it is, and every run links to it; if a translation is taken back out of approval and the merge request still carries it, the run closes that merge request, saying why above whatever its description said. A sent JSON file follows the source file's key order and JSON escaping, so the first merge request for a file written another way shows that reordering too. A merge request you close stays closed until the translations to send change; one the run closed itself says why in its description and never holds the next one back. Where two source files would name the same language file, or a target language's file would be the source file itself, neither is sent, and the run says so. If GitLab refuses the write (a token without the `api` scope, a project rule), the run still succeeds with the pull and says why translations weren't sent. Make translation fixes in Hyperlocalise rather than in the merge request, which is rebuilt on each run; its title is left alone, so marking it as a draft holds it.
 
-With **Allow source text editing** on, the same merge request also writes the project's source text into the repository's JSON, JSONC and ARB source files, wherever it was edited in Hyperlocalise or kept in a clash, so merging it brings the repository in line. Only the edited strings change; the rest of the file stays as it is. Strings hidden in the editor and keys the repository dropped are left as the file has them, and so is a list item that clashes, since an item added above it in the repository may have moved it. **Recent syncs** counts the source files sent, and the merge request's description says when it changes source text. A GitHub sync doesn't write source text back.
+With **Allow source text editing** on, the same merge request also writes the project's source text into the repository's JSON, JSONC and ARB source files, wherever it was edited in Hyperlocalise or kept in a clash, so merging it brings the repository in line. Only the edited strings change; the rest of the file stays as it is. Strings hidden in the editor and keys the repository dropped are left as the file has them, and so is a list item that clashes, since an item added above it in the repository may have moved it. **Recent syncs** counts the source files sent, and the merge request's description says when it changes source text.
+
+### Import existing translations
+
+Turn on **Import existing translations** to bring in the language files the repository already has, so onboarding doesn't translate them again. A language file is imported only while the project has no translations of its source file for that language, so later runs never put the repository's copy over work done in Hyperlocalise. Imported text goes into review; turn on **Mark imported translations approved** to approve it instead. Approved translations, and hidden or locked strings, are never overwritten. **Recent syncs** counts the files queued, skipped and not read.
+
+## Pull from GitHub
+
+A GitHub sync works the same way as a [GitLab sync](#pull-from-gitlab): it reads the repository through the Hyperlocalise GitHub app, imports only the source language's files named by **Language file paths**, hides keys the repository dropped, and sends approved translations back as one pull request per sync, updated in place on each run. Leave **Branch** empty to read the repository's default branch. Without push access the sync pulls only.
+
+In a project sync, choose **GitHub** as the repository service and pick one of the repositories enabled under **Integrations → GitHub**. Turn on **Sync on push** to run the sync each time someone pushes to the branch it reads, as well as on its schedule or with **Sync now**. A push that arrives during a sync starts one more sync when that one ends.
+
+A GitHub sync saved before it had language file paths fails until you add them, so that it never imports its own language files as source files again.
 
 
 ## Pull from Bitbucket
 
-A workspace connected to Bitbucket Cloud can pull a repository's source files into a project from the project's **Sync** settings, and send approved translations back as one pull request per sync.
+A workspace connected to Bitbucket Cloud can pull a repository's source files into a project from the project's **Sync** page, and send approved translations back as one pull request per sync.
 
 1. An admin [connects Bitbucket](/platform/connections/bitbucket) once for the workspace under **Integrations**, with an account that can write to the repository and open pull requests (an account that can only read pulls files only). Every project sync uses that connection.
-2. Open the project's **Settings**, select **Sync**, choose **Bitbucket** as the repository service and pick the repository; or, in a visual workflow, add a **Content sync** step and choose **Bitbucket** as the source.
+2. On the project's **Sync** page, add a repository, choose **Bitbucket** as the repository service and pick the repository; or, in a visual workflow, add a **Content sync** step and choose **Bitbucket** as the source.
 3. Fill in the repository folder, the branch (empty reads the repository's main branch), the language file paths and the project folder the same way as [for GitLab](#pull-from-gitlab).
-4. Optionally turn on **Sync on push** to run the sync each time someone pushes to that branch, as well as on its schedule or with **Sync now**. Hyperlocalise adds a webhook to the repository for this, so the connected Bitbucket account needs admin access to the repository; turning the option off, choosing another repository or removing the sync removes the webhook. Runs started this way show **On push** under **Recent syncs**.
+4. Optionally turn on **Sync on push** to run the sync each time someone pushes to that branch, as well as on its schedule or with **Sync now**. Hyperlocalise adds a webhook to the repository for this, so the connected Bitbucket account needs admin access to the repository; turning the option off, choosing another repository or removing the sync removes the webhook. Runs started this way show **On push** under **Recent syncs**. A push that arrives during a sync starts one more sync when that one ends.
 
 Everything described for GitLab above applies: which files are imported, keys the repository dropped being hidden, and what goes back. Bitbucket calls the review a pull request. The sync's branch is made again on the current target whenever what it carries changes; if Bitbucket declines the open pull request when that happens, the run opens a new one. A pull request you decline stays declined until the translations to send change.
+
+## Sync with Contentful
+
+A Contentful sync brings the published entries of the content types you choose into the project as files, so people can translate and review them like any other file. It then sends approved translations back into the entries.
+
+1. An admin [connects the Contentful space](/platform/connections/contentful) under **Integrations**.
+2. On the project's **Sync** page, select **Add content** → **Repository or connected service**, and choose **Contentful** as the service.
+3. Choose the connection and the content types. Two syncs of one project can't bring in the same content type of a connection.
+4. Choose a schedule. To also run the sync each time someone publishes an entry of these content types, turn on **Sync on publish**. Then select **Add sync** and **Sync now**.
+
+Each entry becomes one file, named after its title, in a folder for its content type. Each text field is one string, and each item of a list and each paragraph of a rich text field is a string of its own. Formatting and links in a paragraph show as tags such as `<b>` and `<a>`, which the translation must keep. The sync reads only localized fields, and leaves out images, JSON objects and fields with a fixed list of values.
+
+An entry must be published once to come in. The sync reads the text that editors see in Contentful, which includes edits made since the entry was last published. The strings of an entry that is unpublished, archived or deleted are hidden in the project, not deleted, and show again when it is published. **Sync on publish** uses the webhook of the Contentful connection, so the connection's token needs permission to manage webhooks in the space. An entry that is published during a sync starts one more sync when that one ends. Unpublishing an entry starts no sync; the next run hides its strings.
+
+A large space can take several runs to come in, and **Recent syncs** says how many entries are left.
+
+Approved translations go into the entry as a draft. Hyperlocalise never publishes. A field with several strings is sent once all of them are approved. A translation that someone wrote or changed in Contentful is never replaced, and **Recent syncs** counts those. To work on the translations Contentful already has, turn on **Import existing translations** before the first run. Languages that the space has no locale for are listed and skipped.
+
+If you also have a Contentful automation, don't use it for the same content types and languages as a sync.
+
+## Sync with Zendesk
+
+A Zendesk sync brings help center articles, with the names of their sections and categories, into the project. One file holds one article.
+
+1. An admin [connects Zendesk](/platform/connections/zendesk) under **Integrations**.
+2. On the project's **Sync** page, select **Add content** → **Repository or connected service**, and choose **Zendesk**.
+3. Choose the connection. With no sections chosen, the whole help center comes in. Choose sections to bring in only their articles and the sections inside them.
+4. Turn on **Draft articles** to bring in articles that aren't published yet.
+5. Choose a schedule, then select **Add sync** and **Sync now**.
+
+Approved translations go back once every string of an article is approved. They are saved as drafts, unless you turn on **Publish**. Text that someone wrote or changed in Zendesk is never replaced. Translations that Zendesk already has come in while the project has none for that language.
+
+## Sync with Intercom
+
+An Intercom sync brings the articles of a Help Center into the project. One file holds one article.
+
+1. [Connect your Intercom account](/platform/connections/intercom) under **Integrations**.
+2. On the project's **Sync** page, select **Add content** → **Repository or connected service**, and choose **Intercom**.
+3. Choose the Help Center. With no collections chosen, all its articles come in. Choose collections to bring in only their articles.
+4. Turn on **Draft articles** to bring in articles that aren't published yet.
+5. Choose a schedule, then select **Add sync** and **Sync now**.
+
+The Help Center needs the project's source language. Once every string of an article is approved for a language, that translation goes back to the article as a draft. Text that someone wrote or changed in Intercom is never replaced.
+
+## Sync with Sanity
+
+A Sanity sync brings the documents of the types you choose into the project, one file each.
+
+1. [Connect your Sanity account](/platform/connections/sanity) under **Integrations**.
+2. On the project's **Sync** page, select **Add content** → **Repository or connected service**, and choose **Sanity**.
+3. Choose the dataset, then the document types. The list has the types that Sanity keeps in several languages.
+4. Turn on **Drafts** to bring in text that isn't published yet.
+5. Choose a schedule, then select **Add sync** and **Sync now**.
+
+The sync reads the languages from the dataset's `locale` documents, or from the documents themselves. One of them has to match the project's source language. Once every string of a document is approved for a language, that translation goes back as a draft. Text that someone wrote or changed in Sanity is never replaced.
+
+## Sync with Webflow
+
+A Webflow sync brings the items of CMS collections into the project, one file each.
+
+1. An admin [connects the Webflow site](/platform/connections/webflow) under **Integrations**.
+2. On the project's **Sync** page, select **Add content** → **Repository or connected service**, and choose **Webflow**.
+3. Choose the connection, then the collections.
+4. Choose a schedule, then select **Add sync** and **Sync now**.
+
+Once every string of an item is approved for a language, that translation goes back to the item as a draft, unless you turn on **Publish**. Text that someone wrote or changed in Webflow is never replaced.
+
+## Sync with Storyblok
+
+A Storyblok sync brings stories into the project, one file each. The plan of the space has to include translation export.
+
+1. An admin [connects the Storyblok space](/platform/connections/storyblok) under **Integrations**.
+2. On the project's **Sync** page, select **Add content** → **Repository or connected service**, and choose **Storyblok**.
+3. Choose the connection. With no folders chosen, every story of the connection comes in. Choose folders to bring in only their stories and those of the folders inside them.
+4. Choose a schedule, then select **Add sync** and **Sync now**.
+
+Once every string of a story is approved for a language, that translation goes back to the story, and you publish it in Storyblok. Text that someone wrote or changed there is never replaced.
+
+## Sync with Braze
+
+A Braze sync brings email templates, Content Blocks, and draft campaigns and Canvases into the project, one file each.
+
+1. [Connect your Braze account](/platform/connections/braze) under **Integrations**.
+2. On the project's **Sync** page, select **Add content** → **Repository or connected service**, and choose **Braze**.
+3. Choose what to bring in. Campaigns and Canvases are in the list when they are drafts and the API key may read them. They need translation tags and languages in Braze first, see [Braze Campaigns and Canvas](/platform/connections/braze#braze-campaigns-and-canvas).
+4. Choose a schedule, then select **Add sync** and **Sync now**.
+
+Once every string of a file is approved for a language, a template or Content Block gets a copy for that language, such as `Welcome_fr-FR`, and a campaign or Canvas gets the translation in its draft. Text that someone changed in Braze is never replaced.
+
+## Sync with Iterable
+
+An Iterable sync brings templates and snippets into the project, one file each.
+
+1. [Connect your Iterable account](/platform/connections/iterable) under **Integrations**.
+2. On the project's **Sync** page, select **Add content** → **Repository or connected service**, and choose **Iterable**.
+3. Choose the templates and snippets. Add the project's languages under **Project Settings** in Iterable first.
+4. Choose a schedule, then select **Add sync** and **Sync now**.
+
+Once every string of a file is approved for a language, that translation goes to the template, or to a snippet of its own. Iterable has no drafts, so it uses the text from the next send. Text that someone wrote or changed in Iterable is never replaced.
+
+## Sync with Customer.io
+
+A Customer.io sync brings the messages of campaigns, broadcasts, newsletters and transactional messages into the project, one file each.
+
+1. [Connect your Customer.io account](/platform/connections/customer-io) under **Integrations**.
+2. On the project's **Sync** page, select **Add content** → **Repository or connected service**, and choose **Customer.io**.
+3. Choose what to bring in. Add the languages to each message in Customer.io first, so that its translations have a place.
+4. Choose a schedule, then select **Add sync** and **Sync now**.
+
+Once every string of a message is approved for a language, that translation goes to the message. Design Studio emails get a draft. Customer.io uses the other messages from the next send. Text that someone changed in Customer.io is never replaced.
+
+## Sync with Loops
+
+A Loops sync brings the emails of campaigns and workflows, and transactional emails, into the project, one file each.
+
+1. [Connect your Loops account](/platform/connections/loops) under **Integrations**.
+2. On the project's **Sync** page, select **Add content** → **Repository or connected service**, and choose **Loops**.
+3. With nothing chosen, every email comes in, also ones added later. Choose emails to bring in only those.
+4. Choose a schedule, then select **Add sync** and **Sync now**.
+
+Once every string of an email is approved for a language, Loops gets an unpublished copy of it, such as `Welcome [fr-FR]`. A copy that someone changed in Loops is never replaced.
+
+## Sync with HubSpot
+
+A HubSpot sync brings marketing emails, blog posts and forms into the project, one file each.
+
+1. [Connect your HubSpot account](/platform/connections/hubspot) under **Integrations**.
+2. On the project's **Sync** page, select **Add content** → **Repository or connected service**, and choose **HubSpot**.
+3. Choose the emails, blog posts and forms. Add the languages to the blog in HubSpot first, so that its posts have a place.
+4. Choose a schedule, then select **Add sync** and **Sync now**.
+
+Once every string of a file is approved for a language, an email or blog post gets a draft in that language, and a form gets a form of its own. Text that someone changed in HubSpot is never replaced.
+
+## Sync with Mailchimp
+
+A Mailchimp sync brings campaigns and HTML templates into the project, one file each.
+
+1. [Connect your Mailchimp account](/platform/connections/mailchimp) under **Integrations**.
+2. On the project's **Sync** page, select **Add content** → **Repository or connected service**, and choose **Mailchimp**.
+3. With nothing chosen, every campaign and template comes in. Choose some to bring in only those. For a template made with drag and drop, choose a campaign that uses it.
+4. Choose a schedule, then select **Add sync** and **Sync now**.
+
+Once every string of a file is approved for a language, Mailchimp gets a draft in that language, such as `Welcome [fr-FR]`. Nothing is sent, and a draft that someone changed is never replaced.
+
+## Sync with Notion
+
+A Notion sync brings pages, and the rows of databases, into the project as one file each.
+
+1. [Connect your Notion account](/platform/connections/notion-pages) under **Integrations**, and share the pages with it.
+2. On the project's **Sync** page, select **Add content** → **Repository or connected service**, and choose **Notion**.
+3. Choose pages and databases. Search by title, or paste the link of a page. Turn on **Subpages** to bring in the pages inside them too.
+4. Choose a schedule, then select **Add sync** and **Sync now**.
+
+Once every string of a page is approved, its translation goes to a page of its own in Notion, one per language. The original isn't changed, and text that someone changed on a translated page is never replaced.
+
+## Sync with Google Drive
+
+A Google Drive sync brings in every file of the folders you choose, also from the folders inside them.
+
+1. Connect your account and add folders or files under **Integrations → [Google Drive](/integrations/google-drive)**.
+2. On the project's **Sync** page, select **Add content** → **Repository or connected service**, and choose **Google Drive**.
+3. Choose from the folders and files that you added. Those a colleague added aren't in the list, because the sync reads with your account.
+4. Choose a schedule, then select **Add sync** and **Sync now**.
+
+Approved translations go to a folder for each language, beside the original file. A file goes once at least one of its strings is approved, and the others keep their source text until then.
+
+### Whose account a sync uses
+
+Contentful, Zendesk, Webflow and Storyblok syncs use a connection of the workspace. The other services use the account of the person who chose the content, and the sync's page shows whose it is. A colleague can change the schedule without taking the sync over. When they choose other content, or change whether subpages or drafts come in, the sync runs with their account from then on.
+
+A project can have several syncs of one service, each with its own content and schedule. Two of them can't bring in the same section, collection, document type, message, page or folder, and one sync holds at most 50 of them. If you also have an automation for the same service, don't use it for the same content and languages as a sync.
+
 ## Connect the translation step
 
 Content sync itself does not create translation jobs. Add a [Source upload automation](/platform/automation/create-automation) or [request a translation](/platform/translation/start) after the source arrives. Review the translations before the next outbound sync.

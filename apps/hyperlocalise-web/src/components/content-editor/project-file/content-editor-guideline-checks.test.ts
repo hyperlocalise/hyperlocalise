@@ -13,19 +13,21 @@
 
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import type { ContentEditorFormatCheck } from "@/components/content-editor/shared/types";
+import type { ContentEditorFormatCheck } from "@/packages/strings/describing-strings/string-types";
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 
 import {
   fetchEditorGuidelineChecks,
   fetchEditorGuidelineExplain,
-  guidelineCheckNeedsExplain,
   guidelineFormatChecks,
-  mergeGuidelineFormatChecks,
   qaSaveBlockingChecks,
-  replaceGuidelineFormatCheck,
 } from "./content-editor-guideline-checks";
+import {
+  mergeGuidelineFormatChecks,
+  replaceGuidelineFormatCheck,
+} from "@/packages/content-editor/showing-checks/guideline-check-rules";
+import { guidelineCheckNeedsExplain } from "@/packages/content-editor/showing-checks/guideline-check-rules";
 
 const lengthCheck: ContentEditorFormatCheck = {
   id: "length",
@@ -317,7 +319,7 @@ describe("fetchEditorGuidelineExplain", () => {
           passageId: "p1",
         },
       ],
-      passages: [],
+      passages: [{ id: "p1", documentId: "d1", text: "Address the reader as vous.\n" }],
       searchAvailable: true,
       model: "openai/gpt-6-luna",
     });
@@ -334,6 +336,7 @@ describe("fetchEditorGuidelineExplain", () => {
         appliesToText: "Peux-tu aider ?",
         appliesToLocale: "fr-FR",
         passageId: "p1",
+        passageText: "Address the reader as vous.",
       },
     ]);
     expect(explain).toHaveBeenCalledWith(

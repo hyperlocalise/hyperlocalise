@@ -1,9 +1,22 @@
-load("@rules_go//go:def.bzl", "go_library")
+load("@rules_go//go:def.bzl", "go_library", "go_test")
 
 go_library(
     name = "lilt",
-    srcs = glob(["*.go"], exclude = ["*_test.go"]),
+    srcs = [
+        "adapter.go",
+        "http_client.go",
+        "xliff.go",
+    ],
     importpath = "github.com/hyperlocalise/hyperlocalise/internal/i18n/storage/lilt",
-    visibility = ["//visibility:public"],
+    visibility = ["//:__subpackages__"],
+    deps = ["//internal/i18n/storage"],
+)
+
+go_test(
+    name = "lilt_test",
+    srcs = [
+        "adapter_test.go",
+    ],
+    embed = [":lilt"],
     deps = ["//internal/i18n/storage"],
 )

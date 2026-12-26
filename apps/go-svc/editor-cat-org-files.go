@@ -49,7 +49,7 @@ func (api *editorCatAPI) postOrgEditorFile(w http.ResponseWriter, r *http.Reques
 		writeEditorCatError(w, r, "origin_guard", editorCatFailure(403, "forbidden", "Cross-origin request denied"))
 		return
 	}
-	if api.pool == nil || api.objects == nil {
+	if api.Pool == nil || api.objects.ObjectStorage() == nil {
 		writeEditorCatError(w, r, "availability", editorCatFailure(503, "editor_unavailable", "Editor service unavailable"))
 		return
 	}
@@ -70,7 +70,7 @@ func (api *editorCatAPI) postOrgEditorFile(w http.ResponseWriter, r *http.Reques
 		writeEditorCatError(w, r, "resolve_actor", err)
 		return
 	}
-	if !actor.canRead() {
+	if !actor.CanRead() {
 		writeEditorCatError(w, r, "forbidden", editorCatFailure(403, "forbidden", "Insufficient permissions"))
 		return
 	}
@@ -98,7 +98,7 @@ func (api *editorCatAPI) postOrgEditorFile(w http.ResponseWriter, r *http.Reques
 
 	var projectID *string
 	if raw := strings.TrimSpace(editorCatFormValue(r.MultipartForm.Value, "projectId")); raw != "" {
-		project, err := api.ownedProject(ctx, actor, raw)
+		project, err := api.OwnedProject(ctx, actor, raw)
 		if err != nil {
 			writeEditorCatError(w, r, "project", err)
 			return
@@ -115,7 +115,7 @@ func (api *editorCatAPI) postOrgEditorFile(w http.ResponseWriter, r *http.Reques
 	editorJSON(ctx, w, http.StatusCreated, map[string]any{
 		"file": map[string]any{
 			"id":          storedID,
-			"url":         orgEditorFilePath(actor.organizationSlug, storedID),
+			"url":         orgEditorFilePath(actor.OrganizationSlug, storedID),
 			"filename":    filename,
 			"contentType": contentType,
 			"byteSize":    len(content),
@@ -161,11 +161,11 @@ func (api *editorCatAPI) insertOrgEditorStoredFile(
 	storedID := "file_" + uuid.NewString()
 	objectKey := fmt.Sprintf(
 		"editor-uploads/%s/%s/%s",
-		actor.organizationID,
+		actor.OrganizationID,
 		storedID,
 		path.Base(filename),
 	)
-	ref, _, err := api.objects.Put(ctx, objectstore.PutInput{
+	ref, _, err := api.objects.ObjectStorage().Put(ctx, objectstore.PutInput{
 		Key:         objectKey,
 		Body:        bytes.NewReader(content),
 		Size:        int64(len(content)),
@@ -181,12 +181,12 @@ func (api *editorCatAPI) insertOrgEditorStoredFile(
 	if projectID != nil {
 		projectValue = *projectID
 	}
-	_, err = api.pool.Exec(ctx, `
+	_, err = api.Pool.Exec(ctx, `
         insert into stored_files (
             id, organization_id, project_id, created_by_user_id, role, source_kind,
             storage_provider, storage_key, storage_url, filename, content_type, byte_size, sha256, metadata
         ) values ($1,$2,$3,$4,'asset','editor_upload',$5,$6,$7,$8,$9,$10,$11,$12::jsonb)`,
-		storedID, actor.organizationID, projectValue, actor.userID,
+		storedID, actor.OrganizationID, projectValue, actor.UserID,
 		ref.LocationID, ref.Key, storageURL, filename, contentType, len(content), hex.EncodeToString(sum[:]), string(metaJSON),
 	)
 	if err != nil {
@@ -197,7 +197,7 @@ func (api *editorCatAPI) insertOrgEditorStoredFile(
 
 func (api *editorCatAPI) serveOrgEditorFile(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
-	if api.pool == nil {
+	if api.Pool == nil {
 		writeEditorCatError(w, r, "availability", editorCatFailure(503, "editor_unavailable", "Editor service unavailable"))
 		return
 	}
@@ -235,7 +235,7 @@ func (api *editorCatAPI) serveOrgEditorFile(w http.ResponseWriter, r *http.Reque
 		return
 	}
 
-	body, contentType, filename, err := api.readEditorCatStoredFile(ctx, actor.organizationID, fileID)
+	body, contentType, filename, err := api.readEditorCatStoredFile(ctx, actor.OrganizationID, fileID)
 	if err != nil {
 		writeEditorCatError(w, r, "read", err)
 		return
@@ -266,11 +266,11 @@ func (api *editorCatAPI) mayReadOrgEditorFile(ctx context.Context, actor editorC
 	var createdBy *string
 	var projectID *string
 	var role string
-	err := api.pool.QueryRow(ctx, `
+	err := api.Pool.QueryRow(ctx, `
         select created_by_user_id, project_id, role
         from stored_files
         where id=$1 and organization_id=$2
-        limit 1`, fileID, actor.organizationID,
+        limit 1`, fileID, actor.OrganizationID,
 	).Scan(&createdBy, &projectID, &role)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, nil
@@ -281,7 +281,7 @@ func (api *editorCatAPI) mayReadOrgEditorFile(ctx context.Context, actor editorC
 	if role != "asset" {
 		return false, nil
 	}
-	if !actor.canRead() {
+	if !actor.CanRead() {
 		return false, nil
 	}
 	if projectID == nil || strings.TrimSpace(*projectID) == "" {
@@ -291,12 +291,12 @@ func (api *editorCatAPI) mayReadOrgEditorFile(ctx context.Context, actor editorC
 		if createdBy == nil {
 			return true, nil
 		}
-		return *createdBy == actor.userID || actor.hasOrgWideProjectAccess(), nil
+		return *createdBy == actor.UserID || actor.HasOrgWideProjectAccess(), nil
 	}
-	_, err = api.ownedProject(ctx, actor, *projectID)
+	_, err = api.OwnedProject(ctx, actor, *projectID)
 	if err != nil {
 		var failure *editorCatError
-		if errors.As(err, &failure) && failure.status == http.StatusNotFound {
+		if errors.As(err, &failure) && failure.Status == http.StatusNotFound {
 			return false, nil
 		}
 		return false, err

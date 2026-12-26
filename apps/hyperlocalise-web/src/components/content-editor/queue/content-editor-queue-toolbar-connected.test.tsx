@@ -25,6 +25,8 @@ import { createCatWorkspace } from "@/components/content-editor/workspace/conten
 
 import { ContentEditorGroupingProvider } from "@/components/content-editor/groups/content-editor-grouping-context";
 
+import { applyContentEditorLayoutPreset } from "@/packages/content-editor/arranging-panels/layout-store.fixture";
+
 import { ContentEditorQueueToolbarConnected } from "./content-editor-queue-toolbar-connected";
 import { CAT_QUEUE_TOOLBAR_HOST_ID } from "./content-editor-queue-toolbar-host";
 
@@ -38,7 +40,7 @@ describe("ContentEditorQueueToolbarConnected", () => {
     );
     workspace.setSelectionMode(true, { persist: false });
     workspace.toggleSegmentChecked("seg-02", true);
-    workspace.ui.setViewMode("multilingual", { persistViewMode: false });
+    applyContentEditorLayoutPreset(workspace.layout, "all-languages");
 
     renderWithContentEditorProviders(
       <ContentEditorWorkspaceContext.Provider value={workspace}>
@@ -48,7 +50,7 @@ describe("ContentEditorQueueToolbarConnected", () => {
 
     expect(screen.getByRole("button", { name: "Approve in German (Germany)" })).toBeInTheDocument();
 
-    act(() => workspace.ui.setViewMode("side-by-side", { persistViewMode: false }));
+    act(() => applyContentEditorLayoutPreset(workspace.layout, "sidebars"));
 
     expect(screen.getByRole("button", { name: "Approve selected" })).toBeInTheDocument();
   });
@@ -68,7 +70,7 @@ describe("ContentEditorQueueToolbarConnected", () => {
           fileContext: { sourcePath: "help-center-faq.docx" },
         }),
       );
-      workspace.ui.setViewMode("file", { persistViewMode: false });
+      applyContentEditorLayoutPreset(workspace.layout, "visual", "visual");
       const changeView = vi.fn();
       const toolbar = (
         <ContentEditorWorkspaceContext.Provider value={workspace}>
@@ -110,8 +112,9 @@ describe("ContentEditorQueueToolbarConnected", () => {
       expect(screen.queryByRole("button", { name: "Approve selected" })).not.toBeInTheDocument();
 
       await user.click(trigger);
-      await user.click(
-        await screen.findByRole("menuitemradio", { name: "Merge identical strings" }),
+      await user.selectOptions(
+        await screen.findByRole("combobox", { name: "Grouping" }),
+        "Merge identical strings",
       );
       expect(changeView).toHaveBeenCalledWith("grouped");
     });

@@ -141,7 +141,10 @@ describe("executeVisualWorkflowNode AI step metering", () => {
         message: AI_CREDIT_EXHAUSTED_MESSAGE,
       },
     });
-    expect(mocks.ensureAiFeaturesAllowed).toHaveBeenCalledWith({ organizationId });
+    expect(mocks.ensureAiFeaturesAllowed).toHaveBeenCalledWith({
+      organizationId,
+      projectId: null,
+    });
     expect(mocks.resolveModel).not.toHaveBeenCalled();
     expect(mocks.generateText).not.toHaveBeenCalled();
     expect(mocks.trackAiCallTokenUsage).not.toHaveBeenCalled();

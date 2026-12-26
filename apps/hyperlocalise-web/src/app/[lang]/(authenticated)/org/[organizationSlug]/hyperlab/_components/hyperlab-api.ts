@@ -16,8 +16,7 @@ import { useMemo } from "react";
 
 import type { HyperlabGoSvcClient } from "@/lib/go-svc/go-svc-client";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-
-export type { HyperlabGoSvcClient };
+import { HyperlabRequestError } from "@/packages/hyperlab/explaining-failures/request-error";
 
 export function useHyperlabClient(): HyperlabGoSvcClient {
   const { client } = useGoSvcClient();
@@ -34,6 +33,11 @@ export const hyperlabQueryKeys = {
   audiences: (organizationSlug: string) => ["hyperlab-audiences", organizationSlug] as const,
   audience: (organizationSlug: string, audienceId: string) =>
     ["hyperlab-audience", organizationSlug, audienceId] as const,
+  /** Every experiment's readiness, so a shared change can refresh them together. */
+  readiness: (organizationSlug: string, experimentId: string) =>
+    ["hyperlab-readiness", organizationSlug, experimentId] as const,
+  activity: (organizationSlug: string, experimentId: string) =>
+    ["hyperlab-experiment-activity", organizationSlug, experimentId] as const,
   assignments: (organizationSlug: string) => ["hyperlab-assignments", organizationSlug] as const,
   keys: (organizationSlug: string) => ["hyperlab-keys", organizationSlug] as const,
   otaDistributions: (organizationSlug: string) =>
@@ -44,99 +48,15 @@ export async function readHyperlabJson<T>(response: Response, fallbackMessage: s
   const body = (await response.json().catch(() => ({}))) as T & {
     message?: string;
     error?: string;
+    details?: unknown;
   };
   if (!response.ok) {
-    throw new Error(body.message || body.error || fallbackMessage);
+    throw new HyperlabRequestError(
+      body.message || body.error || fallbackMessage,
+      response.status,
+      body.error ?? null,
+      body.details,
+    );
   }
   return body;
 }
-
-export type HyperlabFlag = {
-  id: string;
-  key: string;
-  description: string | null;
-  kind: "experiment" | "config";
-  createdAt: string;
-  updatedAt: string;
-};
-
-export type HyperlabFlagConfig = {
-  flagId: string;
-  value: unknown;
-};
-
-export type HyperlabAudience = {
-  id: string;
-  name: string;
-  description: string | null;
-  criterion: unknown;
-  createdAt: string;
-  updatedAt: string;
-};
-
-export type HyperlabExperiment = {
-  id: string;
-  name: string;
-  status: "draft" | "active" | "archived";
-  kind: "toggle" | "ab";
-  audienceId: string | null;
-  rolloutPercentage: number;
-  startAt: string;
-  endAt: string;
-  timezone: string;
-  createdAt: string;
-  updatedAt: string;
-};
-
-export type HyperlabVariantOta = {
-  distributionId: string;
-  hash: string;
-  branch: string;
-  format: string;
-  name: string;
-};
-
-export type HyperlabOtaDistribution = {
-  id: string;
-  name: string;
-  hash: string;
-  branch: string;
-  format: string;
-  projectId: string;
-  projectName: string;
-};
-
-export type HyperlabVariant = {
-  id: string;
-  experimentId: string;
-  key: string;
-  audienceId: string | null;
-  rolloutPercentage: number;
-  isControl: boolean;
-  ota?: HyperlabVariantOta | null;
-};
-
-export type HyperlabAllocation = {
-  id: string;
-  variantId: string;
-  start: number;
-  end: number;
-};
-
-export type HyperlabAssignment = {
-  id: string;
-  flagId: string;
-  variantId: string;
-  enabled: boolean;
-  payload: unknown;
-};
-
-export type HyperlabClientKey = {
-  id: string;
-  name: string;
-  keyPrefix: string;
-  lastUsedAt: string | null;
-  revokedAt: string | null;
-  createdAt: string;
-  secret?: string;
-};

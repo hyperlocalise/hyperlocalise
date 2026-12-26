@@ -12,166 +12,42 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import Link from "next/link";
-import type { ReactNode } from "react";
-import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
+import { useIntl } from "react-intl";
 
-import { AgentPulse } from "@/components/ai-elements/agent-pulse";
-import type { WorkspaceAutomationSetupStep } from "@/lib/agents/workspace-automation-setup-steps";
-import type { WorkspaceAutomationSkillIntegration } from "@/lib/agents/workspace-automation-skills";
-import { assertNever } from "@/lib/primitives/assert-never/assert-never";
+import { AssistantSummary } from "@/packages/automations/asking-the-assistant/assistant-summary";
 
-import { automationAssistantMessages as messages } from "./automation-assistant.messages";
 import { useAutomationAssistant } from "./automation-assistant-provider";
-import { workspaceAutomationFormMessages } from "./workspace-automation-form.messages";
+import { AUTOMATION_ASSISTANT_INTEGRATION_LABELS } from "./automation-assistant-words";
 
-export const AUTOMATION_ASSISTANT_INTEGRATION_LABELS: Record<
-  WorkspaceAutomationSkillIntegration,
-  MessageDescriptor
-> = {
-  github: workspaceAutomationFormMessages.skillIntegrationGithub,
-  crowdin: workspaceAutomationFormMessages.skillIntegrationCrowdin,
-  contentful: workspaceAutomationFormMessages.skillIntegrationContentful,
-  intercom: workspaceAutomationFormMessages.skillIntegrationIntercom,
-  sanity: workspaceAutomationFormMessages.skillIntegrationSanity,
-  webflow: workspaceAutomationFormMessages.skillIntegrationWebflow,
-  storyblok: workspaceAutomationFormMessages.skillIntegrationStoryblok,
-  google_drive: workspaceAutomationFormMessages.skillIntegrationGoogleDrive,
-  braze: workspaceAutomationFormMessages.skillIntegrationBraze,
-  customer_io: workspaceAutomationFormMessages.skillIntegrationCustomerIo,
-  iterable: workspaceAutomationFormMessages.skillIntegrationIterable,
-  loops: workspaceAutomationFormMessages.skillIntegrationLoops,
-  hubspot: workspaceAutomationFormMessages.skillIntegrationHubspot,
-  mailchimp: workspaceAutomationFormMessages.skillIntegrationMailchimp,
-  slack: workspaceAutomationFormMessages.skillIntegrationSlack,
-  email: workspaceAutomationFormMessages.skillIntegrationEmail,
-};
-
-function setupStepKey(step: WorkspaceAutomationSetupStep): string {
-  switch (step.kind) {
-    case "connect":
-      return `connect:${step.integration}`;
-    case "field":
-      return `field:${step.field}`;
-    case "repository_for_github_trigger":
-    case "contentful_tool_for_contentful_trigger":
-    case "nothing_to_deliver":
-      return step.kind;
-    default:
-      return assertNever(step);
-  }
-}
-
-/**
- * One notice above the form about what the assistant did to it. Until a change lands it says the
- * assistant is working; from then on it says what happened, how many changes were made and what
- * the setup still needs before it can be saved. It is about the form, so it stops saying
- * "working" the moment the form has changed, though the reply in the panel is still being written.
- */
+/** What the assistant did to this page's form. Renders nothing where the assistant is not offered. */
 export function AutomationAssistantSummary({ organizationSlug }: { organizationSlug: string }) {
   const intl = useIntl();
   const assistant = useAutomationAssistant();
-  if (!assistant || (assistant.appliedCallCount === 0 && !assistant.working)) {
+  if (!assistant) {
     return null;
   }
-
-  const header =
-    assistant.mode === "detail"
-      ? messages.headerUpdatedAutomation
-      : assistant.appliedCallCount === 1
-        ? messages.headerCreated
-        : messages.headerUpdatedSetup;
-
-  const describeStep = (step: WorkspaceAutomationSetupStep): ReactNode => {
-    switch (step.kind) {
-      case "connect":
-        return (
-          <FormattedMessage
-            {...messages.connectIntegration}
-            values={{
+  return (
+    <AssistantSummary
+      mode={assistant.mode}
+      working={assistant.working}
+      callCount={assistant.appliedCallCount}
+      changeCount={assistant.appliedChangeCount}
+      nextSteps={assistant.steps.map((step) =>
+        step.kind === "connect"
+          ? {
+              kind: "connect",
               integration: intl.formatMessage(
                 AUTOMATION_ASSISTANT_INTEGRATION_LABELS[step.integration],
               ),
-              link: (chunks) => (
-                <Link
-                  href={`/org/${organizationSlug}/integrations`}
-                  target="_blank"
-                  className="underline"
-                >
-                  {chunks}
-                </Link>
-              ),
-            }}
-          />
-        );
-      case "field":
-        return step.message;
-      case "repository_for_github_trigger":
-        return <FormattedMessage {...messages.repositoryForGithubTrigger} />;
-      case "contentful_tool_for_contentful_trigger":
-        return <FormattedMessage {...messages.contentfulToolForContentfulTrigger} />;
-      case "nothing_to_deliver":
-        return <FormattedMessage {...messages.nothingToDeliver} />;
-      default:
-        return assertNever(step);
-    }
-  };
-
-  return (
-    <section
-      aria-live="polite"
-      className="flex flex-col gap-2 rounded-xl border border-border bg-muted px-4 py-3 text-sm"
-    >
-      {assistant.working && assistant.appliedCallCount === 0 ? (
-        <p role="status" className="flex items-center gap-2 text-muted-foreground">
-          <AgentPulse />
-          <span className="agent-shimmer">
-            <FormattedMessage
-              {...(assistant.mode === "detail" ? messages.workingSettings : messages.workingSetup)}
-            />
-          </span>
-        </p>
-      ) : null}
-      {assistant.appliedCallCount > 0 ? (
-        <>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <p className="flex items-center gap-2 font-medium">
-              <UnicornIcon className="size-4 shrink-0" />
-              <FormattedMessage {...header} />
-            </p>
-            <span className="rounded-full border border-border bg-background px-2 py-0.5 text-xs text-muted-foreground">
-              <FormattedMessage {...messages.notSavedYet} />
-            </span>
-            <span className="text-xs text-muted-foreground">
-              <FormattedMessage
-                {...messages.changeCount}
-                values={{ count: assistant.appliedChangeCount }}
-              />
-            </span>
-          </div>
-          {assistant.steps.length > 0 ? (
-            <>
-              <p className="text-xs font-medium text-muted-foreground">
-                <FormattedMessage {...messages.stillNeeded} />
-              </p>
-              <ul className="list-disc space-y-1 ps-5">
-                {assistant.steps.map((step) => (
-                  <li key={setupStepKey(step)}>{describeStep(step)}</li>
-                ))}
-              </ul>
-            </>
-          ) : (
-            <p className="text-muted-foreground">
-              <FormattedMessage
-                {...(assistant.mode === "create"
-                  ? messages.nothingNeededCreate
-                  : messages.nothingNeededSave)}
-              />
-            </p>
-          )}
-        </>
-      ) : null}
-    </section>
+            }
+          : step,
+      )}
+      renderIntegrationsLink={(words) => (
+        <Link href={`/org/${organizationSlug}/integrations`} target="_blank" className="underline">
+          {words}
+        </Link>
+      )}
+    />
   );
 }

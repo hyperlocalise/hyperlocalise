@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"testing"
 
@@ -59,7 +60,7 @@ func TestDictionaryProjectAttachmentIdempotency(t *testing.T) {
 		projectID := scope.MustProject(t, scope.ProjectID, "Project")
 		rec := dictionaryRequest(api, scope, "POST", scope.OrgPath("/dictionaries/"+dictID+"/projects"), `{"projectId":"`+projectID+`","priority":9}`)
 		require.Equal(t, 200, rec.Code, rec.Body.String())
-		require.JSONEq(t, `{"projects":[{"projectId":"`+projectID+`","projectName":"Project","priority":9}]}`, rec.Body.String())
+		require.JSONEq(t, `{"projects":[{"projectId":"`+projectID+`","projectName":"Project","projectIcon":null,"priority":9,"rank":1,"dictionaryCount":1}]}`, rec.Body.String())
 	})
 }
 
@@ -99,7 +100,31 @@ func TestDictionaryProjectListAndDetach(t *testing.T) {
 		scope.MustAttachDictionary(t, projectID, dictID, 1)
 		rec := dictionaryRequest(api, scope, "GET", scope.OrgPath("/dictionaries/"+dictID+"/projects"), "")
 		require.Equal(t, 200, rec.Code, rec.Body.String())
-		require.JSONEq(t, `{"projects":[{"projectId":"`+projectID+`","projectName":"Visible","priority":1}]}`, rec.Body.String())
+		require.JSONEq(t, `{"projects":[{"projectId":"`+projectID+`","projectName":"Visible","projectIcon":null,"priority":1,"rank":1,"dictionaryCount":1}]}`, rec.Body.String())
+	})
+	t.Run("list dictionary projects includes the stored project icon", func(t *testing.T) {
+		api, scope := dictionaryTestAPI(t, "admin")
+		dictID := scope.MustDictionary(t, "", "Brand names")
+		projectID := scope.MustProject(t, scope.ProjectID, "Web app")
+		_, err := scope.Pool.Exec(context.Background(), `update projects set icon=$1::jsonb where id=$2`, `{"type":"icon","name":"code","color":"periwinkle"}`, projectID)
+		require.NoError(t, err)
+		scope.MustAttachDictionary(t, projectID, dictID, 0)
+		rec := dictionaryRequest(api, scope, "GET", scope.OrgPath("/dictionaries/"+dictID+"/projects"), "")
+		require.Equal(t, 200, rec.Code, rec.Body.String())
+		require.JSONEq(t, `{"projects":[{"projectId":"`+projectID+`","projectName":"Web app","projectIcon":{"type":"icon","name":"code","color":"periwinkle"},"priority":0,"rank":1,"dictionaryCount":1}]}`, rec.Body.String())
+	})
+	t.Run("list dictionary projects ranks the dictionary within each project", func(t *testing.T) {
+		api, scope := dictionaryTestAPI(t, "admin")
+		first := scope.MustDictionary(t, "", "Brand names")
+		second := scope.MustDictionary(t, "", "Product names")
+		third := scope.MustDictionary(t, "", "Legacy names")
+		projectID := scope.MustProject(t, scope.ProjectID, "Web app")
+		scope.MustAttachDictionary(t, projectID, first, 0)
+		scope.MustAttachDictionary(t, projectID, second, 5)
+		scope.MustAttachDictionary(t, projectID, third, 9)
+		rec := dictionaryRequest(api, scope, "GET", scope.OrgPath("/dictionaries/"+second+"/projects"), "")
+		require.Equal(t, 200, rec.Code, rec.Body.String())
+		require.JSONEq(t, `{"projects":[{"projectId":"`+projectID+`","projectName":"Web app","projectIcon":null,"priority":5,"rank":2,"dictionaryCount":3}]}`, rec.Body.String())
 	})
 	t.Run("list dictionaries by inaccessible projectId returns empty", func(t *testing.T) {
 		api, scope := dictionaryTestAPI(t, "member")
@@ -140,6 +165,6 @@ func TestDictionaryProjectResolvedWords(t *testing.T) {
 		projectID := scope.MustProject(t, scope.ProjectID, "Project")
 		rec := dictionaryRequest(api, scope, "GET", scope.OrgPath("/projects/"+projectID+"/dictionaries/resolved?locale=en"), "")
 		require.Equal(t, 200, rec.Code)
-		require.JSONEq(t, `{"locale":"en","words":[],"dictionaryIds":[],"wordsVersion":"en"}`, rec.Body.String())
+		require.JSONEq(t, `{"locale":"en","words":[],"caseSensitiveWords":[],"dictionaryIds":[],"wordsVersion":"en"}`, rec.Body.String())
 	})
 }

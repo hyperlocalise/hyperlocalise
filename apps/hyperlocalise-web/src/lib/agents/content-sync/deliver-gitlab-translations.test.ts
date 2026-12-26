@@ -16,16 +16,26 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const mocks = vi.hoisted(() => ({
   keyRows: vi.fn<() => { key: string; isHidden: boolean; hiddenBySyncAt: Date | null }[]>(),
+  keyWhere: vi.fn(),
   loadPrefilled: vi.fn(),
   loadHtml: vi.fn(),
   applySourceText: vi.fn(),
+  render: vi.fn(),
+  readExisting: vi.fn(),
+  loadOffice: vi.fn(),
+  loadLottie: vi.fn(),
 }));
 
 vi.mock("@/lib/database/client", () => ({
   db: {
     select: () => ({
       from: () => ({
-        innerJoin: () => ({ where: () => Promise.resolve(mocks.keyRows()) }),
+        innerJoin: () => ({
+          where: (clause: unknown) => {
+            mocks.keyWhere(clause);
+            return Promise.resolve(mocks.keyRows());
+          },
+        }),
       }),
     }),
   },
@@ -38,7 +48,12 @@ vi.mock("@/lib/database/client", () => ({
       projectId: "projectId",
       repositorySourceFileId: "repositorySourceFileId",
     },
-    repositorySourceFiles: { id: "id", sourcePath: "sourcePath" },
+    repositorySourceFiles: {
+      id: "id",
+      sourcePath: "sourcePath",
+      importSettings: "importSettings",
+      branchName: "branchName",
+    },
   },
 }));
 vi.mock("@/lib/projects/translations/project-translation-service", () => ({
@@ -53,12 +68,28 @@ vi.mock("@/lib/projects/files/source-text-editing", async () => ({
 vi.mock("@/lib/projects/files/html-translation-download", () => ({
   loadProjectHtmlTranslationDownload: (...args: unknown[]) => mocks.loadHtml(...args),
 }));
+vi.mock("@/lib/projects/files/source-format-translation-download", () => ({
+  isWrittenInSourceFormat: (path: string) => /\.(po|ya?ml|xliff|properties)$/.test(path),
+  renderSourceFormatTranslationFile: (...args: unknown[]) => mocks.render(...args),
+}));
+vi.mock("@/lib/projects/files/ingest-source-texts", () => ({
+  readIngestSourceTexts: (...args: unknown[]) => mocks.readExisting(...args),
+}));
+vi.mock("@/lib/projects/files/office-translation-download", () => ({
+  loadProjectOfficeTranslationDownload: (...args: unknown[]) => mocks.loadOffice(...args),
+  officeTranslationDownloadFilename: (name: string, download: { extension: string }) =>
+    `${name.slice(0, name.lastIndexOf("."))}${download.extension}`,
+}));
+vi.mock("@/lib/projects/files/lottie-translation-download", () => ({
+  loadProjectLottieTranslationDownload: (...args: unknown[]) => mocks.loadLottie(...args),
+}));
 vi.mock("@/lib/log", async () => {
   const { createTestLogger } = await import("@/test/create-test-logger");
   return { createLogger: () => createTestLogger() };
 });
 
 import { err, ok, type Result } from "@/lib/primitives/result/results";
+import { DEFAULT_PROJECT_BRANCH_NAME } from "@/lib/projects/branches/project-branch-name";
 
 import { compileContentSyncPathTemplate } from "./content-sync-locale-paths";
 import type {
@@ -515,6 +546,15 @@ describe("deliverGitLabTranslations", () => {
     expect(JSON.parse(committedChanges(writer)[0]!.content!)).toEqual({ title: "Accueil" });
   });
 
+  it("loads keys from the default TMS branch, not a version clone that shares the path", async () => {
+    prefilled({ "fr-FR": { title: "Accueil" } });
+    await deliver({ reader: fakeReader({}), writer: fakeWriter() });
+
+    const clause = JSON.stringify(mocks.keyWhere.mock.calls[0]?.[0]);
+    expect(clause).toContain("branchName");
+    expect(clause).toContain(DEFAULT_PROJECT_BRANCH_NAME);
+  });
+
   it("never sends the approved text of a key hidden by hand, and counts a same-language target that would overwrite the source", async () => {
     prefilled({ "fr-FR": { title: "Accueil", "nav.about": "À propos" } });
     mocks.keyRows.mockReturnValue([
@@ -597,6 +637,71 @@ describe("deliverGitLabTranslations", () => {
     expect(mocks.loadHtml).toHaveBeenCalledWith(
       expect.objectContaining({ approvedTranslationsOnly: true, omitKeys: new Set(["s3"]) }),
     );
+  });
+
+  describe("a legacy workbook, which is written as .xlsx", () => {
+    const workbook = {
+      relativePath: "en/rates.xls",
+      projectPath: "gitlab/acme/web/en/rates.xls",
+      content: Buffer.from("xls"),
+    };
+    const sheet = {
+      sourceFiles: [workbook],
+      template: "{{locale}}/*.xls",
+      targetLocales: ["fr-FR"],
+      repositoryPaths: ["locales/en/rates.xls", "locales/fr/rates.xlsx"],
+    };
+
+    beforeEach(() => {
+      mocks.keyRows.mockReturnValue([{ key: "s1", isHidden: false, hiddenBySyncAt: null }]);
+      prefilled({ "fr-FR": { s1: "Tarifs" } }, 1);
+      mocks.loadOffice.mockResolvedValue(
+        ok({ content: Buffer.from("new workbook"), extension: ".xlsx" }),
+      );
+    });
+
+    it("is left out when the target already has the same .xlsx", async () => {
+      const writer = fakeWriter({ state: "merged" });
+      const result = await deliver({
+        reader: fakeReader({ target: { "locales/fr/rates.xlsx": "new workbook" } }),
+        writer,
+        ...sheet,
+      });
+      expect(result).toEqual(nothing);
+      expect(writer.commitFiles).not.toHaveBeenCalled();
+      expect(writer.upsertReview).not.toHaveBeenCalled();
+    });
+
+    it("updates an .xlsx that differs, and adds one that is not there", async () => {
+      const updates = fakeWriter();
+      await deliver({
+        reader: fakeReader({ target: { "locales/fr/rates.xlsx": "old workbook" } }),
+        writer: updates,
+        ...sheet,
+      });
+      const file = { path: "locales/fr/rates.xlsx", content: "new workbook" };
+      expect(committedChanges(updates)).toEqual([{ ...file, exists: true }]);
+
+      const adds = fakeWriter();
+      const reader = fakeReader({});
+      await deliver({ reader, writer: adds, ...sheet, repositoryPaths: ["locales/en/rates.xls"] });
+      expect(committedChanges(adds)).toEqual([{ ...file, exists: false }]);
+      expect(reader.readFile).not.toHaveBeenCalled();
+    });
+
+    it("reports a copy that can't be read instead of writing over it", async () => {
+      const reader = fakeReader({});
+      reader.readFile.mockResolvedValue(
+        err({ code: "content_sync_provider_failed", message: "GitLab is down." }),
+      );
+      const writer = fakeWriter();
+      const result = await deliver({ reader, writer, ...sheet });
+      expect(result.error).toEqual({
+        code: "content_sync_provider_failed",
+        message: "GitLab is down.",
+      });
+      expect(writer.commitFiles).not.toHaveBeenCalled();
+    });
   });
 
   describe("with source text editable in the project", () => {
@@ -703,7 +808,7 @@ describe("deliverGitLabTranslations", () => {
       reader: fakeReader({ target: { "locales/fr.json": "{not json" } }),
       writer,
       sourceFiles: [
-        { relativePath: "en.po", projectPath: "gitlab/acme/web/en.po", content: Buffer.from("") },
+        { relativePath: "en.srt", projectPath: "gitlab/acme/web/en.srt", content: Buffer.from("") },
         sourceEn,
         { ...sourceEn, relativePath: "en-US.json", projectPath: "gitlab/acme/web/en-US.json" },
       ],
@@ -711,9 +816,93 @@ describe("deliverGitLabTranslations", () => {
       repositoryPaths: ["locales/en.json", "locales/fr.json"],
       template: "{{locale}}.*",
     });
-    // en.po: unsupported; en.json and en-US.json both name fr.json: two conflicts.
+    // en.srt: unsupported; en.json and en-US.json both name fr.json: two conflicts.
     expect(result).toEqual({ ...nothing, unsupported: 1, conflicts: 2 });
     expect(writer.commitFiles).not.toHaveBeenCalled();
+  });
+
+  describe("string formats the JSON merge doesn't cover", () => {
+    const sourcePo = {
+      relativePath: "en.po",
+      projectPath: "gitlab/acme/web/en.po",
+      content: Buffer.from('msgid "Home"\nmsgstr ""\n', "utf8"),
+    };
+
+    it("writes approved text into the source's shape, keeping the language file's own text", async () => {
+      prefilled({ "fr-FR": { Home: "Accueil" } });
+      mocks.readExisting.mockResolvedValue(ok({ Home: "Maison", About: "À propos" }));
+      mocks.render.mockResolvedValue(
+        ok({ content: new TextEncoder().encode("rendered fr"), unmatchedCount: 0 }),
+      );
+      const writer = fakeWriter();
+
+      const result = await deliver({
+        reader: fakeReader({ target: { "locales/fr.po": 'msgid "Home"\nmsgstr "Maison"\n' } }),
+        writer,
+        sourceFiles: [sourcePo],
+        targetLocales: ["fr-FR"],
+        repositoryPaths: ["locales/en.po", "locales/fr.po"],
+        template: "{{locale}}.po",
+      });
+
+      expect(mocks.render).toHaveBeenCalledWith(
+        expect.objectContaining({
+          sourcePath: "gitlab/acme/web/en.po",
+          source: sourcePo.content,
+          sourceLocale: "en-US",
+          targetLocale: "fr-FR",
+          values: { Home: "Accueil", About: "À propos" },
+        }),
+      );
+      expect(result).toMatchObject({ written: 1, unsupported: 0 });
+      expect(committedChanges(writer)).toEqual([
+        { path: "locales/fr.po", content: "rendered fr", exists: true },
+      ]);
+    });
+
+    it("renders only approved text when the repository has no language file yet", async () => {
+      prefilled({ "fr-FR": { Home: "Accueil" } });
+      mocks.render.mockResolvedValue(
+        ok({ content: new TextEncoder().encode("rendered fr"), unmatchedCount: 0 }),
+      );
+      const writer = fakeWriter();
+
+      await deliver({
+        reader: fakeReader({}),
+        writer,
+        sourceFiles: [sourcePo],
+        targetLocales: ["fr-FR"],
+        repositoryPaths: ["locales/en.po"],
+        template: "{{locale}}.po",
+      });
+
+      expect(mocks.readExisting).not.toHaveBeenCalled();
+      expect(mocks.render).toHaveBeenCalledWith(
+        expect.objectContaining({ values: { Home: "Accueil" } }),
+      );
+      expect(committedChanges(writer)).toEqual([
+        { path: "locales/fr.po", content: "rendered fr", exists: false },
+      ]);
+    });
+
+    it("sends nothing over a language file it can't read", async () => {
+      prefilled({ "fr-FR": { Home: "Accueil" } });
+      mocks.readExisting.mockResolvedValue(err({ code: "read_failed" }));
+      const writer = fakeWriter();
+
+      const result = await deliver({
+        reader: fakeReader({ target: { "locales/fr.po": "broken" } }),
+        writer,
+        sourceFiles: [sourcePo],
+        targetLocales: ["fr-FR"],
+        repositoryPaths: ["locales/en.po", "locales/fr.po"],
+        template: "{{locale}}.po",
+      });
+
+      expect(result).toEqual({ ...nothing, unreadable: 1 });
+      expect(mocks.render).not.toHaveBeenCalled();
+      expect(writer.commitFiles).not.toHaveBeenCalled();
+    });
   });
 
   it("reports a refused write on the run instead of failing it", async () => {

@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/stretchr/testify/require"
 )
 
@@ -79,6 +79,24 @@ func TestOrgJobEvents(t *testing.T) {
 		events := decodeJobEvents(t, f.get(t, "/jobs/"+jobID+"/events").Body.Bytes())
 		require.Len(t, events, jobEventsLimit)
 		require.Equal(t, "job_succeeded", events[len(events)-1]["type"])
+	})
+
+	t.Run("lists field changes only when asked", func(t *testing.T) {
+		f := newProjectJobsFixture(t, "admin")
+		jobID := mustProjectJob(t, f.scope, projectJobSeed{jobType: "file"})
+		base := time.Date(2026, 12, 21, 1, 0, 0, 0, time.UTC)
+		mustJobEvent(t, f.scope, jobID, "job_started", "", `{"targetLocales":["fr-FR"]}`, base)
+		mustJobEvent(t, f.scope, jobID, jobDetailsChangedEvent, "", `{"field":"title"}`, base.Add(time.Second))
+
+		// Installed Iris copies read an unknown type as a workflow run, so the default stays as it was.
+		events := decodeJobEvents(t, f.get(t, "/jobs/"+jobID+"/events").Body.Bytes())
+		require.Len(t, events, 1)
+		require.Equal(t, "job_started", events[0]["type"])
+
+		events = decodeJobEvents(t, f.get(t, "/jobs/"+jobID+"/events?include=details").Body.Bytes())
+		require.Len(t, events, 2)
+		require.Equal(t, jobDetailsChangedEvent, events[1]["type"])
+		require.Equal(t, map[string]any{"field": "title"}, events[1]["payload"])
 	})
 
 	t.Run("hides jobs the actor cannot read", func(t *testing.T) {

@@ -87,6 +87,7 @@ async function setUp() {
     kind: (typeof schema.jobs.$inferInsert)["kind"];
     sourceFileId?: string;
     status?: (typeof schema.jobs.$inferInsert)["status"];
+    workflowTaskStep?: string;
   }) {
     const [created] = await db
       .insert(schema.jobs)
@@ -100,6 +101,9 @@ async function setUp() {
           ...(input.sourceFileId ? { sourceFileId: input.sourceFileId } : {}),
           sourceLocale: "en-US",
           targetLocales: ["fr-FR"],
+          ...(input.workflowTaskStep
+            ? { metadata: { workflowTaskStep: input.workflowTaskStep } }
+            : {}),
         },
       })
       .returning({ id: schema.jobs.id });
@@ -142,6 +146,25 @@ describe("which jobs are tasks on a file", () => {
     }
   });
 
+  it("is an open translate task on a file too", () => {
+    const translate = {
+      kind: "translation",
+      sourceFileId: "file_1",
+      status: "waiting_for_review",
+      workflowTaskStep: "translate",
+    };
+    expect(isFileTaskForPeople(translate)).toBe(true);
+    expect(isFileTaskForPeople({ ...translate, sourceFileId: null })).toBe(false);
+    expect(isFileTaskForPeople({ ...translate, isProviderJob: true })).toBe(false);
+    // An AI translation job, or one that is running or done, is not a task for people.
+    expect(isFileTaskForPeople({ ...translate, workflowTaskStep: null })).toBe(false);
+    for (const status of ["queued", "running", "succeeded", "failed", "cancelled"]) {
+      expect(isFileTaskForPeople({ ...translate, status, afterJobId: "job_1" }), status).toBe(
+        false,
+      );
+    }
+  });
+
   it("reads the file from a job's saved input", () => {
     expect(readJobSourceFileId({ sourceFileId: "file_1" })).toBe("file_1");
     expect(readJobSourceFileId({ sourceFileId: "" })).toBeNull();
@@ -163,6 +186,23 @@ describe("who a job can be given to in the app", () => {
     expect(await s.ownerOf(task)).toBe(vendor.id);
     expect(isOk(await s.give(task, offTeam.workosUserId))).toBe(true);
     expect(await s.ownerOf(task)).toBe(offTeam.id);
+  });
+
+  it("gives an open translate task on a file to a vendor, but not an AI translation job", async () => {
+    const s = await setUp();
+    const translateTask = await s.job({
+      kind: "translation",
+      sourceFileId: s.file.id,
+      status: "waiting_for_review",
+      workflowTaskStep: "translate",
+    });
+    const aiJob = await s.job({ kind: "translation", sourceFileId: s.file.id });
+    const vendor = await s.member("vendor");
+
+    expect(isOk(await s.give(translateTask, vendor.workosUserId))).toBe(true);
+    expect(await s.ownerOf(translateTask)).toBe(vendor.id);
+    const refused = await s.give(aiJob, vendor.workosUserId);
+    expect(isErr(refused) && refused.error.code).toBe("vendor_owner_not_allowed");
   });
 
   it("does not give a task on a file to someone whose invitation is still pending", async () => {
@@ -257,7 +297,7 @@ describe("the vendor owner check used where jobs are created", () => {
     expect(isOk(await check(randomUUID(), false))).toBe(true);
   });
 
-  it("lets the Assign task step give a vendor a post-edit or proofread task, not a translate task", async () => {
+  it("lets the Assign task step give a vendor a translate, post-edit or proofread task", async () => {
     const s = await setUp();
     const vendor = await s.member("vendor");
     const create = (step: "translate" | "edit" | "proofread") =>
@@ -271,15 +311,10 @@ describe("the vendor owner check used where jobs are created", () => {
         assigneeWorkosUserId: vendor.workosUserId,
       });
 
-    for (const step of ["edit", "proofread"] as const) {
+    for (const step of ["translate", "edit", "proofread"] as const) {
       const result = await create(step);
       expect(isOk(result) && result.value.ownerUserId, step).toBe(vendor.id);
     }
-    const translate = await create("translate");
-    expect(isErr(translate) && translate.error).toEqual({
-      code: "vendor_owner_not_allowed",
-      message: VENDOR_OWNER_NOT_ALLOWED_MESSAGE,
-    });
   });
 });
 

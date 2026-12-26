@@ -17,6 +17,7 @@ import type { CompareSlug } from "@/components/marketing/compare/compare-page-co
 import { productFooterLinks } from "@/components/marketing/product/product-page-content";
 import { REQUEST_DEMO_URL } from "@/components/marketing/request-demo";
 import { useCaseFooterLinks } from "@/components/marketing/use-case/use-case-page-content";
+import { statusUrl } from "@/lib/connection/status-page";
 import { integrationCatalogEntries } from "@/lib/integrations/integration-catalog";
 import { integrationCatalogCopy } from "@/lib/integrations/integration-catalog.copy";
 
@@ -26,7 +27,6 @@ export const githubReleasesUrl = "https://github.com/hyperlocalise/hyperlocalise
 export const docsUrl = "https://hyperlocalise.dev";
 export const cliDocsUrl = "https://hyperlocalise.dev/cli/commands/overview";
 export const contactUrl = "/contact";
-export const statusUrl = "https://status.hyperlocalise.com/";
 export const linkedInCompanyUrl = "https://www.linkedin.com/company/hyperlocalise/";
 export const trustCenterUrl =
   "https://app.aus.vanta.com/hyperlocalise.com/trust/su9x7fcjfa8q700wu9pt2u";
@@ -44,6 +44,7 @@ export type MarketingFooterLink = {
 };
 
 export type MarketingFooterColumn = {
+  titleHref?: string;
   titleKey?: string;
   title?: string;
   links: MarketingFooterLink[];
@@ -54,19 +55,19 @@ export const testimonials = [
     quoteKey: "testimonial0Quote",
     nameKey: "testimonial0Name",
     companyKey: "testimonial0Company",
-    tone: "bg-[#dfe6ff] text-slate-950",
+    tone: "bg-[#dfe6ff] text-ink",
   },
   {
     quoteKey: "testimonial1Quote",
     nameKey: "testimonial1Name",
     companyKey: "testimonial1Company",
-    tone: "bg-[#f4ff1e] text-slate-950",
+    tone: "bg-[#f4ff1e] text-ink",
   },
   {
     quoteKey: "testimonial2Quote",
     nameKey: "testimonial2Name",
     companyKey: "testimonial2Company",
-    tone: "bg-[#2b87e8] text-slate-950",
+    tone: "bg-[#2b87e8] text-ink",
   },
 ] as const;
 
@@ -115,6 +116,7 @@ export const footerColumns: MarketingFooterColumn[] = [
   },
   {
     titleKey: "footerUseCasesTitle",
+    titleHref: "/use-cases",
     links: useCaseFooterLinks,
   },
   {
@@ -168,6 +170,7 @@ export const footerColumns: MarketingFooterColumn[] = [
     links: [
       { labelKey: "footerCompany", href: "/company" },
       { labelKey: "footerContact", href: contactUrl },
+      { labelKey: "footerSupport", href: "/support" },
       { labelKey: "footerBookDemo", href: REQUEST_DEMO_URL },
       { labelKey: "footerStatus", href: statusUrl },
     ],

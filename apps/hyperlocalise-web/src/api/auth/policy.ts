@@ -35,6 +35,9 @@ const JOB_CONTRIBUTOR_CAPABILITIES = ["jobs:create", "jobs:write", "ai_actions:r
 
 const WRITE_BACK_TRANSLATION_CAPABILITIES = ["write_back:translation"] as const;
 
+/** Importing translated or bilingual files. Translators work string by string in their tasks. */
+const TRANSLATION_IMPORT_CAPABILITIES = ["translations:import"] as const;
+
 const REVIEW_CAPABILITIES = [
   "reviews:read",
   "reviews:approve",
@@ -49,6 +52,7 @@ const DEVELOPER_CAPABILITIES = [
   ...MEMBER_READ_CAPABILITIES,
   ...JOB_CONTRIBUTOR_CAPABILITIES,
   ...WRITE_BACK_TRANSLATION_CAPABILITIES,
+  ...TRANSLATION_IMPORT_CAPABILITIES,
   "projects:create",
   "projects:write",
   "integrations:read",
@@ -59,6 +63,7 @@ const LOCALIZATION_MANAGER_CAPABILITIES = [
   ...MEMBER_READ_CAPABILITIES,
   ...JOB_CONTRIBUTOR_CAPABILITIES,
   ...WRITE_BACK_TRANSLATION_CAPABILITIES,
+  ...TRANSLATION_IMPORT_CAPABILITIES,
   ...REVIEW_CAPABILITIES,
   ...MEMORY_REVIEW_CAPABILITIES,
   "workspace:update",
@@ -80,7 +85,12 @@ const LOCALIZATION_MANAGER_CAPABILITIES = [
   "activity_logs:read",
 ] as const;
 
-const ADMIN_CAPABILITIES_LIST = ["billing:write", ...LOCALIZATION_MANAGER_CAPABILITIES] as const;
+const ADMIN_CAPABILITIES_LIST = [
+  "billing:write",
+  // Rename, move or archive the workspace. Must match `internal/authz/authz.go`.
+  "workspace:manage",
+  ...LOCALIZATION_MANAGER_CAPABILITIES,
+] as const;
 
 export type OrganizationCapability = (typeof ADMIN_CAPABILITIES_LIST)[number];
 
@@ -102,6 +112,7 @@ const REVIEWER_CAPABILITIES = new Set<OrganizationCapability>([
   ...MEMBER_READ_CAPABILITIES,
   ...JOB_CONTRIBUTOR_CAPABILITIES,
   ...WRITE_BACK_TRANSLATION_CAPABILITIES,
+  ...TRANSLATION_IMPORT_CAPABILITIES,
   ...REVIEW_CAPABILITIES,
   ...MEMORY_REVIEW_CAPABILITIES,
 ]);

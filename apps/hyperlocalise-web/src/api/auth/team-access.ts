@@ -10,13 +10,17 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, eq, exists, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
+import { and, eq, inArray, isNull, ne, or, sql, type SQL } from "drizzle-orm";
 
 import { hasCapability } from "@/api/auth/policy";
 import { isInVendorTeam } from "@/api/auth/vendor-access";
 import type { ApiAuthContext } from "@/api/auth/workos";
+import {
+  glossaryHiddenFromAiSql,
+  memoryHiddenFromAiSql,
+  projectAiOffSql,
+} from "@/lib/ai/ai-policy";
 import { db, schema } from "@/lib/database/client";
-import { providerAssignedUsersMatch } from "@/lib/providers/jobs/tms-provider-assignee-match";
 import { getTmsProviderLiveProject } from "@/lib/providers/jobs/tms-provider-live";
 import {
   isLiveProviderGlossaryId,
@@ -81,12 +85,57 @@ export async function ensureOrganizationProjectTeamsBackfilled(organizationId: s
   await backfillOrganizationProjectTeams(organizationId);
 }
 
+/** A language, or the language column of the glossary terms a query reads. */
+type LocaleOperand = string | typeof schema.glossaryTerms.locale;
+
 /**
  * Options for the project gate. `includeGrants` also opens it to project access grants
- * (`lib/projects/access/project-grant-scope.ts`). Only read paths pass it: a grant only narrows,
- * and what a grant-only person may change is checked where they change it.
+ * (`lib/projects/access/project-grant-scope.ts`). A grant only narrows, so a caller that passes it
+ * also checks the languages and changes the grant allows (`resolveCallerProjectAccessLevel`).
  */
-export type ProjectAccessOptions = { includeGrants?: boolean };
+export type ProjectAccessOptions = {
+  includeGrants?: boolean;
+  /**
+   * Counts only what opens this language: grants that cover it (with `includeGrants`), and
+   * projects that do not limit their owning team to other languages.
+   */
+  grantLocale?: string;
+};
+
+/** True unless the project limits its owning team to languages that leave this one out. */
+function owningTeamReadsLocaleSql(
+  owningTeamLocales: SQL | typeof schema.projects.owningTeamLocales,
+  locale: LocaleOperand,
+): SQL {
+  return sql`(cardinality(${owningTeamLocales}) = 0 or ${locale} = any(${owningTeamLocales}))`;
+}
+
+/** Projects whose content the caller may read: all, or for a model those with AI on. */
+function readableProjectScope(auth: ApiAuthContext): SQL {
+  const inOrganization = eq(schema.projects.organizationId, auth.organization.localOrganizationId);
+  return auth.readsForAi
+    ? and(inOrganization, sql`not ${projectAiOffSql(schema.projects.id)}`)!
+    : inOrganization;
+}
+
+/** The same for glossaries: a model reads none that only projects with AI off use. */
+function readableGlossaryScope(auth: ApiAuthContext): SQL {
+  const inOrganization = eq(
+    schema.glossaries.organizationId,
+    auth.organization.localOrganizationId,
+  );
+  return auth.readsForAi
+    ? and(inOrganization, sql`not ${glossaryHiddenFromAiSql()}`)!
+    : inOrganization;
+}
+
+/** The same for translation memories. */
+function readableMemoryScope(auth: ApiAuthContext): SQL {
+  const inOrganization = eq(schema.memories.organizationId, auth.organization.localOrganizationId);
+  return auth.readsForAi
+    ? and(inOrganization, sql`not ${memoryHiddenFromAiSql()}`)!
+    : inOrganization;
+}
 
 export async function buildAccessibleProjectsWhere(
   auth: ApiAuthContext,
@@ -95,7 +144,7 @@ export async function buildAccessibleProjectsWhere(
   const organizationId = auth.organization.localOrganizationId;
   await ensureOrganizationProjectTeamsBackfilled(organizationId);
 
-  const organizationScope = eq(schema.projects.organizationId, organizationId);
+  const organizationScope = readableProjectScope(auth);
 
   if (hasOrganizationWideProjectAccess(auth)) {
     return organizationScope;
@@ -107,8 +156,15 @@ export async function buildAccessibleProjectsWhere(
   }
 
   const visibleTeamIds = await getVisibleTeamIds(auth);
-  const teamVisibility =
+  const inOwningTeam =
     visibleTeamIds.length > 0 ? inArray(schema.projects.teamId, visibleTeamIds) : sql`false`;
+  const teamVisibility =
+    options.grantLocale === undefined
+      ? inOwningTeam
+      : and(
+          inOwningTeam,
+          owningTeamReadsLocaleSql(schema.projects.owningTeamLocales, options.grantLocale),
+        )!;
   if (!options.includeGrants) {
     return and(organizationScope, teamVisibility)!;
   }
@@ -116,6 +172,7 @@ export async function buildAccessibleProjectsWhere(
   const grantVisibility = projectGrantVisibilitySql({
     organizationId,
     userId: auth.user.localUserId,
+    locale: options.grantLocale,
   });
   return and(organizationScope, or(teamVisibility, grantVisibility))!;
 }
@@ -191,24 +248,32 @@ export async function canAccessProject(
   return { id: liveProject.id };
 }
 
-export async function getAccessibleProjectIds(auth: ApiAuthContext) {
+export async function getAccessibleProjectIds(
+  auth: ApiAuthContext,
+  options: ProjectAccessOptions = {},
+) {
   const projects = await db
     .select({ id: schema.projects.id })
     .from(schema.projects)
-    .where(await buildAccessibleProjectsWhere(auth));
+    .where(await buildAccessibleProjectsWhere(auth, options));
 
   return projects.map((project) => project.id);
 }
 
-export async function buildAccessibleJobsWhere(auth: ApiAuthContext): Promise<SQL> {
-  const organizationId = auth.organization.localOrganizationId;
-  const organizationScope = eq(schema.jobs.organizationId, organizationId);
+export async function buildAccessibleJobsWhere(
+  auth: ApiAuthContext,
+  options: ProjectAccessOptions = {},
+): Promise<SQL> {
+  const inOrganization = eq(schema.jobs.organizationId, auth.organization.localOrganizationId);
+  const organizationScope = auth.readsForAi
+    ? and(inOrganization, sql`not ${projectAiOffSql(sql`${schema.jobs.projectId}`)}`)!
+    : inOrganization;
 
   if (hasOrganizationWideProjectAccess(auth)) {
     return organizationScope;
   }
 
-  const accessibleProjectIds = await getAccessibleProjectIds(auth);
+  const accessibleProjectIds = await getAccessibleProjectIds(auth, options);
 
   if (accessibleProjectIds.length === 0) {
     return sql`false`;
@@ -217,65 +282,17 @@ export async function buildAccessibleJobsWhere(auth: ApiAuthContext): Promise<SQ
   return and(organizationScope, inArray(schema.jobs.projectId, accessibleProjectIds))!;
 }
 
-function buildPersonalJobRelationshipWhere(input: {
-  userId: string;
-  relationship: "assigned" | "created";
-  providerAssigneeCandidates?: string[];
-}) {
-  if (input.relationship === "assigned") {
-    return or(
-      eq(schema.jobs.ownerUserId, input.userId),
-      providerAssignedUsersMatch(input.providerAssigneeCandidates ?? []),
-    )!;
-  }
-
-  return eq(schema.jobs.createdByUserId, input.userId);
-}
-
-export async function buildOrganizationJobsListWhere(
+export async function buildProjectLinkedGlossaryWhere(
   auth: ApiAuthContext,
-  options?: {
-    relationship?: "assigned" | "created";
-    providerAssigneeCandidates?: string[];
-  },
+  options: ProjectAccessOptions = {},
 ): Promise<SQL> {
-  const organizationScope = eq(schema.jobs.organizationId, auth.organization.localOrganizationId);
-
-  // Assigned jobs stay org-wide so assignees can find work they are responsible for
-  // even without team project access (for example external translators).
-  if (options?.relationship === "assigned") {
-    return and(
-      organizationScope,
-      buildPersonalJobRelationshipWhere({
-        userId: auth.user.localUserId,
-        relationship: "assigned",
-        providerAssigneeCandidates: options.providerAssigneeCandidates,
-      }),
-    )!;
-  }
-
-  if (options?.relationship === "created") {
-    return and(
-      await buildAccessibleJobsWhere(auth),
-      buildPersonalJobRelationshipWhere({
-        userId: auth.user.localUserId,
-        relationship: "created",
-      }),
-    )!;
-  }
-
-  return buildAccessibleJobsWhere(auth);
-}
-
-export async function buildProjectLinkedGlossaryWhere(auth: ApiAuthContext): Promise<SQL> {
-  const organizationId = auth.organization.localOrganizationId;
-  const organizationScope = eq(schema.glossaries.organizationId, organizationId);
+  const organizationScope = readableGlossaryScope(auth);
 
   if (hasOrganizationWideProjectAccess(auth)) {
     return organizationScope;
   }
 
-  const accessibleProjectIds = await getAccessibleProjectIds(auth);
+  const accessibleProjectIds = await getAccessibleProjectIds(auth, options);
   const orgGlossaryScope = eq(schema.glossaries.controlLevel, "org");
   if (accessibleProjectIds.length === 0) {
     return and(
@@ -299,15 +316,104 @@ export async function buildProjectLinkedGlossaryWhere(auth: ApiAuthContext): Pro
   )!;
 }
 
-export async function buildProjectLinkedMemoryWhere(auth: ApiAuthContext): Promise<SQL> {
+/**
+ * Whether the caller reads a language on a project that a glossary or memory is linked to: through
+ * its owning team, unless the project limits that team to other languages, or through a grant that
+ * covers the language.
+ */
+function linkedProjectReadsLocaleSql(
+  auth: ApiAuthContext,
+  link: { table: SQL; libraryMatches: SQL },
+  locale: LocaleOperand,
+): SQL {
   const organizationId = auth.organization.localOrganizationId;
-  const organizationScope = eq(schema.memories.organizationId, organizationId);
+  const userId = auth.user.localUserId;
+  return sql`exists (
+    select 1 from ${link.table} link
+    join ${schema.projects} linked_project on linked_project.id = link.project_id
+    where ${link.libraryMatches}
+      and link.organization_id = ${organizationId}
+      and linked_project.organization_id = ${organizationId}
+      and (
+        (
+          linked_project.team_id in (${ownTeamIdsSql(organizationId, userId)})
+          and ${owningTeamReadsLocaleSql(sql`linked_project.owning_team_locales`, locale)}
+        )
+        or ${projectGrantVisibilitySql({
+          organizationId,
+          userId,
+          projectIdColumn: sql`linked_project.id`,
+          locale,
+        })}
+      )
+  )`;
+}
+
+/** The teams the person is in. A vendor team gives them nothing (`vendor-access.ts`). */
+function ownTeamIdsSql(organizationId: string, userId: string): SQL {
+  return sql`
+    select own_membership.team_id from ${schema.teamMemberships} own_membership
+    join ${schema.teams} own_team on own_team.id = own_membership.team_id
+    where own_membership.user_id = ${userId}
+      and own_team.organization_id = ${organizationId}
+      and not own_team.is_vendor`;
+}
+
+/**
+ * Whether the caller reads a language of a glossary they can open. All ways in add up: a workspace
+ * glossary, one they created and one of their team are open in every language, and a linked
+ * project opens the languages they read there. The source language is always readable, so callers
+ * that return it on its own allow it themselves.
+ *
+ * This only narrows: check that the caller can open the glossary too (`canAccessGlossary` or
+ * `buildProjectLinkedGlossaryWhere`). Keep in step with apps/go-svc/library-read-locales.go.
+ */
+export function glossaryReadsLocaleWhere(auth: ApiAuthContext, locale: LocaleOperand): SQL {
+  if (hasOrganizationWideProjectAccess(auth)) {
+    return sql`true`;
+  }
+  const organizationId = auth.organization.localOrganizationId;
+  return or(
+    eq(schema.glossaries.controlLevel, "org"),
+    eq(schema.glossaries.createdByUserId, auth.user.localUserId),
+    sql`${schema.glossaries.teamId} in (${ownTeamIdsSql(organizationId, auth.user.localUserId)})`,
+    linkedProjectReadsLocaleSql(
+      auth,
+      {
+        table: sql`${schema.projectGlossaries}`,
+        libraryMatches: sql`link.glossary_id = ${schema.glossaries.id}`,
+      },
+      locale,
+    ),
+  )!;
+}
+
+/** `glossaryReadsLocaleWhere` for the target languages of a memory, which only projects open. */
+export function memoryReadsLocaleWhere(auth: ApiAuthContext, locale: LocaleOperand): SQL {
+  if (hasOrganizationWideProjectAccess(auth)) {
+    return sql`true`;
+  }
+  return linkedProjectReadsLocaleSql(
+    auth,
+    {
+      table: sql`${schema.projectMemories}`,
+      libraryMatches: sql`link.memory_id = ${schema.memories.id}`,
+    },
+    locale,
+  );
+}
+
+export async function buildProjectLinkedMemoryWhere(
+  auth: ApiAuthContext,
+  options: ProjectAccessOptions = {},
+): Promise<SQL> {
+  const organizationScope = readableMemoryScope(auth);
 
   if (hasOrganizationWideProjectAccess(auth)) {
     return organizationScope;
   }
 
-  const accessibleProjectIds = await getAccessibleProjectIds(auth);
+  const accessibleProjectIds = await getAccessibleProjectIds(auth, options);
   if (accessibleProjectIds.length === 0) {
     return sql`false`;
   }
@@ -329,31 +435,46 @@ export async function buildAccessibleInteractionsWhere(auth: ApiAuthContext): Pr
   }
 
   const accessibleProjectIds = await getAccessibleProjectIds(auth);
-  // Personal chat_ui threads stay visible to their author when unscoped or when
-  // attached to a live provider project id (`ext:…`). Those ids are not in the
-  // local projects table, so team-scoped `inArray` alone would hide them.
-  const ownedWorkspaceChatFilter = and(
+  // A chat_ui thread is private to the person who started it: project access does not
+  // open someone else's chat. The owner is the sender of the first user message, as
+  // go-svc shows it (`conversation-reads.go`), so a manager's reply does not make them
+  // an owner once they lose the manager role.
+  const chatOwnerEmail = db
+    .select({ senderEmail: schema.interactionMessages.senderEmail })
+    .from(schema.interactionMessages)
+    .where(
+      and(
+        eq(schema.interactionMessages.interactionId, schema.interactions.id),
+        eq(schema.interactionMessages.senderType, "user"),
+      ),
+    )
+    .orderBy(schema.interactionMessages.createdAt, schema.interactionMessages.id)
+    .limit(1);
+  // Unscoped chats and chats on a live provider project id (`ext:…`) stay visible to
+  // their owner. Those ids are not in the local projects table, so `inArray` alone
+  // would hide them.
+  const unscopedChatProject = or(
+    isNull(schema.interactions.projectId),
+    sql`${schema.interactions.projectId} like 'ext:%'`,
+  );
+  const ownedChatFilter = and(
     eq(schema.interactions.source, "chat_ui"),
-    or(isNull(schema.interactions.projectId), sql`${schema.interactions.projectId} like 'ext:%'`),
-    exists(
-      db
-        .select({ id: schema.interactionMessages.id })
-        .from(schema.interactionMessages)
-        .where(
-          and(
-            eq(schema.interactionMessages.interactionId, schema.interactions.id),
-            eq(schema.interactionMessages.senderType, "user"),
-            eq(schema.interactionMessages.senderEmail, auth.user.email),
-          ),
-        )
-        .limit(1),
-    ),
+    sql`(${chatOwnerEmail}) = ${auth.user.email}`,
+    accessibleProjectIds.length > 0
+      ? or(unscopedChatProject, inArray(schema.interactions.projectId, accessibleProjectIds))
+      : unscopedChatProject,
   )!;
 
   const projectFilter =
     accessibleProjectIds.length > 0
-      ? or(inArray(schema.interactions.projectId, accessibleProjectIds), ownedWorkspaceChatFilter)
-      : ownedWorkspaceChatFilter;
+      ? or(
+          and(
+            ne(schema.interactions.source, "chat_ui"),
+            inArray(schema.interactions.projectId, accessibleProjectIds),
+          ),
+          ownedChatFilter,
+        )
+      : ownedChatFilter;
 
   return and(organizationScope, projectFilter)!;
 }
@@ -382,7 +503,11 @@ export async function canAccessInteraction(auth: ApiAuthContext, interactionId: 
   return interaction ?? null;
 }
 
-export async function canAccessGlossary(auth: ApiAuthContext, glossaryId: string) {
+export async function canAccessGlossary(
+  auth: ApiAuthContext,
+  glossaryId: string,
+  options: ProjectAccessOptions = {},
+) {
   if (isLiveProviderGlossaryId(glossaryId)) {
     return null;
   }
@@ -391,18 +516,13 @@ export async function canAccessGlossary(auth: ApiAuthContext, glossaryId: string
     const [glossary] = await db
       .select({ id: schema.glossaries.id })
       .from(schema.glossaries)
-      .where(
-        and(
-          eq(schema.glossaries.id, glossaryId),
-          eq(schema.glossaries.organizationId, auth.organization.localOrganizationId),
-        ),
-      )
+      .where(and(eq(schema.glossaries.id, glossaryId), readableGlossaryScope(auth)))
       .limit(1);
 
     return glossary ?? null;
   }
 
-  const accessibleProjectIds = await getAccessibleProjectIds(auth);
+  const accessibleProjectIds = await getAccessibleProjectIds(auth, options);
   const orgGlossaryScope = eq(schema.glossaries.controlLevel, "org");
   if (accessibleProjectIds.length === 0) {
     const [glossary] = await db
@@ -411,7 +531,7 @@ export async function canAccessGlossary(auth: ApiAuthContext, glossaryId: string
       .where(
         and(
           eq(schema.glossaries.id, glossaryId),
-          eq(schema.glossaries.organizationId, auth.organization.localOrganizationId),
+          readableGlossaryScope(auth),
           or(eq(schema.glossaries.createdByUserId, auth.user.localUserId), orgGlossaryScope),
         ),
       )
@@ -429,7 +549,7 @@ export async function canAccessGlossary(auth: ApiAuthContext, glossaryId: string
     .where(
       and(
         eq(schema.glossaries.id, glossaryId),
-        eq(schema.glossaries.organizationId, auth.organization.localOrganizationId),
+        readableGlossaryScope(auth),
         or(
           eq(schema.glossaries.createdByUserId, auth.user.localUserId),
           orgGlossaryScope,
@@ -442,20 +562,97 @@ export async function canAccessGlossary(auth: ApiAuthContext, glossaryId: string
   return glossary ?? null;
 }
 
+export type StoredFileAccessInput = {
+  id: string;
+  organizationId: string;
+  projectId: string | null;
+  createdByUserId: string | null;
+  sourceInteractionId: string | null;
+  /** The project a route serves a file of no project through. Its rules then apply to the file. */
+  viaProjectId?: string;
+};
+
+/**
+ * What the conversation a stored file came from says about opening the file: `open` when the
+ * user can read the conversation, `hidden` when they cannot, and `none` when the project and
+ * uploader rules decide.
+ *
+ * Three cases they cannot read are still left to those rules: a file someone made a source file
+ * of its project, which is project content from then on (the people working on its tasks need
+ * it); a file of a Slack, email or other shared conversation in a project; and the user's own
+ * upload to a shared conversation outside any project. go-svc applies the same rule in
+ * `storedFileConversationHiddenSQL` (`stored-files-conversation-access.go`).
+ */
+export async function storedFileConversationAccess(
+  auth: ApiAuthContext,
+  file: StoredFileAccessInput,
+): Promise<"open" | "hidden" | "none"> {
+  if (!file.sourceInteractionId) {
+    return "none";
+  }
+
+  const inOrganization = and(
+    eq(schema.interactions.id, file.sourceInteractionId),
+    eq(schema.interactions.organizationId, auth.organization.localOrganizationId),
+  );
+  const [interaction] = await db
+    .select({ source: schema.interactions.source })
+    .from(schema.interactions)
+    .where(inOrganization)
+    .limit(1);
+  if (!interaction) {
+    return "none";
+  }
+
+  const [readable] = await db
+    .select({ id: schema.interactions.id })
+    .from(schema.interactions)
+    .where(and(inOrganization, await buildAccessibleInteractionsWhere(auth)))
+    .limit(1);
+  if (readable) {
+    return "open";
+  }
+
+  const sourceOfProjectId = file.projectId ?? file.viaProjectId;
+  if (sourceOfProjectId) {
+    const [sourceVersion] = await db
+      .select({ id: schema.repositorySourceFileVersions.id })
+      .from(schema.repositorySourceFileVersions)
+      .where(
+        and(
+          eq(schema.repositorySourceFileVersions.storedFileId, file.id),
+          eq(schema.repositorySourceFileVersions.projectId, sourceOfProjectId),
+        ),
+      )
+      .limit(1);
+    if (sourceVersion) {
+      return "none";
+    }
+  }
+
+  const isPrivate =
+    interaction.source === "chat_ui" ||
+    (!file.projectId && file.createdByUserId !== auth.user.localUserId);
+  return isPrivate ? "hidden" : "none";
+}
+
 export async function canAccessStoredFile(
   auth: ApiAuthContext,
-  input: {
-    organizationId: string;
-    projectId: string | null;
-    createdByUserId?: string | null;
-  },
+  input: StoredFileAccessInput,
+  options: ProjectAccessOptions = {},
 ) {
   if (input.organizationId !== auth.organization.localOrganizationId) {
     return false;
   }
 
-  if (input.projectId) {
-    const project = await canAccessProject(auth, input.projectId);
+  const conversationAccess = await storedFileConversationAccess(auth, input);
+  if (conversationAccess !== "none") {
+    return conversationAccess === "open";
+  }
+
+  const projectId = input.projectId ?? input.viaProjectId;
+  if (projectId) {
+    const project = await canAccessProject(auth, projectId, options);
     return Boolean(project);
   }
 
@@ -493,7 +690,11 @@ export function canUseUnscopedStoredFileAsJobSource(input: {
   return uploaderId === (input.actorUserId ?? null);
 }
 
-export async function canAccessMemory(auth: ApiAuthContext, memoryId: string) {
+export async function canAccessMemory(
+  auth: ApiAuthContext,
+  memoryId: string,
+  options: ProjectAccessOptions = {},
+) {
   if (isLiveProviderMemoryId(memoryId)) {
     return null;
   }
@@ -502,18 +703,13 @@ export async function canAccessMemory(auth: ApiAuthContext, memoryId: string) {
     const [memory] = await db
       .select({ id: schema.memories.id })
       .from(schema.memories)
-      .where(
-        and(
-          eq(schema.memories.id, memoryId),
-          eq(schema.memories.organizationId, auth.organization.localOrganizationId),
-        ),
-      )
+      .where(and(eq(schema.memories.id, memoryId), readableMemoryScope(auth)))
       .limit(1);
 
     return memory ?? null;
   }
 
-  const accessibleProjectIds = await getAccessibleProjectIds(auth);
+  const accessibleProjectIds = await getAccessibleProjectIds(auth, options);
   if (accessibleProjectIds.length === 0) {
     return null;
   }
@@ -525,7 +721,7 @@ export async function canAccessMemory(auth: ApiAuthContext, memoryId: string) {
     .where(
       and(
         eq(schema.memories.id, memoryId),
-        eq(schema.memories.organizationId, auth.organization.localOrganizationId),
+        readableMemoryScope(auth),
         inArray(schema.projectMemories.projectId, accessibleProjectIds),
       ),
     )

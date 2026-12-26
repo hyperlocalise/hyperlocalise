@@ -12,23 +12,24 @@
  */
 import { describe, it } from "vite-plus/test";
 
+import { overviewStateMessages } from "@/packages/workspace/viewing-overview/overview-state.messages";
+
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
+import { uiText } from "../helpers/ui-text";
 
 describe("dashboard", () => {
   useE2eBrowser();
 
+  // @journey home.overview
   it("shows workspace overview panels for a signed-in admin", async () => {
     const page = getE2ePage();
     await loginAsAdmin(page);
 
-    await page.getByRole("heading", { name: "Overview" }).waitFor({ state: "visible" });
-    await page
-      .locator('[data-slot="card-title"]')
-      .filter({ hasText: "My jobs" })
-      .waitFor({ state: "visible" });
-    await page
-      .locator('[data-slot="card-title"]')
-      .filter({ hasText: "Recent projects" })
-      .waitFor({ state: "visible" });
+    await page.getByTestId("page-dashboard").waitFor({ state: "visible" });
+    // A new workspace has no project, so go-svc's summary turns the overview into its first steps.
+    const waitForText = (text: string) =>
+      page.getByText(text).waitFor({ state: "visible", timeout: 30_000 });
+    await waitForText(uiText(overviewStateMessages.setupLabel));
+    await waitForText(uiText(overviewStateMessages.projectStepTitle));
   });
 });

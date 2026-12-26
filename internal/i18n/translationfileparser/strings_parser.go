@@ -69,7 +69,9 @@ func (p AppleStringsParser) ParseIngestEntries(content []byte) (map[string]Inges
 		return nil, err
 	}
 	out := make(map[string]IngestEntry, len(doc.entries))
+	keys := make([]string, 0, len(doc.entries))
 	for _, entry := range doc.entries {
+		keys = append(keys, entry.key)
 		ingestEntry := IngestEntry{Text: entry.sourceValue}
 		if maxLength, ok := ParseMaxLengthFromComment(entry.leadingComments); ok {
 			ingestEntry.MaxLength = maxLength
@@ -79,7 +81,7 @@ func (p AppleStringsParser) ParseIngestEntries(content []byte) (map[string]Inges
 		}
 		out[entry.key] = ingestEntry
 	}
-	return out, nil
+	return applyPositionsByKeyOrder(out, keys), nil
 }
 
 // MarshalAppleStrings writes values into template, storing the result in the

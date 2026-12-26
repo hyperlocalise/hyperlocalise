@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log"
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryinterchange"
 	"log/slog"
 	"os"
 	"strings"
@@ -18,6 +18,8 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore/s3compat"
 	secretstore "github.com/hyperlocalise/hyperlocalise/internal/secretsmanager"
+	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
+	"github.com/hyperlocalise/hyperlocalise/internal/servicelog/lambdalog"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -56,32 +58,68 @@ func (h *memoryInterchangeHandler) Handle(ctx context.Context, event events.SQSE
 	}
 	pool, err := h.currentPool(ctx)
 	if err != nil {
+		lambdalog.BatchFailed(ctx, h.logger, "memory_interchange_batch_failed", "connect_database", err, len(event.Records))
 		return batchResponse{}, err
 	}
 	failed := make([]batchItemFailure, 0)
 	for _, record := range event.Records {
-		var message memoryInterchangeMessage
-		if err := decodeMemoryInterchangeMessage(record.Body, &message); err != nil {
-			h.logger.ErrorContext(ctx, "memory_interchange_message_rejected", "message_id", record.MessageId, "error", err)
-			failed = append(failed, batchItemFailure{ItemIdentifier: record.MessageId})
-			continue
-		}
-		runCtx, cancel := context.WithTimeout(ctx, interchangeTimeout)
-		err = processMemoryInterchangeRun(runCtx, pool, h.objects, message)
-		cancel()
-		if err != nil {
-			h.logger.ErrorContext(ctx, "memory_interchange_run_failed", "attempt_id", message.AttemptID, "operation", message.Operation, "error", err)
+		retry := lambdalog.Message(ctx, h.logger, record, func(ctx context.Context) lambdalog.Result {
+			return h.interchangeRecord(ctx, pool, record)
+		})
+		if retry {
 			failed = append(failed, batchItemFailure{ItemIdentifier: record.MessageId})
 		}
 	}
 	return batchResponse{BatchItemFailures: failed}, nil
 }
 
+func (h *memoryInterchangeHandler) interchangeRecord(ctx context.Context, pool *pgxpool.Pool, record events.SQSMessage) lambdalog.Result {
+	var message memoryInterchangeMessage
+	if err := decodeMemoryInterchangeMessage(record.Body, &message); err != nil {
+		return lambdalog.Rejected("memory_interchange_message_rejected", "invalid_message", "error", err.Error()).Again()
+	}
+	servicelog.Identify(ctx, "attempt_id", message.AttemptID)
+	servicelog.NoteContext(ctx, "operation", message.Operation)
+
+	runCtx, cancel := context.WithTimeout(ctx, interchangeTimeout)
+	defer cancel()
+	outcome, err := processMemoryInterchangeRun(runCtx, pool, h.objects, message)
+	if err != nil {
+		return runFailure(err)
+	}
+	switch outcome {
+	case runNotClaimed:
+		return lambdalog.Skipped("memory_interchange_run_skipped", "not_claimed")
+	case runHeld:
+		// The other delivery may have died or lost the database before it could say how the run
+		// ended. Without another delivery nothing would ever pick the run up again.
+		return lambdalog.Skipped("memory_interchange_run_skipped", "held").Again()
+	default:
+		return lambdalog.Completed("memory_interchange_run_completed")
+	}
+}
+
+// runFailure describes a failed run. A permanent failure is about the file or the request, and its
+// text may quote the file, so only its code is logged.
+func runFailure(err error) lambdalog.Result {
+	var permanent permanentMemoryInterchangeError
+	switch {
+	case errors.As(err, &permanent):
+		return lambdalog.Refused("memory_interchange_run_failed", "run", permanent.code, "permanent", true).Again()
+	case errors.Is(err, context.DeadlineExceeded), errors.Is(err, context.Canceled):
+		return lambdalog.FailedCode("memory_interchange_run_failed", "run", "timeout", nil, "permanent", false).Again()
+	default:
+		return lambdalog.Failed("memory_interchange_run_failed", "run", err, "permanent", false).Again()
+	}
+}
+
 func decodeMemoryInterchangeMessage(body string, message *memoryInterchangeMessage) error {
 	if err := jsonUnmarshal([]byte(body), message); err != nil {
 		return errors.New("invalid memory interchange message")
 	}
-	if message.SchemaVersion != 1 || message.AttemptID == "" || (message.Operation != "import" && message.Operation != "export") {
+	knownVersion := message.SchemaVersion == 1 ||
+		(message.SchemaVersion == memoryinterchange.ExportSelectionSchemaVersion && message.Operation == "export")
+	if !knownVersion || message.AttemptID == "" || (message.Operation != "import" && message.Operation != "export") {
 		return errors.New("unsupported memory interchange message")
 	}
 	return nil
@@ -151,28 +189,28 @@ func newRegistry(ctx context.Context) (*objectstore.Registry, error) {
 }
 
 func main() {
-	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
+	logger := lambdalog.Setup("memory-interchange-lambda")
 	secretConfig, err := secretstore.ConfigFromEnv()
 	if err != nil {
-		log.Fatal(err)
+		lambdalog.Fatal("load_secret_configuration", err)
 	}
 	awsConfig, err := config.LoadDefaultConfig(context.Background())
 	if err != nil {
-		log.Fatal(err)
+		lambdalog.Fatal("load_aws_configuration", err)
 	}
 	loader, err := secretstore.NewLoader(awssecretsmanager.NewFromConfig(awsConfig), secretConfig)
 	if err != nil {
-		log.Fatal(err)
+		lambdalog.Fatal("configure_secret_loader", err)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), databaseInitializationTimeout)
 	defer cancel()
 	database := &databaseConnection{provider: loader}
 	if _, err := database.currentPool(ctx); err != nil {
-		log.Fatalf("configure memory interchange database: %v", err)
+		lambdalog.Fatal("connect_database", err)
 	}
 	objects, err := newRegistry(ctx)
 	if err != nil {
-		log.Fatalf("configure memory interchange object storage: %v", err)
+		lambdalog.Fatal("configure_object_storage", err)
 	}
 	defer database.pool.Close()
 	lambda.Start((&memoryInterchangeHandler{logger: logger, database: database, objects: objects}).Handle)

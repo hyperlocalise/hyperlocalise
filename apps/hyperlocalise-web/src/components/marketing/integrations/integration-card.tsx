@@ -19,6 +19,7 @@ import { IntegrationLogoMark } from "@/components/marketing/integrations/integra
 import { getIntegrationPath } from "@/lib/integrations/integration-path";
 import { Badge } from "@/components/ui/badge";
 import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { TypographyMuted, TypographyP } from "@/components/ui/typography";
 
@@ -63,10 +64,16 @@ export function IntegrationCard({
             <TypographyP weight="medium">{integration.name}</TypographyP>
             <TypographyMuted size="small">{integration.tagline}</TypographyMuted>
           </Rows>
-          <div className="flex flex-wrap gap-1.5">
-            <Badge variant="secondary">{categoryLabel}</Badge>
-            {isComingSoon ? <Badge variant="outline">{comingSoonLabel}</Badge> : null}
-          </div>
+          <Row spacing="1u" wrap="wrap" width="content" alignX="start" alignY="center">
+            <Badge multiline variant="secondary">
+              {categoryLabel}
+            </Badge>
+            {isComingSoon ? (
+              <Badge multiline variant="outline">
+                {comingSoonLabel}
+              </Badge>
+            ) : null}
+          </Row>
         </Rows>
       </Box>
     </Link>

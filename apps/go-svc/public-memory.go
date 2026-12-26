@@ -66,7 +66,7 @@ func (api *publicMemoryAPI) createExport(w http.ResponseWriter, r *http.Request)
 }
 
 func (api *publicMemoryAPI) createImportUpload(w http.ResponseWriter, r *http.Request) {
-	api.serveOwned(w, r, (*memoryAPI).createMemoryImportUploadHandler)
+	api.serveOwned(w, r, (*memoryAPI).createPublicMemoryImportUploadHandler)
 }
 
 func (api *publicMemoryAPI) importEntries(w http.ResponseWriter, r *http.Request) {

@@ -12,12 +12,13 @@
  */
 import { makeAutoObservable } from "mobx";
 
+import type { JobStatusFilter } from "@/packages/jobs/tracking-jobs/job-status";
+import type { MyJobsTab } from "@/packages/jobs/tracking-jobs/my-jobs-sections";
 import {
   clearJobsListFilters,
   parseJobsListSearchParams,
-  type JobsListStatusFilter,
   type JobsListUrlState,
-  type MyJobsTab,
+  type JobsSource,
 } from "./jobs-list-url-state";
 import { readJobsViewMode, writeJobsViewMode, type JobsViewMode } from "./jobs-view-helpers";
 
@@ -70,12 +71,14 @@ export class JobsPageStore {
   }
 
   applyUrl(searchParams: URLSearchParams) {
-    this.state = parseJobsListSearchParams(searchParams);
-    this.searchDraft = this.state.search;
+    const next = parseJobsListSearchParams(searchParams);
+    // The URL catching up with a committed search must not undo what was typed since.
+    if (next.search !== this.state.search) this.searchDraft = next.search;
+    this.state = next;
     if (this.viewModeRestored && this.isBoardView) this.setStatusFilter("all");
   }
 
-  setStatusFilter(status: JobsListStatusFilter) {
+  setStatusFilter(status: JobStatusFilter) {
     this.state = { ...this.state, status };
   }
 
@@ -85,6 +88,14 @@ export class JobsPageStore {
 
   setAvailableOnly(availableOnly: boolean) {
     this.state = { ...this.state, availableOnly };
+  }
+
+  get jobSource(): JobsSource {
+    return this.state.source ?? "native";
+  }
+
+  setJobSource(source: JobsSource) {
+    this.state = { ...this.state, source };
   }
 
   setMyJobsTab(tab: MyJobsTab) {
@@ -104,6 +115,19 @@ export class JobsPageStore {
   clearFilters() {
     this.state = clearJobsListFilters(this.state);
     this.searchDraft = "";
+  }
+
+  /** What the list shows, with a search that is still being typed. */
+  get shownState(): JobsListUrlState {
+    return { ...this.state, search: this.searchDraft.trim() };
+  }
+
+  /** Shows the filters of a saved view. */
+  openView(state: JobsListUrlState) {
+    // The board has a column for each status and takes no status filter.
+    if (this.isBoardView && state.status !== "all") this.selectViewMode("row");
+    this.state = state;
+    this.searchDraft = state.search;
   }
 
   setCreateJobOpen(open: boolean) {

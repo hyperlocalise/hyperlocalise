@@ -13,13 +13,13 @@
 import { delay, http, HttpResponse } from "msw";
 
 import {
+  integrationsAccountSyncsFixture,
   integrationsContentfulConnectionsFixture,
   integrationsCrowdinCredentialFixture,
   integrationsEmailAgentFixture,
   integrationsExternalTmsCredentialsFixture,
   integrationsGitHubInstallationFixture,
   integrationsGitHubRepositoriesFixture,
-  integrationsIntercomConnectionsFixture,
   integrationsProviderCredentialFixture,
   integrationsSlackAgentFixture,
 } from "./integrations.fixture";
@@ -27,6 +27,10 @@ import {
 type IntegrationsSlackAgentFixture = typeof integrationsSlackAgentFixture;
 
 type IntegrationsEmailAgentFixture = typeof integrationsEmailAgentFixture;
+
+function disconnectedPipe(provider: string | readonly string[] | undefined) {
+  return { provider, connected: false, needsReauthorization: false, apiKeyLast4: null };
+}
 
 function createIntegrationsGetHandlers({
   providerCredential = integrationsProviderCredentialFixture,
@@ -38,7 +42,6 @@ function createIntegrationsGetHandlers({
   slackAgent = integrationsSlackAgentFixture,
   emailAgent = integrationsEmailAgentFixture,
   contentfulConnections = integrationsContentfulConnectionsFixture,
-  intercomConnections = integrationsIntercomConnectionsFixture,
 }: {
   providerCredential?: typeof integrationsProviderCredentialFixture | null;
   providerCredentials?: (typeof integrationsProviderCredentialFixture)[];
@@ -49,9 +52,11 @@ function createIntegrationsGetHandlers({
   slackAgent?: IntegrationsSlackAgentFixture;
   emailAgent?: IntegrationsEmailAgentFixture;
   contentfulConnections?: typeof integrationsContentfulConnectionsFixture;
-  intercomConnections?: typeof integrationsIntercomConnectionsFixture;
 } = {}) {
   return [
+    http.get("/api/orgs/:organizationSlug/account-syncs", () =>
+      HttpResponse.json({ accountSyncs: integrationsAccountSyncsFixture }),
+    ),
     http.get("/api/orgs/:organizationSlug/provider-credential", () =>
       HttpResponse.json({
         providerCredentials,
@@ -71,17 +76,23 @@ function createIntegrationsGetHandlers({
       HttpResponse.json({ repositories: githubRepositories }),
     ),
     http.get("/api/orgs/:organizationSlug/agent-slack", () => HttpResponse.json({ slackAgent })),
-    http.get("/api/orgs/:organizationSlug/agent-email", () => HttpResponse.json({ emailAgent })),
+    http.get("*/v1/orgs/:organizationSlug/agent-email", () => HttpResponse.json({ emailAgent })),
     http.get("/api/orgs/:organizationSlug/contentful-connections", () =>
       HttpResponse.json({ contentfulConnections }),
     ),
-    http.get("/api/orgs/:organizationSlug/webflow-connections", () =>
+    http.get("*/v1/orgs/:organizationSlug/webflow-connections", () =>
       HttpResponse.json({ webflowConnections: [] }),
     ),
-    http.get("/api/orgs/:organizationSlug/intercom-connections", () =>
-      HttpResponse.json({ intercomConnections }),
+    http.get("*/v1/orgs/:organizationSlug/storyblok-connections", () =>
+      HttpResponse.json({ storyblokConnections: [] }),
     ),
-    http.get("/api/orgs/:organizationSlug/intercom/help-centers", () =>
+    http.get("*/api/orgs/:organizationSlug/zendesk-connections", () =>
+      HttpResponse.json({ zendeskConnections: [] }),
+    ),
+    http.get("*/v1/orgs/:organizationSlug/sanity/projects", () =>
+      HttpResponse.json({ projects: [] }),
+    ),
+    http.get("*/v1/orgs/:organizationSlug/intercom/help-centers", () =>
       HttpResponse.json({
         restEndpoint: "us",
         helpCenters: [
@@ -92,7 +103,7 @@ function createIntegrationsGetHandlers({
     http.get("/api/orgs/:organizationSlug/canva-connections", () =>
       HttpResponse.json({ canvaConnections: [] }),
     ),
-    http.get("/api/orgs/:organizationSlug/figma-connections", () =>
+    http.get("*/v1/orgs/:organizationSlug/figma-connections", () =>
       HttpResponse.json({ figmaConnections: [] }),
     ),
     http.get("/api/orgs/:organizationSlug/semrush-connections", () =>
@@ -104,25 +115,23 @@ function createIntegrationsGetHandlers({
     http.get("/api/orgs/:organizationSlug/gitlab/projects", () =>
       HttpResponse.json({ projects: [] }),
     ),
-    http.get("/api/orgs/:organizationSlug/ahrefs-connections", () =>
-      HttpResponse.json({ ahrefsConnections: [] }),
+    http.get("*/v1/orgs/:organizationSlug/pipes/:provider/settings", ({ params }) =>
+      HttpResponse.json({ settings: null, pipe: disconnectedPipe(params.provider) }),
     ),
-    http.get("/api/orgs/:organizationSlug/braze", () => HttpResponse.json({ braze: null })),
-    http.put("/api/orgs/:organizationSlug/braze", async ({ request }) => {
-      const body = (await request.json()) as { restEndpoint?: string };
-      return HttpResponse.json({ braze: { restEndpoint: body.restEndpoint ?? "iad-03" } });
-    }),
-    http.delete("/api/orgs/:organizationSlug/braze", () => new HttpResponse(null, { status: 204 })),
-    http.get("/api/orgs/:organizationSlug/customer-io", () =>
-      HttpResponse.json({ customerIo: null }),
-    ),
-    http.put("/api/orgs/:organizationSlug/customer-io", async ({ request }) => {
-      const body = (await request.json()) as { region?: string };
-      return HttpResponse.json({ customerIo: { region: body.region ?? "us" } });
-    }),
-    http.delete(
-      "/api/orgs/:organizationSlug/customer-io",
-      () => new HttpResponse(null, { status: 204 }),
+    http.put(
+      "*/v1/orgs/:organizationSlug/pipes/:provider/settings",
+      async ({ params, request }) => {
+        const { secret, ...settings } = (await request.json()) as {
+          secret?: string;
+          restEndpoint?: string;
+          region?: string;
+        };
+        const apiKeyLast4 = secret?.slice(-4) ?? "abcd";
+        return HttpResponse.json({
+          settings: { ...settings, apiKeyLast4 },
+          pipe: { ...disconnectedPipe(params.provider), connected: true, apiKeyLast4 },
+        });
+      },
     ),
     http.get("/api/orgs/:organizationSlug/gitlab/connection", () =>
       HttpResponse.json({ gitlabConnection: null }),
@@ -157,6 +166,22 @@ function createIntegrationsGetHandlers({
 
 export const integrationsConnectedMswHandlers = createIntegrationsGetHandlers();
 
+const EXPIRED_PIPES = ["google-drive", "loops"];
+
+/** Google Drive and Loops stopped accepting what was saved. The rest works. */
+export const integrationsExpiredMswHandlers = [
+  http.get("*/v1/orgs/:organizationSlug/pipes/:provider", ({ params }) =>
+    HttpResponse.json({
+      pipe: {
+        ...disconnectedPipe(params.provider),
+        connected: params.provider === "intercom" || params.provider === "notion",
+        needsReauthorization: EXPIRED_PIPES.includes(String(params.provider)),
+      },
+    }),
+  ),
+  ...integrationsConnectedMswHandlers,
+];
+
 export const integrationsDisconnectedMswHandlers = createIntegrationsGetHandlers({
   providerCredential: null,
   providerCredentials: [],
@@ -174,24 +199,6 @@ export const integrationsDisconnectedMswHandlers = createIntegrationsGetHandlers
     inboundEmailAddress: null,
   },
   contentfulConnections: [],
-  intercomConnections: [],
-});
-
-export const integrationsManagedProviderMswHandlers = createIntegrationsGetHandlers({
-  providerCredential: null,
-  providerCredentials: [],
-});
-
-export const integrationsMultiProviderMswHandlers = createIntegrationsGetHandlers({
-  providerCredentials: [
-    integrationsProviderCredentialFixture,
-    {
-      provider: "anthropic" as const,
-      defaultModel: "claude-sonnet-4-6",
-      maskedApiKeySuffix: "••••-ant",
-      lastValidatedAt: integrationsProviderCredentialFixture.lastValidatedAt,
-    },
-  ],
 });
 
 export const integrationsLoadingMswHandlers = [
@@ -224,7 +231,7 @@ export const integrationsLoadingMswHandlers = [
       },
     });
   }),
-  http.get("/api/orgs/:organizationSlug/agent-email", async () => {
+  http.get("*/v1/orgs/:organizationSlug/agent-email", async () => {
     await delay("infinite");
     return HttpResponse.json({
       emailAgent: {
@@ -237,15 +244,23 @@ export const integrationsLoadingMswHandlers = [
     await delay("infinite");
     return HttpResponse.json({ contentfulConnections: [] });
   }),
-  http.get("/api/orgs/:organizationSlug/intercom-connections", async () => {
+  http.get("*/v1/orgs/:organizationSlug/webflow-connections", async () => {
     await delay("infinite");
-    return HttpResponse.json({ intercomConnections: [] });
+    return HttpResponse.json({ webflowConnections: [] });
+  }),
+  http.get("*/v1/orgs/:organizationSlug/storyblok-connections", async () => {
+    await delay("infinite");
+    return HttpResponse.json({ storyblokConnections: [] });
+  }),
+  http.get("*/api/orgs/:organizationSlug/zendesk-connections", async () => {
+    await delay("infinite");
+    return HttpResponse.json({ zendeskConnections: [] });
   }),
   http.get("/api/orgs/:organizationSlug/canva-connections", async () => {
     await delay("infinite");
     return HttpResponse.json({ canvaConnections: [] });
   }),
-  http.get("/api/orgs/:organizationSlug/figma-connections", async () => {
+  http.get("*/v1/orgs/:organizationSlug/figma-connections", async () => {
     await delay("infinite");
     return HttpResponse.json({ figmaConnections: [] });
   }),
@@ -269,13 +284,9 @@ export const integrationsLoadingMswHandlers = [
     await delay("infinite");
     return HttpResponse.json({ gitlabConnections: [] });
   }),
-  http.get("/api/orgs/:organizationSlug/ahrefs-connections", async () => {
+  http.get("*/v1/orgs/:organizationSlug/pipes/:provider/settings", async ({ params }) => {
     await delay("infinite");
-    return HttpResponse.json({ ahrefsConnections: [] });
-  }),
-  http.get("/api/orgs/:organizationSlug/braze", async () => {
-    await delay("infinite");
-    return HttpResponse.json({ braze: null });
+    return HttpResponse.json({ settings: null, pipe: disconnectedPipe(params.provider) });
   }),
   http.get("*/v1/orgs/:organizationSlug/pipes/:provider", async () => {
     await delay("infinite");

@@ -12,17 +12,17 @@
   "dependencies": {
     "@create-figma-plugin/ui": "4.0.3",
     "@create-figma-plugin/utilities": "4.0.3",
-    "@preact/signals": "2.11.4",
+    "@preact/signals": "2.12.0",
     "preact": "11.3.0"
   },
   "devDependencies": {
     "@figma/plugin-typings": "^1.142.0",
     "@preact/preset-vite": "^2.10.6",
     "@testing-library/preact": "^3.2.4",
-    "@types/node": "24.19.4",
+    "@types/node": "24.19.5",
     "concurrently": "^10.0.6",
     "jsdom": "^31.0.0",
-    "tsx": "4.23.15",
+    "tsx": "4.23.16",
     "typescript": "5.9.3",
     "vite-plugin-singlefile": "^2.3.4",
     "vite-plus": "catalog:"
@@ -30,5 +30,5 @@
   "engines": {
     "node": "^22.23.4 || ^24.22.1"
   },
-  "packageManager": "pnpm@12.27.0"
+  "packageManager": "pnpm@12.30.1"
 }

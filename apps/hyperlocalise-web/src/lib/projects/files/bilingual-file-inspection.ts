@@ -33,8 +33,15 @@ export type BilingualFileSummary = {
 };
 
 const XLIFF_EXTENSIONS = new Set(["xlf", "xliff", "xlif"]);
+/**
+ * Files of desktop CAT tools: Trados Studio's .sdlxliff and memoQ's .mqxliff, which .mqxlz holds in
+ * a zip. They are XLIFF 1.2 with a status and a lock on each segment, and go-svc reads them.
+ */
+const BILINGUAL_DOCUMENT_EXTENSIONS = new Set(["sdlxliff", "mqxliff", "mqxlz"]);
 /** Larger files are not read in the browser; they upload without the bilingual option. */
 const MAX_INSPECTED_FILE_BYTES = 20 * 1024 * 1024;
+/** Enough of an XLIFF file to hold its `<xliff>` and first `<file>` tags. */
+const XLIFF_HEADER_BYTES = 64 * 1024;
 
 function extensionOf(filename: string) {
   const dot = filename.lastIndexOf(".");
@@ -43,6 +50,19 @@ function extensionOf(filename: string) {
 
 export function isXliffFilename(filename: string) {
   return XLIFF_EXTENSIONS.has(extensionOf(filename));
+}
+
+export function isBilingualDocumentFilename(filename: string) {
+  return BILINGUAL_DOCUMENT_EXTENSIONS.has(extensionOf(filename));
+}
+
+/** The XLIFF text of a Trados or memoQ file, or null for a zip without a memoQ document. */
+async function readBilingualDocumentText(file: File): Promise<string | null> {
+  if (extensionOf(file.name) !== "mqxlz") return file.text();
+  const { default: JSZip } = await import("jszip");
+  const archive = await JSZip.loadAsync(await file.arrayBuffer());
+  const [document] = archive.file(/\.mqxliff$/i);
+  return document ? document.async("string") : null;
 }
 
 /** An optional namespace prefix, as in `<xlf:source>`. */
@@ -75,6 +95,13 @@ const XLIFF_UNIT_PARTS = new RegExp(
   "gi",
 );
 
+function readXliffSourceLocale(text: string) {
+  return (
+    readAttribute(xmlStartTag("xliff").exec(text)?.[0], "srcLang") ??
+    readAttribute(xmlStartTag("file").exec(text)?.[0], "source-language")
+  );
+}
+
 /**
  * Reads the locales and how many units are translated from XLIFF 1.2 or 2.x text. Returns null
  * when the text is not XLIFF. Reads tags only, so it stays cheap on large files.
@@ -85,7 +112,7 @@ export function inspectBilingualXliff(text: string): BilingualFileSummary | null
 
   // XLIFF 1.2 names locales on each <file>; 2.x names them on the root.
   const fileTag = xmlStartTag("file").exec(text)?.[0];
-  const sourceLocale = readAttribute(root, "srcLang") ?? readAttribute(fileTag, "source-language");
+  const sourceLocale = readXliffSourceLocale(text);
   const targetLocale = readAttribute(root, "trgLang") ?? readAttribute(fileTag, "target-language");
 
   let totalUnits = 0;
@@ -104,6 +131,69 @@ export function inspectBilingualXliff(text: string): BilingualFileSummary | null
   const targets =
     targetLocale || translatedUnits > 0 ? [{ locale: targetLocale, translatedUnits }] : [];
   return { format: "xliff", sourceLocale, totalUnits, targets };
+}
+
+/** The parts of a Trados unit that hold segments, and a memoQ segment's earlier versions. */
+const SEGMENTED_PARTS = new RegExp(
+  String.raw`<${XML_PREFIX}(?<part>seg-source|target)\b${XML_ATTRIBUTES}(?<!\/)>(?<content>[\s\S]*?)<\/${XML_PREFIX}\k<part>>`,
+  "gi",
+);
+const SEGMENT_MARKERS = new RegExp(
+  String.raw`<${XML_PREFIX}mrk\b(?=${XML_ATTRIBUTES}\smtype="seg")${XML_ATTRIBUTES}>(?<empty>\s*<\/${XML_PREFIX}mrk>)?`,
+  "gi",
+);
+const MEMOQ_HISTORY = new RegExp(
+  String.raw`<(${XML_PREFIX}historical-unit)\b${XML_ATTRIBUTES}>[\s\S]*?<\/\1\s*>`,
+  "gi",
+);
+
+/**
+ * Reads a Trados or memoQ file's locales and segments. Unlike {@link inspectBilingualXliff}, a
+ * Trados unit counts once for each segment in it, and memoQ's earlier versions do not count.
+ */
+export function inspectBilingualDocument(text: string): BilingualFileSummary | null {
+  const summary = inspectBilingualXliff(text.replace(MEMOQ_HISTORY, ""));
+  if (!summary || !/<(?:[\w.-]+:)?seg-source\b/i.test(text)) return summary;
+
+  let totalUnits = 0;
+  let translatedUnits = 0;
+  for (const { groups } of text.matchAll(SEGMENTED_PARTS)) {
+    for (const marker of groups!.content!.matchAll(SEGMENT_MARKERS)) {
+      if (groups!.part!.toLowerCase() === "seg-source") totalUnits += 1;
+      else if (!marker[0].endsWith("/>") && !marker.groups!.empty) translatedUnits += 1;
+    }
+  }
+  const locale = summary.targets[0]?.locale ?? null;
+  return {
+    ...summary,
+    totalUnits,
+    targets: locale || translatedUnits > 0 ? [{ locale, translatedUnits }] : [],
+  };
+}
+
+/** Comments and CDATA are matched first, so a `<target>` written inside one is left alone. */
+const XLIFF_TARGETS = new RegExp(
+  [
+    String.raw`(?<text><!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>)`,
+    String.raw`<${XML_PREFIX}target\b${XML_ATTRIBUTES}\/>`,
+    // CDATA inside a target may hold a closing tag of its own.
+    String.raw`<${XML_PREFIX}target\b${XML_ATTRIBUTES}>(?:<!\[CDATA\[[\s\S]*?\]\]>|(?!<!\[CDATA\[)[\s\S])*?<\/${XML_PREFIX}target\s*>`,
+  ].join("|"),
+  "gi",
+);
+
+/**
+ * An XLIFF file without its translations. `hl entries` reads a unit's `<target>` before its
+ * `<source>`, which is right for a translation file; a source file must give its source text.
+ */
+export function removeXliffTargets(content: Uint8Array): Buffer {
+  // latin1 keeps every byte as it is, whatever the file's encoding. A workflow step can get a
+  // plain Uint8Array, whose toString is not a Buffer's.
+  const text = Buffer.from(content).toString("latin1");
+  const withoutTargets = text.replace(XLIFF_TARGETS, (match, kept: string | undefined) =>
+    kept === undefined ? "" : match,
+  );
+  return Buffer.from(withoutTargets, "latin1");
 }
 
 const XML_ENTITIES: Record<string, string> = {
@@ -207,13 +297,39 @@ export function isXcstringsFilename(filename: string) {
 }
 
 /**
- * Reads a picked XLIFF or String Catalog file's locales and unit counts. Null for other files
+ * Reads a picked XLIFF, Trados, memoQ or String Catalog file's locales and unit counts. Null for other files
  * and for files too large to read here.
  */
 export async function inspectTranslationFile(file: File): Promise<BilingualFileSummary | null> {
   if (file.size > MAX_INSPECTED_FILE_BYTES) return null;
   if (isXliffFilename(file.name)) return inspectBilingualXliff(await file.text());
+  if (isBilingualDocumentFilename(file.name)) {
+    const text = await readBilingualDocumentText(file);
+    return text === null ? null : inspectBilingualDocument(text);
+  }
   if (isXcstringsFilename(file.name)) return inspectXcstrings(await file.text());
+  return null;
+}
+
+/**
+ * Reads the source locale an XLIFF file or String Catalog names, translated or not. Unlike the
+ * inspections above it has no size limit, because it decides whether the file may be uploaded.
+ * Null for other formats and for files that name none.
+ */
+export async function readFileSourceLocale(file: File): Promise<string | null> {
+  if (extensionOf(file.name) === "mqxlz") {
+    const text = await readBilingualDocumentText(file);
+    return text === null ? null : readXliffSourceLocale(text);
+  }
+  if (isXliffFilename(file.name) || isBilingualDocumentFilename(file.name)) {
+    return (
+      readXliffSourceLocale(await file.slice(0, XLIFF_HEADER_BYTES).text()) ??
+      (file.size > XLIFF_HEADER_BYTES ? readXliffSourceLocale(await file.text()) : null)
+    );
+  }
+  if (isXcstringsFilename(file.name)) {
+    return inspectXcstrings(await file.text())?.sourceLocale ?? null;
+  }
   return null;
 }
 
@@ -262,6 +378,84 @@ export function matchProjectLocale(
   return sameLanguage.length === 1 ? (sameLanguage[0] ?? null) : null;
 }
 
+/**
+ * Says whether two locales name different languages. Regions of one language are the same
+ * language, and an unknown locale differs from nothing.
+ */
+export function isDifferentLanguage(
+  left: string | null | undefined,
+  right: string | null | undefined,
+): boolean {
+  if (!left?.trim() || !right?.trim()) return false;
+  return normalizeLocale(left).split("-")[0] !== normalizeLocale(right).split("-")[0];
+}
+
+/**
+ * Finds the project target locale a file name carries, as in `fr-FR.json`, `app.fr-FR.json`,
+ * `app_fr_FR.json` or `fr.app.json`. A bare language counts only as a whole part between dots,
+ * because `sign-it.json` is not Italian.
+ */
+export function matchProjectLocaleInFilename(
+  filename: string,
+  targetLocales: readonly string[],
+): string | null {
+  const stem = normalizeLocale(stemOf(basenameOf(filename)));
+  const regional = targetLocales
+    .filter((target) => {
+      const locale = normalizeLocale(target);
+      if (!locale.includes("-")) return false;
+      return (
+        stem === locale ||
+        [".", "-"].some(
+          (separator) =>
+            stem.endsWith(`${separator}${locale}`) || stem.startsWith(`${locale}${separator}`),
+        )
+      );
+    })
+    .toSorted((left, right) => right.length - left.length);
+  if (regional[0]) return regional[0];
+
+  const parts = stem.split(".");
+  return (
+    matchProjectLocale(parts.at(-1), targetLocales) ?? matchProjectLocale(parts[0], targetLocales)
+  );
+}
+
+/** Android still names these languages by codes that were since replaced. */
+const ANDROID_LEGACY_LANGUAGES: Record<string, string> = { in: "id", iw: "he", ji: "yi" };
+
+/**
+ * The locale a folder is named after, as the folder writes it: `fr-FR`, Apple's `fr.lproj`, or
+ * Android's `values-fr-rCA` and `values-b+sr+Latn`.
+ */
+function localeOfFolder(folder: string): string {
+  const bcp47 = /^values-b\+([a-z\d+]+)/i.exec(folder)?.[1];
+  if (bcp47) return bcp47.replaceAll("+", "-");
+  const android = /^values-([a-z]{2,3})(?:-r([a-z]{2}|\d{3}))?(?:-|$)/i.exec(folder);
+  if (android) {
+    const language = android[1]!.toLowerCase();
+    return [ANDROID_LEGACY_LANGUAGES[language] ?? language, android[2]].filter(Boolean).join("-");
+  }
+  return folder.replace(/\.lproj$/i, "");
+}
+
+/**
+ * Finds the project target locale a file's path carries: in its name, then in the nearest folder
+ * named after one, as in `values-fr/strings.xml` or `locales/fr/common.json`.
+ */
+export function matchProjectLocaleInPath(
+  path: string,
+  targetLocales: readonly string[],
+): string | null {
+  const inFilename = matchProjectLocaleInFilename(path, targetLocales);
+  if (inFilename) return inFilename;
+  for (const folder of path.replace(/\\/g, "/").split("/").slice(0, -1).toReversed()) {
+    const locale = matchProjectLocale(localeOfFolder(folder), targetLocales);
+    if (locale) return locale;
+  }
+  return null;
+}
+
 function basenameOf(path: string) {
   const normalized = path.replace(/\\/g, "/");
   return normalized.slice(normalized.lastIndexOf("/") + 1);
@@ -278,6 +472,7 @@ function extensionFamily(filename: string) {
   if (extension === "xls") return "xlsx";
   if (extension === "yml") return "yaml";
   if (extension === "htm") return "html";
+  if (extension === "mqxlz") return "mqxliff";
   if (XLIFF_EXTENSIONS.has(extension)) return "xliff";
   return extension;
 }

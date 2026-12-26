@@ -1,6 +1,7 @@
 package srx
 
 import (
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -390,4 +391,84 @@ func equalStrings(got, want []string) bool {
 		}
 	}
 	return true
+}
+
+// spansAt cuts text at the given byte offsets.
+func spansAt(text string, cuts ...int) []Span {
+	var spans []Span
+	start := 0
+	for _, cut := range append(cuts, len(text)) {
+		spans = append(spans, Span{Start: start, End: cut, Text: text[start:cut]})
+		start = cut
+	}
+	return spans
+}
+
+func TestMergeAcrossRegions(t *testing.T) {
+	cases := []struct {
+		name    string
+		text    string
+		cuts    []int
+		regions [][2]int
+		want    []string
+	}{
+		{
+			name:    "break inside region merges",
+			text:    "A [b. c](u). D. E.",
+			cuts:    []int{6, 12, 15},
+			regions: [][2]int{{2, 11}},
+			want:    []string{"A [b. c](u).", " D.", " E."},
+		},
+		{
+			name:    "several breaks inside one region",
+			text:    "[a. b. c. d](u) e.",
+			cuts:    []int{3, 6, 9},
+			regions: [][2]int{{0, 15}},
+			want:    []string{"[a. b. c. d](u) e."},
+		},
+		{
+			name:    "break at region start is kept",
+			text:    "One. [Two](u) three.",
+			cuts:    []int{4},
+			regions: [][2]int{{5, 13}},
+			want:    []string{"One.", " [Two](u) three."},
+		},
+		{
+			name:    "break at region end is kept",
+			text:    "[One. Two](u) Three.",
+			cuts:    []int{5, 13},
+			regions: [][2]int{{0, 13}},
+			want:    []string{"[One. Two](u)", " Three."},
+		},
+		{
+			name:    "two regions merge independently",
+			text:    "[a. b](u) c. [d. e](v)",
+			cuts:    []int{3, 12, 16},
+			regions: [][2]int{{0, 9}, {13, 22}},
+			want:    []string{"[a. b](u) c.", " [d. e](v)"},
+		},
+		{
+			name:    "no regions leaves spans",
+			text:    "One. Two.",
+			cuts:    []int{4},
+			regions: nil,
+			want:    []string{"One.", " Two."},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := MergeAcrossRegions(tc.text, spansAt(tc.text, tc.cuts...), tc.regions)
+			if !reflect.DeepEqual(spanTexts(got), tc.want) {
+				t.Fatalf("spans = %#v, want %#v", spanTexts(got), tc.want)
+			}
+			if Join(got, spanTexts(got)) != tc.text {
+				t.Fatalf("spans do not cover text: %#v", got)
+			}
+			for _, span := range got {
+				if tc.text[span.Start:span.End] != span.Text {
+					t.Fatalf("span offsets wrong: %#v", span)
+				}
+			}
+		})
+	}
 }

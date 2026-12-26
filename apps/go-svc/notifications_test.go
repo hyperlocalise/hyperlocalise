@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/stretchr/testify/require"
 )
 
@@ -209,6 +209,25 @@ func TestNotificationsHiddenWhenProjectInaccessible(t *testing.T) {
 	require.Equal(t, 0, countResp.UnreadCount)
 }
 
+func TestNotificationsShownForSharedProject(t *testing.T) {
+	api, scope := notificationsTestAPI(t, "translator")
+	mustSetProjectTeam(t, scope, scope.ProjectID, scope.MustTeam(t, "owners", "Owners", ""))
+	issueID, _ := mustOrgIssueFull(t, scope, scope.ProjectID, 1, "x", "", "", nil)
+	notifID := mustNotification(t, scope, scope.ProjectID, issueID, scope.UserID, "assigned", "d1", nil, nil)
+	path := scope.OrgPath("/notifications/" + notifID)
+
+	rec := notificationsServe(api, scope.WorkOSUserID, issueSheetAuthedRequest(http.MethodGet, path, ""))
+	require.Equal(t, http.StatusNotFound, rec.Code, "the project is not shared with them yet")
+
+	_, err := scope.Pool.Exec(t.Context(), `
+        insert into project_access_grants (organization_id, project_id, user_id, role, locales)
+        values ($1, $2, $3, 'viewer', '{}')`, scope.OrganizationID, scope.ProjectID, scope.UserID)
+	require.NoError(t, err)
+
+	rec = notificationsServe(api, scope.WorkOSUserID, issueSheetAuthedRequest(http.MethodGet, path, ""))
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+}
+
 func TestNotificationsReadAllSnapshotSemantics(t *testing.T) {
 	api, scope := notificationsTestAPI(t, "admin")
 	issueID, _ := mustOrgIssueFull(t, scope, scope.ProjectID, 1, "x", "", "", nil)
@@ -276,4 +295,38 @@ func TestFormatNotificationActor(t *testing.T) {
 	idOnly := formatNotificationActor(ptr("user_3"), nil, nil, ptr(""), nil)
 	require.Equal(t, "user_3", idOnly["displayName"])
 	require.Equal(t, "", idOnly["email"])
+}
+
+// A failed run belongs to no project. Only the people who may open workflows and automations, who
+// read every project, see it: someone who lost that role no longer does.
+func TestNotificationsFailedRunIsForWorkspaceOperators(t *testing.T) {
+	api, scope := notificationsTestAPI(t, "localization_manager")
+	_, err := scope.Pool.Exec(t.Context(), `
+        with workflow as (
+            insert into visual_workflows (organization_id, author_user_id, name) values ($1, $2, 'Nightly sync') returning id
+        )
+        insert into issue_notifications (organization_id, recipient_user_id, visual_workflow_id, type, dedupe_key, payload)
+        select $1, $2, id, 'run_failed', 'run_failed:1', '{"issueTitle":"Nightly sync"}'::jsonb from workflow`,
+		scope.OrganizationID, scope.UserID)
+	require.NoError(t, err)
+	require.Len(t, listApprovalNotifications(t, api, scope), 1)
+
+	scope.SetRole(t, "translator")
+	api.membership = scope.Membership("translator")
+	require.Empty(t, listApprovalNotifications(t, api, scope))
+}
+
+// AI credit belongs to the workspace alone: no project, and no other subject.
+func TestNotificationsAICreditIsForWorkspaceOperators(t *testing.T) {
+	api, scope := notificationsTestAPI(t, "admin")
+	_, err := scope.Pool.Exec(t.Context(), `
+        insert into issue_notifications (organization_id, recipient_user_id, type, dedupe_key, payload)
+        values ($1, $2, 'ai_credit_low', 'ai_credit_low:1', '{"issueTitle":"Acme"}'::jsonb)`,
+		scope.OrganizationID, scope.UserID)
+	require.NoError(t, err)
+	require.Len(t, listApprovalNotifications(t, api, scope), 1)
+
+	scope.SetRole(t, "translator")
+	api.membership = scope.Membership("translator")
+	require.Empty(t, listApprovalNotifications(t, api, scope))
 }

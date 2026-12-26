@@ -14,10 +14,8 @@ import type { IntlShape } from "react-intl";
 
 import {
   WORKSPACE_AUTOMATION_TEMPLATE_CATEGORIES,
-  listWorkspaceAutomationTemplateCategories,
   listWorkspaceAutomationTemplates,
   type WorkspaceAutomationTemplate,
-  type WorkspaceAutomationTemplateCategory,
 } from "@/lib/agents/workspace-automation-templates";
 import {
   hasWorkspaceAutomationAhrefsTool,
@@ -41,6 +39,7 @@ import {
 
 import type { VisualCatalogType } from "@/lib/visual-workflows/schema/types";
 import type { VisualWorkflowRecord } from "@/lib/visual-workflows/visual-workflow-types";
+import type { AutomationStatus } from "@/packages/automations/tracking-automations/tracked-automation";
 
 import { automationsPageViewModelMessages } from "./automations-page-view-model.messages";
 
@@ -59,17 +58,13 @@ export function resolveVisibleAutomations(
   });
 }
 
-/** The two ways to build an automation: an agent that works out the steps, or drawn steps. */
-export type AutomationListType = "agent" | "workflow";
-
-export type AutomationListStatus = "draft" | "active" | "paused";
-
 export type AutomationListItem =
   | {
       type: "agent";
       id: string;
       name: string;
-      status: AutomationListStatus;
+      projectId: string | null;
+      status: AutomationStatus;
       updatedAt: string;
       automation: WorkspaceAutomationRecord;
     }
@@ -77,16 +72,11 @@ export type AutomationListItem =
       type: "workflow";
       id: string;
       name: string;
-      status: AutomationListStatus;
+      projectId: string | null;
+      status: AutomationStatus;
       updatedAt: string;
       workflow: VisualWorkflowRecord;
     };
-
-export type AutomationListFilters = {
-  status: AutomationListStatus | "all";
-  type: AutomationListType | "all";
-  query: string;
-};
 
 /**
  * Agents and workflows as one list, most recently changed first. Content syncs and archived
@@ -104,6 +94,7 @@ export function resolveAutomationListItems(
       type: "agent",
       id: automation.id,
       name: automation.name,
+      projectId: automation.projectId,
       status: automation.status === "active" ? "active" : "paused",
       updatedAt: automation.updatedAt,
       automation,
@@ -118,6 +109,7 @@ export function resolveAutomationListItems(
                 type: "workflow" as const,
                 id: workflow.id,
                 name: workflow.name,
+                projectId: workflow.projectId,
                 status: workflow.status,
                 updatedAt: workflow.updatedAt,
                 workflow,
@@ -127,29 +119,6 @@ export function resolveAutomationListItems(
 
   return [...agents, ...workflows].toSorted(
     (left, right) => Date.parse(right.updatedAt) - Date.parse(left.updatedAt),
-  );
-}
-
-export function resolveAutomationListCounts(items: AutomationListItem[]) {
-  return {
-    all: items.length,
-    active: items.filter((item) => item.status === "active").length,
-    paused: items.filter((item) => item.status === "paused").length,
-    draft: items.filter((item) => item.status === "draft").length,
-  };
-}
-
-export function filterAutomationListItems(
-  items: AutomationListItem[],
-  filters: AutomationListFilters,
-) {
-  const query = filters.query.trim().toLocaleLowerCase();
-
-  return items.filter(
-    (item) =>
-      (filters.status === "all" || item.status === filters.status) &&
-      (filters.type === "all" || item.type === filters.type) &&
-      (!query || item.name.toLocaleLowerCase().includes(query)),
   );
 }
 
@@ -175,41 +144,6 @@ export function resolveSortedAutomationTemplates(
     }
 
     return left.name.localeCompare(right.name);
-  });
-}
-
-export function resolveTemplateCategoryTabs(templates: WorkspaceAutomationTemplate[]) {
-  const counts = new Map<WorkspaceAutomationTemplateCategory, number>();
-  for (const template of templates) {
-    for (const category of listWorkspaceAutomationTemplateCategories(template)) {
-      counts.set(category, (counts.get(category) ?? 0) + 1);
-    }
-  }
-
-  return WORKSPACE_AUTOMATION_TEMPLATE_CATEGORIES.filter((category) => counts.has(category.id));
-}
-
-export function formatAutomationRelativeTimestamp(
-  intl: IntlShape,
-  value: string,
-  now = Date.now(),
-) {
-  const date = new Date(value);
-  const diffMs = now - date.getTime();
-  const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
-  if (diffHours < 24) {
-    return intl.formatNumber(Math.max(diffHours, 1), {
-      style: "unit",
-      unit: "hour",
-      unitDisplay: "narrow",
-    });
-  }
-
-  const diffDays = Math.floor(diffHours / 24);
-  return intl.formatNumber(diffDays, {
-    style: "unit",
-    unit: "day",
-    unitDisplay: "narrow",
   });
 }
 

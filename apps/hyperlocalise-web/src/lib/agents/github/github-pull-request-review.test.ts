@@ -19,6 +19,7 @@ const {
   getGithubAutoReviewSettingsMock,
   isGithubAutoReviewEnabledForRepositoryMock,
   markGitHubAgentRequestEnqueuedMock,
+  pullRequestTouchesTranslationFilesMock,
   releaseGitHubAgentRequestClaimMock,
   upsertWorkspaceAutomationPullRequestCommentMock,
 } = vi.hoisted(() => ({
@@ -26,6 +27,7 @@ const {
   getGithubAutoReviewSettingsMock: vi.fn(),
   isGithubAutoReviewEnabledForRepositoryMock: vi.fn(),
   markGitHubAgentRequestEnqueuedMock: vi.fn(),
+  pullRequestTouchesTranslationFilesMock: vi.fn(),
   releaseGitHubAgentRequestClaimMock: vi.fn(),
   upsertWorkspaceAutomationPullRequestCommentMock: vi.fn(),
 }));
@@ -34,6 +36,10 @@ vi.mock("./github-auto-review-settings", () => ({
   GITHUB_AUTO_REVIEW_COMMENT_AUTOMATION_ID: "auto-review",
   getGithubAutoReviewSettings: getGithubAutoReviewSettingsMock,
   isGithubAutoReviewEnabledForRepository: isGithubAutoReviewEnabledForRepositoryMock,
+}));
+
+vi.mock("./github-pull-request-translation-files", () => ({
+  pullRequestTouchesTranslationFiles: pullRequestTouchesTranslationFilesMock,
 }));
 
 vi.mock("./request-idempotency", () => ({
@@ -87,6 +93,28 @@ describe("enqueueGithubPullRequestReview", () => {
     expect(queue.enqueue).not.toHaveBeenCalled();
   });
 
+  it("skips auto-review when the pull request changes no translation file", async () => {
+    isGithubAutoReviewEnabledForRepositoryMock.mockResolvedValue(true);
+    pullRequestTouchesTranslationFilesMock.mockResolvedValue(false);
+
+    await expect(
+      enqueueGithubPullRequestReview({
+        organizationId: "org_123",
+        githubInstallationId: "123",
+        githubInstallationRepositoryId: "repo_123",
+        repositoryFullName: "acme/app",
+        pullRequestNumber: 42,
+        headSha: "head",
+        baseSha: "base",
+        trigger: "auto_review",
+        queue,
+      }),
+    ).resolves.toEqual({ outcome: "skipped", reason: "no_translation_files" });
+
+    expect(claimGitHubAgentRequestMock).not.toHaveBeenCalled();
+    expect(queue.enqueue).not.toHaveBeenCalled();
+  });
+
   it("enqueues mention reviews even when auto-review is off", async () => {
     isGithubAutoReviewEnabledForRepositoryMock.mockResolvedValue(false);
 
@@ -109,6 +137,7 @@ describe("enqueueGithubPullRequestReview", () => {
     });
 
     expect(isGithubAutoReviewEnabledForRepositoryMock).not.toHaveBeenCalled();
+    expect(pullRequestTouchesTranslationFilesMock).not.toHaveBeenCalled();
     expect(queue.enqueue).toHaveBeenCalledWith({
       organizationId: "org_123",
       githubInstallationId: "123",

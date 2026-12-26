@@ -15,6 +15,7 @@ import type { ResolvedIdentity } from "autumn-js/backend";
 import { eq } from "drizzle-orm";
 
 import type { ApiAuthContext } from "@/api/auth/workos";
+import { getAutumnApiUrl } from "@/lib/billing/autumn-config";
 import { db, schema } from "@/lib/database/client";
 import { ok, type Result } from "@/lib/primitives/result/results";
 
@@ -70,6 +71,7 @@ export async function ensureAutumnBillingCustomer(input: {
 
   const autumn = new Autumn({
     secretKey: input.autumnApiKey,
+    serverURL: getAutumnApiUrl(),
     xApiVersion: AUTUMN_API_VERSION,
     failOpen: false,
   });

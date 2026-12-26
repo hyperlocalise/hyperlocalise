@@ -27,12 +27,14 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { GlossaryResponse } from "@/api/routes/glossary/glossary.schema";
-import { apiClient } from "@/lib/api-client-instance";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import type { GlossaryResponse } from "@/lib/glossary/glossary-api.schema";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { isLiveDomainResearchId } from "@/lib/domains/research-prototype";
-import { parseLiveProviderGlossaryId } from "@/lib/providers/jobs/tms-provider-resource-id";
-import { cn } from "@/lib/primitives/cn";
+import {
+  fetchTranslationMemory,
+  translationMemoryQueryKey,
+} from "@/lib/memory/translation-memory-query";
 import { useProjectPageQuery } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/project-page-shell";
 
 import {
@@ -84,12 +86,17 @@ function isProjectBreadcrumbCrumb(
   organizationSlug: string,
   projectId: string,
 ) {
-  if (index !== 1 || breadcrumbs.length < 2) {
+  if (breadcrumbs.length < 2) {
     return false;
   }
 
   const projectHref = buildProjectPath(organizationSlug, projectId);
-  return sameBreadcrumbHref(crumb.href, projectHref) || crumb.href === undefined;
+  return (
+    sameBreadcrumbHref(crumb.href, projectHref) ||
+    (index === 1 &&
+      crumb.href === undefined &&
+      breadcrumbs[0]?.href === buildOrganizationPath(organizationSlug, "projects"))
+  );
 }
 
 function isTeamBreadcrumbCrumb(
@@ -98,11 +105,11 @@ function isTeamBreadcrumbCrumb(
   breadcrumbs: readonly AppShellBreadcrumbItem[],
   organizationSlug: string,
 ) {
-  if (index !== 1 || breadcrumbs.length !== 2 || crumb.href) {
+  if (index !== 2 || breadcrumbs.length !== 3 || crumb.href) {
     return false;
   }
 
-  return breadcrumbs[0]?.href === buildOrganizationPath(organizationSlug, "teams");
+  return breadcrumbs[1]?.href === buildOrganizationPath(organizationSlug, "settings/teams");
 }
 
 function isDomainBreadcrumbCrumb(
@@ -168,33 +175,27 @@ function BreadcrumbCrumbContent({
   }
 
   if (crumb.isLoading) {
-    return <Skeleton aria-hidden className={cn("rounded-md", isLast ? "h-5 w-28" : "h-4 w-24")} />;
+    return <Skeleton aria-hidden shape="tile" height={isLast ? 5 : 4} width={isLast ? 28 : 24} />;
   }
 
   const tooltip = crumb.title ?? (isLast ? crumb.label : undefined);
 
   if (isLast || !crumb.href) {
     return (
-      <BreadcrumbPage
-        className={cn(
-          "block truncate font-semibold text-foreground",
-          isLast ? "text-base" : "text-sm",
-        )}
-        title={tooltip}
-      >
-        {crumb.label}
-      </BreadcrumbPage>
+      <Tooltip whenTruncated>
+        <TooltipTrigger render={<BreadcrumbPage current={isLast} />}>{crumb.label}</TooltipTrigger>
+        <TooltipContent>{tooltip}</TooltipContent>
+      </Tooltip>
     );
   }
 
   return (
-    <BreadcrumbLink
-      render={<OrgNavLink href={crumb.href} />}
-      className="block truncate font-medium text-muted-foreground hover:text-foreground"
-      title={crumb.label}
-    >
-      {crumb.label}
-    </BreadcrumbLink>
+    <Tooltip whenTruncated>
+      <TooltipTrigger render={<BreadcrumbLink render={<OrgNavLink href={crumb.href} />} />}>
+        {crumb.label}
+      </TooltipTrigger>
+      <TooltipContent>{crumb.label}</TooltipContent>
+    </Tooltip>
   );
 }
 
@@ -226,7 +227,7 @@ function SelectorBreadcrumbCrumbContent({
   }
 
   if (crumb.isLoading) {
-    return <Skeleton aria-hidden className={cn("rounded-md", isLast ? "h-5 w-28" : "h-4 w-24")} />;
+    return <Skeleton aria-hidden shape="tile" height={isLast ? 5 : 4} width={isLast ? 28 : 24} />;
   }
 
   if (selectorKind === "project" && projectRoute) {
@@ -323,18 +324,6 @@ export const AppShellBreadcrumb = observer(function AppShellBreadcrumb({
     enabled: Boolean(glossaryRoute?.glossaryId),
     queryFn: async () => {
       const glossaryId = glossaryRoute!.glossaryId;
-      if (parseLiveProviderGlossaryId(glossaryId)) {
-        const response = await apiClient.api.orgs[":organizationSlug"].glossaries[
-          ":glossaryId"
-        ].$get({
-          param: { organizationSlug: resolvedOrganizationSlug, glossaryId },
-        });
-        if (!response.ok) {
-          throw new Error(`Failed to load glossary (${response.status})`);
-        }
-        return (await response.json()) as GlossaryResponse;
-      }
-
       return (await goSvcClient.glossary.get(
         resolvedOrganizationSlug,
         glossaryId,
@@ -360,23 +349,20 @@ export const AppShellBreadcrumb = observer(function AppShellBreadcrumb({
   });
 
   const translationMemoryQuery = useQuery({
-    queryKey: ["translation-memory", resolvedOrganizationSlug, translationMemoryRoute?.memoryId],
+    // Shares the detail page's cache entry, so it must load the same record.
+    queryKey: translationMemoryQueryKey(
+      resolvedOrganizationSlug,
+      translationMemoryRoute?.memoryId ?? "",
+    ),
     enabled: Boolean(translationMemoryRoute?.memoryId),
-    queryFn: async () => {
-      const response = await apiClient.api.orgs[":organizationSlug"]["translation-memories"][
-        ":memoryId"
-      ].$get({
-        param: {
-          organizationSlug: resolvedOrganizationSlug,
-          memoryId: translationMemoryRoute!.memoryId,
-        },
-      });
-      if (!response.ok) {
-        throw new Error(`Failed to load translation memory (${response.status})`);
-      }
-      const body = (await response.json()) as { memory: { name: string } };
-      return body.memory;
-    },
+    queryFn: ({ signal }) =>
+      fetchTranslationMemory({
+        client: goSvcClient,
+        organizationSlug: resolvedOrganizationSlug,
+        memoryId: translationMemoryRoute!.memoryId,
+        signal,
+        fallbackMessage: "Couldn't load the translation memory",
+      }),
   });
 
   const breadcrumbs = store.breadcrumb.applyOverrides(
@@ -405,19 +391,15 @@ export const AppShellBreadcrumb = observer(function AppShellBreadcrumb({
     }
 
     if (crumb.isLoading) {
-      return <Skeleton aria-hidden className="h-5 w-28 rounded-md" />;
+      return <Skeleton aria-hidden shape="tile" height={5} width={28} />;
     }
 
-    return (
-      <BreadcrumbPage className="truncate text-base font-semibold text-foreground">
-        {crumb.label}
-      </BreadcrumbPage>
-    );
+    return <BreadcrumbPage>{crumb.label}</BreadcrumbPage>;
   }
 
   return (
-    <Breadcrumb className="min-w-0">
-      <BreadcrumbList className="flex-nowrap gap-1.5 text-sm sm:gap-2">
+    <Breadcrumb>
+      <BreadcrumbList>
         {breadcrumbs.map((crumb, index) => {
           const isLast = index === breadcrumbs.length - 1;
           const selectorKind = resolveSelectorCrumbKind(
@@ -433,14 +415,7 @@ export const AppShellBreadcrumb = observer(function AppShellBreadcrumb({
           return (
             <Fragment key={`${crumb.href ?? crumb.label}-${index}`}>
               {index > 0 ? <BreadcrumbSeparator /> : null}
-              <BreadcrumbItem
-                className={cn(
-                  "min-w-0",
-                  isLast
-                    ? "max-w-[min(100%,14rem)] sm:max-w-xs md:max-w-sm"
-                    : "max-w-[7rem] shrink-0 sm:max-w-[9rem]",
-                )}
-              >
+              <BreadcrumbItem>
                 {selectorKind ? (
                   <SelectorBreadcrumbCrumbContent
                     crumb={crumb}

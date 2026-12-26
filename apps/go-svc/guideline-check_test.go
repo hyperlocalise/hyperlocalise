@@ -11,10 +11,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/autumn"
+	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
 	"github.com/hyperlocalise/hyperlocalise/internal/guidelines"
 	"github.com/hyperlocalise/hyperlocalise/internal/guidelines/check"
 	guidelinepg "github.com/hyperlocalise/hyperlocalise/internal/guidelines/postgres"
+	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
 	"github.com/stretchr/testify/require"
 )
 
@@ -207,7 +208,9 @@ func TestGuidelineCheckValidationAndLimits(t *testing.T) {
 	require.Empty(t, meter.checks)
 	require.Empty(t, meter.tracks)
 
+	env.scope.SetRole(t, "admin")
 	seedReadyGuideline(t, env.asRole("admin"), env.scope.OrgPath("/guidelines/documents"), "Address readers formally with vous.")
+	env.scope.SetRole(t, "member")
 	limited := env.json(http.MethodPost, path, valid)
 	require.Equal(t, http.StatusPaymentRequired, limited.Code, limited.Body.String())
 	require.Contains(t, limited.Body.String(), "guideline_check_limit_reached")
@@ -307,7 +310,7 @@ func TestGuidelineCheckWriteDeadlineExceedsWork(t *testing.T) {
 
 func TestGuidelineCheckWriteDeadlineReachesConnection(t *testing.T) {
 	inner := &writeDeadlineRecorder{}
-	wrapped := &statusRecorder{ResponseWriter: &statusRecorder{ResponseWriter: inner}}
+	wrapped := &servicelog.ResponseRecorder{ResponseWriter: &servicelog.ResponseRecorder{ResponseWriter: inner}}
 	started := time.Now()
 
 	setGuidelineCheckWriteDeadline(wrapped)

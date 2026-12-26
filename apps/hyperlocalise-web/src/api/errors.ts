@@ -11,7 +11,6 @@
  * Version 2.0 or later.
  */
 import type { Context } from "hono";
-import { validator } from "hono/validator";
 import type { z } from "zod";
 
 import { VendorAccessDeniedError } from "@/api/auth/vendor-access";
@@ -48,29 +47,6 @@ export function validationErrorResponse(
       ? { issues: issues.map((issue) => ({ path: issue.path, message: issue.message })) }
       : undefined;
   return badRequestResponse(c, code, message, details);
-}
-
-/**
- * Build a Hono `validator` callback that maps Zod parse failures to the
- * standard error envelope.
- *
- * Example:
- *   const validateBody = createZodValidator("json", bodySchema, "invalid_body");
- *   app.post("/", validateBody, handler);
- */
-export function createZodValidator<T>(
-  target: "json" | "param" | "query" | "header" | "cookie",
-  schema: z.ZodType<T>,
-  errorCode = "invalid_payload",
-  errorMessage = "Request validation failed",
-) {
-  return validator(target, (value, c) => {
-    const parsed = schema.safeParse(value);
-    if (!parsed.success) {
-      return validationErrorResponse(c, errorCode, errorMessage, parsed.error.issues);
-    }
-    return parsed.data;
-  });
 }
 
 // ---------------------------------------------------------------------------

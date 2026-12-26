@@ -13,24 +13,10 @@
  * Version 2.0 or later.
  */
 import { defineMessages, type MessageDescriptor } from "react-intl";
-import {
-  BookmarkIcon,
-  ChartBarIcon,
-  LightningIcon,
-  FlaskIcon,
-  GlobeIcon,
-} from "@phosphor-icons/react";
 
-import type { NavigationIcon } from "@/components/app-shell/navigation-config";
-
-export type FeatureTeaserId = "automations" | "guideline" | "domains" | "hyperlab" | "reports";
-
-export type FeatureTeaserScope = "workspace" | "project";
+export type FeatureTeaserId = "automations" | "guideline" | "reports";
 
 export type FeatureTeaserConfig = {
-  icon: NavigationIcon;
-  pageLabel: MessageDescriptor;
-  pageLabelProject: MessageDescriptor;
   pageTitle: MessageDescriptor;
   earlyAccessTitle: MessageDescriptor;
   earlyAccessDescription: MessageDescriptor;
@@ -63,32 +49,12 @@ export const featureTeaserMessages = defineMessages({
     id: "BHmWNCONbs",
     description: "Email subject for guideline feature teaser contact link",
   },
-  contactSubjectDomains: {
-    defaultMessage: "Demo request: Domains",
-    id: "XztnKIGYn5",
-    description: "Email subject for domains feature teaser contact link",
-  },
-  contactSubjectHyperlab: {
-    defaultMessage: "Demo request: Hyperlab",
-    id: "omHOw+4o9P",
-    description: "Email subject for Hyperlab feature teaser contact link",
-  },
   contactSubjectReports: {
     defaultMessage: "Demo request: Reports",
     id: "QRlf1XEwRc",
     description: "Email subject for Reports feature teaser contact link",
   },
 
-  automationsPageLabel: {
-    defaultMessage: "Workspace",
-    id: "SQywnBh/uh",
-    description: "Feature teaser page label for workspace automations",
-  },
-  automationsPageLabelProject: {
-    defaultMessage: "Project",
-    id: "ioiYh1dY+T",
-    description: "Feature teaser page label for project automations",
-  },
   automationsTitle: {
     defaultMessage: "Automations",
     id: "uQuuO1WuxO",
@@ -121,16 +87,6 @@ export const featureTeaserMessages = defineMessages({
     description: "Feature teaser benefit for automations",
   },
 
-  guidelinePageLabel: {
-    defaultMessage: "Workspace",
-    id: "Ez0AubJEsT",
-    description: "Feature teaser page label for workspace guideline",
-  },
-  guidelinePageLabelProject: {
-    defaultMessage: "Project",
-    id: "s0SZ6JCFMT",
-    description: "Feature teaser page label for project guideline",
-  },
   guidelineTitle: {
     defaultMessage: "Guideline",
     id: "UQT1fdMFbW",
@@ -163,100 +119,6 @@ export const featureTeaserMessages = defineMessages({
     description: "Feature teaser benefit for guideline",
   },
 
-  domainsPageLabel: {
-    defaultMessage: "Workspace",
-    id: "e39hEFri57",
-    description: "Feature teaser page label for domains",
-  },
-  domainsPageLabelProject: {
-    defaultMessage: "Workspace",
-    id: "0IVc9Jxawk",
-    description: "Feature teaser page label for domains (project scope unused)",
-  },
-  domainsTitle: {
-    defaultMessage: "Domains",
-    id: "hSuFqgtras",
-    description: "Feature teaser page title for domains",
-  },
-  domainsEarlyAccessTitle: {
-    defaultMessage: "See what is hurting search and AI answers in every locale",
-    id: "SWDbxCkEGV",
-    description: "Feature teaser early access title for domains",
-  },
-  domainsEarlyAccessDescription: {
-    defaultMessage:
-      "Domains crawls your sites and scores localisation, SEO, and AEO readiness. Fix the highest-impact issues first. Available in early access. Book a demo to run an audit.",
-    id: "AZAD/rhnHJ",
-    description: "Feature teaser early access description for domains",
-  },
-  domainsBenefit0: {
-    defaultMessage: "Find hreflang errors, missing locales, and content gaps",
-    id: "iMzelu42WD",
-    description: "Feature teaser benefit for domains",
-  },
-  domainsBenefit1: {
-    defaultMessage: "Improve SEO and AEO discoverability across markets",
-    id: "J7hBoTRR5O",
-    description: "Feature teaser benefit for domains",
-  },
-  domainsBenefit2: {
-    defaultMessage: "Track audit scores and open issues as you expand",
-    id: "4Y5ejA62oY",
-    description: "Feature teaser benefit for domains",
-  },
-
-  hyperlabPageLabel: {
-    defaultMessage: "Workspace",
-    id: "y4aVDPth8a",
-    description: "Feature teaser page label for Hyperlab",
-  },
-  hyperlabPageLabelProject: {
-    defaultMessage: "Workspace",
-    id: "mVLREix+gB",
-    description: "Feature teaser page label for Hyperlab when opened from a project",
-  },
-  hyperlabTitle: {
-    defaultMessage: "Hyperlab",
-    id: "+i+mcUZPR+",
-    description: "Feature teaser title for Hyperlab",
-  },
-  hyperlabEarlyAccessTitle: {
-    defaultMessage: "Target, split, and ship without another vendor",
-    id: "YWi5RNeyc2",
-    description: "Feature teaser early access title for Hyperlab",
-  },
-  hyperlabEarlyAccessDescription: {
-    defaultMessage:
-      "Run a test in Japan first, then keep the version that works. Your developer connects the site once.",
-    id: "flcDp2zUQk",
-    description: "Feature teaser early access description for Hyperlab",
-  },
-  hyperlabBenefit0: {
-    defaultMessage: "Set up timed tests with dates, who sees them, and the versions to compare",
-    id: "1PNRDT2hG7",
-    description: "Feature teaser benefit for Hyperlab",
-  },
-  hyperlabBenefit1: {
-    defaultMessage: "Show a change only to visitors in a market, plan, or traffic source",
-    id: "t/bGej2tnr",
-    description: "Feature teaser benefit for Hyperlab",
-  },
-  hyperlabBenefit2: {
-    defaultMessage: "Hand an API key to whoever plugs Hyperlab into your website",
-    id: "n+zGp2MRqD",
-    description: "Feature teaser benefit for Hyperlab",
-  },
-
-  reportsPageLabel: {
-    defaultMessage: "Workspace",
-    id: "tznfLKixWB",
-    description: "Feature teaser page label for workspace reports",
-  },
-  reportsPageLabelProject: {
-    defaultMessage: "Project",
-    id: "aDWMRaDSsk",
-    description: "Feature teaser page label for project reports",
-  },
   reportsTitle: {
     defaultMessage: "Reports",
     id: "b/0QCcEDip",
@@ -292,9 +154,6 @@ export const featureTeaserMessages = defineMessages({
 
 export const featureTeaserRegistry: Record<FeatureTeaserId, FeatureTeaserConfig> = {
   automations: {
-    icon: LightningIcon,
-    pageLabel: featureTeaserMessages.automationsPageLabel,
-    pageLabelProject: featureTeaserMessages.automationsPageLabelProject,
     pageTitle: featureTeaserMessages.automationsTitle,
     earlyAccessTitle: featureTeaserMessages.automationsEarlyAccessTitle,
     earlyAccessDescription: featureTeaserMessages.automationsEarlyAccessDescription,
@@ -305,9 +164,6 @@ export const featureTeaserRegistry: Record<FeatureTeaserId, FeatureTeaserConfig>
     ],
   },
   guideline: {
-    icon: BookmarkIcon,
-    pageLabel: featureTeaserMessages.guidelinePageLabel,
-    pageLabelProject: featureTeaserMessages.guidelinePageLabelProject,
     pageTitle: featureTeaserMessages.guidelineTitle,
     earlyAccessTitle: featureTeaserMessages.guidelineEarlyAccessTitle,
     earlyAccessDescription: featureTeaserMessages.guidelineEarlyAccessDescription,
@@ -317,36 +173,7 @@ export const featureTeaserRegistry: Record<FeatureTeaserId, FeatureTeaserConfig>
       featureTeaserMessages.guidelineBenefit2,
     ],
   },
-  domains: {
-    icon: GlobeIcon,
-    pageLabel: featureTeaserMessages.domainsPageLabel,
-    pageLabelProject: featureTeaserMessages.domainsPageLabelProject,
-    pageTitle: featureTeaserMessages.domainsTitle,
-    earlyAccessTitle: featureTeaserMessages.domainsEarlyAccessTitle,
-    earlyAccessDescription: featureTeaserMessages.domainsEarlyAccessDescription,
-    benefits: [
-      featureTeaserMessages.domainsBenefit0,
-      featureTeaserMessages.domainsBenefit1,
-      featureTeaserMessages.domainsBenefit2,
-    ],
-  },
-  hyperlab: {
-    icon: FlaskIcon,
-    pageLabel: featureTeaserMessages.hyperlabPageLabel,
-    pageLabelProject: featureTeaserMessages.hyperlabPageLabelProject,
-    pageTitle: featureTeaserMessages.hyperlabTitle,
-    earlyAccessTitle: featureTeaserMessages.hyperlabEarlyAccessTitle,
-    earlyAccessDescription: featureTeaserMessages.hyperlabEarlyAccessDescription,
-    benefits: [
-      featureTeaserMessages.hyperlabBenefit0,
-      featureTeaserMessages.hyperlabBenefit1,
-      featureTeaserMessages.hyperlabBenefit2,
-    ],
-  },
   reports: {
-    icon: ChartBarIcon,
-    pageLabel: featureTeaserMessages.reportsPageLabel,
-    pageLabelProject: featureTeaserMessages.reportsPageLabelProject,
     pageTitle: featureTeaserMessages.reportsTitle,
     earlyAccessTitle: featureTeaserMessages.reportsEarlyAccessTitle,
     earlyAccessDescription: featureTeaserMessages.reportsEarlyAccessDescription,
@@ -361,7 +188,5 @@ export const featureTeaserRegistry: Record<FeatureTeaserId, FeatureTeaserConfig>
 export const featureTeaserContactSubjects: Record<FeatureTeaserId, MessageDescriptor> = {
   automations: featureTeaserMessages.contactSubjectAutomations,
   guideline: featureTeaserMessages.contactSubjectGuideline,
-  domains: featureTeaserMessages.contactSubjectDomains,
-  hyperlab: featureTeaserMessages.contactSubjectHyperlab,
   reports: featureTeaserMessages.contactSubjectReports,
 };

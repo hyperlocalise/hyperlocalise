@@ -10,7 +10,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/workos/workos-go/v10"
+	"github.com/workos/workos-go/v11"
 	"golang.org/x/sync/singleflight"
 )
 
@@ -19,6 +19,20 @@ const (
 	organizationMembershipCacheTimeout    = 75 * time.Millisecond
 	organizationMembershipLocalCacheLimit = 10_000
 )
+
+type freshMembershipKey struct{}
+
+// WithFreshMembership marks ctx so the cached membership lookup reads WorkOS live and replaces
+// what it holds, local and shared. VerifyLiveMembershipWithRole uses it when the cached role
+// disagrees with the role in the database, which changes with every role change and removal.
+func WithFreshMembership(ctx context.Context) context.Context {
+	return context.WithValue(ctx, freshMembershipKey{}, true)
+}
+
+func wantsFreshMembership(ctx context.Context) bool {
+	fresh, _ := ctx.Value(freshMembershipKey{}).(bool)
+	return fresh
+}
 
 type CacheStore interface {
 	Get(context.Context, string) (string, error)
@@ -115,6 +129,12 @@ func (c *organizationMembershipCache) localGet(key string) (*workos.UserOrganiza
 	return entry.membership.workOSMembership(), true
 }
 
+func (c *organizationMembershipCache) localDelete(key string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	delete(c.local, key)
+}
+
 func (c *organizationMembershipCache) localSet(key string, membership cachedOrganizationMembership, expiresAt time.Time) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -181,16 +201,26 @@ func (c *organizationMembershipCache) storeSet(ctx context.Context, key string, 
 
 func (c *organizationMembershipCache) lookup(ctx context.Context, membershipID string) (*workos.UserOrganizationMembership, error) {
 	key := membershipCacheKey(membershipID)
-	if member, ok := c.localGet(key); ok {
-		return member, nil
-	}
-
-	value, err, _ := c.flights.Do(key, func() (any, error) {
+	fresh := wantsFreshMembership(ctx)
+	if !fresh {
 		if member, ok := c.localGet(key); ok {
 			return member, nil
 		}
-		if member, ok := c.storeGet(ctx, key); ok {
-			return member, nil
+	}
+
+	// A fresh read must not join a flight that may return what the cache held.
+	flight := key
+	if fresh {
+		flight += ":fresh"
+	}
+	value, err, _ := c.flights.Do(flight, func() (any, error) {
+		if !fresh {
+			if member, ok := c.localGet(key); ok {
+				return member, nil
+			}
+			if member, ok := c.storeGet(ctx, key); ok {
+				return member, nil
+			}
 		}
 		member, err := c.live(ctx, membershipID)
 		if err != nil {
@@ -198,6 +228,9 @@ func (c *organizationMembershipCache) lookup(ctx context.Context, membershipID s
 		}
 		cached, ok := cachedMembershipFromWorkOS(member)
 		if !ok {
+			if fresh {
+				c.localDelete(key)
+			}
 			return member, nil
 		}
 		expiresAt := c.now().Add(organizationMembershipCacheTTL)

@@ -7,9 +7,10 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/stretchr/testify/require"
 )
 
@@ -137,6 +138,38 @@ func TestSessionOnboardingCreateOrganization(t *testing.T) {
 
 		list := sessionOrganizationsRequest(&sessionOrganizationsAPI{pool: scope.Pool}, AuthClaims{UserID: workosUserID}, true)
 		require.Contains(t, list.Body.String(), "Nimbus Studio")
+	})
+
+	t.Run("records where the workspace was created from", func(t *testing.T) {
+		scope := testenv.Seed(t, testenv.Options{Role: "admin"})
+		analytics := &recordingMemberAnalytics{}
+		for _, tc := range []struct{ body, source string }{
+			{`{"name":"Fernway","source":"onboarding"}`, "onboarding"},
+			{`{"name":"Fernway Two"}`, workspaceCreatedSourceDesktop},
+		} {
+			workos := &fakeOnboardingWorkos{user: workosSessionUser{Email: scope.WorkOSUserID + "@example.com"}}
+			api := &sessionOnboardingAPI{pool: scope.Pool, workos: workos, analytics: analytics}
+			rec := onboardingRequest(api, http.MethodPost, "/v1/organizations", tc.body, AuthClaims{UserID: scope.WorkOSUserID})
+			require.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
+			t.Cleanup(func() {
+				_, _ = scope.Pool.Exec(context.Background(), `delete from organizations where workos_organization_id=$1`, workos.createdOrgs[0])
+			})
+		}
+		require.Equal(t, []productUsageEvent{
+			{name: productUsageWorkspaceCreatedEvent, properties: map[string]string{"status": "created", "source": "onboarding"}},
+			{name: productUsageWorkspaceCreatedEvent, properties: map[string]string{"status": "created", "source": workspaceCreatedSourceDesktop}},
+		}, analytics.snapshot())
+	})
+
+	t.Run("rejects an unknown source before creating anything", func(t *testing.T) {
+		scope := testenv.Seed(t, testenv.Options{Role: "admin"})
+		workos := &fakeOnboardingWorkos{}
+		analytics := &recordingMemberAnalytics{}
+		api := &sessionOnboardingAPI{pool: scope.Pool, workos: workos, analytics: analytics}
+		rec := onboardingRequest(api, http.MethodPost, "/v1/organizations", `{"name":"Fernway","source":"ads"}`, AuthClaims{UserID: scope.WorkOSUserID})
+		require.Equal(t, http.StatusBadRequest, rec.Code)
+		require.Empty(t, workos.createdOrgs)
+		require.Empty(t, analytics.snapshot())
 	})
 
 	t.Run("rejects a short or reserved name", func(t *testing.T) {
@@ -328,4 +361,129 @@ func TestSessionOnboardingUpdateProfile(t *testing.T) {
 	rec = onboardingRequest(api, http.MethodPatch, "/v1/me", `{"firstName":"Ada","lastName":"Lee"}`, AuthClaims{UserID: scope.WorkOSUserID})
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 	require.Contains(t, rec.Body.String(), `"firstName":"Ada"`)
+}
+
+func TestSyncSessionUserWritesOnlyChanges(t *testing.T) {
+	scope := testenv.Seed(t, testenv.Options{Role: "admin"})
+	ctx := t.Context()
+	first := "Ada"
+	workos := &fakeOnboardingWorkos{user: workosSessionUser{Email: scope.WorkOSUserID + "@example.com", FirstName: &first}}
+	api := &sessionOnboardingAPI{pool: scope.Pool, workos: workos}
+	userID, _, err := api.syncSessionUser(ctx, scope.Pool, scope.WorkOSUserID)
+	require.NoError(t, err)
+
+	// The lock another request holds while its transaction saves the same user.
+	tx, err := scope.Pool.Begin(ctx)
+	require.NoError(t, err)
+	defer func() { _ = tx.Rollback(context.Background()) }()
+	_, err = tx.Exec(ctx, `select 1 from users where id=$1 for no key update`, userID)
+	require.NoError(t, err)
+
+	unchangedCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
+	defer cancel()
+	sameID, _, err := api.syncSessionUser(unchangedCtx, scope.Pool, scope.WorkOSUserID)
+	require.NoError(t, err, "an unchanged user must not wait for the lock")
+	require.Equal(t, userID, sameID)
+	require.NoError(t, tx.Rollback(ctx))
+
+	workos.user.FirstName = nil
+	changedID, _, err := api.syncSessionUser(ctx, scope.Pool, scope.WorkOSUserID)
+	require.NoError(t, err)
+	require.Equal(t, userID, changedID)
+	var saved *string
+	require.NoError(t, scope.Pool.QueryRow(ctx, `select first_name from users where id=$1`, userID).Scan(&saved))
+	require.Nil(t, saved)
+}
+
+func TestSyncSessionUserSavesEachChangedField(t *testing.T) {
+	scope := testenv.Seed(t, testenv.Options{Role: "admin"})
+	ctx := t.Context()
+	text := func(value string) *string { return &value }
+	original := workosSessionUser{
+		Email:             scope.WorkOSUserID + "@example.com",
+		FirstName:         text("Ada"),
+		LastName:          text("Lovelace"),
+		ProfilePictureURL: text("https://example.com/a.png"),
+	}
+
+	for name, change := range map[string]func(*workosSessionUser){
+		"email":          func(u *workosSessionUser) { u.Email = "changed-" + u.Email },
+		"first name":     func(u *workosSessionUser) { u.FirstName = text("Grace") },
+		"last name":      func(u *workosSessionUser) { u.LastName = text("Hopper") },
+		"no last name":   func(u *workosSessionUser) { u.LastName = nil },
+		"picture":        func(u *workosSessionUser) { u.ProfilePictureURL = text("https://example.com/b.png") },
+		"nothing at all": func(*workosSessionUser) {},
+	} {
+		t.Run(name, func(t *testing.T) {
+			workos := &fakeOnboardingWorkos{user: original}
+			api := &sessionOnboardingAPI{pool: scope.Pool, workos: workos}
+			_, _, err := api.syncSessionUser(ctx, scope.Pool, scope.WorkOSUserID)
+			require.NoError(t, err)
+
+			change(&workos.user)
+			userID, _, err := api.syncSessionUser(ctx, scope.Pool, scope.WorkOSUserID)
+			require.NoError(t, err)
+
+			var saved workosSessionUser
+			require.NoError(t, scope.Pool.QueryRow(ctx, `
+				select email, first_name, last_name, avatar_url from users where id=$1`, userID).
+				Scan(&saved.Email, &saved.FirstName, &saved.LastName, &saved.ProfilePictureURL))
+			require.Equal(t, workos.user, saved)
+		})
+	}
+}
+
+func TestSyncSessionUserStartsDigestEmailsForNewAccounts(t *testing.T) {
+	scope := testenv.Seed(t, testenv.Options{Role: "admin"})
+	ctx := t.Context()
+	// The saved setting, or "none", which means no email.
+	emails := func(t *testing.T, userID string) string {
+		var saved string
+		require.NoError(t, scope.Pool.QueryRow(ctx, `
+            select coalesce((
+                select email_format || ' ' || email_enabled from user_notification_preferences where user_id=$1
+            ), 'none')`, userID).Scan(&saved))
+		return saved
+	}
+	sync := func(t *testing.T, workosUserID, email, firstName string) string {
+		api := &sessionOnboardingAPI{pool: scope.Pool, workos: &fakeOnboardingWorkos{
+			user: workosSessionUser{Email: email, FirstName: &firstName},
+		}}
+		userID, _, err := api.syncSessionUser(ctx, scope.Pool, workosUserID)
+		require.NoError(t, err)
+		t.Cleanup(func() {
+			if workosUserID != scope.WorkOSUserID {
+				_, _ = scope.Pool.Exec(context.Background(), `delete from users where id=$1`, userID)
+			}
+		})
+		return userID
+	}
+
+	t.Run("someone new, who can turn them off", func(t *testing.T) {
+		workosUserID := "user_" + uuid.NewString()
+		userID := sync(t, workosUserID, workosUserID+"@example.com", "Ada")
+		require.Equal(t, "digest true", emails(t, userID))
+
+		_, err := scope.Pool.Exec(ctx, `update user_notification_preferences set email_enabled=false where user_id=$1`, userID)
+		require.NoError(t, err)
+		sync(t, workosUserID, workosUserID+"@example.com", "Grace")
+		require.Equal(t, "digest false", emails(t, userID))
+	})
+
+	t.Run("an invited person who signs up", func(t *testing.T) {
+		workosUserID := "user_" + uuid.NewString()
+		email := workosUserID + "@example.com"
+		invited, created, err := (&memberAPI{pool: scope.Pool}).findOrCreateInvitedUser(ctx, scope.Pool, email, invitedWorkosUserIDPrefix+uuid.NewString())
+		require.NoError(t, err)
+		require.True(t, created)
+		require.Equal(t, "none", emails(t, invited.id))
+
+		require.Equal(t, invited.id, sync(t, workosUserID, email, "Ada"))
+		require.Equal(t, "digest true", emails(t, invited.id))
+	})
+
+	t.Run("not an account from before", func(t *testing.T) {
+		userID := sync(t, scope.WorkOSUserID, scope.WorkOSUserID+"@example.com", "Ada")
+		require.Equal(t, "none", emails(t, userID))
+	})
 }

@@ -13,7 +13,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, within } from "storybook/test";
 
-import { hyperlabOrganizationSlug } from "./hyperlab.fixture";
+import { hyperlabOrganizationSlug } from "@/packages/hyperlab/showing-pages/hyperlab.fixture";
 import { hyperlabEmptyMswHandlers, hyperlabPopulatedMswHandlers } from "./hyperlab-msw-handlers";
 import { HyperlabFlagsPage } from "./hyperlab-flags-page";
 
@@ -44,9 +44,11 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
   play: async ({ canvas }) => {
     await expect(await canvas.findByRole("heading", { name: "Flags" })).toBeInTheDocument();
-    await expect(canvas.getByRole("link", { name: "japan-checkout-cta" })).toBeInTheDocument();
+    await expect(
+      await canvas.findByRole("link", { name: "japan-checkout-cta" }),
+    ).toBeInTheDocument();
     await expect(canvas.getByRole("link", { name: "homepage-theme" })).toBeInTheDocument();
-    await expect(canvas.getByText("Used in a test")).toBeInTheDocument();
+    await expect(canvas.getByText("Experiment")).toBeInTheDocument();
     await expect(canvas.getByText("Always-on setting")).toBeInTheDocument();
     await expect(canvas.getByText("Japan checkout button")).toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: "New flag" })).toBeInTheDocument();
@@ -73,7 +75,9 @@ export const CreateDialog: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "New flag" }));
     const body = within(canvasElement.ownerDocument.body);
     await expect(await body.findByRole("dialog", { name: "New flag" })).toBeInTheDocument();
-    await expect(body.getByLabelText("Name on the site")).toBeInTheDocument();
-    await expect(body.getByText("How you will use it")).toBeInTheDocument();
+    await expect(body.getByLabelText("Flag key")).toBeInTheDocument();
+    await expect(
+      body.getByText("Use a stable key. You cannot rename it later."),
+    ).toBeInTheDocument();
   },
 };

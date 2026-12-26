@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+
+	"github.com/hyperlocalise/hyperlocalise/internal/queries"
 )
 
 type templateConfigBody struct {
@@ -38,7 +40,7 @@ func (api *issueSheetAPI) putTemplateConfig(ctx context.Context, actor issueShee
 		body.AssigneeByTemplate = map[string]string{}
 	}
 	for _, userID := range body.AssigneeByTemplate {
-		if err := api.assertAssignableAssignee(ctx, actor.organizationID, project.ID, userID); err != nil {
+		if err := queries.RequireAssignable(ctx, api.pool, actor.organizationID, project.ID, userID); err != nil {
 			return nil, 0, err
 		}
 	}
@@ -75,9 +77,9 @@ func (api *issueSheetAPI) mapTemplateConfig(ctx context.Context, organizationID,
 	assignees := []map[string]any{}
 	for templateKey, userID := range stored.AssigneeByTemplate {
 		assignable := true
-		if err := api.assertAssignableAssignee(ctx, organizationID, projectID, userID); err != nil {
+		if err := queries.RequireAssignable(ctx, api.pool, organizationID, projectID, userID); err != nil {
 			var failure *issueSheetError
-			if !errors.As(err, &failure) || failure.code != "assignee_not_assignable" {
+			if !errors.As(err, &failure) || failure.Code != "assignee_not_assignable" {
 				return nil, err
 			}
 			assignable = false

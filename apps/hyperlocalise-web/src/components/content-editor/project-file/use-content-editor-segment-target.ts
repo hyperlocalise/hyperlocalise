@@ -14,7 +14,7 @@
  */
 import { createContentEditorRequestScheduler } from "@/components/content-editor/shared/content-editor-request-scheduler";
 import { useNativeTargetLoader } from "./content-editor-native-target-context";
-import { CAT_CACHE_GC_TIME, installEditorCacheBudget } from "./content-editor-cache-budget";
+import { CAT_TARGET_GC_TIME, installEditorCacheBudget } from "./content-editor-cache-budget";
 import { useMemo } from "react";
 import {
   useQueries,
@@ -26,7 +26,7 @@ import {
 import { useIntl } from "react-intl";
 
 import type { ProjectFileContentEditorTranslation } from "@/api/routes/project/project.schema";
-import type { ContentEditorFormatMessageIntl } from "@/components/content-editor/message-format/content-editor-message-format-i18n";
+import type { ContentEditorFormatMessageIntl } from "@/packages/strings/showing-messages/message-format-i18n";
 import type { ContentEditorProjectSource } from "@/components/content-editor/shared/content-editor-native-project";
 import { canUseGoSvcCat } from "@/components/content-editor/shared/content-editor-native-project";
 import type { ContentEditorServerTargetSource } from "@/components/content-editor/workspace/store/content-editor-segment-target-sync";
@@ -36,75 +36,15 @@ import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import { goSvcErrorMessage, isCatDeferredToApp } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
+import {
+  parseProjectFileCatSegmentTargetQueryKey,
+  projectFileCatSegmentTargetQueryKey,
+  type SegmentTargetQueryIdentity,
+} from "./content-editor-segment-target-key";
+import { isContentEditorFileLive } from "./live-sync/content-editor-live-registry";
 import { projectFileCatApiMessages } from "./project-file-content-editor-api.messages";
 
 const scheduleTargetRequest = createContentEditorRequestScheduler(4);
-
-export function projectFileCatSegmentTargetQueryKey(input: {
-  organizationSlug: string;
-  projectId: string;
-  sourcePath: string;
-  externalResourceId?: string | null;
-  resourceType?: "file" | "key";
-  targetLocale: string;
-  externalStringId: string;
-}) {
-  return [
-    "project-file-content-editor-segment-target",
-    input.organizationSlug,
-    input.projectId,
-    input.sourcePath,
-    input.externalResourceId ?? null,
-    input.resourceType ?? null,
-    input.targetLocale,
-    input.externalStringId,
-  ] as const;
-}
-
-const SEGMENT_TARGET_QUERY_KEY_PREFIX = "project-file-content-editor-segment-target";
-
-type SegmentTargetQueryKey = ReturnType<typeof projectFileCatSegmentTargetQueryKey>;
-
-export type SegmentTargetQueryIdentity = {
-  sourcePath: string;
-  externalResourceId?: string | null;
-  resourceType?: "file" | "key";
-};
-
-/**
- * Query-key identity for one segment. All Files rows carry their own source path
- * and resource id; file-level values are only the fallback when a row omits them.
- */
-export function segmentTargetQueryIdentity(
-  segment:
-    | {
-        sourcePath?: string | null;
-        externalResourceId?: string | null;
-        resourceType?: "file" | "key" | null;
-      }
-    | undefined,
-  fallback: {
-    sourcePath: string;
-    externalResourceId?: string | null;
-    resourceType?: "file" | "key" | null;
-  },
-): SegmentTargetQueryIdentity {
-  return {
-    sourcePath: segment?.sourcePath?.trim() || fallback.sourcePath,
-    externalResourceId: segment?.externalResourceId ?? fallback.externalResourceId ?? null,
-    resourceType: segment?.resourceType ?? fallback.resourceType ?? undefined,
-  };
-}
-
-/** Reads a key built by `projectFileCatSegmentTargetQueryKey`, or null for any other query. */
-export function parseProjectFileCatSegmentTargetQueryKey(key: QueryKey) {
-  if (key[0] !== SEGMENT_TARGET_QUERY_KEY_PREFIX || key.length !== 8) {
-    return null;
-  }
-  const [, organizationSlug, projectId, sourcePath, , , targetLocale, externalStringId] =
-    key as SegmentTargetQueryKey;
-  return { organizationSlug, projectId, sourcePath, targetLocale, externalStringId };
-}
 
 /** Exposes cached segment targets for one file scope to the workspace store. */
 export function createSegmentTargetQuerySource(
@@ -252,11 +192,27 @@ function contentEditorSegmentTargetQueryOptions(input: {
       Boolean(input.externalStringId) &&
       Boolean(input.targetLocale) &&
       Boolean(input.sourcePath),
-    staleTime: 30_000,
-    gcTime: CAT_CACHE_GC_TIME,
-    queryFn: ({ signal }: { signal: AbortSignal }) =>
+    // A row's translation is fetched once. Scrolling it out of view and back must not
+    // refetch it: saves write the response into the cache, and imports, bulk actions
+    // and replace invalidate these keys, which refetches them.
+    staleTime: Infinity,
+    gcTime: CAT_TARGET_GC_TIME,
+    queryFn: ({
+      signal,
+      client,
+      queryKey,
+    }: {
+      signal: AbortSignal;
+      client: QueryClient;
+      queryKey: QueryKey;
+    }) =>
       input.nativeLoader
-        ? input.nativeLoader(input, signal, input.priority)
+        ? input.nativeLoader(
+            input,
+            signal,
+            input.priority,
+            client.getQueryData(queryKey) === undefined,
+          )
         : scheduleTargetRequest(
             () =>
               fetchProjectFileContentEditorSegmentTarget({
@@ -268,6 +224,39 @@ function contentEditorSegmentTargetQueryOptions(input: {
             input.priority,
           ),
   };
+}
+
+export type ContentEditorSegmentTargetQueryOptionsInput = {
+  organizationSlug: string;
+  projectId: string;
+  sourcePath: string;
+  externalResourceId?: string | null;
+  resourceType?: "file" | "key";
+  targetLocale: string;
+  externalStringId: string;
+  enabled?: boolean;
+  priority?: boolean;
+};
+
+export type ContentEditorSegmentTargetQueryOptions = ReturnType<
+  typeof contentEditorSegmentTargetQueryOptions
+>;
+
+/**
+ * Builds segment target query options outside React, for adapters that observe the query
+ * cache directly. Same options as {@link useContentEditorSegmentTarget}.
+ */
+export function useContentEditorSegmentTargetQueryOptionsFactory() {
+  const intl = useIntl();
+  const { client: goSvcClient } = useGoSvcClient();
+  const nativeLoader = useNativeTargetLoader();
+  installEditorCacheBudget(useQueryClient());
+
+  return useMemo(
+    () => (input: ContentEditorSegmentTargetQueryOptionsInput) =>
+      contentEditorSegmentTargetQueryOptions({ ...input, intl, nativeLoader, goSvcClient }),
+    [goSvcClient, intl, nativeLoader],
+  );
 }
 
 export function useContentEditorSegmentTarget(input: {
@@ -337,7 +326,7 @@ export function useContentEditorSegmentTargets(input: {
       unique.push(segment);
     }
     return unique;
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- callers memoize input.segments
+    // callers memoize input.segments
   }, [input.segments]);
 
   return useQueries({
@@ -369,10 +358,45 @@ export type ContentEditorSegmentTargetQueryInput = {
   externalStringId: string;
 };
 
+/**
+ * The version of the translation the editor shows for a segment, sent as `baseVersion` so go-svc
+ * can refuse a save over text someone changed since. 0 when it showed no translation; undefined
+ * when it has not loaded one, or the server gave no version (TMS projects).
+ */
+export function loadedSegmentTargetVersion(
+  queryClient: QueryClient,
+  input: ContentEditorSegmentTargetQueryInput,
+): number | undefined {
+  const target = queryClient.getQueryData<ProjectFileContentEditorTranslation | null>(
+    projectFileCatSegmentTargetQueryKey(input),
+  );
+  if (target === undefined) return undefined;
+  return target === null ? 0 : target.version;
+}
+
+/**
+ * The translation the editor loaded, which stands in for a version on TMS projects: a TMS gives
+ * none. Blank when it showed no translation; undefined when it has not loaded one.
+ */
+export function loadedSegmentTargetText(
+  queryClient: QueryClient,
+  input: ContentEditorSegmentTargetQueryInput,
+): string | undefined {
+  const target = queryClient.getQueryData<ProjectFileContentEditorTranslation | null>(
+    projectFileCatSegmentTargetQueryKey(input),
+  );
+  return target === null ? "" : target?.text;
+}
+
 export function useInvalidateCatSegmentTarget() {
   const queryClient = useQueryClient();
 
-  return async (input: ContentEditorSegmentTargetQueryInput) => {
+  return async (
+    input: ContentEditorSegmentTargetQueryInput,
+    // A refused save needs the newer text now, whether or not the feed has brought it yet.
+    options?: { evenIfLive?: boolean },
+  ) => {
+    if (!options?.evenIfLive && isContentEditorFileLive(queryClient, input)) return;
     await queryClient.invalidateQueries({
       queryKey: projectFileCatSegmentTargetQueryKey(input),
     });

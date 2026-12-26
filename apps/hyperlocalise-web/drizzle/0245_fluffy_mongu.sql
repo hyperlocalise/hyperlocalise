@@ -1,0 +1,1 @@
+ALTER TABLE "memory_entry_events" DROP CONSTRAINT "memory_entry_events_memory_entry_id_memory_entries_id_fk";

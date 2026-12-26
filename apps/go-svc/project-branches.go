@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"log/slog"
 	"net/http"
 	"strings"
 
@@ -10,7 +11,11 @@ import (
 )
 
 func (api *projectAPI) listBranchesHandler(r *http.Request, actor projectActor) (any, int, error) {
-	projectID, err := api.accessibleBranchProject(r, actor)
+	projectID, err := api.readableBranchProject(r, actor)
+	if err != nil {
+		return nil, 0, err
+	}
+	grants, err := api.projectGrants(r.Context(), actor, projectID)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -21,14 +26,15 @@ func (api *projectAPI) listBranchesHandler(r *http.Request, actor projectActor) 
 	if err != nil {
 		return nil, 0, err
 	}
-	return map[string]any{"branches": branches, "canManage": actor.canMutateProjects()}, http.StatusOK, nil
+	canManage := actor.canMutateProjects() && (grants == nil || grants.AllowsAllLocales(projectGrantManage))
+	return map[string]any{"branches": branches, "canManage": canManage}, http.StatusOK, nil
 }
 
 func (api *projectAPI) createBranchHandler(r *http.Request, actor projectActor) (any, int, error) {
 	if !actor.canMutateProjects() {
 		return nil, 0, projectForbidden()
 	}
-	projectID, err := api.accessibleBranchProject(r, actor)
+	projectID, err := api.managedBranchProject(r, actor)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -64,7 +70,7 @@ func (api *projectAPI) updateBranchHandler(r *http.Request, actor projectActor) 
 	if !actor.canMutateProjects() {
 		return nil, 0, projectForbidden()
 	}
-	projectID, name, err := api.branchNameParams(r, actor)
+	projectID, name, err := api.managedBranchParams(r, actor)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -112,19 +118,34 @@ func (api *projectAPI) deleteBranchHandler(r *http.Request, actor projectActor) 
 	if !actor.canMutateProjects() {
 		return nil, 0, projectForbidden()
 	}
-	projectID, name, err := api.branchNameParams(r, actor)
+	projectID, name, err := api.managedBranchParams(r, actor)
 	if err != nil {
 		return nil, 0, err
 	}
-	if err := nativeproject.DeleteBranch(r.Context(), api.pool, projectID, name); err != nil {
+	removed, err := nativeproject.DeleteBranch(r.Context(), api.pool, projectID, name, actor.userID)
+	if err != nil {
 		return nil, 0, branchFailure(err)
 	}
+	api.deleteScreenshotObjects(r.Context(), removed)
 	api.publishBranchActivity(r.Context(), actor, "project_branch_deleted", projectID, name, nil)
 	return nil, http.StatusNoContent, nil
 }
 
+// previewMergeHandler shows strings of every language, so a grant opens it only to someone who
+// may also run the merge.
 func (api *projectAPI) previewMergeHandler(r *http.Request, actor projectActor) (any, int, error) {
-	projectID, name, err := api.branchNameParams(r, actor)
+	projectID, err := normalizedNativeProjectID(r.PathValue("projectId"))
+	if err != nil {
+		return nil, 0, err
+	}
+	accessSQL := formatQaProjectTeamAccessSQL(3, 4, 2)
+	if actor.canMutateProjects() {
+		accessSQL = formatProjectManageAccessSQL(3, 4, 2)
+	}
+	if err := api.requireNativeProjectWith(r.Context(), actor, projectID, accessSQL); err != nil {
+		return nil, 0, err
+	}
+	name, err := branchNameParam(r)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -147,7 +168,7 @@ func (api *projectAPI) mergeBranchHandler(r *http.Request, actor projectActor) (
 	if !actor.canMutateProjects() {
 		return nil, 0, projectForbidden()
 	}
-	projectID, name, err := api.branchNameParams(r, actor)
+	projectID, name, err := api.managedBranchParams(r, actor)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -155,6 +176,8 @@ func (api *projectAPI) mergeBranchHandler(r *http.Request, actor projectActor) (
 		TargetName  *string `json:"targetName"`
 		Strategy    string  `json:"strategy"`
 		DeleteAfter *bool   `json:"deleteAfter"`
+		// PropagateRemovals hides on the target the keys the branch removed.
+		PropagateRemovals bool `json:"propagateRemovals"`
 	}
 	if err := decodeProjectBody(r, &body); err != nil {
 		return nil, 0, err
@@ -162,16 +185,20 @@ func (api *projectAPI) mergeBranchHandler(r *http.Request, actor projectActor) (
 	if !nativeproject.ValidStrategy(body.Strategy) {
 		return nil, 0, projectFailure(http.StatusBadRequest, "invalid_project_branch_payload", "Invalid merge")
 	}
-	branch, err := nativeproject.MergeBranch(r.Context(), api.pool, nativeproject.MergeBranchInput{
+	branch, removed, err := nativeproject.MergeBranch(r.Context(), api.pool, nativeproject.MergeBranchInput{
 		ProjectID:   projectID,
 		SourceName:  name,
 		TargetName:  body.TargetName,
 		Strategy:    body.Strategy,
 		DeleteAfter: body.DeleteAfter,
+
+		PropagateRemovals: body.PropagateRemovals,
+		ActorUserID:       actor.userID,
 	})
 	if err != nil {
 		return nil, 0, branchFailure(err)
 	}
+	api.deleteScreenshotObjects(r.Context(), removed)
 	var mergeExtra map[string]any
 	if body.TargetName != nil && strings.TrimSpace(*body.TargetName) != "" {
 		mergeExtra = map[string]any{"targetBranchName": nativeproject.NormalizeBranchName(*body.TargetName)}
@@ -184,7 +211,7 @@ func (api *projectAPI) syncBranchHandler(r *http.Request, actor projectActor) (a
 	if !actor.canMutateProjects() {
 		return nil, 0, projectForbidden()
 	}
-	projectID, name, err := api.branchNameParams(r, actor)
+	projectID, name, err := api.managedBranchParams(r, actor)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -205,27 +232,63 @@ func (api *projectAPI) syncBranchHandler(r *http.Request, actor projectActor) (a
 	return map[string]any{"branch": branch}, http.StatusOK, nil
 }
 
-func (api *projectAPI) accessibleBranchProject(r *http.Request, actor projectActor) (string, error) {
+// deleteScreenshotObjects removes images no screenshot points at any more. A failure leaves an
+// orphaned object behind, which is logged and does not fail the branch change.
+func (api *projectAPI) deleteScreenshotObjects(ctx context.Context, objects []nativeproject.ScreenshotObject) {
+	if api.objects == nil {
+		return
+	}
+	for _, object := range objects {
+		store, err := api.objects.Resolve(object.Location)
+		if err == nil {
+			err = store.Delete(ctx, object.Key)
+		}
+		if err != nil {
+			slog.WarnContext(ctx, "visual_context_object_delete_failed", "object_location", object.Location, "error", err)
+		}
+	}
+}
+
+func (api *projectAPI) readableBranchProject(r *http.Request, actor projectActor) (string, error) {
 	projectID, err := normalizedNativeProjectID(r.PathValue("projectId"))
 	if err != nil {
 		return "", err
 	}
-	if err := api.requireAccessibleNativeProject(r.Context(), actor, projectID); err != nil {
+	if err := api.requireReadableNativeProject(r.Context(), actor, projectID); err != nil {
 		return "", err
 	}
 	return projectID, nil
 }
 
-func (api *projectAPI) branchNameParams(r *http.Request, actor projectActor) (string, string, error) {
-	projectID, err := api.accessibleBranchProject(r, actor)
+// managedBranchProject is the project of a branch change. A branch holds every language, so a
+// grant must let the person manage them all.
+func (api *projectAPI) managedBranchProject(r *http.Request, actor projectActor) (string, error) {
+	projectID, err := api.readableBranchProject(r, actor)
+	if err != nil {
+		return "", err
+	}
+	if _, err := api.requireProjectManagement(r.Context(), actor, projectID); err != nil {
+		return "", err
+	}
+	return projectID, nil
+}
+
+// managedBranchParams is the project and the branch name of a branch change.
+func (api *projectAPI) managedBranchParams(r *http.Request, actor projectActor) (string, string, error) {
+	projectID, err := api.managedBranchProject(r, actor)
 	if err != nil {
 		return "", "", err
 	}
+	name, err := branchNameParam(r)
+	return projectID, name, err
+}
+
+func branchNameParam(r *http.Request) (string, error) {
 	name := nativeproject.NormalizeBranchName(r.PathValue("branchName"))
 	if !nativeproject.ValidBranchName(name) {
-		return "", "", projectFailure(http.StatusBadRequest, "invalid_branch_name", "Enter a valid branch name.")
+		return "", projectFailure(http.StatusBadRequest, "invalid_branch_name", "Enter a valid branch name.")
 	}
-	return projectID, name, nil
+	return name, nil
 }
 
 func branchFailure(err error) error {
@@ -246,6 +309,8 @@ func branchFailure(err error) error {
 		return projectFailure(http.StatusBadRequest, code, "The default branch is required.")
 	case "protected_branch":
 		return projectFailure(http.StatusConflict, code, "This branch is protected.")
+	case nativeproject.ArchivedCode:
+		return projectFailure(http.StatusConflict, code, nativeproject.ArchivedMessage)
 	case "cannot_delete_default":
 		return projectFailure(http.StatusConflict, code, "The default branch cannot be deleted.")
 	case "cannot_delete_with_children":
@@ -254,31 +319,12 @@ func branchFailure(err error) error {
 		return projectFailure(http.StatusBadRequest, code, "Choose a different branch to merge into.")
 	case "cannot_merge_merged_branch":
 		return projectFailure(http.StatusConflict, code, "This branch is already merged.")
+	case "branch_busy":
+		return projectFailure(http.StatusConflict, code, "People are saving strings on these branches. Nothing was changed. Try again in a moment.")
 	case "has_child_branches":
 		return projectFailure(http.StatusConflict, code, "Merge or delete child branches first.")
 	default:
 		return projectFailure(http.StatusBadRequest, code, "Invalid branch")
-	}
-}
-
-func (api *projectAPI) rejectProtectedBranchWrite(r *http.Request, actor projectActor, projectID, action string, body map[string]any) error {
-	switch action {
-	case "use_translation_as_source":
-		// A send reads this project and writes the destination's default branch.
-		destinationID, _ := body["destinationProjectId"].(string)
-		destinationID = strings.TrimSpace(destinationID)
-		if destinationID == "" || destinationID == projectID {
-			return nil
-		}
-		if err := api.requireAccessibleNativeProject(r.Context(), actor, destinationID); err != nil {
-			return err
-		}
-		return api.assertProjectBranchWritable(r, actor, destinationID, "")
-	case "file_settings_patch":
-		return api.rejectProtectedFileSettings(r, actor, projectID, body)
-	default:
-		branch, _ := body["branch"].(string)
-		return api.assertProjectBranchWritable(r, actor, projectID, branch)
 	}
 }
 
@@ -292,18 +338,20 @@ func (api *projectAPI) assertProjectBranchWritable(r *http.Request, actor projec
 	return nil
 }
 
-func (api *projectAPI) rejectProtectedFileSettings(r *http.Request, actor projectActor, projectID string, body map[string]any) error {
-	sourcePath, _ := body["sourcePath"].(string)
-	sourcePath = normalizeWorkflowSourcePath(sourcePath)
+// refuseArchivedProject refuses an upload to, or a new job in, an archived project.
+func refuseArchivedProject(ctx context.Context, db nativeproject.DB, projectID string) error {
+	return branchFailure(nativeproject.AssertNotArchived(ctx, db, projectID))
+}
+
+func (api *projectAPI) rejectProtectedFileSettings(r *http.Request, actor projectActor, projectID, sourcePath string) error {
 	if sourcePath == "" {
 		return nil
 	}
 	if err := nativeproject.EnsureDefaultBranch(r.Context(), api.pool, actor.organizationID, projectID, actor.userID); err != nil {
 		return err
 	}
-	// File settings are stored on the file row. The same path can exist on more
-	// than one branch, and the writer does not name which row it updates, so a
-	// protected branch at that path blocks the write.
+	// The same path can exist on more than one branch. Callers such as Iris often name no
+	// branch, so a protected branch at that path blocks the write.
 	var protected bool
 	err := api.pool.QueryRow(r.Context(), `
 		select exists (

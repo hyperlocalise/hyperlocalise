@@ -12,48 +12,63 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useOpenCreateFromUrl } from "@/hooks/use-open-create-from-url";
 import { observer } from "mobx-react-lite";
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { CaretDownIcon, PlusIcon, TranslateIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { useWorkspaceSavedViews } from "@/components/saved-views/use-workspace-saved-views";
 import { useOptionalAppShellSession } from "@/components/app-shell/store/app-shell-session-context";
 import { TmsUserConnectionErrorPanel } from "@/components/app-shell/tms-user-connection-prompt";
 import { Button } from "@/components/ui/button";
+import { useDoneMark } from "@/components/ui/done-mark";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { apiClient } from "@/lib/api-client-instance";
 import type { GoSvcJobApi } from "@/lib/go-svc/go-svc-job-api";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import { cn } from "@/lib/primitives/cn";
 import { contentEditorNewTaskParam } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
-import { isNativeWorkspaceJob } from "@/lib/projects/workspace-resource-capabilities";
 import { parseProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
-import { readTmsProviderListResponse } from "@/lib/providers/jobs/tms-provider-list-fetch";
+import type { GoSvcTmsApi } from "@/lib/go-svc/go-svc-tms-api";
+import { loadingError } from "@/lib/loading-error";
+import { loadTmsLiveList } from "@/lib/providers/jobs/tms-provider-list-fetch";
 import { isTmsUserConnectionRequiredError } from "@/lib/providers/credentials/tms-user-connection-shared";
+import type { JobLinkRenderer } from "@/packages/jobs/tracking-jobs/tracked-job";
 
 import { useActiveTmsProvider } from "../../_hooks/use-active-tms-provider";
 import { useProjectPageQuery } from "../../projects/[projectId]/_components/project-page-shell";
 
-import { CreateJobDialog } from "./create-job-dialog";
+import { WorkspaceNewJobDialog } from "./workspace-new-job-dialog";
+import { createJobDialogMessages } from "@/packages/jobs/creating-jobs/new-job-dialog.messages";
 import {
-  JobsPageErrorMessage,
-  JobsPageView,
-  type ApiJob,
   type JobRow,
   type JobsErrorRenderer,
-  type JobsLinkRenderer,
   type JobsScope,
   type JobsStatusFilter,
-} from "./jobs-page-view";
+} from "./job-row";
+import { JobsLoadError } from "@/packages/jobs/tracking-jobs/jobs-section";
+import { JobsPageView } from "./jobs-page-view";
 import { jobsPageContentMessages } from "./jobs-page-content.messages";
+import { jobsListViewFormat, jobsSavedViewList } from "./jobs-list-url-state";
 import { useJobsListUrlState } from "./use-jobs-list-url-state";
+import {
+  fetchMyNativeJobs,
+  fetchNativeWorkspaceJobs,
+  fetchTmsWorkspaceJobs,
+  nativeJobsQueryKey as buildNativeJobsQueryKey,
+  tmsJobsQueryKey as buildTmsJobsQueryKey,
+  toJobRows,
+  toNativeJobRows,
+  type JobListResponse,
+} from "./workspace-jobs-query";
+import { WorkspaceMyAvailability } from "./workspace-my-availability";
 
 function renderProductionJobLink({
   href,
@@ -61,7 +76,7 @@ function renderProductionJobLink({
   children,
   className,
   ariaLabel,
-}: Parameters<JobsLinkRenderer>[0]) {
+}: Parameters<JobLinkRenderer>[0]) {
   if (kind === "card") {
     return (
       <Link href={href} className={className} aria-label={ariaLabel}>
@@ -73,10 +88,12 @@ function renderProductionJobLink({
   if (kind === "title") {
     return (
       <Button
-        nativeButton={false}
         render={<Link href={href} />}
         variant="ghost"
-        className="-mx-2 h-auto min-w-0 justify-start px-2 py-1 text-left hover:bg-muted"
+        align="start"
+        width="shrink"
+        height="line"
+        flushStart
       >
         {children}
       </Button>
@@ -85,11 +102,20 @@ function renderProductionJobLink({
 
   if (kind === "content-editor") {
     return (
+      <Button render={<Link href={href} aria-label={ariaLabel} />} size="sm" width="content">
+        <TranslateIcon />
+        {children}
+      </Button>
+    );
+  }
+
+  if (kind === "card-content-editor") {
+    return (
       <Button
-        nativeButton={false}
         render={<Link href={href} aria-label={ariaLabel} />}
-        size="sm"
-        className={cn("w-fit", className)}
+        size="icon-compact"
+        height="line"
+        revealOnHover
       >
         <TranslateIcon />
         {children}
@@ -100,11 +126,10 @@ function renderProductionJobLink({
   if (kind === "quiet") {
     return (
       <Button
-        nativeButton={false}
         render={<Link href={href} aria-label={ariaLabel} />}
-        variant="ghost"
+        variant="quiet"
         size="sm"
-        className={cn("w-fit text-muted-foreground", className)}
+        width="content"
       >
         <TranslateIcon />
         {children}
@@ -113,13 +138,7 @@ function renderProductionJobLink({
   }
 
   return (
-    <Button
-      nativeButton={false}
-      render={<Link href={href} />}
-      variant="outline"
-      size="sm"
-      className="w-fit"
-    >
+    <Button render={<Link href={href} />} variant="outline" size="sm" width="content">
       {children}
     </Button>
   );
@@ -136,17 +155,8 @@ const renderProductionJobsError: JobsErrorRenderer = ({ error, organizationSlug 
     );
   }
 
-  return <JobsPageErrorMessage error={error} />;
+  return <JobsLoadError error={error} />;
 };
-
-type JobListResponse = ApiJob & { projectName?: string | null };
-
-function toJobRows(jobs: JobListResponse[]): JobRow[] {
-  return jobs.map((job) => ({
-    ...job,
-    projectName: job.projectName ?? null,
-  }));
-}
 
 function filterJobsByStatus(jobs: JobRow[], statusFilter: JobsStatusFilter): JobRow[] {
   if (statusFilter === "all") {
@@ -154,24 +164,6 @@ function filterJobsByStatus(jobs: JobRow[], statusFilter: JobsStatusFilter): Job
   }
 
   return jobs.filter((job) => job.status === statusFilter);
-}
-
-function toNativeJobRows(jobs: JobRow[]): JobRow[] {
-  return jobs.filter(isNativeWorkspaceJob);
-}
-
-async function fetchNativeWorkspaceJobs(
-  jobApi: GoSvcJobApi,
-  organizationSlug: string,
-  statusFilter: JobsStatusFilter,
-  relationship?: "assigned" | "created" | "available",
-) {
-  const body = await jobApi.list<JobListResponse>(organizationSlug, {
-    limit: 100,
-    ...(relationship ? { relationship } : {}),
-    ...(statusFilter === "all" ? {} : { status: statusFilter }),
-  });
-  return body.jobs;
 }
 
 async function fetchNativeProjectJobs(
@@ -189,33 +181,18 @@ async function fetchNativeProjectJobs(
   return body.jobs;
 }
 
-async function fetchTmsWorkspaceJobs(
-  organizationSlug: string,
-  loadTmsJobsFailedMessage: string,
-  mine = false,
-) {
-  const response = await apiClient.api.orgs[":organizationSlug"]["tms-provider"].jobs.$get({
-    param: { organizationSlug },
-    query: { mine: mine ? "true" : "false", recent: "false" },
-  });
-
-  return readTmsProviderListResponse<JobListResponse>(response, "jobs", loadTmsJobsFailedMessage);
-}
-
 async function fetchTmsProjectJobs(
+  tmsApi: GoSvcTmsApi,
   organizationSlug: string,
-  externalProjectId: string,
+  projectId: string,
   loadTmsJobsFailedMessage: string,
   mine = false,
 ) {
-  const response = await apiClient.api.orgs[":organizationSlug"]["tms-provider"].projects[
-    ":externalProjectId"
-  ].jobs.$get({
-    param: { organizationSlug, externalProjectId },
-    query: { mine: mine ? "true" : "false", recent: "false" },
-  });
-
-  return readTmsProviderListResponse<JobListResponse>(response, "jobs", loadTmsJobsFailedMessage);
+  return loadTmsLiveList(
+    async () =>
+      (await tmsApi.listProjectJobs<JobListResponse>(organizationSlug, projectId, { mine })).jobs,
+    loadTmsJobsFailedMessage,
+  );
 }
 
 export const JobsPageContent = observer(function JobsPageContent({
@@ -235,6 +212,14 @@ export const JobsPageContent = observer(function JobsPageContent({
   const canManageJobs = (session?.canManageJobs ?? false) && !isVendor;
   const pageStore = useJobsListUrlState(projectId);
   const statusFilter = pageStore.statusFilter;
+  const listKind = projectId ? "project" : scope === "personal" ? "personal" : "workspace";
+  const savedViews = useWorkspaceSavedViews({
+    organizationSlug,
+    list: jobsSavedViewList(listKind),
+    format: jobsListViewFormat(listKind),
+    state: pageStore.shownState,
+    onOpen: (state) => pageStore.openView(state),
+  });
   const parsedProviderProject = projectId ? parseProviderProjectId(projectId) : null;
   const isProviderProjectScope = Boolean(parsedProviderProject);
   const activeTmsProviderQuery = useActiveTmsProvider(organizationSlug);
@@ -246,22 +231,13 @@ export const JobsPageContent = observer(function JobsPageContent({
 
   // Available to me: only tasks nobody has yet that the person may claim.
   const availableOnly = scope !== "personal" && pageStore.availableOnly;
-  const nativeJobsQueryKey = [
-    "jobs",
-    organizationSlug,
-    "native",
+  const nativeJobsQueryKey = buildNativeJobsQueryKey(organizationSlug, {
     scope,
     statusFilter,
-    projectId ?? "workspace",
-    availableOnly ? "available" : "all",
-  ] as const;
-  const tmsJobsQueryKey = [
-    "jobs",
-    organizationSlug,
-    "tms-live",
-    scope,
-    projectId ?? "workspace",
-  ] as const;
+    projectId,
+    availableOnly,
+  });
+  const tmsJobsQueryKey = buildTmsJobsQueryKey(organizationSlug, { scope, projectId });
 
   const nativeJobsQuery = useQuery({
     queryKey: nativeJobsQueryKey,
@@ -289,7 +265,7 @@ export const JobsPageContent = observer(function JobsPageContent({
     queryKey: [...nativeJobsQueryKey, "assigned"],
     enabled: scope === "personal" && !projectId,
     queryFn: async () =>
-      fetchNativeWorkspaceJobs(goSvcClient.job, organizationSlug, statusFilter, "assigned"),
+      fetchMyNativeJobs(goSvcClient.job, organizationSlug, statusFilter, "assigned"),
   });
   // Unclaimed tasks the person may claim (`task-audience.ts`), a vendor included.
   const availableNativeJobsQuery = useQuery({
@@ -302,22 +278,24 @@ export const JobsPageContent = observer(function JobsPageContent({
     queryKey: [...nativeJobsQueryKey, "created"],
     enabled: !isVendor && scope === "personal" && !projectId,
     queryFn: async () =>
-      fetchNativeWorkspaceJobs(goSvcClient.job, organizationSlug, statusFilter, "created"),
+      fetchMyNativeJobs(goSvcClient.job, organizationSlug, statusFilter, "created"),
   });
   const tmsJobsQuery = useQuery({
     queryKey: tmsJobsQueryKey,
     enabled: !isVendor && (isProviderProjectScope || !projectId),
     queryFn: async () => {
-      if (parsedProviderProject) {
+      if (parsedProviderProject && projectId) {
         return fetchTmsProjectJobs(
+          goSvcClient.tms,
           organizationSlug,
-          parsedProviderProject.externalProjectId,
+          projectId,
           loadTmsJobsFailedMessage,
           scope === "personal",
         );
       }
 
       return fetchTmsWorkspaceJobs(
+        goSvcClient.tms,
         organizationSlug,
         loadTmsJobsFailedMessage,
         scope === "personal",
@@ -332,13 +310,18 @@ export const JobsPageContent = observer(function JobsPageContent({
   const tmsJobs = filterJobsByStatus(toJobRows(tmsJobsQuery.data ?? []), statusFilter);
 
   const nativeError =
-    nativeJobsQuery.error ?? assignedNativeJobsQuery.error ?? createdNativeJobsQuery.error;
+    loadingError(nativeJobsQuery) ??
+    loadingError(assignedNativeJobsQuery) ??
+    loadingError(createdNativeJobsQuery);
   const isNativeLoading =
     scope === "personal"
       ? assignedNativeJobsQuery.isLoading || (!isVendor && createdNativeJobsQuery.isLoading)
       : nativeJobsQuery.isLoading;
 
   const canCreateJob = Boolean(projectId);
+  const created = useDoneMark();
+  const [createdJobIds, setCreatedJobIds] = useState<ReadonlySet<string>>(() => new Set());
+  useOpenCreateFromUrl(() => pageStore.setCreateJobOpen(true), { ready: canCreateJob });
   const router = useRouter();
   const sourceLocale = projectQuery.data?.sourceLocale?.trim() || "en";
   const targetLocales = projectQuery.data?.targetLocales ?? [];
@@ -350,42 +333,60 @@ export const JobsPageContent = observer(function JobsPageContent({
         availableNativeJobs={availableNativeJobs}
         canManageJobs={canManageJobs}
         createdNativeJobs={createdNativeJobs}
+        // Only for that moment, so another view of the list doesn't flash them again.
+        newJobIds={created.markAt() ? createdJobIds : undefined}
         hasActiveTmsConnection={
-          hasActiveTmsConnection || tmsJobsQuery.isLoading || tmsJobsQuery.isFetching
+          scope === "personal"
+            ? hasActiveTmsConnection || tmsJobsQuery.isLoading || tmsJobsQuery.isFetching
+            : !isVendor &&
+              (hasActiveTmsConnection ||
+                Boolean(tmsJobsQuery.data?.length) ||
+                Boolean(tmsJobsQuery.error))
         }
         headerActions={
-          !canCreateJob ? null : isProviderProjectScope ? (
-            <Button type="button" size="sm" onClick={() => pageStore.setCreateJobOpen(true)}>
-              <PlusIcon />
-              <FormattedMessage {...jobsPageContentMessages.createJob} />
-            </Button>
+          !canCreateJob ? (
+            scope === "personal" ? (
+              <WorkspaceMyAvailability />
+            ) : null
+          ) : isProviderProjectScope ? (
+            <>
+              {created.markAt()}
+              <Button type="button" size="sm" onClick={() => pageStore.setCreateJobOpen(true)}>
+                <PlusIcon />
+                <FormattedMessage {...jobsPageContentMessages.createJob} />
+              </Button>
+            </>
           ) : (
             // Native projects can also make a task from chosen strings, which are picked in the
             // content editor's queue rather than in this dialog.
-            <DropdownMenu>
-              <DropdownMenuTrigger render={<Button type="button" size="sm" />}>
-                <PlusIcon />
-                <FormattedMessage {...jobsPageContentMessages.createJob} />
-                <CaretDownIcon className="size-3" aria-hidden />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-64">
-                <DropdownMenuItem onClick={() => pageStore.setCreateJobOpen(true)}>
-                  <FormattedMessage {...jobsPageContentMessages.createJobFromFiles} />
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={() =>
-                    router.push(
-                      `/org/${organizationSlug}/projects/${encodeURIComponent(projectId!)}/strings?${contentEditorNewTaskParam}=1`,
-                    )
-                  }
-                >
-                  <FormattedMessage {...jobsPageContentMessages.createJobFromStrings} />
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <>
+              {created.markAt()}
+              <DropdownMenu>
+                <DropdownMenuTrigger render={<Button type="button" size="sm" />}>
+                  <PlusIcon />
+                  <FormattedMessage {...jobsPageContentMessages.createJob} />
+                  <CaretDownIcon className="size-3" aria-hidden />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" width="sm">
+                  <DropdownMenuItem onClick={() => pageStore.setCreateJobOpen(true)}>
+                    <FormattedMessage {...jobsPageContentMessages.createJobFromFiles} />
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() =>
+                      router.push(
+                        `/org/${organizationSlug}/projects/${encodeURIComponent(projectId!)}/strings?${contentEditorNewTaskParam}=1`,
+                      )
+                    }
+                  >
+                    <FormattedMessage {...jobsPageContentMessages.createJobFromStrings} />
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </>
           )
         }
         isNativeLoading={isNativeLoading}
+        locales={targetLocales}
         isProviderProjectScope={isProviderProjectScope}
         isTmsLoading={tmsJobsQuery.isLoading && !tmsJobsQuery.data}
         nativeError={nativeError}
@@ -395,13 +396,14 @@ export const JobsPageContent = observer(function JobsPageContent({
         projectId={projectId}
         renderError={renderProductionJobsError}
         renderJobLink={renderProductionJobLink}
+        savedViews={savedViews}
         scope={scope}
         showCreatedByMe={!isVendor}
         tmsError={tmsJobsQuery.error}
         tmsJobs={tmsJobs}
       />
       {projectId ? (
-        <CreateJobDialog
+        <WorkspaceNewJobDialog
           open={pageStore.createJobOpen}
           onOpenChange={(open) => pageStore.setCreateJobOpen(open)}
           organizationSlug={organizationSlug}
@@ -409,8 +411,15 @@ export const JobsPageContent = observer(function JobsPageContent({
           sourceLocale={sourceLocale}
           targetLocales={targetLocales}
           defaultJobTemplateId={projectQuery.data?.defaultJobTemplateId ?? null}
-          onCreated={async () => {
+          projectDueAt={projectQuery.data?.dueAt ?? null}
+          onCreated={async (jobIds) => {
             await Promise.all([nativeJobsQuery.refetch(), tmsJobsQuery.refetch()]);
+            setCreatedJobIds(new Set(jobIds));
+            created.show(
+              intl.formatMessage(createJobDialogMessages.createSuccessMany, {
+                count: jobIds.length,
+              }),
+            );
           }}
         />
       ) : null}

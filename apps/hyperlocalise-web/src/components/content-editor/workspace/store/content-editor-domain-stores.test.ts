@@ -14,18 +14,16 @@ import { autorun } from "mobx";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { ContentEditorIntelligenceStore } from "./content-editor-intelligence-store";
-import { ContentEditorLayoutStore } from "./content-editor-layout-store";
+import { ContentEditorLayoutStore } from "@/packages/content-editor/arranging-panels/layout-store";
 import { ContentEditorQueueStore } from "./content-editor-queue-store";
 import { ContentEditorSegmentDraft } from "./content-editor-segment-draft";
 import { ContentEditorSegmentStore } from "./content-editor-segment-store";
 import { ContentEditorWorkspaceUiStore } from "./content-editor-workspace-ui-store";
 import { ContentEditorWorkspaceOrchestrator } from "../content-editor-workspace-orchestrator";
 import {
-  CAT_DETAILS_PANEL_COLLAPSED_STORAGE_KEY,
   CAT_FILES_PANEL_COLLAPSED_STORAGE_KEY,
   CAT_SHORTCUT_HINTS_HIDDEN_STORAGE_KEY,
-} from "../content-editor-workspace-panel-state";
-import { CAT_WORKSPACE_VIEW_MODE_STORAGE_KEY } from "../content-editor-workspace-view-mode";
+} from "@/packages/content-editor/arranging-panels/remembered-panels";
 
 const queueSegments = [
   { id: "seg-01", index: 1, key: "first", sourceText: "First" },
@@ -33,13 +31,31 @@ const queueSegments = [
   { id: "seg-03", index: 3, key: "third", sourceText: "Third" },
 ] as const;
 
+it("keeps server snapshot objects as given instead of observable copies", () => {
+  const intelligence = new ContentEditorIntelligenceStore();
+  const record = { glossaryTerms: [] };
+  const checks = [{ id: "check", label: "QA", status: "warn" as const, message: "Check" }];
+  intelligence.setSegment("first", record);
+  intelligence.setChecks("first", checks, true);
+
+  expect(intelligence.bySegment.first).toBe(record);
+  expect(intelligence.segmentFormatChecks.first).toBe(checks);
+  expect(intelligence.formatChecks).toBe(checks);
+
+  const segments = new ContentEditorSegmentStore();
+  const comments = [{ id: "comment", body: "Hi", type: "comment" as const }];
+  segments.setComments("first", comments as never);
+  expect(segments.comments.get("first")).toBe(comments);
+});
+
 it("does not invalidate another segment's intelligence when checks arrive", () => {
   const store = new ContentEditorIntelligenceStore();
   store.setSegment("first", { glossaryTerms: [] });
   let runs = 0;
   const dispose = autorun(() => {
-    store.bySegment.first;
+    const first = store.bySegment.first;
     runs += 1;
+    return first;
   });
   store.setSegment("second", { glossaryTerms: [], aiSuggestion: "Bonjour" });
   expect(runs).toBe(1);
@@ -233,6 +249,71 @@ describe("ContentEditorQueueStore", () => {
       expect(ticked(queue)).toEqual(["seg-02", "seg-04", "seg-05"]);
     });
   });
+  it("keeps the row objects it is given, so per-row caches stay keyed by them", () => {
+    const queue = new ContentEditorQueueStore();
+    const first = { ...queueSegments[0], inlineTags: [] };
+    queue.replace([first]);
+
+    expect(queue.segmentMeta.get("seg-01")).toBe(first);
+    expect(queue.segments[0]).toBe(first);
+  });
+
+  it("does not re-sort or notify the order when a row changes in place", () => {
+    const queue = new ContentEditorQueueStore();
+    queue.replace([...queueSegments]);
+    const order = queue.orderedSegmentIds;
+    let orderRuns = 0;
+    const dispose = autorun(() => {
+      const ids = queue.orderedSegmentIds;
+      orderRuns += 1;
+      return ids;
+    });
+
+    queue.upsert({ ...queueSegments[1], sourceText: "Second, edited" });
+    queue.setHidden(["seg-03"], true);
+
+    expect(orderRuns).toBe(1);
+    expect(queue.orderedSegmentIds).toBe(order);
+    expect(queue.segments.map((segment) => segment.sourceText)).toEqual([
+      "First",
+      "Second, edited",
+      "Third",
+    ]);
+    dispose();
+  });
+
+  it("re-sorts when rows arrive, leave or move", () => {
+    const queue = new ContentEditorQueueStore();
+    queue.merge([queueSegments[2], queueSegments[0]]);
+    expect(queue.orderedSegmentIds).toEqual(["seg-01", "seg-03"]);
+
+    queue.upsert(queueSegments[1]);
+    expect(queue.orderedSegmentIds).toEqual(["seg-01", "seg-02", "seg-03"]);
+
+    queue.upsert({ ...queueSegments[0], index: 4 });
+    expect(queue.orderedSegmentIds).toEqual(["seg-02", "seg-03", "seg-01"]);
+
+    queue.remove("seg-03");
+    expect(queue.orderedSegmentIds).toEqual(["seg-02", "seg-01"]);
+
+    queue.clearSegments();
+    expect(queue.segments).toEqual([]);
+  });
+
+  it("keeps the same segments array when nothing in it changed", () => {
+    const queue = new ContentEditorQueueStore();
+    queue.replace([...queueSegments]);
+    const seen: unknown[] = [];
+    const dispose = autorun(() => {
+      seen.push(queue.segments);
+    });
+
+    queue.upsert(queueSegments[0]);
+    queue.select("seg-02");
+
+    expect(seen).toHaveLength(1);
+    dispose();
+  });
 });
 
 describe("ContentEditorSegmentDraft", () => {
@@ -264,10 +345,9 @@ describe("ContentEditorSegmentDraft", () => {
     const draft = new ContentEditorSegmentDraft("seg-01", "Saved", "reviewed");
     let notifications = 0;
     const dispose = autorun(() => {
-      draft.targetText;
-      draft.savedTargetText;
-      draft.status;
+      const values = [draft.targetText, draft.savedTargetText, draft.status];
       notifications += 1;
+      return values;
     });
 
     notifications = 0;
@@ -403,43 +483,6 @@ describe("ContentEditorIntelligenceStore", () => {
     expect(intelligence.revealedAgentContextSegmentIds.has("seg-01")).toBe(true);
     expect(intelligence.contextLoadingSegmentIds.has("seg-01")).toBe(false);
   });
-
-  it("primes the add-to-glossary wizard and remembers created glossaries", () => {
-    const intelligence = new ContentEditorIntelligenceStore();
-
-    intelligence.setGlossaryDefinition("kept until remount");
-    intelligence.primeGlossaryWizard({
-      sourceTerm: "Dashboard",
-      targetTerm: "Bảng điều khiển",
-      selectedGlossaryId: "glossary-1",
-      defaultGlossaryName: "Shared with Product.",
-    });
-    intelligence.primeGlossaryWizard({
-      sourceTerm: "Later",
-      targetTerm: "Sau",
-      selectedGlossaryId: "glossary-2",
-      defaultGlossaryName: "Shared with Design.",
-    });
-
-    expect(intelligence.glossaryPrimaryTerm).toBe("Later");
-    expect(intelligence.glossaryTargetDraft).toBe("Sau");
-    expect(intelligence.glossarySelectedId).toBe("glossary-2");
-    expect(intelligence.glossaryNewName).toBe("Shared with Design.");
-    expect(intelligence.glossaryDefinition).toBe("");
-
-    intelligence.setGlossaryCreateDialogOpen(true, "Shared with Product.");
-    intelligence.rememberCreatedGlossary({
-      id: "glossary-created",
-      name: "Product team terms",
-      teamId: "team-product",
-    });
-
-    expect(intelligence.glossaryCreated).toEqual([
-      { id: "glossary-created", name: "Product team terms", teamId: "team-product" },
-    ]);
-    expect(intelligence.glossarySelectedId).toBe("glossary-created");
-    expect(intelligence.glossaryCreateDialogOpen).toBe(false);
-  });
 });
 
 describe("ContentEditorWorkspaceUiStore", () => {
@@ -467,12 +510,11 @@ describe("ContentEditorWorkspaceUiStore", () => {
     expect(ui.fileViewDocumentReviewBlocked).toBe(false);
   });
 
-  it("opens the details panel for a translation memory search and remembers which was handled", () => {
+  it("opens the translation memory for a search and remembers which was handled", () => {
     const ui = new ContentEditorWorkspaceUiStore();
-    ui.setDetailsPanelCollapsed(true, { persist: false });
 
     ui.requestTmSearch("save changes");
-    expect(ui.detailsPanelCollapsed).toBe(false);
+    expect(ui.detailsTab).toBe("details");
     expect(ui.tmSearchRequest).toEqual({ query: "save changes", nonce: 1 });
 
     ui.markTmSearchRequestHandled(1);
@@ -496,8 +538,8 @@ describe("ContentEditorWorkspaceUiStore", () => {
     ui.openChromeDialog("import");
     expect(ui.chromeDialog).toBe("import");
 
-    ui.openChromeDialog("shortcuts");
-    expect(ui.chromeDialog).toBe("shortcuts");
+    ui.openChromeDialog("activity");
+    expect(ui.chromeDialog).toBe("activity");
 
     ui.closeChromeDialog();
     ui.openChromeDialog("export");
@@ -513,76 +555,34 @@ describe("ContentEditorWorkspaceUiStore", () => {
     });
 
     try {
-      const ui = new ContentEditorWorkspaceUiStore("comfortable");
+      const ui = new ContentEditorWorkspaceUiStore();
       expect(ui.shortcutHintsHidden).toBe(false);
 
       ui.setShortcutHintsHidden(true);
 
       expect(store.get(CAT_SHORTCUT_HINTS_HIDDEN_STORAGE_KEY)).toBe("true");
-      expect(new ContentEditorWorkspaceUiStore("comfortable").shortcutHintsHidden).toBe(true);
+      expect(new ContentEditorWorkspaceUiStore().shortcutHintsHidden).toBe(true);
     } finally {
       vi.unstubAllGlobals();
     }
   });
 
-  it("tracks view mode and page limit", () => {
-    const ui = new ContentEditorWorkspaceUiStore();
-
-    ui.setViewMode("side-by-side");
-
-    expect(ui.viewMode).toBe("side-by-side");
-    expect(ui.pageLimit).toBe(20);
-    expect(ui.isSideBySideView).toBe(true);
-    expect(ui.isFileView).toBe(false);
-
-    ui.setSideBySideViewport({
-      visibleSegmentIds: ["seg-01"],
-      loadSegmentIds: ["seg-01", "seg-02"],
-    });
-
-    ui.setViewMode("file");
-
-    expect(ui.isFileView).toBe(true);
-    expect(ui.pageLimit).toBe(50);
-    expect(ui.visibleSideBySideSegmentIds).toEqual([]);
-    expect(ui.loadSideBySideSegmentIds).toEqual([]);
-  });
-
-  it("honors an explicit initial view mode without reading the stored view mode", () => {
-    const getItem = vi.fn().mockReturnValue("side-by-side");
-    vi.stubGlobal("localStorage", { getItem, setItem: vi.fn() });
-
-    try {
-      const ui = new ContentEditorWorkspaceUiStore("comfortable");
-
-      expect(ui.viewMode).toBe("comfortable");
-      expect(ui.isSideBySideView).toBe(false);
-      expect(getItem).not.toHaveBeenCalledWith(CAT_WORKSPACE_VIEW_MODE_STORAGE_KEY);
-    } finally {
-      vi.unstubAllGlobals();
-    }
-  });
-
-  it("persists files and details panel collapse state", () => {
+  it("persists the files panel collapse state", () => {
     const store = new Map<string, string>();
     const setItem = vi.fn((key: string, value: string) => store.set(key, value));
     vi.stubGlobal("localStorage", { getItem: (key: string) => store.get(key) ?? null, setItem });
 
     try {
-      const ui = new ContentEditorWorkspaceUiStore("comfortable");
+      const ui = new ContentEditorWorkspaceUiStore();
 
       expect(ui.filesPanelCollapsed).toBe(false);
-      expect(ui.detailsPanelCollapsed).toBe(false);
 
       ui.toggleFilesPanel();
-      ui.toggleDetailsPanel();
 
       expect(ui.filesPanelCollapsed).toBe(true);
-      expect(ui.detailsPanelCollapsed).toBe(true);
       expect(setItem).toHaveBeenCalledWith(CAT_FILES_PANEL_COLLAPSED_STORAGE_KEY, "true");
-      expect(setItem).toHaveBeenCalledWith(CAT_DETAILS_PANEL_COLLAPSED_STORAGE_KEY, "true");
 
-      expect(new ContentEditorWorkspaceUiStore("comfortable").filesPanelCollapsed).toBe(true);
+      expect(new ContentEditorWorkspaceUiStore().filesPanelCollapsed).toBe(true);
     } finally {
       vi.unstubAllGlobals();
     }
@@ -594,7 +594,7 @@ describe("ContentEditorWorkspaceUiStore", () => {
 
     try {
       const layout = new ContentEditorLayoutStore({ readSavedLayout: () => null });
-      const ui = new ContentEditorWorkspaceUiStore("side-by-side", { layout });
+      const ui = new ContentEditorWorkspaceUiStore({ layout });
       layout.openFamily("strings");
       layout.setHostMounted(true);
       const applyPending = () =>
@@ -604,18 +604,16 @@ describe("ContentEditorWorkspaceUiStore", () => {
         });
 
       expect(ui.filesPanelCollapsed).toBe(false);
-      expect(ui.detailsPanelCollapsed).toBe(false);
 
       ui.toggleFilesPanel();
-      ui.toggleDetailsPanel();
+      layout.toggleSlot("right");
       applyPending();
       expect(ui.filesPanelCollapsed).toBe(true);
-      expect(ui.detailsPanelCollapsed).toBe(true);
       expect(layout.visibleViews).toEqual(["grid"]);
-      // The docked layout keeps its own state; today's panes keep theirs.
+      // The docked layout keeps its own state.
       expect(setItem).not.toHaveBeenCalled();
 
-      ui.revealQaDetails();
+      ui.openDetailsTab("qa");
       applyPending();
       expect(layout.visibleViews).toEqual(["grid", "qa"]);
 
@@ -626,76 +624,19 @@ describe("ContentEditorWorkspaceUiStore", () => {
     }
   });
 
-  it("expands the details panel when QA details are revealed", () => {
-    vi.stubGlobal("localStorage", { getItem: vi.fn(), setItem: vi.fn() });
-
-    try {
-      const ui = new ContentEditorWorkspaceUiStore("side-by-side");
-      ui.setDetailsPanelCollapsed(true);
-
-      ui.revealQaDetails();
-
-      expect(ui.detailsPanelCollapsed).toBe(false);
-      expect(ui.qaDetailsRevealNonce).toBe(1);
-      expect(ui.detailsTab).toBe("qa");
-    } finally {
-      vi.unstubAllGlobals();
-    }
-  });
-
-  it("opens a rail tab, and collapses the panel when the open tab is chosen again", () => {
-    vi.stubGlobal("localStorage", { getItem: vi.fn(), setItem: vi.fn() });
-
-    try {
-      const ui = new ContentEditorWorkspaceUiStore("side-by-side");
-      ui.setDetailsPanelCollapsed(true);
-
-      ui.selectDetailsTab("comments");
-      expect(ui.detailsPanelCollapsed).toBe(false);
-      expect(ui.detailsTab).toBe("comments");
-
-      ui.selectDetailsTab("qa");
-      expect(ui.detailsPanelCollapsed).toBe(false);
-      expect(ui.detailsTab).toBe("qa");
-
-      ui.selectDetailsTab("qa");
-      expect(ui.detailsPanelCollapsed).toBe(true);
-      expect(ui.detailsTab).toBe("qa");
-    } finally {
-      vi.unstubAllGlobals();
-    }
-  });
-
-  it("collapses on the shown tab when the stored tab is hidden for this string", () => {
-    vi.stubGlobal("localStorage", { getItem: vi.fn(), setItem: vi.fn() });
-
-    try {
-      const ui = new ContentEditorWorkspaceUiStore("side-by-side");
-      ui.openDetailsTab("activity");
-
-      // Activity is hidden, so the panel shows Details.
-      ui.selectDetailsTab("details", "details");
-      expect(ui.detailsPanelCollapsed).toBe(true);
-    } finally {
-      vi.unstubAllGlobals();
-    }
-  });
-
-  it("remembers collapsed Details sections and keeps the Activity filter", () => {
+  it("keeps collapsed Details sections in memory and keeps the Activity filter", () => {
     const setItem = vi.fn();
-    vi.stubGlobal("localStorage", { getItem: vi.fn(() => '["tm","bogus"]'), setItem });
+    vi.stubGlobal("localStorage", { getItem: vi.fn(() => '["tm"]'), setItem });
 
     try {
-      const ui = new ContentEditorWorkspaceUiStore("side-by-side");
-      expect(ui.detailsSections.isCollapsed("tm")).toBe(true);
+      const ui = new ContentEditorWorkspaceUiStore();
+      expect(ui.detailsSections.isCollapsed("tm")).toBe(false);
 
       ui.detailsSections.toggle("tm");
       ui.detailsSections.setCollapsed("source", true);
-      expect(ui.detailsSections.isCollapsed("tm")).toBe(false);
-      expect(setItem).toHaveBeenLastCalledWith(
-        "content-editor-details-collapsed-sections:v1",
-        '["source"]',
-      );
+      expect(ui.detailsSections.isCollapsed("tm")).toBe(true);
+      expect(ui.detailsSections.isCollapsed("source")).toBe(true);
+      expect(setItem).not.toHaveBeenCalled();
 
       ui.setSegmentActivityFilter("edits");
       expect(ui.segmentActivityFilter).toBe("edits");
@@ -709,7 +650,7 @@ describe("ContentEditorWorkspaceUiStore", () => {
     vi.stubGlobal("localStorage", { getItem: vi.fn(), setItem });
 
     try {
-      const ui = new ContentEditorWorkspaceUiStore("comfortable");
+      const ui = new ContentEditorWorkspaceUiStore();
       ui.setFilesPanelCollapsed(true, { persist: false });
 
       expect(ui.filesPanelCollapsed).toBe(true);
@@ -717,32 +658,6 @@ describe("ContentEditorWorkspaceUiStore", () => {
     } finally {
       vi.unstubAllGlobals();
     }
-  });
-
-  it("does not persist view mode changes when initialViewMode was set", () => {
-    const setItem = vi.fn();
-    vi.stubGlobal("localStorage", { getItem: vi.fn(), setItem });
-
-    try {
-      const ui = new ContentEditorWorkspaceUiStore("comfortable");
-      ui.setViewMode("side-by-side");
-
-      expect(ui.viewMode).toBe("side-by-side");
-      expect(setItem).not.toHaveBeenCalled();
-    } finally {
-      vi.unstubAllGlobals();
-    }
-  });
-
-  it("reveals QA details through a store signal instead of a window event", () => {
-    const ui = new ContentEditorWorkspaceUiStore();
-
-    expect(ui.qaDetailsRevealNonce).toBe(0);
-
-    ui.revealQaDetails();
-    ui.revealQaDetails();
-
-    expect(ui.qaDetailsRevealNonce).toBe(2);
   });
 
   it("tracks the virtualized side-by-side viewport and load range", () => {
@@ -762,426 +677,7 @@ describe("ContentEditorWorkspaceUiStore", () => {
     expect(ui.loadSideBySideSegmentIds).toEqual([]);
   });
 
-  it("loads saved persona on initial text family hydration without early returning", () => {
-    const getItem = vi.fn().mockImplementation((key: string) => {
-      if (key === "content-editor-workspace-persona:v1:text") {
-        return "reviewer";
-      }
-      return null;
-    });
-    vi.stubGlobal("window", {
-      localStorage: { getItem, setItem: vi.fn() },
-    });
-
-    try {
-      const ui = new ContentEditorWorkspaceUiStore();
-      ui.setAdaptiveWorkspaceEnabled(true);
-      ui.applyFileFamily("text");
-
-      expect(ui.workspacePersona).toBe("reviewer");
-      expect(ui.resolvedPersona).toBe("reviewer");
-      expect(ui.isReviewerPersona).toBe(true);
-      expect(ui.viewMode).toBe("side-by-side");
-    } finally {
-      vi.unstubAllGlobals();
-    }
-  });
-
-  it("drives corresponding layout preset when selecting a persona", () => {
-    const setItem = vi.fn();
-    vi.stubGlobal("window", {
-      localStorage: { getItem: vi.fn().mockReturnValue(null), setItem },
-    });
-
-    try {
-      const ui = new ContentEditorWorkspaceUiStore();
-      ui.setAdaptiveWorkspaceEnabled(true);
-
-      ui.setWorkspacePersona("reviewer");
-      expect(ui.resolvedPersona).toBe("reviewer");
-      expect(ui.isReviewerPersona).toBe(true);
-      expect(ui.viewMode).toBe("side-by-side");
-
-      ui.setWorkspacePersona("translator");
-      expect(ui.resolvedPersona).toBe("translator");
-      expect(ui.isTranslatorPersona).toBe(true);
-      expect(ui.viewMode).toBe("comfortable");
-
-      ui.setWorkspacePersona("designer");
-      expect(ui.resolvedPersona).toBe("designer");
-      expect(ui.isDesignerPersona).toBe(true);
-      expect(ui.viewMode).toBe("file");
-    } finally {
-      vi.unstubAllGlobals();
-    }
-  });
-
-  it("synchronizes workspacePersona when setViewMode is called under adaptive mode", () => {
-    const setItem = vi.fn();
-    vi.stubGlobal("window", {
-      localStorage: { getItem: vi.fn().mockReturnValue(null), setItem },
-    });
-
-    try {
-      const ui = new ContentEditorWorkspaceUiStore();
-      ui.setAdaptiveWorkspaceEnabled(true);
-      ui.applyFileFamily("text");
-
-      // Default for text is translator
-      expect(ui.resolvedPersona).toBe("translator");
-
-      // Selecting side-by-side view synchronizes persona to reviewer
-      ui.setViewMode("side-by-side");
-      expect(ui.workspacePersona).toBe("reviewer");
-      expect(ui.resolvedPersona).toBe("reviewer");
-      expect(ui.isReviewerPersona).toBe(true);
-      expect(setItem).toHaveBeenCalledWith("content-editor-workspace-persona:v1:text", "reviewer");
-
-      // Selecting comfortable view synchronizes persona to translator
-      ui.setViewMode("comfortable");
-      expect(ui.workspacePersona).toBe("translator");
-      expect(ui.resolvedPersona).toBe("translator");
-      expect(ui.isTranslatorPersona).toBe(true);
-      expect(setItem).toHaveBeenCalledWith(
-        "content-editor-workspace-persona:v1:text",
-        "translator",
-      );
-
-      // Selecting file view synchronizes persona to designer
-      ui.setViewMode("file");
-      expect(ui.workspacePersona).toBe("designer");
-      expect(ui.resolvedPersona).toBe("designer");
-      expect(ui.isDesignerPersona).toBe(true);
-      expect(setItem).toHaveBeenCalledWith("content-editor-workspace-persona:v1:text", "designer");
-    } finally {
-      vi.unstubAllGlobals();
-    }
-  });
-
-  it("does not mutate workspacePersona when adaptive mode is disabled", () => {
-    const setItem = vi.fn();
-    vi.stubGlobal("window", {
-      localStorage: { getItem: vi.fn().mockReturnValue(null), setItem },
-    });
-
-    try {
-      const ui = new ContentEditorWorkspaceUiStore();
-      ui.setAdaptiveWorkspaceEnabled(false);
-      ui.applyFileFamily("text");
-
-      ui.setViewMode("side-by-side");
-      expect(ui.workspacePersona).toBeNull();
-      expect(setItem).not.toHaveBeenCalledWith(
-        "content-editor-workspace-persona:v1:text",
-        "reviewer",
-      );
-    } finally {
-      vi.unstubAllGlobals();
-    }
-  });
-
-  it("keeps designer persona when adaptive view mode switches away from file on designer families", () => {
-    const store = new Map<string, string>();
-    vi.stubGlobal("window", {
-      localStorage: {
-        getItem: vi.fn((key: string) => store.get(key) ?? null),
-        setItem: vi.fn((key: string, value: string) => store.set(key, value)),
-      },
-    });
-
-    try {
-      const ui = new ContentEditorWorkspaceUiStore();
-      ui.setAdaptiveWorkspaceEnabled(true);
-      ui.applyFileFamily("image");
-      // Applying a designer family runs file-view sync, which materializes the designer persona.
-      expect(ui.workspacePersona).toBe("designer");
-      expect(ui.resolvedPersona).toBe("designer");
-      expect(ui.viewMode).toBe("file");
-      expect(store.get("content-editor-workspace-persona:v1:image")).toBe("designer");
-
-      // Text families map side-by-side → reviewer and comfortable → translator.
-      // Designer families must keep the designer persona so image/video layout stays intact.
-      ui.setViewMode("side-by-side");
-      expect(ui.viewMode).toBe("side-by-side");
-      expect(ui.workspacePersona).toBe("designer");
-      expect(ui.resolvedPersona).toBe("designer");
-      expect(store.get("content-editor-workspace-persona:v1:image")).toBe("designer");
-
-      ui.setViewMode("comfortable");
-      expect(ui.viewMode).toBe("comfortable");
-      expect(ui.workspacePersona).toBe("designer");
-      expect(ui.resolvedPersona).toBe("designer");
-      expect(store.get("content-editor-workspace-persona:v1:image")).toBe("designer");
-
-      ui.setViewMode("file");
-      expect(ui.viewMode).toBe("file");
-      expect(ui.workspacePersona).toBe("designer");
-      expect(ui.resolvedPersona).toBe("designer");
-      expect(store.get("content-editor-workspace-persona:v1:image")).toBe("designer");
-    } finally {
-      vi.unstubAllGlobals();
-    }
-  });
-
-  it("maps native markdown segment views to translator and reviewer personas", () => {
-    const store = new Map<string, string>();
-    vi.stubGlobal("window", {
-      localStorage: {
-        getItem: vi.fn((key: string) => store.get(key) ?? null),
-        setItem: vi.fn((key: string, value: string) => store.set(key, value)),
-      },
-    });
-
-    try {
-      const ui = new ContentEditorWorkspaceUiStore();
-      ui.setAdaptiveWorkspaceEnabled(true);
-      ui.applyFileFamily("document");
-      expect(ui.resolvedPersona).toBe("designer");
-      expect(ui.viewMode).toBe("file");
-
-      ui.setViewMode("comfortable");
-      expect(ui.workspacePersona).toBe("translator");
-      expect(ui.viewMode).toBe("comfortable");
-
-      ui.setViewMode("side-by-side");
-      expect(ui.workspacePersona).toBe("reviewer");
-      expect(ui.viewMode).toBe("side-by-side");
-
-      ui.setViewMode("file");
-      expect(ui.workspacePersona).toBe("designer");
-      expect(ui.viewMode).toBe("file");
-    } finally {
-      vi.unstubAllGlobals();
-    }
-  });
-
-  it("isolates saved persona preferences between distinct file families", () => {
-    const store = new Map<string, string>();
-    vi.stubGlobal("window", {
-      localStorage: {
-        getItem: vi.fn((key: string) => store.get(key) ?? null),
-        setItem: vi.fn((key: string, val: string) => store.set(key, val)),
-      },
-    });
-
-    try {
-      const ui = new ContentEditorWorkspaceUiStore();
-      ui.setAdaptiveWorkspaceEnabled(true);
-
-      // Start on text family and save reviewer
-      ui.applyFileFamily("text");
-      ui.setWorkspacePersona("reviewer", "text");
-      expect(ui.workspacePersona).toBe("reviewer");
-      expect(ui.viewMode).toBe("side-by-side");
-      expect(store.get("content-editor-workspace-persona:v1:text")).toBe("reviewer");
-
-      // Switch to image family
-      ui.applyFileFamily("image");
-      // Image has no saved preference yet, defaults to designer
-      expect(ui.resolvedPersona).toBe("designer");
-      expect(ui.viewMode).toBe("file");
-
-      // Save designer for image family
-      ui.setWorkspacePersona("designer", "image");
-      expect(ui.workspacePersona).toBe("designer");
-      expect(ui.viewMode).toBe("file");
-      expect(store.get("content-editor-workspace-persona:v1:image")).toBe("designer");
-
-      // Text preference should still be reviewer
-      expect(store.get("content-editor-workspace-persona:v1:text")).toBe("reviewer");
-
-      // Switch back to text family: restores reviewer persona and side-by-side view
-      ui.applyFileFamily("text");
-      expect(ui.workspacePersona).toBe("reviewer");
-      expect(ui.resolvedPersona).toBe("reviewer");
-      expect(ui.viewMode).toBe("side-by-side");
-
-      // Switch back to image family: restores designer persona and file view
-      ui.applyFileFamily("image");
-      expect(ui.workspacePersona).toBe("designer");
-      expect(ui.resolvedPersona).toBe("designer");
-      expect(ui.viewMode).toBe("file");
-    } finally {
-      vi.unstubAllGlobals();
-    }
-  });
-
-  it("restores saved translator preference when switching from an image file back to a text file", () => {
-    const store = new Map<string, string>();
-    vi.stubGlobal("window", {
-      localStorage: {
-        getItem: vi.fn((key: string) => store.get(key) ?? null),
-        setItem: vi.fn((key: string, val: string) => store.set(key, val)),
-      },
-    });
-
-    try {
-      const ui = new ContentEditorWorkspaceUiStore();
-      ui.setAdaptiveWorkspaceEnabled(true);
-
-      // Start on text family and save translator
-      ui.applyFileFamily("text");
-      ui.setWorkspacePersona("translator", "text");
-      expect(ui.workspacePersona).toBe("translator");
-      expect(ui.viewMode).toBe("comfortable");
-      expect(store.get("content-editor-workspace-persona:v1:text")).toBe("translator");
-
-      // Switch to image family (layout becomes file view, persona becomes designer)
-      ui.applyFileFamily("image");
-      expect(ui.workspacePersona).toBe("designer");
-      expect(ui.resolvedPersona).toBe("designer");
-      expect(ui.viewMode).toBe("file");
-
-      // Switch back to text family: restores saved translator persona and comfortable view
-      ui.applyFileFamily("text");
-      expect(ui.workspacePersona).toBe("translator");
-      expect(ui.resolvedPersona).toBe("translator");
-      expect(ui.viewMode).toBe("comfortable");
-      expect(store.get("content-editor-workspace-persona:v1:text")).toBe("translator");
-    } finally {
-      vi.unstubAllGlobals();
-    }
-  });
-
-  it("preserves legacy view-mode preference in localStorage when adaptive mode is enabled", () => {
-    const setItem = vi.fn();
-    vi.stubGlobal("window", {
-      localStorage: {
-        getItem: vi.fn((key: string) => {
-          if (key === "content-editor-workspace-view-mode:v1") return "side-by-side";
-          return null;
-        }),
-        setItem,
-      },
-    });
-
-    try {
-      const ui = new ContentEditorWorkspaceUiStore();
-      ui.setAdaptiveWorkspaceEnabled(true);
-      ui.applyFileFamily("text");
-
-      // Default persona is translator, layout becomes comfortable
-      expect(ui.viewMode).toBe("comfortable");
-      expect(ui.resolvedPersona).toBe("translator");
-
-      // writeCatWorkspaceViewMode should NOT have been called with "comfortable"
-      expect(setItem).not.toHaveBeenCalledWith(
-        "content-editor-workspace-view-mode:v1",
-        "comfortable",
-      );
-
-      // Switching persona to reviewer should also not overwrite the legacy view-mode key
-      ui.setWorkspacePersona("reviewer", "text");
-      expect(ui.viewMode).toBe("side-by-side");
-      expect(setItem).not.toHaveBeenCalledWith(
-        "content-editor-workspace-view-mode:v1",
-        "side-by-side",
-      );
-    } finally {
-      vi.unstubAllGlobals();
-    }
-  });
-
-  it("saves and preserves multilingual view choice in adaptive workspace without overwriting on file family apply", () => {
-    const storage = new Map<string, string>();
-    vi.stubGlobal("window", {
-      localStorage: {
-        getItem: vi.fn((key: string) => storage.get(key) ?? null),
-        setItem: vi.fn((key: string, value: string) => storage.set(key, value)),
-      },
-    });
-
-    try {
-      const ui = new ContentEditorWorkspaceUiStore();
-      ui.setAdaptiveWorkspaceEnabled(true);
-      ui.setMultilingualViewAvailable(true);
-      ui.applyFileFamily("text");
-
-      // User selects multilingual in view switcher
-      ui.setViewMode("multilingual");
-      expect(ui.viewMode).toBe("multilingual");
-      // Multilingual choice is saved to localStorage
-      expect(storage.get("content-editor-workspace-view-mode:v1")).toBe("multilingual");
-
-      // Navigating to an image segment in a mixed-file workspace applies designer layout (file view)
-      ui.applyFileFamily("image");
-      expect(ui.viewMode).toBe("file");
-      // The automatic switch to file view must NOT overwrite the stored multilingual preference
-      expect(storage.get("content-editor-workspace-view-mode:v1")).toBe("multilingual");
-
-      // Returning to a text segment restores the user's chosen multilingual view
-      ui.applyFileFamily("text");
-      expect(ui.viewMode).toBe("multilingual");
-
-      // Reopening workspace (new instance reading stored viewMode)
-      const reopenedUi = new ContentEditorWorkspaceUiStore();
-      expect(reopenedUi.viewMode).toBe("multilingual");
-      reopenedUi.setAdaptiveWorkspaceEnabled(true);
-      reopenedUi.setMultilingualViewAvailable(true);
-      // Applying file family must preserve multilingual layout instead of overriding with translator persona
-      reopenedUi.applyFileFamily("text");
-      expect(reopenedUi.viewMode).toBe("multilingual");
-
-      // Explicitly selecting another view mode updates the saved preference
-      reopenedUi.setViewMode("comfortable");
-      expect(reopenedUi.viewMode).toBe("comfortable");
-      expect(storage.get("content-editor-workspace-view-mode:v1")).toBe("comfortable");
-
-      // Switching to image and back to text now restores the persona preference (comfortable), not multilingual
-      reopenedUi.applyFileFamily("image");
-      expect(reopenedUi.viewMode).toBe("file");
-      reopenedUi.applyFileFamily("text");
-      expect(reopenedUi.viewMode).toBe("comfortable");
-    } finally {
-      vi.unstubAllGlobals();
-    }
-  });
-
-  it("does not restore multilingual when multilingualViewAvailable is false and preserves stored preference", () => {
-    const storage = new Map<string, string>([
-      ["content-editor-workspace-view-mode:v1", "multilingual"],
-    ]);
-    vi.stubGlobal("window", {
-      localStorage: {
-        getItem: vi.fn((key: string) => storage.get(key) ?? null),
-        setItem: vi.fn((key: string, value: string) => storage.set(key, value)),
-      },
-    });
-
-    try {
-      // Workspace has no multilingual configuration
-      const ui = new ContentEditorWorkspaceUiStore();
-      ui.setAdaptiveWorkspaceEnabled(true);
-      ui.setMultilingualViewAvailable(false);
-
-      // Navigating to an image file in mixed workspace
-      ui.applyFileFamily("image");
-      expect(ui.viewMode).toBe("file");
-      expect(storage.get("content-editor-workspace-view-mode:v1")).toBe("multilingual");
-
-      // Moving to a text segment: since multilingual is unavailable, it falls back to persona layout
-      // and does NOT attempt to set multilingual or overwrite the stored preference in localStorage
-      ui.applyFileFamily("text");
-      expect(ui.viewMode).toBe("comfortable");
-      expect(storage.get("content-editor-workspace-view-mode:v1")).toBe("multilingual");
-
-      // When view-mode sync clamps with { persistViewMode: false }, the stored preference is also preserved
-      ui.setViewMode("side-by-side", { persistViewMode: false });
-      expect(ui.viewMode).toBe("side-by-side");
-      expect(storage.get("content-editor-workspace-view-mode:v1")).toBe("multilingual");
-
-      // Opening another workspace where multilingual IS available restores the choice
-      const multiUi = new ContentEditorWorkspaceUiStore();
-      multiUi.setAdaptiveWorkspaceEnabled(true);
-      multiUi.setMultilingualViewAvailable(true);
-      multiUi.applyFileFamily("text");
-      expect(multiUi.viewMode).toBe("multilingual");
-    } finally {
-      vi.unstubAllGlobals();
-    }
-  });
-
-  it("does not persist selectionMode to localStorage when adaptiveWorkspaceEnabled is true and clears on translator switch", () => {
+  it("persists selection mode and clears checked strings when it is turned off", () => {
     const storage = new Map<string, string>();
     vi.stubGlobal("window", {
       localStorage: {
@@ -1192,28 +688,19 @@ describe("ContentEditorWorkspaceUiStore", () => {
 
     try {
       const orchestrator = new ContentEditorWorkspaceOrchestrator();
-      orchestrator.ui.setAdaptiveWorkspaceEnabled(true);
 
-      // In adaptive workspace, orchestrator.setSelectionMode defaults to persist: false
       orchestrator.setSelectionMode(true);
       expect(orchestrator.queue.selectionMode).toBe(true);
-      expect(storage.get("content-editor-queue:selection-mode:v1")).toBeUndefined();
+      expect(storage.get("content-editor-queue:selection-mode:v1")).toBe("true");
 
-      // Check some segments
       orchestrator.queue.toggleChecked("seg-1", true);
       orchestrator.queue.toggleChecked("seg-2", true);
       expect(orchestrator.queue.checkedSegmentIds.size).toBe(2);
 
-      // Switching off selection mode clears checked segments without writing to localStorage
       orchestrator.setSelectionMode(false);
       expect(orchestrator.queue.selectionMode).toBe(false);
       expect(orchestrator.queue.checkedSegmentIds.size).toBe(0);
-      expect(storage.get("content-editor-queue:selection-mode:v1")).toBeUndefined();
-
-      // Outside adaptive mode, setting selection mode DOES persist to localStorage
-      orchestrator.ui.setAdaptiveWorkspaceEnabled(false);
-      orchestrator.setSelectionMode(true);
-      expect(storage.get("content-editor-queue:selection-mode:v1")).toBe("true");
+      expect(storage.get("content-editor-queue:selection-mode:v1")).toBe("false");
     } finally {
       vi.unstubAllGlobals();
     }

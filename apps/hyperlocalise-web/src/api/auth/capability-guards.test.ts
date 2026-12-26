@@ -19,7 +19,6 @@ import {
   isIntegrationsReadAllowed,
   isJobCreateAllowed,
   isJobMutationAllowed,
-  isJobProviderActionAllowed,
   isProjectCreateAllowed,
   isProjectContentEditorBehaviorMutationAllowed,
   isProjectWriteAllowed,
@@ -104,24 +103,5 @@ describe("capability guards", () => {
 
   it("scopes provider credential read to operators only", () => {
     expectRoles(isProviderCredentialReadAllowed, ["admin", "localization_manager"]);
-  });
-
-  describe("isJobProviderActionAllowed", () => {
-    it("requires write-back approval for push_approved_changes", () => {
-      expect(isJobProviderActionAllowed("translator", "push_approved_changes")).toBe(false);
-      expect(isJobProviderActionAllowed("reviewer", "push_approved_changes")).toBe(true);
-      expect(isJobProviderActionAllowed("developer", "push_approved_changes")).toBe(false);
-    });
-
-    it("requires AI execution for other provider actions", () => {
-      expect(isJobProviderActionAllowed("translator", "review_with_agent")).toBe(true);
-      expect(isJobProviderActionAllowed("member", "review_with_agent")).toBe(false);
-      expect(isJobProviderActionAllowed("reviewer", "review_with_agent")).toBe(true);
-    });
-
-    it("denies unrecognised provider action ids", () => {
-      expect(isJobProviderActionAllowed("translator", "qa_check")).toBe(false);
-      expect(isJobProviderActionAllowed("admin", "unknown_action")).toBe(false);
-    });
   });
 });

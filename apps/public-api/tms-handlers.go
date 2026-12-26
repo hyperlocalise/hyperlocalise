@@ -5,13 +5,13 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
-	"log/slog"
 	"mime"
 	"net/http"
 	"strings"
 	"time"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/keymeta"
+	"github.com/hyperlocalise/hyperlocalise/internal/sourcereview"
 	"github.com/hyperlocalise/hyperlocalise/internal/sourcetext"
 	"github.com/hyperlocalise/hyperlocalise/internal/translationorigin"
 )
@@ -44,12 +44,25 @@ var storeErrorResponses = []storeErrorResponse{
 	{errStringKeyConflict, http.StatusConflict, "string_key_conflict", "A string with this key already exists"},
 	{errLocaleNotInProject, http.StatusBadRequest, "invalid_locale", "Locale is not a target locale of the project"},
 	{errSegmentLocked, http.StatusConflict, "segment_locked", "Segment is locked"},
+	{errSourceReviewPending, http.StatusConflict, sourcereview.PendingCode, sourcereview.PendingMessage},
 	{errSourceTextNotEditable, http.StatusConflict, "source_text_not_editable", "This string's source text comes from its file: the project's 'Allow source text editing' setting is off, the string is hidden, or the file isn't a JSON, JSONC or ARB file uploaded by people or synced from a repository (an integration's file, or one uploaded before that was recorded, isn't editable until uploaded again)"},
 	{errSourceTextInvalid, http.StatusBadRequest, "invalid_source_text", "sourceText may not hold control characters U+001E or U+0000"},
 	{errSourceTextForbidden, http.StatusForbidden, "source_text_forbidden", "Only admins, localization managers and developers can change the source text of strings in files"},
 	{errTranslationTooLong, http.StatusUnprocessableEntity, "translation_too_long", "Translation exceeds the string max length"},
+	{errQAMustFixFailed, http.StatusUnprocessableEntity, "qa_must_fix_failed", "Translation fails a QA check the project requires fixing"},
+	{errApprovalForbidden, http.StatusForbidden, "forbidden", "Missing required permission: translations:approve"},
+	{errLocaleForbidden, http.StatusForbidden, "locale_forbidden", "This project is shared with you for other languages"},
+	{errOutsideAssignedTask, http.StatusForbidden, "outside_assigned_task", "This string is not part of an open task of yours in this language"},
 	{errProtectedBranch, http.StatusConflict, "protected_branch", "This branch is protected"},
 	{errTooManyCustomMetadata, http.StatusBadRequest, "invalid_custom_metadata", "A string can hold at most 50 customMetadata keys"},
+}
+
+// write answers with the response. A 5xx also puts its cause on the access line.
+func (e storeErrorResponse) write(w http.ResponseWriter, err error, operation string) {
+	if e.status >= http.StatusInternalServerError {
+		logRequestFailure(w, "store_request_failed", operation, err)
+	}
+	writeError(w, e.status, e.code, e.message)
 }
 
 func writeStoreError(w http.ResponseWriter, err error, operation string) {
@@ -59,7 +72,7 @@ func writeStoreError(w http.ResponseWriter, err error, operation string) {
 			return
 		}
 	}
-	slog.Error(operation+" failed", "error", err)
+	logRequestFailure(w, "store_request_failed", operation, err)
 	writeError(w, http.StatusServiceUnavailable, "service_unavailable", "Resource storage is temporarily unavailable")
 }
 
@@ -288,7 +301,7 @@ func (s apiServer) stringTranslations(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s apiServer) stringTranslation(w http.ResponseWriter, r *http.Request) {
-	if !allowMethods(w, r, http.MethodGet, http.MethodPut) {
+	if !allowMethods(w, r, http.MethodGet, http.MethodPut, http.MethodDelete) {
 		return
 	}
 	projectID, ok := pathID(w, r, "projectId")
@@ -305,6 +318,10 @@ func (s apiServer) stringTranslation(w http.ResponseWriter, r *http.Request) {
 	}
 	if len(locale) > maxLocaleLength {
 		writeError(w, http.StatusBadRequest, "invalid_locale", "Locale is not a target locale of the project")
+		return
+	}
+	if r.Method == http.MethodDelete {
+		s.deleteStringTranslation(w, r, projectID, stringID, locale)
 		return
 	}
 	if r.Method != http.MethodPut {
@@ -346,7 +363,7 @@ func (s apiServer) stringTranslation(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if body.Origin != "" && !translationorigin.Valid(body.Origin) {
-		writeError(w, http.StatusBadRequest, "invalid_body", "origin must be machine, machine_post_edited, human, or unknown")
+		writeError(w, http.StatusBadRequest, "invalid_body", "origin must be machine, machine_post_edited, memory, human, or unknown")
 		return
 	}
 	item, err := s.store.putTranslation(r.Context(), p, projectID, stringID, locale, translationWrite{Text: *body.Text, Status: body.Status, Origin: body.Origin})
@@ -457,11 +474,15 @@ func (s apiServer) glossary(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s apiServer) glossaryTerms(w http.ResponseWriter, r *http.Request) {
-	if !allowMethods(w, r, http.MethodGet) {
+	if !allowMethods(w, r, http.MethodGet, http.MethodPost) {
 		return
 	}
 	glossaryID, ok := pathID(w, r, "glossaryId")
 	if !ok {
+		return
+	}
+	if r.Method == http.MethodPost {
+		s.createGlossaryTerm(w, r, glossaryID)
 		return
 	}
 	p, ok := s.authenticateWithStore(w, r, "glossaries:read")
@@ -542,11 +563,15 @@ func (s apiServer) memory(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s apiServer) memoryEntries(w http.ResponseWriter, r *http.Request) {
-	if !allowMethods(w, r, http.MethodGet) {
+	if !allowMethods(w, r, http.MethodGet, http.MethodPost) {
 		return
 	}
 	memoryID, ok := pathID(w, r, "memoryId")
 	if !ok {
+		return
+	}
+	if r.Method == http.MethodPost {
+		s.createMemoryEntry(w, r, memoryID)
 		return
 	}
 	p, ok := s.authenticateWithStore(w, r, "translation-memories:read")
@@ -588,6 +613,21 @@ func (s apiServer) authenticateWithStore(w http.ResponseWriter, r *http.Request,
 	}
 	if s.store == nil {
 		writeError(w, http.StatusServiceUnavailable, "service_unavailable", "Resource storage is unavailable")
+		return principal{}, false
+	}
+	return p, true
+}
+
+// authenticateSourceFileWriter admits a key that may write files and whose owner's role may change
+// projects: admins, localization managers and developers. Source files are the project's content,
+// so the app holds uploading, moving and deleting them to the same roles.
+func (s apiServer) authenticateSourceFileWriter(w http.ResponseWriter, r *http.Request) (principal, bool) {
+	p, ok := s.authenticateWithStore(w, r, "files:write")
+	if !ok {
+		return principal{}, false
+	}
+	if !contains(p.Permissions, "projects:write") {
+		writeError(w, http.StatusForbidden, "forbidden", "Missing required role permission: projects:write")
 		return principal{}, false
 	}
 	return p, true

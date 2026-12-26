@@ -13,9 +13,9 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/stretchr/testify/require"
-	"github.com/workos/workos-go/v10"
+	"github.com/workos/workos-go/v11"
 )
 
 var conversationTestBase = time.Date(2026, 3, 4, 5, 6, 7, 891234000, time.UTC)
@@ -293,8 +293,8 @@ func TestConversationReadsTeamAccess(t *testing.T) {
 			externalProject, f.scope.OrganizationID, mine, "PEXT"+strings.ToUpper(uuid.NewString()[:6]), uuid.NewString())
 		require.NoError(t, err)
 
-		requireVisible(t, f, mustConversation(t, f.scope, conversationSeed{projectID: &theirProject}), false)
-		requireVisible(t, f, mustConversation(t, f.scope, conversationSeed{projectID: &inactiveProject}), true)
+		requireVisible(t, f, mustConversation(t, f.scope, conversationSeed{source: "email_agent", projectID: &theirProject}), false)
+		requireVisible(t, f, mustConversation(t, f.scope, conversationSeed{source: "email_agent", projectID: &inactiveProject}), true)
 		requireVisible(t, f, mustConversation(t, f.scope, conversationSeed{source: "slack_agent", projectID: &externalProject}), true)
 	})
 
@@ -325,6 +325,28 @@ func TestConversationReadsTeamAccess(t *testing.T) {
 		requireVisible(t, f, ownedOnLocalProject, false)
 	})
 
+	t.Run("project chat stays private to the person who started it", func(t *testing.T) {
+		f := newConversationFixture(t, "translator")
+		f.scope.MustTeam(t, "default", "Default", "member")
+		projectID := f.scope.ProjectID
+		teammate := "teammate@example.com"
+
+		mine := mustConversation(t, f.scope, conversationSeed{projectID: &projectID})
+		mustConversationMessage(t, f.scope, mine, conversationMessageSeed{text: "hi", senderEmail: &f.email})
+		theirs := mustConversation(t, f.scope, conversationSeed{projectID: &projectID})
+		mustConversationMessage(t, f.scope, theirs, conversationMessageSeed{text: "hi", senderEmail: &teammate})
+		// A later reply does not make someone else the owner.
+		repliedTo := mustConversation(t, f.scope, conversationSeed{projectID: &projectID})
+		mustConversationMessage(t, f.scope, repliedTo, conversationMessageSeed{text: "hi", senderEmail: &teammate})
+		mustConversationMessage(t, f.scope, repliedTo, conversationMessageSeed{
+			text: "reply", senderEmail: &f.email, createdAt: conversationTestBase.Add(time.Minute),
+		})
+
+		requireVisible(t, f, mine, true)
+		requireVisible(t, f, theirs, false)
+		requireVisible(t, f, repliedTo, false)
+	})
+
 	for _, role := range []string{"admin", "localization_manager"} {
 		t.Run(role+" reads every team", func(t *testing.T) {
 			f := newConversationFixture(t, role)
@@ -334,6 +356,9 @@ func TestConversationReadsTeamAccess(t *testing.T) {
 			projectID := f.scope.ProjectID
 			requireVisible(t, f, mustConversation(t, f.scope, conversationSeed{projectID: &projectID}), true)
 			requireVisible(t, f, mustConversation(t, f.scope, conversationSeed{source: "github_agent"}), true)
+			someoneElses := mustConversation(t, f.scope, conversationSeed{})
+			mustConversationMessage(t, f.scope, someoneElses, conversationMessageSeed{text: "hi", senderEmail: ptr("other@example.com")})
+			requireVisible(t, f, someoneElses, true)
 		})
 	}
 
@@ -558,6 +583,8 @@ func TestConversationJobsScope(t *testing.T) {
 	f.scope.MustTeam(t, "default", "Default", "member")
 	visibleProject := f.scope.ProjectID
 	conversationID := mustConversation(t, f.scope, conversationSeed{projectID: &visibleProject})
+	// A project chat is private to the person who started it.
+	mustConversationMessage(t, f.scope, conversationID, conversationMessageSeed{text: "hi", senderEmail: &f.email})
 
 	theirs := f.scope.MustTeam(t, "theirs", "Theirs", "")
 	hiddenProject := f.scope.MustProject(t, uniqueProjectID("phidden"), "Hidden")

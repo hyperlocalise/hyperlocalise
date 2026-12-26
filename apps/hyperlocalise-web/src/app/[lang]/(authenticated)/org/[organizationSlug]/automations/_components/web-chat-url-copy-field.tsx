@@ -15,7 +15,7 @@
 import { useEffect, useState } from "react";
 import { useIntl } from "react-intl";
 
-import { workspaceAutomationFormMessages } from "./workspace-automation-form.messages";
+import { automationEditorMessages } from "@/packages/automations/setting-up-automations/automation-editor.messages";
 import {
   Snippet,
   SnippetAddon,
@@ -56,13 +56,11 @@ export function WebChatUrlCopyField({
   return (
     <Snippet code={url}>
       <SnippetInput
-        aria-label={intl.formatMessage(workspaceAutomationFormMessages.chatUrl)}
+        aria-label={intl.formatMessage(automationEditorMessages.chatUrl)}
         onFocus={(event) => event.currentTarget.select()}
       />
       <SnippetAddon align="inline-end">
-        <SnippetCopyButton
-          aria-label={intl.formatMessage(workspaceAutomationFormMessages.copyChatUrl)}
-        />
+        <SnippetCopyButton label={intl.formatMessage(automationEditorMessages.copyChatUrl)} />
       </SnippetAddon>
     </Snippet>
   );

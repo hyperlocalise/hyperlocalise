@@ -31,6 +31,13 @@ export type SourceFileSyncReport = {
   missingKeys: string[];
   /** How many there were, when more than the stored list holds. */
   missingKeyCount?: number;
+  /**
+   * Keys the file had more than once (after trimming); the last of each was imported. Missing
+   * on reports from before duplicates were imported.
+   */
+  duplicateKeys?: string[];
+  /** How many there were, when more than the stored list holds. */
+  duplicateKeyCount?: number;
   /** The sync run that showed this report, so a later run doesn't show it again. */
   reportedRunId?: string;
 };

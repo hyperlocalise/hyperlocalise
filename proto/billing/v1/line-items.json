@@ -1,0 +1,38 @@
+{
+  "ai.agent.tokens": {
+    "unit": "token"
+  },
+  "ai.chat.tokens": {
+    "unit": "token"
+  },
+  "ai.translate.tokens": {
+    "unit": "token"
+  },
+  "media.audio": {
+    "unit": "second"
+  },
+  "media.dubbing": {
+    "unit": "minute"
+  },
+  "media.image": {
+    "unit": "image"
+  },
+  "media.lipsync": {
+    "unit": "minute"
+  },
+  "media.speech": {
+    "unit": "character"
+  },
+  "media.transcription": {
+    "unit": "minute"
+  },
+  "media.video": {
+    "unit": "second"
+  },
+  "mt.lara.characters": {
+    "unit": "character"
+  },
+  "mt.lara_think.low.characters": {
+    "unit": "character"
+  }
+}

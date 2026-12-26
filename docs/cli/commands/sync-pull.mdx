@@ -9,6 +9,10 @@ description: "Download translated files from Hyperlocalise or pull translation e
 hyperlocalise sync pull [--config <path>] [flags]
 ```
 
+<Note>
+Pulling from Hyperlocalise needs CLI v1.18.0 or later. Earlier releases fail on nested JSON, YAML, PO and most other string files with `parse translation export JSON`. [Upgrade the CLI](/cli/getting-started/install), in CI as well.
+</Note>
+
 ## Default behavior
 
 `sync pull` follows `i18n.yml`:
@@ -17,20 +21,61 @@ hyperlocalise sync pull [--config <path>] [flags]
 - When `hyperlocalise` is absent and `storage.adapter` is set, the CLI pulls translation entries through the builtin TMS adapter registry (`syncsvc`) into flat JSON locale files plus sidecar metadata.
 - When both blocks are set, the Hyperlocalise API path wins. TMS entry sync is not used.
 
-Use `--dry-run` to preview the report without writing files.
+Use `--dry-run` to preview the report without writing files. On the Hyperlocalise API path a dry run is offline: it plans target files from `i18n.yml` and your local source files, makes no API calls, and needs no API key. It does not check that the translations exist in Hyperlocalise. With a TMS adapter, a dry run still reads the remote entries to compare them, so it needs credentials.
 
 ## Flags
 
 - `--config`: config path
 - `--locale`: locale(s) to sync, repeatable. On the TMS path, omitted locales default to `locales.targets`. Source locale is allowed on the TMS path.
-- `--dry-run`: preview only
+- `--dry-run`: preview only. Offline on the Hyperlocalise API path
 - `--output`: `text`, `json`, or `markdown`
 - `--fail-on-conflict`: TMS adapters only. Exit non-zero when the report contains conflicts. Default: `false` (conflicts stay in the report; non-conflicting creates and updates still apply). Ignored on the Hyperlocalise API path.
-- `--apply-curated-over-draft`: TMS adapters only. Allow remote curated values to replace local LLM drafts. Default: `false` (that case is reported as a conflict). Ignored on the Hyperlocalise API path.
+- `--allow-missing`: Hyperlocalise API path only. Succeed when the platform has no translated file for a source and locale (HTTP 404). A locale that is not one of the project's target locales (`400 locale_not_in_project`) counts as missing too. Default: `false`, so a missing file fails the pull with a non-zero exit, and the report counts it under `missing`.
+- `--branch`: Hyperlocalise API path only. Version branch to export from. Default: `main`. An unknown branch fails the pull.
+- `--approved-only`: Hyperlocalise API path only. Export only approved translations. Other strings count as untranslated. Default: `false`
+- `--skip-untranslated-strings`: Hyperlocalise API path only. Leave untranslated strings out of the file instead of writing the source text. JSON, JSONC, and YAML files only. Any other format is reported as a failed file and the pull exits non-zero after the other files are written. Default: `false`
+- `--skip-untranslated-files`: Hyperlocalise API path only. Do not write a file when none of its strings is translated. Such files are reported under `untranslated` (and counted in `skipped`) and do not fail the pull. Default: `false`
+- `--concurrency`: Hyperlocalise API path only. Number of files downloaded at once. Default: `4`
+- `--apply-curated-over-draft`: TMS adapters only. Allow remote curated values to replace local LLM drafts that also changed since the last sync, or were never synced. Default: `false` (that case is reported as a conflict). Ignored on the Hyperlocalise API path.
+
+## Documents and images
+
+On the Hyperlocalise API path, Markdown, MDX, AsciiDoc, Word, Excel and PowerPoint files are written with the project's current translations, corrections made in the editor included. `--branch`, `--approved-only` and `--skip-untranslated-files` apply to them. `--skip-untranslated-strings` does not. A document with no translation in a language counts as missing, except with `--approved-only`, which writes the source text.
+
+Images are the file saved for the language. These flags do not change them.
+
+## Locale codes in target paths
+
+On the Hyperlocalise API path, pull reads the project's locale code mapping once and merges `locales.mapping` from `i18n.yml` over it. A dry run uses `locales.mapping` only. `{{target}}` and `[locale]` in target paths use the mapped code, for example `locales/pt_BR.json` for `pt-BR`. The API is always called with the project locale. See [Path templates](/cli/configuration/path-templates#locale-codes-in-paths).
+
+## Build a zip
+
+`hyperlocalise sync build` asks Hyperlocalise to export many files at once and downloads the result as one zip. It is useful in CI when you want every translated file without writing into the repository.
+
+```bash
+hyperlocalise sync build --zip translations.zip --approved-only --skip-untranslated-files \
+  --path-template "{{androidCode}}/{{sourceName}}{{sourceExt}}"
+```
+
+The command starts a build, checks it every 2 seconds until it is finished or failed, then writes the zip. It prints the files the build skipped and the files it could not export. It exits non-zero when the build fails, times out, or could not export a file.
+
+Flags:
+
+- `--config`: config path
+- `--zip`: file to write. Default: `translations.zip`
+- `--locale`: project locale(s) to build, repeatable. Default: all target locales of the project
+- `--source-path`: Hyperlocalise source path(s) to build, repeatable. Default: all files on the branch
+- `--branch`, `--approved-only`, `--skip-untranslated-strings`, `--skip-untranslated-files`: same as `sync pull`
+- `--path-template`: path of each file in the zip. Default: `{{target}}/{{sourcePath}}`. Tokens: `{{sourcePath}}`, `{{sourceDir}}`, `{{sourceName}}` (file name without extension), `{{sourceExt}}` (extension with the dot), and the locale tokens `{{target}}`, `{{androidCode}}`, `{{iosCode}}`, `{{twoLetterCode}}`, `{{underscoreLocale}}`
+- `--pseudo`: build [pseudo-translations](/cli/commands/pseudo) of the source text, to test layouts before translation. `--locale` then takes pseudo-locales, such as `en-XA`. Default: `en-XC` for an English project. The approved and untranslated options do nothing. Needs a CLI release later than v1.20.0
+- `--timeout`: how long to wait for the build. Default: `30m`
+- `--output`: `text` or `json`
 
 ## TMS entry sync
 
 TMS pull writes flat JSON locale files from the first bucket `files[].to` mapping (bucket names sorted) plus sidecar metadata. The mapping must be one concrete `.json` path template, not YAML/MDX/ARB or a glob. Nested JSON objects and contextual entries (the same key under more than one context) are not supported on this path. Provider file commands such as `crowdin` and `phrase` keep their own config and behavior.
+
+Pull replaces a local text when only the TMS has changed it since the last sync. When the local text has changed too, or was never synced, it stays and the report has a conflict. See [Conflict handling](/cli/troubleshooting/conflicts).
 
 `--output json` on the TMS path prints a `syncsvc` entry report (`creates`, `updates`, `conflicts`, …), not the Hyperlocalise file-count report.
 
@@ -41,12 +86,17 @@ hyperlocalise sync pull --locale es-ES
 ```
 
 ```bash
+hyperlocalise sync pull --branch release-2 --approved-only --skip-untranslated-files
+```
+
+```bash
 hl pull --locale es-ES
 ```
 
 ## Notes
 
 - On the Hyperlocalise API path, when no translation exists for a source path and locale, pull skips that target file.
+- `--output json` on the Hyperlocalise API path adds `untranslated` (files left out by `--skip-untranslated-files`), `failed`, and `failures` to the report.
 - Output files are mapped by locale to the target paths from `i18n.yml`.
 - HTML targets (`.html`, `.htm`) accept a reconstructed native HTML export. Other formats still expect JSON and are rebuilt locally.
 

@@ -23,4 +23,4 @@ Set `PHRASE_API_TOKEN` in your environment.
 ## Modes
 
 - `mode: "strings"` uses Phrase string APIs for key/translation upserts.
-- `mode: "files"` uses Phrase export/import jobs and file payloads.
+- `mode: "files"` downloads and uploads one flat JSON file per locale.

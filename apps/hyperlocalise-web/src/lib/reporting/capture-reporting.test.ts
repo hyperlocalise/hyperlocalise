@@ -40,14 +40,17 @@ import {
 
 /** The project's memories, as the app reads them; one test makes the read fail. */
 const memoryMocks = vi.hoisted(() => ({
-  listAttachedProjectMemoryIds: vi.fn<(projectId: string) => Promise<string[]>>(),
+  listAttachedProjectMemories:
+    vi.fn<
+      (projectId: string) => Promise<{ memoryIds: string[]; penalties: Record<string, number> }>
+    >(),
 }));
 
 vi.mock("@/lib/memory/ensure-default-native-project-memory", async (importOriginal) => {
   const actual =
     await importOriginal<typeof import("@/lib/memory/ensure-default-native-project-memory")>();
-  memoryMocks.listAttachedProjectMemoryIds.mockImplementation(actual.listAttachedProjectMemoryIds);
-  return { ...actual, listAttachedProjectMemoryIds: memoryMocks.listAttachedProjectMemoryIds };
+  memoryMocks.listAttachedProjectMemories.mockImplementation(actual.listAttachedProjectMemories);
+  return { ...actual, listAttachedProjectMemories: memoryMocks.listAttachedProjectMemories };
 });
 
 const projectFixture = createProjectTestFixture();
@@ -328,7 +331,8 @@ describe("reporting capture", () => {
           sourceTexts: ["hello world"],
         })
       ).get("hello world"),
-    ).toBe(99);
+      // Case is kept: one letter's case is one edit of eleven.
+    ).toBe(90);
     expect(
       (
         await scoreAgainstMemory({
@@ -339,6 +343,61 @@ describe("reporting capture", () => {
         })
       ).get("Hello brave world"),
     ).toBeGreaterThan(50);
+  });
+
+  it("records an exact match translated in the string's own context as in context (101)", async () => {
+    const { organization, project, user } = await projectFixture.createStoredProjectFixture();
+    const [memory] = await db
+      .insert(schema.memories)
+      .values({ organizationId: organization.id, createdByUserId: user.id, name: "Context TM" })
+      .returning();
+    await db.insert(schema.projectMemories).values({
+      organizationId: organization.id,
+      projectId: project.id,
+      memoryId: memory.id,
+    });
+    // A homograph: one source text, a unit per context.
+    for (const [segmentKey, context, targetText] of [
+      ["dialog.close", "Button that closes the dialog", "Fermer"],
+      ["distance.close", "Adjective: near", "Proche"],
+    ]) {
+      await db.insert(schema.memoryEntries).values({
+        memoryId: memory.id,
+        sourceLocale: "en-US",
+        targetLocale: "fr-FR",
+        sourceText: "Close",
+        normalizedSourceText: normalizeTranslationMemorySourceText("Close"),
+        targetText,
+        reviewStatus: "approved",
+        metadata: { segmentKey, context },
+      });
+    }
+
+    await captureAnalysis({
+      organizationId: organization.id,
+      projectId: project.id,
+      sourceLocale: "en-US",
+      targetLocale: "fr-FR",
+      sourceEntries: { verb: "Close", adjective: "Close", footer: "Close" },
+      segmentContexts: {
+        verb: { segmentKey: "dialog.close", context: "Button that closes the dialog" },
+        adjective: { segmentKey: "distance.close", context: "Adjective: near" },
+        footer: { segmentKey: "footer.close", context: null },
+      },
+    });
+    const rows = await db
+      .select({
+        segmentId: schema.reportingAnalyses.segmentId,
+        matchScore: schema.reportingAnalyses.matchScore,
+        bucket: schema.reportingAnalyses.bucket,
+      })
+      .from(schema.reportingAnalyses)
+      .where(eq(schema.reportingAnalyses.organizationId, organization.id));
+    const byId = new Map(rows.map((row) => [row.segmentId, row]));
+    expect(byId.get("verb")).toMatchObject({ matchScore: 101, bucket: "101" });
+    // The second "Close" in the run is a repetition of the first, whatever its context.
+    expect(byId.get("adjective")).toMatchObject({ matchScore: 101, bucket: "repetition" });
+    expect(byId.get("footer")).toMatchObject({ matchScore: 100, bucket: "repetition" });
   });
 
   it("scores a string saved alone the same as one in a larger group", async () => {
@@ -461,7 +520,11 @@ describe("reporting capture", () => {
     const cache = new MemoryScoreCache();
     const selects = vi.spyOn(db, "select");
 
-    const first = await scoreAgainstMemory({ ...input, sourceTexts: ["Hello world"] }, { cache });
+    // An exact match is looked up without loading the memory; the close one loads it.
+    const first = await scoreAgainstMemory(
+      { ...input, sourceTexts: ["Hello world", "Hello wrld"] },
+      { cache },
+    );
     const loadsAfterFirst = selects.mock.calls.length;
     const second = await scoreAgainstMemory(
       { ...input, sourceTexts: ["Hello worlds", "Hello", "world", "Hello there world"] },
@@ -586,7 +649,7 @@ describe("reporting capture", () => {
       source: "ai",
       occurredAt: { greeting: jobDay },
     });
-    await db.delete(schema.reportingSummaryQueue);
+    await db.delete(schema.reportingSummaryStrings);
     await captureCompletions({
       ...scope,
       provenance: "human",
@@ -608,10 +671,10 @@ describe("reporting capture", () => {
       );
     expect(completion.createdAt).toEqual(personDay);
     const marked = await db
-      .select({ day: schema.reportingSummaryQueue.day })
-      .from(schema.reportingSummaryQueue)
-      .where(eq(schema.reportingSummaryQueue.organizationId, organization.id));
-    expect(marked.map((mark) => mark.day).sort()).toEqual(["2026-10-01", "2026-10-20"]);
+      .select({ segmentId: schema.reportingSummaryStrings.segmentId })
+      .from(schema.reportingSummaryStrings)
+      .where(eq(schema.reportingSummaryStrings.organizationId, organization.id));
+    expect(marked).toEqual([{ segmentId: "greeting" }]);
   });
 
   it("keeps a deleted task's id on its finished work, costs and time, and drops its pricing", async () => {
@@ -689,7 +752,7 @@ describe("reporting capture", () => {
       targetLocale: "fr-FR",
       sourceEntries: { greeting: "Hello world" },
     };
-    memoryMocks.listAttachedProjectMemoryIds.mockRejectedValueOnce(new Error("memory down"));
+    memoryMocks.listAttachedProjectMemories.mockRejectedValueOnce(new Error("memory down"));
     const failure = await recordAnalysis(input).catch((error: unknown) => error);
     expect(isMemoryUnavailableError(failure)).toBe(true);
     expect((failure as Error).message).toContain("memory down");
@@ -697,7 +760,7 @@ describe("reporting capture", () => {
     expect(isMemoryUnavailableError(new Error("connection reset"))).toBe(false);
 
     // The forgiving write records the strings with no band instead.
-    memoryMocks.listAttachedProjectMemoryIds.mockRejectedValueOnce(new Error("memory down"));
+    memoryMocks.listAttachedProjectMemories.mockRejectedValueOnce(new Error("memory down"));
     await captureAnalysis(input);
     const analyses = await db
       .select({ bucket: schema.reportingAnalyses.bucket })

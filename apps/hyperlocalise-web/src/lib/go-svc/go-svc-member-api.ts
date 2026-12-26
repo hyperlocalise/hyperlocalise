@@ -12,12 +12,14 @@
  */
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 
+import type { AccountAvailabilityPeriod } from "./go-svc-account-api";
 import type {
   GoSvcRequestOptions,
   LeaveWorkspacePreview,
   MemberRecord,
   MembersResponse,
 } from "./go-svc-client.types";
+import type { ProjectAccessPath } from "./go-svc-project-grant-api";
 import { orgPath, type GoSvcRequest } from "./go-svc-request";
 
 export type InviteMemberBody = {
@@ -44,12 +46,22 @@ export type VendorTeamMember = {
   isCurrentUser: boolean;
   canRemove: boolean;
   createdAt: string;
+  /** When they are away or have time, now or within two weeks. */
+  availability: AccountAvailabilityPeriod[];
 };
 
 export type VendorTeamMembersResponse = {
   team: { id: string; name: string };
   members: VendorTeamMember[];
   roles: VendorTeamRole[];
+};
+
+export type MemberProjectAccessSummary = { allProjects: boolean; projectCount: number };
+
+export type MemberProjectAccess = {
+  allProjects: boolean;
+  totalProjects: number;
+  projects: { projectId: string; projectName: string; access: ProjectAccessPath[] }[];
 };
 
 export class GoSvcMemberApi {
@@ -62,6 +74,26 @@ export class GoSvcMemberApi {
   lastActive(organizationSlug: string, options: GoSvcRequestOptions = {}) {
     return this.request.json<{ lastActive: Record<string, string> }>(
       orgPath(organizationSlug, "members", "last-active"),
+      options,
+    );
+  }
+
+  /** How many projects each member reaches, keyed by WorkOS user id. Read on demand. */
+  projectAccess(organizationSlug: string, options: GoSvcRequestOptions = {}) {
+    return this.request.json<{
+      projectAccess: Record<string, MemberProjectAccessSummary>;
+      totalProjects: number;
+    }>(orgPath(organizationSlug, "members", "project-access"), options);
+  }
+
+  /** The projects one member reaches and how. */
+  memberProjectAccess(
+    organizationSlug: string,
+    workosUserId: string,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<MemberProjectAccess>(
+      orgPath(organizationSlug, "members", workosUserId, "project-access"),
       options,
     );
   }

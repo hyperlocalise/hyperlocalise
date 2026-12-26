@@ -15,8 +15,8 @@ import type {
   ContentEditorSegment,
   ContentEditorSegmentCommentInput,
   ContentEditorSegmentIntelligence,
-} from "@/components/content-editor/shared/types";
-import type { QaMqmFormValues } from "@/components/qa/qa-mqm-error-form";
+} from "@/packages/strings/describing-strings/string-types";
+import type { QaMqmFormValues } from "@/packages/qa/reviewing-findings/qa-mqm-error-form";
 
 export type ContentEditorEditorPanelProps = {
   segment: ContentEditorSegment;
@@ -47,6 +47,14 @@ export type ContentEditorEditorPanelProps = {
   resolvingCommentId?: string | null;
   commentPostError?: string;
   onTargetChange: (value: string) => void;
+  /**
+   * The forms of a plural stored as a key per form (Android `<plurals>`), edited together; the
+   * segment is then the form being edited. Approve then approves every form.
+   */
+  pluralForms?: readonly ContentEditorSegment[];
+  /** Selects a form of `pluralForms`, so Approve, QA and the menu act on it. */
+  onPluralFormFocus?: (formId: string) => void;
+  onPluralFormChange?: (formId: string, value: string) => void;
   onCopySource: () => void;
   onClearTarget: () => void;
   onUseAiSuggestion: () => void;
@@ -81,7 +89,6 @@ export type ContentEditorEditorPanelProps = {
   onMarkMqmError?: (values: QaMqmFormValues) => Promise<void>;
   /**
    * When true, renders the keyboard shortcut hint bar below the action buttons.
-   * Enabled only in Translator persona when the adaptive workspace is active.
    */
   showKeyboardHints?: boolean;
 };

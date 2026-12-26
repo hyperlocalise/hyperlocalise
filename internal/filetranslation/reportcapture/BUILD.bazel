@@ -1,0 +1,43 @@
+load("//tools/itest:defs.bzl", "go_integration_test")
+
+# Tests need PostgreSQL and Valkey; see tools/itest.
+# gazelle:map_kind go_test go_integration_test //tools/itest:defs.bzl
+
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "reportcapture",
+    srcs = [
+        "analysis.go",
+        "completions.go",
+        "counts.go",
+        "reportcapture.go",
+    ],
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/filetranslation/reportcapture",
+    visibility = ["//:__subpackages__"],
+    deps = [
+        "//internal/i18n/icuparser",
+        "//internal/memorymatch",
+        "//internal/wordbreak",
+        "@com_github_clipperhouse_uax29_v2//graphemes",
+        "@com_github_jackc_pgx_v5//:pgx",
+        "@com_github_jackc_pgx_v5//pgconn",
+    ],
+)
+
+go_integration_test(
+    name = "reportcapture_test",
+    srcs = [
+        "analysis_test.go",
+        "counts_test.go",
+        "integration_test.go",
+    ],
+    data = glob(["testdata/**"]),
+    embed = [":reportcapture"],
+    deps = [
+        "//internal/i18n/memoryinterchange",
+        "//internal/memorymatch",
+        "//internal/testenv",
+        "@com_github_jackc_pgx_v5//pgxpool",
+    ],
+)

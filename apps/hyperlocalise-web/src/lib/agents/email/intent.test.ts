@@ -227,6 +227,7 @@ describe("interpretEmailRequest", () => {
 
     expect(resolveHyperlocaliseAgentLanguageModelMock).toHaveBeenCalledWith({
       organizationId: "org_1",
+      projectId: null,
     });
     expect(generateTextMock).toHaveBeenCalledWith(expect.objectContaining({ model: ownModel }));
     expect(intent.targetLocale).toBe("fr");

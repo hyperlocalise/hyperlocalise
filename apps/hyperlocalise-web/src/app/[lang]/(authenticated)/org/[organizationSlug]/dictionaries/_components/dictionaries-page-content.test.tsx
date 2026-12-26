@@ -24,11 +24,13 @@ import { DictionariesPageContent } from "./dictionaries-page-content";
 const apiMocks = vi.hoisted(() => ({
   listDictionaries: vi.fn(),
   createDictionary: vi.fn(),
+  routerPush: vi.fn(),
   toastError: vi.fn(),
 }));
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/en/org/acme/dictionaries",
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 vi.mock("next/link", () => ({
@@ -39,7 +41,7 @@ vi.mock("next/link", () => ({
 
 vi.mock("@/lib/navigation/use-org-router", () => ({
   useOrgRouter: () => ({
-    push: vi.fn(),
+    push: apiMocks.routerPush,
     replace: vi.fn(),
   }),
 }));
@@ -99,6 +101,7 @@ describe("DictionariesPageContent", () => {
   beforeEach(() => {
     apiMocks.listDictionaries.mockReset();
     apiMocks.createDictionary.mockReset();
+    apiMocks.routerPush.mockReset();
     apiMocks.toastError.mockReset();
     apiMocks.listDictionaries.mockResolvedValue({ dictionaries: [], total: 0 });
   });
@@ -124,9 +127,12 @@ describe("DictionariesPageContent", () => {
     await waitFor(() => {
       expect(screen.getByText("Brand names")).toBeInTheDocument();
     });
+    const table = screen.getByRole("table", { name: "Dictionaries" });
+    expect(within(table).getByRole("columnheader", { name: "Words" })).toBeInTheDocument();
+    expect(within(table).getByRole("columnheader", { name: "Status" })).toBeInTheDocument();
     expect(screen.queryByText("Product terms")).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Load more" }));
+    await user.click(within(table).getByRole("button", { name: "Load more" }));
 
     await waitFor(() => {
       expect(screen.getByText("Product terms")).toBeInTheDocument();
@@ -138,20 +144,83 @@ describe("DictionariesPageContent", () => {
     );
   });
 
-  it("shows a toast and dialog error when creating a dictionary fails", async () => {
+  it("keeps the dialog open and says why when creating a dictionary fails", async () => {
     const user = userEvent.setup();
     apiMocks.createDictionary.mockRejectedValue(new Error("Insufficient permissions"));
 
     renderDictionariesPage({ canWriteDictionaries: true });
 
+    expect(
+      await screen.findByRole("heading", { name: "Teach spellcheck your words" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Add words by locale")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Dictionaries", pressed: true })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Create dictionary" }));
     const dialog = screen.getByRole("dialog");
-    await user.type(within(dialog).getByPlaceholderText("Brand names"), "Product terms");
+    await user.type(within(dialog).getByRole("textbox", { name: "Name" }), "Product terms");
+    await user.type(
+      within(dialog).getByRole("textbox", { name: "Description" }),
+      "Names of our products",
+    );
+    await user.click(within(dialog).getByRole("button", { name: "Create dictionary" }));
+
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("Insufficient permissions");
+    expect(apiMocks.toastError).not.toHaveBeenCalled();
+    expect(apiMocks.createDictionary).toHaveBeenCalledWith(
+      expect.objectContaining({
+        json: expect.objectContaining({
+          name: "Product terms",
+          description: "Names of our products",
+        }),
+      }),
+    );
+    expect(within(dialog).getByText("Insufficient permissions")).toBeInTheDocument();
+  });
+
+  it("asks for a name, then opens the dictionary it created", async () => {
+    const user = userEvent.setup();
+    apiMocks.createDictionary.mockResolvedValue({ dictionary: { id: "dict-9" } });
+
+    renderDictionariesPage({ canWriteDictionaries: true });
+
+    await screen.findByRole("heading", { name: "Teach spellcheck your words" });
+    await user.click(screen.getByRole("button", { name: "Create dictionary" }));
+    const dialog = screen.getByRole("dialog");
+    const name = within(dialog).getByRole("textbox", { name: "Name" });
+    await user.type(name, "  ");
+    await user.click(within(dialog).getByRole("button", { name: "Create dictionary" }));
+    expect(await within(dialog).findByText("Enter a name.")).toBeInTheDocument();
+    expect(apiMocks.createDictionary).not.toHaveBeenCalled();
+
+    await user.type(name, "Product terms");
     await user.click(within(dialog).getByRole("button", { name: "Create dictionary" }));
 
     await waitFor(() => {
-      expect(apiMocks.toastError).toHaveBeenCalledWith("Insufficient permissions");
+      expect(apiMocks.routerPush).toHaveBeenCalledWith("/org/acme/dictionaries/dict-9");
     });
-    expect(within(dialog).getByText("Insufficient permissions")).toBeInTheDocument();
+    expect(apiMocks.createDictionary).toHaveBeenCalledWith({
+      param: { organizationSlug: "acme" },
+      json: { name: "Product terms", description: undefined },
+    });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("filters the list by the search text", async () => {
+    const user = userEvent.setup();
+    apiMocks.listDictionaries.mockResolvedValue({
+      dictionaries: [
+        dictionaryRecord({ id: "dict-1", name: "Brand names" }),
+        dictionaryRecord({ id: "dict-2", name: "Product terms" }),
+      ],
+      total: 2,
+    });
+
+    renderDictionariesPage();
+
+    expect(await screen.findByText("Brand names")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Search" }));
+    await user.type(await screen.findByPlaceholderText("Name or description…"), "product");
+    expect(screen.queryByText("Brand names")).not.toBeInTheDocument();
+    expect(screen.getByText("Product terms")).toBeInTheDocument();
   });
 });

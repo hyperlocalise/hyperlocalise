@@ -1,0 +1,127 @@
+---
+title: "Sync protocol schema"
+description: "Add or change a message in the Harmonia sync protocol without breaking old clients."
+---
+
+The Harmonia sync protocol is defined once, in protobuf, and generated for Go and TypeScript. Never copy a sync type by hand.
+
+## Layout
+
+| Path | What it holds |
+| --- | --- |
+| `proto/harmonia/v1/*.proto` | The schema. Package `harmonia.v1`. |
+| `proto/harmonia/v1/*.pb.go` | Generated Go, committed. Import as `harmoniav1`. |
+| `apps/hyperlocalise-web/src/lib/harmonia/gen/` | Generated TypeScript (`protobuf-es`), committed. |
+| `apps/harmonia` | The service that speaks it, at `https://harmonia.hyperlocalise.com`. See [Operating Harmonia](/contributing/harmonia). |
+| `internal/harmonia` | Go rules around the messages: frame encoding, cursors, client version checks. |
+| `apps/hyperlocalise-web/src/lib/harmonia/codec.ts` | The TypeScript frame encoding. |
+| `buf.yaml`, `buf.gen.yaml` | Lint, breaking-change and generation settings. |
+
+`envelope.proto` holds `ClientMessage` and `ServerMessage`, the only messages sent as frames. Everything else is a field inside them.
+
+## Billing meter API
+
+`proto/billing/v1/meter.proto` uses the same setup. It defines `MeterService`, which product code calls to report usage and to ask whether expensive work may start. The service itself is private, and lives outside this repository.
+
+| Path | What it holds |
+| --- | --- |
+| `proto/billing/v1/meter.proto` | The schema. Package `billing.v1`. |
+| `proto/billing/v1/line-items.json` | The line item IDs the billing service accepts, and the unit of each. |
+| `proto/billing/v1/*.pb.go` | Generated Go messages, committed. Import as `billingv1`. |
+| `proto/billing/v1/billingv1connect/` | Generated [Connect](https://connectrpc.com) client and handler for Go, committed. |
+| `apps/hyperlocalise-web/src/lib/billing/gen/` | Generated TypeScript, committed. Call it with `createClient` from `@connectrpc/connect`. |
+
+The schema carries quantities, units and references only. Never add a price, cost, markup or margin, because this repository is public. Line items are strings, so a new one needs no schema change.
+
+The billing service refuses a line item it does not know. CI runs `node scripts/check-line-items.mjs`, which fails when Go or TypeScript code outside tests gives a name containing `lineItem` an ID that is not in `line-items.json`. Keep `lineItem` in the name of any constant that holds an ID, so the check finds it. The list is exported from the billing service: add a line item there first, then replace this file with its output. Never add anything but IDs and units.
+
+The usage outbox stores `RecordRequest` as protobuf JSON, so its field names are stored data. The same breaking-change rules apply.
+
+## Add or change a message
+
+1. Edit the `.proto` files under `proto/harmonia/v1`.
+2. Regenerate and check:
+
+   ```bash
+   make proto
+   make proto-check
+   ```
+
+   `make proto` formats, lints and regenerates both languages. `make proto-check` also compares the schema with `main` and fails on a breaking change. It runs `buf` with `go run`, so there is nothing to install. TypeScript generation needs `vp install` in `apps/hyperlocalise-web` first.
+3. If you added a `.proto` file, update the Bazel rules:
+
+   ```bash
+   make gazelle
+   ```
+
+4. Commit the `.proto` changes and the generated files together.
+
+The **Protobuf** workflow runs the same checks on every pull request that touches the schema, and fails if the generated files are stale.
+
+### A new synced entity
+
+Add its message to `entities.proto`, a value to `EntityKind`, and a field to the `Record` oneof. Give a mutation its own intent message and a field in the `Mutation.intent` oneof. Each entity also needs a source of changes, a scope rule and mutators on the server.
+
+An entity that does not belong to one file goes in another kind of scope:
+
+1. Add a value to `ScopeKind`, and the fields it uses to `scopeFields` in `internal/harmoniagateway/scope.go`. Leave out `branch` and `file_id`, so that an older server refuses the scope instead of reading it as a file.
+2. Give the gateway a `ScopeSource` for it in `Config.Scopes`: who may read it, its store, its entity kinds, and its family of reset markers. A kind without a source is refused, and clients read over REST.
+3. Say where its changes come from. The gateway follows `sync_changes`, unless the `ScopeSource` has a `Watch`. Project status has one: it compares the few rows that are active in the projects people have open, once a second (`internal/harmoniaservice/status-watch.go`).
+
+## What counts as a breaking change
+
+Old Iris builds stay in use until the user restarts, and can replay a queue of offline edits that is weeks old. Every change must keep them working in both directions: an old client talking to a new server, and a new client talking to an old one.
+
+The check uses buf's `WIRE_JSON` rules, because the JSON debug mode depends on field names as well as numbers.
+
+**Safe:**
+
+- Adding a message, a field, an enum value or a oneof member, with a new number.
+- Adding a comment.
+
+**Breaking, and fails CI:**
+
+- Deleting or renaming a field, enum value or message, unless you reserve its number and name.
+- Changing a field's number, type, or `repeated`/singular label.
+- Moving a field into or out of a oneof.
+
+To retire a field, delete it and reserve both its number and its name:
+
+```protobuf
+message Translation {
+  reserved 11;
+  reserved "legacy_note";
+}
+```
+
+**Not caught by CI**, so review for them:
+
+- Changing what a field means. Add a new field instead.
+- Making the server require a field that old clients do not send.
+
+When a change cannot be made with new fields, bump `ProtocolVersion` in `connect.proto` and keep the server serving the old version until the minimum is raised.
+
+## Versions and old clients
+
+The client sends its `ProtocolVersion` and app version in `Hello`. The server checks them against a `VersionPolicy` (`internal/harmonia/version.go`). Below the minimum, it answers `ERROR_CODE_UPDATE_REQUIRED` with the versions it needs. The client keeps its queued edits and replays them after it updates.
+
+Raise a minimum only when old builds would corrupt data. Users of Iris must restart to update, so a raised minimum takes them offline until they do. Set it with `HARMONIA_MIN_IRIS_VERSION` or `HARMONIA_MIN_WEB_VERSION` on the service. Neither is set by default, so every version may connect.
+
+### How long a version is supported
+
+- The server replays queues from every protocol version whose recorded queue is in `apps/go-svc/testdata/harmonia-queues`. An offline queue has no age limit, so a version is not dropped for being old.
+- Dropping a version takes a raised minimum first. Delete its recorded queue only in a later change, when no client below the minimum still connects (`harmonia_connection_rejected`, `code` `UPDATE_REQUIRED`).
+
+### Recorded queues
+
+Each `.binpb` file is a `PushRequest` as a client of that version sent it. CI decodes every file and applies it against the current server (`harmonia-compatibility_test.go`), so a change that breaks an old queue fails.
+
+Never edit or regenerate a recorded file: its bytes stand for builds that are already installed. Add a new file when a released client starts to send a new intent, field or protocol version. Use the fixed ids from the test, which it replaces with real ones.
+
+## Cursors
+
+A cursor is an opaque string to clients. The server encodes the Postgres snapshot and the database epoch in it (`internal/harmonia/cursor.go`). A cursor from another epoch, after a restore or a replication cutover, is answered with a `Reset`, and the client takes a new snapshot.
+
+## JSON debug mode
+
+Frames are binary protobuf on WebSocket binary frames. For development, a connection can use the protobuf JSON mapping on text frames instead, so frames are readable in browser dev tools. Both codecs decode either kind of frame and ignore unknown fields, the same as binary decoding. Do not use JSON in production: frames are larger and slower to parse.

@@ -13,94 +13,149 @@
  * Version 2.0 or later.
  */
 import * as React from "react";
-import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
+import * as SDK from "@ui-sdk/react/popover";
 
+import {
+  type LayoutSpace,
+  type WithoutStyling,
+  gapClassNames,
+  paddingClassNames,
+  withoutLayoutOverrides,
+} from "@/components/ui/layout/tokens";
+import { useTopLayerContainer } from "@/components/ui/popout-document";
+import { POPUP_MOTION_CLASS_NAME } from "@/components/ui/popup-motion";
 import { cn } from "@/lib/primitives/cn";
-import { usePopoutPortalContainer } from "@/components/ui/popout-document";
 
-function Popover({ ...props }: PopoverPrimitive.Root.Props) {
-  return <PopoverPrimitive.Root data-slot="popover" {...props} />;
+type SlotProps<T extends React.ElementType> = WithoutStyling<React.ComponentProps<T>>;
+
+/**
+ * A few fields or details beside the button that opens them. For a list of actions, use
+ * `DropdownMenu`, and for text shown on hover, `Tooltip` or `HoverCard`. `presentation="auto"` shows
+ * a sheet on small touch screens.
+ */
+function Popover(props: SDK.PopoverProps) {
+  return <SDK.Popover {...props} />;
 }
 
-function PopoverTrigger({
-  render,
-  children,
-  ...props
-}: PopoverPrimitive.Trigger.Props & {
-  render?: React.ComponentProps<typeof PopoverPrimitive.Trigger>["render"];
-}) {
-  return (
-    <PopoverPrimitive.Trigger data-slot="popover-trigger" render={render} {...props}>
-      {children}
-    </PopoverPrimitive.Trigger>
-  );
+/** Has no look of its own. Pass `render` with a `Button`, or another control of your own. */
+function PopoverTrigger(props: SlotProps<typeof SDK.PopoverTrigger>) {
+  return <SDK.PopoverTrigger {...withoutLayoutOverrides(props)} />;
 }
+
+const popoverWidthClassNames = {
+  auto: "w-auto",
+  /** As wide as the trigger. */
+  anchor: "w-(--anchor-width)",
+  sm: "w-64",
+  md: "w-72",
+  lg: "w-80",
+  xl: "w-96",
+  "2xl": "w-md",
+} as const;
+
+export type PopoverWidth = keyof typeof popoverWidthClassNames;
+
+const popoverOverflowClassNames = {
+  visible: "",
+  auto: "max-h-(--available-height) overflow-y-auto",
+  hidden: "max-h-(--available-height) overflow-hidden",
+} as const;
 
 function PopoverContent({
-  className,
+  width = "md",
+  padding = "2u",
+  spacing = "2u",
+  overflow = "visible",
+  animated = true,
   align = "center",
-  alignOffset = 0,
   side = "bottom",
   sideOffset = 4,
-  anchor,
+  container,
   ...props
-}: PopoverPrimitive.Popup.Props &
-  Pick<
-    PopoverPrimitive.Positioner.Props,
-    "align" | "alignOffset" | "anchor" | "side" | "sideOffset"
-  >) {
-  const popoutContainer = usePopoutPortalContainer();
+}: SlotProps<typeof SDK.PopoverContent> & {
+  width?: PopoverWidth;
+  padding?: LayoutSpace;
+  /** Gap between the direct children. */
+  spacing?: LayoutSpace;
+  /**
+   * `auto` scrolls content that is taller than the room on the screen. `hidden` is for a child that
+   * scrolls itself.
+   */
+  overflow?: keyof typeof popoverOverflowClassNames;
+  /** Turn it off for a popover opened from the keyboard. */
+  animated?: boolean;
+}) {
+  const defaultContainer = useTopLayerContainer();
   return (
-    <PopoverPrimitive.Portal container={popoutContainer}>
-      <PopoverPrimitive.Positioner
-        anchor={anchor}
-        align={align}
-        alignOffset={alignOffset}
-        side={side}
-        sideOffset={sideOffset}
-        className="isolate z-50"
-      >
-        <PopoverPrimitive.Popup
-          data-slot="popover-content"
-          className={cn(
-            "z-50 flex w-72 origin-(--transform-origin) flex-col gap-4 rounded-2xl bg-popover p-4 text-sm text-popover-foreground shadow-2xl ring-1 ring-border outline-hidden duration-100 data-[side=bottom]:slide-in-from-top-2 data-[side=inline-end]:slide-in-from-start-2 data-[side=inline-start]:slide-in-from-end-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
-            className,
-          )}
-          {...props}
-        />
-      </PopoverPrimitive.Positioner>
-    </PopoverPrimitive.Portal>
+    <SDK.PopoverContent
+      {...withoutLayoutOverrides(props)}
+      align={align}
+      side={side}
+      sideOffset={sideOffset}
+      container={container ?? defaultContainer}
+      className={cn(
+        "flex max-w-(--available-width) flex-col rounded-2xl bg-popover text-sm text-popover-foreground shadow-floating ring-1 ring-border outline-hidden",
+        POPUP_MOTION_CLASS_NAME,
+        // A sheet on small touch screens, with `presentation="auto"`. ui-sdk slides it in.
+        "data-[presentation=sheet]:max-h-[85dvh] data-[presentation=sheet]:w-auto data-[presentation=sheet]:max-w-none data-[presentation=sheet]:overflow-y-auto data-[presentation=sheet]:rounded-b-none",
+        popoverWidthClassNames[width],
+        paddingClassNames[padding],
+        gapClassNames[spacing],
+        popoverOverflowClassNames[overflow],
+        !animated && "transition-none",
+      )}
+    />
   );
 }
 
-function PopoverHeader({ className, ...props }: React.ComponentProps<"div">) {
+function PopoverHeader(props: SlotProps<"div">) {
   return (
     <div
       data-slot="popover-header"
-      className={cn("flex flex-col gap-1 text-sm", className)}
-      {...props}
+      {...withoutLayoutOverrides(props)}
+      className="flex flex-col gap-1 text-sm wrap-anywhere"
     />
   );
 }
 
-function PopoverTitle({ className, ...props }: PopoverPrimitive.Title.Props) {
+function PopoverTitle({
+  visuallyHidden = false,
+  ...props
+}: SlotProps<typeof SDK.PopoverTitle> & {
+  /** Names the popover for screen readers only. */
+  visuallyHidden?: boolean;
+}) {
   return (
-    <PopoverPrimitive.Title
-      data-slot="popover-title"
-      className={cn("text-base font-semibold text-balance", className)}
-      {...props}
+    <SDK.PopoverTitle
+      {...withoutLayoutOverrides(props)}
+      className={visuallyHidden ? "sr-only" : "text-sm font-semibold text-balance"}
     />
   );
 }
 
-function PopoverDescription({ className, ...props }: PopoverPrimitive.Description.Props) {
+function PopoverDescription(props: SlotProps<typeof SDK.PopoverDescription>) {
   return (
-    <PopoverPrimitive.Description
-      data-slot="popover-description"
-      className={cn("text-muted-foreground", className)}
-      {...props}
-    />
+    <SDK.PopoverDescription {...withoutLayoutOverrides(props)} className="text-muted-foreground" />
   );
 }
 
-export { Popover, PopoverContent, PopoverDescription, PopoverHeader, PopoverTitle, PopoverTrigger };
+/** Closes the popover around it. Pass `render` to use a button of your own. */
+function PopoverClose(props: SlotProps<typeof SDK.PopoverClose>) {
+  return <SDK.PopoverClose {...withoutLayoutOverrides(props)} />;
+}
+
+/** Opens and closes a popover from code, or connects triggers outside it. */
+const createPopoverController = SDK.createPopoverController;
+type PopoverController<Payload = unknown> = SDK.PopoverController<Payload>;
+
+export {
+  createPopoverController,
+  Popover,
+  PopoverClose,
+  PopoverContent,
+  PopoverDescription,
+  PopoverHeader,
+  PopoverTitle,
+  PopoverTrigger,
+};
+export type { PopoverController };

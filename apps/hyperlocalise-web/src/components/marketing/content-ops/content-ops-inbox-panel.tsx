@@ -22,35 +22,43 @@ import {
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { IssueStatusIcon } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-status-icon";
-import { conversationPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/conversation-panel.messages";
+import { IssueStatusIcon } from "@/packages/queries/tracking-queries/issue-status-icon";
+import { conversationPanelMessages } from "@/packages/inbox/following-conversations/conversation-panel.messages";
 import {
   getConversationListItemVisual,
   getNotificationListItemVisual,
   type InboxListItemVisual,
-} from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-list-item-visuals";
+} from "@/packages/inbox/browsing-inbox/inbox-list-item-visuals";
 import {
-  formatRelativeTime,
   getSourceLabel,
   getStatusLabel,
-  statusStyles,
+  CONVERSATION_STATUS_KINDS,
   type Conversation,
-} from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-types";
+} from "@/packages/inbox/following-conversations/conversation";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
 import { Columns } from "@/components/ui/layout/columns";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
-import { Message, MessageAvatar, MessageContent, MessageFooter } from "@/components/ui/message";
 import {
+  Message,
+  MessageAvatar,
+  MessageBubble,
+  MessageContent,
+  MessageFooter,
+} from "@/components/ui/message";
+import {
+  Text,
   TypographyH4,
   TypographyMuted,
   TypographyP,
   TypographySmall,
 } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
+import { RelativeTime } from "@/components/ui/relative-time";
 
 import { CONTENT_OPS_MOCK_INNER_CLASSNAME } from "./content-ops-mock-stage.constants";
 import { contentOpsMockStageMessages } from "./content-ops-mock-stage.messages";
@@ -90,11 +98,11 @@ function isoAgo(ms: number) {
 
 function listItemClassName(isSelected: boolean, isUnread = false) {
   return cn(
-    "grid w-full grid-cols-[auto_minmax(0,1fr)] gap-3 rounded-md px-2 py-2.5 text-left transition-colors",
+    "grid w-full grid-cols-[auto_minmax(0,1fr)] gap-3 rounded-md px-2 py-2.5 text-start transition-colors",
     isSelected
       ? "bg-accent text-foreground"
-      : "text-foreground hover:bg-subtle hover:text-foreground",
-    isUnread && !isSelected && "bg-subtle",
+      : "text-foreground hover:bg-accent hover:text-foreground",
+    isUnread && !isSelected && "bg-accent",
   );
 }
 
@@ -106,10 +114,11 @@ function InboxListItemAvatar({
   children: ReactNode;
 }) {
   return (
-    <div className="relative shrink-0">
-      <Avatar className="bg-muted">{children}</Avatar>
+    <Box position="relative" flexSize="fixed">
+      <Avatar>{children}</Avatar>
       <span
-        className="absolute -end-0.5 -bottom-0.5 z-10 flex size-[18px] items-center justify-center rounded-full bg-card shadow-sm ring-2 ring-background"
+        role="img"
+        className="absolute -end-0.5 -bottom-0.5 z-10 flex size-[18px] items-center justify-center rounded-full bg-card shadow-resting ring-2 ring-background"
         aria-label={visual.typeIconLabel}
       >
         {createElement(visual.typeIcon, {
@@ -117,7 +126,7 @@ function InboxListItemAvatar({
           className: cn("shrink-0", visual.badgeClassName),
         })}
       </span>
-    </div>
+    </Box>
   );
 }
 
@@ -129,23 +138,21 @@ function InboxListItemContent({
 }: {
   title: ReactNode;
   subtitle: ReactNode;
-  timestamp: string;
+  timestamp: ReactNode;
   titleWeight?: "regular" | "bold";
 }) {
   return (
-    <div className="min-w-0">
-      <div className="flex items-start justify-between gap-2">
+    <Rows spacing="0.25u" minWidth="0">
+      <Row spacing="1u" alignX="spaceBetween" alignY="start">
         <TypographySmall lineClamp={1} weight={titleWeight === "bold" ? "bold" : undefined}>
           {title}
         </TypographySmall>
         <span className="shrink-0 whitespace-nowrap text-xs text-muted-foreground">
           {timestamp}
         </span>
-      </div>
-      <TypographyMuted className="mt-0.5" lineClamp={1}>
-        {subtitle}
-      </TypographyMuted>
-    </div>
+      </Row>
+      <TypographyMuted lineClamp={1}>{subtitle}</TypographyMuted>
+    </Rows>
   );
 }
 
@@ -157,7 +164,7 @@ function MockInboxListItem({
 }: {
   item: MockInboxItem;
   selected: boolean;
-  timestamp: string;
+  timestamp: ReactNode;
   visual: InboxListItemVisual;
 }) {
   const unread = item.kind === "issue" && item.unread;
@@ -165,9 +172,7 @@ function MockInboxListItem({
   return (
     <div className={listItemClassName(selected, unread)}>
       <InboxListItemAvatar visual={visual}>
-        <AvatarFallback className="bg-muted text-xs font-medium text-foreground">
-          {item.avatarLabel}
-        </AvatarFallback>
+        <AvatarFallback>{item.avatarLabel}</AvatarFallback>
       </InboxListItemAvatar>
       <InboxListItemContent
         title={item.title}
@@ -190,15 +195,14 @@ function ConversationThreadMessage({
   createdAt: string;
   children: ReactNode;
 }) {
-  const intl = useIntl();
-  const timestamp = formatRelativeTime(createdAt, intl);
+  const timestamp = <RelativeTime value={createdAt} format="compact" />;
 
   if (role === "assistant") {
     return (
-      <Message className="w-full max-w-full">
-        <MessageContent className="w-full max-w-full leading-6">
+      <Message>
+        <MessageContent>
           {children}
-          <MessageFooter className="px-0">
+          <MessageFooter>
             <TypographyMuted size="xsmall">{timestamp}</TypographyMuted>
           </MessageFooter>
         </MessageContent>
@@ -207,19 +211,15 @@ function ConversationThreadMessage({
   }
 
   return (
-    <Message align="end" className="max-w-[85%]">
-      <MessageAvatar className="size-8 self-start">
-        <Avatar className="size-8 shrink-0 bg-muted">
-          <AvatarFallback className="bg-muted text-[10px] font-medium text-foreground">
-            {avatarLabel}
-          </AvatarFallback>
+    <Message align="end">
+      <MessageAvatar>
+        <Avatar>
+          <AvatarFallback>{avatarLabel}</AvatarFallback>
         </Avatar>
       </MessageAvatar>
-      <MessageContent className="leading-6">
-        <div className="w-fit max-w-full rounded-2xl bg-primary px-4 py-3 text-primary-foreground">
-          {children}
-        </div>
-        <MessageFooter className="px-0">
+      <MessageContent>
+        <MessageBubble>{children}</MessageBubble>
+        <MessageFooter>
           <TypographyMuted size="xsmall">{timestamp}</TypographyMuted>
         </MessageFooter>
       </MessageContent>
@@ -231,8 +231,15 @@ function ConversationDetailMock({ item }: { item: MockConversationItem }) {
   const intl = useIntl();
 
   return (
-    <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background">
-      <header className="border-b border-border">
+    <Box
+      tagName="section"
+      flexSize="fill"
+      display="flex"
+      flexDirection="column"
+      overflow="hidden"
+      background="canvas"
+    >
+      <Box tagName="header" border="bottom">
         <Box paddingX="3u" paddingY="1.5u" display="flex" alignItems="center">
           <Row spacing="1.5u" alignY="start">
             <ChatCircleDotsIcon className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
@@ -240,48 +247,44 @@ function ConversationDetailMock({ item }: { item: MockConversationItem }) {
               <TypographyH4 lineClamp={1} size="medium">
                 {item.title}
               </TypographyH4>
-              <Box display="flex" flexWrap="wrap" alignItems="center" gap="1u">
-                <Badge variant="outline" className="border-border bg-muted text-foreground">
-                  {getSourceLabel(item.source, intl)}
-                </Badge>
-                <Badge variant="outline" className={statusStyles.active}>
+              <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
+                <Badge variant="secondary">{getSourceLabel(item.source, intl)}</Badge>
+                <StatusBadge status={CONVERSATION_STATUS_KINDS.active}>
                   {getStatusLabel("active", intl)}
-                </Badge>
-                <span className="text-xs text-muted-foreground">
+                </StatusBadge>
+                <Text tagName="span" size="xsmall" tone="subtle">
                   <FormattedMessage
                     {...conversationPanelMessages.createdAt}
-                    values={{ relativeTime: formatRelativeTime(item.createdAt, intl) }}
+                    values={{
+                      relativeTime: <RelativeTime value={item.createdAt} format="compact" />,
+                    }}
                   />
-                </span>
-              </Box>
+                </Text>
+              </Row>
             </Rows>
           </Row>
         </Box>
-      </header>
+      </Box>
 
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <Box minHeight="0" flexSize="grow" overflow="scrollY" scrollbarGutter="both">
         <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 px-4 py-5 sm:px-6">
           <ConversationThreadMessage
             role="user"
             avatarLabel={item.avatarLabel}
             createdAt={item.createdAt}
           >
-            <TypographyP
-              className="whitespace-pre-wrap leading-6"
-              tone="inherit"
-              wrapStyle="pretty"
-            >
+            <TypographyP preserveWhitespace lineHeight="relaxed" tone="inherit" wrapStyle="pretty">
               {item.userMessage}
             </TypographyP>
           </ConversationThreadMessage>
           <ConversationThreadMessage role="assistant" createdAt={item.createdAt}>
-            <TypographyP className="whitespace-pre-wrap leading-6">
+            <TypographyP preserveWhitespace lineHeight="relaxed">
               {item.assistantMessage}
             </TypographyP>
           </ConversationThreadMessage>
         </div>
-      </div>
-    </section>
+      </Box>
+    </Box>
   );
 }
 
@@ -298,34 +301,57 @@ function IssueDetailMock({
   commentBody: string;
   createdAt: string;
 }) {
-  const intl = useIntl();
-  const timestamp = formatRelativeTime(createdAt, intl);
+  const timestamp = <RelativeTime value={createdAt} format="compact" />;
 
   return (
-    <section className="flex min-h-0 flex-1 flex-col overflow-hidden">
+    <Box
+      tagName="section"
+      display="flex"
+      minHeight="0"
+      flexSize="grow"
+      flexDirection="column"
+      overflow="hidden"
+    >
       <div className="grid h-full min-h-0 flex-1 grid-rows-[minmax(0,1fr)] overflow-hidden lg:grid-cols-[minmax(0,1fr)_3rem]">
-        <div className="flex min-h-0 min-w-0 flex-col gap-3 overflow-y-auto px-6 py-5">
-          <span className="font-mono text-xs text-muted-foreground tabular-nums">WEB-2</span>
+        <Box
+          display="flex"
+          minHeight="0"
+          minWidth="0"
+          flexDirection="column"
+          spacing="1.5u"
+          overflow="scrollY"
+          paddingX="3u"
+          paddingY="2.5u"
+        >
+          <Text tagName="span" font="mono" size="xsmall" tone="subtle" numeric="tabular">
+            WEB-2
+          </Text>
           <p className="text-lg font-semibold leading-snug text-foreground md:text-xl">{title}</p>
-          <TypographyP className="text-sm leading-relaxed text-foreground">
+          <TypographyP size="small" tone="content" lineHeight="relaxed">
             {description}
           </TypographyP>
 
           <section className="mt-2 grid gap-3 border-t border-border pt-4">
-            <div className="flex items-start gap-2">
-              <Avatar size="sm" className="mt-0.5 size-6">
-                <AvatarFallback className="text-[10px]">MC</AvatarFallback>
+            <Row spacing="1u" alignY="start" width="auto">
+              <Avatar size="sm">
+                <AvatarFallback>MC</AvatarFallback>
               </Avatar>
-              <div className="min-w-0 flex-1">
+              <Column alignY="start">
                 <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                  <span className="text-sm font-medium text-foreground">{commentAuthor}</span>
-                  <span className="text-xs text-muted-foreground">{timestamp}</span>
+                  <Text tagName="span" size="small" weight="medium" tone="content">
+                    {commentAuthor}
+                  </Text>
+                  <Text tagName="span" size="xsmall" tone="subtle">
+                    {timestamp}
+                  </Text>
                 </div>
-                <TypographyP className="mt-0.5 text-sm">{commentBody}</TypographyP>
-              </div>
-            </div>
+                <Box paddingTop="0.25u">
+                  <TypographyP size="small">{commentBody}</TypographyP>
+                </Box>
+              </Column>
+            </Row>
           </section>
-        </div>
+        </Box>
 
         <div className="hidden min-h-0 flex-col items-center gap-1 border-s border-border py-3 lg:flex">
           <span className="flex size-8 items-center justify-center text-muted-foreground">
@@ -345,7 +371,7 @@ function IssueDetailMock({
           </span>
         </div>
       </div>
-    </section>
+    </Box>
   );
 }
 
@@ -398,9 +424,9 @@ export function ContentOpsInboxPanel({ highlightedIndex = 0 }: { highlightedInde
     <div className={cn(CONTENT_OPS_MOCK_INNER_CLASSNAME, "min-h-0")}>
       <Columns spacing="0" height="full" collapseBelow="large">
         <Column width="1/4">
-          <section className="flex max-h-[40%] min-h-0 shrink-0 flex-col overflow-hidden border-border lg:h-full lg:max-h-none lg:shrink lg:border-r">
-            <div className="min-h-0 flex-1 overflow-y-auto p-2">
-              <div className="flex flex-col gap-1">
+          <section className="flex max-h-[40%] min-h-0 shrink-0 flex-col overflow-hidden border-border lg:h-full lg:max-h-none lg:shrink lg:border-e">
+            <Box minHeight="0" flexSize="grow" overflow="scrollY" padding="1u">
+              <Rows spacing="0.5u">
                 {items.map((item, index) => {
                   const visual =
                     item.kind === "issue"
@@ -412,13 +438,13 @@ export function ContentOpsInboxPanel({ highlightedIndex = 0 }: { highlightedInde
                       key={item.id}
                       item={item}
                       selected={index === selectedIndex}
-                      timestamp={formatRelativeTime(item.createdAt, intl)}
+                      timestamp={<RelativeTime value={item.createdAt} format="compact" />}
                       visual={visual}
                     />
                   );
                 })}
-              </div>
-            </div>
+              </Rows>
+            </Box>
           </section>
         </Column>
 

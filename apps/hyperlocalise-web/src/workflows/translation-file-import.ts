@@ -17,15 +17,23 @@ import {
   inferSupportedSegmentedSpreadsheetTranslationFileFormat,
 } from "@/lib/translation/file-formats";
 import { sandboxCliParsesOffice } from "@/lib/translation/sandbox-cli-version";
-import { isXliffFilename } from "@/lib/projects/files/bilingual-file-inspection";
+import {
+  isBilingualDocumentFilename,
+  isXliffFilename,
+} from "@/lib/projects/files/bilingual-file-inspection";
+import { NOT_UTF8_REASON } from "@/lib/projects/files/text-file-encoding";
+import { isYamlFilename, yamlLocaleRootAliases } from "@/lib/projects/files/yaml-locale-root";
 import type { TranslationFileImportState } from "@/lib/projects/files/translation-file-import-state";
+import { errorLogFieldsWithoutMessage } from "@/lib/safe-error-log-fields";
 import type { TranslationFileImportEventData } from "@/lib/workflow/types";
 import {
   createSourceIngestSandboxStep,
   getProjectSourceLocaleStep,
   getStoredFileMetadataStep,
+  loadSourceFileImportSettingsByPathStep,
   prepareSourceIngestSandboxStep,
   stopSourceIngestSandboxStep,
+  writeImportSettingsStep,
   writeSourceIngestFileStep,
 } from "./steps/source-file-ingest";
 import { getStoredFileContentStep } from "./steps/translation-job";
@@ -34,8 +42,10 @@ import {
   extractTranslationImportEntriesStep,
   extractOfficeTranslationImportEntriesStep,
   getSourceIngestReadinessStep,
+  importBilingualDocumentStep,
   importTranslationsFromEntriesStep,
   readXliffUnitKeyAliasesStep,
+  readYamlSourceLocaleRootStep,
   recordTranslationFileImportStateStep,
 } from "./steps/translation-file-import";
 
@@ -69,7 +79,18 @@ export async function translationFileImportWorkflow(event: TranslationFileImport
     await recordState(event, { status: "importing" });
     return await extractAndImport(event);
   } catch (error) {
-    await recordState(event, { status: "failed", error: "import_failed" }).catch(() => undefined);
+    console.error("[translation-file-import] import failed", {
+      storedFileId: event.storedFileId,
+      targetLocale: event.targetLocale,
+      projectId: event.projectId,
+      organizationId: event.organizationId,
+      ...errorLogFieldsWithoutMessage(error),
+    });
+    const notUtf8 = error instanceof Error && error.message.includes(NOT_UTF8_REASON);
+    await recordState(event, {
+      status: "failed",
+      error: notUtf8 ? "file_not_utf8" : "import_failed",
+    }).catch(() => undefined);
     throw error;
   }
 }
@@ -101,6 +122,23 @@ function recordState(event: TranslationFileImportEventData, state: TranslationFi
 }
 
 async function extractAndImport(event: TranslationFileImportEventData) {
+  const bilingualFilename = event.translationFilename ?? event.sourcePath;
+  if (isBilingualDocumentFilename(bilingualFilename)) {
+    const result = await importBilingualDocumentStep({
+      organizationId: event.organizationId,
+      projectId: event.projectId,
+      storedFileId: event.storedFileId,
+      filename: bilingualFilename,
+      sourcePath: event.sourcePath,
+      targetLocale: event.targetLocale,
+      actorUserId: event.actorUserId ?? null,
+      branchName: event.branchName,
+      status: event.importStatus ?? "needs_review",
+      ...(event.protections ? { protections: event.protections } : {}),
+    });
+    return recordImport(event, result);
+  }
+
   // An XLIFF upload names the source keys in its unit ids, so it is read as XLIFF even when
   // the source is JSON, YAML or another format. Anything else is read as the source format.
   const isXliffTranslation = Boolean(
@@ -135,7 +173,7 @@ async function extractAndImport(event: TranslationFileImportEventData) {
     ({ sandboxId } = await createSourceIngestSandboxStep());
 
     await prepareSourceIngestSandboxStep(sandboxId);
-    await writeSourceIngestFileStep(sandboxId, inputFilename, content);
+    const written = await writeSourceIngestFileStep(sandboxId, inputFilename, content);
 
     const sourceLocale = isSpreadsheet
       ? await getProjectSourceLocaleStep({
@@ -143,23 +181,51 @@ async function extractAndImport(event: TranslationFileImportEventData) {
           projectId: event.projectId,
         })
       : null;
+    const importSettings = isXliffTranslation
+      ? null
+      : await loadSourceFileImportSettingsByPathStep({
+          organizationId: event.organizationId,
+          projectId: event.projectId,
+          sourcePath: event.sourcePath,
+          branchName: event.branchName,
+        });
+    const importSettingsPath = await writeImportSettingsStep(
+      sandboxId,
+      event.sourcePath,
+      importSettings,
+    );
     const extractedEntries = await extractTranslationImportEntriesStep({
       sandboxId,
       filePath: inputFilename,
       targetLocale: event.targetLocale,
       sourceLocale,
+      ...(importSettingsPath ? { importSettingsPath } : {}),
+      ...(written?.unreadableText ? { unreadableText: true } : {}),
     });
-    const { hlEntriesPayloadToStringMap } = await import("@/lib/projects/files/hl-entries");
+    const { entriesByStoredKey, hlEntriesPayloadToStringMap } =
+      await import("@/lib/projects/files/hl-entries");
+    const entries = entriesByStoredKey(hlEntriesPayloadToStringMap(extractedEntries));
     // XLIFF units are read by id; an id that is not a source key falls back to the unit's name.
-    const keyAliases =
-      isXliffTranslation && !isXliffFilename(event.sourcePath)
-        ? await readXliffUnitKeyAliasesStep({
-            organizationId: event.organizationId,
-            storedFileId: event.storedFileId,
-          })
+    let keyAliases: Record<string, string> | undefined;
+    if (isXliffTranslation && !isXliffFilename(event.sourcePath)) {
+      keyAliases = await readXliffUnitKeyAliasesStep({
+        organizationId: event.organizationId,
+        storedFileId: event.storedFileId,
+      });
+    } else if (isYamlFilename(parsePath)) {
+      // A Rails file's keys start with its own locale: `fr.title` translates `en.title`.
+      const sourceRoot = await readYamlSourceLocaleRootStep({
+        organizationId: event.organizationId,
+        projectId: event.projectId,
+        sourcePath: event.sourcePath,
+        branchName: event.branchName,
+      });
+      keyAliases = sourceRoot
+        ? yamlLocaleRootAliases(Object.keys(entries), sourceRoot, event.targetLocale)
         : undefined;
+    }
 
-    return await importAndRecord(event, hlEntriesPayloadToStringMap(extractedEntries), keyAliases);
+    return await importAndRecord(event, entries, keyAliases);
   } finally {
     if (sandboxId) {
       await stopSourceIngestSandboxStep(sandboxId).catch(() => undefined);
@@ -180,17 +246,29 @@ async function importAndRecord(
     entries,
     actorUserId: event.actorUserId ?? null,
     branchName: event.branchName,
-    // A person's upload approves only the rows it changed unless they chose otherwise.
-    status: event.importStatus ?? "approve_changed",
+    // An upload puts what it changed in review unless the person chose (and may) approve.
+    status: event.importStatus ?? "needs_review",
     ...(keyAliases ? { keyAliases } : {}),
+    ...(event.protections ? { protections: event.protections } : {}),
   });
+  return recordImport(event, result);
+}
 
+async function recordImport(
+  event: TranslationFileImportEventData,
+  result: Awaited<ReturnType<typeof importTranslationsFromEntriesStep>>,
+) {
   await recordState(event, {
     status: "imported",
     imported: result.imported,
     unchanged: result.unchanged,
     empty: result.empty,
     unmatched: result.unmatched,
+    ...(result.hidden ? { hidden: result.hidden } : {}),
+    ...(result.locked ? { locked: result.locked } : {}),
+    ...(result.equalToSource ? { equalToSource: result.equalToSource } : {}),
+    ...(result.keptApproved ? { keptApproved: result.keptApproved } : {}),
+    ...(result.qaMustFix ? { qaMustFix: result.qaMustFix } : {}),
   });
 
   await enqueueFileTranslationsImportedActivityStep({

@@ -12,8 +12,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
-import { XIcon, MagnifyingGlassPlusIcon, MagnifyingGlassMinusIcon } from "@phosphor-icons/react";
+import * as SDK from "@ui-sdk/react/dialog";
+import {
+  ArrowLeftIcon,
+  XIcon,
+  MagnifyingGlassPlusIcon,
+  MagnifyingGlassMinusIcon,
+} from "@phosphor-icons/react";
 import {
   useCallback,
   useEffect,
@@ -26,7 +31,13 @@ import {
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogOverlay, DialogPortal, DialogTrigger } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogClose,
+  DialogSurface,
+  DialogTrigger,
+  type DialogOpenChangeDetails,
+} from "@/components/ui/dialog";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
 
@@ -45,6 +56,10 @@ import {
   type Point,
   type Translate,
 } from "@/components/ui/image-lightbox/image-lightbox-gestures";
+import {
+  ImageLightboxEditLayer,
+  type ImageLightboxEditOptions,
+} from "@/components/ui/image-lightbox/image-lightbox-edit-layer";
 import { imageLightboxMessages } from "@/components/ui/image-lightbox/image-lightbox.messages";
 
 export type ImageLightboxMarker = {
@@ -58,6 +73,9 @@ type ImageLightboxViewportProps = {
   alt: string;
   imageUrl: string;
   markers?: ImageLightboxMarker[];
+  /** Turns the viewer into tagging mode; `markers` is ignored. */
+  edit?: ImageLightboxEditOptions;
+  workspace?: boolean;
 };
 
 type PinchState = {
@@ -73,9 +91,17 @@ type TapState = {
   y: number;
 };
 
-function ImageLightboxViewport({ alt, imageUrl, markers = [] }: ImageLightboxViewportProps) {
+function ImageLightboxViewport({
+  alt,
+  imageUrl,
+  markers = [],
+  edit,
+  workspace = false,
+}: ImageLightboxViewportProps) {
   const intl = useIntl();
+  const surface = workspace ? undefined : "dark";
   const viewportRef = useRef<HTMLDivElement>(null);
+  const imageRef = useRef<HTMLImageElement>(null);
   const [scale, setScale] = useState(MIN_LIGHTBOX_SCALE);
   const [translate, setTranslate] = useState<Translate>({ x: 0, y: 0 });
   const [isGesturing, setIsGesturing] = useState(false);
@@ -391,8 +417,13 @@ function ImageLightboxViewport({ alt, imageUrl, markers = [] }: ImageLightboxVie
         ref={viewportRef}
         data-testid="image-lightbox-viewport"
         className={cn(
-          "relative min-h-0 flex-1 touch-none overflow-hidden bg-black/40",
-          scale > MIN_LIGHTBOX_SCALE ? "cursor-grab active:cursor-grabbing" : "cursor-zoom-in",
+          "relative min-h-0 flex-1 touch-none overflow-hidden",
+          workspace ? "bg-secondary [container-type:size]" : "bg-black/40",
+          scale > MIN_LIGHTBOX_SCALE
+            ? "cursor-grab active:cursor-grabbing"
+            : edit
+              ? "cursor-default"
+              : "cursor-zoom-in",
         )}
         onWheel={handleWheel}
         onPointerDown={handlePointerDown}
@@ -400,7 +431,9 @@ function ImageLightboxViewport({ alt, imageUrl, markers = [] }: ImageLightboxVie
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
       >
-        <div className="flex size-full items-center justify-center">
+        <div
+          className={cn("flex size-full items-center justify-center", workspace && "p-3 sm:p-6")}
+        >
           <div
             className={cn(
               "relative max-h-full max-w-full will-change-transform",
@@ -410,19 +443,24 @@ function ImageLightboxViewport({ alt, imageUrl, markers = [] }: ImageLightboxVie
               transform: `translate(${translate.x}px, ${translate.y}px) scale(${scale})`,
             }}
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={imageUrl}
+              ref={imageRef}
+              src={imageUrl || undefined}
               alt={alt}
-              className="block max-h-[calc(100dvh-7rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] max-w-[calc(100vw-2rem)] object-contain select-none"
+              className={cn(
+                "block max-h-[calc(100dvh-7rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] object-contain select-none",
+                edit ? "max-w-full" : "max-w-[calc(100vw-2rem)]",
+                workspace && "max-h-[calc(100cqh-1.5rem)] rounded-md sm:max-h-[calc(100cqh-3rem)]",
+              )}
               draggable={false}
             />
-            {markers.map((marker, index) => (
+            {edit ? <ImageLightboxEditLayer edit={edit} imageRef={imageRef} /> : null}
+            {(edit ? [] : markers).map((marker, index) => (
               <span
                 key={`${marker.left}-${marker.top}-${index}`}
                 className={cn(
-                  "pointer-events-none absolute rounded-sm border-2 border-grove-300/90 bg-grove-300/20",
-                  "shadow-[0_0_0_1px_rgba(255,255,255,0.35)_inset]",
+                  "pointer-events-none absolute rounded-sm border-2 border-success-solid bg-success-solid/20",
+                  "inset-ring inset-ring-white/35",
                 )}
                 style={{
                   left: `${marker.left}%`,
@@ -436,7 +474,12 @@ function ImageLightboxViewport({ alt, imageUrl, markers = [] }: ImageLightboxVie
         </div>
       </div>
 
-      <div className="flex items-center justify-center gap-1 border-t border-white/10 bg-black/60 px-3 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+      <div
+        className={cn(
+          "flex items-center gap-1 border-t px-3 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]",
+          workspace ? "justify-start bg-background" : "justify-center border-white/10 bg-black/60",
+        )}
+      >
         <Tooltip>
           <TooltipTrigger
             render={
@@ -444,7 +487,7 @@ function ImageLightboxViewport({ alt, imageUrl, markers = [] }: ImageLightboxVie
                 type="button"
                 variant="ghost"
                 size="icon-sm"
-                className="text-white hover:bg-white/10 hover:text-white"
+                surface={surface}
                 onClick={zoomOut}
                 disabled={scale <= MIN_LIGHTBOX_SCALE}
                 aria-label={intl.formatMessage(imageLightboxMessages.zoomOut)}
@@ -462,15 +505,17 @@ function ImageLightboxViewport({ alt, imageUrl, markers = [] }: ImageLightboxVie
           type="button"
           variant="ghost"
           size="sm"
-          className="min-w-16 text-white hover:bg-white/10 hover:text-white"
+          surface={surface}
           onClick={resetView}
           disabled={scale === MIN_LIGHTBOX_SCALE && translate.x === 0 && translate.y === 0}
-          aria-label={intl.formatMessage(imageLightboxMessages.resetZoom)}
         >
-          <FormattedMessage
-            {...imageLightboxMessages.zoomLevel}
-            values={{ percent: Math.round(scale * 100) }}
-          />
+          <span className="sr-only">{intl.formatMessage(imageLightboxMessages.resetZoom)} </span>
+          <span className="min-w-10 text-center tabular-nums">
+            <FormattedMessage
+              {...imageLightboxMessages.zoomLevel}
+              values={{ percent: Math.round(scale * 100) }}
+            />
+          </span>
         </Button>
 
         <Tooltip>
@@ -480,7 +525,7 @@ function ImageLightboxViewport({ alt, imageUrl, markers = [] }: ImageLightboxVie
                 type="button"
                 variant="ghost"
                 size="icon-sm"
-                className="text-white hover:bg-white/10 hover:text-white"
+                surface={surface}
                 onClick={zoomIn}
                 disabled={scale >= MAX_LIGHTBOX_SCALE}
                 aria-label={intl.formatMessage(imageLightboxMessages.zoomIn)}
@@ -503,10 +548,22 @@ export type ImageLightboxProps = {
   imageUrl: string;
   markers?: ImageLightboxMarker[];
   title?: string | null;
-  trigger: ReactNode;
+  /** Opens the viewer on click. Leave it out and pass `open` to control the viewer. */
+  trigger?: ReactNode;
   triggerClassName?: string;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  /** Edit mode: markers can be drawn, moved, resized and removed. */
+  edit?: ImageLightboxEditOptions;
+  /** Shown beside the image, for example the strings tagged on it. */
+  sidePanel?: ReactNode;
+  /** Extra buttons in the header, before Close. */
+  headerActions?: ReactNode;
+  /** Uses the app surface and a return button for an embedded editing workflow. */
+  workspaceBackLabel?: string;
 };
 
+/** Opens an image over the page to look at it closely, with zoom. Pass the small image as `trigger`. */
 export function ImageLightbox({
   alt,
   imageUrl,
@@ -514,47 +571,90 @@ export function ImageLightbox({
   title,
   trigger,
   triggerClassName,
+  open: controlledOpen,
+  onOpenChange,
+  edit,
+  sidePanel,
+  headerActions,
+  workspaceBackLabel,
 }: ImageLightboxProps) {
   const intl = useIntl();
-  const [open, setOpen] = useState(false);
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
   const [viewportKey, setViewportKey] = useState(0);
+  const open = controlledOpen ?? uncontrolledOpen;
+  const workspace = workspaceBackLabel !== undefined;
 
-  const handleOpenChange = useCallback((nextOpen: boolean) => {
-    setOpen(nextOpen);
-    if (!nextOpen) {
-      setViewportKey((current) => current + 1);
-    }
-  }, []);
+  const handleOpenChange = useCallback(
+    (nextOpen: boolean, details?: DialogOpenChangeDetails) => {
+      // In edit mode Escape first cancels the box being drawn or lets go of the selection;
+      // the edit layer handles that, so the viewer stays open.
+      if (
+        !nextOpen &&
+        edit &&
+        details?.reason === "escape-key" &&
+        (edit.draft || edit.selectedMarkerId)
+      ) {
+        details.cancel();
+        return;
+      }
+      setUncontrolledOpen(nextOpen);
+      onOpenChange?.(nextOpen);
+      if (!nextOpen) {
+        setViewportKey((current) => current + 1);
+      }
+    },
+    [edit, onOpenChange],
+  );
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogTrigger
-        className={cn(
-          "block w-full cursor-zoom-in text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-          triggerClassName,
-        )}
-        aria-label={intl.formatMessage(imageLightboxMessages.openPreview)}
-      >
-        {trigger}
-      </DialogTrigger>
-      <DialogPortal>
-        <DialogOverlay className="bg-black/85 dark:bg-black/90" />
-        <DialogPrimitive.Popup
-          data-slot="dialog-content"
-          className="fixed inset-0 z-50 flex flex-col outline-none data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0"
+      {trigger ? (
+        <DialogTrigger
+          render={
+            <button
+              type="button"
+              className={cn(
+                "block w-full cursor-zoom-in text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+                triggerClassName,
+              )}
+            />
+          }
+          aria-label={intl.formatMessage(imageLightboxMessages.openPreview)}
         >
+          {trigger}
+        </DialogTrigger>
+      ) : null}
+      <DialogSurface
+        overlayTone="media"
+        panelClassName="fixed inset-0 m-0 flex size-full max-h-none max-w-none flex-col overflow-visible outline-none transition-opacity duration-enter data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-exit"
+      >
+        {workspace ? (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b bg-background px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
+            <DialogClose render={<Button type="button" variant="ghost" size="sm" />}>
+              <ArrowLeftIcon />
+              {workspaceBackLabel}
+            </DialogClose>
+            <SDK.DialogTitle className="min-w-0 flex-1 truncate border-s ps-3 text-sm font-semibold sm:text-base">
+              {title ?? alt}
+            </SDK.DialogTitle>
+            {headerActions}
+          </div>
+        ) : (
           <div className="flex items-center justify-between gap-3 border-b border-white/10 bg-black/60 px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] text-white">
-            <p className="truncate text-sm font-medium">{title ?? alt}</p>
+            <SDK.DialogTitle className="min-w-0 flex-1 truncate text-sm font-medium">
+              {title ?? alt}
+            </SDK.DialogTitle>
+            {headerActions}
             <Tooltip>
               <TooltipTrigger
                 render={
-                  <DialogPrimitive.Close
+                  <DialogClose
                     render={
                       <Button
                         type="button"
                         variant="ghost"
                         size="icon-sm"
-                        className="text-white hover:bg-white/10 hover:text-white"
+                        surface="dark"
                         aria-label={intl.formatMessage(imageLightboxMessages.close)}
                       >
                         <XIcon />
@@ -568,17 +668,41 @@ export function ImageLightbox({
               </TooltipContent>
             </Tooltip>
           </div>
+        )}
 
-          {open ? (
+        {open ? (
+          sidePanel ? (
+            <div className="flex min-h-0 flex-1 flex-col md:flex-row">
+              <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+                <ImageLightboxViewport
+                  key={viewportKey}
+                  alt={alt}
+                  imageUrl={imageUrl}
+                  markers={markers}
+                  edit={edit}
+                  workspace={workspace}
+                />
+              </div>
+              <aside
+                className={cn(
+                  "flex max-h-[52dvh] min-h-0 w-full flex-col border-t bg-background text-foreground md:max-h-none md:w-96 md:border-t-0 md:border-s",
+                  workspace ? "lg:w-[25rem]" : "border-white/10",
+                )}
+              >
+                {sidePanel}
+              </aside>
+            </div>
+          ) : (
             <ImageLightboxViewport
               key={viewportKey}
               alt={alt}
               imageUrl={imageUrl}
               markers={markers}
+              edit={edit}
             />
-          ) : null}
-        </DialogPrimitive.Popup>
-      </DialogPortal>
+          )
+        ) : null}
+      </DialogSurface>
     </Dialog>
   );
 }

@@ -1,0 +1,38 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "servicelog",
+    srcs = [
+        "doc.go",
+        "failure.go",
+        "handler.go",
+        "line.go",
+        "path.go",
+        "recorder.go",
+        "request.go",
+    ],
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/servicelog",
+    visibility = ["//:__subpackages__"],
+    deps = [
+        "@com_github_datadog_dd_trace_go_v2//ddtrace/ext",
+        "@com_github_datadog_dd_trace_go_v2//ddtrace/tracer",
+        "@com_github_jackc_pgx_v5//pgconn",
+        "@io_opentelemetry_go_otel_trace//:trace",
+    ],
+)
+
+go_test(
+    name = "servicelog_test",
+    srcs = [
+        "handler_test.go",
+        "line_test.go",
+        "path_test.go",
+        "request_test.go",
+    ],
+    embed = [":servicelog"],
+    deps = [
+        "@com_github_jackc_pgx_v5//pgconn",
+        "@com_github_stretchr_testify//require",
+        "@io_opentelemetry_go_otel_trace//:trace",
+    ],
+)

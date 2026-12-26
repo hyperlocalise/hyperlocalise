@@ -12,8 +12,8 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { QA_FILTER_ALL } from "@/components/qa/qa-filters-store";
-import { DEFAULT_QA_POLICY } from "@/lib/qa/qa-policy";
+import { QA_FILTER_ALL } from "@/packages/qa/reviewing-findings/qa-filters-store";
+import { DEFAULT_QA_POLICY } from "@/packages/qa/setting-checks/qa-policy";
 
 import { QaProjectUiStore } from "./qa-project-ui-store";
 
@@ -38,6 +38,12 @@ describe("QaProjectUiStore", () => {
 
     store.clearFindingFilters();
     expect(store.severity).toBe(QA_FILTER_ALL);
+
+    store.search.setDraft("pay");
+    store.search.commit();
+    expect(store.isFiltered).toBe(true);
+    store.clearFindingFilters();
+    expect(store.search.draft).toBe("");
     expect(store.checkType).toBe(QA_FILTER_ALL);
     expect(store.isFiltered).toBe(false);
   });
@@ -45,63 +51,10 @@ describe("QaProjectUiStore", () => {
   it("resets the selected run after a new scan starts without touching setting drafts", () => {
     const store = new QaProjectUiStore("acme", "project_web");
     store.selectedRunId = "run_old";
-    store.updateRule(DEFAULT_QA_POLICY, "spelling", { enabled: false });
+    store.settings.updateRule(DEFAULT_QA_POLICY, "spelling", { enabled: false });
 
     store.resetAfterScanStart();
     expect(store.selectedRunId).toBeNull();
-    expect(store.draftPolicy?.spelling.enabled).toBe(false);
-  });
-
-  it("drafts schedule and rule edits together and discards them when settings close", () => {
-    const store = new QaProjectUiStore("acme", "project_web");
-    store.openSettings();
-
-    store.setDraftCadence("daily");
-    store.updateRule(DEFAULT_QA_POLICY, "length", { severity: "warning" });
-    expect(store.hasSettingsDraft).toBe(true);
-    expect(store.draftPolicy?.length).toEqual({ enabled: true, severity: "warning" });
-    expect(store.draftPolicy?.spelling).toEqual(DEFAULT_QA_POLICY.spelling);
-
-    store.closeSettings();
-    expect(store.settingsOpen).toBe(false);
-    expect(store.draftCadence).toBeNull();
-    expect(store.draftPolicy).toBeNull();
-    expect(store.hasSettingsDraft).toBe(false);
-  });
-
-  it("sets a check's level, dismissing and per-locale levels in the draft", () => {
-    const store = new QaProjectUiStore("acme", "project_web");
-
-    store.setCheckLevel(DEFAULT_QA_POLICY, "spelling", "error");
-    store.setCheckDismissible(store.draftPolicy!, "spelling", false);
-    store.setLocaleLevel(store.draftPolicy!, "spelling", "ja_JP", "off");
-    expect(store.draftPolicy!.spelling).toEqual({
-      enabled: true,
-      severity: "error",
-      dismissible: false,
-      locales: { "ja-jp": { enabled: false, severity: "error" } },
-    });
-
-    store.setLocaleLevel(store.draftPolicy!, "spelling", "ja-JP", null);
-    expect(store.draftPolicy!.spelling).toEqual({
-      enabled: true,
-      severity: "error",
-      dismissible: false,
-    });
-
-    store.setCheckLevel(store.draftPolicy!, "spelling", "off");
-    expect(store.draftPolicy!.spelling.enabled).toBe(false);
-  });
-
-  it("resets checks to defaults and returns to the checks tab on close", () => {
-    const store = new QaProjectUiStore("acme", "project_web");
-    store.openSettings();
-    store.setSettingsTab("score");
-    store.resetChecksToDefaults();
-    expect(store.draftPolicy).toEqual(DEFAULT_QA_POLICY);
-
-    store.closeSettings();
-    expect(store.settingsTab).toBe("checks");
-    expect(store.draftPolicy).toBeNull();
+    expect(store.settings.draftPolicy?.spelling.enabled).toBe(false);
   });
 });

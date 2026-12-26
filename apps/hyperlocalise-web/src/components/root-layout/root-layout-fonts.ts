@@ -10,20 +10,37 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { Geist_Mono, Inter } from "next/font/google";
+import { Google_Sans, Google_Sans_Code, Google_Sans_Flex } from "next/font/google";
 
 import { cn } from "@/lib/primitives/cn";
 
-export const inter = Inter({
+const googleSansFlex = Google_Sans_Flex({
   subsets: ["latin", "latin-ext", "vietnamese"],
-  variable: "--font-sans",
+  variable: "--font-google-sans-flex",
+  // Its fallback, Arial, has Cyrillic, Greek, Arabic and Hebrew letters, and would come before
+  // Google Sans. Google Sans brings the same fallback.
+  adjustFontFallback: false,
 });
 
-export const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const googleSansCode = Google_Sans_Code({
+  variable: "--font-google-sans-code",
   subsets: ["latin"],
 });
 
+// Has the letters that Google Sans Flex lacks. globals.css puts it second, so browsers download
+// only the scripts that a page shows.
+const googleSans = Google_Sans({
+  subsets: ["arabic", "cyrillic", "devanagari", "greek", "hebrew", "thai"],
+  variable: "--font-google-sans",
+  preload: false,
+});
+
 export function rootHtmlClassName() {
-  return cn("antialiased", "font-sans", geistMono.variable, inter.variable);
+  return cn(
+    "antialiased",
+    "font-sans",
+    googleSansCode.variable,
+    googleSansFlex.variable,
+    googleSans.variable,
+  );
 }

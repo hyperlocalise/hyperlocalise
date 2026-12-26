@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/querylog"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -110,9 +111,13 @@ func (api *issueSheetAPI) createColumn(ctx context.Context, actor issueSheetActo
         insert into issue_sheet_columns (
             organization_id, project_id, key, label, layer, type, config, sort_order, hidden, icon, created_by_user_id
         ) values ($1,$2,$3,$4,'custom',$5,$6::jsonb,$7,$8,$9,$10)
+        on conflict (project_id, key) do nothing
         returning id, created_at, updated_at`,
 		actor.organizationID, project.ID, key, label, typ, config, sortOrder, hidden, body.Icon, actor.userID,
 	).Scan(&id, &created, &updated)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, 0, issueSheetFailure(409, "column_key_taken", "Another column already uses this key")
+	}
 	if err != nil {
 		return nil, 0, err
 	}
@@ -254,8 +259,16 @@ func (api *issueSheetAPI) deleteColumn(ctx context.Context, actor issueSheetActo
 	if !canDeleteIssueSheetColumn(key, layer) {
 		return nil, 0, issueSheetFailure(400, "column_protected", "Protected columns cannot be deleted")
 	}
-	if _, err := api.pool.Exec(ctx, `delete from issue_sheet_columns where id=$1 and organization_id=$2 and project_id=$3`,
-		columnID, actor.organizationID, project.ID); err != nil {
+	err = pgx.BeginFunc(ctx, api.pool, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `delete from issue_sheet_columns where id=$1 and organization_id=$2 and project_id=$3`,
+			columnID, actor.organizationID, project.ID); err != nil {
+			return err
+		}
+		// Every query loses its value in the column.
+		log := querylog.Project{OrganizationID: actor.organizationID, ID: project.ID, UserID: actor.userID}
+		return log.Reset(ctx, tx)
+	})
+	if err != nil {
 		return nil, 0, err
 	}
 	return nil, 204, nil

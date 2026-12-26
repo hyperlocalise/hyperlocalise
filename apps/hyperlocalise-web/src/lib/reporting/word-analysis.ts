@@ -12,18 +12,10 @@
  */
 import { parse, TYPE, type MessageFormatElement } from "@formatjs/icu-messageformat-parser";
 
+import type { MatchBucket } from "@/packages/reports/measuring-work/match-bands";
+import { IN_CONTEXT_MEMORY_MATCH_SCORE } from "@/lib/translation/memory-match-score";
+
 export const WORD_COUNT_VERSION = 1;
-export const MATCH_BUCKETS = [
-  "repetition",
-  "100",
-  "95-99",
-  "85-94",
-  "75-84",
-  "50-74",
-  "new",
-  "unavailable",
-] as const;
-export type MatchBucket = (typeof MATCH_BUCKETS)[number];
 
 function literals(elements: MessageFormatElement[]): string {
   return elements
@@ -41,30 +33,44 @@ function literals(elements: MessageFormatElement[]): string {
 }
 
 /**
- * The text a translator translates: tags and placeholders removed, and every option of an ICU
- * plural or select kept. Null when the message cannot be parsed.
+ * Markup a translator keeps as is: an element tag (`<b>`, `</a>`, `<br/>`, `<x id="1"/>`) or a
+ * comment. A tag name follows `<` (or `</`) straight away, so a literal comparison such as
+ * `a < b > c` is text, not a tag.
  */
-function translatableText(source: string): string | null {
-  const cleaned = source
-    .replace(/<[^>]*>/g, " ")
-    .replace(/\{\{[^}]*\}\}|%\d*\$?[sdif]|\$\{[^}]*\}/g, " ");
+const MARKUP_PATTERN = /<!--[\s\S]*?-->|<\/?[A-Za-z][\w:.-]*(?:\s+[^<>]*?)?\/?>/g;
+/** Placeholders of other formats: `{{name}}`, printf `%s` / `%1$d`, `${value}`. */
+const OTHER_PLACEHOLDER_PATTERN = /\{\{[^}]*\}\}|%\d*\$?[sdif]|\$\{[^}]*\}/g;
+/** A plain `{name}` or `{0}` placeholder, for text that is not an ICU message. */
+const SIMPLE_BRACE_PLACEHOLDER_PATTERN = /\{[\w.-]*\}/g;
+
+/**
+ * The text a translator translates: tags and placeholders removed, and every option of an ICU
+ * plural or select kept. A string that is not a valid ICU message (a PO, XLIFF or plain-text
+ * string with a literal `{`) is counted as plain text, with only its simple placeholders removed,
+ * so it still has a word count.
+ */
+function translatableText(source: string): string {
+  const cleaned = source.replace(MARKUP_PATTERN, " ").replace(OTHER_PLACEHOLDER_PATTERN, " ");
   try {
     return literals(parse(cleaned, { ignoreTag: true }));
   } catch {
-    return null;
+    return cleaned.replace(SIMPLE_BRACE_PLACEHOLDER_PATTERN, " ");
   }
 }
 
-export function countSourceWords(source: string, locale: string): number | null {
-  const text = translatableText(source);
-  if (text === null) return null;
+/** A segmenter for the locale, or for the default locale when the tag is not valid. */
+function segmenter(locale: string, granularity: "word" | "grapheme"): Intl.Segmenter {
   try {
-    return Array.from(new Intl.Segmenter(locale, { granularity: "word" }).segment(text)).filter(
-      (part) => part.isWordLike,
-    ).length;
+    return new Intl.Segmenter(locale, { granularity });
   } catch {
-    return null;
+    return new Intl.Segmenter(undefined, { granularity });
   }
+}
+
+export function countSourceWords(source: string, locale: string): number {
+  return Array.from(segmenter(locale, "word").segment(translatableText(source))).filter(
+    (part) => part.isWordLike,
+  ).length;
 }
 
 /**
@@ -75,24 +81,17 @@ export function countSourceWords(source: string, locale: string): number | null 
 export function countSourceCharacters(
   source: string,
   locale: string,
-): { withoutSpaces: number; withSpaces: number } | null {
-  const text = translatableText(source);
-  if (text === null) return null;
-  try {
-    const characters = Array.from(
-      new Intl.Segmenter(locale, { granularity: "grapheme" }).segment(
-        text.replace(/\s+/gu, " ").trim(),
-      ),
-    );
-    const spaces = characters.filter((part) => part.segment === " ").length;
-    return { withoutSpaces: characters.length - spaces, withSpaces: characters.length };
-  } catch {
-    return null;
-  }
+): { withoutSpaces: number; withSpaces: number } {
+  const characters = Array.from(
+    segmenter(locale, "grapheme").segment(translatableText(source).replace(/\s+/gu, " ").trim()),
+  );
+  const spaces = characters.filter((part) => part.segment === " ").length;
+  return { withoutSpaces: characters.length - spaces, withSpaces: characters.length };
 }
 
 export function matchBucket(score: number | null, repetition = false): MatchBucket {
   if (repetition) return "repetition";
+  if (score === IN_CONTEXT_MEMORY_MATCH_SCORE) return "101";
   if (score === null || !Number.isFinite(score) || score < 0 || score > 100) return "unavailable";
   if (score === 100) return "100";
   if (score >= 95) return "95-99";

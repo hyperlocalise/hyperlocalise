@@ -14,7 +14,10 @@ import { getWorkflowMetadata } from "workflow";
 
 import type { GithubPullRequestReviewTask } from "@/lib/workflow/types";
 
-import { runGithubPullRequestReviewJobStep } from "./steps/github-pull-request-review";
+import {
+  reportGithubPullRequestReviewFailureStep,
+  runGithubPullRequestReviewJobStep,
+} from "./steps/github-pull-request-review";
 
 export async function githubPullRequestReviewWorkflow(
   task: GithubPullRequestReviewTask,
@@ -22,10 +25,15 @@ export async function githubPullRequestReviewWorkflow(
   "use workflow";
 
   const { workflowRunId } = getWorkflowMetadata();
-  const result = await runGithubPullRequestReviewJobStep({ task, workflowRunId });
-  return {
-    ok: result.ok,
-    workflowRunId,
-    summary: result.summary,
-  };
+  try {
+    const result = await runGithubPullRequestReviewJobStep({ task, workflowRunId });
+    return {
+      ok: result.ok,
+      workflowRunId,
+      summary: result.summary,
+    };
+  } catch (error) {
+    await reportGithubPullRequestReviewFailureStep(task);
+    throw error;
+  }
 }

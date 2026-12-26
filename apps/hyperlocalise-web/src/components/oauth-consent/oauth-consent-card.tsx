@@ -16,6 +16,9 @@ import Image from "next/image";
 import type { ReactNode } from "react";
 import { useIntl } from "react-intl";
 
+import { Box } from "@/components/ui/layout/box";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text, Title } from "@/components/ui/typography";
 import {
   Select,
   SelectContent,
@@ -70,8 +73,8 @@ export function OauthConsentCard({
   const intl = useIntl();
   return (
     <div className="flex min-h-dvh items-center justify-center px-4 py-6">
-      <div className="w-full max-w-sm rounded-xl border border-border bg-card p-6 shadow-sm">
-        <div className="mb-5 flex items-center justify-center gap-3">
+      <div className="w-full max-w-sm rounded-xl border border-border bg-card p-6 shadow-resting">
+        <Box display="flex" alignY="center" alignX="center" spacing="1.5u" paddingBottom="2u">
           <OauthPartnerLogoMark>
             <Image
               src={partnerLogoSrc}
@@ -91,12 +94,18 @@ export function OauthConsentCard({
               className="size-full object-contain"
             />
           </OauthPartnerLogoMark>
-        </div>
+        </Box>
 
-        <div className="flex flex-col gap-2 text-center">
-          <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
-          {description ? <p className="text-sm text-muted-foreground">{description}</p> : null}
-        </div>
+        <Rows spacing="0.5u" textAlign="center">
+          <Title tagName="h1" typographyRole="page-title">
+            {title}
+          </Title>
+          {description ? (
+            <Text size="small" tone="subtle">
+              {description}
+            </Text>
+          ) : null}
+        </Rows>
 
         {children}
       </div>
@@ -121,7 +130,7 @@ export function OauthConsentSelectField({
 
   return (
     <>
-      {/* Native POST: Base UI Select hidden inputs are not reliable form participants. */}
+      {/* Native POST: Hidden inputs of our Select are not reliable form participants. */}
       <input type="hidden" name={name} value={value} />
       <Select
         value={value}
@@ -132,7 +141,7 @@ export function OauthConsentSelectField({
           }
         }}
       >
-        <SelectTrigger id={fieldId} className="h-9 w-full bg-background">
+        <SelectTrigger id={fieldId} width="full">
           <SelectValue>{selected?.label ?? value}</SelectValue>
         </SelectTrigger>
         <SelectContent>

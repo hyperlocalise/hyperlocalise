@@ -10,57 +10,28 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, eq, inArray, like } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 
+import { getInstallationOctokit } from "@/lib/agents/github/app";
+import {
+  createGitHubContentSyncReader,
+  createGitHubContentSyncWriter,
+} from "@/lib/agents/github/github-content-sync-repository";
 import { canPushToGitHubRepository } from "@/lib/agents/repository-write-gate";
 import { db, schema } from "@/lib/database/client";
-import {
-  uploadRepositorySourceFilesFromSandbox,
-  type UploadRepositorySourceFileResult,
-} from "@/lib/file-storage/upload-repository-source-files";
-import { enqueueSourceFileIngestAfterUpload } from "@/lib/projects/files/source-file-ingest";
-import { dispatchSourceBatchWhenSyncStored } from "@/lib/visual-workflows/dispatch/source-batch";
-import {
-  inferSupportedSourceUploadFormat,
-  inferSupportedTranslationFileFormat,
-} from "@/lib/translation/file-formats";
-import { runSandboxCommand } from "@/lib/translation/sandbox";
-import { isSafeRepositoryRelativePath } from "@/lib/i18n/safe-repository-path";
-import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
-import { loadProjectHtmlTranslationDownload } from "@/lib/projects/files/html-translation-download";
-import { loadProjectLottieTranslationDownload } from "@/lib/projects/files/lottie-translation-download";
-import {
-  loadProjectOfficeTranslationDownload,
-  officeTranslationDownloadFilename,
-} from "@/lib/projects/files/office-translation-download";
-import { loadProjectTranslationsAsPrefilledEntries } from "@/lib/projects/translations/project-translation-service";
 import { createLogger } from "@/lib/log";
+import { err, ok, type Result } from "@/lib/primitives/result/results";
+import { serializeErrorForLog } from "@/lib/serialize-error-for-log";
 
+import { GITHUB_CONTENT_SYNC_UPLOAD_SURFACE } from "./content-sync-types";
 import {
-  createGithubRepositoryAutomationSandbox,
-  resolveDefaultBranchHeadSha,
-  disposeGithubRepositoryAutomationSandbox,
-} from "@/lib/agents/github/github-repository-automation-sandbox";
-import {
-  commitPushAndCreatePullTranslationsPullRequest,
-  hasDiffAgainstBase,
-} from "@/lib/agents/github/github-repository-automation-pull-translations-pr";
-import { buildPullTranslationsBranchName } from "@/lib/agents/github/github-repository-automation-pull-translations-branch";
-
-import {
-  buildContentSyncLocalePath,
-  buildContentSyncLottiePushTarget,
-  buildContentSyncPushCandidate,
-  isContentSyncOfficeCompatiblePath,
-} from "./content-sync-export";
-import { rewriteContentSyncProviderPath, rewriteContentSyncSourcePath } from "./content-sync-paths";
-import type { ContentSyncConfig } from "./content-sync-types";
+  executeRepositoryContentSync,
+  type RepositoryContentSyncInput,
+  type RepositoryContentSyncSummary,
+  type ResolvedContentSyncRepository,
+} from "./execute-gitlab-content-sync";
 
 const logger = createLogger("content-sync-github");
-
-/** How long a run waits for the files it stored to be read before its workflows start. */
-const INGEST_WAIT_TIMEOUT_MS = 120_000;
-const UNREAD_LOOKUP_CHUNK = 500;
 
 export type ContentSyncSummary = {
   pulled: { uploaded: number; skipped: number; failed: number };
@@ -72,21 +43,27 @@ export type ContentSyncError = {
   message: string;
 };
 
-function parseGitLsFiles(output: string): string[] {
-  return output
-    .split("\0")
-    .map((path) => path.trim())
-    .filter((path) => path.length > 0);
+/**
+ * GitHub content sync: the same pull and pull-request delivery as GitLab's and Bitbucket's, over
+ * GitHub's REST API with the Hyperlocalise app's installation. `connectionId` holds the
+ * installation repository's id. The branch is the sync's own or the repository's default one,
+ * and the path template says which files are the source language's and where each language's
+ * files go. Without push access the sync pulls only.
+ */
+export async function executeGithubContentSync(
+  input: RepositoryContentSyncInput,
+): Promise<Result<RepositoryContentSyncSummary, ContentSyncError>> {
+  return executeRepositoryContentSync({
+    ...input,
+    providerName: "GitHub",
+    uploadSurface: GITHUB_CONTENT_SYNC_UPLOAD_SURFACE,
+    resolveRepository: () => resolveGitHubRepository(input),
+  });
 }
 
-export async function executeGithubContentSync(input: {
-  organizationId: string;
-  projectId: string;
-  automationId: string;
-  runId: string;
-  syncConfig: ContentSyncConfig;
-  pullRequestBranchKey?: string;
-}): Promise<Result<ContentSyncSummary, ContentSyncError>> {
+export async function resolveGitHubRepository(
+  input: Pick<RepositoryContentSyncInput, "organizationId" | "syncConfig">,
+): Promise<Result<ResolvedContentSyncRepository, ContentSyncError>> {
   const [repository] = await db
     .select()
     .from(schema.githubInstallationRepositories)
@@ -97,7 +74,6 @@ export async function executeGithubContentSync(input: {
       ),
     )
     .limit(1);
-
   if (!repository) {
     return err({
       code: "content_sync_connection_required",
@@ -110,7 +86,6 @@ export async function executeGithubContentSync(input: {
       message: "Enable this repository in Integrations before syncing.",
     });
   }
-
   const [owner, repo] = repository.fullName.split("/");
   if (!owner || !repo) {
     return err({
@@ -118,433 +93,25 @@ export async function executeGithubContentSync(input: {
       message: "The GitHub repository name is invalid.",
     });
   }
-
-  const head = await resolveDefaultBranchHeadSha({
-    installationId: repository.githubInstallationId,
-    owner,
-    repo,
-    branch: repository.defaultBranch,
-  });
-
-  let sandboxId: string | null = null;
+  let octokit: Awaited<ReturnType<typeof getInstallationOctokit>>;
   try {
-    sandboxId = await createGithubRepositoryAutomationSandbox({
-      installationId: repository.githubInstallationId,
-      repositoryFullName: repository.fullName,
-      revision: head.sha,
-      cloneDepth: 1,
+    octokit = await getInstallationOctokit(repository.githubInstallationId);
+  } catch (error) {
+    logger.warn({ err: serializeErrorForLog(error) }, "github content sync could not sign in");
+    return err({
+      code: "content_sync_connection_required",
+      message:
+        "GitHub refused the Hyperlocalise app. Check that it is still installed on this repository in Integrations.",
     });
-
-    const folderArgs =
-      input.syncConfig.providerFolder.length > 0 ? ["--", input.syncConfig.providerFolder] : [];
-    const listResult = await runSandboxCommand(
-      sandboxId,
-      "git",
-      ["ls-files", "-z", ...folderArgs],
-      {
-        output: "stdout",
-      },
-    );
-    if (listResult.exitCode !== 0) {
-      return err({
-        code: "content_sync_folder_invalid",
-        message: "Could not list files in the provider folder.",
-      });
-    }
-
-    const sandboxPaths = parseGitLsFiles(listResult.output).filter(
-      (path) => isSafeRepositoryRelativePath(path) && inferSupportedSourceUploadFormat(path),
-    );
-
-    if (sandboxPaths.length === 0 && input.syncConfig.providerFolder.length > 0) {
-      const folderCheck = await runSandboxCommand(
-        sandboxId,
-        "git",
-        ["ls-files", "--error-unmatch", "--", input.syncConfig.providerFolder],
-        { output: "stdout" },
-      );
-      if (folderCheck.exitCode !== 0) {
-        return err({
-          code: "content_sync_folder_invalid",
-          message: "The provider folder was not found in this repository.",
-        });
-      }
-    }
-
-    const fileResults = await uploadRepositorySourceFilesFromSandbox({
-      sandboxId,
-      organizationId: input.organizationId,
-      projectId: input.projectId,
-      paths: sandboxPaths,
-      commitSha: head.sha,
-      workflowRunId: input.runId,
-      uploadSurface: "content_sync",
-      // A sync lists the whole folder at every commit, so a file is stored again only when its
-      // bytes changed, as the GitLab and Bitbucket syncs do.
-      skipUnchanged: "content",
-      rewriteSourcePath: (sandboxPath) =>
-        rewriteContentSyncSourcePath({
-          sandboxPath,
-          providerFolder: input.syncConfig.providerFolder,
-          projectFolder: input.syncConfig.projectFolder,
-        }),
-    });
-
-    const pulled = { uploaded: 0, skipped: 0, failed: 0 };
-    for (const result of fileResults) {
-      if (result.outcome === "uploaded") {
-        pulled.uploaded += 1;
-      } else if (result.outcome === "failed") {
-        pulled.failed += 1;
-      } else {
-        pulled.skipped += 1;
-      }
-    }
-
-    // An unchanged file is not stored again, so nothing else would retry a read that failed.
-    await requeueUnreadUnchangedFiles({
-      organizationId: input.organizationId,
-      projectId: input.projectId,
-      results: fileResults,
-    });
-
-    if (pulled.uploaded > 0) {
-      // Workflows that run once per sync start when this run's files have been read.
-      await dispatchSourceBatchWhenSyncStored({
-        organizationId: input.organizationId,
-        projectId: input.projectId,
-        runId: input.runId,
-        waitTimeoutMs: INGEST_WAIT_TIMEOUT_MS,
-      });
-    }
-
-    if (pulled.failed > 0) {
-      return err({
-        code: "content_sync_pull_failed",
-        message: "Some source files failed to import.",
-      });
-    }
-
-    const pushResult = await pushGithubTranslations({
-      sandboxId,
-      organizationId: input.organizationId,
-      projectId: input.projectId,
-      runId: input.runId,
-      installationId: repository.githubInstallationId,
-      githubRepositoryId: repository.githubRepositoryId,
-      repositoryFullName: repository.fullName,
-      baseBranch: head.branch,
-      baseSha: head.sha,
-      syncConfig: input.syncConfig,
-      pullRequestBranchKey: input.pullRequestBranchKey,
-    });
-
-    if (isErr(pushResult)) {
-      return err(pushResult.error);
-    }
-
-    logger.info(
-      {
-        automationId: input.automationId,
-        pulled,
-        pushed: pushResult.value,
-      },
-      "github content sync completed",
-    );
-
-    return ok({
-      pulled,
-      pushed: pushResult.value,
-    });
-  } finally {
-    if (sandboxId) {
-      await disposeGithubRepositoryAutomationSandbox(sandboxId);
-    }
   }
-}
-
-/**
- * Queues the ingest again for files this run left as they were whose latest version was never
- * read or failed to read. Best effort: a file that cannot be queued is tried again next run.
- */
-async function requeueUnreadUnchangedFiles(input: {
-  organizationId: string;
-  projectId: string;
-  results: UploadRepositorySourceFileResult[];
-}): Promise<void> {
-  const unchanged = new Map<string, { path: string; storedFileId: string }>();
-  for (const result of input.results) {
-    if (
-      result.outcome === "skipped" &&
-      result.reason === "unchanged" &&
-      result.sourceFileVersionId &&
-      result.storedFileId
-    ) {
-      unchanged.set(result.sourceFileVersionId, {
-        path: result.path,
-        storedFileId: result.storedFileId,
-      });
-    }
-  }
-  const versionIds = [...unchanged.keys()];
-  for (let start = 0; start < versionIds.length; start += UNREAD_LOOKUP_CHUNK) {
-    try {
-      const unread = await db
-        .select({ id: schema.repositorySourceFileVersions.id })
-        .from(schema.repositorySourceFileVersions)
-        .where(
-          and(
-            eq(schema.repositorySourceFileVersions.organizationId, input.organizationId),
-            inArray(
-              schema.repositorySourceFileVersions.id,
-              versionIds.slice(start, start + UNREAD_LOOKUP_CHUNK),
-            ),
-            inArray(schema.repositorySourceFileVersions.ingestState, ["pending", "failed"]),
-          ),
-        );
-      for (const { id } of unread) {
-        const file = unchanged.get(id)!;
-        await enqueueSourceFileIngestAfterUpload({
-          organizationId: input.organizationId,
-          projectId: input.projectId,
-          storedFileId: file.storedFileId,
-          sourceFileVersionId: id,
-          sourcePath: file.path,
-        });
-      }
-    } catch (error) {
-      logger.warn(
-        { projectId: input.projectId, err: error },
-        "github content sync could not queue an ingest again",
-      );
-    }
-  }
-}
-
-async function pushGithubTranslations(input: {
-  sandboxId: string;
-  organizationId: string;
-  projectId: string;
-  runId: string;
-  installationId: string;
-  githubRepositoryId: string;
-  repositoryFullName: string;
-  baseBranch: string;
-  baseSha: string;
-  syncConfig: ContentSyncConfig;
-  pullRequestBranchKey?: string;
-}): Promise<Result<{ written: number; pullRequestUrl?: string }, ContentSyncError>> {
-  const installationId = Number.parseInt(input.installationId, 10);
-  if (!Number.isFinite(installationId)) {
-    return ok({ written: 0 });
-  }
-  const writeGate = await canPushToGitHubRepository({
-    installationId,
-    repositoryFullName: input.repositoryFullName,
-  });
-  if (!writeGate.canPush) {
-    return ok({ written: 0 });
-  }
-
-  const [project] = await db
-    .select({
-      targetLocales: schema.projects.targetLocales,
-    })
-    .from(schema.projects)
-    .where(
-      and(
-        eq(schema.projects.organizationId, input.organizationId),
-        eq(schema.projects.id, input.projectId),
-      ),
-    )
-    .limit(1);
-
-  const targetLocales = Array.isArray(project?.targetLocales) ? project.targetLocales : [];
-  if (targetLocales.length === 0) {
-    return ok({ written: 0 });
-  }
-
-  const prefix = `${input.syncConfig.projectFolder.replace(/\/+$/, "")}/%`;
-  const sourceFiles = await db
-    .select({ sourcePath: schema.repositorySourceFiles.sourcePath })
-    .from(schema.repositorySourceFiles)
-    .where(
-      and(
-        eq(schema.repositorySourceFiles.organizationId, input.organizationId),
-        eq(schema.repositorySourceFiles.projectId, input.projectId),
-        like(schema.repositorySourceFiles.sourcePath, prefix),
-      ),
-    );
-
-  const candidates: { targetPath: string; content: Buffer }[] = [];
-  for (const file of sourceFiles) {
-    const providerPath = rewriteContentSyncProviderPath({
-      projectPath: file.sourcePath,
-      providerFolder: input.syncConfig.providerFolder,
-      projectFolder: input.syncConfig.projectFolder,
-    });
-    if (!providerPath) {
-      continue;
-    }
-
-    for (const locale of targetLocales) {
-      if (isContentSyncOfficeCompatiblePath(providerPath)) {
-        const officeDownload = await loadProjectOfficeTranslationDownload({
-          organizationId: input.organizationId,
-          projectId: input.projectId,
-          sourcePath: file.sourcePath,
-          targetLocale: locale,
-        });
-        if (isErr(officeDownload)) {
-          logger.warn(
-            { projectId: input.projectId, errorCode: officeDownload.error.code },
-            "content sync skipped Office export",
-          );
-          continue;
-        }
-        if (officeDownload.value && officeDownload.value.translatedKeyCount > 0) {
-          candidates.push({
-            targetPath: officeTranslationDownloadFilename(
-              buildContentSyncLocalePath(providerPath, locale),
-              officeDownload.value,
-            ),
-            content: officeDownload.value.content,
-          });
-        }
-        continue;
-      }
-
-      if (inferSupportedTranslationFileFormat(file.sourcePath) === "html") {
-        const htmlDownload = await loadProjectHtmlTranslationDownload({
-          organizationId: input.organizationId,
-          projectId: input.projectId,
-          sourcePath: file.sourcePath,
-          targetLocale: locale,
-        });
-        if (isErr(htmlDownload)) {
-          logger.warn(
-            { projectId: input.projectId, errorCode: htmlDownload.error.code },
-            "content sync skipped HTML export",
-          );
-          continue;
-        }
-        if (htmlDownload.value && htmlDownload.value.translatedKeyCount > 0) {
-          candidates.push({
-            targetPath: buildContentSyncLocalePath(providerPath, locale),
-            content: htmlDownload.value.content,
-          });
-        }
-        continue;
-      }
-
-      const result = await loadProjectTranslationsAsPrefilledEntries({
-        organizationId: input.organizationId,
-        projectId: input.projectId,
-        sourcePath: file.sourcePath,
-        targetLocale: locale,
-        readyTranslationsOnly: true,
-      });
-      const lottieTarget = buildContentSyncLottiePushTarget({
-        providerPath,
-        locale,
-        translatedKeyCount: result.translatedKeyCount,
-        prefilled: result.prefilled,
-      });
-      if (lottieTarget) {
-        const lottieDownload = await loadProjectLottieTranslationDownload({
-          organizationId: input.organizationId,
-          projectId: input.projectId,
-          sourcePath: file.sourcePath,
-          prefilled: result.prefilled,
-        });
-        if (isErr(lottieDownload) || !lottieDownload.value) {
-          logger.warn(
-            {
-              projectId: input.projectId,
-              errorCode: isErr(lottieDownload) ? lottieDownload.error.code : "not_lottie",
-            },
-            "content sync skipped Lottie export",
-          );
-          continue;
-        }
-        candidates.push({
-          targetPath: lottieTarget.targetPath,
-          content: lottieDownload.value.content,
-        });
-        continue;
-      }
-
-      const candidate = buildContentSyncPushCandidate({
-        providerPath,
-        locale,
-        translatedKeyCount: result.translatedKeyCount,
-        prefilled: result.prefilled,
-      });
-      if (!candidate) {
-        continue;
-      }
-
-      const lottieDownload = await loadProjectLottieTranslationDownload({
-        organizationId: input.organizationId,
-        projectId: input.projectId,
-        sourcePath: file.sourcePath,
-        prefilled: result.prefilled,
-      });
-      if (isErr(lottieDownload)) {
-        logger.warn(
-          { projectId: input.projectId, errorCode: lottieDownload.error.code },
-          "content sync skipped Lottie export",
-        );
-        continue;
-      }
-      candidates.push(
-        lottieDownload.value ? { ...candidate, content: lottieDownload.value.content } : candidate,
-      );
-    }
-  }
-
-  if (candidates.length === 0) {
-    return ok({ written: 0 });
-  }
-
-  const exportCandidates = candidates.map((candidate) => ({
-    sourcePath: candidate.targetPath,
-    targetPath: candidate.targetPath,
-    locale: "",
-    translationJobId: input.runId,
-    outputFileId: input.runId,
-    content: candidate.content,
-  }));
-  const targetPaths = candidates.map((candidate) => candidate.targetPath);
-  const hasChanges = await hasDiffAgainstBase({
-    sandboxId: input.sandboxId,
-    baseSha: input.baseSha,
-    paths: targetPaths,
-    candidates: exportCandidates,
-  });
-  if (!hasChanges) {
-    return ok({ written: 0 });
-  }
-
-  const pr = await commitPushAndCreatePullTranslationsPullRequest({
-    sandboxId: input.sandboxId,
-    installationId: input.installationId,
-    repositoryFullName: input.repositoryFullName,
-    automationJobId: input.runId,
-    organizationSlug: null,
-    githubRepositoryId: input.githubRepositoryId,
-    baseBranch: input.baseBranch,
-    baseSha: input.baseSha,
-    branchName: buildPullTranslationsBranchName(input.pullRequestBranchKey ?? input.runId),
-    paths: targetPaths,
-    candidates: exportCandidates,
-    linkedTranslationJobIds: [],
-    reuseBranch: input.pullRequestBranchKey !== undefined,
-  });
-
+  const target = { octokit, owner, repo };
+  const installationId = Number.parseInt(repository.githubInstallationId, 10);
+  const writeGate = Number.isFinite(installationId)
+    ? await canPushToGitHubRepository({ installationId, repositoryFullName: repository.fullName })
+    : { canPush: false };
   return ok({
-    // An open pull request that already has these files is left alone, so nothing was sent.
-    written: pr.pushed ? candidates.length : 0,
-    pullRequestUrl: pr.pullRequestUrl,
+    reader: createGitHubContentSyncReader(target),
+    // Without push access translations are never sent; the pull still lands.
+    ...(writeGate.canPush ? { writer: createGitHubContentSyncWriter(target) } : {}),
   });
 }

@@ -24,12 +24,11 @@ import {
   deliverDueWebhooks,
   type WebhookSender,
 } from "@/lib/outbound-webhooks/webhook-deliveries";
+import { sendWebhookTestEvent } from "@/lib/outbound-webhooks/webhook-endpoints";
 import {
-  createWebhookEndpoint,
-  sendWebhookTestEvent,
-  updateWebhookEndpoint,
-} from "@/lib/outbound-webhooks/webhook-endpoints";
-import { verifyWebhookSignature } from "@/lib/outbound-webhooks/webhook-signing";
+  mintWebhookSigningSecret,
+  verifyWebhookSignature,
+} from "@/lib/outbound-webhooks/webhook-signing";
 import { isErr } from "@/lib/primitives/result/results";
 import { openWaitingTasks } from "@/lib/projects/jobs/waiting-task";
 
@@ -82,16 +81,20 @@ async function createEndpoint(
   organizationId: string,
   eventTypes: ("job.created" | "job.status_changed")[] = [],
 ) {
-  const result = await createWebhookEndpoint({
-    organizationId,
-    userId: null,
-    url: "https://hooks.example.com/hyperlocalise",
-    eventTypes,
-  });
-  if (isErr(result)) {
-    throw new Error(result.error.code);
+  const minted = mintWebhookSigningSecret();
+  if (isErr(minted)) {
+    throw new Error(minted.error.code);
   }
-  return result.value;
+  const [endpoint] = await db
+    .insert(schema.webhookEndpoints)
+    .values({
+      organizationId,
+      url: "https://hooks.example.com/hyperlocalise",
+      eventTypes,
+      secret: minted.value.encrypted,
+    })
+    .returning();
+  return { endpoint: endpoint!, secret: minted.value.secret };
 }
 
 type SentRequest = Parameters<WebhookSender>[0];
@@ -114,6 +117,40 @@ function recordingSender(status: number) {
 }
 
 describe("dispatchJobChangeEvents", () => {
+  it("keeps a change for later while Slack does not take its message", async () => {
+    const organizationId = await insertOrganization();
+    const endpoint = await createEndpoint(organizationId, ["job.status_changed"]);
+    const jobId = await insertJob(organizationId);
+    await updateJobs(db, { set: { status: "failed" }, where: eq(schema.jobs.id, jobId) });
+
+    const busy = await dispatchJobChangeEvents({
+      organizationId,
+      postToSlack: async (event) => {
+        if (event.type === "job.status_changed") throw new Error("ratelimited");
+        return "skipped";
+      },
+    });
+    expect(busy).toMatchObject({ claimed: 2, dispatched: 1, failed: 1 });
+
+    const posted: string[] = [];
+    const later = await dispatchJobChangeEvents({
+      organizationId,
+      now: new Date(Date.now() + 10 * 60_000),
+      postToSlack: async (event) => {
+        posted.push(event.type);
+        return "posted";
+      },
+    });
+    expect(later).toMatchObject({ claimed: 1, dispatched: 1, failed: 0 });
+    expect(posted).toEqual(["job.status_changed"]);
+    // The webhook of the change went out once.
+    const deliveries = await db
+      .select()
+      .from(schema.webhookDeliveries)
+      .where(eq(schema.webhookDeliveries.endpointId, endpoint.endpoint.id));
+    expect(deliveries).toHaveLength(1);
+  });
+
   it("queues one delivery per matching endpoint and marks events dispatched", async () => {
     const organizationId = await insertOrganization();
     const all = await createEndpoint(organizationId);
@@ -225,7 +262,7 @@ describe("tasks that come after another job", () => {
     expect(await statusOf(signOff)).toBe("waiting_for_review");
   });
 
-  it("opens after a cancelled step or a finished AI job, waits on a failed one, and leaves other queued jobs alone", async () => {
+  it("opens after a finished AI job, waits on a cancelled or failed one, and leaves other queued jobs alone", async () => {
     const organizationId = await insertOrganization();
     const cancelled = await insertTask(organizationId, null);
     const afterCancelled = await insertTask(organizationId, cancelled);
@@ -238,9 +275,10 @@ describe("tasks that come after another job", () => {
     await finish(cancelled, "cancelled");
     await finish(aiJob, "succeeded");
     await finish(failed, "failed");
-    expect(await openWaitingTasks(db, { organizationId })).toBe(2);
+    expect(await openWaitingTasks(db, { organizationId })).toBe(1);
 
-    expect(await statusOf(afterCancelled)).toBe("waiting_for_review");
+    // Only a job marked done opens what comes after it: a cancelled step leaves it waiting.
+    expect(await statusOf(afterCancelled)).toBe("queued");
     expect(await statusOf(afterAiJob)).toBe("waiting_for_review");
     expect(await statusOf(afterFailed)).toBe("queued");
     expect(await statusOf(unrelated)).toBe("queued");
@@ -362,17 +400,6 @@ describe("deliverDueWebhooks", () => {
     // A disabled endpoint gets no new deliveries.
     await insertJob(organizationId);
     expect((await dispatchJobChangeEvents({ organizationId })).webhookDeliveries).toBe(0);
-
-    // Enabling it again resets the failure count.
-    const enabled = await updateWebhookEndpoint({
-      organizationId,
-      endpointId: endpoint.id,
-      enabled: true,
-    });
-    expect(isErr(enabled) ? null : enabled.value).toMatchObject({
-      enabled: true,
-      consecutiveFailures: 0,
-    });
   });
 });
 
@@ -487,22 +514,5 @@ describe("sendWebhookTestEvent", () => {
       .where(and(eq(schema.webhookEndpoints.id, endpoint.id)));
     expect(row?.consecutiveFailures).toBe(0);
     expect((await deliverDueWebhooks({ organizationId })).attempted).toBe(0);
-  });
-
-  it("rejects non-HTTPS and private URLs", async () => {
-    const organizationId = await insertOrganization();
-    for (const url of [
-      "http://hooks.example.com",
-      "https://127.0.0.1/hook",
-      "https://localhost/x",
-    ]) {
-      const result = await createWebhookEndpoint({
-        organizationId,
-        userId: null,
-        url,
-        eventTypes: [],
-      });
-      expect(isErr(result) ? result.error.code : "ok").toBe("webhook_url_invalid");
-    }
   });
 });

@@ -25,6 +25,17 @@ type pagination struct {
 	Total  int `json:"total"`
 }
 
+// pageOf cuts page from a short list read whole, and sets its total.
+func pageOf[T any](items []T, page pagination) ([]T, pagination) {
+	page.Total = len(items)
+	start := min(page.Offset, len(items))
+	end := min(start+page.Limit, len(items))
+	if items == nil {
+		return []T{}, page
+	}
+	return items[start:end], page
+}
+
 type project struct {
 	ID                   string   `json:"id"`
 	Name                 string   `json:"name"`
@@ -40,8 +51,10 @@ type project struct {
 	// Pretranslation is how translation jobs fill strings before the model runs; null for
 	// projects synced from an external TMS.
 	Pretranslation *nativeproject.Pretranslation `json:"pretranslation"`
-	CreatedAt      time.Time                     `json:"createdAt"`
-	UpdatedAt      time.Time                     `json:"updatedAt"`
+	// LocaleCodeMapping maps a project locale to the code exports use for it, e.g. pt-BR to pt_BR.
+	LocaleCodeMapping map[string]string `json:"localeCodeMapping"`
+	CreatedAt         time.Time         `json:"createdAt"`
+	UpdatedAt         time.Time         `json:"updatedAt"`
 }
 
 type queryRecord struct {
@@ -99,16 +112,23 @@ type resourceStore interface {
 	listStringTranslations(context.Context, principal, string, string) ([]translationRecord, error)
 	getStringTranslation(context.Context, principal, string, string, string) (translationRecord, error)
 	putTranslation(context.Context, principal, string, string, string, translationWrite) (translationRecord, error)
+	deleteTranslation(context.Context, principal, string, string, string) error
 	listGlossaries(context.Context, principal, int, int) ([]glossary, int, error)
 	getGlossary(context.Context, principal, string) (glossary, error)
 	listGlossaryTerms(context.Context, principal, string, glossaryTermFilters) ([]glossaryTerm, int, error)
+	createGlossaryTerm(context.Context, principal, string, glossaryTermCreate) (glossaryTerm, error)
+	deleteGlossaryTerm(context.Context, principal, string, string) error
 	listMemories(context.Context, principal, int, int) ([]translationMemory, int, error)
 	getMemory(context.Context, principal, string) (translationMemory, error)
 	listMemoryEntries(context.Context, principal, string, memoryEntryFilters) ([]memoryEntry, int, error)
+	createMemoryEntry(context.Context, principal, string, memoryEntryCreate) (memoryEntry, bool, error)
+	deleteMemoryEntry(context.Context, principal, string, string) error
 	exportBilingualRows(context.Context, principal, string, bilingualExportQuery) ([]editor_export.Row, error)
 	importBilingualRows(context.Context, principal, string, bilingualImportInput) (bilingualImportCounts, error)
 	listJobs(context.Context, principal, jobFilters) ([]job, int, error)
 	getJob(context.Context, principal, string) (job, error)
+	latestJob(context.Context, principal, string, string) (job, error)
+	jobAnalysis(context.Context, principal, string, string) (jobAnalysis, error)
 	updateJob(context.Context, principal, string, jobPatch) (job, error)
 	updateProject(context.Context, principal, string, projectPatch) (project, error)
 	upsertStrings(context.Context, principal, string, []stringUpsert) (stringBatchResult, error)
@@ -150,7 +170,13 @@ type resourceStore interface {
 	releaseJob(context.Context, principal, string) (job, error)
 	listSourceFiles(context.Context, principal, string, sourceFileFilters) ([]projectSourceFile, int, error)
 	getSourceFile(context.Context, principal, string, string) (projectSourceFile, error)
-	getProjectContentSync(context.Context, principal, string) (projectContentSync, error)
+	moveSourceFile(context.Context, principal, string, string, string) (projectSourceFile, error)
+	deleteSourceFile(context.Context, principal, string, string) error
+	listProjectContentSyncs(context.Context, principal, string) ([]projectContentSync, error)
+	getProjectQASettings(context.Context, principal, string) (projectQASettings, error)
+	listQARuns(context.Context, principal, string, int, int) ([]qaRun, int, error)
+	getQARun(context.Context, principal, string, string) (qaRun, error)
+	listQAFindings(context.Context, principal, string, qaFindingFilters) ([]qaFinding, int, string, error)
 	deleteProject(context.Context, principal, string) error
 	listScreenshotMarkers(context.Context, principal, string, string) ([]screenshotMarker, error)
 	listStringMetadataKeys(context.Context, principal, string) ([]stringMetadataKey, error)
@@ -158,13 +184,21 @@ type resourceStore interface {
 	createWebhookEndpoint(context.Context, principal, webhookCreate) (createdWebhookEndpoint, error)
 	updateWebhookEndpoint(context.Context, principal, string, webhookPatch) (webhookEndpoint, error)
 	deleteWebhookEndpoint(context.Context, principal, string) error
-	rotateWebhookEndpointSecret(context.Context, principal, string) (string, error)
-	listWebhookDeliveries(context.Context, principal, string, int) ([]webhookDelivery, error)
+	rotateWebhookEndpointSecret(context.Context, principal, string, time.Duration) (rotatedWebhookSecret, error)
+	listWebhookDeliveries(context.Context, principal, string, int, int) ([]webhookDelivery, int, error)
+	redeliverWebhookDelivery(context.Context, principal, string, string) (webhookDelivery, error)
 	listScreenshots(context.Context, principal, string, screenshotFilters) ([]screenshot, int, error)
 	getScreenshot(context.Context, principal, string, string) (screenshot, error)
 	createScreenshot(context.Context, principal, string, screenshotCreate) (screenshotCreateResult, error)
 	finalizeScreenshot(context.Context, principal, string, string, screenshotFinalize) (screenshot, error)
 	deleteScreenshot(context.Context, principal, string, string) error
+	createScreenshotReplacement(context.Context, principal, string, string, screenshotReplacementCreate) (screenshotReplacementCreateResult, error)
+	finalizeScreenshotReplacement(context.Context, principal, string, string, string, screenshotReplacementFinalize) (screenshotReplacementResult, error)
+	renameScreenshot(context.Context, principal, string, string, *string) (screenshot, error)
+	createScreenshotMatch(context.Context, principal, string, string, screenshotMatchCreate) (screenshotMatch, error)
+	getScreenshotMatch(context.Context, principal, string, string, string) (screenshotMatch, error)
+	acceptScreenshotMarker(context.Context, principal, string, string, string) (screenshotMarker, error)
+	screenshotCoverage(context.Context, principal, string, string) (screenshotCoverage, error)
 	upsertScreenshotMarkers(context.Context, principal, string, string, []screenshotMarkerInput) ([]screenshotMarker, error)
 	deleteScreenshotMarker(context.Context, principal, string, string, string) error
 	listFigmaAttachments(context.Context, principal, string, figmaAttachmentFilters) ([]figmaAttachment, int, error)
@@ -182,16 +216,14 @@ type resourceStore interface {
 
 type postgresStore struct {
 	pool *pgxpool.Pool
-	// objects and glossaryImports are optional; glossary imports need both.
+	// objects and glossaryImports are optional; glossary imports need both. objects holds
+	// every configured provider, Vercel Blob included, and writes uploads to the chosen one.
 	objects         *objectstore.Registry
 	glossaryImports glossaryImportQueue
+	// matches queues automatic screenshot matching; nil disables matching and relocation.
+	matches screenshotMatchQueue
 	// autumn checks the workspace's project limit; nil allows one project, as go-svc does.
 	autumn *autumnClient
-	// fileStores reads stored files by stored_files.storage_provider; downloads of a provider
-	// with no store return file_storage_unavailable.
-	fileStores map[string]objectstore.Store
-	// sourceBlobs stores uploaded source files where the web app reads them; nil refuses uploads.
-	sourceBlobs sourceFileBlobs
 	// webhookSecrets mints encrypted signing secrets from the web app. Create and rotate
 	// return webhook_secret_encryption_failed when it is nil.
 	webhookSecrets webhookSecretMinter
@@ -225,7 +257,9 @@ const projectTeamMemberPredicate = `EXISTS (
 		AND (t.id = p.team_id OR (p.team_id IS NULL AND t.slug = 'default'))
 )`
 
-// accessibleProjectPredicate expects a `p` projects alias, $1 organization and $2 user.
+// accessibleProjectPredicate is full access to a project: org-wide, or through the owning team.
+// It expects a `p` projects alias, $1 organization and $2 user. readableProjectPredicate also
+// counts a project access grant (project-grants.go).
 func accessibleProjectPredicate(actor principal) string {
 	return `
 	p.organization_id = $1
@@ -241,19 +275,19 @@ const projectColumns = `
 	p.target_locales, p.external_project_url, p.is_active,
 	p.pretranslation_memory_threshold, p.pretranslation_confirm_exact_matches,
 	p.pretranslation_lock_exact_matches, p.pretranslation_ai_fill,
-	p.pretranslation_strict_terminology,
+	p.pretranslation_strict_terminology, p.pretranslation_memory_examples, p.locale_code_mapping,
 	p.created_at, p.updated_at`
 
 func (s *postgresStore) listProjects(ctx context.Context, actor principal, limit, offset int) ([]project, int, error) {
 	var total int
-	if err := s.pool.QueryRow(ctx, `SELECT count(*) FROM projects p WHERE `+accessibleProjectPredicate(actor),
+	if err := s.pool.QueryRow(ctx, `SELECT count(*) FROM projects p WHERE `+readableProjectPredicate(actor),
 		actor.OrganizationID, actor.UserID).Scan(&total); err != nil {
 		return nil, 0, fmt.Errorf("count projects: %w", err)
 	}
 
 	rows, err := s.pool.Query(ctx, `SELECT `+projectColumns+`
 		FROM projects p
-		WHERE `+accessibleProjectPredicate(actor)+`
+		WHERE `+readableProjectPredicate(actor)+`
 		ORDER BY p.created_at DESC, p.id ASC
 		LIMIT $3 OFFSET $4`, actor.OrganizationID, actor.UserID, limit, offset)
 	if err != nil {
@@ -278,7 +312,7 @@ func (s *postgresStore) listProjects(ctx context.Context, actor principal, limit
 func (s *postgresStore) getProject(ctx context.Context, actor principal, projectID string) (project, error) {
 	row := s.pool.QueryRow(ctx, `SELECT `+projectColumns+`
 		FROM projects p
-		WHERE `+accessibleProjectPredicate(actor)+` AND p.id = $3`,
+		WHERE `+readableProjectPredicate(actor)+` AND p.id = $3`,
 		actor.OrganizationID, actor.UserID, projectID)
 	item, err := scanProject(row)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -293,13 +327,15 @@ func scanProject(row rowScanner) (project, error) {
 	var item project
 	var targetLocales []byte
 	var pretranslation nativeproject.Pretranslation
+	var localeCodeMapping []byte
 	if err := row.Scan(
 		&item.ID, &item.Name, &item.Identifier, &item.Description, &item.Source,
 		&item.ExternalProviderKind, &item.ExternalProjectID, &item.SourceLocale,
 		&targetLocales, &item.ExternalProjectURL, &item.Active,
 		&pretranslation.MemoryThreshold, &pretranslation.ConfirmExactMatches,
 		&pretranslation.LockExactMatches, &pretranslation.AIFill, &pretranslation.StrictTerminology,
-		&item.CreatedAt, &item.UpdatedAt,
+		&pretranslation.MemoryExamples,
+		&localeCodeMapping, &item.CreatedAt, &item.UpdatedAt,
 	); err != nil {
 		return project{}, err
 	}
@@ -311,6 +347,14 @@ func scanProject(row rowScanner) (project, error) {
 	}
 	if item.TargetLocales == nil {
 		item.TargetLocales = []string{}
+	}
+	if len(localeCodeMapping) > 0 {
+		if err := json.Unmarshal(localeCodeMapping, &item.LocaleCodeMapping); err != nil {
+			return project{}, fmt.Errorf("decode project locale code mapping: %w", err)
+		}
+	}
+	if item.LocaleCodeMapping == nil {
+		item.LocaleCodeMapping = map[string]string{}
 	}
 	return item, nil
 }

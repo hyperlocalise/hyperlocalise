@@ -23,6 +23,8 @@ import { MarketingFooter } from "@/components/marketing/marketing-footer";
 import { footerColumns } from "@/components/marketing/marketing-page-content";
 import { DotGrid } from "@/components/marketing/use-case/use-case-backdrops";
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
+import { Rows } from "@/components/ui/layout/rows";
 
 import type { AlternativeEntry } from "./alternative-content";
 import { ALTERNATIVE_SECTION_INNER_CLASS, AlternativeBand } from "./alternative-page";
@@ -31,7 +33,6 @@ import {
   AlternativeCard,
   AlternativeCtaSection,
   CompetitorLogo,
-  ON_MESH_SECONDARY_BUTTON_CLASS,
   SectionIntro,
 } from "./alternative-sections";
 import { alternativeSharedMessages as shared } from "./alternative-shared.copy";
@@ -120,7 +121,7 @@ function ConvergeVisual({ entries }: { entries: AlternativeEntry[] }) {
           ))}
 
       <motion.span
-        className="absolute top-1/2 left-1/2 flex size-24 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-[1.75rem] bg-white shadow-[0_24px_60px_-16px_rgba(0,0,0,0.55)]"
+        className="absolute top-1/2 left-1/2 flex size-24 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-[1.75rem] bg-white shadow-floating"
         initial={reduceMotion ? false : { scale: 0.6, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         transition={{ duration: 0.8, delay: 0.2, ease: EASE_OUT }}
@@ -183,7 +184,7 @@ export function AlternativeIndexPage({ items }: AlternativeIndexPageProps) {
   ];
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <Box minHeight="screen" background="canvas" textColor="foreground">
       <section className="relative isolate -mt-16 overflow-hidden px-5 pb-20 pt-28 sm:px-8 sm:pt-32 lg:px-10 lg:pb-24">
         <SectionMeshBackground src={ALTERNATIVES_INDEX_MESH.hero} priority />
         <div
@@ -213,8 +214,8 @@ export function AlternativeIndexPage({ items }: AlternativeIndexPageProps) {
             </p>
             <MarketingConversionCtaButtons
               className="flex flex-col items-start gap-3 pt-1 sm:flex-row sm:items-center"
-              primaryButtonClassName="rounded-full px-5"
-              secondaryButtonClassName={ON_MESH_SECONDARY_BUTTON_CLASS}
+              shape="pill"
+              surface="dark"
             />
           </motion.div>
           <ConvergeVisual entries={items.map((item) => item.entry)} />
@@ -224,11 +225,10 @@ export function AlternativeIndexPage({ items }: AlternativeIndexPageProps) {
       <main>
         <AlternativeBand bordered={false} className="pt-6 lg:pt-10">
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {items.map(({ entry, story }, index) => (
+            {items.map(({ entry, story }) => (
               <AlternativeCard
                 key={entry.slug}
                 entry={entry}
-                index={index}
                 summary={<FormattedMessage {...story.cardSummary} />}
                 cta={<FormattedMessage {...shared.indexCardCta} />}
               />
@@ -236,8 +236,8 @@ export function AlternativeIndexPage({ items }: AlternativeIndexPageProps) {
           </ul>
         </AlternativeBand>
 
-        <AlternativeBand dots className="bg-muted/30">
-          <div className="flex flex-col gap-12">
+        <AlternativeBand dots className="bg-muted-faint">
+          <Rows spacing="6u">
             <SectionIntro
               align="center"
               eyebrow={<FormattedMessage {...shared.indexPathsEyebrow} />}
@@ -247,26 +247,22 @@ export function AlternativeIndexPage({ items }: AlternativeIndexPageProps) {
               {paths.map((path, index) => {
                 const PathIcon = path.icon;
                 return (
-                  <motion.div
+                  <div
                     key={path.key}
                     className={cn(
                       "relative isolate flex flex-col gap-5 overflow-hidden rounded-[1.75rem] border bg-background p-6 sm:p-8",
                       index === 0
-                        ? "border-primary/25 shadow-[0_24px_60px_-32px_rgba(37,99,235,0.45)]"
+                        ? "border-primary-border shadow-[0_24px_60px_-32px_rgba(37,99,235,0.45)]"
                         : "border-border",
                     )}
-                    initial={reduceMotion ? false : { opacity: 0, y: 20 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true, amount: 0.4 }}
-                    transition={{ duration: 0.6, delay: index * 0.1, ease: EASE_OUT }}
                   >
                     {index === 0 ? (
                       <div
                         aria-hidden
-                        className="absolute inset-x-0 top-0 -z-10 h-1 bg-gradient-to-r from-primary via-sky-400 to-violet-400"
+                        className="absolute inset-x-0 top-0 -z-10 h-1 bg-gradient-to-r from-primary via-info to-purple-600"
                       />
                     ) : null}
-                    <span className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                    <span className="flex size-11 items-center justify-center rounded-xl bg-primary-muted text-primary">
                       <PathIcon aria-hidden weight="duotone" className="size-5" />
                     </span>
                     <h3 className="text-xl font-semibold tracking-[-0.025em]">
@@ -284,11 +280,11 @@ export function AlternativeIndexPage({ items }: AlternativeIndexPageProps) {
                         />
                       ))}
                     </div>
-                  </motion.div>
+                  </div>
                 );
               })}
             </div>
-          </div>
+          </Rows>
         </AlternativeBand>
 
         <AlternativeBand bordered={false} className="pb-20 pt-4 lg:pt-4">
@@ -299,12 +295,12 @@ export function AlternativeIndexPage({ items }: AlternativeIndexPageProps) {
           />
         </AlternativeBand>
 
-        <section className="border-t border-border">
+        <Box tagName="section" border="top">
           <div className={cn(ALTERNATIVE_SECTION_INNER_CLASS, "pt-16")}>
             <MarketingFooter columns={footerColumns} />
           </div>
-        </section>
+        </Box>
       </main>
-    </div>
+    </Box>
   );
 }

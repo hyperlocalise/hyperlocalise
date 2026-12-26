@@ -1,0 +1,43 @@
+load("@rules_go//go:def.bzl", "go_binary", "go_library", "go_test")
+
+go_library(
+    name = "eval-lambda_lib",
+    srcs = [
+        "handler.go",
+        "main.go",
+    ],
+    importpath = "github.com/hyperlocalise/hyperlocalise/apps/eval-lambda",
+    visibility = ["//visibility:private"],
+    deps = [
+        "//internal/autumn",
+        "//internal/evals",
+        "//internal/filetranslation/pipeline",
+        "//internal/filetranslation/promptctx",
+        "//internal/i18n/translator",
+        "//internal/secretsmanager",
+        "//internal/servicelog",
+        "//internal/servicelog/lambdalog",
+        "@com_github_aws_aws_lambda_go//events",
+        "@com_github_aws_aws_lambda_go//lambda",
+        "@com_github_aws_aws_sdk_go_v2_config//:config",
+        "@com_github_aws_aws_sdk_go_v2_service_secretsmanager//:secretsmanager",
+        "@com_github_aws_aws_sdk_go_v2_service_sqs//:sqs",
+        "@com_github_jackc_pgx_v5//pgxpool",
+    ],
+)
+
+go_binary(
+    name = "eval-lambda",
+    embed = [":eval-lambda_lib"],
+    visibility = ["//visibility:public"],
+)
+
+go_test(
+    name = "eval-lambda_test",
+    srcs = ["handler_test.go"],
+    embed = [":eval-lambda_lib"],
+    deps = [
+        "//internal/evals",
+        "@com_github_stretchr_testify//require",
+    ],
+)

@@ -334,7 +334,7 @@ func newCheckLikeCmd(use, short string, fixDefault bool) *cobra.Command {
 	cmd.Flags().StringVar(&o.qaPolicyFile, "qa-policy", "", "versioned cloud QA policy snapshot (overrides qa.policy_file)")
 	cmd.Flags().BoolVar(&o.ai, "ai", false, "also run decision-model checks per key (mistranslation, omission, wrong_term, untranslated, tone_mismatch, quality); needs GEMINI_API_KEY or AI_GATEWAY_API_KEY")
 	cmd.Flags().StringVar(&o.aiProvider, "ai-provider", "", "with --ai, decision provider: auto (default), gemini or gateway (overrides qa.ai.provider)")
-	cmd.Flags().StringVar(&o.aiModel, "ai-model", "", "with --ai, decision model: google/gemini-decision-1 (default) or typesafe-ai/jev (overrides qa.ai.model)")
+	cmd.Flags().StringVar(&o.aiModel, "ai-model", "", "with --ai, decision model: google/gemini-decision-2 (default) or typesafe-ai/jev (overrides qa.ai.model)")
 	cmd.Flags().StringSliceVar(&o.aiChecks, "ai-check", nil, "with --ai, AI check(s) to run (overrides qa.ai.checks)")
 
 	return cmd
@@ -543,7 +543,7 @@ func buildCheckConfigIndex(cfg *config.I18NConfig, buckets, locales []string, co
 				return nil, fmt.Errorf("resolve source paths for %q: %w", sourcePattern, err)
 			}
 			for _, sourcePath := range sourcePaths {
-				if shouldIgnoreSourcePathForStatus(sourcePath, configRoot, cfg.Locales.Targets) {
+				if shouldIgnoreSourcePathForStatus(sourcePath, configRoot, targetLocaleDirNames(cfg.Locales.Targets, cfg.Locales.Mapping)) {
 					continue
 				}
 
@@ -553,7 +553,7 @@ func buildCheckConfigIndex(cfg *config.I18NConfig, buckets, locales []string, co
 					targets:    make([]checkTargetDescriptor, 0, len(locales)),
 				}
 				for _, locale := range locales {
-					targetPattern := pathresolver.ResolveTargetPath(file.To, cfg.Locales.Source, locale)
+					targetPattern := pathresolver.ResolveTargetPathMapped(file.To, cfg.Locales.Source, locale, cfg.Locales.Mapping)
 					targetPath, err := resolveTargetPathForStatus(configRoot, sourcePattern, targetPattern, sourcePath)
 					if err != nil {
 						return nil, fmt.Errorf("resolve target path for source %q: %w", sourcePath, err)
@@ -1171,7 +1171,8 @@ func collectCheckFindings(ctx context.Context, index *checkConfigIndex, enabledC
 		return checkReport{}, checkContextError(ctx, err)
 	}
 
-	var findings []checkFinding
+	// Not nil: reports without findings have an empty list in JSON.
+	findings := []checkFinding{}
 	var qaSegments []qavalidate.Segment
 	var qaLocations []cloudQALocation
 	for _, result := range results {
@@ -1498,7 +1499,7 @@ func collectEntryCheckFindings(ctx context.Context, resolver *checkLocationResol
 			diags := validateCheckInvariant(storage.Entry{Key: key, Locale: locale, Value: targetValue}, storage.Entry{Key: key, Locale: locale, Value: sourceValue})
 			if _, ok := checkSet[checkPlaceholder]; ok {
 				for _, diag := range diags {
-					if strings.Contains(diag, "placeholder parity mismatch") {
+					if strings.Contains(diag, "placeholder parity mismatch") || strings.Contains(diag, "placeholder count mismatch") {
 						annotationFile, annotationLine := resolver.resolve(sourcePath, targetPath, key, sourceValue, targetValue, false)
 						findings = append(findings, checkFinding{
 							Type:           checkPlaceholder,
@@ -1944,13 +1945,33 @@ func validateCheckInvariant(candidate, baseline storage.Entry) []string {
 	if err := segmentvalidate.ValidateExtraPlaceholderParity(baseline.Value, candidate.Value); err != nil {
 		diags = append(diags, err.Error())
 	}
-	if !icuparser.SameICUBlocks(baseInv.ICUBlocks, candInv.ICUBlocks) {
+	sameBlocks := icuparser.SameICUBlocks(baseInv.ICUBlocks, candInv.ICUBlocks)
+	if !sameBlocks {
 		diags = append(diags, fmt.Sprintf("ICU parity mismatch (expected %s, got %s)", icuparser.FormatICUBlocks(baseInv.ICUBlocks), icuparser.FormatICUBlocks(candInv.ICUBlocks)))
+	}
+	if len(diags) == 0 && sameBlocks {
+		if diag := placeholderCountDiag(baseline.Value, candidate.Value); diag != "" {
+			diags = append(diags, diag)
+		}
 	}
 	if icuparser.HasDuplicatePounds(candInv.ICUBlocks) {
 		diags = append(diags, fmt.Sprintf("duplicate # tokens in ICU plural/selectordinal branch (got %s)", icuparser.FormatICUBlocks(candInv.ICUBlocks)))
 	}
 	return diags
+}
+
+// placeholderCountDiag reports ICU placeholders and tags the candidate repeats or
+// drops, compared branch by branch with the baseline.
+func placeholderCountDiag(baseline, candidate string) string {
+	mismatches, err := icuparser.PlaceholderCountMismatches(baseline, candidate, icuparser.InvariantOptions{})
+	if err != nil || len(mismatches) == 0 {
+		return ""
+	}
+	parts := make([]string, 0, len(mismatches))
+	for _, mismatch := range mismatches {
+		parts = append(parts, mismatch.String())
+	}
+	return fmt.Sprintf("placeholder count mismatch (%s; %s)", strings.Join(parts, "; "), segmentvalidate.PLACEHOLDER_COUNT_HINT)
 }
 
 // isMissingOrEmptyTarget reports missing target keys or empty target strings (after trim).

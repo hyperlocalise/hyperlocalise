@@ -21,7 +21,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/autumn"
+	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
 	"github.com/hyperlocalise/hyperlocalise/internal/dataforseo"
 	"github.com/jackc/pgx/v5/pgconn"
 )
@@ -31,6 +31,8 @@ const (
 	linkedDomainHTMLPath    = "/.well-known/hyperlocalise-verification.txt"
 	linkedDomainTokenPrefix = "hyperlocalise-site-verification="
 	linkedDomainMetaName    = "hyperlocalise-site-verification"
+	maxPublicPageBytes      = 256 * 1024
+	maxPublicPageRedirects  = 3
 )
 
 type linkedDomainAPI struct {
@@ -81,10 +83,6 @@ func (api *workspaceAPI) handleWithWorkspace(fn func(*http.Request, workspaceAct
 		}
 		actor, err := api.actor(ctx, claims, r.PathValue("organizationSlug"))
 		if err != nil {
-			writeWorkspaceError(w, r, err)
-			return
-		}
-		if err = api.requireFlag(ctx, actor, workspaceDomainsFlag, "Workspace domains is not enabled for this organization"); err != nil {
 			writeWorkspaceError(w, r, err)
 			return
 		}
@@ -317,6 +315,18 @@ func (api *linkedDomainAPI) create(r *http.Request, a workspaceActor) (any, int,
 	if err != nil {
 		return nil, 0, err
 	}
+	if current.Status == "failed" {
+		// The record may be published already and only slow to arrive, so a new attempt keeps the token.
+		// As above, never for a claim the actor cannot load.
+		if failed, loadErr := api.load(r.Context(), a, current.ID); loadErr == nil {
+			token = failed.VerificationToken
+		} else {
+			var we *workspaceError
+			if !errors.As(loadErr, &we) || we.status != http.StatusNotFound {
+				return nil, 0, loadErr
+			}
+		}
+	}
 	if current.ID != "" {
 		_, err = api.workspace.pool.Exec(r.Context(), `update linked_domains set status='pending_verification',verification_token=$2,preferred_method=null,verified_method=null,verified_at=null,localisation_audit_id=$3,source_url=$4,domain_slug=$5,market_ids=$6,created_by_user_id=$7,project_id=null,updated_at=now() where id=$1`, current.ID, token, auditID, source, domainSlug, markets, a.userID)
 	} else {
@@ -531,7 +541,7 @@ func verifyLinkedDomain(ctx context.Context, d linkedDomainRow, method string) (
 		u, _ := url.Parse(target)
 		target = u.Scheme + "://" + u.Host + linkedDomainHTMLPath
 	}
-	body, err := fetchVerifiedPublicHTML(ctx, target)
+	body, err := fetchVerificationPage(ctx, target, fetchPublicPage)
 	if err != nil {
 		if errors.Is(err, errLinkedHTTPStatus) {
 			if method == "html_file" {
@@ -596,16 +606,51 @@ func fetchPublicPage(ctx context.Context, raw string) (string, string, int, erro
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		return "", "", resp.StatusCode, errLinkedHTTPStatus
 	}
-	bytes, err := io.ReadAll(io.LimitReader(resp.Body, 256*1024+1))
-	if err != nil || len(bytes) > 256*1024 {
-		return "", "", resp.StatusCode, errors.New("response_limit")
+	// What callers look for is in the head, so the start of a long page is enough.
+	bytes, err := io.ReadAll(io.LimitReader(resp.Body, maxPublicPageBytes))
+	if err != nil {
+		return "", "", resp.StatusCode, err
 	}
 	return string(bytes), "", resp.StatusCode, nil
 }
 
-func fetchVerifiedPublicHTML(ctx context.Context, raw string) (string, error) {
-	body, _, _, err := fetchPublicPage(ctx, raw)
-	return body, err
+// publicPageFetcher reads a page as fetchPublicPage does: its body, or where it redirects to.
+type publicPageFetcher func(ctx context.Context, raw string) (body, location string, status int, err error)
+
+// fetchVerificationPage follows redirects within the claimed domain, such as from example.com to
+// www.example.com. A page of any other host says nothing about who owns the domain.
+func fetchVerificationPage(ctx context.Context, raw string, fetch publicPageFetcher) (string, error) {
+	return followPublicRedirects(ctx, raw, fetch, func(from, to *url.URL) bool {
+		return normalizeHost(from.Hostname()) == normalizeHost(to.Hostname())
+	})
+}
+
+func followPublicRedirects(ctx context.Context, raw string, fetch publicPageFetcher, allow func(from, to *url.URL) bool) (string, error) {
+	current, err := url.Parse(raw)
+	if err != nil {
+		return "", err
+	}
+	for range maxPublicPageRedirects + 1 {
+		body, location, status, err := fetch(ctx, current.String())
+		if err != nil {
+			return "", err
+		}
+		if status < 300 || status >= 400 {
+			return body, nil
+		}
+		if location == "" {
+			return "", errLinkedHTTPStatus
+		}
+		next, err := current.Parse(location)
+		if err != nil {
+			return "", err
+		}
+		if !allow(current, next) {
+			return "", errLinkedHTTPStatus
+		}
+		current = next
+	}
+	return "", errors.New("redirect_limit")
 }
 
 func (api *linkedDomainAPI) assertAccessibleProject(ctx context.Context, db dictionaryDB, a workspaceActor, projectID string) error {
@@ -747,7 +792,7 @@ func (api *linkedDomainAPI) createLinkedDomainProject(ctx context.Context, tx di
 		if err := tx.QueryRow(ctx, `insert into memories(organization_id,created_by_user_id,name,description,source) values($1,$2,$3,'','native') returning id`, a.organizationID, a.userID, memoryName).Scan(&memoryID); err != nil {
 			return nil, err
 		}
-		if _, err := tx.Exec(ctx, `insert into project_memories(organization_id,project_id,memory_id,priority) values($1,$2,$3,0)`, a.organizationID, createdID, memoryID); err != nil {
+		if _, err := tx.Exec(ctx, `insert into project_memories(organization_id,project_id,memory_id,priority,writable) values($1,$2,$3,0,true)`, a.organizationID, createdID, memoryID); err != nil {
 			return nil, err
 		}
 	}
@@ -875,10 +920,19 @@ func (api *linkedDomainAPI) recommendMarkets(r *http.Request, a workspaceActor) 
 	if !ok {
 		return nil, 0, workspaceFailure(400, code, msg)
 	}
+	return api.suggestMarkets(r.Context(), a, d)
+}
+
+// suggestMarkets asks DataForSEO where the domain is found already. A workspace without the flag
+// gets no suggestions, and people choose from every market.
+func (api *linkedDomainAPI) suggestMarkets(ctx context.Context, a workspaceActor, d linkedDomainRow) (any, int, error) {
+	if !api.workspace.flagEnabled(ctx, a, workspaceDomainsFlag) {
+		return map[string]any{"marketRecommendations": map[string]any{"candidates": []map[string]any{}, "recommended": []map[string]any{}}}, http.StatusOK, nil
+	}
 	if api.research == nil {
 		return nil, 0, workspaceFailure(503, "provider_not_configured", "DataForSEO is not configured.")
 	}
-	html, _ := fetchRecommendationHomepage(r.Context(), d.SourceURL)
+	html, _ := fetchRecommendationHomepage(ctx, d.SourceURL)
 	languages := map[string]bool{}
 	if html != "" {
 		for _, match := range regexp.MustCompile(`(?i)<html\b[^>]*\blang=["']([^"']+)`).FindAllStringSubmatch(html, -1) {
@@ -918,7 +972,7 @@ func (api *linkedDomainAPI) recommendMarkets(r *http.Request, a workspaceActor) 
 			defer wg.Done()
 			sem <- struct{}{}
 			defer func() { <-sem }()
-			results[i].value, results[i].err = api.researchMarket(r.Context(), d.DomainKey, m)
+			results[i].value, results[i].err = api.researchMarket(ctx, d.DomainKey, m)
 		}(i, m)
 	}
 	wg.Wait()
@@ -985,28 +1039,5 @@ func localeLanguage(value string) string {
 }
 
 func fetchRecommendationHomepage(ctx context.Context, raw string) (string, error) {
-	current := raw
-	for i := 0; i <= 3; i++ {
-		body, location, status, err := fetchPublicPage(ctx, current)
-		if err != nil {
-			return "", err
-		}
-		if status >= 300 && status < 400 {
-			if location == "" || i == 3 {
-				return "", errors.New("redirect_limit")
-			}
-			base, _ := url.Parse(current)
-			next, err := base.Parse(location)
-			if err != nil {
-				return "", err
-			}
-			current = next.String()
-			continue
-		}
-		if status < 200 || status >= 300 {
-			return "", errLinkedHTTPStatus
-		}
-		return body, nil
-	}
-	return "", errors.New("redirect_limit")
+	return followPublicRedirects(ctx, raw, fetchPublicPage, func(_, _ *url.URL) bool { return true })
 }

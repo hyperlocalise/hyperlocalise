@@ -14,10 +14,14 @@
 import { cleanup, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { useSegmentActivityOpener } from "@/components/content-editor/activity-log/content-editor-segment-activity";
+import { useSegmentActivityOpener } from "@/packages/content-editor/viewing-activity/activity-opener";
+import {
+  useContentEditorStringQuestions,
+  type ContentEditorStringQuestions,
+} from "@/components/content-editor/intelligence/content-editor-string-questions-context";
 import { renderWithContentEditorProviders } from "@/components/content-editor/shared/content-editor-test-utils";
 import { ContentEditorWorkspaceProvider } from "@/components/content-editor/workspace/content-editor-workspace-context";
-import { DEFAULT_QA_POLICY } from "@/lib/qa/qa-policy";
+import { DEFAULT_QA_POLICY } from "@/packages/qa/setting-checks/qa-policy";
 
 import { createContentEditorLoadingWorkspaceState } from "./project-file-content-editor-mapper";
 import { ProjectFileContentEditorWorkspace } from "./project-file-content-editor-workspace";
@@ -27,15 +31,21 @@ import { ProjectFileContentEditorWorkspace } from "./project-file-content-editor
  * only the editor routes the service opens to them. The service stand-in below answers those
  * and records every other request, so a save that still asks for something closed fails here.
  */
+
 const { calls, closedCalls, goSvcClient, container, queueExtras, validated } = vi.hoisted(() => {
   const calls: string[] = [];
   const closedCalls: string[] = [];
-  const container: { props: Record<string, never> | null; hasHistory: boolean } = {
+  const container: {
+    props: Record<string, never> | null;
+    hasHistory: boolean;
+    questions: ContentEditorStringQuestions | null;
+  } = {
     props: null,
     hasHistory: false,
+    questions: null,
   };
   const queueExtras: { value: Record<string, unknown> } = { value: {} };
-  const validated: { modes: string[] | null } = { modes: null };
+  const validated: { modes: string[] | null; maxLength?: number } = { modes: null };
   type Query = { sourcePath: string; targetLocale: string; limit: number };
   const open: Record<string, (...args: never[]) => Promise<unknown>> = {
     "cat.queue": async (_organizationSlug: string, _projectId: string, query: Query) => ({
@@ -67,9 +77,14 @@ const { calls, closedCalls, goSvcClient, container, queueExtras, validated } = v
       },
     }),
     "cat.targets": async () => ({ targets: [] }),
+    "cat.segmentQuestions": async () => ({ questions: [], canAsk: true }),
+    "cat.askQuestion": async (_org: string, _project: string, segmentId: string, body: never) => ({
+      question: { ...(body as object), id: segmentId },
+    }),
     "cat.segmentComments": async () => ({ comments: [] }),
-    "cat.validateSegment": async (body: { modes: string[] }) => {
+    "cat.validateSegment": async (body: { modes: string[]; maxLength?: number }) => {
       validated.modes = body.modes;
+      validated.maxLength = body.maxLength;
       return { checks: [] };
     },
     "cat.saveTranslation": async (_organizationSlug: string, _projectId: string, body: never) => ({
@@ -119,6 +134,7 @@ vi.mock("@/components/content-editor/workspace/content-editor-workspace-containe
     container.props = props;
     // What the editor's menus ask to know whether a string's history can be opened.
     container.hasHistory = useSegmentActivityOpener() !== null;
+    container.questions = useContentEditorStringQuestions();
     return null;
   },
 }));
@@ -164,8 +180,10 @@ afterEach(() => {
   closedCalls.length = 0;
   container.props = null;
   container.hasHistory = false;
+  container.questions = null;
   queueExtras.value = {};
   validated.modes = null;
+  validated.maxLength = undefined;
 });
 
 describe("the editor for someone here through a task", () => {
@@ -200,6 +218,25 @@ describe("the editor for someone here through a task", () => {
     expect(closedCalls).toEqual([]);
   });
 
+  it("asks about a string of the task's file, in its language", async () => {
+    await openEditor(true);
+
+    await expect(container.questions!.ask("a-1", "Which screen?")).resolves.toEqual({
+      id: "a-1",
+      sourcePath: "a.json",
+      targetLocale: "de",
+      text: "Which screen?",
+    });
+    await expect(container.questions!.load("a-1")).resolves.toMatchObject({ canAsk: true });
+    expect(closedCalls).toEqual([]);
+  });
+
+  it("leaves people on the project's team to ask in Queries", async () => {
+    await openEditor(false);
+
+    expect(container.questions).toBeNull();
+  });
+
   it("is checked against the project's rules as sent with the task, not the defaults", async () => {
     queueExtras.value = {
       qaChecks: {
@@ -220,6 +257,34 @@ describe("the editor for someone here through a task", () => {
     expect(validated.modes).toEqual([]);
     expect(calls).toContain("cat.saveTranslation");
     expect(closedCalls).toEqual([]);
+  });
+
+  it("checks a merged row's save against the strictest limit of its copies", async () => {
+    queueExtras.value = {
+      qaChecks: DEFAULT_QA_POLICY,
+      segments: [
+        {
+          externalStringId: "a-1",
+          key: "key.a-1",
+          sourceText: "Source a-1",
+          context: null,
+          type: "text",
+          sourcePath: "a.json",
+          maxLength: 14,
+          occurrenceCount: 2,
+          otherCopiesMaxLength: 8,
+        },
+      ],
+    };
+    await openEditor(true);
+    const { onSaveDraft } = container.props!.review as {
+      onSaveDraft: (segmentId: string, text: string) => Promise<unknown>;
+    };
+
+    await onSaveDraft("a-1", "Quelle");
+
+    expect(validated.maxLength).toBe(8);
+    expect(calls).toContain("cat.saveTranslation");
   });
 
   it("still reads the project's own QA settings for someone on the project's team", async () => {

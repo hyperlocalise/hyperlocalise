@@ -33,6 +33,8 @@ const connectionsSchema = z.object({
   sanity: z.boolean().optional(),
   webflow: z.boolean().optional(),
   storyblok: z.boolean().optional(),
+  zendesk: z.boolean().optional(),
+  notion: z.boolean().optional(),
   google_drive: z.boolean().optional(),
   braze: z.boolean().optional(),
   customer_io: z.boolean().optional(),
@@ -50,6 +52,7 @@ const defaultsSchema = z.object({
   contentfulConnectionId: id.optional(),
   webflowConnectionId: id.optional(),
   storyblokConnectionId: id.optional(),
+  zendeskConnectionId: id.optional(),
 }) satisfies z.ZodType<WorkspaceAutomationSkillDefaults>;
 
 /**

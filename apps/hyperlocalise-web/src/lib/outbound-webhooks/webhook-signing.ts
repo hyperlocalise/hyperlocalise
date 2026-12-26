@@ -67,18 +67,29 @@ export function signWebhookPayload(input: {
   return `v1,${signature}`;
 }
 
+/**
+ * Headers for one delivery. While a rotated-out secret is still in its grace period the delivery
+ * is signed with it too: `webhook-signature` then holds both signatures, space separated, as the
+ * Standard Webhooks spec allows, and a receiver on either secret verifies it.
+ */
 export function buildWebhookHeaders(input: {
   secret: string;
+  /** The previous secret, while its grace period runs. */
+  previousSecret?: string | null;
   messageId: string;
   timestampSeconds: number;
   body: string;
 }): Record<string, string> {
+  const signatures = [signWebhookPayload(input)];
+  if (input.previousSecret && input.previousSecret !== input.secret) {
+    signatures.push(signWebhookPayload({ ...input, secret: input.previousSecret }));
+  }
   return {
     "content-type": "application/json",
     "user-agent": "Hyperlocalise-Webhooks/1.0",
     "webhook-id": input.messageId,
     "webhook-timestamp": String(input.timestampSeconds),
-    "webhook-signature": signWebhookPayload(input),
+    "webhook-signature": signatures.join(" "),
   };
 }
 

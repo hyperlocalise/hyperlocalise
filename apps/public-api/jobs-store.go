@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/nativejob"
 	"github.com/hyperlocalise/hyperlocalise/internal/publicauth"
 	"github.com/hyperlocalise/hyperlocalise/internal/reporting"
 	"github.com/hyperlocalise/hyperlocalise/internal/taskaudience"
@@ -23,6 +24,7 @@ var (
 	errJobOwnerUnassigable = errors.New("job owner cannot access the project")
 	errJobOwnerVendor      = errors.New("a vendor can own only a post-edit or proofread task on a file")
 	errJobOwnerNotAudience = errors.New("job owner is not one of the people the task was given to")
+	errJobOwnerExcluded    = errors.New("job owner is left out of the task or did an earlier step")
 )
 
 var (
@@ -47,23 +49,27 @@ type jobSourceFile struct {
 
 // job matches go-svc's public job envelope, plus kind.
 type job struct {
-	ID            string           `json:"id"`
-	ProjectID     *string          `json:"projectId"`
-	Kind          string           `json:"kind"`
-	Type          *string          `json:"type"`
-	Status        string           `json:"status"`
-	CreatedAt     time.Time        `json:"createdAt"`
-	UpdatedAt     time.Time        `json:"updatedAt"`
-	CompletedAt   *time.Time       `json:"completedAt"`
-	LastError     *string          `json:"lastError"`
-	Title         *string          `json:"title"`
-	Description   *string          `json:"description"`
-	DueAt         *time.Time       `json:"dueAt"`
-	OwnerEmail    *string          `json:"ownerEmail"`
-	OutputFiles   *[]jobOutputFile `json:"outputFiles"`
-	SourceFile    *jobSourceFile   `json:"sourceFile"`
-	SourceLocale  *string          `json:"sourceLocale"`
-	TargetLocales *[]string        `json:"targetLocales"`
+	ID          string           `json:"id"`
+	ProjectID   *string          `json:"projectId"`
+	Kind        string           `json:"kind"`
+	Type        *string          `json:"type"`
+	Status      string           `json:"status"`
+	CreatedAt   time.Time        `json:"createdAt"`
+	UpdatedAt   time.Time        `json:"updatedAt"`
+	CompletedAt *time.Time       `json:"completedAt"`
+	LastError   *string          `json:"lastError"`
+	Title       *string          `json:"title"`
+	Description *string          `json:"description"`
+	DueAt       *time.Time       `json:"dueAt"`
+	OwnerEmail  *string          `json:"ownerEmail"`
+	OutputFiles *[]jobOutputFile `json:"outputFiles"`
+	// FailedLocales are the languages a finished job did not translate in full, also when it
+	// succeeded; FollowUpJobID is the job that retries them. See nativejob.UnfinishedLocales.
+	FailedLocales []string       `json:"failedLocales"`
+	FollowUpJobID *string        `json:"followUpJobId"`
+	SourceFile    *jobSourceFile `json:"sourceFile"`
+	SourceLocale  *string        `json:"sourceLocale"`
+	TargetLocales *[]string      `json:"targetLocales"`
 	// Step is the job's step as a task for people: translate, post_edit or proofread.
 	Step *string `json:"step"`
 	// After is the job this task comes after; while that job is unfinished the task is queued.
@@ -184,6 +190,7 @@ func scanJob(row rowScanner) (job, error) {
 		}
 		item.Claimed = item.OwnerEmail != nil
 		item.OutputFiles = jobOutputFiles(item.Type, outcomeKind, outcomePayload)
+		item.FailedLocales, item.FollowUpJobID = nativejob.UnfinishedLocales(outcomePayload)
 		item.SourceFile = jobSourceFileOf(sourceFileID, sourcePath, sourceBranch)
 		item.TargetLocales = jobTargetLocales(targetLocales)
 		item.Delivery = reporting.DeliveryStatus(item.Status, item.DueAt, item.CompletedAt, &item.UpdatedAt, time.Now())
@@ -335,20 +342,25 @@ func applyJobPatch(ctx context.Context, tx pgx.Tx, actor principal, jobID string
 	var beforeDetails jobDetails
 	var fileTask bool
 	var assignmentMode string
+	var createdBy *string
 	err := tx.QueryRow(ctx, `SELECT j.project_id, j.kind::text, x.job_id IS NOT NULL,
 			`+jobFileTaskSQL+`, j.assignment_mode::text,
 			j.owner_user_id::text, j.assignee_type::text,
-			j.due_at, j.input_payload->'metadata'->>'title', j.input_payload->'metadata'->>'description'
+			j.due_at, j.input_payload->'metadata'->>'title', j.input_payload->'metadata'->>'description',
+			j.created_by_user_id::text
 		FROM jobs j
 		LEFT JOIN external_job_details x ON x.job_id = j.id
 		WHERE `+jobAccessPredicate(actor)+` AND j.id = $3
 		FOR UPDATE OF j`, actor.OrganizationID, actor.UserID, jobID).Scan(&projectID, &kind, &external, &fileTask, &assignmentMode, &before.OwnerUserID, &before.AssigneeType,
-		&beforeDetails.DueAt, &beforeDetails.Title, &beforeDetails.Description)
+		&beforeDetails.DueAt, &beforeDetails.Title, &beforeDetails.Description, &createdBy)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return job{}, errJobNotFound
 	}
 	if err != nil {
 		return job{}, fmt.Errorf("lock job: %w", err)
+	}
+	if !mayManageJob(actor, createdBy) {
+		return job{}, errJobManagementForbidden
 	}
 	if external {
 		return job{}, errJobNotUpdatable
@@ -384,6 +396,17 @@ func applyJobPatch(ctx context.Context, tx pgx.Tx, actor principal, jobID string
 				}
 				if !eligible {
 					return job{}, errJobOwnerNotAudience
+				}
+			} else {
+				// A task for one named person still never goes to someone left out of it, or who did
+				// an earlier step it asks a different reviewer for (updateNativeJob).
+				var excluded bool
+				if err := tx.QueryRow(ctx, `SELECT j.owner_user_id IS DISTINCT FROM $2::uuid AND `+
+					taskaudience.ExcludedOwnerSQLFor("$2::uuid")+` FROM jobs j WHERE j.id = $1`, jobID, ownerID).Scan(&excluded); err != nil {
+					return job{}, fmt.Errorf("check job owner exclusions: %w", err)
+				}
+				if excluded {
+					return job{}, errJobOwnerExcluded
 				}
 			}
 			set.add("owner_user_id = ?::uuid", ownerID)
@@ -433,7 +456,7 @@ func applyJobPatch(ctx context.Context, tx pgx.Tx, actor principal, jobID string
 		changes = append(changes, "job.details_changed")
 	}
 	for _, changeType := range changes {
-		if err := insertJobChangeEvent(ctx, tx, changeType, actor.OrganizationID, jobID, projectID, kind, status, status, after.AssigneeType); err != nil {
+		if err := insertJobChangeEvent(ctx, tx, changeType, actor.OrganizationID, jobID, projectID, kind, status, status, after.AssigneeType, actor.UserID); err != nil {
 			return job{}, err
 		}
 	}
@@ -491,25 +514,31 @@ func sameString(a, b *string) bool {
 
 // insertJobChangeEvent records the change in the job change outbox in the update's transaction,
 // as the web app's updateJobs does, so outbound webhooks and Job changed workflows hear about it.
-func insertJobChangeEvent(ctx context.Context, tx pgx.Tx, changeType, organizationID, jobID string, projectID *string, kind, fromStatus, toStatus string, assigneeType *string) error {
+// The actor is the person making the change, as the web app's updateJobs records it, so they are
+// not notified about their own action; "" records none.
+func insertJobChangeEvent(ctx context.Context, tx pgx.Tx, changeType, organizationID, jobID string, projectID *string, kind, fromStatus, toStatus string, assigneeType *string, actorUserID string) error {
+	var actor *string
+	if actorUserID != "" {
+		actor = &actorUserID
+	}
 	if _, err := tx.Exec(ctx, `INSERT INTO job_change_events
-			(organization_id, job_id, project_id, kind, type, from_status, to_status, assignee_type)
-		VALUES ($1, $2, $3, $4::job_kind, $7, $5::job_status, $8::job_status, $6::job_assignee_type)`,
-		organizationID, jobID, projectID, kind, fromStatus, assigneeType, changeType, toStatus); err != nil {
+			(organization_id, job_id, project_id, kind, type, from_status, to_status, assignee_type, actor_user_id)
+		VALUES ($1, $2, $3, $4::job_kind, $7, $5::job_status, $8::job_status, $6::job_assignee_type, $9::uuid)`,
+		organizationID, jobID, projectID, kind, fromStatus, assigneeType, changeType, toStatus, actor); err != nil {
 		return fmt.Errorf("record job change event: %w", err)
 	}
 	return nil
 }
 
-// jobFileTaskSQL says whether a job is an open or waiting post-edit or proofread task on one
-// file. Both are stored as proofread jobs; a job mirrored from a provider (joined as x) is not
-// one.
-const jobFileTaskSQL = `(j.kind = 'proofread' AND x.job_id IS NULL AND COALESCE(j.input_payload->>'sourceFileId', '') <> ''
-			AND (j.status = 'waiting_for_review' OR (j.status = 'queued' AND j.after_job_id IS NOT NULL)))`
+// jobFileTaskSQL says whether a job is an open translate task, or an open or waiting post-edit
+// or proofread task, on one file (taskaudience.FileTaskStepSQL); a job mirrored from a provider
+// (joined as x) is not one.
+var jobFileTaskSQL = `(` + taskaudience.FileTaskStepSQL(true) + ` AND x.job_id IS NULL
+			AND COALESCE(j.input_payload->>'sourceFileId', '') <> '')`
 
 // assignableJobOwner follows updateNativeJob and job-owner.ts in the web app: the owner is a
-// workspace member by email whose membership is active. An open or waiting post-edit or
-// proofread task on a file can go to a vendor, and to any member whose role works on jobs,
+// workspace member by email whose membership is active. An open translate task, or an open or
+// waiting post-edit or proofread task, on a file can go to a vendor, and to any member whose role works on jobs,
 // whatever team the project is in, because its owner reaches it through the task itself.
 // Anyone who can open the project can be given any job, as before, and no other job is ever
 // given to a vendor, who could not open or finish it.

@@ -46,7 +46,7 @@ inputs:
     description: "With ai-check, the decision provider: 'auto', 'gemini' or 'gateway'. Empty uses qa.ai.provider from the i18n config, then auto."
     default: ""
   ai-model:
-    description: "With ai-check, the decision model, for example 'google/gemini-decision-1' or 'typesafe-ai/jev'. Empty uses qa.ai.model from the i18n config, then google/gemini-decision-1."
+    description: "With ai-check, the decision model, for example 'google/gemini-decision-2' or 'typesafe-ai/jev'. Empty uses qa.ai.model from the i18n config, then google/gemini-decision-2."
     default: ""
   summary-format:
     description: "Control the GitHub job summary verbosity. Supported values: 'compact' and 'detailed'."
@@ -228,6 +228,11 @@ runs:
 
         if [[ "${CHECK}" == "drift" ]]; then
           args=(run --dry-run --output "${REPORT_PATH}")
+          # The default report has only counts. The summary also names the files, locales and keys. Older
+          # releases have no such flag, and always write the full report.
+          if hyperlocalise run --help | grep -q -- "--output-detail"; then
+            args+=(--output-detail full)
+          fi
         else
           args=(check --no-fail --json-report "${REPORT_PATH}")
           if [[ "${GITHUB_DIFF}" == "true" ]]; then

@@ -3,6 +3,7 @@ package poeditor
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -198,8 +199,8 @@ func TestHTTPClientUpsertTranslationsSendsGroupedPayload(t *testing.T) {
 	if revision == "" {
 		t.Fatalf("expected revision")
 	}
-	if got := len(calls); got != 3 {
-		t.Fatalf("expected terms add plus language update calls for 2 locales, got %d", got)
+	if got := len(calls); got != 6 {
+		t.Fatalf("expected terms list and add, plus add and update calls for 2 locales, got %d", got)
 	}
 
 	seenPaths := map[string]int{}
@@ -208,6 +209,9 @@ func TestHTTPClientUpsertTranslationsSendsGroupedPayload(t *testing.T) {
 			t.Fatalf("unexpected auth/id form values: %+v", call.Values)
 		}
 		seenPaths[call.Path]++
+		if call.Path == "/terms/list" {
+			continue
+		}
 		raw := call.Values.Get("data")
 		if raw == "" {
 			t.Fatalf("missing data payload")
@@ -250,6 +254,9 @@ func TestHTTPClientUpsertTranslationsSendsGroupedPayload(t *testing.T) {
 	if seenPaths["/terms/add"] != 1 {
 		t.Fatalf("expected one terms/add call, got paths: %+v", seenPaths)
 	}
+	if seenPaths["/translations/add"] != 2 {
+		t.Fatalf("expected two translations/add calls, got paths: %+v", seenPaths)
+	}
 	if seenPaths["/translations/update"] != 2 {
 		t.Fatalf("expected two translations/update calls, got paths: %+v", seenPaths)
 	}
@@ -280,7 +287,7 @@ func TestHTTPClientUploadTermsFileUsesProjectsUpload(t *testing.T) {
 		var fileContent string
 		for {
 			part, err := reader.NextPart()
-			if err == io.EOF {
+			if errors.Is(err, io.EOF) {
 				break
 			}
 			if err != nil {
@@ -404,5 +411,94 @@ func TestHTTPClientPostFormAPIError(t *testing.T) {
 	err := client.postForm(context.Background(), "/x", url.Values{"a": {"1"}}, &struct{ apiEnvelope }{})
 	if err == nil || !strings.Contains(err.Error(), "api error 403: Denied") {
 		t.Fatalf("expected API envelope error, got %v", err)
+	}
+}
+
+// poeditorStub answers each endpoint with its result, and keeps the data it was sent.
+func poeditorStub(t *testing.T, results map[string]string) (*HTTPClient, map[string]string) {
+	t.Helper()
+	sent := map[string]string{}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if err := r.ParseForm(); err != nil {
+			t.Errorf("parse form: %v", err)
+		}
+		if data := r.PostForm.Get("data"); data != "" {
+			sent[r.URL.Path] = data
+		}
+		result := results[r.URL.Path]
+		if result == "" {
+			result = "{}"
+		}
+		_, _ = fmt.Fprintf(w, `{"response":{"status":"success","code":"200"},"result":%s}`, result)
+	}))
+	t.Cleanup(srv.Close)
+	return &HTTPClient{baseURL: srv.URL, http: srv.Client()}, sent
+}
+
+func TestHTTPClientListTermsUsesContextsOnlyToTellTermsApart(t *testing.T) {
+	client, _ := poeditorStub(t, map[string]string{"/terms/list": `{"terms":[
+		{"term":"save","context":"A button","translation":{"content":"Speichern"}},
+		{"term":"open","context":"verb","translation":{"content":"Öffnen"}},
+		{"term":"open","context":"adjective","translation":{"content":"Offen"}},
+		{"term":"files","plural":"files","translation":{"content":{"one":"","other":""}}}
+	]}`})
+
+	terms, _, err := client.ListTerms(t.Context(), ListTermsInput{ProjectID: "1", APIToken: "token", Locales: []string{"de"}})
+	if err != nil {
+		t.Fatalf("list terms: %v", err)
+	}
+	want := []TermTranslation{
+		{Term: "save", Locale: "de", Value: "Speichern"},
+		{Term: "open", Context: "verb", Locale: "de", Value: "Öffnen"},
+		{Term: "open", Context: "adjective", Locale: "de", Value: "Offen"},
+	}
+	if !slices.Equal(terms, want) {
+		t.Fatalf("terms = %+v, want %+v", terms, want)
+	}
+}
+
+func TestHTTPClientUpsertTranslationsKeepsContextsAndPlurals(t *testing.T) {
+	client, sent := poeditorStub(t, map[string]string{"/terms/list": `{"terms":[
+		{"term":"save","context":"A button"},
+		{"term":"files","context":"","plural":"files"}
+	]}`})
+
+	plural := `{"one":"%d Datei","other":"%d Dateien"}`
+	_, err := client.UpsertTranslations(t.Context(), UpsertTranslationsInput{ProjectID: "1", APIToken: "token", Entries: []TermTranslation{
+		{Term: "save", Locale: "de", Value: "Speichern"},
+		{Term: "files", Locale: "de", Value: plural},
+		{Term: "days", Locale: "de", Value: plural},
+	}})
+	if err != nil {
+		t.Fatalf("upsert translations: %v", err)
+	}
+	if got, want := sent["/terms/add"], `[{"term":"days","plural":"days"}]`; got != want {
+		t.Errorf("new terms = %s, want %s", got, want)
+	}
+	translations := `[{"term":"save","context":"A button","translation":{"content":"Speichern"}},` +
+		`{"term":"files","translation":{"content":` + plural + `}},` +
+		`{"term":"days","translation":{"content":` + plural + `}}]`
+	for _, endpoint := range []string{"/translations/add", "/translations/update"} {
+		if got := sent[endpoint]; got != translations {
+			t.Errorf("%s = %s, want %s", endpoint, got, translations)
+		}
+	}
+}
+
+func TestHTTPClientWaitsOutTheRateLimit(t *testing.T) {
+	calls := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		calls++
+		if calls == 1 {
+			w.WriteHeader(http.StatusTooManyRequests)
+			return
+		}
+		_, _ = fmt.Fprint(w, `{"response":{"status":"success"},"result":{"languages":[]}}`)
+	}))
+	defer srv.Close()
+
+	client := &HTTPClient{baseURL: srv.URL, http: srv.Client()}
+	if _, _, err := client.ListTerms(t.Context(), ListTermsInput{ProjectID: "1", APIToken: "token"}); err != nil || calls != 2 {
+		t.Fatalf("calls = %d, error = %v; want a second try that works", calls, err)
 	}
 }

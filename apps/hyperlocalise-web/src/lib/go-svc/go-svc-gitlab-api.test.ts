@@ -52,6 +52,30 @@ describe("go-svc gitlab api", () => {
       accessToken: "token",
     });
     expect(out.archive.equals(archive)).toBe(true);
+    // An older go-svc sends no depth: fall back to the requested one.
+    expect(out.depth).toBe(1);
+  });
+
+  it("reports the depth go-svc used", async () => {
+    const json = vi.fn().mockResolvedValue({
+      revision: "main",
+      archiveBase64: Buffer.from("fake-tar-gz").toString("base64"),
+      fileCount: 1,
+      depth: 1,
+    });
+    const api = new GoSvcGitlabApi({ json } as unknown as GoSvcRequest);
+    const out = await api.archive({
+      baseUrl: "https://gitlab.example.com",
+      repositoryFullName: "group/repo",
+      revision: "main",
+      depth: 50,
+      accessToken: "token",
+    });
+    expect(out.depth).toBe(1);
+    expect(json).toHaveBeenCalledWith(
+      "/internal/gitlab/archive",
+      expect.objectContaining({ body: expect.objectContaining({ depth: 50 }) }),
+    );
   });
 
   it("returns the egress allowlist", async () => {

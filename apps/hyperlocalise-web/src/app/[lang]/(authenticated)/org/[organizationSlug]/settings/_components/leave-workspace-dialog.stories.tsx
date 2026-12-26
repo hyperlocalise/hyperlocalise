@@ -132,7 +132,7 @@ export const KeysAndAutomationsStopWorking: Story = {
   play: async () => {
     const body = within(document.body);
     await eventually(() => expect(body.getByText("Marketing site exporter")).toBeVisible());
-    await expect(body.getByText("Weekly QA report")).toBeVisible();
+    await waitFor(() => expect(body.getByText("Weekly QA report")).toBeVisible());
   },
 };
 
@@ -145,7 +145,7 @@ export const Checking: Story = {
   parameters: { msw: { handlers: leaveHandlers({ previewDelayMs: "infinite" }) } },
   play: async () => {
     const body = within(document.body);
-    await eventually(() => expect(body.getByRole("status")).toBeInTheDocument());
+    await eventually(() => expect(body.getByText(/^Checking what changes/)).toBeInTheDocument());
     await expect(leaveButton()).toBeDisabled();
   },
 };
@@ -156,7 +156,7 @@ export const LastAdmin: Story = {
   },
   play: async () => {
     const body = within(document.body);
-    await eventually(() => expect(body.getByRole("alert")).toBeInTheDocument());
+    await eventually(() => expect(body.getByText(/^You are the only admin/)).toBeInTheDocument());
     await expect(body.queryByRole("button", { name: "Leave workspace" })).not.toBeInTheDocument();
   },
 };
@@ -172,7 +172,7 @@ export const RefusedAsLastAdminOnLeave: Story = {
     await eventually(() => expect(leaveButton()).toBeEnabled());
     await eventually(() => expect(getComputedStyle(leaveButton()).pointerEvents).not.toBe("none"));
     await userEvent.click(leaveButton());
-    await eventually(() => expect(body.getByRole("alert")).toBeInTheDocument());
+    await eventually(() => expect(body.getByText(/^You are the only admin/)).toBeInTheDocument());
     // The Leave button goes away, so focus moves to Cancel.
     await eventually(() => expect(body.getByRole("button", { name: "Cancel" })).toHaveFocus());
   },

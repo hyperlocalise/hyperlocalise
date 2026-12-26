@@ -12,10 +12,14 @@
  */
 import { and, eq, inArray, sql } from "drizzle-orm";
 
-import type { DatabaseTransaction } from "@/lib/database/client";
+import type { DatabaseClient, DatabaseTransaction } from "@/lib/database/client";
 import { db, schema } from "@/lib/database/client";
-import { getFileStorageAdapter } from "@/lib/file-storage/get-file-storage-adapter";
-import { createRepositorySourceFileVersion, createStoredFile } from "@/lib/file-storage/records";
+import { getStoredFileStore } from "@/lib/file-storage/stored-file-store";
+import {
+  createRepositorySourceFileVersion,
+  createStoredFile,
+  discardStoredFile,
+} from "@/lib/file-storage/records";
 import type { FileStorageAdapter } from "@/lib/file-storage/types";
 import { createLogger } from "@/lib/log";
 import { err, ok, type Result } from "@/lib/primitives/result/results";
@@ -36,6 +40,8 @@ import {
   type SampleProject,
   type SampleTargetLocale,
 } from "./sample-workspace-content";
+import { recordDictionaryChange, recordGlossaryReset } from "@/lib/sync/language-changes";
+import { tagSyncChanges, userOrSystemSyncActor } from "@/lib/sync/sync-changes";
 
 const logger = createLogger("sample-workspace-service");
 
@@ -85,8 +91,8 @@ function sampleProjectsWhere(organizationId: string) {
   );
 }
 
-async function listSampleProjects(organizationId: string) {
-  return db
+async function listSampleProjects(organizationId: string, database: DatabaseClient = db) {
+  return database
     .select({
       id: schema.projects.id,
       name: schema.projects.name,
@@ -114,16 +120,18 @@ export async function getSampleWorkspaceStatus(
 export async function seedSampleWorkspace(
   input: SeedInput,
 ): Promise<Result<SampleWorkspaceSeedResult, SampleWorkspaceSeedError>> {
-  const existing = await listSampleProjects(input.organizationId);
-  if (existing.length > 0) {
-    return err({ code: "sample_workspace_exists" });
-  }
-
   const teamId = input.teamId ?? (await ensureDefaultWorkspaceTeam(input.organizationId)).id;
 
   // Sample projects skip the plan's project limit: they are created once per workspace with
   // fixed content, and a trial on a one-project plan still needs to see a full workspace.
-  const created = await db.transaction((tx) => insertSampleResources(tx, { ...input, teamId }));
+  const created = await db.transaction(async (tx) => {
+    await lockSampleWorkspace(tx, input.organizationId);
+    const existing = await listSampleProjects(input.organizationId, tx);
+    return existing.length > 0 ? null : insertSampleResources(tx, { ...input, teamId });
+  });
+  if (!created) {
+    return err({ code: "sample_workspace_exists" });
+  }
 
   try {
     let fileCount = 0;
@@ -156,9 +164,20 @@ export async function seedSampleWorkspace(
     await removeSampleWorkspace({
       organizationId: input.organizationId,
       fileStorageAdapter: input.fileStorageAdapter,
+      actorUserId: input.userId,
     }).catch(() => {});
     throw error;
   }
+}
+
+/**
+ * Holds the workspace's sample data lock until the transaction ends, so two loads at once give one
+ * set. go-svc takes the same lock (`apps/go-svc/sample-workspace-seed.go`).
+ */
+async function lockSampleWorkspace(tx: DatabaseTransaction, organizationId: string) {
+  await tx.execute(
+    sql`select pg_advisory_xact_lock(hashtextextended(${`sample_workspace:${organizationId}`}, 0))`,
+  );
 }
 
 async function insertSampleResources(
@@ -331,6 +350,7 @@ async function insertSampleResources(
       projectId,
       memoryId: memory.id,
       priority: 0,
+      writable: true,
     });
     await tx.insert(schema.projectSpellcheckDictionaries).values({
       organizationId: input.organizationId,
@@ -357,9 +377,9 @@ function sampleFileContent(file: SampleFile): Uint8Array {
 async function seedSampleFile(
   input: SeedInput & { project: SampleProject; projectId: string; file: SampleFile },
 ) {
-  const adapter = input.fileStorageAdapter ?? getFileStorageAdapter();
+  const adapter = input.fileStorageAdapter;
   const filename = input.file.sourcePath.split("/").pop() ?? input.file.sourcePath;
-  let uploadedKey: string | null = null;
+  let uploadedFile: Awaited<ReturnType<typeof createStoredFile>> | null = null;
 
   const version = await db
     .transaction(async (tx) => {
@@ -376,7 +396,7 @@ async function seedSampleFile(
         adapter,
         db: tx,
       });
-      uploadedKey = storedFile.storageKey;
+      uploadedFile = storedFile;
 
       return createRepositorySourceFileVersion({
         storedFile,
@@ -388,8 +408,8 @@ async function seedSampleFile(
       });
     })
     .catch(async (error) => {
-      if (uploadedKey) {
-        await adapter.delete({ keyOrUrl: uploadedKey }).catch(() => {});
+      if (uploadedFile) {
+        await discardStoredFile(uploadedFile, { adapter });
       }
       throw error;
     });
@@ -450,7 +470,10 @@ async function seedSampleFile(
     }),
   );
   if (translations.length > 0) {
-    await db.insert(schema.projectTranslations).values(translations).onConflictDoNothing();
+    await db.transaction(async (tx) => {
+      await tagSyncChanges(tx, { actor: { actorKind: "system", actorUserId: input.userId } });
+      await tx.insert(schema.projectTranslations).values(translations).onConflictDoNothing();
+    });
   }
 }
 
@@ -508,7 +531,10 @@ async function seedSampleComments(
     ];
   });
   if (comments.length > 0) {
-    await db.insert(schema.projectTranslationComments).values(comments);
+    await db.transaction(async (tx) => {
+      await tagSyncChanges(tx, { actor: { actorKind: "system", actorUserId: input.userId } });
+      await tx.insert(schema.projectTranslationComments).values(comments);
+    });
   }
 }
 
@@ -530,6 +556,8 @@ function readMarker(providerMetadata: Record<string, unknown>): SampleWorkspaceM
 export async function removeSampleWorkspace(input: {
   organizationId: string;
   fileStorageAdapter?: FileStorageAdapter;
+  /** The person removing the samples; the system when a failed seed cleans up. */
+  actorUserId?: string | null;
 }): Promise<{ removedProjectCount: number }> {
   const projects = await listSampleProjects(input.organizationId);
   if (projects.length === 0) {
@@ -543,7 +571,12 @@ export async function removeSampleWorkspace(input: {
   const dictionaryIds = [...new Set(markers.flatMap((marker) => marker.dictionaryIds))];
 
   const storedFiles = await db
-    .select({ id: schema.storedFiles.id, storageKey: schema.storedFiles.storageKey })
+    .select({
+      id: schema.storedFiles.id,
+      organizationId: schema.storedFiles.organizationId,
+      storageProvider: schema.storedFiles.storageProvider,
+      storageKey: schema.storedFiles.storageKey,
+    })
     .from(schema.storedFiles)
     .where(
       and(
@@ -553,6 +586,8 @@ export async function removeSampleWorkspace(input: {
     );
 
   await db.transaction(async (tx) => {
+    // Deleting a project deletes its strings, which the change log records.
+    await tagSyncChanges(tx, { actor: userOrSystemSyncActor(input.actorUserId) });
     await tx
       .delete(schema.projects)
       .where(
@@ -562,6 +597,15 @@ export async function removeSampleWorkspace(input: {
         ),
       );
     if (glossaryIds.length > 0) {
+      // A real project can use it too, and this link has no foreign key to remove it.
+      await tx
+        .delete(schema.projectGlossaries)
+        .where(
+          and(
+            eq(schema.projectGlossaries.organizationId, input.organizationId),
+            inArray(schema.projectGlossaries.glossaryId, glossaryIds),
+          ),
+        );
       await tx
         .delete(schema.glossaries)
         .where(
@@ -572,6 +616,15 @@ export async function removeSampleWorkspace(input: {
         );
     }
     if (memoryIds.length > 0) {
+      // A real project can use it too, and this link has no foreign key to remove it.
+      await tx
+        .delete(schema.projectMemories)
+        .where(
+          and(
+            eq(schema.projectMemories.organizationId, input.organizationId),
+            inArray(schema.projectMemories.memoryId, memoryIds),
+          ),
+        );
       await tx
         .delete(schema.memories)
         .where(
@@ -591,10 +644,14 @@ export async function removeSampleWorkspace(input: {
           ),
         );
     }
+    const change = { organizationId: input.organizationId, actorUserId: input.actorUserId };
+    for (const glossaryId of glossaryIds) await recordGlossaryReset(tx, { ...change, glossaryId });
+    for (const dictionaryId of dictionaryIds)
+      await recordDictionaryChange(tx, { ...change, dictionaryId });
   });
 
   // Best effort: a file another record still points at (for example a job output) stays.
-  const adapter = input.fileStorageAdapter ?? getFileStorageAdapter();
+  const files = getStoredFileStore(input.fileStorageAdapter);
   for (const file of storedFiles) {
     const deleted = await db
       .delete(schema.storedFiles)
@@ -602,7 +659,7 @@ export async function removeSampleWorkspace(input: {
       .then(() => true)
       .catch(() => false);
     if (deleted) {
-      await adapter.delete({ keyOrUrl: file.storageKey }).catch(() => {});
+      await files.delete(file).catch(() => {});
     }
   }
 

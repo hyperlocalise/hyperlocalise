@@ -6,8 +6,8 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/autumn"
 	"github.com/hyperlocalise/hyperlocalise/internal/authz"
+	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
 )
 
 const billingRequestTimeout = 30 * time.Second
@@ -81,7 +81,7 @@ func (api *billingAPI) authorize(w http.ResponseWriter, r *http.Request, capabil
 		writeBillingError(w, r, "resolve_actor", mapOrganizationAccessError(err, billingFailure))
 		return organizationActor{}, false
 	}
-	if !authz.HasCapability(actor.role, capability) {
+	if !authz.HasCapability(actor.Role, capability) {
 		writeBillingError(w, r, "capability", billingFailure(403, forbiddenCode, forbiddenMessage))
 		return organizationActor{}, false
 	}
@@ -97,7 +97,7 @@ func (api *billingAPI) serveResourceUsage(w http.ResponseWriter, r *http.Request
 	if !ok {
 		return
 	}
-	usage, err := countWorkspaceResourceUsage(ctx, api.pool, actor.organizationID)
+	usage, err := countWorkspaceResourceUsage(ctx, api.pool, actor.OrganizationID)
 	if err != nil {
 		writeBillingError(w, r, "count", err)
 		return
@@ -120,7 +120,7 @@ func (api *billingAPI) serveResourceUsageSync(w http.ResponseWriter, r *http.Req
 	}
 	syncCtx, syncCancel := context.WithTimeout(context.WithoutCancel(r.Context()), billingSyncTimeout)
 	defer syncCancel()
-	result, err := syncWorkspaceResourceUsage(syncCtx, api.pool, api.autumn, actor.organizationID)
+	result, err := syncWorkspaceResourceUsage(syncCtx, api.pool, api.autumn, actor.OrganizationID)
 	if err != nil {
 		writeBillingError(w, r, "sync", err)
 		return
@@ -143,11 +143,7 @@ func countWorkspaceResourceUsage(ctx context.Context, db dictionaryDB, organizat
         select
             (select count(*)::int from organization_memberships where organization_id=$1),
             (select count(*)::int from projects where organization_id=$1 and is_active=true),
-            (select count(*)::int from workspace_automations where organization_id=$1 and status <> 'archived'),
-            (select count(*)::int from organization_external_tms_provider_credentials where organization_id=$1)
-                + (select count(*)::int from github_installations where organization_id=$1)
-                + (select count(*)::int from contentful_connections where organization_id=$1 and enabled=true)
-                + (select count(*)::int from connectors where organization_id=$1 and enabled=true)`,
+            (select count(*)::int from workspace_automations where organization_id=$1 and status <> 'archived'),`+countActiveIntegrationsSQL,
 		organizationID).Scan(&usage.Seats, &usage.Projects, &usage.Automations, &usage.Integrations)
 	return usage, err
 }

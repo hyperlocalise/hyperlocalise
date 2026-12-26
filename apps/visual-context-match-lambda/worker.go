@@ -5,9 +5,11 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"log/slog"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/aipolicy"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
+	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
+	"github.com/hyperlocalise/hyperlocalise/internal/servicelog/lambdalog"
 )
 
 const (
@@ -34,7 +36,6 @@ func (e permanentError) Error() string {
 }
 
 type matchWorker struct {
-	logger   *slog.Logger
 	repo     matchRepository
 	objects  *objectstore.Registry
 	detector textDetector
@@ -48,23 +49,34 @@ type matchOutcome struct {
 	decision decisionStats
 }
 
-// Process runs one match process. A returned error asks SQS to redeliver.
-func (w *matchWorker) Process(ctx context.Context, processID string) error {
+// Process runs one match process and returns how it ended, for its log line. A returned error asks
+// SQS to redeliver, as the result's Retry does.
+func (w *matchWorker) Process(ctx context.Context, processID string) (lambdalog.Result, error) {
 	process, ok, err := w.repo.ClaimProcess(ctx, processID)
 	if err != nil {
-		return err
+		return lambdalog.Failed("visual_context_match_failed", "claim", err).Again(), err
 	}
 	if !ok {
-		w.logger.InfoContext(ctx, "visual_context_match_skipped", "process_id", processID)
-		return nil
+		return lambdalog.Skipped("visual_context_match_skipped", "not_claimed"), nil
 	}
+	sourceFileID := ""
+	if process.SourceFileID != nil {
+		sourceFileID = *process.SourceFileID
+	}
+	servicelog.Identify(ctx,
+		"organization_id", process.OrganizationID,
+		"project_id", process.ProjectID,
+		"source_file_id", sourceFileID,
+		"screenshot_id", process.ScreenshotID,
+	)
+	servicelog.NoteContext(ctx, "attempts", process.Attempts, "relocate", process.RelocateBindings)
 	if process.Attempts > maxMatchAttempts {
-		return w.repo.FailProcess(ctx, process.ID, errorCodeProcessingFailed)
+		return w.fail(ctx, process, errorCodeProcessingFailed,
+			lambdalog.FailedCode("visual_context_match_exhausted", "claim", errorCodeProcessingFailed, nil))
 	}
 	outcome, err := w.run(ctx, process)
 	if err == nil {
-		w.logger.InfoContext(ctx, "visual_context_match_completed",
-			"process_id", process.ID,
+		return lambdalog.Completed("visual_context_match_completed",
 			"checked", outcome.checked,
 			"bound", outcome.bound,
 			"ambiguous_regions", outcome.decision.Regions,
@@ -75,22 +87,31 @@ func (w *matchWorker) Process(ctx context.Context, processID string) error {
 			"decision_input_tokens", outcome.decision.InputTokens,
 			"decision_output_tokens", outcome.decision.OutputTokens,
 			"decision_model", outcome.decision.Model,
-		)
-		return nil
+		), nil
 	}
 	var permanent permanentError
 	if errors.As(err, &permanent) {
-		w.logger.WarnContext(ctx, "visual_context_match_rejected", "process_id", process.ID, "error", err)
-		return w.repo.FailProcess(ctx, process.ID, permanent.code)
+		return w.fail(ctx, process, permanent.code,
+			lambdalog.Refused("visual_context_match_rejected", "match", permanent.code, "error", err.Error()))
 	}
 	if process.Attempts >= maxMatchAttempts {
-		w.logger.ErrorContext(ctx, "visual_context_match_exhausted", "process_id", process.ID, "error", err)
-		return w.repo.FailProcess(ctx, process.ID, errorCodeProcessingFailed)
+		return w.fail(ctx, process, errorCodeProcessingFailed, lambdalog.Failed("visual_context_match_exhausted", "match", err))
 	}
-	return err
+	return lambdalog.Failed("visual_context_match_failed", "match", err).AgainUnless(false), err
+}
+
+// fail ends the process with code. The process is tried again when that cannot be saved.
+func (w *matchWorker) fail(ctx context.Context, process claimedProcess, code string, result lambdalog.Result) (lambdalog.Result, error) {
+	if err := w.repo.FailProcess(ctx, process.ID, code); err != nil {
+		return lambdalog.Failed("visual_context_match_failed", "save_failure", err).Again(), err
+	}
+	return result, nil
 }
 
 func (w *matchWorker) run(ctx context.Context, process claimedProcess) (matchOutcome, error) {
+	if process.AIDisabledBy != aipolicy.On {
+		return matchOutcome{}, permanentError{code: aipolicy.CodeDisabled, err: errors.New("AI is switched off")}
+	}
 	if process.ScreenshotStatus != "ready" {
 		return matchOutcome{}, permanentError{code: errorCodeScreenshotNotReady, err: errors.New("screenshot upload is not finalized")}
 	}
@@ -137,7 +158,7 @@ func (w *matchWorker) match(ctx context.Context, processID string, image []byte,
 	}
 	decoded, err := decodeForDecision(image)
 	if err != nil {
-		w.logger.WarnContext(ctx, "visual_context_match_decision_skipped", "process_id", processID, "error", err)
+		w.decider.logger.WarnContext(ctx, "visual_context_match_decision_skipped", "process_id", processID, "error", err)
 		return assigner.finish(nil), stats
 	}
 	decisions, stats := w.decider.decide(ctx, processID, decoded, plan, regions)

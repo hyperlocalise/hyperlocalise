@@ -83,6 +83,27 @@ describe("webhookEndpointAcceptsEvent", () => {
   });
 });
 
+describe("webhookEndpointAcceptsEvent with content events", () => {
+  it("keeps content events from endpoints that did not list them", () => {
+    const event = { type: "file.translated", projectId: "proj-1" };
+    expect(
+      webhookEndpointAcceptsEvent({ eventTypes: [], projectId: null, disabledAt: null }, event),
+    ).toBe(false);
+    expect(
+      webhookEndpointAcceptsEvent(
+        { eventTypes: ["file.translated"], projectId: null, disabledAt: null },
+        event,
+      ),
+    ).toBe(true);
+    expect(
+      webhookEndpointAcceptsEvent(
+        { eventTypes: ["file.translated"], projectId: "proj-2", disabledAt: null },
+        event,
+      ),
+    ).toBe(false);
+  });
+});
+
 describe("nextWebhookAttemptDelayMs", () => {
   it("schedules the first retry after the first failed attempt", () => {
     expect(nextWebhookAttemptDelayMs(1)).toBe(WEBHOOK_RETRY_DELAYS_MS[0]);

@@ -14,15 +14,20 @@
  */
 import { observer } from "mobx-react-lite";
 
-import { ContentEditorQueuePanel } from "@/components/content-editor/queue/content-editor-queue-panel";
+import { isQueueTagSearchEnabled } from "@/packages/content-editor/filtering-strings/queue-filter";
+import { ContentEditorWorkspaceQueuePanel } from "@/components/content-editor/queue/content-editor-workspace-queue-panel";
 
 import { ContentEditorPanelErrorBoundary } from "../../content-editor-panel-error-boundary";
-import { useContentEditorWorkspace } from "../../content-editor-workspace-context";
+import {
+  useContentEditorQueueStore,
+  useContentEditorWorkspace,
+} from "../../content-editor-workspace-context";
 import { readViewInputs, selectToggleSegmentChecked } from "../content-editor-workspace-view-model";
 
 /** The list of strings in the open file. */
 const ContentEditorStringsView = observer(function ContentEditorStringsView() {
   const store = useContentEditorWorkspace();
+  const queue = useContentEditorQueueStore();
   const inputs = readViewInputs(store);
   const { queueSegments, selectedSegment, queueSearch, queueFilter } = inputs;
   const { navigation } = inputs.dependencies;
@@ -37,10 +42,10 @@ const ContentEditorStringsView = observer(function ContentEditorStringsView() {
           : [queueSearch, queueFilter]
       }
     >
-      <ContentEditorQueuePanel
+      <ContentEditorWorkspaceQueuePanel
         segments={queueSegments}
         selectedSegmentId={selectedSegmentId}
-        dirtySegmentIds={selectedSegment ? store.dirtySegmentIds : undefined}
+        dirtySegmentIds={selectedSegment ? store.segments.dirtySegmentIds : undefined}
         onSelectSegment={(segmentId) => {
           navigation.onSelectSegment(segmentId);
           if (selectedSegment && store.viewInputs.isCompact) {
@@ -49,9 +54,15 @@ const ContentEditorStringsView = observer(function ContentEditorStringsView() {
         }}
         search={queueSearch}
         queueFilter={queueFilter}
-        checkedSegmentIds={store.checkedSegmentIds}
+        queueFilterQualifier={inputs.queueFilterQualifier}
+        queueAdvanced={inputs.queueAdvanced}
+        tagsShown={isQueueTagSearchEnabled(store.fileContext.providerKind)}
+        onResetFilters={inputs.onResetQueueFilters}
+        organizationSlug={inputs.organizationSlug}
+        projectId={inputs.projectId}
+        checkedSegmentIds={store.queue.checkedSegmentIds}
         onToggleSegmentChecked={selectToggleSegmentChecked(store)}
-        showSelection={store.selectionMode}
+        showSelection={queue.selectionMode}
         isFetchingPage={inputs.isQueueFetchingPage ?? false}
         isQueueLoading={inputs.isQueueListLoading ?? false}
         pagination={inputs.queuePagination ?? null}

@@ -234,6 +234,34 @@ export function resolveXlsxHeaderColumns(headers: readonly string[]): XlsxHeader
   return columns;
 }
 
+/**
+ * The column import settings map `locale` to, or -1. A mapping for the same tag wins over one
+ * for its language, as header matching ranks them. Mirrors `ExcelColumnScheme.target` in Go.
+ */
+export function xlsxMappedTargetColumn(
+  targets: Readonly<Record<string, number>> | null | undefined,
+  locale: string,
+): number {
+  const want = canonicalLocale(xlsxHeaderSlug(locale));
+  if (!want || !targets) {
+    return -1;
+  }
+  let best = -1;
+  let bestScore = 0;
+  for (const tag of Object.keys(targets).toSorted()) {
+    const column = targets[tag];
+    if (column === undefined || column < 0) {
+      continue;
+    }
+    const score = localeMatchScore(canonicalLocale(xlsxHeaderSlug(tag)), want);
+    if (score > bestScore) {
+      best = column;
+      bestScore = score;
+    }
+  }
+  return best;
+}
+
 /** The best locale column for `locale`, skipping role columns and `exclude`; -1 when none. */
 export function xlsxLocaleColumn(
   columns: XlsxHeaderColumns,

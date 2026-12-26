@@ -247,7 +247,7 @@ Operational notes:
 
 LLM providers are documented in the docs site and currently include `openai`, `azure_openai`, `anthropic`, `lmstudio`, `groq`, `mistral`, `ollama`, `gemini`, `bedrock`, `openrouter`, and `ai_gateway`.
 
-Storage adapters are documented in the docs site and in `internal/i18n/storage/`, with support for `crowdin`, `lilt`, `lokalise`, `phrase`, `poeditor`, and `smartling`.
+Storage adapters are documented in the docs site and in `internal/i18n/storage/`, with support for `crowdin`, `lilt`, `lokalise`, `phrase`, `poeditor`, `pontoon`, `smartling`, `tolgee`, `transifex`, and `weblate`.
 
 ## Development
 

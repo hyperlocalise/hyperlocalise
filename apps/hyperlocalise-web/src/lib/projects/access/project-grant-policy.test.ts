@@ -18,6 +18,7 @@ import {
   grantScopeAllowsLocale,
   grantScopeAllowsLocales,
   isProjectGrantRole,
+  keepOwningTeamManagement,
 } from "@/lib/projects/access/project-grant-policy";
 
 describe("buildProjectGrantScope", () => {
@@ -70,5 +71,28 @@ describe("isProjectGrantRole", () => {
     expect(isProjectGrantRole("reviewer")).toBe(true);
     expect(isProjectGrantRole("admin")).toBe(false);
     expect(isProjectGrantRole(undefined)).toBe(false);
+  });
+});
+
+describe("keepOwningTeamManagement", () => {
+  it("keeps project-wide management for an owning team limited to some languages", () => {
+    const scope = keepOwningTeamManagement(
+      "developer",
+      buildProjectGrantScope("developer", [{ role: "manager", locales: ["fr-FR"] }]),
+    );
+    expect(grantScopeAllowsLocales(scope, "manage", [])).toBe(true);
+    expect(grantScopeAllowsLocale(scope, "edit", "fr-FR")).toBe(true);
+    expect(grantScopeAllowsLocale(scope, "edit", "de-DE")).toBe(false);
+    expect(grantScopeAllowsLocale(scope, "read", "de-DE")).toBe(false);
+  });
+
+  it("gives nothing the workspace role does not allow", () => {
+    const scope = keepOwningTeamManagement(
+      "translator",
+      buildProjectGrantScope("translator", [{ role: "manager", locales: ["fr-FR"] }]),
+    );
+    expect(grantScopeAllowsAny(scope, "manage")).toBe(false);
+    expect(grantScopeAllowsAny(scope, "approve")).toBe(false);
+    expect(grantScopeAllowsLocale(scope, "edit", "fr-FR")).toBe(true);
   });
 });

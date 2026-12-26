@@ -1,0 +1,29 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "lambdalog",
+    srcs = [
+        "lambdalog.go",
+        "result.go",
+    ],
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/servicelog/lambdalog",
+    visibility = ["//:__subpackages__"],
+    deps = [
+        "//internal/servicelog",
+        "@com_github_aws_aws_lambda_go//events",
+        "@com_github_aws_aws_lambda_go//lambdacontext",
+    ],
+)
+
+go_test(
+    name = "lambdalog_test",
+    srcs = ["lambdalog_test.go"],
+    embed = [":lambdalog"],
+    deps = [
+        "//internal/servicelog",
+        "@com_github_aws_aws_lambda_go//events",
+        "@com_github_aws_aws_lambda_go//lambdacontext",
+        "@com_github_jackc_pgx_v5//pgconn",
+        "@com_github_stretchr_testify//require",
+    ],
+)

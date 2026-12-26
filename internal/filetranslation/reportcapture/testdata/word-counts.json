@@ -1,0 +1,278 @@
+[
+ {
+  "text": "Hello world",
+  "words": 2,
+  "without": 10,
+  "with": 11
+ },
+ {
+  "text": "Hello, {name}! You have {count, plural, one {# message} other {# messages}}.",
+  "words": 5,
+  "without": 30,
+  "with": 36
+ },
+ {
+  "text": "<b>Bold</b> and <a href=\"x\">link</a>",
+  "words": 3,
+  "without": 11,
+  "with": 13
+ },
+ {
+  "text": "Price: %s for %1$d items",
+  "words": 3,
+  "without": 14,
+  "with": 16
+ },
+ {
+  "text": "{{user}} signed in ${when}",
+  "words": 2,
+  "without": 8,
+  "with": 9
+ },
+ {
+  "text": "It's a well-known e-mail co-op",
+  "words": 8,
+  "without": 26,
+  "with": 30
+ },
+ {
+  "text": "a < b > c",
+  "words": 3,
+  "without": 5,
+  "with": 9
+ },
+ {
+  "text": "Broken { brace",
+  "words": 2,
+  "without": 12,
+  "with": 14
+ },
+ {
+  "text": "Hello {0} and {name.first}",
+  "words": 2,
+  "without": 8,
+  "with": 9
+ },
+ {
+  "text": "  spaced   out text  ",
+  "words": 3,
+  "without": 13,
+  "with": 15
+ },
+ {
+  "text": "Emoji 👍🏽 test 🇫🇷",
+  "words": 2,
+  "without": 11,
+  "with": 14
+ },
+ {
+  "text": "café naïve",
+  "words": 2,
+  "without": 9,
+  "with": 10
+ },
+ {
+  "text": "3.14 and 1,000 and v2.0",
+  "words": 5,
+  "without": 19,
+  "with": 23
+ },
+ {
+  "text": "{gender, select, male {He} female {She} other {They}} replied",
+  "words": 4,
+  "without": 16,
+  "with": 19
+ },
+ {
+  "text": "{n, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}",
+  "words": 4,
+  "without": 8,
+  "with": 11
+ },
+ {
+  "text": "Today is {d, date, short} at {t, time}",
+  "words": 3,
+  "without": 9,
+  "with": 11
+ },
+ {
+  "text": "{count, number, ::currency/USD} total",
+  "words": 1,
+  "without": 5,
+  "with": 5
+ },
+ {
+  "text": "你好世界",
+  "words": 2,
+  "without": 4,
+  "with": 4
+ },
+ {
+  "text": "こんにちはカタカナ",
+  "words": 2,
+  "without": 9,
+  "with": 9
+ },
+ {
+  "text": "안녕하세요 세계",
+  "words": 2,
+  "without": 7,
+  "with": 8
+ },
+ {
+  "text": "สวัสดีครับ",
+  "words": 2,
+  "without": 7,
+  "with": 7
+ },
+ {
+  "text": "Привет, мир!",
+  "words": 2,
+  "without": 11,
+  "with": 12
+ },
+ {
+  "text": "مرحبا بالعالم",
+  "words": 2,
+  "without": 12,
+  "with": 13
+ },
+ {
+  "text": "<!-- c --> Hi <br/> there",
+  "words": 2,
+  "without": 7,
+  "with": 8
+ },
+ {
+  "text": "don't stop",
+  "words": 2,
+  "without": 9,
+  "with": 10
+ },
+ {
+  "text": "foo_bar baz__qux _",
+  "words": 2,
+  "without": 16,
+  "with": 18
+ },
+ {
+  "text": "hello.world foo:bar",
+  "words": 2,
+  "without": 18,
+  "with": 19
+ },
+ {
+  "text": "line1\nline2\ttab",
+  "words": 3,
+  "without": 13,
+  "with": 15
+ },
+ {
+  "text": "Ü̈ber",
+  "words": 1,
+  "without": 4,
+  "with": 4
+ },
+ {
+  "text": "x { y } z",
+  "words": 2,
+  "without": 2,
+  "with": 3
+ },
+ {
+  "text": "'quoted {text}' here",
+  "words": 2,
+  "without": 12,
+  "with": 14
+ },
+ {
+  "text": "{a} {b}",
+  "words": 0,
+  "without": 0,
+  "with": 0
+ },
+ {
+  "text": "#hashtag # 5",
+  "words": 2,
+  "without": 10,
+  "with": 12
+ },
+ {
+  "text": "ID-123 #42",
+  "words": 3,
+  "without": 9,
+  "with": 10
+ },
+ {
+  "text": "   ",
+  "words": 0,
+  "without": 0,
+  "with": 0
+ },
+ {
+  "text": "",
+  "words": 0,
+  "without": 0,
+  "with": 0
+ },
+ {
+  "text": "—",
+  "words": 0,
+  "without": 1,
+  "with": 1
+ },
+ {
+  "text": "100%",
+  "words": 1,
+  "without": 4,
+  "with": 4
+ },
+ {
+  "text": "U.S.A. is big",
+  "words": 3,
+  "without": 11,
+  "with": 13
+ },
+ {
+  "text": "e.g. this",
+  "words": 2,
+  "without": 8,
+  "with": 9
+ },
+ {
+  "text": "<x id=\"1\"/>Click<x id=\"2\"/>",
+  "words": 1,
+  "without": 5,
+  "with": 5
+ },
+ {
+  "text": "&amp; entity",
+  "words": 2,
+  "without": 11,
+  "with": 12
+ },
+ {
+  "text": "a​b",
+  "words": 2,
+  "without": 3,
+  "with": 3
+ },
+ {
+  "text": "१२३ hindi digits",
+  "words": 3,
+  "without": 14,
+  "with": 16
+ },
+ {
+  "text": "Ǆ test",
+  "words": 2,
+  "without": 5,
+  "with": 6
+ },
+ {
+  "text": "{count, plural, =0 {none} other {{count} items}}",
+  "words": 2,
+  "without": 9,
+  "with": 10
+ }
+]

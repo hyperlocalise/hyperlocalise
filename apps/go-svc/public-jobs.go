@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/authz"
+	"github.com/hyperlocalise/hyperlocalise/internal/nativejob"
 	"github.com/hyperlocalise/hyperlocalise/internal/reporting"
 	"github.com/jackc/pgx/v5"
 )
@@ -64,24 +65,28 @@ type publicJobSourceFile struct {
 }
 
 type publicJobEnvelope struct {
-	ID            string                 `json:"id"`
-	ProjectID     *string                `json:"projectId"`
-	Type          *string                `json:"type"`
-	Status        string                 `json:"status"`
-	CreatedAt     string                 `json:"createdAt"`
-	UpdatedAt     string                 `json:"updatedAt"`
-	CompletedAt   *string                `json:"completedAt"`
-	LastError     *string                `json:"lastError"`
-	Title         *string                `json:"title"`
-	Description   *string                `json:"description"`
-	DueAt         *string                `json:"dueAt"`
-	OwnerEmail    *string                `json:"ownerEmail"`
-	OutputFiles   *[]publicJobOutputFile `json:"outputFiles"`
-	SourceFile    *publicJobSourceFile   `json:"sourceFile"`
-	SourceLocale  *string                `json:"sourceLocale"`
-	TargetLocales *[]string              `json:"targetLocales"`
-	Step          *string                `json:"step"`
-	After         *string                `json:"after"`
+	ID          string                 `json:"id"`
+	ProjectID   *string                `json:"projectId"`
+	Type        *string                `json:"type"`
+	Status      string                 `json:"status"`
+	CreatedAt   string                 `json:"createdAt"`
+	UpdatedAt   string                 `json:"updatedAt"`
+	CompletedAt *string                `json:"completedAt"`
+	LastError   *string                `json:"lastError"`
+	Title       *string                `json:"title"`
+	Description *string                `json:"description"`
+	DueAt       *string                `json:"dueAt"`
+	OwnerEmail  *string                `json:"ownerEmail"`
+	OutputFiles *[]publicJobOutputFile `json:"outputFiles"`
+	// FailedLocales are the languages a finished job did not translate in full, also when it
+	// succeeded; FollowUpJobID is the job that retries them. See nativejob.UnfinishedLocales.
+	FailedLocales []string             `json:"failedLocales"`
+	FollowUpJobID *string              `json:"followUpJobId"`
+	SourceFile    *publicJobSourceFile `json:"sourceFile"`
+	SourceLocale  *string              `json:"sourceLocale"`
+	TargetLocales *[]string            `json:"targetLocales"`
+	Step          *string              `json:"step"`
+	After         *string              `json:"after"`
 	// Delivery is on_time, late, overdue or pending against dueAt; null without a due date,
 	// or for a failed or cancelled job. See reporting.DeliveryStatus.
 	Delivery *string `json:"delivery"`
@@ -337,6 +342,7 @@ func scanPublicJob(row pgx.Row) (publicJobRow, error) {
 }
 
 func (job publicJobRow) envelope() publicJobEnvelope {
+	failedLocales, followUpJobID := nativejob.UnfinishedLocales(job.outcomePayload)
 	return publicJobEnvelope{
 		ID:            job.id,
 		ProjectID:     job.projectID,
@@ -351,6 +357,8 @@ func (job publicJobRow) envelope() publicJobEnvelope {
 		DueAt:         formatOptionalPublicJobTime(job.dueAt),
 		OwnerEmail:    job.ownerEmail,
 		OutputFiles:   publicJobOutputFiles(job.jobType, job.outcomeKind, job.outcomePayload),
+		FailedLocales: failedLocales,
+		FollowUpJobID: followUpJobID,
 		SourceFile:    publicJobSourceFileOf(job.sourceFileID, job.sourcePath, job.sourceBranch),
 		SourceLocale:  job.sourceLocale,
 		TargetLocales: publicJobTargetLocales(job.targetLocales),

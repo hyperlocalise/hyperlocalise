@@ -21,7 +21,7 @@ import { renderWithContentEditorProviders } from "@/components/content-editor/sh
 import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 
 import { ContentEditorQueueToolbar } from "./content-editor-queue-toolbar";
-import { parseTagSearch } from "./content-editor-tag-search";
+import { parseTagSearch } from "@/packages/content-editor/filtering-strings/tag-search";
 
 vi.mock("@/components/content-editor/project-file/project-file-content-editor-api", () => ({
   fetchProjectFileContentEditorLabels: vi.fn(async () => [
@@ -86,7 +86,7 @@ function Harness({
 }
 
 describe("tag search in the content editor search box", () => {
-  it("turns a finished tag: word into a tag filter chip and keeps the text search", async () => {
+  it("turns a finished tag: word into a Labels filter and keeps the text search", async () => {
     const user = userEvent.setup();
     const onSearch = vi.fn();
     const onAdvanced = vi.fn();
@@ -101,7 +101,7 @@ describe("tag search in the content editor search box", () => {
     });
     expect(onSearch).not.toHaveBeenCalledWith(expect.stringContaining("tag:"));
     expect(box).toHaveValue("save ");
-    expect(screen.getByRole("group", { name: "Filtered by tags" })).toHaveTextContent("checkout");
+    expect(screen.getByRole("button", { name: "Filter queue 1" })).toBeInTheDocument();
   });
 
   it("suggests the project's tags and picks one with the keyboard", async () => {
@@ -122,71 +122,12 @@ describe("tag search in the content editor search box", () => {
     expect(box).toHaveValue("");
   });
 
-  it("removes a tag filter from its chip, and a quick filter keeps the tags", async () => {
-    const user = userEvent.setup();
-    const onAdvanced = vi.fn();
-    renderWithContentEditorProviders(
-      <Harness
-        onAdvanced={onAdvanced}
-        initialAdvanced={{
-          includeLabelIds: ["checkout", "release-7"],
-          includeLabelMode: "include_all",
-          stringType: "plain",
-        }}
-      />,
-    );
-
-    // Other advanced filters are set, so the button names the advanced filter.
-    expect(screen.getByRole("button", { name: "Filter queue" })).toHaveTextContent(
-      "Advanced Filter",
-    );
-    await user.click(screen.getByRole("button", { name: "Filter queue" }));
-    await user.click(screen.getByRole("menuitem", { name: "Hidden" }));
-    expect(onAdvanced).toHaveBeenLastCalledWith({
-      includeLabelIds: ["checkout", "release-7"],
-      includeLabelMode: "include_all",
-    });
-
-    await user.click(screen.getByRole("button", { name: "Remove tag filter checkout" }));
-    expect(onAdvanced).toHaveBeenLastCalledWith({
-      includeLabelIds: ["release-7"],
-      includeLabelMode: "include_all",
-    });
-    await user.click(screen.getByRole("button", { name: "Remove tag filter release-7" }));
-    expect(onAdvanced).toHaveBeenLastCalledWith(undefined);
-  });
-
-  it("shows chosen tags as pills inside the search box, and Backspace in an empty box removes the last", async () => {
-    const user = userEvent.setup();
-    const onAdvanced = vi.fn();
-    renderWithContentEditorProviders(
-      <Harness
-        onAdvanced={onAdvanced}
-        initialAdvanced={{
-          includeLabelIds: ["checkout", "release-7"],
-          includeLabelMode: "include_all",
-        }}
-      />,
-    );
-
-    const box = screen.getByRole("combobox", { name: /Search segments/ });
-    const pills = screen.getByRole("group", { name: "Filtered by tags" });
-    expect(box.closest("[data-slot=input-group]")).toContainElement(pills);
-
-    await user.click(box);
-    await user.keyboard("{Backspace}");
-    expect(onAdvanced).toHaveBeenLastCalledWith({
-      includeLabelIds: ["checkout"],
-      includeLabelMode: "include_all",
-    });
-  });
-
   it("leaves Crowdin projects' search box as plain text search", async () => {
     const user = userEvent.setup();
     const onSearch = vi.fn();
     renderWithContentEditorProviders(<Harness providerKind="crowdin" onSearch={onSearch} />);
 
-    const box = screen.getByRole("textbox", { name: /Search segments/ });
+    const box = screen.getByRole("searchbox", { name: /Search segments/ });
     await user.type(box, "tag:a ");
     await waitFor(() => expect(onSearch).toHaveBeenLastCalledWith("tag:a "));
   });

@@ -77,7 +77,7 @@ func (c *microsoftErrorCode) UnmarshalJSON(b []byte) error {
 	n, err := strconv.Atoi(s)
 	if err != nil {
 		*c = 0
-		return nil
+		return nil //nolint:nilerr // an unknown code reads as 0
 	}
 	*c = microsoftErrorCode(n)
 	return nil

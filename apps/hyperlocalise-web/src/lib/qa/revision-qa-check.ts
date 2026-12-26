@@ -24,6 +24,7 @@ export type TranslationRevisionQaTrigger =
   | "editor_save"
   | "editor_approve"
   | "editor_status"
+  | "editor_replace"
   | "translation_job";
 
 /**

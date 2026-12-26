@@ -10,13 +10,18 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, count, desc, eq, inArray, isNotNull, isNull, max, sql } from "drizzle-orm";
+import { and, count, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 
 import { enqueueJobUpdatedActivity } from "@/lib/activity-log/job-automation-events";
 import { db, schema, type DatabaseClient } from "@/lib/database/client";
 import { updateJobs } from "@/lib/job-change-events/job-writes";
-import { leastBusy, takeRoundRobinTurn } from "@/lib/visual-workflows/runtime/assignment-actions";
+import {
+  leastBusy,
+  takeRoundRobinTurn,
+  withTimeFirst,
+} from "@/lib/visual-workflows/runtime/assignment-actions";
 
+import { loadAvailabilityNow } from "./availability";
 import { notifyTaskNobodyCouldTake } from "./job-notifications";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
 
@@ -43,11 +48,13 @@ export type AutoAssignOutcome =
  * Gives an open `auto` task that nobody owns to one eligible person, picked with the task's
  * strategy as **Pick assignee** picks (`runtime/assignment-actions.ts`):
  *
- * - `least_busy`: the person with the fewest open jobs, a tie going to whoever comes first;
+ * - `least_busy`: the person with the fewest open jobs, a tie going to whoever said they have
+ *   time for more work, then to whoever comes first;
  * - `round_robin`: the next person in turn. A task made by a workflow step shares that step's
  *   turn; any other task goes to whoever was last given an `auto` task longest ago;
  * - `first`: whoever comes first in the audience.
  *
+ * People who are away today are not picked (`availability.ts`), but may still claim the task.
  * `leaveOut` are people not to pick this time, such as the person who just gave the task back.
  * If nobody can take it the task becomes a `claim` task: everyone eligible is told it is
  * available, and its creator and the localization managers that nobody could be given it.
@@ -77,13 +84,15 @@ export async function autoAssignTask(input: {
   }
 
   const leaveOut = new Set(input.leaveOut ?? []);
-  const pool = (
+  const eligible = (
     await listEligibleTaskOwnersInOrder({
       organizationId: input.organizationId,
       jobId: job.id,
       database,
     })
   ).filter((userId) => !leaveOut.has(userId));
+  const { away, hasTime } = await loadAvailabilityNow({ userIds: eligible, database });
+  const pool = eligible.filter((userId) => !away.has(userId));
 
   if (pool.length === 0) {
     const [switched] = await updateJobs(database, {
@@ -108,6 +117,7 @@ export async function autoAssignTask(input: {
     organizationId: input.organizationId,
     strategy,
     pool,
+    hasTime,
     metadata: readMetadata(job.inputPayload),
   });
 
@@ -234,6 +244,7 @@ async function pickOwner(input: {
   organizationId: string;
   strategy: TaskAutoStrategy;
   pool: string[];
+  hasTime: ReadonlySet<string>;
   metadata: Record<string, unknown>;
 }): Promise<string> {
   const { database, pool } = input;
@@ -252,7 +263,10 @@ async function pickOwner(input: {
         ),
       )
       .groupBy(schema.jobs.ownerUserId);
-    return leastBusy(pool, new Map(rows.map((row) => [row.ownerUserId!, row.value])));
+    return leastBusy(
+      withTimeFirst(pool, input.hasTime),
+      new Map(rows.map((row) => [row.ownerUserId!, row.value])),
+    );
   }
 
   const visualWorkflowId = readString(input.metadata.visualWorkflowId);
@@ -266,9 +280,16 @@ async function pickOwner(input: {
     });
   }
   // No workflow step to keep the turn: whoever was last given an `auto` task longest ago, and
-  // anyone never given one first.
+  // anyone never given one first. When a task was given is when its owner last changed: its
+  // `updatedAt` also moves with every edit, and when it is marked done. Change events are deleted
+  // after a while, and the job's creation then stands in.
+  const givenAt = sql`max(coalesce((
+    select max(given.occurred_at) from job_change_events given
+    where given.job_id = "jobs"."id"
+      and given.type = 'job.assignee_changed' and given.assignee_type = 'user'
+  ), "jobs"."created_at"))`.mapWith(schema.jobs.createdAt);
   const lastGiven = await database
-    .select({ ownerUserId: schema.jobs.ownerUserId, at: max(schema.jobs.updatedAt) })
+    .select({ ownerUserId: schema.jobs.ownerUserId, at: givenAt })
     .from(schema.jobs)
     .where(
       and(
@@ -277,9 +298,8 @@ async function pickOwner(input: {
         inArray(schema.jobs.ownerUserId, pool),
       ),
     )
-    .groupBy(schema.jobs.ownerUserId)
-    .orderBy(desc(sql`max(${schema.jobs.updatedAt})`));
-  const given = new Map(lastGiven.map((row) => [row.ownerUserId!, row.at?.getTime() ?? 0]));
+    .groupBy(schema.jobs.ownerUserId);
+  const given = new Map(lastGiven.map((row) => [row.ownerUserId!, row.at.getTime()]));
   const never = pool.find((userId) => !given.has(userId));
   if (never) {
     return never;

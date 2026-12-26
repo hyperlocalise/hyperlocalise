@@ -43,10 +43,10 @@ const cancelledJobFields = {
  * Cancels an open native job. Provider mirrors are excluded: a local cancel
  * would leave the remote task active until the next sync overwrites it.
  *
- * Without `cascade` a task that comes after the job opens once it is cancelled, as when it is
- * marked done: that skips a step. With `cascade` every unfinished job that comes after it,
- * following `after_job_id` forward, is cancelled too, in the same transaction, so none of them
- * opens (`openWaitingTasks` only opens a task whose earlier job is finished).
+ * Without `cascade` a task that comes after the job keeps waiting: only a job marked done opens
+ * the next (`waiting-task.ts`), and the job's maker hears it was cancelled
+ * (`job-notifications.ts`). With `cascade` every unfinished job that comes after it, following
+ * `after_job_id` forward, is cancelled too, in the same transaction.
  */
 export async function cancelNativeJob(input: {
   organizationId: string;
@@ -64,6 +64,8 @@ export async function cancelNativeJob(input: {
       set: cancelledSet("cancelled_by_user", "Cancelled by user"),
       where: and(eq(schema.jobs.id, input.jobId), input.accessWhere, openNativeJobWhere(tx)),
       returning: cancelledJobFields,
+      // The change event names who cancelled, so they are not told about their own action.
+      actorUserId: input.actorUserId,
     });
     if (!root || !input.cascade) {
       return { root, later: [] };
@@ -83,6 +85,7 @@ export async function cancelNativeJob(input: {
               openNativeJobWhere(tx),
             ),
             returning: cancelledJobFields,
+            actorUserId: input.actorUserId,
           });
     return { root, later };
   };

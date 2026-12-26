@@ -27,32 +27,20 @@ import { IntegrationCard } from "@/components/marketing/integrations/integration
 import { IntegrationCtaSection } from "@/components/marketing/integrations/integration-cta-section";
 import { MarketingFooter } from "@/components/marketing/marketing-footer";
 import { footerColumns } from "@/components/marketing/marketing-page-content";
+import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
-import { Column } from "@/components/ui/layout/column";
-import { Columns } from "@/components/ui/layout/columns";
+import { Grid } from "@/components/ui/layout/grid";
+import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Separator } from "@/components/ui/separator";
 import { Input } from "@/components/ui/input";
 import { TypographyH1, TypographyMuted, TypographyP } from "@/components/ui/typography";
-import { cn } from "@/lib/primitives/cn";
 
 type IntegrationsIndexPageProps = {
   integrations: MarketingIntegration[];
   lang: string;
   categoryLabels: { id: IntegrationCategory; label: string }[];
 };
-
-function groupIntegrationsIntoTriples(
-  integrations: MarketingIntegration[],
-): MarketingIntegration[][] {
-  const rows: MarketingIntegration[][] = [];
-
-  for (let index = 0; index < integrations.length; index += 3) {
-    rows.push(integrations.slice(index, index + 3));
-  }
-
-  return rows;
-}
 
 export function IntegrationsIndexPage({
   integrations,
@@ -77,11 +65,16 @@ export function IntegrationsIndexPage({
     });
   }, [activeCategory, deferredQuery, integrations]);
 
-  const rows = groupIntegrationsIntoTriples(filteredIntegrations);
-
   return (
     <Box background="canvas" width="full">
-      <main className="mx-auto min-h-screen max-w-7xl text-foreground">
+      <Box
+        tagName="main"
+        centered
+        minHeight="screen"
+        maxWidth="page"
+        textColor="foreground"
+        data-testid="page-integrations"
+      >
         <Rows spacing="0">
           <Box paddingX="3u" paddingTop="6u" paddingBottom="4u">
             <Rows spacing="2u">
@@ -101,56 +94,51 @@ export function IntegrationsIndexPage({
                 />
               </div>
 
-              <div className="flex flex-wrap gap-2">
-                <button
-                  className={cn(
-                    "rounded-full border px-3 py-1.5 text-sm transition-colors",
-                    activeCategory === "all"
-                      ? "border-foreground bg-foreground text-background"
-                      : "border-border text-muted-foreground hover:text-foreground",
-                  )}
+              <Row spacing="1u" wrap="wrap" width="content" alignX="start" alignY="center">
+                <Button
+                  variant="pill"
+                  size="sm"
+                  aria-pressed={activeCategory === "all"}
+                  data-active={activeCategory === "all" ? "" : undefined}
+                  height="content"
                   onClick={() => setActiveCategory("all")}
-                  type="button"
                 >
                   {copy.filterAll}
-                </button>
+                </Button>
                 {categoryLabels.map((category) => (
-                  <button
+                  <Button
                     key={category.id}
-                    className={cn(
-                      "rounded-full border px-3 py-1.5 text-sm transition-colors",
-                      activeCategory === category.id
-                        ? "border-foreground bg-foreground text-background"
-                        : "border-border text-muted-foreground hover:text-foreground",
-                    )}
+                    variant="pill"
+                    size="sm"
+                    aria-pressed={activeCategory === category.id}
+                    data-active={activeCategory === category.id ? "" : undefined}
+                    height="content"
                     onClick={() => setActiveCategory(category.id)}
-                    type="button"
                   >
                     {category.label}
-                  </button>
+                  </Button>
                 ))}
-              </div>
+              </Row>
             </Rows>
           </Box>
 
           <Box paddingX="3u" paddingBottom="8u">
             {filteredIntegrations.length > 0 ? (
-              <Rows spacing="4u">
-                {rows.map((rowIntegrations, rowIndex) => (
-                  <Columns key={rowIndex} collapseBelow="medium" spacing="3u">
-                    {rowIntegrations.map((integration) => (
-                      <Column key={integration.slug} width="1/3">
-                        <IntegrationCard
-                          categoryLabel={getCategoryLabelForIntegration(lang, integration.category)}
-                          comingSoonLabel={copy.comingSoon}
-                          integration={integration}
-                          lang={lang}
-                        />
-                      </Column>
-                    ))}
-                  </Columns>
-                ))}
-              </Rows>
+              // Below medium, keep 3u between cards and 4u after every third card.
+              <div className="max-md:[&>[data-slot=grid]]:gap-y-6">
+                <Grid columns={{ base: 1, medium: 3 }} spacingX="3u" spacingY="4u">
+                  {filteredIntegrations.map((integration) => (
+                    <div key={integration.slug} className="max-md:nth-[3n+4]:pt-2">
+                      <IntegrationCard
+                        categoryLabel={getCategoryLabelForIntegration(lang, integration.category)}
+                        comingSoonLabel={copy.comingSoon}
+                        integration={integration}
+                        lang={lang}
+                      />
+                    </div>
+                  ))}
+                </Grid>
+              </div>
             ) : (
               <TypographyMuted alignment="center" size="medium">
                 {copy.emptyState}
@@ -171,7 +159,7 @@ export function IntegrationsIndexPage({
             <MarketingFooter columns={footerColumns} />
           </Box>
         </Rows>
-      </main>
+      </Box>
     </Box>
   );
 }

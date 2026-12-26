@@ -12,42 +12,25 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { createContext, use, useCallback, useMemo, type ReactNode } from "react";
+import { useCallback, useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
-import { toast } from "sonner";
 
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { createDictionaryClient } from "@/lib/spellcheck-dictionary/client";
 
+import type {
+  AddSpellcheckWordOptions,
+  AttachedSpellcheckDictionary,
+  SpellcheckDictionaryContextValue,
+} from "@/packages/content-editor/showing-checks/spellcheck-dictionary";
+
 import { spellcheckDictionaryContextMessages } from "./spellcheck-dictionary-context.messages";
 
-export type AttachedSpellcheckDictionary = {
-  id: string;
-  name: string;
-  status: string;
-  priority: number;
-};
-
-export type SpellcheckDictionaryContextValue = {
-  acceptedWords: string[];
-  defaultDictionaryId: string | null;
-  canAddWords: boolean;
-  addWord: (word: string) => Promise<void>;
-  isAdding: boolean;
-};
-
-const SpellcheckDictionaryContext = createContext<SpellcheckDictionaryContextValue>({
-  acceptedWords: [],
-  defaultDictionaryId: null,
-  canAddWords: false,
-  addWord: async () => undefined,
-  isAdding: false,
-});
-
-export function useSpellcheckDictionaryContext() {
-  return use(SpellcheckDictionaryContext);
+function isWordExistsError(error: unknown) {
+  return error instanceof GoSvcClientError && error.code === "dictionary_word_exists";
 }
 
 export function useProjectSpellcheckDictionary(input: {
@@ -57,6 +40,8 @@ export function useProjectSpellcheckDictionary(input: {
   canWriteDictionaries?: boolean;
   /** False where the project's dictionaries are closed to the person; nothing is asked for. */
   enabled?: boolean;
+  /** The words from live sync. REST is asked only without them. */
+  synced?: { acceptedWords: string[]; caseSensitiveWords: string[] } | null;
 }): SpellcheckDictionaryContextValue {
   const intl = useIntl();
   const queryClient = useQueryClient();
@@ -64,10 +49,12 @@ export function useProjectSpellcheckDictionary(input: {
   const dictionaryClient = useMemo(() => createDictionaryClient(goSvcClient), [goSvcClient]);
   const trimmedLocale = input.locale.trim();
 
+  const { synced } = input;
   const resolvedQuery = useQuery({
     queryKey: ["project-spellcheck-words", input.organizationSlug, input.projectId, trimmedLocale],
     enabled:
       input.enabled !== false &&
+      !synced &&
       Boolean(input.organizationSlug && input.projectId && trimmedLocale),
     queryFn: async () => {
       try {
@@ -108,24 +95,44 @@ export function useProjectSpellcheckDictionary(input: {
     },
   });
 
-  const defaultDictionary = useMemo(() => {
-    const attached = (attachmentsQuery.data ?? []).filter(
-      (dictionary) => dictionary.status === "active",
-    );
-    return attached[0] ?? null;
-  }, [attachmentsQuery.data]);
+  const activeDictionaries = useMemo(
+    () =>
+      (attachmentsQuery.data ?? [])
+        .filter((dictionary) => dictionary.status === "active")
+        .toSorted((a, b) => a.priority - b.priority),
+    [attachmentsQuery.data],
+  );
+  const defaultDictionary = activeDictionaries[0] ?? null;
 
   const addMutation = useMutation({
-    mutationFn: async (word: string) => {
-      if (!defaultDictionary) {
+    mutationFn: async ({ word, options }: { word: string; options: AddSpellcheckWordOptions }) => {
+      const target =
+        activeDictionaries.find((dictionary) => dictionary.id === options.dictionaryId) ??
+        defaultDictionary;
+      if (!target) {
         throw new Error(intl.formatMessage(spellcheckDictionaryContextMessages.noDictionary));
       }
+      const param = { organizationSlug: input.organizationSlug, dictionaryId: target.id };
 
       try {
-        await dictionaryClient.addWord({
-          param: { organizationSlug: input.organizationSlug, dictionaryId: defaultDictionary.id },
-          json: { locale: trimmedLocale, word },
-        });
+        try {
+          await dictionaryClient.addWord({ param, json: { locale: trimmedLocale, word } });
+        } catch (error) {
+          // Someone else added it since the editor loaded. The other locales may still need it.
+          if (!options.allLocales || !isWordExistsError(error)) throw error;
+        }
+        if (options.allLocales) {
+          const { dictionary } = await dictionaryClient.get({ param });
+          const others = (dictionary.localeCounts ?? [])
+            .map((entry) => entry.locale)
+            .filter((locale) => locale !== trimmedLocale);
+          for (const locale of others) {
+            await dictionaryClient.importWords({
+              param,
+              json: { locale, content: word, origin: "paste" },
+            });
+          }
+        }
       } catch (error) {
         throw new Error(
           goSvcErrorMessage(
@@ -135,61 +142,45 @@ export function useProjectSpellcheckDictionary(input: {
           { cause: error },
         );
       }
-      return { word, dictionaryName: defaultDictionary.name };
     },
-    onSuccess: async (result) => {
-      toast.success(
-        intl.formatMessage(spellcheckDictionaryContextMessages.addSuccess, {
-          word: result.word,
-          dictionary: result.dictionaryName,
-        }),
-      );
-      await queryClient.invalidateQueries({
+    // Also after a refusal: a word that someone else added must stop being flagged here.
+    // Not waited for, so the list of checks says "Added" before the word goes from it.
+    onSettled: () => {
+      void queryClient.invalidateQueries({
         queryKey: ["project-spellcheck-words", input.organizationSlug, input.projectId],
       });
-    },
-    onError: (error) => {
-      toast.error(
-        goSvcErrorMessage(error, intl.formatMessage(spellcheckDictionaryContextMessages.addFailed)),
-      );
     },
   });
 
   const addWord = useCallback(
-    async (word: string) => {
-      await addMutation.mutateAsync(word);
+    async (word: string, options: AddSpellcheckWordOptions = {}) => {
+      await addMutation.mutateAsync({ word, options });
     },
     [addMutation],
   );
 
   return useMemo(
     () => ({
-      acceptedWords: resolvedQuery.data?.words ?? [],
+      acceptedWords: synced?.acceptedWords ?? resolvedQuery.data?.words ?? [],
+      caseSensitiveWords:
+        synced?.caseSensitiveWords ?? resolvedQuery.data?.caseSensitiveWords ?? [],
+      dictionaries: activeDictionaries,
       defaultDictionaryId: defaultDictionary?.id ?? null,
+      locale: trimmedLocale,
       canAddWords: Boolean(input.canWriteDictionaries && defaultDictionary),
       addWord,
       isAdding: addMutation.isPending,
     }),
     [
+      activeDictionaries,
       addMutation.isPending,
       addWord,
       defaultDictionary,
       input.canWriteDictionaries,
+      resolvedQuery.data?.caseSensitiveWords,
       resolvedQuery.data?.words,
+      synced,
+      trimmedLocale,
     ],
-  );
-}
-
-export function SpellcheckDictionaryProvider({
-  value,
-  children,
-}: {
-  value: SpellcheckDictionaryContextValue;
-  children: ReactNode;
-}) {
-  return (
-    <SpellcheckDictionaryContext.Provider value={value}>
-      {children}
-    </SpellcheckDictionaryContext.Provider>
   );
 }

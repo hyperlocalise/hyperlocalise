@@ -16,9 +16,9 @@ import (
 	"testing"
 	"time"
 
-	sdkcrowdin "github.com/crowdin/crowdin-api-client-go/crowdin"
 	"github.com/crowdin/crowdin-api-client-go/crowdin/model"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/storage"
+	"github.com/hyperlocalise/hyperlocalise/internal/tmsapi"
 )
 
 func TestParseProjectID(t *testing.T) {
@@ -321,69 +321,6 @@ func TestExcludedTargetLanguagesDiffer(t *testing.T) {
 				t.Fatalf("excludedTargetLanguagesDiffer() = %v, want %v", got, tc.want)
 			}
 		})
-	}
-}
-
-func TestJoinURLPath(t *testing.T) {
-	tests := []struct {
-		name   string
-		prefix string
-		path   string
-		want   string
-	}{
-		{name: "empty prefix", prefix: "", path: "/api/v2/projects", want: "/api/v2/projects"},
-		{name: "prefix and path", prefix: "/proxy", path: "/api/v2/projects", want: "/proxy/api/v2/projects"},
-		{name: "already trimmed", prefix: "/proxy/", path: "api/v2/projects", want: "/proxy/api/v2/projects"},
-	}
-
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			if got := joinURLPath(tc.prefix, tc.path); got != tc.want {
-				t.Fatalf("joinURLPath() = %q, want %q", got, tc.want)
-			}
-		})
-	}
-}
-
-func TestAPIBaseURLRoundTripperRewritesCloudHost(t *testing.T) {
-	var seenPath string
-	var seenHost string
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		seenPath = r.URL.Path
-		seenHost = r.Host
-		w.WriteHeader(http.StatusNoContent)
-	}))
-	defer server.Close()
-
-	overrideURL := server.URL + "/proxy"
-	parsed, err := url.Parse(overrideURL)
-	if err != nil {
-		t.Fatalf("parse override url: %v", err)
-	}
-
-	rt := &apiBaseURLRoundTripper{base: http.DefaultTransport, override: parsed, cloudHost: "api.crowdin.com"}
-	client := &http.Client{Transport: rt}
-	req, err := http.NewRequest(http.MethodGet, "https://api.crowdin.com/api/v2/projects", nil)
-	if err != nil {
-		t.Fatalf("new request: %v", err)
-	}
-
-	resp, err := client.Do(req)
-	if err != nil {
-		t.Fatalf("do request: %v", err)
-	}
-	defer func() {
-		if err := resp.Body.Close(); err != nil {
-			t.Fatalf("close response body: %v", err)
-		}
-	}()
-	_, _ = io.Copy(io.Discard, resp.Body)
-
-	if seenPath != "/proxy/api/v2/projects" {
-		t.Fatalf("unexpected rewritten path: %q", seenPath)
-	}
-	if seenHost != parsed.Host {
-		t.Fatalf("unexpected rewritten host: %q", seenHost)
 	}
 }
 
@@ -894,16 +831,12 @@ func newCrowdinHTTPClientForTest(t *testing.T) (*HTTPClient, *http.ServeMux, fun
 		t.Fatalf("parse server url: %v", err)
 	}
 	httpClient := server.Client()
-	httpClient.Transport = &apiBaseURLRoundTripper{
-		base:      httpClient.Transport,
-		override:  overrideURL,
-		cloudHost: "api.crowdin.com",
-	}
-	sdkClient, err := sdkcrowdin.NewClient("token", sdkcrowdin.WithHTTPClient(httpClient))
+	httpClient.Transport = tmsapi.CrowdinTransport(httpClient.Transport, overrideURL)
+	sdk, err := tmsapi.NewCrowdinSDK("token", httpClient)
 	if err != nil {
 		t.Fatalf("new sdk client: %v", err)
 	}
-	return &HTTPClient{client: sdkClient, httpClient: httpClient}, mux, server.Close
+	return &HTTPClient{client: sdk.Client, httpClient: httpClient}, mux, server.Close
 }
 
 func assertRequest(t *testing.T, r *http.Request, method, requestURI string) {
@@ -954,4 +887,48 @@ type roundTripFunc func(*http.Request) (*http.Response, error)
 
 func (f roundTripFunc) RoundTrip(req *http.Request) (*http.Response, error) {
 	return f(req)
+}
+
+func TestHTTPClientUpsertTranslationsWithoutContext(t *testing.T) {
+	client, mux, teardown := newCrowdinHTTPClientForTest(t)
+	defer teardown()
+
+	mux.HandleFunc("/api/v2/projects/123/strings", func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = io.WriteString(w, `{"data":[
+			{"data":{"id":1,"identifier":"hello","context":"A note for translators"}},
+			{"data":{"id":2,"identifier":"open","context":"verb"}},
+			{"data":{"id":3,"identifier":"open","context":"state"}},
+			{"data":{"id":4,"identifier":"files","text":{"one":"%d file","other":"%d files"},"hasPlurals":true}}
+		]}`)
+	})
+	var sent []string
+	mux.HandleFunc("/api/v2/projects/123/translations", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet {
+			_, _ = io.WriteString(w, `{"data":[]}`)
+			return
+		}
+		body, err := io.ReadAll(r.Body)
+		if err != nil {
+			t.Errorf("read body: %v", err)
+		}
+		sent = append(sent, strings.TrimSpace(string(body)))
+		w.WriteHeader(http.StatusCreated)
+		_, _ = io.WriteString(w, `{"data":{"id":91}}`)
+	})
+
+	result, err := client.UpsertTranslations(context.Background(), UpsertTranslationsInput{ProjectID: "123", Entries: []StringTranslation{
+		{Key: "files", Locale: "fr", Value: "%d fichiers"},
+		{Key: "open", Locale: "fr", Value: "Ouvrir"},
+		{Key: "hello", Locale: "fr", Value: "Bonjour"},
+	}})
+	if err != nil {
+		t.Fatalf("upsert translations: %v", err)
+	}
+	if want := []string{`{"stringId":1,"languageId":"fr","text":"Bonjour"}`}; !reflect.DeepEqual(sent, want) {
+		t.Errorf("sent = %q, want %q", sent, want)
+	}
+	if !reflect.DeepEqual(result.Applied, []int{2}) || len(result.Conflicts) != 2 ||
+		result.Conflicts[0].Reason != "plural_source_string" || result.Conflicts[1].Reason != "source_string_not_found" {
+		t.Errorf("result = %+v, want one saved text and a conflict for each of the others", result)
+	}
 }

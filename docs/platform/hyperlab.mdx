@@ -6,8 +6,6 @@ description: "Run A/B tests and feature flags for localized content with Hyperla
 
 Hyperlab lets you test changes on your website or app with real visitors in each market, then keep the version that works. Show a new headline to visitors in Japan, try two checkout buttons with paid users, or ship a different set of translations to half your audience.
 
-If **Hyperlab** is not in your workspace sidebar, ask [support](/platform/help/contact-support) to turn it on.
-
 ## How a test fits together
 
 | Part | What it is |
@@ -28,42 +26,92 @@ Everyone in the workspace can view Hyperlab. The **Admin**, **Localization manag
 
 ## Create a flag
 
-Open **Hyperlab** → **Flags** and select **New flag**.
+Open **Hyperlab** → **Flags**, or **Flags** in a project's **Releases**, and select **New flag**. Flags belong to the workspace, so every project sees the same list.
 
-- **Name on the site.** A short lowercase name your developer uses, such as `japan-checkout-cta`.
-- **How you will use it.** Choose **Used in a test** to try versions. Choose **Always-on setting** for a value the site should always read, and enter that value as JSON.
-- **Note.** Optional, for your team.
+- **Flag key.** A short lowercase name your developer uses, such as `japan-checkout-cta`. It can't be renamed.
+- **Type.** Choose **Experiment** to try versions. Choose **Always-on setting** for a JSON value the site should always read.
+- **Description.** Optional, for your team.
+
+The list shows the experiment each flag is used in, or its value. Narrow it to **Used in this project** (in Releases) or **Unused**, or filter by type and experiment status.
+
+### Edit a flag
+
+- **Variant assignments** lists every version that uses the flag, across experiments. Add the flag to a version, turn it on or off there, give it a JSON value, or remove it. A change to a running experiment reaches visitors within a minute, and is refused when it would break the experiment.
+- **JSON value** is what an always-on setting returns. Saving updates every app that reads the flag within a minute. Text that is not valid JSON, or an object with the same key twice, can't be saved.
+- If a save fails, what you entered stays on the page so you can try again.
+
+You can't delete a flag that an experiment uses, drafts and archived experiments included. The page lists the experiments to change first.
 
 ## Create an audience
 
-Open **Hyperlab** → **Audiences** and select **New audience**. Name the group, such as `Visitors in Japan`, then add rules your site already knows about each visitor, such as `country is JP` or `plan is paid`.
+Open **Hyperlab** → **Audiences**, or **Audiences** in a project's **Releases**, and select **New audience**. Name the group, such as `Visitors in Japan`, then add rules your site already knows about each visitor, such as `country is JP` or `plan is paid`.
 
 - Choose **Match all rules** or **Match any rule**.
 - For several values in one rule, separate them with commas.
+- Without rules, every visitor matches.
+- **Test a visitor** checks sample values against the rules on the page, saved or not. It starts nothing.
 
 Save the audience once and reuse it in any experiment.
 
+### Edit a shared audience
+
+An audience belongs to the workspace, so an edit changes every experiment that uses it. **Used by** lists those experiments and their projects. Projects you can't open are counted, not named.
+
+When an experiment uses the audience, **Review changes** compares the current and new rules and shows which experiments change now and which use the rules when they start. If another experiment starts to use the audience before you confirm, you review again. If someone else saved the audience in the meantime, you choose their version or yours.
+
+You can't delete an audience that an experiment uses, drafts and archived experiments included. Pick another audience in those experiments first.
+
 ## Create an experiment
 
-Open **Hyperlab** → **Experiments** and select **New experiment**.
+Open **Hyperlab** → **Experiments** and select **New experiment**. There are three steps, and you can go back without losing anything.
 
-1. **Name and schedule.** Enter a name, such as `Japan checkout headline`, and pick a type:
+1. **Content.** Enter a name, such as `Japan checkout headline`, and pick a type:
    - **On or off**: show a change to some visitors; everyone else stays on the current site.
-   - **A/B test**: show two or more versions and keep the one that works.
+   - **A/B test**: show two or more versions and keep the one that works. One version is the **control**: what visitors get today.
 
-   Set the start and end date, time, and timezone.
-2. **Who sees it, and how many.** Leave the audience on **Everyone**, or pick a saved audience. Set **Share of visitors**: 100% means everyone in the audience can enter the test.
-3. **Versions.** Add each version, give it a short name such as `new-headline`, and attach the flags it should turn on. Set **How traffic is split**; the shares must add up to 100%. 50% and 50% is an even A/B test.
-4. **String distribution.** Optionally bind a version to a [CDN distribution](/platform/developers/cdn-distributions#hyperlab), so visitors in that version load a different set of translations.
-5. Select **Turn on**.
+   Give each version a short name such as `new-headline`, and attach the flags it should turn on. A flag can have its own value for each version. You can also link a version to a [CDN distribution](/platform/developers/cdn-distributions#hyperlab), so its visitors load a different set of translations. Your site finds the translations through a flag, so a version that links one needs a flag turned on.
+2. **Audience and traffic.** Leave the audience on **Everyone**, or pick a saved audience. Without a shared audience, each version can have its own. Set **Share of visitors**: 100% means everyone in the audience can enter the test. Set how traffic is split; the shares must add up to 100%. Then set the start, end, and timezone. When clocks go back, some times happen twice; choose which one you mean.
+3. **Review.** Check the summary, the translation differences, and the languages each version has. An experiment that only uses flags does not need any translations.
 
-An experiment moves through **Draft**, **On**, **Ended**, and **Archived**.
+Select **Save draft** to finish later, or **Start experiment** (**Schedule experiment** when it starts later).
 
 Each visitor is placed by their ID, so they keep seeing the same version on every visit as long as you do not change the split.
 
+### Find an experiment
+
+The list shows every experiment in the workspace. Filter it by state or by project. A test that links distributions from two projects is listed under both. Experiments that only use flags belong to no project.
+
+A project's **Releases** → **Experiments** tab starts with the experiments that use that project's distributions. Choose **All workspace experiments** to see the rest.
+
+## Run an experiment
+
+| State | What visitors get |
+| --- | --- |
+| **Draft** | Nothing yet. |
+| **Scheduled** | Nothing until the start time. |
+| **Running** | Their version. |
+| **Ended** | Nothing more. The flags turn off for everyone, so your site shows its default content. |
+| **Archived** | Nothing. The experiment can't be changed. Restore it as a draft to use it again. |
+
+Before an experiment starts, Hyperlab checks it. It can't start when the control is missing, no flag is on, or a linked distribution has no release, was revoked, or uses another file format than the others. A missing language is only a warning: those visitors see your app's built-in text.
+
+- **End experiment** ends it now. Its flags turn off for every visitor within a minute. To keep the version that works, ship it in your site.
+- **Return to draft** stops it within a minute, so you can change it. Visitors get the same version when you turn it on again.
+- You can also edit a running experiment. A change that would break it is refused, with the reason.
+- A version added to a running experiment starts with no visitors. Attach its flags, then give it a share.
+- When you remove a version, its visitors move to the control. Visitors of the other versions stay where they are.
+- You cannot delete a flag or an audience that an experiment uses.
+- If a linked distribution is revoked or loses a language while the experiment runs, its page says so.
+
+When two running experiments use the same flag, the newer one answers first. A visitor it does not include gets the older one.
+
+### Test a visitor
+
+Select **Test visitor** on an experiment and enter a visitor ID, a language, and the details your audience rules read. You see whether the visitor is in the audience and in the test, which version and flag values they get, and which translations load. Nothing is recorded, and you can use it on a draft.
+
 ## For developers
 
-Create a key in **Hyperlab** → **API keys**. Name it after the site or environment, such as `Production website`. Copy the key when it is shown; you will not see it again. Turn a key off to stop it working.
+An admin, localization manager, or developer creates a key in **Settings** → **API keys** → **Hyperlab**. Name it after the site or environment, such as `Production website`. Copy the key when it is shown; you will not see it again. Turn a key off to stop it working.
 
 Hyperlab follows the [OpenFeature Remote Evaluation Protocol (OFREP)](https://github.com/open-feature/protocol), so any OpenFeature SDK with an OFREP provider can read flags. Send the key in an `X-API-Key` header or as `Authorization: Bearer <key>`.
 
@@ -76,12 +124,12 @@ curl -X POST https://public-api.hyperlocalise.com/ofrep/v1/evaluate/flags/checko
   -d '{"context": {"targetingKey": "visitor-123", "country": "JP", "plan": "paid"}}'
 ```
 
-Or evaluate every flag at once with `POST /ofrep/v1/evaluate/flags`.
+Or evaluate every flag at once with `POST /ofrep/v1/evaluate/flags`. Hyperlab keeps this answer for each visitor for up to a minute, so a visitor who just asked can still get the old values after you change a flag, an audience, or an experiment. Evaluating one flag always uses the latest settings. A key you turn off stops working at once for both.
 
 - `targetingKey` is required. Use a stable visitor or user ID. Hyperlab uses it to keep each visitor in the same version.
 - Every other `context` field is an attribute your audience rules can match, such as `country` or `plan`.
 
-When a version is bound to a CDN distribution, the response includes the translation pack in `metadata.ota`. See [CDN distributions](/platform/developers/cdn-distributions#hyperlab) and the [JavaScript OTA SDK](/platform/developers/ota-javascript-sdk).
+When a version is bound to a CDN distribution, the response includes the translation pack in `metadata.ota`. If the pack is on your own CDN, `metadata.ota.baseUrl` has its address. See [CDN distributions](/platform/developers/cdn-distributions#hyperlab) and the [JavaScript OTA SDK](/platform/developers/ota-javascript-sdk).
 
 ## Related
 

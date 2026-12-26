@@ -54,25 +54,6 @@ func (api *automationAPI) listWorkspaceAutomationRuns(r *http.Request, actor aut
 	return map[string]any{"automationRuns": runs}, http.StatusOK, nil
 }
 
-func (api *automationAPI) createWorkspaceAutomationRun(r *http.Request, actor automationActor) (any, int, error) {
-	id, err := automationIDParam(r, "automationId", "workspace_automation_not_found")
-	if err != nil {
-		return nil, 0, err
-	}
-	if _, err := api.loadWorkspaceAutomation(r.Context(), actor.organizationID, id); err != nil {
-		return nil, 0, err
-	}
-	body, err := readAutomationJSONMap(r)
-	if err != nil {
-		return nil, 0, err
-	}
-	return callAutomationWorkflow(r.Context(), "run_workspace_automation", automationWorkflowPayload(actor, map[string]any{
-		"automationId":   id,
-		"idempotencyKey": body["idempotencyKey"],
-		"inputSnapshot":  body["inputSnapshot"],
-	}))
-}
-
 func (api *automationAPI) publishVisualWorkflow(r *http.Request, actor automationActor) (any, int, error) {
 	id, err := automationIDParam(r, "visualWorkflowId", "visual_workflow_not_found")
 	if err != nil {
@@ -91,46 +72,31 @@ func (api *automationAPI) publishVisualWorkflow(r *http.Request, actor automatio
 	}))
 }
 
-func (api *automationAPI) testVisualWorkflow(r *http.Request, actor automationActor) (any, int, error) {
+// visualWorkflowWebhookURL returns the signed URL that starts a workflow from a webhook. The web app
+// holds the signing key, so it builds the URL; go-svc checks the workflow first.
+func (api *automationAPI) visualWorkflowWebhookURL(r *http.Request, actor automationActor) (any, int, error) {
 	id, err := automationIDParam(r, "visualWorkflowId", "visual_workflow_not_found")
 	if err != nil {
 		return nil, 0, err
 	}
-	if _, err := api.requireMutableVisualWorkflow(r.Context(), actor.organizationID, id); err != nil {
-		return nil, 0, err
+	raw := r.URL.Query()["tokenVersion"]
+	if len(raw) != 1 {
+		return nil, 0, automationFailure(http.StatusBadRequest, "invalid_token_version", "tokenVersion must be a whole number from 1 to 1000000.")
 	}
-	body, err := readAutomationJSONMap(r)
+	tokenVersion, err := parseBoundedInt(raw[0], 1, 1_000_000)
+	if err != nil {
+		return nil, 0, automationFailure(http.StatusBadRequest, "invalid_token_version", "tokenVersion must be a whole number from 1 to 1000000.")
+	}
+	record, err := api.loadVisualWorkflow(r.Context(), actor.organizationID, id)
 	if err != nil {
 		return nil, 0, err
 	}
-	return callAutomationWorkflow(r.Context(), "test_visual_workflow", automationWorkflowPayload(actor, map[string]any{
+	if record.Status == "archived" {
+		return nil, 0, automationFailure(http.StatusNotFound, "visual_workflow_not_found", "Visual workflow not found")
+	}
+	return callAutomationWorkflow(r.Context(), "visual_workflow_webhook_url", automationWorkflowPayload(actor, map[string]any{
 		"visualWorkflowId": id,
-		"idempotencyKey":   body["idempotencyKey"],
-		"definition":       body["definition"],
-		"mode":             body["mode"],
-		"inputSnapshot":    body["inputSnapshot"],
-		"mockOutputs":      body["mockOutputs"],
-		"realNodeIds":      body["realNodeIds"],
-		"mockFailures":     body["mockFailures"],
-	}))
-}
-
-func (api *automationAPI) createVisualWorkflowRun(r *http.Request, actor automationActor) (any, int, error) {
-	id, err := automationIDParam(r, "visualWorkflowId", "visual_workflow_not_found")
-	if err != nil {
-		return nil, 0, err
-	}
-	if _, err := api.requireMutableVisualWorkflow(r.Context(), actor.organizationID, id); err != nil {
-		return nil, 0, err
-	}
-	body, err := readAutomationJSONMap(r)
-	if err != nil {
-		return nil, 0, err
-	}
-	return callAutomationWorkflow(r.Context(), "run_visual_workflow", automationWorkflowPayload(actor, map[string]any{
-		"visualWorkflowId": id,
-		"idempotencyKey":   body["idempotencyKey"],
-		"inputSnapshot":    body["inputSnapshot"],
+		"tokenVersion":     tokenVersion,
 	}))
 }
 

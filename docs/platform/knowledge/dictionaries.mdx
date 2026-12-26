@@ -19,17 +19,47 @@ You need the **Admin** or **Localization manager** role.
 
 ## Add words
 
-Words are kept per locale. Pick the locale, type a word in **Add an accepted word**, and select **Add word**. A word is a single token with no spaces, up to 64 characters.
+Words are kept per locale. Pick the locale, type it in **Word or phrase**, and select **Add word**. An entry can be:
 
-To add many words at once, select **Import** and choose a `.txt` file with one word per line. Duplicate words are skipped. **Export** downloads the words for the selected locale.
+- One word, such as `AuthKit`.
+- A word with dots, ampersands, digits, apostrophes, or hyphens, such as `Node.js` or `AT&T`.
+- A phrase with spaces, such as `Hyper Localise`.
 
-A dictionary holds up to 20,000 words.
+An entry can have up to 64 characters. Capital letters don't matter unless you turn on [Match case](#match-case) for the entry.
+
+A phrase is accepted only as a whole. With `Hyper Localise` in the dictionary, spellcheck still checks `Hyper` when it appears on its own. Extra spaces and formatting between the words don't matter, but a comma or a placeholder between them does.
+
+To add many words at once, select **Import** and choose a file:
+
+- A `.txt` file with one word or phrase per line, or a `.dic` file.
+- A `.csv` file with a word column and a locale column. Each word goes to its own locale.
+
+Duplicate words are skipped. **Export** downloads the words for the selected locale. The file has the words only, not their Match case setting.
+
+A dictionary holds up to 20,000 words. You cannot change the words of an archived dictionary: set it back to **Active** or **Draft** first.
+
+### Match case
+
+By default, an entry is accepted in any casing: `AuthKit` also accepts `authkit`. To accept only the exact form, select the word and turn on **Match case**. With it on, `iPhone` is accepted, while `iphone` and `IPhone` are still flagged. Words with Match case on show an **Aa** badge.
+
+If a project uses several dictionaries and one of them accepts the word in any casing, any casing is accepted.
+
+### Regional variants
+
+Locales such as `en-US`, `en-GB`, and `en-AU` often need the same names. Under **Regional variants**, turn on **Use en-US words for en-AU and en-GB** to accept the words of one locale in the other regions of the same language, including regions you add later.
+
+- Words added to a variant apply only to that variant.
+- If a variant has its own entry for the same word, the variant uses its own Match case setting.
+- Each language can share the words of one locale.
+- Locales written in different scripts, such as `zh-CN` and `zh-TW`, don't share words.
+
+The setting is off until you turn it on. Select a word to see which locales it applies to.
 
 ## Where dictionaries apply
 
 - **Content Editor.** The **Spelling** check skips accepted words while you translate.
 - **Project QA scans.** Accepted words are not reported as spelling findings. See [QA checks reference](/platform/translation/qa-checks).
-- **Hyperlocalise CLI.** The `hl check` runs Hyperlocalise starts for a project skip the same words. When you run `hl check` or `hl validate` yourself, list words under `acceptedWordsByLocale` in the policy file. See [`validate`](/cli/commands/validate#checks).
+- **Hyperlocalise CLI.** The `hl check` runs Hyperlocalise starts for a project skip the same words. When you run `hl check` or `hl validate` yourself, list words under `acceptedWordsByLocale` in the policy file, and words to accept only as written under `caseSensitiveWordsByLocale`. See [`validate`](/cli/commands/validate#checks).
 
 A project can use several dictionaries. Their words for the target locale are combined, up to 5,000 words per locale. Keep dictionaries focused so the words that matter fit.
 

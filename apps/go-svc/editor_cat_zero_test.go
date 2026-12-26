@@ -19,8 +19,8 @@ func catReq(method, target, body string) *http.Request {
 func TestStringContext(t *testing.T) {
 	api := &editorCatAPI{}
 	project := editorCatProject{ID: "p", Source: "native"}
-	admin := editorCatActor{role: "admin", organizationID: "org"}
-	member := editorCatActor{role: "member", organizationID: "org"}
+	admin := editorCatActor{Role: "admin", OrganizationID: "org"}
+	member := editorCatActor{Role: "member", OrganizationID: "org"}
 
 	_, _, err := api.stringContext(catReq(http.MethodPost, "/", "{"), admin, project)
 	require.EqualError(t, err, "invalid_project_payload")
@@ -34,14 +34,14 @@ func TestStringContext(t *testing.T) {
 	_, _, err = api.stringContext(catReq(http.MethodPost, "/", `{"cachedOnly":true,"sourcePath":" ","key":"hello"}`), admin, project)
 	require.EqualError(t, err, "invalid_project_payload")
 
-	api.pool = &scriptPool{steps: []dbStep{{op: opQueryRow, err: errors.New("db")}}}
+	api.Pool = &scriptPool{steps: []dbStep{{op: opQueryRow, err: errors.New("db")}}}
 	_, _, err = api.stringContext(catReq(http.MethodPost, "/", `{"cachedOnly":true,"sourcePath":"a.json","key":"hello"}`), admin, project)
 	require.EqualError(t, err, "db")
 }
 
 func TestLoadConcordance(t *testing.T) {
 	api := &editorCatAPI{}
-	actor := editorCatActor{organizationID: "org", role: "admin"}
+	actor := editorCatActor{OrganizationID: "org", Role: "admin"}
 	provider := editorCatProject{ID: "p", Source: "crowdin"}
 	native := editorCatProject{ID: "p", Source: "native"}
 
@@ -58,31 +58,31 @@ func TestLoadConcordance(t *testing.T) {
 	_, _, err = api.loadConcordance(catReq(http.MethodPost, "/", `{"sourceLocale":"en","targetLocale":"fr","sourceText":"`+long+`"}`), actor, native)
 	require.EqualError(t, err, "invalid_project_payload")
 
-	api.pool = &scriptPool{steps: []dbStep{{op: opQuery, err: errors.New("db")}}}
+	api.Pool = &scriptPool{steps: []dbStep{{op: opQuery, err: errors.New("db")}}}
 	_, _, err = api.loadConcordance(catReq(http.MethodPost, "/", `{"sourceLocale":"en","targetLocale":"fr","sourceText":"hello"}`), actor, native)
 	require.EqualError(t, err, "db")
 
-	api.pool = &scriptPool{steps: []dbStep{
-		{op: opQuery, table: [][]any{{"term-1", "hello", "bonjour", true}}},
+	api.Pool = &scriptPool{steps: []dbStep{
+		{op: opQuery, table: [][]any{{"term-1", "hello", "bonjour", true, false, false, 0}}},
 		{op: opQuery, err: errors.New("db")},
 	}}
 	_, _, err = api.loadConcordance(catReq(http.MethodPost, "/", `{"sourceLocale":"en","targetLocale":"fr","sourceText":"hello"}`), actor, native)
 	require.EqualError(t, err, "db")
 
-	api.pool = &scriptPool{steps: []dbStep{
+	api.Pool = &scriptPool{steps: []dbStep{
 		{op: opQuery, table: [][]any{{"bad"}}},
 	}}
 	_, _, err = api.loadConcordance(catReq(http.MethodPost, "/", `{"sourceLocale":"en","targetLocale":"fr","sourceText":"hello"}`), actor, native)
 	require.Error(t, err)
 
-	api.pool = &scriptPool{steps: []dbStep{
+	api.Pool = &scriptPool{steps: []dbStep{
 		{op: opQuery},
 		{op: opQuery, table: [][]any{{"bad"}}},
 	}}
 	_, _, err = api.loadConcordance(catReq(http.MethodPost, "/", `{"sourceLocale":"en","targetLocale":"fr","sourceText":"hello"}`), actor, native)
 	require.Error(t, err)
 
-	api.pool = &scriptPool{steps: []dbStep{
+	api.Pool = &scriptPool{steps: []dbStep{
 		{op: opQuery, rowsErr: errors.New("rows")},
 	}}
 	_, _, err = api.loadConcordance(catReq(http.MethodPost, "/", `{"sourceLocale":"en","targetLocale":"fr","sourceText":"hello"}`), actor, native)
@@ -90,8 +90,8 @@ func TestLoadConcordance(t *testing.T) {
 }
 
 func TestListActivityLogsQuery(t *testing.T) {
-	api := &editorCatAPI{pool: errorPool{err: errors.New("db")}}
-	actor := editorCatActor{organizationID: "org", organizationSlug: "acme", role: "admin"}
+	api := &editorCatAPI{editorCatCore: editorCatCore{Pool: errorPool{err: errors.New("db")}}}
+	actor := editorCatActor{OrganizationID: "org", OrganizationSlug: "acme", Role: "admin"}
 	project := editorCatProject{ID: "project", Source: "native"}
 
 	_, _, err := api.listActivityLogs(catReq(http.MethodGet, "/?limit=10", ""), actor, project)

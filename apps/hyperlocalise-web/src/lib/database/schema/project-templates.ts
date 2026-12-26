@@ -76,11 +76,19 @@ export const projectTemplates = pgTable(
       .notNull()
       .default(false),
     sourceTextEditable: boolean("source_text_editable").notNull().default(false),
+    /** Whether new projects ask for source text to be approved before translation, as on `projects`. */
+    sourceReviewRequired: boolean("source_review_required").notNull().default(false),
     approvedTranslationsOnSourceChange: text("approved_translations_on_source_change", {
       enum: ["stay_approved", "needs_review"],
     })
       .notNull()
-      .default("stay_approved"),
+      .default("needs_review"),
+    /** What new projects ask of a translation before delivering it, as on `projects`. */
+    deliveryRequirement: text("delivery_requirement", {
+      enum: ["any", "approved", "one_review", "two_reviews"],
+    })
+      .notNull()
+      .default("any"),
     /**
      * Pre-translation (HL-1011): how a translation job fills strings before the model runs.
      * The lowest memory match score reused, 50 to 100; 100 reuses exact matches only.
@@ -105,6 +113,28 @@ export const projectTemplates = pgTable(
     pretranslationStrictTerminology: boolean("pretranslation_strict_terminology")
       .notNull()
       .default(false),
+    /** Whether the model sees approved translations of similar strings from the project's memories. */
+    pretranslationMemoryExamples: boolean("pretranslation_memory_examples")
+      .notNull()
+      .default(false),
+    /**
+     * QA checks copied to each new project (HL-1167). Null keeps the project default policy.
+     * See `packages/qa/setting-checks/qa-policy.ts`.
+     */
+    qaCheckPolicy:
+      jsonb("qa_check_policy").$type<
+        import("@/packages/qa/setting-checks/qa-policy").QaCheckPolicy
+      >(),
+    /** QA scoring copied to each new project. Null keeps the project default. */
+    qaScoringPolicy:
+      jsonb("qa_scoring_policy").$type<
+        import("@/packages/qa/setting-checks/qa-scoring").QaScoringPolicy
+      >(),
+    /** Custom placeholder patterns copied to each new project, as on `projects.placeholder_patterns`. */
+    placeholderPatterns: jsonb("placeholder_patterns")
+      .$type<string[]>()
+      .notNull()
+      .default(sql`'[]'::jsonb`),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .notNull()
@@ -117,6 +147,10 @@ export const projectTemplates = pgTable(
     check(
       "project_templates_approved_translations_on_source_change_check",
       sql`${table.approvedTranslationsOnSourceChange} in ('stay_approved', 'needs_review')`,
+    ),
+    check(
+      "project_templates_delivery_requirement_check",
+      sql`${table.deliveryRequirement} in ('any', 'approved', 'one_review', 'two_reviews')`,
     ),
     check(
       "project_templates_pretranslation_memory_threshold_check",
@@ -137,6 +171,14 @@ export const projectTemplateMemories = pgTable(
       .references(() => memories.id, { onDelete: "cascade" }),
     // Lower values are searched first, as on project_memories.
     priority: integer("priority").notNull().default(0),
+    /**
+     * How new projects use the memory: working, master or reference. Null on templates saved
+     * before roles existed: the first active native memory is then working and the rest are
+     * reference.
+     */
+    role: text("role"),
+    /** For a master: whether approved translations are promoted when a task chain finishes. */
+    autoPromote: boolean("auto_promote").notNull().default(true),
   },
   (table) => [
     uniqueIndex("project_template_memories_template_memory_key").on(
@@ -144,6 +186,10 @@ export const projectTemplateMemories = pgTable(
       table.memoryId,
     ),
     index("idx_project_template_memories_memory_id").on(table.memoryId),
+    check(
+      "project_template_memories_role_check",
+      sql`${table.role} IS NULL OR ${table.role} IN ('working', 'master', 'reference')`,
+    ),
   ],
 );
 

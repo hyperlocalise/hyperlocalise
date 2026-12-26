@@ -13,7 +13,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect } from "storybook/test";
 
-import type { GlossaryConceptRecord, GlossaryRecord } from "@/api/routes/glossary/glossary.schema";
+import type { GlossaryConceptRecord, GlossaryRecord } from "@/lib/glossary/glossary-api.schema";
 
 import { createGlossaryDetailMswHandlers } from "./glossary-detail-page-content-msw-handlers";
 import { ProviderGlossaryDetail } from "./provider-glossary-detail";
@@ -126,13 +126,13 @@ export const CrowdinReadOnly: Story = {
     await expect(
       await canvas.findByRole("heading", { name: "Crowdin product terminology" }),
     ).toBeInTheDocument();
-    await expect(canvas.getByRole("link", { name: "Glossaries" })).toBeInTheDocument();
-    await expect(canvas.getByText("Provider")).toBeInTheDocument();
-    await expect(canvas.getByRole("link", { name: "Checkout" })).toHaveAttribute(
+    await expect(await canvas.findByRole("link", { name: "Glossaries" })).toBeInTheDocument();
+    await expect(await canvas.findByText("Provider")).toBeInTheDocument();
+    await expect(await canvas.findByRole("link", { name: "Checkout" })).toHaveAttribute(
       "href",
       `/org/acme/glossaries/${glossaryId}/concepts/${providerConcept.id}`,
     );
-    await expect(canvas.getByText("Commerce")).toBeInTheDocument();
+    await expect(await canvas.findByText("Commerce")).toBeInTheDocument();
     await expect(canvas.queryByRole("button", { name: "Add concept" })).not.toBeInTheDocument();
     await expect(canvas.queryByRole("button", { name: "Delete glossary" })).not.toBeInTheDocument();
     await expect(

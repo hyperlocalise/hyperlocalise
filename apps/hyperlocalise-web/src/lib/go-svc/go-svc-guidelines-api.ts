@@ -11,9 +11,47 @@
  * Version 2.0 or later.
  */
 import type { GoSvcRequestOptions } from "./go-svc-client.types";
-import { orgPath, type GoSvcRequest } from "./go-svc-request";
+import { catPath, orgPath, type GoSvcRequest } from "./go-svc-request";
 
 export type GuidelineDocumentStatus = "processing" | "ready" | "failed";
+
+/** Why a linked page could not be read or used on the last check. */
+export type GuidelineSourceErrorCode =
+  | "source_not_found"
+  | "source_trashed"
+  | "source_disconnected"
+  | "no_text"
+  | "too_large";
+
+/** The page in another tool that a guideline takes its text from. */
+export type GuidelineSource = {
+  provider: "notion";
+  url: string;
+  title: string;
+  checkedAt: string | null;
+  /** The guideline keeps its last good text while this is set. */
+  errorCode: GuidelineSourceErrorCode | null;
+  /** The provider gave only part of the page. */
+  incomplete: boolean;
+};
+
+export type GuidelineSubpage = { id: string; title: string; url: string };
+
+export type GuidelineSourceLink = {
+  provider: "notion";
+  /** The page's id, or its address. */
+  externalId: string;
+  locales?: string[];
+  isGlobal?: boolean;
+  mandatory?: boolean;
+};
+
+export type GuidelineSourceSweepResult = {
+  checked: number;
+  changed: number;
+  unreadable: number;
+  failed: number;
+};
 
 export type GuidelineDocument = {
   id: string;
@@ -38,6 +76,8 @@ export type GuidelineDocument = {
   createdAt: string;
   updatedAt: string;
   content?: string;
+  /** Set while the guideline follows a page in another tool. */
+  source?: GuidelineSource | null;
 };
 
 export type GuidelineDocumentUpload = {
@@ -134,6 +174,16 @@ export type GuidelineRetrieveResult = {
   searchAvailable: boolean;
 };
 
+/** What a person reads while they translate one project. */
+export type EditorGuidance = {
+  styleGuide: string;
+  projectSource: "native" | "external_tms";
+  /** Documents in scope for the project, without their text. Empty when the plan has none. */
+  guidelineDocuments: GuidelineDocument[];
+  /** The person reaches the project only through a task, so its own pages are closed to them. */
+  taskScoped: boolean;
+};
+
 type GuidelineDocumentListPage = {
   guidelineDocuments: GuidelineDocument[];
   nextCursor: string | null;
@@ -172,6 +222,7 @@ function normalizeGuidelineDocument(
     characterCount: document.characterCount ?? 0,
     mandatory: document.mandatory ?? false,
     indexed: document.indexed ?? false,
+    source: document.source ?? null,
   };
 }
 
@@ -189,6 +240,35 @@ function uploadForm(upload: GuidelineDocumentUpload) {
 
 export class GoSvcGuidelinesApi {
   constructor(private readonly request: GoSvcRequest) {}
+
+  /** Open to everyone who can work in the project's editor, including through a task. */
+  async getEditorGuidance(
+    organizationSlug: string,
+    projectId: string,
+    options: GoSvcRequestOptions = {},
+  ): Promise<EditorGuidance> {
+    const { guidance } = await this.request.json<{ guidance: EditorGuidance }>(
+      catPath(organizationSlug, projectId, "guidance"),
+      options,
+    );
+    return {
+      ...guidance,
+      guidelineDocuments: guidance.guidelineDocuments.map(normalizeGuidelineDocument),
+    };
+  }
+
+  async getEditorGuidanceDocument(
+    organizationSlug: string,
+    projectId: string,
+    documentId: string,
+    options: GoSvcRequestOptions = {},
+  ) {
+    const body = await this.request.json<{ guidelineDocument: GuidelineDocument }>(
+      catPath(organizationSlug, projectId, "guidance", "documents", documentId),
+      options,
+    );
+    return normalizeGuidelineDocument(body.guidelineDocument);
+  }
 
   async listDocuments(
     organizationSlug: string,
@@ -307,6 +387,58 @@ export class GoSvcGuidelinesApi {
     });
   }
 
+  /** Makes a guideline from a page. `subpages` are the pages inside it, which are not linked. */
+  async linkDocument(
+    organizationSlug: string,
+    link: GuidelineSourceLink,
+    options: GoSvcRequestOptions = {},
+  ) {
+    const body = await this.request.json<{
+      guidelineDocument: GuidelineDocument;
+      subpages: GuidelineSubpage[] | null;
+    }>(documentsPath(organizationSlug, undefined, "links"), {
+      method: "POST",
+      body: link,
+      ...options,
+    });
+    return {
+      document: normalizeGuidelineDocument(body.guidelineDocument),
+      subpages: body.subpages ?? [],
+    };
+  }
+
+  /** Reads the linked page now. A page that can't be read is not an error: see `source.errorCode`. */
+  async checkSource(
+    organizationSlug: string,
+    documentId: string,
+    options: GoSvcRequestOptions = {},
+  ) {
+    const body = await this.request.json<{
+      guidelineDocument: GuidelineDocument;
+      changed: boolean;
+    }>(documentsPath(organizationSlug, undefined, documentId, "source", "check"), {
+      method: "POST",
+      ...options,
+    });
+    return {
+      document: normalizeGuidelineDocument(body.guidelineDocument),
+      changed: body.changed,
+    };
+  }
+
+  /** The guideline keeps its text and becomes an ordinary one. */
+  async unlinkSource(
+    organizationSlug: string,
+    documentId: string,
+    options: GoSvcRequestOptions = {},
+  ) {
+    const body = await this.request.json<{ guidelineDocument: GuidelineDocument }>(
+      documentsPath(organizationSlug, undefined, documentId, "source"),
+      { method: "DELETE", ...options },
+    );
+    return normalizeGuidelineDocument(body.guidelineDocument);
+  }
+
   check(organizationSlug: string, body: GuidelineCheckRequest, options: GoSvcRequestOptions = {}) {
     return this.request.json<GuidelineCheckResult>(
       orgPath(organizationSlug, "guidelines", "check"),
@@ -376,6 +508,14 @@ export class GoSvcGuidelinesApi {
   /** Server-only: requires a client created with service authentication. */
   sweep(options: GoSvcRequestOptions = {}) {
     return this.request.json<GuidelineSweepResult>("/internal/guidelines/sweep", {
+      method: "POST",
+      ...options,
+    });
+  }
+
+  /** Server-only: requires a client created with service authentication. */
+  sweepSources(options: GoSvcRequestOptions = {}) {
+    return this.request.json<GuidelineSourceSweepResult>("/internal/guidelines/sources/sweep", {
       method: "POST",
       ...options,
     });

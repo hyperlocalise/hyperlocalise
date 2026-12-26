@@ -17,7 +17,7 @@ import { db, schema } from "@/lib/database/client";
 import type { TranslationOrigin } from "@/lib/projects/translations/translation-origin-rule";
 
 import { postEditScore } from "./memory-match-index";
-import type { CompletionSource } from "./report-units";
+import type { CompletionSource } from "@/packages/reports/measuring-work/report-units";
 
 type Provenance = (typeof schema.projectTranslationRevisions.$inferSelect)["provenance"];
 
@@ -161,6 +161,8 @@ export function sourceOfOrigin(origin: TranslationOrigin | null): TextOrigin {
   switch (origin) {
     case "machine":
       return { source: "ai", unchanged: true };
+    case "memory":
+      return { source: "memory", unchanged: true };
     case "unknown":
       return { source: "import", unchanged: true };
     case "machine_post_edited":

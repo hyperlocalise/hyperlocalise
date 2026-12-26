@@ -1,0 +1,49 @@
+---
+title: "v1.18.0"
+description: "Hyperlocalise CLI v1.18.0: hl screenshots for CI uploads, Lara Translate as an MT provider, hl sync pull fails on missing files, ICU plural checks per target locale, and XLIFF and xcstrings do-not-translate support."
+---
+
+`hl screenshots` uploads screenshots from CI and binds them to keys, and Lara Translate joins Google Cloud Translation and DeepL as a machine translation provider. `hl sync pull` against Hyperlocalise now fails when the platform has no translated file for a source and locale, instead of silently leaving stale targets. Translations are now written in each file's own format, ICU plurals are checked against the target language's plural forms, and XLIFF and xcstrings strings marked "don't translate" keep their source text.
+
+[View the GitHub release](https://github.com/hyperlocalise/hyperlocalise/releases/tag/v1.18.0) · [Full changelog](https://github.com/hyperlocalise/hyperlocalise/compare/v1.17.0...v1.18.0)
+
+## Breaking changes
+
+- `hl sync pull` (native Hyperlocalise sync) needs v1.18.0 or later. Hyperlocalise now returns each file in its own format ([#3819](https://github.com/hyperlocalise/hyperlocalise/pull/3819)), and earlier releases fail on nested JSON, YAML, PO and most other string files with `parse translation export JSON`. [Upgrade the CLI](/cli/getting-started/install), in CI as well.
+- `hl sync pull` (native Hyperlocalise sync) [fails when a file is missing](https://github.com/hyperlocalise/hyperlocalise/pull/3832). If the platform has no translation for a source and locale (404), or the locale isn't one of the project's target languages (`locale_not_in_project`), the pull now exits non-zero and lists each missing file. It used to count them as skipped and pass. To keep the old behaviour, pass `--allow-missing`. The text, JSON and Markdown reports gain a `missing` count.
+- `hl run` and `hl check` [reject ICU plurals](https://github.com/hyperlocalise/hyperlocalise/pull/3829) that are missing a form the target locale needs. For example, a Polish translation that keeps English's `one`/`other` shape now fails validation until it adds `few` and `many`.
+
+## Features
+
+- Add [`hl screenshots`](/cli/commands/screenshots) ([#3793](https://github.com/hyperlocalise/hyperlocalise/pull/3793)):
+  - `upload <glob>...` uploads PNG, JPEG and WebP images. An image whose name matches an existing screenshot replaces its image and keeps its markers.
+    - Markers come from `<image>.markers.json` next to each image, or from `--markers` when you upload a single image.
+    - `--match` sets where keys are looked up: `project` (default), `file:<path>` or `keys:<k1,k2>`.
+    - `--auto-match` queues automatic text matching after upload.
+    - Also supports `--name-from path|file`, `--concurrency` and `--dry-run`.
+  - `list` filters by `--name`, `--key` and `--file-path`.
+  - `delete <id-or-name>...` supports `--dry-run`.
+  - `coverage` reports which strings have a screenshot, per `--branch`.
+  - All subcommands accept `--project`, `--api-url`, `--config` and `--output text|json`.
+  - See the [Screenshots from CI](/cli/guides/screenshots-from-ci) guide.
+- Add Lara Translate as an MT provider ([#3783](https://github.com/hyperlocalise/hyperlocalise/pull/3783)). Set `provider: lara` with `access_key_id_env` and `access_key_secret_env` on a translation profile. Both are required, and the `i18n.yml` template now includes an example.
+
+## Fixes
+
+- `hl sync pull` writes the server's download as it is ([#3819](https://github.com/hyperlocalise/hyperlocalise/pull/3819)). The server now returns each translation in the source file's own format, nesting and key order. With older servers that send flat key/value JSON for a non-JSON file, the file is still rebuilt locally.
+- Markdown links stay in one SRX segment ([#3778](https://github.com/hyperlocalise/hyperlocalise/pull/3778)). A link split across two spans could never be translated, because the renderer rejects a span holding only half a link.
+- Java `.properties` in ISO-8859-1: new keys and values with characters outside Latin-1 are written as `\uXXXX` escapes (with surrogate pairs where needed) instead of being cut down to their low byte ([#3780](https://github.com/hyperlocalise/hyperlocalise/pull/3780)).
+- XLIFF units marked `translate="no"`, on the unit itself or on a parent group, keep their source text and are not translated ([#3828](https://github.com/hyperlocalise/hyperlocalise/pull/3828)).
+- xcstrings entries Xcode marks "Don't Translate" (`"shouldTranslate": false`) keep their source text ([#3828](https://github.com/hyperlocalise/hyperlocalise/pull/3828)).
+- XLIFF 1.2 `maxwidth` given in characters is read as the unit's character limit. Pixel widths are ignored ([#3828](https://github.com/hyperlocalise/hyperlocalise/pull/3828)).
+- Strings keep the file's reading order, including attributes in HTML and segments split by SRX ([#3828](https://github.com/hyperlocalise/hyperlocalise/pull/3828)).
+- Target plural forms for Android `<plurals>`, gettext PO and `.stringsdict` follow the target locale's plural categories ([#3829](https://github.com/hyperlocalise/hyperlocalise/pull/3829)).
+- Glossary QA matches terms on word boundaries, so "art" no longer matches inside "start" ([#3831](https://github.com/hyperlocalise/hyperlocalise/pull/3831)):
+  - Simple plurals ("refund"/"refunds") and `-ing` prefixes ("book"/"booking") count as the same term.
+  - Terms for a language apply to its regional locales, so `fr` terms apply to `fr-FR`.
+  - Accepted alternative target terms count as matches.
+- Custom placeholder patterns are validated and capped in length ([#3816](https://github.com/hyperlocalise/hyperlocalise/pull/3816), [#3832](https://github.com/hyperlocalise/hyperlocalise/pull/3832)).
+
+## Maintenance
+
+- Update Go dependencies ([#3810](https://github.com/hyperlocalise/hyperlocalise/pull/3810)).

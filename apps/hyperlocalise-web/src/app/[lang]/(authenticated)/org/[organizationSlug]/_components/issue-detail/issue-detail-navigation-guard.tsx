@@ -36,9 +36,10 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { signOutIfLeadsThere } from "@/lib/navigation/sign-out";
 import { getInternalNavigationHrefFromClick } from "@/lib/navigation/use-leave-attempt-guard";
 
-import { issueDetailPanelMessages as messages } from "./issue-detail-panel.messages";
+import { issueDetailPanelMessages as messages } from "@/packages/queries/answering-queries/issue-detail-panel.messages";
 import type { IssueDetailPanelHandle } from "./issue-detail-panel";
 import { ArrowCounterClockwiseIcon, FloppyDiskIcon } from "@phosphor-icons/react";
 
@@ -131,7 +132,7 @@ export function IssueDetailNavigationGuard({
   const requestNavigate = useCallback(
     (href: string) => {
       requestLeave(() => {
-        router.push(href);
+        if (!signOutIfLeadsThere(href)) router.push(href);
       });
     },
     [requestLeave, router],
@@ -247,6 +248,8 @@ export function IssueDetailNavigationGuard({
           setConfirmOpen(true);
         }}
       >
+        {/* Three answers, and Discard and Save act on the press, before the field below is left. */}
+        {/* oxlint-disable-next-line hyperlocalise/dialog-shape */}
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>

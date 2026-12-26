@@ -1,7 +1,6 @@
 package main
 
 import (
-	"fmt"
 	"testing"
 )
 
@@ -40,25 +39,6 @@ func BenchmarkPresentRelationshipKind(b *testing.B) {
 				_ = presentRelationshipKind(kind, dir)
 			}
 		}
-	}
-}
-
-func BenchmarkUniqueStrings(b *testing.B) {
-	for _, size := range []int{10, 100, 1000} {
-		b.Run(fmt.Sprint(size), func(b *testing.B) {
-			values := make([]string, size*2)
-			for i := 0; i < size; i++ {
-				values[i] = fmt.Sprintf("user_%d", i)
-				values[size+i] = fmt.Sprintf(" user_%d ", i%size)
-			}
-			b.ReportAllocs()
-			for b.Loop() {
-				out := uniqueStrings(values)
-				if len(out) != size {
-					b.Fatalf("got %d want %d", len(out), size)
-				}
-			}
-		})
 	}
 }
 

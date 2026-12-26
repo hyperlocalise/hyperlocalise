@@ -17,7 +17,7 @@ import { db, schema } from "@/lib/database/client";
 import { getAccessibleFigmaProject } from "@/lib/figma/localize-file";
 import { createGoSvcServerClient } from "@/lib/go-svc/go-svc-server-client";
 import { canonicalizeLocale } from "@/lib/i18n/locales";
-import { normalizeTranslationMemorySourceText } from "@/lib/translation/normalizeTranslationMemorySourceText";
+import { foldTranslationSourceText } from "@/lib/translation/normalizeTranslationMemorySourceText";
 
 /**
  * Design context links Figma text layers to the project's existing string keys (the
@@ -113,7 +113,7 @@ export function resolveFigmaKeyMatches(
     if (named.length === 1) {
       return { nodeId: input.nodeId, matchedBy: "key_name", key: named[0]!, candidates: named };
     }
-    const byText = keysByText.get(normalizeTranslationMemorySourceText(input.text)) ?? [];
+    const byText = keysByText.get(foldTranslationSourceText(input.text)) ?? [];
     // A layer named after a key that shares the text narrows an ambiguous text match.
     const narrowed =
       byText.length > 1 && named.length > 1
@@ -159,9 +159,7 @@ export async function matchFigmaTextsToKeys(input: {
   await requireFigmaProject(input.auth, input.projectId);
   const organizationId = input.auth.organization.localOrganizationId;
   const normalizedTexts = [
-    ...new Set(
-      input.texts.map((entry) => normalizeTranslationMemorySourceText(entry.text)).filter(Boolean),
-    ),
+    ...new Set(input.texts.map((entry) => foldTranslationSourceText(entry.text)).filter(Boolean)),
   ];
   const keyNames = [
     ...new Set(

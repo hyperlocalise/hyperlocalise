@@ -14,17 +14,11 @@
  */
 import { useIntl } from "react-intl";
 
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectValue } from "@/components/ui/select";
 
 import { useTmsLiveProjects } from "../_hooks/use-tms-live-projects";
 import { tmsLiveProjectPickerMessages as messages } from "./tms-live-project-picker.messages";
-import { WorkspaceFilterField, workspaceFilterTriggerClassName } from "./workspace-resource-shared";
+import { FilterField, FilterSelectTrigger } from "@/components/ui/filter-field";
 
 export function TmsLiveProjectPicker({
   organizationSlug,
@@ -50,44 +44,45 @@ export function TmsLiveProjectPicker({
   }));
 
   return (
-    <WorkspaceFilterField
+    <FilterField
       label={intl.formatMessage(messages.fieldLabel)}
-      className="w-full sm:max-w-sm"
-    >
-      <Select
-        value={value || null}
-        items={projectItems}
-        onValueChange={(nextValue) =>
-          onValueChange(nextValue === "__all__" || !nextValue ? "" : nextValue)
-        }
-        disabled={disabled || tmsProjectsQuery.isLoading}
-      >
-        <SelectTrigger className={workspaceFilterTriggerClassName}>
-          <SelectValue
-            placeholder={
-              tmsProjectsQuery.isLoading
-                ? intl.formatMessage(messages.loadingProjects)
-                : intl.formatMessage(allowAll ? messages.allProjects : messages.selectProject)
-            }
-          />
-        </SelectTrigger>
-        <SelectContent>
-          {allowAll ? (
-            <SelectItem value="__all__" label={intl.formatMessage(messages.allProjects)}>
-              {intl.formatMessage(messages.allProjects)}
-            </SelectItem>
-          ) : null}
-          {projects.map((project) => (
-            <SelectItem
-              key={project.externalProjectId!}
-              value={project.externalProjectId!}
-              label={project.name}
-            >
-              {project.name}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </WorkspaceFilterField>
+      width="xl"
+      renderControl={(controlProps) => (
+        <Select
+          value={value || null}
+          items={projectItems}
+          onValueChange={(nextValue) =>
+            onValueChange(nextValue === "__all__" || !nextValue ? "" : nextValue)
+          }
+          disabled={disabled || tmsProjectsQuery.isLoading}
+        >
+          <FilterSelectTrigger {...controlProps}>
+            <SelectValue
+              placeholder={
+                tmsProjectsQuery.isLoading
+                  ? intl.formatMessage(messages.loadingProjects)
+                  : intl.formatMessage(allowAll ? messages.allProjects : messages.selectProject)
+              }
+            />
+          </FilterSelectTrigger>
+          <SelectContent>
+            {allowAll ? (
+              <SelectItem value="__all__" label={intl.formatMessage(messages.allProjects)}>
+                {intl.formatMessage(messages.allProjects)}
+              </SelectItem>
+            ) : null}
+            {projects.map((project) => (
+              <SelectItem
+                key={project.externalProjectId!}
+                value={project.externalProjectId!}
+                label={project.name}
+              >
+                {project.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      )}
+    />
   );
 }

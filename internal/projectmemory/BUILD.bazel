@@ -1,0 +1,34 @@
+load("@rules_go//go:def.bzl", "go_library")
+load("//tools/itest:defs.bzl", "go_integration_test")
+
+# Tests need PostgreSQL and Valkey; see tools/itest.
+# gazelle:map_kind go_test go_integration_test //tools/itest:defs.bzl
+
+go_library(
+    name = "projectmemory",
+    srcs = [
+        "projectmemory.go",
+        "promote.go",
+    ],
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/projectmemory",
+    visibility = ["//:__subpackages__"],
+    deps = [
+        "//internal/i18n/memoryinterchange",
+        "@com_github_jackc_pgx_v5//:pgx",
+        "@com_github_jackc_pgx_v5//pgconn",
+    ],
+)
+
+go_integration_test(
+    name = "projectmemory_test",
+    srcs = [
+        "approvals-at-once_test.go",
+        "projectmemory_test.go",
+    ],
+    embed = [":projectmemory"],
+    deps = [
+        "//internal/testenv",
+        "@com_github_google_uuid//:uuid",
+        "@com_github_stretchr_testify//require",
+    ],
+)

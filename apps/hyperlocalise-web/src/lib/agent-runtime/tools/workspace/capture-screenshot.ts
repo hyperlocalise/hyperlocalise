@@ -18,6 +18,7 @@ import type { ToolContext } from "@/lib/agent-contracts/tool-context";
 import { assertRepositoryWriteAllowed } from "@/lib/agent-runtime/tools/policy";
 import * as schema from "@/lib/database/schema";
 import { createStoredFile, getStoredFileContent } from "@/lib/file-storage/records";
+import { storedFileSignedUrl } from "@/lib/file-storage/stored-file-app-url";
 import {
   installChromiumSystemDependenciesFunction,
   sandboxPlaywrightVersion,
@@ -459,11 +460,10 @@ export function buildScreenshotServeUrl(input: {
   organizationSlug: string | null | undefined;
   projectId: string | null | undefined;
   fileId: string;
-  fallbackUrl: string;
-}) {
+}): string | null {
   const organizationSlug = input.organizationSlug?.trim();
   if (!organizationSlug) {
-    return input.fallbackUrl;
+    return null;
   }
 
   if (input.projectId) {
@@ -1183,18 +1183,18 @@ It does not commit, push, open pull requests, or publish repository changes.`,
         db: ctx.db,
       });
 
-      // Private Vercel Blob URLs are not browser-readable. Serve via the auth'd
-      // app proxy (project assets prefer inline disposition for <img>).
+      // Serve via the auth'd app proxy (project assets prefer inline disposition for
+      // <img>). An organization without a slug has no app route, so it gets a signed link.
       const organizationSlug = await resolveOrganizationSlug({
         organizationId: ctx.organizationId,
         db: ctx.db,
       });
-      const serveUrl = buildScreenshotServeUrl({
-        organizationSlug,
-        projectId: ctx.projectId,
-        fileId: storedFile.id,
-        fallbackUrl: storedFile.downloadUrl ?? storedFile.storageUrl,
-      });
+      const serveUrl =
+        buildScreenshotServeUrl({
+          organizationSlug,
+          projectId: ctx.projectId,
+          fileId: storedFile.id,
+        }) ?? (await storedFileSignedUrl(storedFile));
 
       return {
         success: true as const,

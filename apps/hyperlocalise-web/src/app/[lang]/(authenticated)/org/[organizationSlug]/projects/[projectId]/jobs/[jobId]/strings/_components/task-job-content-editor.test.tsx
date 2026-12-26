@@ -28,9 +28,6 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
   useGoSvcClient: () => ({ client: { job: { get: mocks.getJob } }, loading: false }),
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
-vi.mock("@/components/app-shell/store/use-app-shell-sidebar", () => ({
-  useAppShellSidebar: () => undefined,
-}));
 vi.mock("@/components/content-editor/page/content-editor-page-root", () => ({
   ContentEditorPageRoot: (props: { children: ReactNode }) => {
     mocks.root(props);

@@ -14,6 +14,8 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import {
   experimentalDecide,
+  geminiDecision1ModelId,
+  geminiDecision2ModelId,
   geminiDecisionModelId,
   hasFileState,
   imageStatePart,
@@ -75,24 +77,27 @@ describe("experimentalDecide", () => {
     expect(result.answers.refunded.probability).toBe(0.99);
   });
 
-  it("passes through an explicit decision model", async () => {
-    await experimentalDecide({
-      model: "typesafe-ai/jev-latest",
-      state: "I was charged twice.",
-      questions: {
-        refund: {
-          type: "boolean",
-          instructions: "Is the customer asking for a refund?",
+  it.each([geminiDecision1ModelId, geminiDecision2ModelId, "typesafe-ai/jev-latest"])(
+    "passes through explicit model %s",
+    async (model) => {
+      await experimentalDecide({
+        model,
+        state: "I was charged twice.",
+        questions: {
+          refund: {
+            type: "boolean",
+            instructions: "Is the customer asking for a refund?",
+          },
         },
-      },
-    });
+      });
 
-    expect(decideMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        model: "typesafe-ai/jev-latest",
-      }),
-    );
-  });
+      expect(decideMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          model,
+        }),
+      );
+    },
+  );
 
   it("sends image state parts to Gemini Decision", async () => {
     decideMock.mockResolvedValue({
@@ -113,7 +118,7 @@ describe("experimentalDecide", () => {
 
     expect(decideMock).toHaveBeenCalledWith(
       expect.objectContaining({
-        model: "google/gemini-decision-1",
+        model: "google/gemini-decision-2",
         state: [
           { type: "text", text: "Frame 12 of a fr-FR ad." },
           { type: "file", mediaType: "image/png", data: pngPixel, filename: "frame-12.png" },

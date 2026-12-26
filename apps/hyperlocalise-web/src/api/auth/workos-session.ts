@@ -53,6 +53,7 @@ type OrganizationMembershipRecord = {
   inVendorTeam: boolean;
 };
 
+/** The requested slug is an archived workspace's, and the person has another workspace. */
 export class StaleOrganizationSlugError extends Error {
   constructor(
     readonly requestedSlug: string,
@@ -71,31 +72,18 @@ export class OrganizationSlugUnresolvableError extends Error {
 }
 
 /**
- * Best-effort redirect target when a URL still uses an old organization slug.
+ * Where to send someone who asks for a workspace they archived: another of their workspaces.
  *
- * Without slug history we can only infer renames when (a) the WorkOS session's
- * active organization id matches a renamed workspace, or (b) the stale slug still
- * exists on an archived organization row. Members who follow shared links to a
- * renamed-but-still-active workspace while their session points elsewhere cannot
- * be auto-redirected; they receive {@link OrganizationSlugUnresolvableError}
- * and are sent to the organization picker instead of access denied.
+ * A workspace's old slug has no target. After a slug change, old links must not work, and no
+ * history of slugs is kept, so an unknown slug gives {@link OrganizationSlugUnresolvableError}
+ * and the workspace picker, never another workspace.
  */
-async function resolveStaleSlugRedirectTarget(input: {
+async function resolveArchivedSlugRedirectTarget(input: {
   requestedSlug: string;
   organizations: ApiAuthContext["organizations"];
-  workosOrganizationId?: string | null;
   workosUserId: string;
 }): Promise<string | null> {
-  const { organizations, workosOrganizationId, requestedSlug, workosUserId } = input;
-
-  if (workosOrganizationId) {
-    const sessionOrganization = organizations.find(
-      (item) => item.workosOrganizationId === workosOrganizationId && item.slug,
-    );
-    if (sessionOrganization?.slug && sessionOrganization.slug !== requestedSlug) {
-      return sessionOrganization.slug;
-    }
-  }
+  const { organizations, requestedSlug, workosUserId } = input;
 
   const [archivedMembership] = await db
     .select({ id: schema.organizations.id })
@@ -138,10 +126,9 @@ async function selectActiveOrganization(
     const organization = organizations.find((item) => item.slug === options.organizationSlug);
 
     if (!organization) {
-      const currentSlug = await resolveStaleSlugRedirectTarget({
+      const currentSlug = await resolveArchivedSlugRedirectTarget({
         requestedSlug: options.organizationSlug,
         organizations,
-        workosOrganizationId: options.workosOrganizationId,
         workosUserId: options.workosUserId,
       });
 
@@ -252,6 +239,32 @@ async function resolveActiveTeamMembership(
   };
 }
 
+async function hasActiveLocalMembershipInWorkosOrganization(
+  workosUserId: string,
+  workosOrganizationId: string,
+): Promise<boolean> {
+  const [row] = await db
+    .select({ id: schema.organizationMemberships.id })
+    .from(schema.organizationMemberships)
+    .innerJoin(schema.users, eq(schema.organizationMemberships.userId, schema.users.id))
+    .innerJoin(
+      schema.organizations,
+      eq(schema.organizationMemberships.organizationId, schema.organizations.id),
+    )
+    .where(
+      and(
+        eq(schema.users.workosUserId, workosUserId),
+        eq(schema.organizations.workosOrganizationId, workosOrganizationId),
+        eq(schema.organizations.lifecycleStatus, "active"),
+        isNotNull(schema.organizationMemberships.workosMembershipId),
+        excludeReplacingWorkosMembershipSql(schema.organizationMemberships.workosMembershipId),
+      ),
+    )
+    .limit(1);
+
+  return Boolean(row);
+}
+
 export async function resolveApiAuthContextFromSession(
   options: ResolveApiAuthContextOptions = {},
 ): Promise<ApiAuthContext | null> {
@@ -272,18 +285,29 @@ export async function resolveApiAuthContextFromSession(
     session.user.id,
   );
 
+  // A session organization with no local membership yet (an invitation just accepted in
+  // WorkOS) must reconcile now. Once it is synced, the reconcile TTL applies: forcing it on
+  // every request costs a WorkOS call and a dozen queries per page load.
+  const sessionOrganizationNeedsSync = session.organizationId
+    ? !(await hasActiveLocalMembershipInWorkosOrganization(session.user.id, session.organizationId))
+    : false;
+
   const reconcileResult = await reconcileWorkosMembershipsForUser(db, {
     workosUserId: session.user.id,
     email: session.user.email,
     firstName: session.user.firstName ?? undefined,
     lastName: session.user.lastName ?? undefined,
     avatarUrl: session.user.profilePictureUrl ?? undefined,
-    // Pending local invites may belong to a different org than the WorkOS session
-    // pointer. Always reconcile all active WorkOS memberships before denying access.
-    workosOrganizationId: hasPendingLocalMembership
-      ? undefined
-      : (session.organizationId ?? undefined),
-    force: promotedPlaceholder || Boolean(session.organizationId) || hasPendingLocalMembership,
+    // Check only the session organization when it is not synced yet: that is the one access
+    // waits on. Otherwise reconcile every membership. A scoped check never refreshes the
+    // reconcile TTL, so scoping it here would call WorkOS on every request once the TTL
+    // expired. Pending local invites may belong to another organization, so they reconcile
+    // everything too.
+    workosOrganizationId:
+      sessionOrganizationNeedsSync && !hasPendingLocalMembership
+        ? (session.organizationId ?? undefined)
+        : undefined,
+    force: promotedPlaceholder || sessionOrganizationNeedsSync || hasPendingLocalMembership,
   });
 
   await assertWorkosMembershipReconcileAllowsAccess(db, session.user.id, reconcileResult);
@@ -335,10 +359,9 @@ export async function resolveApiAuthContextFromSession(
   if (organizations.length === 0) {
     if (options.organizationSlug) {
       try {
-        await resolveStaleSlugRedirectTarget({
+        await resolveArchivedSlugRedirectTarget({
           requestedSlug: options.organizationSlug,
           organizations,
-          workosOrganizationId: session.organizationId,
           workosUserId: session.user.id,
         });
       } catch (error) {

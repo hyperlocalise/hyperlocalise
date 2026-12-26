@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { OrganizationMembershipRole } from "@/lib/database/types";
+
 import type { GoSvcRequestOptions } from "./go-svc-client.types";
 import { orgPath, type GoSvcRequest } from "./go-svc-request";
 
@@ -39,7 +41,30 @@ export type ProjectGrant = {
 export type ProjectGrantList = {
   grants: ProjectGrant[];
   owningTeam: { id: string; name: string; slug: string } | null;
+  /** Languages the owning team works on. Empty means every language. */
+  owningTeamLocales: string[];
   targetLocales: string[];
+};
+
+/** One way someone reaches a project. Keep in step with apps/go-svc/project-access-members.go. */
+export type ProjectAccessPath = {
+  kind: "workspace_role" | "owning_team" | "direct_grant" | "team_grant";
+  teamId?: string;
+  teamName?: string;
+  /** The grant role, for grants only. */
+  role?: ProjectGrantRole;
+  /** Empty means every language. */
+  locales: string[];
+};
+
+export type ProjectAccessPerson = {
+  workosUserId: string;
+  email: string;
+  firstName: string | null;
+  lastName: string | null;
+  avatarUrl: string | null;
+  workspaceRole: OrganizationMembershipRole;
+  access: ProjectAccessPath[];
 };
 
 export type TeamProjectGrant = {
@@ -99,6 +124,27 @@ export class GoSvcProjectGrantApi {
     return this.request.empty(
       orgPath(organizationSlug, "projects", projectId, "access-grants", grantId),
       { method: "DELETE", ...options },
+    );
+  }
+
+  /** Everyone who can see the project and how, for those who may share it. */
+  accessPeople(organizationSlug: string, projectId: string, options: GoSvcRequestOptions = {}) {
+    return this.request.json<{ people: ProjectAccessPerson[] }>(
+      orgPath(organizationSlug, "projects", projectId, "access-people"),
+      options,
+    );
+  }
+
+  /** Limits the owning team to some languages. An empty list means every language. */
+  updateOwningTeamLocales(
+    organizationSlug: string,
+    projectId: string,
+    locales: string[],
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ owningTeamLocales: string[] }>(
+      orgPath(organizationSlug, "projects", projectId, "owning-team-locales"),
+      { method: "PUT", body: { locales }, ...options },
     );
   }
 

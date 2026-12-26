@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"strings"
 	"time"
@@ -37,9 +38,12 @@ func parseOverviewProjectIDs(values []string) []string {
 
 type overviewProjectSource struct {
 	id, name, source     string
+	description          *string
+	icon                 json.RawMessage
 	externalProviderKind *string
 	sourceLocale         *string
 	targetLocales        []byte
+	dueAt                *time.Time
 }
 
 func (api *overviewAPI) listPreviewProjects(ctx context.Context, actor overviewActor, requestedIDs []string) ([]overviewProjectItem, error) {
@@ -48,7 +52,7 @@ func (api *overviewAPI) listPreviewProjects(ctx context.Context, actor overviewA
 	}
 	rows, err := api.pool.Query(ctx, `
         with candidates as (
-            select p.id, p.name, p.source, p.external_provider_kind, p.source_locale, p.target_locales,
+            select p.id, p.name, p.source, p.description, p.icon, p.external_provider_kind, p.source_locale, p.target_locales, p.due_at,
                    row_number() over (
                        partition by case when p.source = 'external_tms' then 0 else 1 end
                        order by p.updated_at desc
@@ -57,9 +61,12 @@ func (api *overviewAPI) listPreviewProjects(ctx context.Context, actor overviewA
             where p.organization_id = $1
               and p.source in ('native', 'external_tms')
               and p.is_active is distinct from false
+              -- A synced project whose connection was removed before disconnect deactivated
+              -- its projects has no credential left and can never sync again.
+              and (p.source <> 'external_tms' or p.external_provider_credential_id is not null)
               and `+formatProjectReadAccessSQL(2, 3, 1)+`
         )
-        select id, name, source, external_provider_kind, source_locale, target_locales
+        select id, name, source, description, icon, external_provider_kind, source_locale, target_locales, due_at
         from candidates
         where id = any($5)
            or (cardinality($5::text[]) = 0 and source = 'external_tms' and source_rank <= $4)
@@ -76,8 +83,8 @@ func (api *overviewAPI) listPreviewProjects(ctx context.Context, actor overviewA
 	for rows.Next() {
 		var source overviewProjectSource
 		if err := rows.Scan(
-			&source.id, &source.name, &source.source, &source.externalProviderKind,
-			&source.sourceLocale, &source.targetLocales,
+			&source.id, &source.name, &source.source, &source.description, &source.icon, &source.externalProviderKind,
+			&source.sourceLocale, &source.targetLocales, &source.dueAt,
 		); err != nil {
 			return nil, err
 		}
@@ -101,6 +108,9 @@ func (api *overviewAPI) listPreviewProjects(ctx context.Context, actor overviewA
 		item := overviewProjectItem{
 			ID:           source.id,
 			Name:         source.name,
+			Description:  source.description,
+			Icon:         source.icon,
+			DueAt:        overviewOptionalISO(source.dueAt),
 			Source:       source.source,
 			ProviderKind: source.externalProviderKind,
 			LocaleRoute:  formatOverviewLocaleRoute(source.sourceLocale, decodeOverviewStringSlice(source.targetLocales)),
@@ -108,6 +118,10 @@ func (api *overviewAPI) listPreviewProjects(ctx context.Context, actor overviewA
 			FailedCount:  extras.failedCounts[source.id],
 			Href:         overviewProjectHref(actor.organizationSlug, source.id),
 		}
+		if dueAt, ok := extras.nextDueAt[source.id]; ok {
+			item.NextDueAt = overviewOptionalISO(&dueAt)
+		}
+		item.DeliveryFailed = extras.deliveryFailed[source.id]
 		if domain, ok := extras.domains[source.id]; ok {
 			item.Domain = &domain
 		}
@@ -126,6 +140,8 @@ type overviewProjectExtras struct {
 	failedCounts    map[string]int
 	openCounts      map[string]int
 	domains         map[string]string
+	nextDueAt       map[string]time.Time
+	deliveryFailed  map[string]bool
 }
 
 type overviewLatestProjectJob struct {
@@ -139,6 +155,8 @@ func (api *overviewAPI) loadProjectExtras(ctx context.Context, actor overviewAct
 		failedCounts:    map[string]int{},
 		openCounts:      map[string]int{},
 		domains:         map[string]string{},
+		nextDueAt:       map[string]time.Time{},
+		deliveryFailed:  map[string]bool{},
 	}
 	if len(projectIDs) == 0 {
 		return empty, nil
@@ -201,6 +219,9 @@ func (api *overviewAPI) loadProjectExtras(ctx context.Context, actor overviewAct
 	if err := api.scanProjectJobCounts(ctx, actor, projectIDs, empty.failedCounts, empty.openCounts); err != nil {
 		return empty, err
 	}
+	if err := api.scanProjectDelivery(ctx, actor, projectIDs, empty); err != nil {
+		return empty, err
+	}
 
 	domainRows, err := api.pool.Query(ctx, `
         select project_id, domain_key
@@ -252,6 +273,56 @@ func (api *overviewAPI) scanProjectJobCounts(ctx context.Context, actor overview
 			failed[*projectID] = failedCount
 			open[*projectID] = openCount
 		}
+	}
+	return rows.Err()
+}
+
+// scanProjectDelivery reads each project's next due date and whether its latest content sync or
+// release failed.
+func (api *overviewAPI) scanProjectDelivery(ctx context.Context, actor overviewActor, projectIDs []string, extras overviewProjectExtras) error {
+	rows, err := api.pool.Query(ctx, `
+        select requested.id,
+            (select min(coalesce(e.due_date, j.due_at))
+             from jobs j
+             left join external_job_details e on e.job_id = j.id
+             where `+overviewJobsVisibleSQL()+`
+               and j.project_id = requested.id
+               and j.status in (`+overviewOpenJobStatusesSQL+`)
+               and (e.sync_state is null or e.sync_state <> 'removed')
+               and coalesce(e.due_date, j.due_at) >= now()),
+            exists (
+                select 1 from project_content_syncs cs
+                cross join lateral (
+                    select r.status from project_content_sync_runs r where r.sync_id = cs.id
+                    order by r.created_at desc limit 1
+                ) latest
+                where cs.organization_id = $1 and cs.project_id = requested.id
+                  and latest.status = 'failed')
+            or exists (
+                select 1 from ota_distributions d
+                cross join lateral (
+                    select r.status from ota_releases r where r.distribution_id = d.id
+                    order by r.sequence desc limit 1
+                ) latest
+                where d.organization_id = $1 and d.project_id = requested.id
+                  and d.revoked_at is null and latest.status = 'failed')
+        from unnest($4::text[]) as requested(id)`,
+		actor.organizationID, actor.canReadAllTeams(), actor.userID, projectIDs)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var projectID string
+		var nextDueAt *time.Time
+		var failed bool
+		if err := rows.Scan(&projectID, &nextDueAt, &failed); err != nil {
+			return err
+		}
+		if nextDueAt != nil {
+			extras.nextDueAt[projectID] = *nextDueAt
+		}
+		extras.deliveryFailed[projectID] = failed
 	}
 	return rows.Err()
 }

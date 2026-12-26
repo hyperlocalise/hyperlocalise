@@ -3,7 +3,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-VERSION="${WORKOS_EMULATE_VERSION:-0.5.0}"
+# Keep in sync with docker/workos-emulator-e2e/package.json, and the options below with server.mjs there.
+VERSION="${WORKOS_EMULATE_VERSION:-0.23.0}"
 PORT="${WORKOS_EMULATE_PORT:-4100}"
 HOST="${WORKOS_EMULATE_HOST:-127.0.0.1}"
 CACHE_DIR="${ROOT}/.cache/workos-emulate"
@@ -53,4 +54,5 @@ exec "${BIN}" \
   --interactive \
   --seed "${SEED}" \
   --signing-key "${SIGNING_KEY}" \
-  --kid "${KID}"
+  --kid "${KID}" \
+  --requests-per-minute "${WORKOS_EMULATE_REQUESTS_PER_MINUTE:-1000000}"

@@ -12,6 +12,8 @@
  */
 import { z } from "zod";
 
+import { WEB_CHAT_MAX_IMAGE_FILES } from "@/lib/agents/workspace-automation-web-chat-constants";
+
 export const webChatAgentParamsSchema = z.object({
   organizationSlug: z.string().trim().min(1).max(128),
   automationId: z.uuid(),
@@ -23,6 +25,28 @@ export const webChatConversationParamsSchema = webChatAgentParamsSchema.extend({
 
 export const webChatFileParamsSchema = webChatAgentParamsSchema.extend({
   fileId: z.string().trim().min(1).max(128),
+});
+
+export const webChatUploadsBodySchema = z.object({
+  files: z
+    .array(
+      z.object({
+        filename: z.string().trim().min(1).max(1024),
+        contentType: z.string().trim().min(1).max(128),
+        byteSize: z.number().int().positive(),
+      }),
+    )
+    .min(1)
+    .max(WEB_CHAT_MAX_IMAGE_FILES),
+});
+
+export const webChatMessageBodySchema = z.object({
+  text: z.string().optional(),
+  uploadIds: z
+    .array(z.string().min(1).max(8192))
+    .max(WEB_CHAT_MAX_IMAGE_FILES)
+    .refine((ids) => new Set(ids).size === ids.length)
+    .optional(),
 });
 
 export const webChatStreamBodySchema = z.object({

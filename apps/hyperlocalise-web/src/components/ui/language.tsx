@@ -1,0 +1,256 @@
+"use client";
+
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { ArrowRightIcon } from "@phosphor-icons/react";
+import type { ReactNode } from "react";
+import { FormattedMessage, useIntl } from "react-intl";
+
+import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
+import { getLocaleFlagEmoji, localeBadgeCode } from "@/lib/i18n/locales";
+import { cn } from "@/lib/primitives/cn";
+import { identityTintClass } from "@/lib/primitives/identity-visuals";
+
+import { languageMessages } from "./language.messages";
+import { Tooltip, TooltipContent, TooltipTrigger } from "./tooltip";
+import { VisuallyHidden } from "./visually-hidden";
+
+/**
+ * A flag emoji, drawn on every device. For the language of some content, use `Language` or
+ * `LanguageFlag`, which pick the flag. Screen readers skip it, so put the name beside it.
+ */
+export function FlagEmoji({ children }: { children: string }) {
+  return (
+    <span aria-hidden className="font-flag">
+      {children}
+    </span>
+  );
+}
+
+export type LanguageShow = "full" | "name" | "code";
+
+/**
+ * A language's flag, on its own only where its name stands beside it in another element, such as
+ * the `leading` slot of a menu item. A language with no single country, such as Arabic or Catalan,
+ * gets its letters on a tile in its own color. Screen readers skip it.
+ */
+export function LanguageFlag({ locale }: { locale: string }) {
+  const flag = getLocaleFlagEmoji(locale);
+  if (flag) {
+    return (
+      <span
+        aria-hidden
+        data-slot="language-flag"
+        className="inline-flex w-5 shrink-0 justify-center font-flag leading-none"
+      >
+        {flag}
+      </span>
+    );
+  }
+  const code = localeBadgeCode(locale);
+  return (
+    <span
+      aria-hidden
+      data-slot="language-flag"
+      className={cn(
+        "inline-flex h-3.5 min-w-5 shrink-0 items-center justify-center rounded-[3px] px-0.5 font-sans text-2xs leading-none font-semibold tracking-normal",
+        identityTintClass(code),
+      )}
+    >
+      {code}
+    </span>
+  );
+}
+
+function LanguageText({ locale, show }: { locale: string; show: LanguageShow }) {
+  const intl = useIntl();
+  const name = formatLocaleDisplayName(intl, locale);
+
+  return (
+    <>
+      <LanguageFlag locale={locale} />
+      {show === "code" ? (
+        <>
+          <span aria-hidden className="font-mono whitespace-nowrap">
+            {locale}
+          </span>
+          <VisuallyHidden>{name}</VisuallyHidden>
+        </>
+      ) : (
+        <span className="min-w-0 truncate">{name}</span>
+      )}
+      {show === "full" && name !== locale ? (
+        <>
+          {/* Keeps the words apart for copying and for screen readers. */}{" "}
+          <span className="shrink-0 font-mono text-xs font-normal opacity-70">{locale}</span>
+        </>
+      ) : null}
+    </>
+  );
+}
+
+const LANGUAGE_CLASS_NAME = "inline-flex max-w-full min-w-0 items-center gap-1 align-bottom";
+
+/**
+ * A language: its flag, its name in the app's language and its code. It takes the size, weight and
+ * color of the text around it. For several, use `LanguageList`.
+ */
+export function Language({
+  locale,
+  show = "full",
+}: {
+  /** A BCP-47 code, such as `fr-FR`. */
+  locale: string;
+  /**
+   * `name` leaves out the code, for running text. `code` leaves out the name, for a narrow column,
+   * and gives it on hover and to screen readers.
+   */
+  show?: LanguageShow;
+}) {
+  if (show !== "code") {
+    return (
+      <span data-slot="language" className={LANGUAGE_CLASS_NAME}>
+        <LanguageText locale={locale} show={show} />
+      </span>
+    );
+  }
+  return (
+    <Tooltip>
+      <TooltipTrigger render={<span data-slot="language" className={LANGUAGE_CLASS_NAME} />}>
+        <LanguageText locale={locale} show="code" />
+      </TooltipTrigger>
+      <TooltipContent>
+        <LanguageText locale={locale} show="full" />
+      </TooltipContent>
+    </Tooltip>
+  );
+}
+
+const TOOLTIP_ROWS = 10;
+
+/** Several languages in a row. With a `limit`, the first few and "+3", with all of them on hover. */
+export function LanguageList({
+  locales,
+  show = "name",
+  limit,
+  empty = null,
+}: {
+  locales: readonly string[];
+  show?: LanguageShow;
+  /** How many to show before "+3". One more than that is shown rather than "+1". */
+  limit?: number;
+  /** What to say when there are none, such as "All languages". */
+  empty?: ReactNode;
+}) {
+  if (locales.length === 0) {
+    return empty ? <span data-slot="language-list">{empty}</span> : null;
+  }
+  const visible =
+    limit === undefined || locales.length <= limit + 1 ? locales : locales.slice(0, limit);
+  const hiddenCount = locales.length - visible.length;
+  const items = visible.map((locale) => (
+    <span
+      key={locale}
+      className={cn(
+        "inline-flex items-center gap-1",
+        show === "code" ? "shrink-0" : "max-w-full min-w-0",
+      )}
+    >
+      <LanguageText locale={locale} show={show} />
+    </span>
+  ));
+
+  if (hiddenCount === 0 && show !== "code") {
+    return (
+      <span
+        data-slot="language-list"
+        className="inline-flex max-w-full min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 align-bottom"
+      >
+        {items}
+      </span>
+    );
+  }
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <span
+            data-slot="language-list"
+            className={cn(
+              "inline-flex max-w-full min-w-0 items-center gap-x-2 gap-y-0.5 align-bottom",
+              // Names can be cut off, but "f…" is no code.
+              limit === undefined || show === "code" ? "flex-wrap" : "overflow-hidden",
+            )}
+          />
+        }
+      >
+        {items}
+        {hiddenCount > 0 ? (
+          <span className="shrink-0 tabular-nums">
+            {/* Or right to left puts the plus after the number. */}
+            <span aria-hidden dir="ltr">
+              <FormattedMessage {...languageMessages.moreShort} values={{ count: hiddenCount }} />
+            </span>
+            <VisuallyHidden>
+              <FormattedMessage {...languageMessages.more} values={{ count: hiddenCount }} />
+            </VisuallyHidden>
+          </span>
+        ) : null}
+      </TooltipTrigger>
+      <TooltipContent>
+        <span
+          className={cn(
+            "flex gap-x-2.5 gap-y-1",
+            // A long list as running names, or it would be taller than the screen.
+            locales.length > TOOLTIP_ROWS ? "flex-wrap" : "flex-col",
+          )}
+        >
+          {locales.map((locale) => (
+            <span key={locale} className="flex min-w-0 items-center gap-1">
+              <LanguageText
+                locale={locale}
+                show={locales.length > TOOLTIP_ROWS ? "name" : "full"}
+              />
+            </span>
+          ))}
+        </span>
+      </TooltipContent>
+    </Tooltip>
+  );
+}
+
+/** What is translated into what: the source, an arrow, and one or more targets. */
+export function LanguageRoute({
+  source,
+  targets,
+  show = "name",
+  limit,
+}: {
+  source: string | null | undefined;
+  targets: readonly string[];
+  show?: LanguageShow;
+  limit?: number;
+}) {
+  return (
+    <span
+      data-slot="language-route"
+      className="inline-flex max-w-full min-w-0 items-center gap-1.5 align-bottom"
+    >
+      {source ? <Language locale={source} show={show} /> : null}
+      {source && targets.length > 0 ? (
+        <ArrowRightIcon aria-hidden className="size-3 shrink-0 opacity-70 rtl:rotate-180" />
+      ) : null}
+      <LanguageList locales={targets} show={show} limit={limit} />
+    </span>
+  );
+}

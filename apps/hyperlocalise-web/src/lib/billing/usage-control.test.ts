@@ -14,7 +14,7 @@ import "dotenv/config";
 
 import { randomUUID } from "node:crypto";
 
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
 import { createAuthTestFixture } from "@/api/test-auth.fixture";
@@ -273,6 +273,128 @@ describe("usage-control", () => {
       status: "tracking_succeeded",
       modelId: "openai/gpt-6-luna",
       quantity: 100,
+    });
+  });
+
+  it("charges the tokens of each model of a job under its own key", async () => {
+    const { operationKey, organization } = await reservedUsageEvent();
+    const tokens = { inputTokens: 40, outputTokens: 60, totalTokens: 100 };
+    const claude = {
+      ...tokens,
+      modelId: "anthropic/claude-sonnet-4-6",
+      credentialSource: "byok" as const,
+    };
+
+    await completeAndTrackBillableUsage({
+      organizationId: organization.id,
+      operationKey,
+      autumnEventName: "translation_job.completed",
+      unit: "job",
+      tokenUsage: tokens,
+      aiCreditModelId: "openai/gpt-6-luna",
+      aiCreditCredentialSource: "byok",
+      otherModelUsage: [claude],
+      aiCreditSource: "translation_job_complete",
+    });
+
+    const charged = await db
+      .select({ modelId: schema.usageEvents.modelId })
+      .from(schema.usageEvents)
+      .where(
+        and(
+          eq(schema.usageEvents.organizationId, organization.id),
+          eq(schema.usageEvents.featureId, "ai_tokens"),
+        ),
+      );
+    expect(new Set(charged.map(({ modelId }) => modelId))).toEqual(
+      new Set(["anthropic/claude-sonnet-4-6", "openai/gpt-6-luna"]),
+    );
+  });
+
+  it("charges AI credit once when a finished charge is repeated", async () => {
+    const { operationKey, organization } = await reservedUsageEvent();
+    const trackTokens = vi.fn(async () => ({ value: 0.012 }));
+    const trackSpy = vi.spyOn(serverAnalytics, "track").mockImplementation(() => {});
+    const charge = () =>
+      trackAiCreditUsageInAutumn({
+        organizationId: organization.id,
+        parentOperationKey: operationKey,
+        tokenUsage: { inputTokens: 40, outputTokens: 60, totalTokens: 100 },
+        source: "translation_job_complete",
+        modelId: "openai/gpt-6-luna",
+        credentialSource: "gateway",
+        autumnApiKey: "am_sk_test",
+        trackTokens,
+      });
+
+    await expect(charge()).resolves.toMatchObject({
+      ok: true,
+      value: { status: "tracking_succeeded" },
+    });
+    await expect(charge()).resolves.toMatchObject({
+      ok: true,
+      value: { status: "already_tracked" },
+    });
+
+    expect(trackTokens).toHaveBeenCalledTimes(1);
+    expect(
+      trackSpy.mock.calls.filter(
+        ([event]) => event === PRODUCT_USAGE_ANALYTICS_EVENTS.aiTokensConsumed,
+      ),
+    ).toHaveLength(1);
+    await expect(getUsageEvent(`${operationKey}:ai_tokens`)).resolves.toMatchObject({
+      status: "tracking_succeeded",
+      amountUsd: "0.012000000",
+    });
+  });
+
+  it("charges AI credit on a repeat when the first charge failed", async () => {
+    const { operationKey, organization } = await reservedUsageEvent();
+    const trackTokens = vi
+      .fn(async () => ({ value: 0.012 }))
+      .mockRejectedValueOnce(new Error("Autumn usage tracking failed with HTTP 500"));
+    const charge = () =>
+      trackAiCreditUsageInAutumn({
+        organizationId: organization.id,
+        parentOperationKey: operationKey,
+        tokenUsage: { inputTokens: 40, outputTokens: 60, totalTokens: 100 },
+        source: "translation_job_complete",
+        modelId: "openai/gpt-6-luna",
+        credentialSource: "gateway",
+        autumnApiKey: "am_sk_test",
+        trackTokens,
+      });
+
+    await expect(charge()).resolves.toMatchObject({ ok: false });
+    await expect(charge()).resolves.toMatchObject({
+      ok: true,
+      value: { status: "tracking_succeeded" },
+    });
+
+    expect(trackTokens).toHaveBeenCalledTimes(2);
+  });
+
+  it("records what Autumn took when the balance covers only part of the price", async () => {
+    const { operationKey, organization } = await reservedUsageEvent();
+
+    await trackAiCreditUsageInAutumn({
+      organizationId: organization.id,
+      parentOperationKey: operationKey,
+      tokenUsage: { inputTokens: 40, outputTokens: 60, totalTokens: 100 },
+      source: "translation_job_complete",
+      modelId: "openai/gpt-6-luna",
+      credentialSource: "gateway",
+      autumnApiKey: "am_sk_test",
+      trackTokens: vi.fn(async () => ({
+        value: 0.5,
+        balance: { unlimited: false },
+        deductions: [{ featureId: "ai_tokens", value: 0.125 }],
+      })),
+    });
+
+    await expect(getUsageEvent(`${operationKey}:ai_tokens`)).resolves.toMatchObject({
+      status: "tracking_succeeded",
+      amountUsd: "0.125000000",
     });
   });
 

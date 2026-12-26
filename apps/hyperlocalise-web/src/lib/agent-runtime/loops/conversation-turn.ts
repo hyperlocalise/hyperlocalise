@@ -27,6 +27,10 @@ import type { RepositoryAgentBitbucketContext } from "@/lib/agent-contracts/bitb
 import type { RepositoryAgentGitLabContext } from "@/lib/agent-contracts/gitlab-repository-task";
 import type { RepositoryAgentGitHubContext } from "@/lib/agent-contracts/repository-task";
 import type { RepositoryAgentTaskSource } from "@/lib/agent-contracts/repository-task";
+import {
+  appendChatPageContext,
+  type ChatPageContext,
+} from "@/lib/agent-contracts/chat-page-context";
 import type { ToolContext } from "@/lib/agent-contracts/tool-context";
 import * as schema from "@/lib/database/schema";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
@@ -101,7 +105,7 @@ export function buildFileTranslationInstructions() {
     'When a message includes stored source file IDs, create file translation jobs with type "file", the provided sourceFileId and fileFormat, targetLocales, and sourceLocale.',
     'Use sourceLocale "auto" if the user did not specify a source locale.',
     `Supported file job formats: ${availableFileTranslationFileFormats().join(", ")}.`,
-    "For png, jpeg, webp, and mp4 attachments, still create a file translation job — the workflow localizes the image or video asset for each target locale.",
+    "For png, jpeg, webp, and mp4 attachments, still create a file translation job. The workflow localizes the image or video asset for each target locale.",
     `mp4 clips should typically be ${VIDEO_LOCALIZATION_MIN_DURATION_SECONDS}–${VIDEO_LOCALIZATION_MAX_DURATION_SECONDS} seconds.`,
   ].join(" ");
 }
@@ -866,6 +870,8 @@ export type PrepareConversationAgentTurnInput = {
   membershipRole: OrganizationMembershipRole;
   projectId: string | null;
   messageText: string;
+  /** The string focused in the content editor when the message was sent. */
+  pageContext?: ChatPageContext;
   hasTranslationAttachments: boolean;
   knowledgeMemoryEnabled?: boolean;
   glossarySearchEnabled?: boolean;
@@ -922,6 +928,7 @@ export async function prepareConversationAgentTurn(
     input.languageModel ??
     (await resolveHyperlocaliseAgentLanguageModel({
       organizationId: input.organizationId,
+      projectId: input.projectId,
     }));
   let classificationTokenUsage: AiTokenUsage | null = null;
 
@@ -1069,7 +1076,12 @@ export async function prepareConversationAgentTurn(
     }),
   ]);
 
-  const preparedMessages = replaceLastUserMessage(chatMessages, input.messageText);
+  // Only the agent reads the focused string. Classification and repository matching read the
+  // person's own words: a file path in the context could pass for a repository name.
+  const preparedMessages = replaceLastUserMessage(
+    chatMessages,
+    appendChatPageContext(input.messageText, input.pageContext),
+  );
 
   const agent = await createConversationToolLoopAgent({
     surface: input.surface,

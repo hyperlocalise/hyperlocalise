@@ -1,0 +1,1 @@
+ALTER TABLE "file_translation_segments" ADD COLUMN "failure_code" text;

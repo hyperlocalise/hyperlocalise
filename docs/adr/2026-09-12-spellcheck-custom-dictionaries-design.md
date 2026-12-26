@@ -75,11 +75,16 @@ project-scoped; ours are org-scoped. A later importer can map them.
 
 ### Word rules
 
-A stored word is one Hunspell token, not a phrase.
+A stored entry is a word or a phrase (HL-1295 added phrases).
 
-- Trim, NFC-normalize, reject empty and whitespace.
+- Trim, NFC-normalize, make each run of spaces one space, reject empty.
 - Length 1–64.
-- No multi-word strings. Hunspell never sees those as one token.
+- Letters, marks, digits, spaces, apostrophes, hyphens, `.` and `&`, with at
+  least one letter or digit.
+- Hunspell never sees an entry it would split ("Hyper Localise", "Node.js",
+  "AT&T", "Windows 11"). `spellcheck.UnacceptedWords` matches those against the
+  text and drops the words they cover before Hunspell runs. The same words
+  outside the phrase are still checked.
 - Store original casing; match the overlay **case-insensitively**.
 - Cap 20,000 words per library.
 - Cap 5,000 unique resolved words per project locale when sending to go-svc
@@ -241,3 +246,17 @@ This record settles the approach. Implementation should add:
 4. CLI tests that `--dictionary-dir` and `spellcheck.dictionary_dir` load
    `{locale}.txt` once the spelling check exists.
 )
+
+## Update: Match case and regional variants (December 2026)
+
+- A word with `match_case` is accepted only as written. Requests keep every word in
+  `acceptedWords` (`words`, `acceptedWordsByLocale`) and repeat the exact ones in
+  `caseSensitiveWords` (`caseSensitiveWordsByLocale`), which wins. A reader that does not know the
+  second list keeps matching in any casing. The sandbox CLI rejects unknown policy fields, so the
+  web app sends `caseSensitiveWordsByLocale` only when it has entries.
+- `shared_locales` lists the locales whose words also apply to their regional variants: locales
+  with the same language and script. A dictionary shares at most one locale per group. A variant's
+  own entry replaces the shared entry for the same word in that dictionary.
+- Across dictionaries the words are combined. When one accepts a word in any casing, any casing is
+  accepted.
+- Changing either setting increments `words_version`, so cached words are not reused.

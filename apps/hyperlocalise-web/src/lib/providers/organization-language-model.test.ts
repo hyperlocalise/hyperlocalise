@@ -12,6 +12,8 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
+vi.mock("./model-preferences", () => ({ storedPreferences: vi.fn(async () => null) }));
+
 const {
   selectMock,
   decryptProviderCredentialMock,
@@ -29,6 +31,8 @@ const {
     }),
   ),
 }));
+
+vi.mock("@/lib/ai/ai-policy", () => ({ assertAiSwitchedOn: vi.fn(async () => undefined) }));
 
 vi.mock("@/lib/env", () => ({
   env: {
@@ -110,7 +114,7 @@ describe("resolveHyperlocaliseAgentLanguageModel", () => {
     selectMock.mockResolvedValue([]);
 
     await expect(
-      resolveHyperlocaliseAgentLanguageModel({ organizationId: "org_1" }),
+      resolveHyperlocaliseAgentLanguageModel({ organizationId: "org_1", projectId: null }),
     ).resolves.toEqual({
       model: { kind: "gateway", modelId: "openai/gpt-6-luna" },
       source: "gateway",
@@ -133,7 +137,7 @@ describe("resolveHyperlocaliseAgentLanguageModel", () => {
     decryptProviderCredentialMock.mockReturnValue("sk-ant");
 
     await expect(
-      resolveHyperlocaliseAgentLanguageModel({ organizationId: "org_1" }),
+      resolveHyperlocaliseAgentLanguageModel({ organizationId: "org_1", projectId: null }),
     ).resolves.toEqual({
       model: {
         kind: "anthropic",
@@ -187,7 +191,7 @@ describe("resolveHyperlocaliseAgentLanguageModel", () => {
       decryptProviderCredentialMock.mockReturnValue(apiKey);
 
       await expect(
-        resolveHyperlocaliseAgentLanguageModel({ organizationId: "org_1" }),
+        resolveHyperlocaliseAgentLanguageModel({ organizationId: "org_1", projectId: null }),
       ).resolves.toEqual({
         model: {
           kind: provider,

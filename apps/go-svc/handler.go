@@ -11,7 +11,8 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/autumn"
+	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
+	"github.com/hyperlocalise/hyperlocalise/internal/evals"
 	"github.com/hyperlocalise/hyperlocalise/internal/experiment"
 	"github.com/hyperlocalise/hyperlocalise/internal/guidelines"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentvalidate"
@@ -47,9 +48,14 @@ type validateSegmentRequest struct {
 	Modes         []string `json:"modes,omitempty"`
 	TargetLocale  string   `json:"targetLocale,omitempty"`
 	AcceptedWords []string `json:"acceptedWords,omitempty"`
-	MessageFormat string   `json:"messageFormat,omitempty"`
+	// CaseSensitiveWords are accepted only as written. They may also be in
+	// AcceptedWords; this list wins.
+	CaseSensitiveWords []string `json:"caseSensitiveWords,omitempty"`
+	MessageFormat      string   `json:"messageFormat,omitempty"`
 	// PlaceholderPatterns are the file's custom placeholder regular expressions.
 	PlaceholderPatterns []string `json:"placeholderPatterns,omitempty"`
+	// CustomChecks are the project's own rules for the target locale.
+	CustomChecks []segmentvalidate.CustomCheck `json:"customChecks,omitempty"`
 }
 
 type validateSegmentResponse struct {
@@ -58,13 +64,15 @@ type validateSegmentResponse struct {
 }
 
 type handler struct {
-	validate              func(segmentvalidate.Request) []segmentvalidate.Check
-	spellChecker          SpellChecker
-	ofrep                 *experiment.OFREPHandler
-	ota                   *ota.Handler
-	research              researchService
-	gsc                   gscService
-	objects               *objectstore.Registry
+	validate     func(segmentvalidate.Request) []segmentvalidate.Check
+	spellChecker SpellChecker
+	ofrep        *experiment.OFREPHandler
+	ota          *ota.Handler
+	research     researchService
+	gsc          gscService
+	objects      *objectstore.Registry
+	// storedFiles reads and writes stored_files bytes in Vercel Blob or object storage.
+	storedFiles           *storedFileService
 	guidelines            *guidelines.Service
 	dictionaries          *dictionaryAPI
 	glossaries            *glossaryAPI
@@ -90,13 +98,15 @@ type handler struct {
 	conversations         *conversationAPI
 	automations           *automationAPI
 	overview              *overviewAPI
-	publicTranslations    *publicTranslationsAPI
 	publicJobs            *publicJobsAPI
+	publicJobWrites       *publicJobWritesAPI
+	publicFiles           *publicFilesAPI
 	publicMemory          *publicMemoryAPI
 	workspace             *workspaceAPI
 	reports               *reportingAPI
 	autumn                *autumn.Client
 	deepAudits            deepAuditStarter
+	evalQueue             evals.Publisher
 	knowledgeMemories     *knowledgeMemoryAPI
 	guidelineDocuments    *guidelineDocumentAPI
 	guidelineCheck        *guidelineCheckAPI
@@ -108,6 +118,8 @@ type handler struct {
 	overviewCache         dictionaryWordsCache
 	researchCache         domainResearchCache
 	postgres              healthPinger
+	// meter is nil when the billing service is not configured.
+	meter meterAuthorizer
 }
 
 func newHandler() *handler {
@@ -119,6 +131,8 @@ func newHandler() *handler {
 }
 
 func registerRoutes(mux *http.ServeMux, h *handler, verifier SessionVerifier) {
+	registerStoredFileRoutes(mux, h)
+	registerMeterRoutes(mux, h.meter)
 	if h.dictionaries != nil {
 		h.dictionaries.register(mux, verifier)
 	}
@@ -177,9 +191,11 @@ func registerRoutes(mux *http.ServeMux, h *handler, verifier SessionVerifier) {
 	if h.contentEditor != nil {
 		h.contentEditor.register(mux, verifier)
 		h.contentEditor.registerInternal(mux)
+		h.contentEditor.registerFigmaPlugin(mux)
 	}
 	if h.projects != nil {
 		h.projects.register(mux, verifier)
+		h.projects.registerInternal(mux)
 	}
 	if h.conversations != nil {
 		h.conversations.register(mux, verifier)
@@ -190,11 +206,14 @@ func registerRoutes(mux *http.ServeMux, h *handler, verifier SessionVerifier) {
 	if h.overview != nil {
 		h.overview.register(mux, verifier)
 	}
-	if h.publicTranslations != nil {
-		h.publicTranslations.register(mux)
-	}
 	if h.publicJobs != nil {
 		h.publicJobs.register(mux)
+	}
+	if h.publicJobWrites != nil {
+		h.publicJobWrites.register(mux)
+	}
+	if h.publicFiles != nil {
+		h.publicFiles.register(mux)
 	}
 	if h.publicMemory != nil {
 		h.publicMemory.register(mux)
@@ -203,6 +222,7 @@ func registerRoutes(mux *http.ServeMux, h *handler, verifier SessionVerifier) {
 		h.registerDomainResearch(mux, verifier)
 		h.registerDomainSearchConsole(mux, verifier)
 		h.registerHyperlab(mux, verifier)
+		newEvalAPI(h.workspace.pool, h.evalQueue).register(mux, verifier, h)
 		(&linkedDomainAPI{workspace: h.workspace, research: h.research, autumn: h.autumn, deepAudits: h.deepAudits}).register(mux, verifier)
 	}
 	if h.reports != nil {
@@ -211,6 +231,7 @@ func registerRoutes(mux *http.ServeMux, h *handler, verifier SessionVerifier) {
 	}
 	if h.pipes != nil {
 		h.pipes.register(mux, verifier)
+		h.pipes.registerInternalIssues(mux)
 	}
 	if h.gitlabEgress != nil {
 		h.gitlabEgress.register(mux, verifier)
@@ -229,6 +250,16 @@ func registerRoutes(mux *http.ServeMux, h *handler, verifier SessionVerifier) {
 				return
 			}
 			h.guidelineDocuments.sweep(w, r)
+		})
+		mux.HandleFunc("POST /internal/guidelines/sources/sweep", func(w http.ResponseWriter, r *http.Request) {
+			if os.Getenv("WORKOS_COOKIE_PASSWORD") == "" {
+				writeUnauthorized(w, "service authentication unavailable")
+				return
+			}
+			if !requireServerCallToken(w, r) {
+				return
+			}
+			h.guidelineDocuments.sweepSources(w, r)
 		})
 	}
 	if h.guidelineCheck != nil {
@@ -284,6 +315,18 @@ func registerRoutes(mux *http.ServeMux, h *handler, verifier SessionVerifier) {
 		}
 		h.validateSegment(w, r)
 	})
+	// The QA scan runs a page's strings through the project's own rules here: the QA CLI it uses
+	// for the built-in checks is a pinned release that may not know them.
+	mux.HandleFunc("POST /internal/qa/custom-checks", func(w http.ResponseWriter, r *http.Request) {
+		if os.Getenv("WORKOS_COOKIE_PASSWORD") == "" {
+			writeUnauthorized(w, "service authentication unavailable")
+			return
+		}
+		if !requireServerCallToken(w, r) {
+			return
+		}
+		h.runCustomChecks(w, r)
+	})
 	// The QA workflow asks go-svc to score a finishing scan; go-svc is the only MQM scorer.
 	mux.HandleFunc("POST /internal/qa/score", func(w http.ResponseWriter, r *http.Request) {
 		if os.Getenv("WORKOS_COOKIE_PASSWORD") == "" {
@@ -308,6 +351,15 @@ func registerRoutes(mux *http.ServeMux, h *handler, verifier SessionVerifier) {
 		}
 		h.applyPdf(w, r)
 	})
+	mux.HandleFunc("POST /internal/pdf/pages", func(w http.ResponseWriter, r *http.Request) {
+		if os.Getenv("WORKOS_COOKIE_PASSWORD") == "" || !requireServerCallToken(w, r) {
+			if os.Getenv("WORKOS_COOKIE_PASSWORD") == "" {
+				writeUnauthorized(w, "service authentication unavailable")
+			}
+			return
+		}
+		h.extractPdfPages(w, r)
+	})
 	mux.HandleFunc("POST /internal/plaintext/apply", func(w http.ResponseWriter, r *http.Request) {
 		if os.Getenv("WORKOS_COOKIE_PASSWORD") == "" || !requireServerCallToken(w, r) {
 			if os.Getenv("WORKOS_COOKIE_PASSWORD") == "" {
@@ -316,6 +368,15 @@ func registerRoutes(mux *http.ServeMux, h *handler, verifier SessionVerifier) {
 			return
 		}
 		h.applyPlaintext(w, r)
+	})
+	mux.HandleFunc("POST /internal/pseudo-translate", func(w http.ResponseWriter, r *http.Request) {
+		if os.Getenv("WORKOS_COOKIE_PASSWORD") == "" || !requireServerCallToken(w, r) {
+			if os.Getenv("WORKOS_COOKIE_PASSWORD") == "" {
+				writeUnauthorized(w, "service authentication unavailable")
+			}
+			return
+		}
+		h.pseudoTranslate(w, r)
 	})
 	// The web server checks access and loads the file before it calls this stateless writer.
 	mux.HandleFunc("POST /internal/translation-files/render", func(w http.ResponseWriter, r *http.Request) {
@@ -347,6 +408,17 @@ func registerRoutes(mux *http.ServeMux, h *handler, verifier SessionVerifier) {
 		h.gitlabArchive(w, r)
 	})
 	mux.Handle("POST /v1/editor-export/filtered/serialize", editorExport)
+	// Hosted MCP exports have no browser session. The web app reads the rows as the signed-in
+	// person first; this only writes them to a file.
+	mux.HandleFunc("POST /internal/editor-export/filtered/serialize", func(w http.ResponseWriter, r *http.Request) {
+		if os.Getenv("WORKOS_COOKIE_PASSWORD") == "" || !requireServerCallToken(w, r) {
+			if os.Getenv("WORKOS_COOKIE_PASSWORD") == "" {
+				writeUnauthorized(w, "service authentication unavailable")
+			}
+			return
+		}
+		h.serializeEditorFilteredExport(w, r)
+	})
 	mux.HandleFunc("POST /internal/editor-export/filtered/parse", func(w http.ResponseWriter, r *http.Request) {
 		if os.Getenv("WORKOS_COOKIE_PASSWORD") == "" || !requireServerCallToken(w, r) {
 			if os.Getenv("WORKOS_COOKIE_PASSWORD") == "" {
@@ -379,9 +451,8 @@ func registerRoutes(mux *http.ServeMux, h *handler, verifier SessionVerifier) {
 	}
 }
 
-func (h *handler) checkSpelling(ctx context.Context, locale, text string, acceptedWords []string) ([]SpellingIssue, error) {
-	accepted := spellcheck.NewAcceptedWords(acceptedWords)
-	words := spellcheck.RejectedWords(uniqueWords(spellcheck.Tokenize(text)), accepted)
+func (h *handler) checkSpelling(ctx context.Context, locale, text, source string, accepted spellcheck.AcceptedWords) ([]SpellingIssue, error) {
+	words := uniqueWords(spellcheck.WordsToCheck(text, source, accepted))
 	words = dropOverlongWords(words)
 	if len(words) == 0 {
 		return nil, nil
@@ -392,10 +463,10 @@ func (h *handler) checkSpelling(ctx context.Context, locale, text string, accept
 // dropOverlongWords removes tokens longer than any dictionary word (encoded
 // blobs, run-together strings). Hunspell suggestion time grows sharply with
 // word length, and such tokens are never useful spelling warnings.
-func dropOverlongWords(words []string) []string {
-	out := make([]string, 0, len(words))
+func dropOverlongWords(words []spellcheck.Word) []spellcheck.Word {
+	out := make([]spellcheck.Word, 0, len(words))
 	for _, word := range words {
-		if utf8.RuneCountInString(word) > spellcheck.MaxWordLength {
+		if utf8.RuneCountInString(word.Text) > spellcheck.MaxWordLength {
 			continue
 		}
 		out = append(out, word)

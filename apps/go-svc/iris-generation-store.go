@@ -101,7 +101,8 @@ type irisJobAsset struct {
 	Filename    string `json:"filename"`
 	ContentType string `json:"contentType"`
 	Size        int    `json:"size"`
-	// DurationSeconds is the measured length of an audio output, for billing.
+	// DurationSeconds is the length of an output, for billing: measured for
+	// audio, or as the provider reported it.
 	DurationSeconds float64 `json:"durationSeconds,omitempty"`
 	Key             string  `json:"-"`
 }

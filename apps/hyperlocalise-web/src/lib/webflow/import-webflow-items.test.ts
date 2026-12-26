@@ -12,7 +12,7 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { nextWebflowImportWatermark } from "./import-webflow-items";
+import { nextWebflowImportWatermark, webflowItemFileSlug } from "./import-webflow-items";
 
 describe("nextWebflowImportWatermark", () => {
   it("keeps the previous watermark when nothing changed", () => {
@@ -94,5 +94,15 @@ describe("nextWebflowImportWatermark", () => {
         collectionFailed: true,
       }),
     ).toBe(previous);
+  });
+});
+
+describe("webflowItemFileSlug", () => {
+  it("adds the item's id when another item's file has the slug", () => {
+    const item = { slug: "harbour", itemId: "item-2" };
+    expect(webflowItemFileSlug({ ...item, slugsInUse: new Set(["port"]) })).toBe("harbour");
+    expect(webflowItemFileSlug({ ...item, slugsInUse: new Set(["harbour"]) })).toBe(
+      "harbour-item-2",
+    );
   });
 });

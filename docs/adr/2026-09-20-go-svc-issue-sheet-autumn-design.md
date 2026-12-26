@@ -22,7 +22,7 @@ fail-closed entitlement check.
 
 ## Decision
 
-### Autumn client (`apps/go-svc/internal/autumn`)
+### Autumn client (`internal/autumn`, formerly `apps/go-svc/internal/autumn`)
 
 Add a small HTTP client that mirrors the TS usage we need:
 

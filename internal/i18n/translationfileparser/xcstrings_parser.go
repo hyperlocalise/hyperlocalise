@@ -78,6 +78,10 @@ func parseXCStringsCatalog(content []byte, locale string) (map[string]string, ma
 		if err != nil {
 			return nil, nil, nil, err
 		}
+		if !xcstringsEntryShouldTranslate(entry) {
+			// Xcode marks strings such as brand names "Don't Translate"; they keep the source.
+			continue
+		}
 
 		entryMaxLength := xcstringsEntryMaxLength(entry)
 		baseContext := xcstringsEntryContext(entry, sourceLanguage)
@@ -122,19 +126,15 @@ func parseXCStringsCatalog(content []byte, locale string) (map[string]string, ma
 		if err != nil {
 			return nil, nil, nil, err
 		}
-		keysBefore := make(map[string]struct{}, len(out))
-		for leafKey := range out {
-			keysBefore[leafKey] = struct{}{}
-		}
-		if _, err := collectXCStringsLeaves(key, loc, out, contextByKey, baseContext, nil); err != nil {
+		leaves := map[string]string{}
+		if _, err := collectXCStringsLeaves(key, loc, leaves, contextByKey, baseContext, nil); err != nil {
 			return nil, nil, nil, err
 		}
-		if entryMaxLength > 0 {
-			for leafKey := range out {
-				if _, existed := keysBefore[leafKey]; !existed {
-					maxLengthByKey[leafKey] = entryMaxLength
-				}
+		for leafKey, leafValue := range leaves {
+			if _, exists := out[leafKey]; !exists && entryMaxLength > 0 {
+				maxLengthByKey[leafKey] = entryMaxLength
 			}
+			out[leafKey] = leafValue
 		}
 	}
 
@@ -591,6 +591,13 @@ func escapeXCStringsBaseKey(key string) string {
 	return xcstringsEscapedBaseKeyPrefix + base64.RawURLEncoding.EncodeToString([]byte(key))
 }
 
+// xcstringsEntryShouldTranslate is false for an entry Xcode marks "Don't Translate"
+// (`"shouldTranslate": false`).
+func xcstringsEntryShouldTranslate(entry map[string]any) bool {
+	shouldTranslate, ok := entry["shouldTranslate"].(bool)
+	return !ok || shouldTranslate
+}
+
 func xcstringsEntryMaxLength(entry map[string]any) int {
 	if maxLength, ok := maxLengthFromObjectFields(entry); ok {
 		return maxLength
@@ -657,6 +664,12 @@ func xcstringsLeafContext(base string, steps []xcstringsPathStep) string {
 
 // MarshalXCStrings rewrites target-locale stringUnit values while preserving catalog metadata.
 func MarshalXCStrings(template, sourceTemplate []byte, values map[string]string, sourceLocale, targetLocale string) ([]byte, error) {
+	return keepTextLayout(template, func(plain []byte) ([]byte, error) {
+		return marshalXCStrings(plain, sourceTemplate, values, sourceLocale, targetLocale)
+	})
+}
+
+func marshalXCStrings(template, sourceTemplate []byte, values map[string]string, sourceLocale, targetLocale string) ([]byte, error) {
 	targetLocale = strings.TrimSpace(targetLocale)
 	if targetLocale == "" {
 		return nil, fmt.Errorf("xcstrings marshal: target locale is required")
@@ -729,7 +742,7 @@ func MarshalXCStrings(template, sourceTemplate []byte, values map[string]string,
 	if bytes.Contains(template, []byte(`" : `)) {
 		separator = " : "
 	}
-	content, err := marshalJSONInTemplateOrder(root, trimUTF8BOM(template), separator)
+	content, err := marshalJSONInTemplateOrder(root, template, separator)
 	if err != nil {
 		return nil, fmt.Errorf("xcstrings encode: %w", err)
 	}

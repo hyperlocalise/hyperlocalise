@@ -3,6 +3,7 @@ package editor_export
 import (
 	"bytes"
 	"encoding/xml"
+	"errors"
 	"fmt"
 	"io"
 	"strconv"
@@ -78,6 +79,9 @@ func writeXLIFFTransUnits(doc *strings.Builder, rows []Row, startIndex int) {
 		if row.Origin == "machine" && row.TargetText != "" {
 			// Machine text no person has changed: CAT tools show it as an MT suggestion.
 			doc.WriteString("\" state-qualifier=\"mt-suggestion")
+		} else if row.Origin == "memory" && row.TargetText != "" {
+			// Text filled from the translation memory that no person has changed.
+			doc.WriteString("\" state-qualifier=\"leveraged-tm")
 		}
 		doc.WriteString("\">")
 		doc.WriteString(escapeXMLInline(row.TargetText, row.InlineTags))
@@ -161,7 +165,7 @@ func ParseXLIFF(body []byte) ([]Row, error) {
 	var state xliffParseState
 	for {
 		token, err := decoder.Token()
-		if err == io.EOF {
+		if errors.Is(err, io.EOF) {
 			break
 		}
 		if err != nil {

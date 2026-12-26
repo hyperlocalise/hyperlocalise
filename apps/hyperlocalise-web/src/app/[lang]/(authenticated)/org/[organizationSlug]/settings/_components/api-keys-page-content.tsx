@@ -12,52 +12,85 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useState } from "react";
-import { CheckIcon, CopyIcon, PlusIcon, ProhibitIcon } from "@phosphor-icons/react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { PageHeader } from "@/components/ui/page-header";
+import { useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { PlusIcon } from "@phosphor-icons/react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { useRemovedRow } from "@/hooks/use-removed-row";
 
+import { LoadError } from "@/components/ui/load-error";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Field, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { CopyOnceDialog } from "@/components/ui/copy-once-dialog";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
-import { TypographyP } from "@/components/ui/typography";
-import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
+import { Text, Title } from "@/components/ui/typography";
+import { ViewToolbar, ViewToolbarViews } from "@/components/ui/view-toolbar";
+import type { ApiKeyPermission } from "@/lib/go-svc/go-svc-client.types";
+import { goSvcErrorMessage, withGoSvcErrorReason } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
-import { type AccessTokenSummary } from "./access-token-lifecycle";
-import { apiKeysPageContentMessages } from "./api-keys-page-content.messages";
-import { SettingsAccessTokenTable } from "./settings-access-token-table";
-import { SettingsPageBody, SettingsPageHeader } from "./settings-page-chrome";
+import type { HyperlabClientKey } from "@/packages/hyperlab/managing-keys/key";
+import { WorkspaceCreateHyperlabKeyDialog } from "../../hyperlab/_components/hyperlab-keys";
+import { WorkspaceHyperlabKeysSection } from "../../hyperlab/_components/hyperlab-keys";
+import { WorkspaceRevokeHyperlabKeyDialog } from "../../hyperlab/_components/hyperlab-keys";
+import { useHyperlabKeysQuery } from "../../hyperlab/_components/hyperlab-keys";
+import { HyperlabLoadError } from "@/packages/hyperlab/showing-pages/load-error";
+import { keysSectionMessages } from "@/packages/hyperlab/managing-keys/keys-section.messages";
+import type { ApiKey } from "@/packages/workspace/managing-api-keys/api-keys";
+import { AllApiKeysTable } from "./all-api-keys-table";
+import {
+  CreateApiKeyDialog,
+  EditApiKeyDialog,
+  RevokeApiKeyDialog,
+} from "@/packages/workspace/managing-api-keys/api-key-dialogs";
+import { apiKeysPageContentMessages } from "@/packages/workspace/managing-api-keys/api-keys.messages";
+import { ApiKeysTable } from "@/packages/workspace/managing-api-keys/api-keys-table";
+import { SettingsPageBody } from "@/packages/workspace/browsing-settings/settings-layout";
 
 const apiKeysQueryKey = (organizationSlug: string) => ["api-keys", organizationSlug];
 
-export function ApiKeySettingsPageContent({ organizationSlug }: { organizationSlug: string }) {
+const API_KEY_VIEWS = ["all", "tokens", "hyperlab"] as const;
+type ApiKeyView = (typeof API_KEY_VIEWS)[number];
+
+function parseApiKeyView(value: string | null | undefined): ApiKeyView {
+  return API_KEY_VIEWS.find((view) => view === value) ?? "all";
+}
+
+const tokenKey = (token: ApiKey) => token.id;
+
+export function ApiKeySettingsPageContent({
+  organizationSlug,
+  hyperlab = null,
+}: {
+  organizationSlug: string;
+  /** Null when the workspace or the member has no Hyperlab: the page then shows tokens only. */
+  hyperlab?: { canWrite: boolean } | null;
+}) {
   const intl = useIntl();
+  const searchParams = useSearchParams();
+  const [pickedView, setPickedView] = useState<ApiKeyView | null>(null);
+  const view = hyperlab ? (pickedView ?? parseApiKeyView(searchParams?.get("view"))) : "tokens";
+  const [isCreateHyperlabOpen, setIsCreateHyperlabOpen] = useState(false);
+  const [revokingHyperlabKey, setRevokingHyperlabKey] = useState<HyperlabClientKey | null>(null);
+  const hyperlabKeysQuery = useHyperlabKeysQuery(organizationSlug, hyperlab !== null);
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const [newKeyName, setNewKeyName] = useState("");
-  const [createdKey, setCreatedKey] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
-  const [revokingKeyId, setRevokingKeyId] = useState<string | null>(null);
+  const [editingKey, setEditingKey] = useState<ApiKey | null>(null);
+  const [createdKey, setCreatedKey] = useState<{ name: string; key: string } | null>(null);
+  const [revokingKey, setRevokingKey] = useState<ApiKey | null>(null);
 
   const apiKeysQuery = useQuery({
     queryKey: apiKeysQueryKey(organizationSlug),
     queryFn: async () => {
       try {
         const body = await goSvcClient.apiKey.list(organizationSlug);
-        return (body.apiKeys ?? []) as AccessTokenSummary[];
+        return body;
       } catch (error) {
         throw new Error(
           goSvcErrorMessage(error, intl.formatMessage(apiKeysPageContentMessages.loadFailed)),
@@ -67,281 +100,275 @@ export function ApiKeySettingsPageContent({ organizationSlug }: { organizationSl
     },
   });
 
-  const createKey = useMutation({
-    mutationFn: async (name: string) => {
-      try {
-        return await goSvcClient.apiKey.create(organizationSlug, { name });
-      } catch (error) {
-        throw new Error(
-          goSvcErrorMessage(error, intl.formatMessage(apiKeysPageContentMessages.createFailed)),
-          { cause: error },
-        );
-      }
-    },
-    onSuccess: async (data) => {
-      setCreatedKey(data.apiKey.key);
-      setNewKeyName("");
-      await queryClient.invalidateQueries({ queryKey: apiKeysQueryKey(organizationSlug) });
-    },
-    onError: (error) => {
-      toast.error(error.message);
-    },
-  });
+  const activeKeys = useMemo(
+    () => (apiKeysQuery.data?.apiKeys ?? []).filter((key) => !key.revokedAt),
+    [apiKeysQuery.data],
+  );
+  const done = useDoneMark();
+  const revoked = useRemovedRow(activeKeys, tokenKey);
+  const shownKeys = revoked.rows;
 
-  const revokeKey = useMutation({
-    mutationFn: async (apiKeyId: string) => {
-      try {
-        await goSvcClient.apiKey.revoke(organizationSlug, apiKeyId);
-      } catch (error) {
-        throw new Error(
-          goSvcErrorMessage(error, intl.formatMessage(apiKeysPageContentMessages.revokeFailed)),
-          { cause: error },
-        );
-      }
-    },
-    onSuccess: async () => {
-      setRevokingKeyId(null);
-      await queryClient.invalidateQueries({ queryKey: apiKeysQueryKey(organizationSlug) });
-      toast.success(intl.formatMessage(apiKeysPageContentMessages.revokedToast));
-    },
-    onError: (error) => {
-      toast.error(error.message);
-    },
-  });
+  const refreshKeys = () =>
+    queryClient.invalidateQueries({ queryKey: apiKeysQueryKey(organizationSlug) });
 
-  function handleCreateSubmit(e: React.SyntheticEvent) {
-    e.preventDefault();
-    if (!newKeyName.trim()) return;
-    createKey.mutate(newKeyName.trim());
+  const available = apiKeysQuery.data?.grantablePermissions ?? [];
+
+  const hyperlabKeys = hyperlabKeysQuery.data ?? [];
+  const canCreateHyperlabKey = hyperlab?.canWrite === true;
+
+  function selectView(next: string) {
+    const nextView = parseApiKeyView(next);
+    setPickedView(nextView);
+    const url = new URL(window.location.href);
+    url.searchParams.set("view", nextView);
+    window.history.replaceState(window.history.state, "", url);
   }
-
-  function handleCopyKey(key: string) {
-    navigator.clipboard
-      .writeText(key)
-      .then(() => {
-        setCopied(true);
-        toast.success(intl.formatMessage(apiKeysPageContentMessages.copiedToast));
-        setTimeout(() => setCopied(false), 2000);
-      })
-      .catch(() => {
-        toast.error(intl.formatMessage(apiKeysPageContentMessages.copyFailedToast));
-      });
-  }
-
-  function handleCloseCreateDialog() {
-    setIsCreateOpen(false);
-    setCreatedKey(null);
-    setCopied(false);
-    setNewKeyName("");
-  }
-
-  const apiKeys = apiKeysQuery.data ?? [];
-  const activeKeys = apiKeys.filter((k) => !k.revokedAt);
 
   return (
-    <SettingsPageBody width="wide">
-      <Rows spacing="4u">
-        <Row spacing="2u" align="spaceBetween" alignY="start">
-          <div className="min-w-0 flex-1">
-            <SettingsPageHeader title={intl.formatMessage(apiKeysPageContentMessages.pageTitle)} />
-          </div>
-          <Button
-            type="button"
-            className="shrink-0"
-            onClick={() => setIsCreateOpen(true)}
-            disabled={createKey.isPending}
-          >
-            <PlusIcon data-icon="inline-start" />
-            <FormattedMessage {...apiKeysPageContentMessages.createButton} />
-          </Button>
+    <SettingsPageBody width="settings" data-testid="page-api-keys">
+      <Rows spacing="3u">
+        <PageHeader
+          titleVisibility="visible"
+          title={intl.formatMessage(apiKeysPageContentMessages.pageTitle)}
+          description={intl.formatMessage(
+            hyperlab
+              ? apiKeysPageContentMessages.pageDescriptionWithHyperlab
+              : apiKeysPageContentMessages.pageDescription,
+          )}
+        />
+        <Row spacing="2u" align="spaceBetween" alignY="center">
+          {hyperlab ? (
+            <ViewToolbar variant="page">
+              <ViewToolbarViews
+                views={[
+                  {
+                    id: "all",
+                    label: intl.formatMessage(apiKeysPageContentMessages.viewAll),
+                    kind: "system",
+                  },
+                  {
+                    id: "tokens",
+                    label: intl.formatMessage(apiKeysPageContentMessages.viewTokens),
+                    kind: "system",
+                  },
+                  {
+                    id: "hyperlab",
+                    label: intl.formatMessage(apiKeysPageContentMessages.viewHyperlab),
+                    kind: "system",
+                  },
+                ]}
+                selectedViewId={view}
+                onSelectView={selectView}
+              />
+            </ViewToolbar>
+          ) : (
+            <Title tagName="h2" typographyRole="section-title">
+              <FormattedMessage {...apiKeysPageContentMessages.activeKeysTitle} />
+            </Title>
+          )}
+          <Box display="flex" flexSize="fixed" flexWrap="wrap" alignX="end" spacing="1u">
+            {view !== "hyperlab" ? (
+              <Button
+                type="button"
+
+                variant={view === "all" ? "outline" : "default"}
+                onClick={() => setIsCreateOpen(true)}
+                // The new key starts with every permission the person may grant, so wait for that
+                // list: opened before it loads, every box stays empty and the key cannot be made.
+                disabled={!apiKeysQuery.isSuccess}
+              >
+                <PlusIcon data-icon="inline-start" />
+                <FormattedMessage
+                  {...(hyperlab
+                    ? apiKeysPageContentMessages.createTokenButton
+                    : apiKeysPageContentMessages.createButton)}
+                />
+              </Button>
+            ) : null}
+            {view !== "tokens" && canCreateHyperlabKey ? (
+              <Button
+                type="button"
+
+                onClick={() => setIsCreateHyperlabOpen(true)}
+              >
+                <PlusIcon data-icon="inline-start" />
+                <FormattedMessage {...keysSectionMessages.create} />
+              </Button>
+            ) : null}
+          </Box>
         </Row>
 
-        <section aria-label={intl.formatMessage(apiKeysPageContentMessages.sectionAriaLabel)}>
-          {apiKeysQuery.isLoading ? (
-            <TypographyP size="small" tone="subtle">
-              <FormattedMessage {...apiKeysPageContentMessages.loading} />
-            </TypographyP>
-          ) : apiKeysQuery.isError ? (
-            <Rows spacing="0.5u">
-              <TypographyP size="small" weight="medium" tone="critical">
-                <FormattedMessage {...apiKeysPageContentMessages.loadErrorTitle} />
-              </TypographyP>
-              <TypographyP size="small" tone="subtle">
-                {apiKeysQuery.error instanceof Error
-                  ? apiKeysQuery.error.message
-                  : intl.formatMessage(apiKeysPageContentMessages.loadErrorFallback)}
-              </TypographyP>
-            </Rows>
-          ) : activeKeys.length === 0 ? (
-            <Rows spacing="1u">
-              <TypographyP size="small" weight="medium" tone="content">
-                <FormattedMessage {...apiKeysPageContentMessages.emptyTitle} />
-              </TypographyP>
-              <TypographyP
-                className="max-w-xl leading-6"
-                wrapStyle="pretty"
-                size="small"
-                tone="subtle"
-              >
-                <FormattedMessage {...apiKeysPageContentMessages.emptyDescription} />
-              </TypographyP>
-            </Rows>
-          ) : (
-            <SettingsAccessTokenTable
-              tokens={activeKeys}
-              canRevoke
-              neverUsedLabel={intl.formatMessage(apiKeysPageContentMessages.neverUsed)}
-              revokedLabel=""
-              revokeLabel={intl.formatMessage(apiKeysPageContentMessages.revoke)}
-              onRevoke={(token) => setRevokingKeyId(token.id)}
-              revokePending={revokeKey.isPending}
-            />
-          )}
-        </section>
-      </Rows>
-
-      <Dialog
-        open={isCreateOpen}
-        onOpenChange={(open) => {
-          if (!open) handleCloseCreateDialog();
-          else setIsCreateOpen(true);
-        }}
-      >
-        <DialogContent className="sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle>
-              {createdKey ? (
-                <FormattedMessage {...apiKeysPageContentMessages.createdDialogTitle} />
-              ) : (
-                <FormattedMessage {...apiKeysPageContentMessages.createDialogTitle} />
-              )}
-            </DialogTitle>
-            <DialogDescription>
-              {createdKey ? (
-                <FormattedMessage {...apiKeysPageContentMessages.createdDialogDescription} />
-              ) : (
-                <FormattedMessage {...apiKeysPageContentMessages.createDialogDescription} />
-              )}
-            </DialogDescription>
-          </DialogHeader>
-
-          {createdKey ? (
-            <div className="grid gap-4">
-              <div className="relative">
-                <Input readOnly value={createdKey} className="pr-24 font-mono text-sm" />
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  className="absolute top-1/2 right-2 -translate-y-1/2"
-                  onClick={() => handleCopyKey(createdKey)}
+        {view === "hyperlab" ? (
+          <WorkspaceHyperlabKeysSection
+            organizationSlug={organizationSlug}
+            canWrite={canCreateHyperlabKey}
+            onCreate={() => setIsCreateHyperlabOpen(true)}
+          />
+        ) : null}
+        {view === "all" && hyperlabKeysQuery.isError ? (
+          <HyperlabLoadError
+            size="compact"
+            error={hyperlabKeysQuery.error}
+            onRetry={() => void hyperlabKeysQuery.refetch()}
+          />
+        ) : null}
+        {view !== "hyperlab" ? (
+          <Box
+            tagName="section"
+            aria-label={intl.formatMessage(apiKeysPageContentMessages.sectionAriaLabel)}
+          >
+            {apiKeysQuery.isLoading || (view === "all" && hyperlabKeysQuery.isLoading) ? (
+              <Text size="small" tone="subtle">
+                <FormattedMessage {...apiKeysPageContentMessages.loading} />
+              </Text>
+            ) : apiKeysQuery.isError ? (
+              <LoadError
+                title={<FormattedMessage {...apiKeysPageContentMessages.loadErrorTitle} />}
+                description={
+                  apiKeysQuery.error instanceof Error
+                    ? apiKeysQuery.error.message
+                    : intl.formatMessage(apiKeysPageContentMessages.loadErrorFallback)
+                }
+                onRetry={() => void apiKeysQuery.refetch()}
+              />
+            ) : view === "all" && shownKeys.length + hyperlabKeys.length > 0 ? (
+              <AllApiKeysTable
+                organizationSlug={organizationSlug}
+                tokens={shownKeys}
+                done={done}
+                revokedMarkAt={revoked.markAt}
+                hyperlabKeys={hyperlabKeys}
+                canRevokeHyperlabKeys={canCreateHyperlabKey}
+                onEditToken={setEditingKey}
+                onRevokeToken={setRevokingKey}
+                onRevokeHyperlabKey={setRevokingHyperlabKey}
+              />
+            ) : shownKeys.length === 0 ? (
+              <Rows spacing="1u">
+                <Text size="small" weight="medium" tone="content">
+                  <FormattedMessage {...apiKeysPageContentMessages.emptyTitle} />
+                </Text>
+                <Text
+                  maxWidth="36rem"
+                  lineHeight="loose"
+                  wrapStyle="pretty"
+                  size="small"
+                  tone="subtle"
                 >
-                  {copied ? (
-                    <>
-                      <CheckIcon className="size-4" />
-                      <FormattedMessage {...apiKeysPageContentMessages.copied} />
-                    </>
-                  ) : (
-                    <>
-                      <CopyIcon className="size-4" />
-                      <FormattedMessage {...apiKeysPageContentMessages.copy} />
-                    </>
-                  )}
-                </Button>
-              </div>
-            </div>
-          ) : (
-            <form onSubmit={handleCreateSubmit} className="grid gap-4">
-              <Field className="gap-2">
-                <FieldLabel htmlFor="key-name">
-                  <FormattedMessage {...apiKeysPageContentMessages.keyNameLabel} />
-                </FieldLabel>
-                <Input
-                  id="key-name"
-                  value={newKeyName}
-                  onChange={(e) => setNewKeyName(e.target.value)}
-                  placeholder={intl.formatMessage(apiKeysPageContentMessages.keyNamePlaceholder)}
-                />
-              </Field>
-            </form>
-          )}
-
-          <DialogFooter>
-            {createdKey ? (
-              <Button type="button" onClick={handleCloseCreateDialog} className="w-full sm:w-fit">
-                <CheckIcon data-icon="inline-start" />
-                <FormattedMessage {...apiKeysPageContentMessages.done} />
-              </Button>
+                  <FormattedMessage {...apiKeysPageContentMessages.emptyDescription} />
+                </Text>
+              </Rows>
             ) : (
               <>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={handleCloseCreateDialog}
-                  className="w-full sm:w-fit"
-                >
-                  <FormattedMessage {...apiKeysPageContentMessages.cancel} />
-                </Button>
-                <Button
-                  type="button"
-                  onClick={handleCreateSubmit}
-                  disabled={!newKeyName.trim() || createKey.isPending}
-                  className="w-full sm:w-fit"
-                >
-                  <PlusIcon data-icon="inline-start" />
-                  {createKey.isPending ? (
-                    <FormattedMessage {...apiKeysPageContentMessages.creating} />
-                  ) : (
-                    <FormattedMessage {...apiKeysPageContentMessages.createKey} />
-                  )}
-                </Button>
+                <ApiKeysTable
+                  tokens={shownKeys}
+                  done={done}
+                  revokedMarkAt={revoked.markAt}
+                  canRevoke
+                  editLabel={intl.formatMessage(apiKeysPageContentMessages.edit)}
+                  onEdit={setEditingKey}
+                  neverUsedLabel={intl.formatMessage(apiKeysPageContentMessages.neverUsed)}
+                  revokedLabel=""
+                  revokeLabel={intl.formatMessage(apiKeysPageContentMessages.revoke)}
+                  onRevoke={setRevokingKey}
+                />
+                <Box tagName="p" paddingTop="1u" textSize="small" textTone="subtle">
+                  <FormattedMessage {...apiKeysPageContentMessages.tableNote} />
+                </Box>
               </>
             )}
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </Box>
+        ) : null}
+      </Rows>
 
-      <Dialog
-        open={revokingKeyId !== null}
-        onOpenChange={(open) => !open && setRevokingKeyId(null)}
-      >
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>
-              <FormattedMessage {...apiKeysPageContentMessages.revokeDialogTitle} />
-            </DialogTitle>
-            <DialogDescription>
-              <FormattedMessage {...apiKeysPageContentMessages.revokeDialogDescription} />
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setRevokingKeyId(null)}
-              className="w-full sm:w-fit"
-            >
-              <FormattedMessage {...apiKeysPageContentMessages.cancel} />
-            </Button>
-            <Button
-              type="button"
-              variant="destructive"
-              onClick={() => {
-                if (revokingKeyId) revokeKey.mutate(revokingKeyId);
-              }}
-              disabled={revokeKey.isPending}
-              className="w-full sm:w-fit"
-            >
-              <ProhibitIcon data-icon="inline-start" />
-              {revokeKey.isPending ? (
-                <FormattedMessage {...apiKeysPageContentMessages.revoking} />
-              ) : (
-                <FormattedMessage {...apiKeysPageContentMessages.revokeKey} />
-              )}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {isCreateHyperlabOpen ? (
+        <WorkspaceCreateHyperlabKeyDialog
+          organizationSlug={organizationSlug}
+          onClose={() => setIsCreateHyperlabOpen(false)}
+        />
+      ) : null}
+      {revokingHyperlabKey ? (
+        <WorkspaceRevokeHyperlabKeyDialog
+          key={revokingHyperlabKey.id}
+          organizationSlug={organizationSlug}
+          apiKey={revokingHyperlabKey}
+          onClose={() => setRevokingHyperlabKey(null)}
+          onRevoked={() =>
+            done.show(
+              intl.formatMessage(keysSectionMessages.revokedToast, {
+                name: revokingHyperlabKey.name,
+              }),
+              revokingHyperlabKey.id,
+            )
+          }
+        />
+      ) : null}
+
+      {isCreateOpen ? (
+        <CreateApiKeyDialog
+          available={available}
+          onClose={() => setIsCreateOpen(false)}
+          onCreate={async ({ name, permissions }) => {
+            const { apiKey } = await withGoSvcErrorReason(
+              goSvcClient.apiKey.create(organizationSlug, {
+                name,
+                permissions: permissions as ApiKeyPermission[],
+              }),
+            );
+            setIsCreateOpen(false);
+            setCreatedKey({ name, key: apiKey.key });
+            void refreshKeys();
+          }}
+        />
+      ) : null}
+      {createdKey ? (
+        <CopyOnceDialog
+          title={<FormattedMessage {...apiKeysPageContentMessages.createdDialogTitle} />}
+          description={
+            <FormattedMessage {...apiKeysPageContentMessages.createdDialogDescription} />
+          }
+          label={createdKey.name}
+          value={createdKey.key}
+          copyLabel={<FormattedMessage {...apiKeysPageContentMessages.copyKey} />}
+          onClose={() => setCreatedKey(null)}
+        />
+      ) : null}
+      {editingKey ? (
+        <EditApiKeyDialog
+          key={editingKey.id}
+          apiKey={editingKey}
+          available={available}
+          onClose={() => setEditingKey(null)}
+          onSave={async (permissions) => {
+            await withGoSvcErrorReason(
+              goSvcClient.apiKey.update(
+                organizationSlug,
+                editingKey.id,
+                permissions as ApiKeyPermission[],
+              ),
+            );
+            setEditingKey(null);
+            await refreshKeys();
+            done.show(intl.formatMessage(doneMarkMessages.saved), editingKey.id);
+          }}
+        />
+      ) : null}
+      {revokingKey ? (
+        <RevokeApiKeyDialog
+          key={revokingKey.id}
+          apiKey={revokingKey}
+          onClose={() => setRevokingKey(null)}
+          onRevoke={async () => {
+            await withGoSvcErrorReason(goSvcClient.apiKey.revoke(organizationSlug, revokingKey.id));
+            const apiKey = activeKeys.find(({ id }) => id === revokingKey.id);
+            if (apiKey) {
+              revoked.remove(apiKey, intl.formatMessage(apiKeysPageContentMessages.revoked));
+            }
+            setRevokingKey(null);
+            void refreshKeys();
+          }}
+        />
+      ) : null}
     </SettingsPageBody>
   );
 }

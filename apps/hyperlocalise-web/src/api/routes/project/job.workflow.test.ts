@@ -444,12 +444,12 @@ describe("translation job workflow helpers", () => {
     });
     const marks = () =>
       db
-        .select({ projectId: schema.reportingSummaryQueue.projectId })
-        .from(schema.reportingSummaryQueue)
-        .where(eq(schema.reportingSummaryQueue.organizationId, project.organizationId));
+        .select({ projectId: schema.reportingSummaryStrings.projectId })
+        .from(schema.reportingSummaryStrings)
+        .where(eq(schema.reportingSummaryStrings.organizationId, project.organizationId));
     await db
-      .delete(schema.reportingSummaryQueue)
-      .where(eq(schema.reportingSummaryQueue.organizationId, project.organizationId));
+      .delete(schema.reportingSummaryStrings)
+      .where(eq(schema.reportingSummaryStrings.organizationId, project.organizationId));
     expect(await marks()).toEqual([]);
 
     await failTranslationJob({
@@ -641,6 +641,7 @@ describe("translation job workflow helpers", () => {
       projectId: project.id,
       translationKeyIds: [key!.id],
       isHidden: true,
+      actor: { actorKind: "system" },
     });
 
     const job = await insertJob({

@@ -12,7 +12,7 @@
  */
 import "dotenv/config";
 
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
 import { createProjectTestFixture } from "@/api/routes/project/project.fixture";
@@ -88,6 +88,25 @@ describe("createWorkflowTaskJob", () => {
     expect(mocks.startTaskAnalysis).toHaveBeenCalledTimes(3);
   });
 
+  it("refuses an archived project", async () => {
+    const { organization, project } = await projectFixture.createStoredProjectFixture();
+    await db
+      .update(schema.projects)
+      .set({ isActive: false })
+      .where(eq(schema.projects.id, project.id));
+
+    const result = await createWorkflowTaskJob({
+      organizationId: organization.id,
+      projectId: project.id,
+      sourceFileId: "file_any",
+      sourceLocale: "en-US",
+      targetLocales: ["fr-FR"],
+      step: "proofread",
+    });
+
+    expect(result).toMatchObject({ ok: false, error: { code: "project_archived" } });
+  });
+
   it("does not create a task from another member's workspace file", async () => {
     const { organization, project, user } = await projectFixture.createStoredProjectFixture();
     const file = await insertStoredSourceFile({
@@ -151,10 +170,19 @@ describe("createWorkflowTaskJob", () => {
       afterJobId: postEdit.value.jobId,
     });
 
-    for (const status of ["succeeded", "cancelled"] as const) {
+    // Only a finished earlier job opens the task at once; a cancelled one leaves it waiting.
+    // Each earlier proofread is cancelled first: one unfinished task per string and step.
+    let previous = proofread.value.jobId;
+    for (const [status, expected] of [
+      ["succeeded", "waiting_for_review"],
+      ["cancelled", "queued"],
+    ] as const) {
+      await db.update(schema.jobs).set({ status: "cancelled" }).where(eq(schema.jobs.id, previous));
       await db.update(schema.jobs).set({ status }).where(eq(schema.jobs.id, postEdit.value.jobId));
       const late = await create("proofread", postEdit.value.jobId);
-      expect(isOk(late) && late.value.status).toBe("waiting_for_review");
+      if (!isOk(late)) throw new Error("late proofread task not created");
+      expect(late.value.status).toBe(expected);
+      previous = late.value.jobId;
     }
 
     const translate = await create("translate", postEdit.value.jobId);
@@ -313,6 +341,13 @@ describe("createWorkflowTaskJob", () => {
       differentReviewer: "previous",
     });
     expect(isOk(previousOnly)).toBe(true);
+    // One unfinished proofread of these strings at a time: cancel it to make the next.
+    if (isOk(previousOnly)) {
+      await db
+        .update(schema.jobs)
+        .set({ status: "cancelled" })
+        .where(eq(schema.jobs.id, previousOnly.value.jobId));
+    }
 
     const refused = await createWorkflowTaskJob({
       ...task,
@@ -384,6 +419,60 @@ describe("createWorkflowTaskJob", () => {
       assertOrganizationCanEnqueueTranslationJobInTransaction(tx, organization.id),
     );
     expect(isOk(budget)).toBe(true);
+  });
+
+  it("refuses a task on strings another unfinished task of its step and language holds", async () => {
+    const { organization, project } = await projectFixture.createStoredProjectFixture();
+    const file = await insertStoredSourceFile({
+      organizationId: organization.id,
+      projectId: project.id,
+      filename: "messages.json",
+      contentType: "application/json",
+      sourceKind: "repository_file",
+      metadata: { sourcePath: "locales/messages.json" },
+    });
+    const create = (step: "translate" | "edit" | "proofread", targetLocales: string[]) =>
+      createWorkflowTaskJob({
+        organizationId: organization.id,
+        projectId: project.id,
+        sourceFileId: file.id,
+        sourceLocale: "en-US",
+        targetLocales,
+        step,
+      });
+
+    await db
+      .update(schema.projects)
+      .set({ targetLocales: ["fr-FR", "de-DE", "es-ES"] })
+      .where(eq(schema.projects.id, project.id));
+    const first = await create("proofread", ["fr-FR"]);
+    if (!isOk(first)) throw new Error("proofread task not created");
+    // Languages compare without case and with _ as -, as an older task may have stored them.
+    await db
+      .update(schema.jobs)
+      .set({
+        inputPayload: sql`jsonb_set(${schema.jobs.inputPayload}, '{targetLocales}', '["FR_fr"]')`,
+      })
+      .where(eq(schema.jobs.id, first.value.jobId));
+
+    // The same file, step and language is refused, naming the task.
+    const clash = await create("proofread", ["es-ES", "fr-FR"]);
+    expect(isErr(clash) && clash.error).toEqual({
+      code: "strings_in_active_task",
+      message: expect.any(String),
+      details: { jobIds: [first.value.jobId] },
+    });
+
+    // Another step or another language is fine.
+    expect(isOk(await create("edit", ["fr-FR"]))).toBe(true);
+    expect(isOk(await create("proofread", ["de-DE"]))).toBe(true);
+
+    // Once the first is finished, the strings are free again.
+    await db
+      .update(schema.jobs)
+      .set({ status: "succeeded" })
+      .where(eq(schema.jobs.id, first.value.jobId));
+    expect(isOk(await create("proofread", ["fr-FR"]))).toBe(true);
   });
 
   it("binds the stored file version on the requested branch", async () => {
