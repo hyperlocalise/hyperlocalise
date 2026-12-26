@@ -211,11 +211,11 @@ func newHandlerWithOutbound(auth authenticator, store resourceStore, outbound ou
 	mux.HandleFunc("/", func(w http.ResponseWriter, _ *http.Request) {
 		writeError(w, http.StatusNotFound, "not_found", "Route not found")
 	})
-	return requestLogMiddleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	return compressionMiddleware(requestLogMiddleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		mux.ServeHTTP(w, r)
-	}))
+	})))
 }
 
 func (s apiServer) health(w http.ResponseWriter, r *http.Request) {
