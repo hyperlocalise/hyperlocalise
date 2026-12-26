@@ -255,6 +255,47 @@ async function setUp(
   };
 }
 
+/** Gives the project a glossary with one concept, "Hello", that has a French term. */
+async function addHelloGlossary(
+  s: Awaited<ReturnType<typeof setUp>>,
+  values: Partial<typeof schema.glossaries.$inferInsert> = {},
+) {
+  const [glossary] = await db
+    .insert(schema.glossaries)
+    .values({
+      organizationId: s.project.organizationId,
+      name: "Product terms",
+      sourceLocale: "en-US",
+      status: "active",
+      ...values,
+    })
+    .returning({ id: schema.glossaries.id });
+  await db.insert(schema.projectGlossaries).values({
+    organizationId: s.project.organizationId,
+    projectId: s.project.id,
+    glossaryId: glossary!.id,
+    priority: 0,
+  });
+  const [concept] = await db
+    .insert(schema.glossaryConcepts)
+    .values({ glossaryId: glossary!.id, primaryTerm: "Hello", note: "Only on the first page" })
+    .returning({ id: schema.glossaryConcepts.id });
+  await db.insert(schema.glossaryTerms).values(
+    [
+      { locale: "en-US", term: "Hello" },
+      { locale: "fr-FR", term: "Bonjour" },
+    ].map((term) => ({
+      ...term,
+      glossaryId: glossary!.id,
+      conceptId: concept!.id,
+      sourceTerm: term.term,
+      targetTerm: term.term,
+      note: "Between us",
+    })),
+  );
+  return { glossaryId: glossary!.id, conceptId: concept!.id };
+}
+
 async function jobStatus(jobId: string) {
   const [job] = await db
     .select({ status: schema.jobs.status })
@@ -372,39 +413,7 @@ describe("memory and glossary lookup", () => {
   it("shows a vendor a concept's note, and not the notes on its terms", async () => {
     const s = await setUp("vendor");
     await s.addTask({ targetLocales: ["fr-FR"] });
-    const [glossary] = await db
-      .insert(schema.glossaries)
-      .values({
-        organizationId: s.project.organizationId,
-        name: "Product terms",
-        icon: { type: "emoji", emoji: "🎨", color: "blush" },
-        sourceLocale: "en-US",
-        status: "active",
-      })
-      .returning({ id: schema.glossaries.id });
-    await db.insert(schema.projectGlossaries).values({
-      organizationId: s.project.organizationId,
-      projectId: s.project.id,
-      glossaryId: glossary!.id,
-      priority: 0,
-    });
-    const [concept] = await db
-      .insert(schema.glossaryConcepts)
-      .values({ glossaryId: glossary!.id, primaryTerm: "Hello", note: "Only on the first page" })
-      .returning({ id: schema.glossaryConcepts.id });
-    await db.insert(schema.glossaryTerms).values(
-      [
-        { locale: "en-US", term: "Hello" },
-        { locale: "fr-FR", term: "Bonjour" },
-      ].map((term) => ({
-        ...term,
-        glossaryId: glossary!.id,
-        conceptId: concept!.id,
-        sourceTerm: term.term,
-        targetTerm: term.term,
-        note: "Between us",
-      })),
-    );
+    await addHelloGlossary(s, { icon: { type: "emoji", emoji: "🎨", color: "blush" } });
     type Term = { text: string; note?: string };
     const conceptsFor = async () => {
       const response = await s.lookUp("fr-FR");
@@ -438,6 +447,49 @@ describe("memory and glossary lookup", () => {
         ],
       },
     ]);
+  });
+
+  it("offers to change a term to the people who may change its glossary", async () => {
+    type Concept = { glossaryId: string; conceptId?: string; canEdit?: boolean };
+    const conceptFor = async (s: Awaited<ReturnType<typeof setUp>>, glossaryId: string) => {
+      const response = await s.lookUp("fr-FR");
+      expect(response.status).toBe(200);
+      const { concordance } = (await response.json()) as {
+        concordance: { glossaryConcepts: Concept[] };
+      };
+      return concordance.glossaryConcepts.find((concept) => concept.glossaryId === glossaryId);
+    };
+
+    const manager = await setUp("localization_manager");
+    const managed = await addHelloGlossary(manager);
+    expect(await conceptFor(manager, managed.glossaryId)).toMatchObject({
+      conceptId: managed.conceptId,
+      canEdit: true,
+    });
+
+    const translator = await setUp("translator");
+    await translator.joinProjectTeam();
+    const org = await addHelloGlossary(translator);
+    const team = await addHelloGlossary(translator, {
+      controlLevel: "team",
+      teamId: translator.project.teamId,
+    });
+    expect((await conceptFor(translator, org.glossaryId))?.canEdit).toBeUndefined();
+    expect((await conceptFor(translator, team.glossaryId))?.canEdit).toBe(true);
+
+    const reviewer = await setUp("reviewer");
+    await reviewer.joinProjectTeam();
+    const reviewed = await addHelloGlossary(reviewer, {
+      controlLevel: "team",
+      teamId: reviewer.project.teamId,
+    });
+    expect((await conceptFor(reviewer, reviewed.glossaryId))?.canEdit).toBeUndefined();
+
+    const vendor = await setUp("vendor", "translator");
+    await vendor.addTask({ targetLocales: ["fr-FR"] });
+    const shown = await conceptFor(vendor, (await addHelloGlossary(vendor)).glossaryId);
+    expect(shown?.canEdit).toBeUndefined();
+    expect(shown?.conceptId).toBeUndefined();
   });
 
   it("answers only for the text of a string in the task's file, so it cannot be used to browse", async () => {
