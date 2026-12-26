@@ -946,6 +946,7 @@ go_integration_test(
         "reporting-raw_test.go",
         "reporting-safeguards_http_test.go",
         "reporting-settings_test.go",
+        "reporting-summary_benchmark_test.go",
         "reporting-task-report_test.go",
         "reporting-tasks_test.go",
         "reporting-test-helpers_test.go",
