@@ -18,7 +18,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 /** A query while it loads: its text, and the side panel. */
 export function IssueDetailSkeleton() {
   return (
-    <div className="grid h-full min-h-0 flex-1 grid-rows-[minmax(0,1fr)_auto] overflow-hidden md:grid-cols-[minmax(0,1fr)_20rem] md:grid-rows-none">
+    <div className="grid h-full min-h-0 flex-1 overflow-hidden lg:grid-cols-[minmax(0,1fr)_20rem]">
       <Box
         display="flex"
         minHeight="0"
@@ -32,7 +32,7 @@ export function IssueDetailSkeleton() {
         <Skeleton height={40} width="full" />
         <Skeleton height={24} width="full" />
       </Box>
-      <aside className="flex min-h-0 flex-col gap-3 overflow-y-auto border-t border-border px-5 py-5 md:border-t-0 md:border-s">
+      <aside className="hidden min-h-0 flex-col gap-3 overflow-y-auto border-s border-border px-5 py-5 lg:flex">
         <Skeleton height={8} width="full" />
         <Skeleton height={7} width={24} align="end" />
         <Skeleton height={7} width={20} align="end" />

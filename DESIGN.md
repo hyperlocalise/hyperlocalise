@@ -153,6 +153,8 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
 
 - **A phone shows one thing at a time. A panel for a quick look slides up from the bottom. To write or work, it opens as a page of its own with a way back. A panel never lands under the list.**
   Why: when a panel opens below a long list, a tap on a row looks like it did nothing.
+  Use: `SidePanel`. From 1024px up it is beside the page, below that it slides in from the side, and on a phone from the bottom.
+  Lint: `hyperlocalise/no-hand-made-side-panel`.
   Example: [`qa-finding-panel.tsx`](apps/hyperlocalise-web/src/packages/qa/reviewing-findings/showing-findings/qa-finding-panel.tsx).
   <!-- 2026-12-25: same request as the rule above -->
 

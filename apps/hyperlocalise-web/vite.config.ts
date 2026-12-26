@@ -222,6 +222,7 @@ export default defineConfig({
       "hyperlocalise/no-nested-cards": "error",
       "hyperlocalise/no-hand-made-scroll-list": "error",
       "hyperlocalise/no-hand-made-selection-bar": "error",
+      "hyperlocalise/no-hand-made-side-panel": "error",
       "hyperlocalise/no-hover-only": "error",
       "hyperlocalise/no-wide-fixed-width": "error",
       "hyperlocalise/table-phone-layout": "error",
@@ -258,10 +259,27 @@ export default defineConfig({
           "src/components/emails/**",
         ],
         rules: {
+          "hyperlocalise/no-hand-made-side-panel": "off",
           "hyperlocalise/no-hover-only": "off",
           "hyperlocalise/no-wide-fixed-width": "off",
           "hyperlocalise/table-phone-layout": "off",
         },
+      },
+      {
+        files: [
+          // These slide over the page by themselves, at a width of their own.
+          "src/packages/automations/asking-the-assistant/assistant-layout.tsx",
+          "src/packages/content-editor/editing-text-files/document-editor-pane.tsx",
+          "src/packages/workflows/editing-workflows/editor-panel.tsx",
+          // It isn't shown on small screens.
+          "src/components/content-editor/visual-editor/content-editor-visual-editor-detail-panel.tsx",
+          // A section of the page, a card in the corner, and pages that are loading.
+          "src/packages/dictionaries/editing-dictionaries/dictionary-projects-panel.tsx",
+          "src/components/app-shell/update-announcer/update-announcer.tsx",
+          "src/packages/queries/answering-queries/issue-detail-skeleton.tsx",
+          "src/app/**/inbox/_components/inbox-page-view.tsx",
+        ],
+        rules: { "hyperlocalise/no-hand-made-side-panel": "off" },
       },
       {
         // Lists that are still cut off on phones. Remove a file here when it gets `stackBelow`.
@@ -289,6 +307,7 @@ export default defineConfig({
         // The parts that know their own way to fit a phone.
         files: ["src/components/ui/**", "**/*-story-decorators.tsx"],
         rules: {
+          "hyperlocalise/no-hand-made-side-panel": "off",
           "hyperlocalise/no-hover-only": "off",
           "hyperlocalise/no-wide-fixed-width": "off",
           "hyperlocalise/table-phone-layout": "off",
