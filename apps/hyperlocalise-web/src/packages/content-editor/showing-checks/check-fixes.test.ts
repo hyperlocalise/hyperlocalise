@@ -49,6 +49,19 @@ describe("content-editor-side-by-side-qa", () => {
     expect(worstActionableFormatCheckStatus([checks[0]])).toBeNull();
   });
 
+  it("offers the fix of a grammar mistake that a scan found", () => {
+    expect(
+      presentQaIssue({
+        id: "qa-grammar:Wrong case. Suggestion: den Hund",
+        label: "Grammar",
+        status: "warn",
+        message: "Wrong case. Suggestion: den Hund",
+        category: "qa",
+        relatedTokens: ["der Hund", "den Hund"],
+      }),
+    ).toMatchObject({ message: "Wrong case", problemToken: "der Hund", suggestion: "den Hund" });
+  });
+
   it("extracts a compact spelling issue and its first suggestion", () => {
     expect(
       presentQaIssue({

@@ -31,6 +31,8 @@ import type {
   QeAnnotatedError,
 } from "@/packages/qa/setting-checks/mqm";
 
+import type { GrammarMistake } from "@/lib/qa/grammar-check";
+
 import { organizations, users } from "./organizations";
 import { projects } from "./projects";
 import { projectTranslationKeys, projectTranslations } from "./project-strings";
@@ -61,6 +63,8 @@ export type TranslationQaSummary = {
   quality?: import("@/packages/qa/setting-checks/qa-scoring").TranslationQaQuality;
   estimation?: import("@/packages/qa/following-scans/qa-report").TranslationQaEstimationSummary;
   estimationIncomplete?: boolean;
+  /** The grammar check did not reach every string, so older grammar findings stay open. */
+  grammarIncomplete?: boolean;
   qualityDomain?: import("@/packages/qa/setting-checks/quality-domains").QaDomain;
   /** Part of the project the scan checks; see `TranslationQaScanScope` in `lib/qa/types.ts`. */
   scope?: {
@@ -332,5 +336,43 @@ export const translationQualityEstimates = pgTable(
     ),
     // Cascade when a key is deleted.
     index("idx_translation_quality_estimates_translation_key").on(table.translationKeyId),
+  ],
+);
+
+/**
+ * The latest answer of the AI grammar check for one stored translation. A scan reuses it while the
+ * source text, translation and check version are unchanged, so a daily scan pays only for strings
+ * that changed.
+ */
+export const translationGrammarChecks = pgTable(
+  "translation_grammar_checks",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    translationId: uuid("translation_id")
+      .notNull()
+      .references(() => projectTranslations.id, { onDelete: "cascade" }),
+    /** Empty when the translation has no mistakes. */
+    mistakes: jsonb("mistakes").$type<GrammarMistake[]>().notNull().default([]),
+    /** md5 of the source text and translation the answer is for. */
+    sourceHash: text("source_hash").notNull(),
+    targetHash: text("target_hash").notNull(),
+    checkVersion: integer("check_version").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdateFn(() => new Date()),
+  },
+  (table) => [
+    uniqueIndex("translation_grammar_checks_translation").on(table.translationId),
+    // Cascades when a workspace or project is deleted.
+    index("idx_translation_grammar_checks_organization").on(table.organizationId),
+    index("idx_translation_grammar_checks_project").on(table.projectId),
   ],
 );

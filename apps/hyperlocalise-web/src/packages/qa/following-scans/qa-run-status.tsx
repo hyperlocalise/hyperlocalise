@@ -400,6 +400,7 @@ export function QaRunStatus({
     summary.guidelineCheckHaltCode ||
     summary.guidelineChecksIncomplete ||
     summary.estimationIncomplete ||
+    summary.grammarIncomplete ||
     summary.uncheckedSegmentCount ||
     summary.carryIncomplete ||
     summary.scoreUnavailable ||
@@ -424,6 +425,9 @@ export function QaRunStatus({
           intent="warning"
           message={intl.formatMessage(qaScanMessages.qualityEstimateIncomplete)}
         />
+      ) : null}
+      {report.summary.grammarIncomplete ? (
+        <QaNotice intent="warning" message={intl.formatMessage(qaScanMessages.grammarIncomplete)} />
       ) : null}
       {report.summary.uncheckedSegmentCount ? (
         <QaNotice

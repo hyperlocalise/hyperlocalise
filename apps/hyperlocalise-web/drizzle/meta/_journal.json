@@ -2507,6 +2507,13 @@
       "when": 1798254346232,
       "tag": "0358_user_preferences_editor_text_size",
       "breakpoints": true
+    },
+    {
+      "idx": 359,
+      "version": "7",
+      "when": 1798256985473,
+      "tag": "0359_giant_nova",
+      "breakpoints": true
     }
   ]
 }

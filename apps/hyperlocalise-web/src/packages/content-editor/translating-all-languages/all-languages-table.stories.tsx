@@ -197,7 +197,11 @@ export const PluralForms: Story = { args: { segments: pluralForms } };
 
 /** The workspace root sets the density and the person's text size. */
 const atDoubleSize: Decorator = (Story) => (
-  <div data-density="compact" style={{ "--editor-text-scale": 2 } as CSSProperties}>
+  <div
+    data-density="compact"
+    className="flex h-full min-h-0 flex-col"
+    style={{ "--editor-text-scale": 2 } as CSSProperties}
+  >
     <Story />
   </div>
 );

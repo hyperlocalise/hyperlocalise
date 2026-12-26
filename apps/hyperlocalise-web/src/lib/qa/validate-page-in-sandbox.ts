@@ -97,20 +97,25 @@ function outputBytes(output: string | undefined) {
 
 /**
  * Older sandbox CLIs reject an error severity on guidelines; go-svc runs that check, not the CLI.
- * The CLI rejects `quality_estimate` and `custom_check` as unknown checks: the scan's estimate
- * phase runs the first, and go-svc the second.
+ * The CLI rejects `quality_estimate`, `grammar` and `custom_check` as unknown checks: the scan's
+ * estimate phase runs the first two, and go-svc the last.
  */
 function cliQaPolicy(
   policy: QaCheckPolicy,
-): Omit<QaCheckPolicy, "quality_estimate" | "custom_check"> {
-  const { quality_estimate: _qualityEstimate, custom_check: _customCheck, ...checks } = policy;
+): Omit<QaCheckPolicy, "quality_estimate" | "custom_check" | "grammar"> {
+  const {
+    quality_estimate: _qualityEstimate,
+    custom_check: _customCheck,
+    grammar: _grammar,
+    ...checks
+  } = policy;
   // The CLI reads only a check's level; dismissible and per-locale levels stay in the app.
   const levels = Object.fromEntries(
     Object.entries(checks).map(([checkType, setting]) => [
       checkType,
       { enabled: setting.enabled, severity: setting.severity },
     ]),
-  ) as Omit<QaCheckPolicy, "quality_estimate" | "custom_check">;
+  ) as Omit<QaCheckPolicy, "quality_estimate" | "custom_check" | "grammar">;
   return {
     ...levels,
     guideline: { enabled: policy.guideline.enabled, severity: "warning" },
