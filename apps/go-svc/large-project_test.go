@@ -21,6 +21,12 @@ const stringsPerFile = 100
 // others are approved. Neighbouring files repeat some source texts, as real projects do.
 func seedLargeProject(tb testing.TB, scope *testenv.Scope, stringCount int) {
 	tb.Helper()
+	seedLargeProjectFiles(tb, scope, stringCount, stringsPerFile)
+}
+
+// seedLargeProjectFiles is seedLargeProject with another number of strings in each file.
+func seedLargeProjectFiles(tb testing.TB, scope *testenv.Scope, stringCount, stringsPerFile int) {
+	tb.Helper()
 	exec := func(sql string, args ...any) {
 		tb.Helper()
 		_, err := scope.Pool.Exec(tb.Context(), sql, args...)

@@ -325,6 +325,13 @@ func BenchmarkDatabaseEditorMemoryMatches(b *testing.B) {
 	memoryID := seedLargeMemory(b, scope, entryCount)
 	_, err := scope.Pool.Exec(b.Context(), "vacuum analyze memory_entries")
 	require.NoError(b, err)
+	benchmarkMemoryMatches(b, api, scope, memoryID)
+}
+
+// benchmarkMemoryMatches times the matches for one string and for a page of the grid. The memory must
+// come from seedLargeMemory.
+func benchmarkMemoryMatches(b *testing.B, api *editorCatAPI, scope *testenv.Scope, memoryID string) {
+	b.Helper()
 	rows, err := scope.Pool.Query(b.Context(), `
 		select source_text from memory_entries where memory_id = $1 order by hashtext(source_text), id limit $2`,
 		memoryID, 4*editorCatTmBestMatchMaxSegments)
