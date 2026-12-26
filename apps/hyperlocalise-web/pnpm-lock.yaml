@@ -212,7 +212,7 @@ overrides:
   cross-spawn@^7.0.0: 7.1.2
   fast-uri: 3.1.9
   ws@^8.0.0: 8.23.4
-  '@xmldom/xmldom': 0.9.12
+  '@xmldom/xmldom': 0.8.15
   browserslist: 4.30.0
   linkify-it: 5.0.4
   '@zwight/exceljs>uuid': 11.1.1
@@ -5641,9 +5641,9 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@xmldom/xmldom@0.9.12':
-    resolution: {integrity: sha512-5AXjrcMClTryPe9LgZrygpB1lj7s0S9E0+W+AHaVKAVyHanafK86iPSvG5xHVSp/jC+VH1UXu0TAEmY279xH7A==}
-    engines: {node: '>=14.6'}
+  '@xmldom/xmldom@0.8.15':
+    resolution: {integrity: sha512-/5NV/vDALVFDXgLmfsy9TRCBlKwO2LNBFzpzvb9iIj+jR+eSc6DLYYvVOdivT/jm7MtU6TebYuRmzEOI7w40UA==}
+    engines: {node: '>=10.0.0'}
 
   '@xyflow/react@13.1.0':
     resolution: {integrity: sha512-oghKYdtrt8SksOILgBuyxUJTG/0GRMnDvL6w/2gRk+V2MtPd598YqB3m+tP2BtLP7WpshSnfSutbuApfKigjLQ==}
@@ -14795,7 +14795,7 @@ snapshots:
   '@workos/cli-win32-x64@0.24.0':
     optional: true
 
-  '@xmldom/xmldom@0.9.12': {}
+  '@xmldom/xmldom@0.8.15': {}
 
   '@xyflow/react@13.1.0(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))':
     dependencies:
@@ -16872,7 +16872,7 @@ snapshots:
 
   mammoth@1.13.1:
     dependencies:
-      '@xmldom/xmldom': 0.9.12
+      '@xmldom/xmldom': 0.8.15
       argparse: 3.0.4
       base64-js: 1.5.1
       dingbat-to-unicode: 1.0.2
