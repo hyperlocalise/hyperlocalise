@@ -134,6 +134,16 @@
               "who": "Translator"
             },
             {
+              "id": "editor.find.repetitions",
+              "title": "Show only the strings whose text repeats, or leave them out",
+              "who": "Translator"
+            },
+            {
+              "id": "editor.find.numbers",
+              "title": "Show only the strings that are just numbers, or leave them out",
+              "who": "Translator"
+            },
+            {
               "id": "editor.find.words",
               "title": "See how many words a search or filter leaves",
               "who": "Translator"
