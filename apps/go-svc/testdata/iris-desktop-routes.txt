@@ -3,9 +3,9 @@ GET /v1/invitations
 POST /v1/invitations/{}/accept
 GET /v1/me
 PATCH /v1/me
-DELETE /v1/me/availability/{}
 GET /v1/me/availability
 POST /v1/me/availability
+DELETE /v1/me/availability/{}
 GET /v1/me/editor-layouts/{}
 PUT /v1/me/editor-layouts/{}
 PATCH /v1/me/notification-preferences
@@ -13,6 +13,8 @@ PATCH /v1/me/preferences
 GET /v1/organizations
 POST /v1/organizations
 GET /v1/orgs/{}/activity-logs
+GET /v1/orgs/{}/agent-email
+PATCH /v1/orgs/{}/agent-email
 GET /v1/orgs/{}/agent-slack
 GET /v1/orgs/{}/api-keys
 POST /v1/orgs/{}/api-keys
@@ -30,6 +32,9 @@ POST /v1/orgs/{}/billing/checkout
 GET /v1/orgs/{}/billing/invoices
 POST /v1/orgs/{}/billing/portal
 POST /v1/orgs/{}/billing/topup
+DELETE /v1/orgs/{}/bitbucket/connection
+GET /v1/orgs/{}/bitbucket/connection
+GET /v1/orgs/{}/bitbucket/connection/authorize-url
 GET /v1/orgs/{}/bitbucket/repositories
 GET /v1/orgs/{}/braze/campaigns
 GET /v1/orgs/{}/braze/library
@@ -87,6 +92,10 @@ GET /v1/orgs/{}/evals/test-sets
 POST /v1/orgs/{}/evals/test-sets
 GET /v1/orgs/{}/evals/versions
 POST /v1/orgs/{}/evals/versions
+GET /v1/orgs/{}/figma-connections
+POST /v1/orgs/{}/figma-connections
+DELETE /v1/orgs/{}/figma-connections/{}
+POST /v1/orgs/{}/figma-connections/{}/regenerate-token
 POST /v1/orgs/{}/files
 GET /v1/orgs/{}/files/{}
 GET /v1/orgs/{}/github-installation
@@ -309,6 +318,7 @@ POST /v1/orgs/{}/projects/{}/branches/{}/merge
 POST /v1/orgs/{}/projects/{}/branches/{}/sync
 GET /v1/orgs/{}/projects/{}/content-editor-behavior
 PATCH /v1/orgs/{}/projects/{}/content-editor-behavior
+GET /v1/orgs/{}/projects/{}/content-editor-behavior/preview
 DELETE /v1/orgs/{}/projects/{}/content-sync
 GET /v1/orgs/{}/projects/{}/content-sync
 POST /v1/orgs/{}/projects/{}/content-sync
@@ -378,8 +388,8 @@ DELETE /v1/orgs/{}/projects/{}/files/detail/cat/visual-context/captures/revision
 POST /v1/orgs/{}/projects/{}/files/detail/cat/visual-context/captures/revisions/{}/scans
 POST /v1/orgs/{}/projects/{}/files/detail/cat/visual-context/captures/revisions/{}/scans/{}/start
 GET /v1/orgs/{}/projects/{}/files/detail/cat/visual-context/captures/revisions/{}/suggestions
-DELETE /v1/orgs/{}/projects/{}/files/detail/cat/visual-context/captures/revisions/{}/suggestions/{}
 POST /v1/orgs/{}/projects/{}/files/detail/cat/visual-context/captures/revisions/{}/suggestions/accept
+DELETE /v1/orgs/{}/projects/{}/files/detail/cat/visual-context/captures/revisions/{}/suggestions/{}
 GET /v1/orgs/{}/projects/{}/files/detail/cat/visual-context/captures/revisions/{}/video
 DELETE /v1/orgs/{}/projects/{}/files/detail/cat/visual-context/captures/{}
 PUT /v1/orgs/{}/projects/{}/files/detail/cat/visual-context/captures/{}/captions
@@ -448,6 +458,8 @@ POST /v1/orgs/{}/projects/{}/jobs
 POST /v1/orgs/{}/projects/{}/jobs/{}/actions
 GET /v1/orgs/{}/projects/{}/locale-progress
 PUT /v1/orgs/{}/projects/{}/owning-team-locales
+GET /v1/orgs/{}/projects/{}/placeholder-patterns
+PUT /v1/orgs/{}/projects/{}/placeholder-patterns
 GET /v1/orgs/{}/projects/{}/qa-reports
 POST /v1/orgs/{}/projects/{}/qa-reports
 POST /v1/orgs/{}/projects/{}/qa-reports/annotations
@@ -457,6 +469,8 @@ GET /v1/orgs/{}/projects/{}/qa-reports/latest-findings
 GET /v1/orgs/{}/projects/{}/qa-reports/segments/{}/history
 PATCH /v1/orgs/{}/projects/{}/qa-reports/settings
 GET /v1/orgs/{}/projects/{}/qa-reports/{}
+GET /v1/orgs/{}/projects/{}/repositories
+PUT /v1/orgs/{}/projects/{}/repositories
 GET /v1/orgs/{}/projects/{}/source-changes
 GET /v1/orgs/{}/projects/{}/source-review
 GET /v1/orgs/{}/projects/{}/translation-memories
@@ -496,6 +510,7 @@ GET /v1/orgs/{}/reports/words/series
 DELETE /v1/orgs/{}/sample-workspace
 GET /v1/orgs/{}/sample-workspace
 POST /v1/orgs/{}/sample-workspace
+PUT /v1/orgs/{}/sanity
 GET /v1/orgs/{}/sanity/projects
 GET /v1/orgs/{}/sanity/projects/{}/datasets
 GET /v1/orgs/{}/sanity/projects/{}/datasets/{}/document-types
@@ -508,8 +523,11 @@ PATCH /v1/orgs/{}/saved-views/{}
 GET /v1/orgs/{}/sign-in
 POST /v1/orgs/{}/sign-in/portal-link
 GET /v1/orgs/{}/storyblok-connections
+POST /v1/orgs/{}/storyblok-connections
 POST /v1/orgs/{}/storyblok-connections/discover
+DELETE /v1/orgs/{}/storyblok-connections/{}
 GET /v1/orgs/{}/storyblok-connections/{}
+PATCH /v1/orgs/{}/storyblok-connections/{}
 GET /v1/orgs/{}/teams
 POST /v1/orgs/{}/teams
 GET /v1/orgs/{}/teams/member-directory
@@ -575,7 +593,10 @@ GET /v1/orgs/{}/visual-workflows/{}/runs/{}
 POST /v1/orgs/{}/visual-workflows/{}/test
 GET /v1/orgs/{}/visual-workflows/{}/webhook-url
 GET /v1/orgs/{}/webflow-connections
+POST /v1/orgs/{}/webflow-connections
 POST /v1/orgs/{}/webflow-connections/discover
+DELETE /v1/orgs/{}/webflow-connections/{}
+PATCH /v1/orgs/{}/webflow-connections/{}
 GET /v1/orgs/{}/webhook-endpoints
 POST /v1/orgs/{}/webhook-endpoints
 DELETE /v1/orgs/{}/webhook-endpoints/{}

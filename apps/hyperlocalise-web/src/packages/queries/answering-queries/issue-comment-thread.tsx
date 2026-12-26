@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PersonAvatar } from "@/components/ui/person-avatar";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { DeleteDialog } from "@/components/ui/delete-dialog";
@@ -23,7 +24,6 @@ import { PencilSimpleIcon, TrashIcon } from "@phosphor-icons/react";
 import { MarkdownPreview } from "@/packages/documents/editing-markdown/markdown-content";
 import { MarkdownEditor } from "@/packages/documents/editing-markdown/markdown-editor";
 import { extractMentionIdsFromMarkdown } from "@/packages/documents/editing-markdown/mention-links";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { AgentAvatar } from "@/components/unicorn-icon/agent-avatar";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
@@ -60,15 +60,6 @@ function isPresentedRelationshipKind(kind: string): kind is IssueRelationshipPre
     kind === "duplicate_of" ||
     kind === "duplicate"
   );
-}
-
-function initials(name: string) {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("");
 }
 
 /** A picture and what stands beside it, set in under the comment it answers. */
@@ -151,10 +142,11 @@ function IssueCommentBody({
       {comment.author?.kind === "agent" ? (
         <AgentAvatar />
       ) : (
-        <Avatar size="sm">
-          {comment.author?.avatarUrl ? <AvatarImage src={comment.author.avatarUrl} alt="" /> : null}
-          <AvatarFallback>{initials(authorName)}</AvatarFallback>
-        </Avatar>
+        <PersonAvatar
+          userId={comment.author?.userId}
+          name={authorName}
+          avatarUrl={comment.author?.avatarUrl}
+        />
       )}
       <Column alignY="start">
         <Row spacing="1u" spacingY="0.25u" alignY="center" wrap="wrap" constrainChildren={false}>
@@ -380,6 +372,7 @@ function activityName(name: string) {
 
 function IssueFeedActivityRow({
   actorName,
+  actorId,
   actorAvatar,
   createdAt,
   connectAbove = false,
@@ -388,6 +381,7 @@ function IssueFeedActivityRow({
   children,
 }: {
   actorName: string;
+  actorId: string | null;
   actorAvatar: string | null;
   createdAt: string;
   connectAbove?: boolean;
@@ -411,10 +405,7 @@ function IssueFeedActivityRow({
         className="relative z-10 flex size-4 shrink-0 items-center justify-center rounded-full bg-background ring-2 ring-background"
       >
         {icon ?? (
-          <Avatar size="2xs">
-            {actorAvatar ? <AvatarImage src={actorAvatar} alt="" /> : null}
-            <AvatarFallback>{initials(actorName)}</AvatarFallback>
-          </Avatar>
+          <PersonAvatar userId={actorId} name={actorName} avatarUrl={actorAvatar} size="2xs" />
         )}
       </span>
       <Text minWidth="0" flexSize="grow" lineClamp={1} size="xsmall" tone="subtle">
@@ -623,6 +614,7 @@ function IssueActivityRow({
   return (
     <IssueFeedActivityRow
       actorName={actorName}
+      actorId={activity.actor?.userId ?? null}
       actorAvatar={actorAvatar}
       createdAt={activity.createdAt}
       connectAbove={connectAbove}

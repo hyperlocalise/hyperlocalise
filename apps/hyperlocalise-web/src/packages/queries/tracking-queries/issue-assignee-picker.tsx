@@ -16,7 +16,7 @@ import { useMemo, useState, type ReactElement } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { CaretDownIcon, UserIcon } from "@phosphor-icons/react";
 
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { PersonAvatar } from "@/components/ui/person-avatar";
 import { Button } from "@/components/ui/button";
 import {
   Command,
@@ -60,15 +60,6 @@ export function memberPrimaryLabel(member: Pick<AssignableIssueMember, "displayN
   return name.length > 0 ? name : member.email;
 }
 
-function initials(name: string) {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("");
-}
-
 export function AssigneeAvatar({
   label,
   avatarUrl,
@@ -78,12 +69,7 @@ export function AssigneeAvatar({
   avatarUrl?: string | null;
   seed: string;
 }) {
-  return (
-    <Avatar size="xs" aria-hidden>
-      {avatarUrl ? <AvatarImage src={avatarUrl} alt="" /> : null}
-      <AvatarFallback identity={seed}>{initials(label) || "?"}</AvatarFallback>
-    </Avatar>
-  );
+  return <PersonAvatar userId={seed} name={label} avatarUrl={avatarUrl} size="xs" />;
 }
 
 function UnassignedAvatar({ className }: { className?: string }) {

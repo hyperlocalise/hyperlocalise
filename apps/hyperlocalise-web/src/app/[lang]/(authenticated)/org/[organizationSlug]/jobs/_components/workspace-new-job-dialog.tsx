@@ -832,7 +832,11 @@ export function WorkspaceNewJobDialog({
         ...sharedFields,
         kind,
         ...(kind === "translation"
-          ? { assignToAgent: agentOnJob, ...(agentOnJob && model ? { model } : {}) }
+          ? {
+              assignToAgent: agentOnJob,
+              ...(agentOnJob && model ? { model } : {}),
+              ...jobModel.estimate,
+            }
           : {}),
         ...owner,
         fileInput,
@@ -871,7 +875,11 @@ export function WorkspaceNewJobDialog({
         ...sharedFields,
         kind,
         ...(kind === "translation"
-          ? { assignToAgent: agentOnJob, ...(agentOnJob && model ? { model } : {}) }
+          ? {
+              assignToAgent: agentOnJob,
+              ...(agentOnJob && model ? { model } : {}),
+              ...jobModel.estimate,
+            }
           : {}),
         ...owner,
         keysInput: agentKeysInputOf(files, needing),

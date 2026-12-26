@@ -53,7 +53,8 @@ function jobsForLocales(
 /**
  * Which model a new job runs on, in the parts of a dialog: `property` to choose it, `error` when its
  * key is gone, `note` for languages
- * with their own model and what a machine translation engine leaves out, and `cost` for `aiCost`.
+ * with their own model and what a machine translation engine leaves out, `cost` for `aiCost`,
+ * and `estimate` to send with the job.
  */
 export function useJobModel({
   organizationSlug,
@@ -174,5 +175,10 @@ export function useJobModel({
         </Rows>
       ) : null,
     cost,
+    /** For the job's own request, so its page can compare what it used. Several jobs share one cost. */
+    estimate:
+      jobs.length === 1 && cost?.state === "ready" && !cost.outdated && cost.costUsd != null
+        ? { estimatedAiCostUsd: cost.costUsd }
+        : {},
   };
 }

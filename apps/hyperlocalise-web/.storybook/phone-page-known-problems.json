@@ -89,6 +89,7 @@
   },
   "App/Project/Jobs/Detail": {
     "Agent Context": ["sideways", "offScreen"],
+    "Agent Finished": ["sideways"],
     "Agent Running": ["sideways", "offScreen"],
     "Agent Status Menu": ["sideways", "offScreen"],
     "Agent Timeline": ["sideways", "offScreen"],

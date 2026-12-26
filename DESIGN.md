@@ -263,7 +263,7 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Values people can't change are dark plain text, and a switch becomes On or Off ([`SwitchValue`](apps/hyperlocalise-web/src/components/ui/switch.tsx)). Never a faded control. Wrap the form in [`ViewOnlyFields`](apps/hyperlocalise-web/src/components/ui/view-only-fields.tsx), which does this for every field, and put the buttons people can't use in `EditOnly`, which leaves them out. Where there is no room for the line, as in a table cell or a row in the content editor, `LockedMark` is the padlock alone, with the reason on hover. Opening a locked string in the Compact view says who locked it, in a note that floats, so the row keeps its height. An empty string that can't be edited never says "Click to translate".
   Why: a faded control doesn't say if it is broken, still loading or not allowed, and grey text is hard to read for people who only came to read it. A reason with a name tells them what to do next.
   Not for: a button that can't be used yet because a field is empty or something is running (`disabled`, `pending`), and a locked branch or a private item, which say so in their own words.
-  Lint: `hyperlocalise/one-icon-per-meaning` stops other padlocks, and `hyperlocalise/no-faded-content` stops content that is faded by hand.
+  Lint: `hyperlocalise/view-only-fields` stops fields that are off because of a person's role, `hyperlocalise/one-icon-per-meaning` stops other padlocks, and `hyperlocalise/no-faded-content` stops content that is faded by hand.
   Example: [`locked.stories.tsx`](apps/hyperlocalise-web/src/components/ui/locked.stories.tsx).
   <!-- 2026-12-25: chose "Build it, amber padlock on strings" from mock-ups for "Locked and read-only: one icon and a short reason why you can't edit" -->
 
@@ -321,6 +321,11 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   | It runs on the workspace's own key     | "Billed to your OpenAI key"          | Starts the work                                                  |
   | The cost is not known                  | "Cost isn't known yet"               | Starts the work                                                  |
   | The person can't see billing           | "Enough AI credit left", no amounts  | Starts the work                                                  |
+
+  A small action, such as one suggestion or a lookup, would drown in prices: its cost goes in the tooltip, or under its name in a menu ([`aiCostHint`](apps/hyperlocalise-web/src/components/ui/ai-cost.tsx)). Once no credit is left the button is off, and [`NoAiCredit`](apps/hyperlocalise-web/src/components/ui/ai-cost.tsx) stands beside it: "No AI credit left until Jan 1."
+  An automation runs without anyone pressing a button, so its line also says what a month costs ([`AutomationCost`](apps/hyperlocalise-web/src/packages/automations/estimating-costs/automation-cost.tsx)): "~$0.38 a run, ~$8.36 a month."
+  Once the work has run, say what it used beside the estimate ([`JobAiCredit`](apps/hyperlocalise-web/src/packages/jobs/viewing-jobs/job-ai-credit.tsx)): "$1.79 used, estimated ~$1.86."
+  Lint: `hyperlocalise/ai-button-cost`, which stops buttons, menu items and dialogs with the unicorn that show no cost. Where a button only opens something, or uses no AI credit, turn it off on that line and say why.
 
   The cost opens to its languages or items, and to where the estimate comes from. It never keeps the button from working while it loads or when it fails.
   Why: people started work without knowing that it would use up the credit of the whole workspace, and found out when the next job was refused.
@@ -457,6 +462,8 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
 - **A dialog has one main thing and one action, as [`FormDialog`](apps/hyperlocalise-web/src/components/ui/form-dialog.tsx). Something new starts with its name, then its properties in one line above the buttons. Options are rows of a name and a value ([`OptionRow`](apps/hyperlocalise-web/src/components/ui/option-row.tsx)). A dialog that sets up many things groups them in `OptionSection`s, with no boxes around fields. Errors are red under their field, or above the properties when a property is wrong. What failed shows there too, and the dialog keeps what people typed (`errors` and `failure`). Amber is for warnings only, and the note beside the buttons says what will happen.**
 - **A question about a status shows the thing by name, with its status now and the one it gets, as two `StatusBadge`s. What is unfinished goes in amber (`warning` of `ConfirmDialog`), and a choice is a checkbox, so there are never more than two buttons.**
   Why: a column of labelled boxes gives every field the same weight, and people had to read all of them to find the one they came for.
+  Not for: a list to pick one thing from, or something to read. Use the parts of `Dialog` there, and say why beside them.
+  Lint: `hyperlocalise/dialog-shape`, which stops dialogs put together from their parts.
   Example: [`create-glossary-dialog.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/_components/create-glossary-dialog.tsx).
   <!-- 2026-12-24: "lots of dialog too clutter, hard to read as localisation manager", with New query as the good example -->
 - **A list with filters lets people save them as a view, on the left of `ViewToolbar`. Use the [`saving-views`](apps/hyperlocalise-web/src/packages/workspace/saving-views/README.md) package for it, never storage of the list's own. Save view shows only when there is something new to save, and a view whose filters changed gets a dashed border, a dot and Update.**
@@ -464,6 +471,8 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   <!-- 2026-12-24: "we should make saving views more generic to support other type of filters in many places" -->
 - **A person is shown with their avatar and their name, everywhere: lists, filters, pickers, comments and the filters that are on. Use [`PersonAvatar`](apps/hyperlocalise-web/src/components/ui/person-avatar.tsx), or [`personFilterOption`](apps/hyperlocalise-web/src/components/ui/view-toolbar-person-option.tsx) in a filter. Without a picture it shows initials in the person's own color. The agent has [`AgentAvatar`](apps/hyperlocalise-web/src/components/unicorn-icon/agent-avatar.tsx).**
   Why: people find a face or a color faster than they read a name, and it tells a person from a label, a team or a job in the same list.
+  Not for: the people working in a content editor right now, whose color is the one of their cursor.
+  Lint: `hyperlocalise/person-avatar`, which stops initials made by hand.
   <!-- 2026-12-24: "we need to have a design rule that display human/people need to have avatar, current the filters don't show any cue, just name" -->
 - **A list where people select rows has one bar for them, [`SelectionBar`](apps/hyperlocalise-web/src/components/ui/selection-bar.tsx), right after the list. It stays at the bottom of the screen and holds the count, Select all, Clear, then the actions, with Delete last. Each action has a colored icon and a word. Shift selects a range ([`useRangeSelection`](apps/hyperlocalise-web/src/hooks/use-range-selection.ts)), and Esc clears. Selected rows are pale blue.**
   Select all says what it reaches: "Select all 1,240", or "Select all 50 on this page" when it can't reach the rest.

@@ -710,6 +710,8 @@ export function CreateIssueDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
+      {/* The dialog that FormDialog is modelled on. Its text and files need more room. */}
+      {/* oxlint-disable-next-line hyperlocalise/dialog-shape */}
       <DialogContent size="xl" scroll="body" padding="0" spacing="0" closeCorner="snug">
         <form
           onSubmit={submit}

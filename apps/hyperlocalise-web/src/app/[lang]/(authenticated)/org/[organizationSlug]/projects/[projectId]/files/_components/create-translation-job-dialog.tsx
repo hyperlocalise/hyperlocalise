@@ -124,6 +124,7 @@ export function CreateTranslationJobDialog({
           type: "file",
           assignToAgent: true,
           ...(model ? { model } : {}),
+          ...jobModel.estimate,
           fileInput,
         },
       });

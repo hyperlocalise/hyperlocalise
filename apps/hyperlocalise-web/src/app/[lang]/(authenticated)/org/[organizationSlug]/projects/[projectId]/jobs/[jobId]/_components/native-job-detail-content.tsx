@@ -14,6 +14,7 @@
  */
 import {
   CheckCircleIcon,
+  CoinsIcon,
   CubeIcon,
   LinkIcon,
   PlugIcon,
@@ -25,6 +26,9 @@ import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { StatusPanel } from "@/components/ui/status-panel";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
+import { JobAiCredit } from "@/packages/jobs/viewing-jobs/job-ai-credit";
+import { jobAiCreditMessages } from "@/packages/jobs/viewing-jobs/job-ai-credit.messages";
+import { useJobAiSpend } from "./use-job-ai-spend";
 import { modelMessages } from "@/components/model-picker/model-picker.messages";
 import { livePollInterval, useProjectStatusChanges } from "@/lib/harmonia/use-project-status";
 import Link from "next/link";
@@ -768,6 +772,29 @@ export function NativeJobDetailContent({
           },
         ]
       : [];
+  const aiSpend = useJobAiSpend({
+    organizationSlug,
+    projectId,
+    jobId,
+    status: job?.status,
+    enabled: job?.assigneeType === "agent" && !isProviderBacked,
+  });
+  const aiCreditProperties = aiSpend
+    ? [
+        {
+          id: "ai-credit",
+          icon: CoinsIcon,
+          label: intl.formatMessage(jobAiCreditMessages.label),
+          value: (
+            <JobAiCredit
+              usedUsd={aiSpend.usedUsd}
+              estimatedUsd={aiSpend.estimatedUsd}
+              finished={aiSpend.finished}
+            />
+          ),
+        },
+      ]
+    : [];
   const jobName = layout?.title ?? jobId;
   const laterOpenJobCount = job?.laterOpenJobCount ?? 0;
   // A manager may make an open or waiting proofread or edit task wait for another task of the
@@ -1012,7 +1039,7 @@ export function NativeJobDetailContent({
           />
         }
         metrics={layout?.metrics ?? []}
-        properties={[...properties, ...modelProperties].filter(
+        properties={[...properties, ...modelProperties, ...aiCreditProperties].filter(
           ({ id }) => !id || !panelPropertyIds.includes(id),
         )}
         statusPanel={

@@ -234,6 +234,8 @@ const createJobSharedFields = {
    */
   assignToAgent: z.boolean().optional(),
   model: modelChoiceSchema.optional(),
+  /** What the person was told the AI work would cost, which the job's page compares with the charge. */
+  estimatedAiCostUsd: z.number().nonnegative().max(1_000_000).optional(),
   title: z.string().trim().min(1).max(256).optional(),
   description: z.string().trim().max(JOB_DESCRIPTION_MAX_LENGTH).optional(),
   kind: z.enum(["translation", "proofread"]).optional(),

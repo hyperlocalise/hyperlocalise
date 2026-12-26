@@ -247,6 +247,7 @@ export function AutomationTrigger({
   unavailable = [],
   fields,
   details,
+  cost,
   error,
   disabled,
   onSelect,
@@ -258,6 +259,8 @@ export function AutomationTrigger({
   fields?: ReactNode;
   /** Rows under the trigger line, connected to it. */
   details?: ReactNode;
+  /** What running it costs, last in the panel. */
+  cost?: ReactNode;
   error?: string;
   disabled?: boolean;
   /** Not called for the trigger that is already chosen. */
@@ -295,6 +298,7 @@ export function AutomationTrigger({
           {fields}
         </Row>
         {details}
+        {cost}
       </Box>
       <FieldError size="xsmall">{error}</FieldError>
     </Rows>

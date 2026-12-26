@@ -202,7 +202,10 @@ export default defineConfig({
       "hyperlocalise/no-outset-state-indicators": "error",
       "hyperlocalise/no-sparkles-icon": "error",
       "hyperlocalise/no-success-toast": "error",
+      "hyperlocalise/dialog-shape": "error",
       "hyperlocalise/file-kind-icon": "error",
+      "hyperlocalise/person-avatar": "error",
+      "hyperlocalise/view-only-fields": "error",
       "hyperlocalise/one-icon-per-meaning": "error",
       "hyperlocalise/require-centered-scroll-gutter": "error",
       "hyperlocalise/require-field-name": "error",
@@ -224,6 +227,7 @@ export default defineConfig({
       "hyperlocalise/table-phone-layout": "error",
       "hyperlocalise/no-hand-typed-dash": "error",
       "hyperlocalise/one-changed-text": "error",
+      "hyperlocalise/ai-button-cost": "error",
       "hyperlocalise/one-chart-look": "error",
       "hyperlocalise/status-badge": "error",
       "hyperlocalise/motion-tokens": "error",
@@ -366,6 +370,17 @@ export default defineConfig({
           "src/components/marketing/**",
         ],
         rules: { "hyperlocalise/no-outset-state-indicators": "off" },
+      },
+      {
+        files: [
+          "**/*.{stories,test,fixture}.{ts,tsx}",
+          // The shared parts themselves.
+          "src/components/ui/**",
+          // Pages with their own look.
+          "**/(marketing)/**",
+          "src/components/marketing/**",
+        ],
+        rules: { "hyperlocalise/dialog-shape": "off", "hyperlocalise/person-avatar": "off" },
       },
       {
         files: [

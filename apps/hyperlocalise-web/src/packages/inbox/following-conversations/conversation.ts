@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { Person } from "@/components/ui/person-avatar";
 import type { StatusKind } from "@/components/ui/status-badge";
 import type { UIMessage } from "ai";
 import type { IntlShape } from "react-intl";
@@ -91,33 +92,24 @@ export type SendMessageOptions = {
 };
 
 export type InboxCurrentUser = {
+  /** Gives the person the same color as elsewhere. */
+  id?: string;
   avatarUrl: string | null;
   email: string;
   name: string;
 };
 
-export function initialsFor(value: string) {
-  const [first = "U", second = ""] = value
-    .replace(/@.*/, "")
-    .split(/[\s._-]+/)
-    .filter(Boolean);
-
-  return `${first[0] ?? "U"}${second[0] ?? ""}`.toUpperCase();
-}
-
-export function getConversationParticipantAvatar(
-  participantEmail: string | null,
+/** Who wrote to the agent: the person looking, or someone known only by their email. */
+export function conversationPerson(
+  email: string | null,
   currentUser: InboxCurrentUser,
   intl: IntlShape,
-) {
-  const isCurrentUser = !participantEmail || participantEmail === currentUser.email;
-  const displayName = isCurrentUser ? currentUser.name : participantEmail;
-  const userFallback = intl.formatMessage(conversationMessages.userFallback);
-
+): Person {
+  if (email && email !== currentUser.email) return { name: email };
   return {
-    alt: displayName ?? userFallback,
-    imageUrl: isCurrentUser ? currentUser.avatarUrl : null,
-    label: initialsFor(displayName ?? userFallback),
+    userId: currentUser.id,
+    name: currentUser.name || intl.formatMessage(conversationMessages.userFallback),
+    avatarUrl: currentUser.avatarUrl,
   };
 }
 

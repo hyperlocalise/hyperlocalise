@@ -116,6 +116,12 @@ export const projectRepositoriesPanelMessages = defineMessages({
     id: "RnavOK0lWt",
     description: "Says why no more code repositories can be added to a project",
   },
+  managerOnly: {
+    defaultMessage: "Ask an admin or localization manager to change these repositories.",
+    id: "733Q0WF2Ex",
+    description:
+      "Follows 'View only.' above a project's code repositories, for people who can't change them",
+  },
   orderHelp: {
     defaultMessage:
       "Each search covers up to three: matching file patterns first, then this order.",
