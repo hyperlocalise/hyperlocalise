@@ -19,6 +19,9 @@ const DRAWING = /(^|\/)((ai-)?unicorn\.svg$|empty-scenes\/)/;
 /** The parts that draw the unicorn. Everything else uses them. */
 const PARTS = /(^|\/)(unicorn-icon\/[^/]+|empty-scene|first-run|overview-greeting)\.tsx$/;
 
+/** The card behind the connection sign, which stands in for the page that can't load. */
+const SCENE_CARD = /(^|\/)showing-connection\/explaining\/connection-card\.tsx$/;
+
 /** `text-` classes that set a color, not a size or an alignment. */
 const TEXT_COLOR =
   /(^|[\s:])text-(?!(?:\d*xs|sm|base|lg|\d*xl|start|end|left|right|center|justify|wrap|nowrap|balance|pretty|ellipsis|clip)(?:$|[\s/]))/;
@@ -86,7 +89,7 @@ export default defineRule({
             }
           }
         }
-        if (name !== "EmptyScene") return;
+        if (name !== "EmptyScene" || SCENE_CARD.test(context.filename)) return;
         for (let parent: ESTree.Node | null = node.parent; parent; parent = parent.parent) {
           if (parent.type === "JSXElement" && SMALL_PLACE.test(elementName(parent) ?? "")) {
             context.report({ node, message: IN_SMALL_PLACE });

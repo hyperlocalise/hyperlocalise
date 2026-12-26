@@ -64,4 +64,10 @@ describe("hyperlocalise/one-unicorn", () => {
       ).toHaveLength(1);
     }
   });
+
+  it("allows a scene in the card behind the connection sign", () => {
+    const source = `const a = <PopoverContent><EmptyScene scene="files" /></PopoverContent>;`;
+    const card = "packages/workspace/showing-connection/explaining/connection-card.tsx";
+    expect(lint(rule, source, undefined, card)).toEqual([]);
+  });
 });
