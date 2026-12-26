@@ -71,9 +71,6 @@
     "Create Dialog": ["sideways", "offScreen", "smallTouch"],
     "Default": ["sideways", "offScreen", "smallTouch"]
   },
-  "App/Inbox/Page": {
-    "Issue Notification Selected": ["smallTouch"]
-  },
   "App/Jobs/Page": {
     "Delete Selected": ["smallTouch"],
     "My Jobs": ["smallTouch"],
@@ -86,21 +83,6 @@
   "App/Project settings/Page": {
     "General": ["smallTouch"],
     "Worst Case General": ["smallTouch"]
-  },
-  "App/Project/Jobs/Detail": {
-    "Agent Context": ["sideways", "offScreen"],
-    "Agent Finished": ["sideways"],
-    "Agent Running": ["sideways", "offScreen"],
-    "Agent Status Menu": ["sideways", "offScreen"],
-    "Agent Timeline": ["sideways", "offScreen"],
-    "Comments Loading": ["sideways"],
-    "Crowdin Assignees Picker": ["sideways"],
-    "Failed Job": ["sideways"],
-    "Live Crowdin Task": ["sideways"],
-    "Many Crowdin Assignees": ["sideways"],
-    "Running File Translation": ["sideways"],
-    "Synced Crowdin Fallback": ["sideways"],
-    "Waiting For Review": ["sideways"]
   },
   "App/QA/Project": {
     "Change Check Setting": ["smallTouch"],
@@ -148,15 +130,6 @@
     "View Project Findings": ["smallTouch"],
     "Whitespace Mismatch": ["smallTouch"],
     "Worst Case": ["smallTouch"]
-  },
-  "App/Queries/Detail": {
-    "Columns Error": ["sideways", "offScreen", "smallTouch"],
-    "Default": ["sideways", "offScreen", "smallTouch"],
-    "Loading": ["sideways"],
-    "Many Subscribers": ["sideways", "offScreen", "smallTouch"],
-    "Not Subscribed": ["sideways", "offScreen", "smallTouch"],
-    "With Custom Fields": ["sideways", "offScreen", "smallTouch"],
-    "With External Link": ["sideways", "offScreen", "smallTouch"]
   },
   "App/Releases/Delivery": {
     "Audience Library": ["sideways", "offScreen", "smallTouch"],
@@ -288,14 +261,6 @@
   "Packages/Inbox/Following conversations/Conversation panel": {
     "New Request": ["smallTouch"]
   },
-  "Packages/Jobs/Viewing jobs/Job Detail Task View": {
-    "Default": ["sideways"],
-    "Tabs": ["sideways"]
-  },
-  "Packages/Jobs/Viewing jobs/Job Detail View": {
-    "Default": ["sideways"],
-    "More Details": ["sideways"]
-  },
   "Packages/Memories/Browsing memories/Page": {
     "Default": ["smallTouch"],
     "Empty": ["smallTouch"],
@@ -309,13 +274,6 @@
     "Provider Failed": ["smallTouch"],
     "Row Menu": ["smallTouch"],
     "Tms Project Needed": ["smallTouch"]
-  },
-  "Packages/Queries/Answering queries/Issue Detail View": {
-    "Default": ["smallTouch"],
-    "Duplicate": ["smallTouch"],
-    "Fields Not Loaded": ["smallTouch"],
-    "Panel Closed": ["smallTouch"],
-    "Read Only": ["smallTouch"]
   },
   "Packages/Screenshots/Managing screenshots/Screenshots Page": {
     "Load Error": ["sideways"],

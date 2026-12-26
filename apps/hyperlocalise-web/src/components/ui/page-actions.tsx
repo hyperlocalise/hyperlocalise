@@ -15,7 +15,7 @@
 import { createContext, type ReactNode, useContext, useState } from "react";
 import { createPortal } from "react-dom";
 
-import { useIsPhone } from "@/hooks/use-is-phone";
+import { useIsPhone } from "@/components/ui/use-is-phone";
 import { cn } from "@/lib/primitives/cn";
 
 /** The bar's element, `null` until it is on the page. `undefined` outside `PageActionsArea`. */

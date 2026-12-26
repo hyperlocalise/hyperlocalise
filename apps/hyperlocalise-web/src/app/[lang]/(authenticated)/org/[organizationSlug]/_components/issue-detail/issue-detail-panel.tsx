@@ -385,6 +385,7 @@ const IssueDetailPanelView = observer(
             }
           />
         }
+        contentEditorHref={contentEditorHref}
         discussion={
           <>
             <WorkspaceIssueWatchControl

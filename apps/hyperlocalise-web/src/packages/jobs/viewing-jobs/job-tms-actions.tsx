@@ -15,6 +15,7 @@ import { ArrowClockwiseIcon, ArrowSquareOutIcon, ListBulletsIcon } from "@phosph
 import { FormattedMessage } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { PageActions } from "@/components/ui/page-actions";
 
 import { jobTmsActionsMessages as messages } from "./job-tms-actions.messages";
 
@@ -79,10 +80,12 @@ export function JobTmsActions({
         </Button>
       ) : null}
       {editorLink ? (
-        <Button size="sm" render={editorLink}>
-          <ListBulletsIcon />
-          <FormattedMessage {...messages.openEditor} />
-        </Button>
+        <PageActions>
+          <Button size="sm" render={editorLink}>
+            <ListBulletsIcon />
+            <FormattedMessage {...messages.openEditor} />
+          </Button>
+        </PageActions>
       ) : null}
     </>
   );

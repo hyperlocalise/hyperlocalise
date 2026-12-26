@@ -46,7 +46,7 @@ const meta = {
   beforeEach: () => markContentEditorFirstRunSeen(),
   decorators: [
     (Story) => (
-      <div className="h-svh bg-background text-foreground">
+      <div className="flex h-svh flex-col bg-background text-foreground">
         <Story />
       </div>
     ),

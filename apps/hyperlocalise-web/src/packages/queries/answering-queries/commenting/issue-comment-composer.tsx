@@ -143,7 +143,10 @@ export function IssueCommentComposer({
   }
 
   return (
-    <div className="overflow-hidden rounded-xl border border-border bg-card shadow-resting">
+    <div
+      data-slot="comment-composer"
+      className="overflow-hidden rounded-xl border border-border bg-card shadow-resting"
+    >
       <div className="px-3.5 pt-3 pb-1.5">
         <MarkdownEditor
           key={`${restored}:${editorKey}`}

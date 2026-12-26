@@ -147,6 +147,7 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
 
 - **A detail page starts with its facts, all of them, under the title. Its main button stays in view at the bottom, and so does Approve in the content editor.**
   Why: a panel that is beside the text on a computer lands under everything on a phone, where nobody scrolls to.
+  Use: `phoneLayout="pills"` on a `StatusPanel`, its groups or `StatusPanelProperties`. What people can change gets an outline, the rest a grey fill. `PageActions` holds the main button.
   Check: `vp run test:phone`, for buttons marked with `data-main-action`.
   <!-- 2026-12-25: same request as the rule above -->
 

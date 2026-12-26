@@ -84,7 +84,7 @@ export function JobPropertiesGroup({
 }: JobPropertiesGroupProps) {
   const intl = useIntl();
   return (
-    <StatusPanelGroup title={intl.formatMessage(messages.propertiesHeading)}>
+    <StatusPanelGroup phoneLayout="pills" title={intl.formatMessage(messages.propertiesHeading)}>
       {statusActions.length > 0 ? (
         <StatusPanelControl>
           <WithFailureNotice notice={null} done={statusDone}>
