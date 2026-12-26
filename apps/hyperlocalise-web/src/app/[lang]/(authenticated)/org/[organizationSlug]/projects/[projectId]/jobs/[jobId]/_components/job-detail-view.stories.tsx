@@ -17,13 +17,7 @@ import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import Link from "next/link";
 import { expect, userEvent, within, waitFor, screen } from "storybook/test";
-import {
-  ListBulletsIcon,
-  ArrowSquareOutIcon,
-  ArrowClockwiseIcon,
-  ProhibitIcon,
-  StopCircleIcon,
-} from "@phosphor-icons/react/ssr";
+import { ArrowClockwiseIcon, ProhibitIcon, StopCircleIcon } from "@phosphor-icons/react/ssr";
 
 import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
 import { WorkspaceTaskReport } from "@/components/reports/workspace-task-report";
@@ -59,6 +53,9 @@ import {
   timedOutJobEvents,
   JOB_ACTIVITY_FIXTURE_START,
 } from "@/packages/jobs/following-jobs/job-activity.fixture";
+import { AppShellStoryFrame } from "@/components/app-shell/app-shell.stories.fixture";
+import { JobActions } from "@/packages/jobs/completing-jobs/job-actions";
+import { JobTmsActions } from "@/packages/jobs/viewing-jobs/job-tms-actions";
 import { JobDetailTaskView } from "@/packages/jobs/viewing-jobs/job-detail-task-view";
 import type { JobDetailRecord } from "./job-detail-types";
 import { JobFailureNotice } from "@/packages/jobs/following-jobs/job-failure-notice";
@@ -69,6 +66,13 @@ import { WorkspaceJobSourceFiles } from "./tms/workspace-job-source-files";
 const meta = {
   title: "App/Project/Jobs/Detail",
   component: JobDetailTaskView,
+  decorators: [
+    (Story) => (
+      <AppShellStoryFrame>
+        <Story />
+      </AppShellStoryFrame>
+    ),
+  ],
   parameters: {
     layout: "fullscreen",
     nextjs: { appDirectory: true },
@@ -170,28 +174,11 @@ function taskViewArgsFromLiveJob(job: typeof liveJob) {
 
 function liveCrowdinHeaderActions() {
   return (
-    <>
-      <Button
-        render={
-          <a href={liveJob.externalUrl!} target="_blank" rel="noreferrer noopener">
-            <ArrowSquareOutIcon />
-            Open in crowdin
-          </a>
-        }
-        size="sm"
-        variant="outline"
-      />
-      <Button size="sm" variant="outline">
-        <ArrowClockwiseIcon />
-        Refresh
-      </Button>
-      {liveJobContentEditorHref ? (
-        <Button size="sm" render={<Link href={liveJobContentEditorHref} />}>
-          <ListBulletsIcon />
-          Open Editor
-        </Button>
-      ) : null}
-    </>
+    <JobTmsActions
+      external={{ url: liveJob.externalUrl!, providerName: "Crowdin" }}
+      editorLink={liveJobContentEditorHref ? <Link href={liveJobContentEditorHref} /> : undefined}
+      onRefresh={() => {}}
+    />
   );
 }
 
@@ -498,11 +485,7 @@ export const AgentTimeline: Story = {
         defaultStep="translation"
       />
     ),
-    headerActions: (
-      <Button size="sm" variant="outline">
-        Open Editor
-      </Button>
-    ),
+    headerActions: <JobActions editorLink={<Link href="/editor" />} editorIsSecondary />,
     description:
       "Translate the checkout copy into French and German. Keep {amount} and {currency} unchanged.",
     renderDescriptionField: ({ description }) => (
@@ -551,7 +534,7 @@ export const AgentRunning: Story = {
     ...AgentTimeline.args,
     ...agentViewArgs({ ...timeoutJob, status: "running", outcomePayload: null }),
     statusPanel: agentPanel(timedOutJobEvents.slice(0, -3), "running", "Running"),
-    headerActions: <Button size="sm">Open Editor</Button>,
+    headerActions: <JobActions editorLink={<Link href="/editor" />} />,
     renderExtraMain: () => (
       <JobActivityView
         items={buildJobActivity(timedOutJobEvents.slice(0, -3), { jobStatus: "running" })}

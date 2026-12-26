@@ -15,13 +15,12 @@
 import { Box } from "@/components/ui/layout/box";
 import { ContentEditorOutsideTaskBadge } from "@/packages/strings/describing-strings/outside-task-badge";
 import { ContentEditorSourceReviewBadge } from "@/packages/strings/describing-strings/source-review";
-import { ArrowLeftIcon, ArrowRightIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { observer } from "mobx-react-lite";
-import { FormattedMessage, useIntl } from "react-intl";
+import { FormattedMessage } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { useIsPhone } from "@/components/ui/use-is-phone";
 
 import { ContentEditorHiddenStringBadge } from "@/packages/strings/describing-strings/hidden-string-badge";
 import { ContentEditorLockedStringBadge } from "@/packages/strings/describing-strings/locked-string-badge";
@@ -34,10 +33,8 @@ import { stringHeaderMessages } from "./string-header.messages";
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
-import { getCatShortcutLabel } from "@/packages/content-editor/using-shortcuts/keyboard-shortcuts";
-import { ContentEditorShortcutHint } from "@/packages/content-editor/using-shortcuts/shortcut-hints";
+import { StringArrows } from "./string-arrows";
 
 export const ContentEditorEditorHeader = observer(function ContentEditorEditorHeader({
   segment,
@@ -69,7 +66,8 @@ export const ContentEditorEditorHeader = observer(function ContentEditorEditorHe
   canEditTranslations?: boolean;
   onToggleLocked?: () => void | Promise<void>;
 }) {
-  const intl = useIntl();
+  // There they are at the bottom, beside Approve.
+  const isPhone = useIsPhone();
 
   return (
     <Box
@@ -116,50 +114,16 @@ export const ContentEditorEditorHeader = observer(function ContentEditorEditorHe
           />
         ) : null}
         {actionsMenu}
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <Button
-                variant="ghost"
-                size="icon-sm"
-
-                onClick={onPrevious}
-                disabled={isNavigationBlocked || !hasPreviousSegment}
-                aria-label={intl.formatMessage(stringHeaderMessages.previousSegmentAria)}
-              />
-            }
-          >
-            <ArrowLeftIcon className="size-4 rtl:rotate-180" />
-            <ContentEditorShortcutHint shortcut="previous" placement="below" />
-          </TooltipTrigger>
-          <TooltipContent>
-            {intl.formatMessage(stringHeaderMessages.previousSegmentTitle, {
-              shortcut: getCatShortcutLabel(isMac, "previous"),
-            })}
-          </TooltipContent>
-        </Tooltip>
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <Button
-                variant="ghost"
-                size="icon-sm"
-
-                onClick={onNext}
-                disabled={isNavigationBlocked || !hasNextSegment}
-                aria-label={intl.formatMessage(stringHeaderMessages.nextSegmentAria)}
-              />
-            }
-          >
-            <ArrowRightIcon className="size-4 rtl:rotate-180" />
-            <ContentEditorShortcutHint shortcut="next" placement="below" />
-          </TooltipTrigger>
-          <TooltipContent>
-            {intl.formatMessage(stringHeaderMessages.nextSegmentTitle, {
-              shortcut: getCatShortcutLabel(isMac, "next"),
-            })}
-          </TooltipContent>
-        </Tooltip>
+        {isPhone ? null : (
+          <StringArrows
+            hasPrevious={hasPreviousSegment}
+            hasNext={hasNextSegment}
+            isMac={isMac}
+            disabled={isNavigationBlocked}
+            onPrevious={onPrevious}
+            onNext={onNext}
+          />
+        )}
       </Row>
     </Box>
   );

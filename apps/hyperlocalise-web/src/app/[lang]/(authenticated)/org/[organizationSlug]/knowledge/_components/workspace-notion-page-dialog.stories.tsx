@@ -12,7 +12,7 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { http, HttpResponse } from "msw";
-import { expect, fn, screen, userEvent } from "storybook/test";
+import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
 
 import { WorkspaceNotionPageDialog } from "./workspace-notion-page-dialog";
 import { storyGuidelineDocument } from "./guideline-story-fixtures";
@@ -78,7 +78,9 @@ export const Subpages: Story = {
   play: async () => {
     await userEvent.click(await screen.findByRole("checkbox", { name: /Tone of voice/ }));
     await userEvent.click(screen.getByRole("button", { name: "Add 1 page" }));
-    await expect(await screen.findByRole("checkbox", { name: "Tone in ads" })).toBeVisible();
+    await waitFor(() =>
+      expect(screen.getByRole("checkbox", { name: "Tone in ads" })).toBeVisible(),
+    );
   },
 };
 
@@ -103,7 +105,8 @@ export const AlreadyAdded: Story = {
   play: async () => {
     await userEvent.click(await screen.findByRole("checkbox", { name: /Tone of voice/ }));
     await userEvent.click(screen.getByRole("button", { name: "Add 1 page" }));
-    await expect(await screen.findByRole("link", { name: "Our tone" })).toBeVisible();
+    // The dialog may still be fading in.
+    await waitFor(() => expect(screen.getByRole("link", { name: "Our tone" })).toBeVisible());
   },
 };
 

@@ -33,6 +33,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Box } from "@/components/ui/layout/box";
+import { PageActions } from "@/components/ui/page-actions";
+import { useIsPhone } from "@/components/ui/use-is-phone";
 
 import { jobActionsMessages as messages } from "./job-actions.messages";
 import type { JobStatusAction } from "./job-status-control";
@@ -165,8 +167,61 @@ export function JobActions({
   onRelease?: () => void;
 }) {
   const intl = useIntl();
+  const isPhone = useIsPhone();
+
+  const release = onRelease ? (
+    <Button size="sm" variant="outline" disabled={disabled} onClick={onRelease}>
+      <ArrowUUpLeftIcon />
+      <FormattedMessage {...messages.releaseTask} />
+    </Button>
+  ) : null;
+  const claim = onClaim ? (
+    <Button size="sm" variant="default" disabled={disabled} onClick={onClaim}>
+      <HandGrabbingIcon />
+      <FormattedMessage {...messages.claimTask} />
+    </Button>
+  ) : null;
+  const editor = editorLink ? (
+    <Button size="sm" variant={editorIsSecondary ? "outline" : "default"} render={editorLink}>
+      <ListBulletsIcon />
+      <FormattedMessage {...messages.openEditor} />
+    </Button>
+  ) : null;
+  const menu =
+    onCancel || onMarkFailed ? (
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={
+            <Button
+              type="button"
+              size="icon-sm"
+              variant="outline"
+              disabled={disabled}
+              aria-label={intl.formatMessage(messages.moreActions)}
+            />
+          }
+        >
+          <DotsThreeIcon />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          {onCancel ? (
+            <DropdownMenuItem onClick={onCancel}>
+              <CancelledIcon />
+              <FormattedMessage {...jobStatusDialogsMessages.cancelJob} />
+            </DropdownMenuItem>
+          ) : null}
+          {onMarkFailed ? (
+            <DropdownMenuItem variant="destructive" onClick={onMarkFailed}>
+              <StopCircleIcon />
+              <FormattedMessage {...messages.markAsFailed} />
+            </DropdownMenuItem>
+          ) : null}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    ) : null;
 
   return (
+    // The main button is the last one in the bar of a phone.
     <Box display="flex" flexWrap="wrap" alignY="center" spacing="1u" onClickCapture={onAct}>
       {external ? (
         <Button
@@ -183,69 +238,40 @@ export function JobActions({
           variant="outline"
         />
       ) : null}
-      {onClaim ? (
-        <Button size="sm" variant="default" disabled={disabled} onClick={onClaim}>
-          <HandGrabbingIcon />
-          <FormattedMessage {...messages.claimTask} />
-        </Button>
-      ) : null}
-      {answer}
-      {onRelease ? (
-        <Button size="sm" variant="outline" disabled={disabled} onClick={onRelease}>
-          <ArrowUUpLeftIcon />
-          <FormattedMessage {...messages.releaseTask} />
-        </Button>
-      ) : null}
-      {onMarkDone ? (
-        <Button size="sm" variant="outline" disabled={disabled} onClick={onMarkDone}>
-          <CheckCircleIcon />
-          <FormattedMessage {...jobStatusDialogsMessages.markTaskDone} />
-        </Button>
-      ) : null}
-      {onReopen ? (
-        <Button size="sm" variant="outline" disabled={disabled} onClick={onReopen}>
-          <ArrowCounterClockwiseIcon />
-          <FormattedMessage {...jobStatusDialogsMessages.reopenTask} />
-        </Button>
-      ) : null}
-      {editorLink ? (
-        <Button size="sm" variant={editorIsSecondary ? "outline" : "default"} render={editorLink}>
-          <ListBulletsIcon />
-          <FormattedMessage {...messages.openEditor} />
-        </Button>
-      ) : null}
-      {retry}
-      {onCancel || onMarkFailed ? (
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <Button
-                type="button"
-                size="icon-sm"
-                variant="outline"
-                disabled={disabled}
-                aria-label={intl.formatMessage(messages.moreActions)}
-              />
-            }
-          >
-            <DotsThreeIcon />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            {onCancel ? (
-              <DropdownMenuItem onClick={onCancel}>
-                <CancelledIcon />
-                <FormattedMessage {...jobStatusDialogsMessages.cancelJob} />
-              </DropdownMenuItem>
-            ) : null}
-            {onMarkFailed ? (
-              <DropdownMenuItem variant="destructive" onClick={onMarkFailed}>
-                <StopCircleIcon />
-                <FormattedMessage {...messages.markAsFailed} />
-              </DropdownMenuItem>
-            ) : null}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      ) : null}
+      {release}
+      <PageActions>
+        {isPhone ? (
+          <>
+            {menu}
+            {editorIsSecondary ? editor : null}
+          </>
+        ) : (
+          claim
+        )}
+        {answer}
+        {onMarkDone ? (
+          <Button size="sm" variant="outline" disabled={disabled} onClick={onMarkDone}>
+            <CheckCircleIcon />
+            <FormattedMessage {...jobStatusDialogsMessages.markTaskDone} />
+          </Button>
+        ) : null}
+        {onReopen ? (
+          <Button size="sm" variant="outline" disabled={disabled} onClick={onReopen}>
+            <ArrowCounterClockwiseIcon />
+            <FormattedMessage {...jobStatusDialogsMessages.reopenTask} />
+          </Button>
+        ) : null}
+        {isPhone ? null : editor}
+        {retry}
+        {isPhone ? (
+          <>
+            {claim}
+            {editorIsSecondary ? null : editor}
+          </>
+        ) : (
+          menu
+        )}
+      </PageActions>
     </Box>
   );
 }

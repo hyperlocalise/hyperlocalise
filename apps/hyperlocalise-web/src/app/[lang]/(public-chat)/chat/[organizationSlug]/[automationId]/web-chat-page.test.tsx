@@ -13,13 +13,10 @@
 // @vitest-environment happy-dom
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { IntlProvider } from "react-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-
-const { toastError } = vi.hoisted(() => ({ toastError: vi.fn() }));
-vi.mock("sonner", () => ({ toast: { error: toastError } }));
 
 import { WebChatPage } from "./web-chat-page";
 
@@ -76,7 +73,6 @@ async function attach(files: File[]) {
 }
 
 beforeEach(() => {
-  toastError.mockReset();
   sent = [];
   let stored = [] as ReturnType<typeof message>[];
   replies = {
@@ -173,7 +169,8 @@ describe("WebChatPage", () => {
     await attach([new File(["png!"], "shot.png", { type: "image/png" })]);
     await userEvent.click(screen.getByRole("button", { name: "Send" }));
 
-    await waitFor(() => expect(toastError).toHaveBeenCalledWith("Couldn't send that message."));
+    expect(await screen.findByText("Couldn't send that message")).toBeInTheDocument();
+    expect(screen.getByAltText("shot.png")).toBeInTheDocument();
     expect(bodySentTo(`${BASE}/messages`)).toBeUndefined();
   });
 
@@ -181,8 +178,9 @@ describe("WebChatPage", () => {
     replies[`${BASE}/messages`] = () => Response.json({ error: "bot_detected" }, { status: 403 });
     renderPage();
     await userEvent.type(await screen.findByPlaceholderText("Write a message…"), "Hi{Enter}");
-    await waitFor(() =>
-      expect(toastError).toHaveBeenCalledWith("Automated traffic is not allowed on this chat."),
-    );
+    expect(
+      await screen.findByText("Automated traffic is not allowed on this chat."),
+    ).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("Write a message…")).toHaveValue("Hi");
   });
 });

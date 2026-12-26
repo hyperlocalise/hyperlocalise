@@ -18,9 +18,9 @@ import { isComposing } from "@ui-sdk/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text, Title } from "@/components/ui/typography";
@@ -105,7 +105,9 @@ export function WebChatPage({
     },
   });
 
+  const sendFailure = useFailureNotice();
   const sendMutation = useMutation({
+    onMutate: sendFailure.clear,
     mutationFn: async (input: { text: string; files: File[] }) => {
       const uploadIds = await uploadWebChatImages({
         organizationSlug,
@@ -166,14 +168,16 @@ export function WebChatPage({
         queryKey: conversationQueryKey(organizationSlug, automationId),
       });
     },
-    onError: (error) => {
+    onError: (error, input) => {
       setStreamingText("");
-      toast.error(
-        intl.formatMessage(
-          isApiResponseErrorCode(error, "bot_detected")
-            ? webChatPageMessages.botBlocked
-            : webChatPageMessages.sendError,
-        ),
+      // The message goes back into the field, so people can send it again.
+      setDraft(input.text);
+      setPendingFiles(input.files);
+      sendFailure.show(
+        intl.formatMessage(webChatPageMessages.sendError),
+        isApiResponseErrorCode(error, "bot_detected")
+          ? intl.formatMessage(webChatPageMessages.botBlocked)
+          : undefined,
       );
     },
   });
@@ -314,6 +318,7 @@ export function WebChatPage({
               handleSubmit();
             }}
           >
+            {sendFailure.notice}
             {pendingPreviews.length > 0 ? (
               <Row spacing="1u" wrap="wrap" constrainChildren={false}>
                 {pendingPreviews.map((preview) => (

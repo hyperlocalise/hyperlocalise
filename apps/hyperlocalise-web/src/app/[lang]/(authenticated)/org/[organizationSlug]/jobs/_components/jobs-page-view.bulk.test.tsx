@@ -317,7 +317,7 @@ describe("jobs list bulk actions", () => {
     expect(screen.getByRole("button", { name: /^Today/ })).toBeVisible();
     expect(screen.queryByText("Copy one")).toBeNull();
     expect(screen.getByText("Copy two")).toBeVisible();
-    await userEvent.click(screen.getByRole("button", { name: "Board" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Board" }));
     expect(screen.queryByRole("button", { name: /^Today/ })).toBeNull();
     expect(container.querySelector('[data-board-column="queued"]')).toHaveTextContent("Copy one");
     expect(container.querySelector('[data-board-column="running"]')).toHaveTextContent("Copy two");

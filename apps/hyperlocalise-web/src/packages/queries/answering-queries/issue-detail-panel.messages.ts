@@ -60,6 +60,11 @@ export const issueDetailPanelMessages = defineMessages({
     id: "Mubi5jvzbc",
     description: "Label for issue description field",
   },
+  comment: {
+    defaultMessage: "Comment",
+    id: "v7WnS1g8NF",
+    description: "Button at the bottom of a query on a phone that goes to the field for a comment",
+  },
   properties: {
     defaultMessage: "Properties",
     id: "qEePlc/k96",

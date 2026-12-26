@@ -13,7 +13,7 @@
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { http, HttpResponse } from "msw";
-import { expect, screen, userEvent } from "storybook/test";
+import { expect, screen, userEvent, waitFor } from "storybook/test";
 
 import type { NotionSource } from "@/lib/agents/workspace-automation-types";
 import {
@@ -98,7 +98,7 @@ export const Choosing: Story = {
     await expect(await screen.findByRole("checkbox", { name: /Help center/ })).toBeChecked();
     await userEvent.click(screen.getByRole("radio", { name: "Databases" }));
     await userEvent.click(await screen.findByRole("checkbox", { name: /Products/ }));
-    await expect(screen.getByText("2 chosen")).toBeVisible();
+    await waitFor(() => expect(screen.getByText("2 chosen")).toBeVisible());
   },
 };
 

@@ -93,7 +93,12 @@ function defaultRenderJobLink({
 
   if (kind === "content-editor") {
     return (
-      <Button render={<a href={href} aria-label={ariaLabel} />} size="sm" width="content">
+      <Button
+        render={<a href={href} aria-label={ariaLabel} />}
+        variant="outline"
+        size="sm"
+        width="content"
+      >
         <TranslateIcon />
         {children}
       </Button>

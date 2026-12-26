@@ -147,6 +147,7 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
 
 - **A detail page starts with its facts, all of them, under the title. Its main button stays in view at the bottom, and so does Approve in the content editor.**
   Why: a panel that is beside the text on a computer lands under everything on a phone, where nobody scrolls to.
+  Use: `phoneLayout="pills"` on a `StatusPanel`, its groups or `StatusPanelProperties`. What people can change gets an outline, the rest a grey fill. `PageActions` holds the main button.
   Check: `vp run test:phone`, for buttons marked with `data-main-action`.
   <!-- 2026-12-25: same request as the rule above -->
 
@@ -424,8 +425,10 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
 ## Interaction
 
 - **A view has one solid blue button, for what most people do next. In a list that repeats an action, only one row's button is solid. The other actions are outlined or quiet.**
+  A page with nothing yet has its button in the middle, not also in its header. A choice is a `SegmentedControl` or a `ToggleGroup`, never a row of buttons with the chosen one solid. Buttons with only an icon, such as Play and Send, don't count.
   Why: the solid button answers "what now?", and two of them ask the question again.
   Example: the One Solid Button story in [`composition.stories.tsx`](apps/hyperlocalise-web/src/components/ui/composition.stories.tsx).
+  Check: `vp run test:stories` ([`page-layout.ts`](apps/hyperlocalise-web/.storybook/page-layout.ts)), which also fails on text that is cut off above or below.
   <!-- 2026-12-24: same request as the type pairs -->
 
 - **A field changes where it is shown, and each field appears once on a page. A side panel is never a read-only summary with the same fields repeated below it. People who may not change a field see the same row as plain text, with a `LockedNote` above that says why.**
