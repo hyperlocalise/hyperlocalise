@@ -29,10 +29,14 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { isOutOfCredit } from "@/components/ui/ai-cost";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+
+import { SmallAiActionLabel } from "@/packages/ai/pricing-small-actions/small-ai-action-label";
+import { useSmallAiCost } from "@/packages/ai/pricing-small-actions/small-ai-costs";
 
 import { DOCUMENT_BLOCK_TYPES } from "./block-types";
 import { documentEditorMessages as messages } from "../document-editor.messages";
@@ -82,6 +86,7 @@ export function DocumentEditorBlockHandle({
   canTranslateBlock?: (blockPos: number) => boolean;
 }) {
   const intl = useIntl();
+  const aiCost = useSmallAiCost("passage");
   const [hovered, setHovered] = useState<HoveredBlock | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuOpenRef = useRef(false);
@@ -263,8 +268,8 @@ export function DocumentEditorBlockHandle({
             </DropdownMenuSub>
             {onTranslateBlock ? (
               <DropdownMenuItem
-                align={nothingToTranslate ? "start" : "center"}
-                disabled={nothingToTranslate}
+                align="start"
+                disabled={nothingToTranslate || isOutOfCredit(aiCost)}
                 onClick={() => onTranslateBlock(blockPos)}
               >
                 <UnicornIcon className="size-4" />
@@ -284,7 +289,9 @@ export function DocumentEditorBlockHandle({
                     </Text>
                   </Box>
                 ) : (
-                  intl.formatMessage(messages.translateBlock)
+                  <SmallAiActionLabel cost={aiCost}>
+                    {intl.formatMessage(messages.translateBlock)}
+                  </SmallAiActionLabel>
                 )}
               </DropdownMenuItem>
             ) : null}

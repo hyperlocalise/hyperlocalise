@@ -19,6 +19,7 @@ import { TranslateIcon } from "@phosphor-icons/react";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { aiCostHint, isOutOfCredit, NoAiCredit } from "@/components/ui/ai-cost";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -27,6 +28,7 @@ import { Text } from "@/components/ui/typography";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
 import { Spinner } from "@/components/ui/spinner";
 import { Language } from "@/components/ui/language";
+import { useSmallAiCost } from "@/packages/ai/pricing-small-actions/small-ai-costs";
 import { serializeMarkdownRange, serializeMarkdownSelectionContext } from "./selection-markdown";
 import { replaceMarkdownSelection } from "./replace-selection";
 import { markdownSelectionAiMessages as messages } from "./rewriting-with-ai.messages";
@@ -88,6 +90,7 @@ export function RewritePopover({
   onOpenChange: (open: boolean) => void;
 }) {
   const intl = useIntl();
+  const cost = useSmallAiCost("passage");
   const [action, setAction] = useState<(typeof ACTIONS)[number] | null>(null);
   const [pending, setPending] = useState(false);
   const [result, setResult] = useState<MarkdownSelectionAiResult | null>(null);
@@ -203,7 +206,7 @@ export function RewritePopover({
 
                 width="full"
                 align="start"
-
+                disabled={isOutOfCredit(cost)}
                 onClick={() => void ask(item)}
               >
                 {item.key === "retranslate" ? (
@@ -214,6 +217,14 @@ export function RewritePopover({
                 {intl.formatMessage(messages[item.key])}
               </Button>
             ))}
+            {cost ? (
+              <Box paddingX="1.5u" paddingY="1u">
+                <Text tagName="div" size="xsmall" tone="subtle">
+                  {aiCostHint(cost)}
+                  <NoAiCredit cost={cost} />
+                </Text>
+              </Box>
+            ) : null}
           </>
         ) : (
           <>

@@ -16,8 +16,12 @@ import { createContext, use, type ComponentProps } from "react";
 import { ArrowClockwiseIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { aiCostHint, isOutOfCredit, NoAiCredit } from "@/components/ui/ai-cost";
 import { Button } from "@/components/ui/button";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { useSmallAiCost } from "@/packages/ai/pricing-small-actions/small-ai-costs";
 import { ContentEditorEditorShortcutKbd } from "@/packages/content-editor/using-shortcuts/shortcut-kbd";
 import { contentEditorFindContextMessages } from "./find-context-button.messages";
 import { findContextButtonMessages } from "./find-context-button.messages";
@@ -62,6 +66,7 @@ export function ContentEditorFindContextButton({
   const intl = useIntl();
   const isMac = useIsMac();
   const isRepositoryMissing = use(ContentEditorRepositoryMissingContext);
+  const cost = useSmallAiCost("context");
   const isUnavailable = !canLookupFreshContext && !canTriggerFindContext;
   const title = intl.formatMessage(
     isRefreshMode
@@ -69,7 +74,7 @@ export function ContentEditorFindContextButton({
       : findContextButtonMessages.findContextTitle,
   );
 
-  return (
+  const button = (
     <Tooltip toggleable={isUnavailable}>
       <TooltipTrigger
         render={
@@ -81,7 +86,7 @@ export function ContentEditorFindContextButton({
             onClick={isRefreshMode ? onRefreshContext : onFindContext}
             pending={isLookingUpContext}
             pendingLabel={<FormattedMessage {...findContextButtonMessages.findingContext} />}
-            disabled={!canTriggerFindContext}
+            disabled={!canTriggerFindContext || isOutOfCredit(cost)}
             focusableWhenDisabled={isUnavailable}
           />
         }
@@ -112,8 +117,23 @@ export function ContentEditorFindContextButton({
                 ? findContextButtonMessages.findContextNoRepositoryTitle
                 : findContextButtonMessages.findContextUnavailableTitle,
             )
-          : title}
+          : null}
+        {isUnavailable ? null : (
+          <Rows spacing="0.25u">
+            {title}
+            {aiCostHint(cost)}
+          </Rows>
+        )}
       </TooltipContent>
     </Tooltip>
+  );
+  if (isUnavailable || !isOutOfCredit(cost)) return button;
+  return (
+    <Rows spacing="0.5u">
+      {button}
+      <Text tagName="div" size="xsmall">
+        <NoAiCredit cost={cost} />
+      </Text>
+    </Rows>
   );
 }

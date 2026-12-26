@@ -15,6 +15,8 @@ import { TagIcon } from "@phosphor-icons/react";
 import { useState, type ComponentProps } from "react";
 import { expect, fn, userEvent } from "storybook/test";
 
+import { sampleAiCost } from "@/components/ui/ai-cost.fixture";
+import { SmallAiCostsContext } from "@/packages/ai/pricing-small-actions/small-ai-costs";
 import { ContentEditorAgentContext } from "./agent-context";
 import {
   ContentEditorDetailsCompactRow,
@@ -111,6 +113,19 @@ export const NoRepository: Story = {
       "aria-disabled",
       "true",
     );
+  },
+};
+
+/** The lookup uses AI, and the workspace has no AI credit left. */
+export const NoAiCreditForContext: Story = {
+  render: () => (
+    <SmallAiCostsContext value={{ context: sampleAiCost(0.03, 0) }}>
+      {findContext}
+    </SmallAiCostsContext>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("button", { name: /Find context/ })).toBeDisabled();
+    await expect(canvas.getByText(/No AI credit left until Jan 1\./)).toBeInTheDocument();
   },
 };
 
