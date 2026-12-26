@@ -384,7 +384,8 @@ export function ContentEditorHtmlEditorPane({
           {codeMode ? (
             <Textarea
               value={body}
-              disabled={!editable}
+              // People can still select and copy the code they may not change.
+              readOnly={!editable}
               spellCheck={false}
               font="mono"
               minHeight="page"

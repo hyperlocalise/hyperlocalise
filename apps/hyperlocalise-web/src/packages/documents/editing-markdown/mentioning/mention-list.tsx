@@ -17,10 +17,10 @@ import { createRoot, type Root } from "react-dom/client";
 import type { IntlShape } from "react-intl";
 import type { SuggestionKeyDownProps, SuggestionProps } from "@tiptap/suggestion";
 
+import { PersonAvatar } from "@/components/ui/person-avatar";
 import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { AgentAvatar } from "@/components/unicorn-icon/agent-avatar";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -63,15 +63,6 @@ type MentionListProps = {
   labels: MentionListLabels;
   command: (item: MarkdownMentionSuggestion) => void;
 };
-
-function initials(name: string) {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("");
-}
 
 function MentionListSkeleton() {
   return (
@@ -163,10 +154,7 @@ export const MentionList = forwardRef<MentionListHandle, MentionListProps>(funct
       >
         {item.kind === "user" ? (
           <>
-            <Avatar size="sm">
-              {item.avatarUrl ? <AvatarImage src={item.avatarUrl} alt="" /> : null}
-              <AvatarFallback>{initials(item.displayName)}</AvatarFallback>
-            </Avatar>
+            <PersonAvatar userId={item.userId} name={item.displayName} avatarUrl={item.avatarUrl} />
             <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
               <Text tagName="span" display="block" lineClamp={1} size="inherit" weight="medium">
                 {item.displayName}

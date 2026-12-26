@@ -12,10 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PersonAvatar } from "@/components/ui/person-avatar";
 import { Section } from "@/components/ui/section";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -31,7 +31,6 @@ import {
   TableRowHeader,
 } from "@/components/ui/table";
 import { Text } from "@/components/ui/typography";
-import { identityInitials } from "@/lib/primitives/identity-visuals";
 
 import { ProjectAccessLanguages, ProjectAccessPathList } from "./project-access-path";
 import type { ProjectAccessPerson } from "./project-sharing";
@@ -100,14 +99,12 @@ export function ProjectAccessPeopleSection({
               <TableRow key={person.workosUserId}>
                 <TableRowHeader weight="regular">
                   <Row spacing="1u" alignY="center" width="auto" minWidth="0">
-                    <Avatar size="md">
-                      {person.avatarUrl ? (
-                        <AvatarImage src={person.avatarUrl} alt={accessPersonName(person)} />
-                      ) : null}
-                      <AvatarFallback identity={person.workosUserId}>
-                        {identityInitials(accessPersonName(person))}
-                      </AvatarFallback>
-                    </Avatar>
+                    <PersonAvatar
+                      userId={person.workosUserId}
+                      name={accessPersonName(person)}
+                      avatarUrl={person.avatarUrl}
+                      size="md"
+                    />
                     <Rows spacing="0.25u" minWidth="0">
                       <Text tagName="span" lineClamp={1} size="small" weight="medium">
                         {accessPersonName(person)}

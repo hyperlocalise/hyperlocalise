@@ -16,7 +16,8 @@ import { ChatCircleIcon } from "@phosphor-icons/react";
 import { createElement, memo, type ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { PersonAvatar } from "@/components/ui/person-avatar";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { DueDate } from "@/components/ui/due-date";
 import { IconTile } from "@/components/ui/icon-tile";
@@ -32,7 +33,7 @@ import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { stripMarkdown } from "@/lib/markdown/strip-markdown";
 import { cn } from "@/lib/primitives/cn";
 import {
-  getConversationParticipantAvatar,
+  conversationPerson,
   type Conversation,
   type InboxCurrentUser,
 } from "@/packages/inbox/following-conversations/conversation";
@@ -90,7 +91,7 @@ function InboxListItemAvatar({
 }) {
   return (
     <Box position="relative" flexSize="fixed">
-      <Avatar>{children}</Avatar>
+      {children}
       <span
         role="img"
         className={cn(
@@ -182,9 +183,11 @@ export const NewRequestListItem = memo(function NewRequestListItem() {
   return (
     <div aria-current="page" className={listItemClassName(true)}>
       <InboxListItemAvatar visual={visual}>
-        <AvatarFallback>
-          <ChatCircleIcon className="size-4" />
-        </AvatarFallback>
+        <Avatar>
+          <AvatarFallback>
+            <ChatCircleIcon className="size-4" />
+          </AvatarFallback>
+        </Avatar>
       </InboxListItemAvatar>
       <InboxListItemContent
         title={<FormattedMessage {...inboxListMessages.newRequestTitle} />}
@@ -230,11 +233,7 @@ export const ConversationListItem = memo(function ConversationListItem({
   onSelect: (conversationId: string) => void;
 }) {
   const intl = useIntl();
-  const participantAvatar = getConversationParticipantAvatar(
-    conversation.participantEmail,
-    currentUser,
-    intl,
-  );
+  const participant = conversationPerson(conversation.participantEmail, currentUser, intl);
   const preview = conversation.lastMessage
     ? stripMarkdown(conversation.lastMessage.text) || conversation.lastMessage.text
     : intl.formatMessage(inboxListMessages.noMessagesYet);
@@ -243,10 +242,7 @@ export const ConversationListItem = memo(function ConversationListItem({
   const content = (
     <>
       <InboxListItemAvatar visual={visual}>
-        {participantAvatar.imageUrl ? (
-          <AvatarImage src={participantAvatar.imageUrl} alt={participantAvatar.alt} />
-        ) : null}
-        <AvatarFallback>{participantAvatar.label}</AvatarFallback>
+        <PersonAvatar {...participant} size="default" alone />
       </InboxListItemAvatar>
       <InboxListItemContent
         title={conversation.title}
@@ -300,7 +296,6 @@ export const NotificationListItem = memo(function NotificationListItem({
   const actorName =
     notification.actor?.displayName || intl.formatMessage(inboxNotificationsMessages.someone);
   const secondary = notificationPreviewText(notification, actorName, intl);
-  const avatarLabel = actorName.slice(0, 1).toUpperCase() || "?";
   const visual = getNotificationListItemVisual(notification.type, intl);
   const locales = notification.jobId
     ? (notification.payload.targetLocales ?? [])
@@ -324,10 +319,12 @@ export const NotificationListItem = memo(function NotificationListItem({
         </InboxListItemAvatar>
       ) : notification.actor ? (
         <InboxListItemAvatar visual={visual}>
-          {notification.actor.avatarUrl ? (
-            <AvatarImage src={notification.actor.avatarUrl} alt={actorName} />
-          ) : null}
-          <AvatarFallback>{avatarLabel}</AvatarFallback>
+          <PersonAvatar
+            userId={notification.actor.userId}
+            name={actorName}
+            avatarUrl={notification.actor.avatarUrl}
+            size="default"
+          />
         </InboxListItemAvatar>
       ) : (
         <InboxListItemToneAvatar visual={visual} />

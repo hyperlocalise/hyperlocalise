@@ -25,7 +25,7 @@ import type {
   UIMessage,
 } from "ai";
 import { memo, useState, type ReactNode } from "react";
-import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
+import { FormattedMessage, useIntl } from "react-intl";
 
 import { ConversationEmptyState } from "@/packages/ai/chatting-with-ai/conversation-empty-state";
 import {
@@ -59,7 +59,7 @@ import {
 } from "@/packages/ai/chatting-with-ai/tool";
 import { groupToolActivityBlocks } from "@/packages/ai/chatting-with-ai/tool-activity";
 import { EmptyScene } from "@/components/ui/empty-scene";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { PersonAvatar, type Person } from "@/components/ui/person-avatar";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -93,13 +93,12 @@ import { RelativeTime } from "@/components/ui/relative-time";
 
 import { conversationMessageListMessages } from "./conversation-message-list.messages";
 import {
-  initialsFor,
+  conversationPerson,
   type ConversationMessage,
   type ConversationMessageAttachment,
   type InboxCurrentUser,
   type StreamedAssistantMessage,
 } from "./conversation";
-import { conversationMessages } from "./conversation.messages";
 
 /** The tool result to load, by the stored message it is in. */
 export type StoredToolCall = { conversationId: string; messageId: string; toolCallId: string };
@@ -340,17 +339,13 @@ const PersistedMessage = memo(function PersistedMessage({
 }) {
   const intl = useIntl();
   const role = message.senderType === "user" ? "user" : "assistant";
-  const userAvatar =
-    message.senderType === "user" ? getUserAvatar({ currentUser, intl, message }) : null;
+  const sender =
+    message.senderType === "user"
+      ? conversationPerson(message.senderEmail, currentUser, intl)
+      : null;
 
   return (
-    <MessageFrame
-      role={role}
-      avatarAlt={userAvatar?.alt}
-      avatarImageUrl={userAvatar?.imageUrl ?? null}
-      avatarLabel={userAvatar?.label}
-      createdAt={message.createdAt}
-    >
+    <MessageFrame role={role} sender={sender} createdAt={message.createdAt}>
       <Rows spacing="1.5u">
         {message.senderType === "user" ? (
           <TypographyP preserveWhitespace lineHeight="relaxed" tone="inherit" wrapStyle="pretty">
@@ -487,16 +482,13 @@ function AssistantStreamMessage({
 }
 
 function MessageFrame({
-  avatarAlt,
-  avatarImageUrl,
-  avatarLabel,
+  sender,
   children,
   createdAt,
   role,
 }: {
-  avatarAlt?: string;
-  avatarImageUrl?: string | null;
-  avatarLabel?: string;
+  /** Who wrote it. The agent has none. */
+  sender?: Person | null;
   children: ReactNode;
   createdAt: string | null;
   role: "user" | "assistant";
@@ -520,14 +512,11 @@ function MessageFrame({
 
   return (
     <Message align="end">
-      <MessageAvatar>
-        <Avatar>
-          {avatarImageUrl ? (
-            <AvatarImage src={avatarImageUrl} alt={avatarAlt ?? avatarLabel} />
-          ) : null}
-          <AvatarFallback>{avatarLabel}</AvatarFallback>
-        </Avatar>
-      </MessageAvatar>
+      {sender ? (
+        <MessageAvatar>
+          <PersonAvatar {...sender} size="default" alone />
+        </MessageAvatar>
+      ) : null}
       <MessageContent>
         <MessageBubble>{children}</MessageBubble>
         <MessageFooter>
@@ -536,27 +525,6 @@ function MessageFrame({
       </MessageContent>
     </Message>
   );
-}
-
-function getUserAvatar({
-  currentUser,
-  intl,
-  message,
-}: {
-  currentUser: InboxCurrentUser;
-  intl: IntlShape;
-  message: ConversationMessage;
-}) {
-  const isCurrentUser = !message.senderEmail || message.senderEmail === currentUser.email;
-  const displayName = isCurrentUser ? currentUser.name : message.senderEmail;
-  const userFallback = intl.formatMessage(conversationMessages.userFallback);
-  const label = initialsFor(displayName ?? userFallback);
-
-  return {
-    alt: displayName ?? userFallback,
-    imageUrl: isCurrentUser ? currentUser.avatarUrl : null,
-    label,
-  };
 }
 
 function AssistantMessageParts({

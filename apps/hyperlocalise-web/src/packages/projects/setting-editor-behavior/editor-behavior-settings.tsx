@@ -230,7 +230,7 @@ export function EditorBehaviorSettings({
           <Switch
             id="automatic-identical-string-grouping"
             checked={behavior?.automaticallyGroupIdenticalStrings ?? false}
-            disabled={!canManage || pending || isError}
+            disabled={pending || isError}
             onCheckedChange={requestChange}
           />
         )}
@@ -253,7 +253,7 @@ export function EditorBehaviorSettings({
           <Select
             value={sourceChange}
             items={sourceChangeOptions}
-            disabled={!canManage || pending || isError}
+            disabled={pending || isError}
             onValueChange={(next) => {
               if (next && next !== sourceChange) {
                 update.start({ approvedTranslationsOnSourceChange: next });
@@ -302,7 +302,7 @@ export function EditorBehaviorSettings({
           <Select
             value={delivery}
             items={deliveryOptions}
-            disabled={!canManage || pending || isError}
+            disabled={pending || isError}
             onValueChange={(next) => {
               if (next && next !== delivery) {
                 update.start({ deliveryRequirement: next });
@@ -344,7 +344,7 @@ export function EditorBehaviorSettings({
           <Switch
             id="source-review-required"
             checked={behavior?.sourceReviewRequired ?? false}
-            disabled={!canManage || pending || isError}
+            disabled={pending || isError}
             onCheckedChange={(checked) => update.start({ sourceReviewRequired: checked })}
           />
         )}
@@ -364,7 +364,7 @@ export function EditorBehaviorSettings({
           <Switch
             id="source-text-editable"
             checked={behavior?.sourceTextEditable ?? false}
-            disabled={!canManage || pending || isError}
+            disabled={pending || isError}
             onCheckedChange={requestSourceTextChange}
           />
         )}

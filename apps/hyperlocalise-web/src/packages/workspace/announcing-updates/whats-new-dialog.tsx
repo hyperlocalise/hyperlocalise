@@ -54,6 +54,8 @@ export function WhatsNewDialog({
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
+      {/* Only something to read, with a link below it. */}
+      {/* oxlint-disable-next-line hyperlocalise/dialog-shape */}
       <DialogContent size="lg" scroll="body" padding="0" spacing="0" closeCorner="snug">
         <DialogHeader inset="compact" divider>
           <DialogTitle>
