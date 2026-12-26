@@ -35,6 +35,8 @@ type settingsAPI struct {
 	cdnWorkflow settingsWorkflow
 	// aiEngineWorkflow reads and changes AI models and keys there. Nil uses callWebWorkflow.
 	aiEngineWorkflow settingsWorkflow
+	// webActions sends webhook tests and reads Slack channels there. Nil uses callWebWorkflow.
+	webActions settingsWorkflow
 	// signIn reads and opens the setup of SSO and user sync. Nil when WorkOS is not configured.
 	signIn signInProvider
 	autumn *autumn.Client
@@ -70,6 +72,7 @@ func (api *settingsAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	api.registerWebhookEndpoints(route)
 	api.registerCDNDestinations(route)
 	api.registerAIEngine(route)
+	api.registerWebActions(route)
 	api.registerSavedViews(route)
 	api.registerSignIn(route)
 }

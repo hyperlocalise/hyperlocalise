@@ -24,6 +24,7 @@ import {
   type IrisProjectActionDeps,
 } from "@/lib/projects/iris-project-actions";
 import { runGoSvcJobAction, type GoSvcJobActionDeps } from "@/lib/projects/jobs/go-svc-job-actions";
+import { runGoSvcSettingsAction } from "@/lib/settings/go-svc-settings-actions";
 import { serviceUnavailableResponse, unauthorizedResponse } from "@/api/response.schema";
 
 /** Room for base64-encoded project file bytes plus JSON metadata (matches go-svc). */
@@ -123,6 +124,18 @@ export function createIrisProjectActionRoutes(
           );
         }
         const result = await runGoSvcAiEngineAction(body.action, body.payload);
+        return c.json(result.body, result.status as 200);
+      })
+      // Webhook tests and Slack channels, which need this app's keys.
+      .post("/settings-action", async (c) => {
+        const body = (await c.req.json().catch(() => null)) as {
+          action?: string;
+          payload?: Record<string, unknown>;
+        } | null;
+        if (!body?.action || !body.payload) {
+          return c.json({ error: "invalid_request_body", message: "Invalid settings action" }, 400);
+        }
+        const result = await runGoSvcSettingsAction(body.action, body.payload);
         return c.json(result.body, result.status as 200);
       })
   );
