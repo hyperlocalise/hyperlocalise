@@ -126,6 +126,17 @@ describe("ConnectionController", () => {
     expect(store.state).toEqual({ kind: "paused", kept: 0 });
   });
 
+  it("asks our servers at once when the live connection is the first one back", async () => {
+    probes.reachApp.mockResolvedValue(false);
+    store.setLive({ live: "offline", kept: 0, refused: 0 });
+    await wait(0);
+    expect(store.lost).not.toBeNull();
+    probes.reachApp.mockResolvedValue(true);
+    store.setLive({ live: "online", kept: 0, refused: 0 });
+    await wait(0);
+    expect(store.state).toMatchObject({ kind: "back" });
+  });
+
   it("mentions a slow edit only when it takes long", async () => {
     store.setLive({ live: "online", kept: 1, refused: 0 });
     await wait(SLOW_AFTER_MS - 1);

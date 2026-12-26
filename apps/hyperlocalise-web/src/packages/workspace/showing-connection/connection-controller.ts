@@ -63,11 +63,15 @@ export class ConnectionController {
         BACK_FOR_MS,
         () => store.forgetBack(),
       ),
-      // Only the live connection can be down. Then most of the app still works, so ask.
+      // Only the live connection can be down, and then most of the app still works. It can also be
+      // the first one back. So ask both times.
       reaction(
-        () => store.live === "offline",
-        (isOffline) => {
-          if (isOffline) void this.check();
+        () => {
+          if (store.live === "offline") return "gone";
+          return store.live === "online" && store.lost ? "back" : null;
+        },
+        (news) => {
+          if (news) void this.check();
         },
         { fireImmediately: true },
       ),
