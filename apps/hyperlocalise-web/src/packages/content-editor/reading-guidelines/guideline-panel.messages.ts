@@ -14,22 +14,7 @@
  */
 import { defineMessages } from "react-intl";
 
-export const contentEditorGuidelineSheetMessages = defineMessages({
-  title: {
-    defaultMessage: "Guideline",
-    id: "ZVjGHNckcC",
-    description: "Title for the content editor guideline sheet",
-  },
-  descriptionStyleGuide: {
-    defaultMessage: "Tone, terminology, and formatting for this project.",
-    id: "9e9a/69ACn",
-    description: "Description for the style guide tab in the editor guideline sheet",
-  },
-  descriptionGuideline: {
-    defaultMessage: "Documents in scope for this project.",
-    id: "s0KZePn4lW",
-    description: "Description for the guideline tab in the editor guideline sheet",
-  },
+export const contentEditorGuidelinePanelMessages = defineMessages({
   tabStyleGuide: {
     defaultMessage: "Style guide",
     id: "RL5AevpFPI",

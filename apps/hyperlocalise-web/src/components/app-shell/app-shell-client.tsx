@@ -128,7 +128,6 @@ export function AppShellClient({
   const isContentEditorWorkspaceRoute = Boolean(parseContentEditorRoute(pathname));
   // The editor uses the same keys to find context, so there the menu opens from its button.
   const commandMenuShortcut = isContentEditorWorkspaceRoute ? null : COMMAND_MENU_SHORTCUT;
-  const knowledgeEnabled = workspaceFeatureFlags.knowledge;
   // Settings pages bring their own menu, padding and scrolling.
   const isSettingsRoute =
     isOrganizationSettingsPath(pathname) || projectRoute?.section === "settings";
@@ -255,14 +254,8 @@ export function AppShellClient({
 
             <AppShellFooter
               organizationSlug={organizationSlug}
-              projectId={projectRoute?.projectId ?? null}
               showPlan={showBillingLink && autumnConfigured}
-              showGlossaryGuidance={isContentEditorWorkspaceRoute}
-              showIssueGuidance={isContentEditorWorkspaceRoute}
-              showGuideline={knowledgeEnabled && isContentEditorWorkspaceRoute}
-              showStyleGuide={!knowledgeEnabled && isContentEditorWorkspaceRoute}
-              canWriteProjects={canWriteProjects}
-              canManageGuidelines={canManageGuidelines}
+              isContentEditor={isContentEditorWorkspaceRoute}
               currentUser={organizationSlug ? currentUser : undefined}
             />
             <AppShellShortcuts

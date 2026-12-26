@@ -69,7 +69,7 @@ import { AppShellStoreProvider } from "./store/app-shell-store-context";
 import { SidebarStoreBridge } from "./store/sidebar-store-bridge";
 import { vendorShellMessages } from "./vendor-shell.messages";
 import { InboxBell } from "./inbox-bell/inbox-bell";
-import { VendorWhatsNewDialog, VendorWhatsNewItem } from "./whats-new/workspace-whats-new";
+import { WorkspaceWhatsNewDialog, WhatsNewItem } from "./whats-new/workspace-whats-new";
 
 type VendorShellClientProps = {
   children: ReactNode;
@@ -256,7 +256,7 @@ export function VendorShellClient({
                         <GlobeIcon className="size-4" />
                         <FormattedMessage {...localeDialogMessages.menuItem} />
                       </DropdownMenuItem>
-                      <VendorWhatsNewItem
+                      <WhatsNewItem
                         organizationSlug={activeOrganization.slug}
                         onOpen={() => setWhatsNewOpen(true)}
                       />
@@ -294,7 +294,7 @@ export function VendorShellClient({
           </SidebarInset>
         </SidebarProvider>
         <LocaleDialog open={languageDialogOpen} onOpenChange={setLanguageDialogOpen} />
-        <VendorWhatsNewDialog
+        <WorkspaceWhatsNewDialog
           organizationSlug={activeOrganization.slug}
           open={whatsNewOpen}
           onOpenChange={setWhatsNewOpen}

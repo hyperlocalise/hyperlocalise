@@ -14,17 +14,7 @@
  */
 import { defineMessages } from "react-intl";
 
-export const contentEditorStyleGuideSheetMessages = defineMessages({
-  title: {
-    defaultMessage: "Style guide",
-    id: "yKFLGCc18p",
-    description: "Title for the content editor style guide sheet",
-  },
-  description: {
-    defaultMessage: "Project tone, terminology, and formatting for translators and agents.",
-    id: "MTwF8eOJic",
-    description: "Description for the content editor style guide sheet",
-  },
+export const contentEditorStyleGuidePanelMessages = defineMessages({
   loading: {
     defaultMessage: "Loading style guide...",
     id: "pqhSI7L7NV",
