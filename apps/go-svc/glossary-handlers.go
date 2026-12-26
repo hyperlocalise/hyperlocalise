@@ -25,6 +25,9 @@ type glossaryPayload struct {
 	DefaultCaseSensitive    *bool     `json:"defaultCaseSensitive"`
 	RequiredLocales         *[]string `json:"requiredLocales"`
 	AllowProposals          *bool     `json:"allowProposals"`
+	// Icon is missing when the body does not name it. JSON null goes back to the automatic icon.
+	Icon json.RawMessage `json:"icon"`
+	icon *projectIcon
 }
 
 // glossaryMaxRequiredLocales bounds a glossary's required languages.
@@ -64,8 +67,15 @@ func (p *glossaryPayload) validateCreate() error {
 
 func (p *glossaryPayload) validateUpdate() error {
 	if p.Name == nil && p.Description == nil && p.SourceLocale == nil && p.DefaultIncludeWordForms == nil &&
-		p.DefaultCaseSensitive == nil && p.RequiredLocales == nil && p.AllowProposals == nil {
+		p.DefaultCaseSensitive == nil && p.RequiredLocales == nil && p.AllowProposals == nil && p.Icon == nil {
 		return invalidGlossary()
+	}
+	if p.Icon != nil {
+		icon, ok := decodeProjectIcon(p.Icon)
+		if !ok {
+			return invalidGlossary()
+		}
+		p.icon = icon
 	}
 	if p.RequiredLocales != nil {
 		locales := []string{}
@@ -498,7 +508,7 @@ func (api *glossaryAPI) patchGlossary(r *http.Request, actor glossaryActor, g gl
 		return nil, 0, err
 	}
 	var payload glossaryPayload
-	if err := readGlossaryBody(r, []string{"name", "description", "sourceLocale", "defaultIncludeWordForms", "defaultCaseSensitive", "requiredLocales", "allowProposals"}, &payload); err != nil {
+	if err := readGlossaryBody(r, []string{"name", "description", "sourceLocale", "defaultIncludeWordForms", "defaultCaseSensitive", "requiredLocales", "allowProposals", "icon"}, &payload); err != nil {
 		return nil, 0, err
 	}
 	if err := payload.validateUpdate(); err != nil {
@@ -532,15 +542,24 @@ func (api *glossaryAPI) patchGlossary(r *http.Request, actor glossaryActor, g gl
 		text := string(raw)
 		requiredLocales = &text
 	}
+	var icon *string
+	if payload.icon != nil {
+		raw, err := json.Marshal(payload.icon)
+		if err != nil {
+			return nil, 0, err
+		}
+		text := string(raw)
+		icon = &text
+	}
 	tx, err := api.pool.Begin(ctx)
 	if err != nil {
 		return nil, 0, err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 	updated, err := scanGlossary(tx.QueryRow(ctx, `update glossaries as g set name=coalesce($3,name), description=coalesce($4,description), source_locale=coalesce($5,source_locale),
-default_include_word_forms=coalesce($6,default_include_word_forms), default_case_sensitive=coalesce($7,default_case_sensitive), required_locales=coalesce($8::jsonb,required_locales), allow_proposals=coalesce($9,allow_proposals),
+default_include_word_forms=coalesce($6,default_include_word_forms), default_case_sensitive=coalesce($7,default_case_sensitive), required_locales=coalesce($8::jsonb,required_locales), allow_proposals=coalesce($9,allow_proposals), icon=case when $11 then $12::jsonb else icon end,
 updated_by_user_id=$10, updated_at=now() where id=$1 and organization_id=$2 returning `+glossaryColumns, g.ID, actor.organizationID, payload.Name, payload.Description, payload.SourceLocale,
-		payload.DefaultIncludeWordForms, payload.DefaultCaseSensitive, requiredLocales, payload.AllowProposals, actor.userID))
+		payload.DefaultIncludeWordForms, payload.DefaultCaseSensitive, requiredLocales, payload.AllowProposals, actor.userID, payload.Icon != nil, icon))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, 0, missingGlossary()
 	}
@@ -569,13 +588,13 @@ updated_by_user_id=$10, updated_at=now() where id=$1 and organization_id=$2 retu
 	return api.getGlossary(ctx, actor, updated)
 }
 
-var glossarySettingsHistoryFields = []string{"name", "description", "sourceLocale", "defaultIncludeWordForms", "defaultCaseSensitive", "requiredLocales", "allowProposals"}
+var glossarySettingsHistoryFields = []string{"name", "description", "sourceLocale", "defaultIncludeWordForms", "defaultCaseSensitive", "requiredLocales", "allowProposals", "icon"}
 
 func glossarySettingsSnapshot(g glossaryRecord) map[string]any {
 	return map[string]any{
 		"name": g.Name, "description": g.Description, "sourceLocale": g.SourceLocale,
 		"defaultIncludeWordForms": g.DefaultIncludeWordForms, "defaultCaseSensitive": g.DefaultCaseSensitive,
-		"requiredLocales": g.RequiredLocales, "allowProposals": g.AllowProposals,
+		"requiredLocales": g.RequiredLocales, "allowProposals": g.AllowProposals, "icon": g.Icon,
 	}
 }
 

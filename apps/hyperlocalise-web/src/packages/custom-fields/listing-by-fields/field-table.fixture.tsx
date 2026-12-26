@@ -38,6 +38,7 @@ export function useFieldTableFixture<T extends FieldTableRow>(
   const [rows, setRows] = useState(startRows);
   const [fields, setFields] = useState(startFields);
   const [view, setView] = useState<FieldTableView>({ ...DEFAULT_FIELD_TABLE_VIEW, ...startView });
+  const [addedFieldId, setAddedFieldId] = useState<string>();
   const setMany = (ids: readonly string[], field: CustomField, value: unknown) =>
     setRows((current) =>
       current.map((row) =>
@@ -49,6 +50,7 @@ export function useFieldTableFixture<T extends FieldTableRow>(
   const data: FieldTableData = {
     fields,
     view,
+    addedFieldId,
     onViewChange: (change) => setView((current) => ({ ...current, ...change })),
     onChange: (row, field, value) => setMany([row.id], field, value),
     ...(canManage
@@ -70,11 +72,11 @@ export function useFieldTableFixture<T extends FieldTableRow>(
             );
           },
           columnActions: {
-            onAdd: () =>
-              setFields((current) => [
-                ...current,
-                { ...startFields[1]!, id: `field-${current.length}`, name: "New field" },
-              ]),
+            onAdd: () => {
+              const id = `field-${fields.length}`;
+              setFields((current) => [...current, { ...startFields[1]!, id, name: "New field" }]);
+              setAddedFieldId(id);
+            },
             onEdit: () => {},
             onDelete: (field) =>
               setFields((current) => current.filter((item) => item.id !== field.id)),

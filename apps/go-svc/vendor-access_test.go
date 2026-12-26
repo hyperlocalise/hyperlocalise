@@ -1152,7 +1152,10 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 		"project-job-create.go", "project-jobs.go",
 		// A declined task's notice leaves out localization managers who are vendors.
 		"project-org-job-answers.go",
-		"project-org-job-bulk.go", "team-handlers.go", "vendor-access.go",
+		"project-org-job-bulk.go",
+		// Nobody can give a quality check to a vendor.
+		"project-quality-sample.go",
+		"team-handlers.go", "vendor-access.go",
 		"vendor-team-members.go",
 	}, keys(naming), "vendor teams are read only where a vendor is refused or held to a task, and by the team rules")
 	// The two helpers above are the only ways a route is opened: nothing else may ask a wrapper
@@ -1209,7 +1212,11 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 		"GET orgRoutePrefix/jobs",
 		"GET orgRoutePrefix/jobs/{jobId}",
 		// Who a vendor team's manager can hand a task of the team to.
-		"GET orgRoutePrefix/jobs/{jobId}/assignable-owners", "GET orgRoutePrefix/jobs/{jobId}/reference-files",
+		"GET orgRoutePrefix/jobs/{jobId}/assignable-owners",
+		// The errors a quality check marked in the person's own task, once it is open again.
+		"GET orgRoutePrefix/jobs/{jobId}/quality-sample",
+		"GET orgRoutePrefix/jobs/{jobId}/quality-samples",
+		"GET orgRoutePrefix/jobs/{jobId}/reference-files",
 		"GET orgRoutePrefix/jobs/{jobId}/reference-files/{fileId}/download-url",
 		// A vendor team's manager listing their own team's people.
 		"GET vendorTeamMembers",

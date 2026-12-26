@@ -662,6 +662,7 @@ All paths below are relative to `/v1/orgs/{organizationSlug}/projects/{projectId
 | POST, PATCH | `/files/detail/cat/translations/status` | Update translation status |
 | POST | `/files/detail/cat/segments/{id}/send-back` | Reviewer sends a translated string back to its translator: rejected, reason posted as a comment, `sent_back` notification |
 | POST | `/files/detail/cat/comments` | Add a comment |
+| POST | `/files/detail/cat/comments/images` | Store a picture for a comment, before the comment is added |
 | PATCH | `/files/detail/cat/comments/{id}/resolve` | Resolve a legacy native issue comment |
 | POST | `/files/detail/cat/concordance` | Native glossary + TM lookup |
 | POST | `/files/detail/cat/recommendation` | AI translation suggestion + reasoning for one string |

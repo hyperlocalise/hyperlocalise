@@ -14,8 +14,9 @@
  */
 import { useCallback, useLayoutEffect, useRef } from "react";
 
-/** Same as `--duration-move` and `--ease-out-quint`. */
+/** Same as `--duration-move`, `--duration-enter` and `--ease-out-quint`. */
 const MOVE_MS = 200;
+const FADE_MS = 160;
 const EASING = "cubic-bezier(0.23, 1, 0.32, 1)";
 
 const topsOf = (list: HTMLElement) => {
@@ -30,7 +31,8 @@ const topsOf = (list: HTMLElement) => {
  * Slides the rows of a list to their new places when someone puts one of them elsewhere, so people
  * see which rows changed places. Put `ref` on the element whose children are the rows, give the
  * keys of the rows as `order`, and call `beforeMove` right before the order changes. Don't call it
- * for a move made with the keyboard: that shows at once.
+ * for a move made with the keyboard: that shows at once. For people who want less motion, the rows
+ * that changed places fade in instead.
  */
 export function useMovedRows(order: string) {
   const ref = useRef<HTMLDivElement>(null);
@@ -44,8 +46,8 @@ export function useMovedRows(order: string) {
   useLayoutEffect(() => {
     const from = before.current;
     before.current = null;
-    if (!from || !ref.current || window.matchMedia("(prefers-reduced-motion: reduce)").matches)
-      return;
+    if (!from || !ref.current) return;
+    const lessMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     for (const row of from.keys()) {
       for (const animation of row.getAnimations?.() ?? []) animation.cancel();
     }
@@ -53,8 +55,8 @@ export function useMovedRows(order: string) {
       const distance = (from.get(row) ?? top) - top;
       if (distance !== 0) {
         row.animate?.(
-          { transform: [`translateY(${distance}px)`, "none"] },
-          { duration: MOVE_MS, easing: EASING },
+          lessMotion ? { opacity: [0, 1] } : { transform: [`translateY(${distance}px)`, "none"] },
+          { duration: lessMotion ? FADE_MS : MOVE_MS, easing: EASING },
         );
       }
     }
