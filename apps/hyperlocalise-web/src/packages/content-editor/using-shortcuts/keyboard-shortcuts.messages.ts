@@ -135,6 +135,24 @@ export const contentEditorShortcutsDialogMessages = defineMessages({
     description:
       "Keyboard shortcuts dialog row for changing the selected text, or the word at the cursor, to small letters, a first capital or all capitals",
   },
+  insertNextTag: {
+    defaultMessage: "Insert next tag, placeholder or number",
+    id: "SHWuBCDMAg",
+    description:
+      "Keyboard shortcuts dialog row for inserting the first tag, placeholder or number of the source that the translation lacks",
+  },
+  insertAllTags: {
+    defaultMessage: "Insert all missing tags and placeholders",
+    id: "eMx35g2618",
+    description:
+      "Keyboard shortcuts dialog row for inserting every tag and placeholder of the source that the translation lacks",
+  },
+  removeAllTags: {
+    defaultMessage: "Remove all tags and placeholders",
+    id: "ZDJ8hFGFxd",
+    description:
+      "Keyboard shortcuts dialog row for removing every tag and placeholder from the translation",
+  },
   dictate: {
     defaultMessage: "Dictate the translation",
     id: "mJvmrPIuKn",
@@ -155,6 +173,11 @@ export const contentEditorShortcutsDialogMessages = defineMessages({
     defaultMessage: "Search strings",
     id: "iBeDAhz+Sv",
     description: "Keyboard shortcuts dialog row for focusing the string search box",
+  },
+  clearFilters: {
+    defaultMessage: "Clear filters",
+    id: "aE+MWtKxPL",
+    description: "Keyboard shortcuts dialog row for taking every filter off the list of strings",
   },
   toggleFilesPanel: {
     defaultMessage: "Show or hide files panel",

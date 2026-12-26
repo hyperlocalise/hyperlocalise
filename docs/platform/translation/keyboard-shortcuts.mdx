@@ -19,6 +19,9 @@ Press <kbd>Mod</kbd>+<kbd>/</kbd> or <kbd>?</kbd> to see this list in the editor
 | Copy source into translation | <kbd>Mod</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd> |
 | Clear translation | <kbd>Mod</kbd>+<kbd>Shift</kbd>+<kbd>Backspace</kbd> |
 | Switch between small and capital letters | <kbd>Shift</kbd>+<kbd>F3</kbd>, or <kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>U</kbd> on macOS |
+| Insert the next tag, placeholder, or number | <kbd>F8</kbd>, or <kbd>⌥</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd> on macOS |
+| Insert all missing tags and placeholders | <kbd>Mod</kbd>+<kbd>Shift</kbd>+<kbd>F8</kbd> |
+| Remove all tags and placeholders | <kbd>Mod</kbd>+<kbd>F8</kbd> |
 | Start or stop dictating | <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd> |
 | Use translation memory match 1–3 | <kbd>Alt</kbd>+<kbd>1</kbd>, <kbd>2</kbd>, or <kbd>3</kbd> |
 | Find context | <kbd>Mod</kbd>+<kbd>K</kbd> |
@@ -39,6 +42,17 @@ Each press goes one step further:
 4. `CANCEL MY ORDER`
 
 Text with other capitals, such as `iPhone`, comes back after the last step. Placeholders, tags, web addresses, and email addresses don't change. The capitals follow the language of the translation, such as `İ` in Turkish.
+
+## Tags, placeholders, and numbers
+
+Press <kbd>F8</kbd> to insert the first tag, placeholder, or number of the source that the translation doesn't have yet. Press it again for the one after that. On macOS, use <kbd>⌥</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd>, because <kbd>F8</kbd> plays or pauses music unless you hold <kbd>Fn</kbd>. The same goes for the other two shortcuts with <kbd>F8</kbd>.
+
+- **Around words:** select them first, and an opening tag and its closing tag go around them.
+- **Not that one:** undo it and press <kbd>F8</kbd> again to get the next one, such as when you wrote "three" for 3.
+- **Numbers:** a number counts as there when it has other separators, such as `1.000` for `1,000`.
+- **All at once:** <kbd>Mod</kbd>+<kbd>Shift</kbd>+<kbd>F8</kbd> inserts every missing tag and placeholder at the cursor, and <kbd>Mod</kbd>+<kbd>F8</kbd> removes them all. Numbers stay as they are. You can also select **Insert all** and **Remove all** under the translation.
+
+In the separate fields of plural forms, `#` counts as a placeholder.
 
 ## Word suggestions
 
@@ -67,6 +81,7 @@ While you type a translation, the editor lists words that finish the one you are
 | Action | Shortcut |
 | --- | --- |
 | Search strings | <kbd>/</kbd> |
+| Clear the filters | <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> |
 | Show or hide files panel | <kbd>Mod</kbd>+<kbd>B</kbd> |
 | Show or hide details panel | <kbd>Mod</kbd>+<kbd>Alt</kbd>+<kbd>B</kbd> |
 | Larger text | <kbd>Mod</kbd>+<kbd>Shift</kbd>+<kbd>.</kbd> |
