@@ -75,6 +75,7 @@ export const AUTHENTICATED_PAGE_KEYS = [
   "projectFiles",
   "projectGuideline",
   "projectJobDetail",
+  "projectJobQualityCheck",
   "projectJobStrings",
   "projectJobs",
   "projectOverview",
@@ -879,6 +880,18 @@ const AUTHENTICATED_ROUTE_COPY = {
       defaultMessage: "Job details and progress.",
       id: "XN4JP7YG1r",
       description: "Document description for a project job page",
+    },
+  },
+  projectJobQualityCheck: {
+    title: {
+      defaultMessage: "Quality check",
+      id: "",
+      description: "Document title for the page where a reviewer checks a sample of a job",
+    },
+    description: {
+      defaultMessage: "Check some of a job's strings, or read the result.",
+      id: "",
+      description: "Document description for the page where a reviewer checks a sample of a job",
     },
   },
   projectJobStrings: {

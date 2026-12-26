@@ -123,7 +123,15 @@
             {
               "id": "deliver.app.language",
               "title": "The closest language, or a language is turned off",
-              "who": "Developer"
+              "who": "Developer",
+              "steps": [
+                {
+                  "id": "deliver.app.language.affected",
+                  "title": "See which apps are affected before a language is turned off",
+                  "who": "Developer",
+                  "missing": "No test yet."
+                }
+              ]
             }
           ]
         },

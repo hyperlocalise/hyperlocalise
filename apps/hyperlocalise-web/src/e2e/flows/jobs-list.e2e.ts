@@ -209,6 +209,7 @@ describe("finding jobs on the jobs list", () => {
   }, 120_000);
 
   // @journey home.jobs.save
+  // @journey home.jobs.same
   it("saves the filters as a view with an icon, and opens it as a list in a project", async () => {
     const page = getE2ePage();
     const waiting = jobsWhere((job) => job.status === "waiting_for_review");

@@ -17,7 +17,14 @@
             {
               "id": "query.comment.thread",
               "title": "Reply, resolve and find it again",
-              "who": "Manager"
+              "who": "Manager",
+              "steps": [
+                {
+                  "id": "query.comment.thread.told",
+                  "title": "Everyone in a comment thread hears about a reply, without being mentioned",
+                  "who": "Translator"
+                }
+              ]
             },
             {
               "id": "query.comment.failed",
@@ -33,6 +40,11 @@
               "id": "query.comment.outside",
               "title": "People outside the project can't be mentioned",
               "who": "Anyone"
+            },
+            {
+              "id": "query.comment.group",
+              "title": "Mention a whole team or everyone in a comment",
+              "who": "Manager"
             }
           ]
         },
@@ -351,6 +363,16 @@
               "who": "Developer"
             }
           ]
+        },
+        {
+          "id": "query.screenshot.html.live",
+          "title": "See unsaved words in the real screen, and which ones are cut off",
+          "who": "Translator"
+        },
+        {
+          "id": "query.screenshot.docked",
+          "title": "Keep the screenshot in view beside the list, as you go from string to string",
+          "who": "Translator"
         }
       ]
     }

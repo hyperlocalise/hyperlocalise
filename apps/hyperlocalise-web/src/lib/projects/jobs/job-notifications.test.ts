@@ -281,6 +281,41 @@ describe("decideJobChangeNotification", () => {
   });
 });
 
+describe("a quality check of a finished task", () => {
+  const check = { ...job, kind: "review", assigneeType: "user" as const };
+  const moved = (fromStatus: "succeeded" | "waiting_for_review") => ({
+    ...event,
+    type: "job.status_changed" as const,
+    fromStatus,
+    toStatus: fromStatus === "succeeded" ? ("waiting_for_review" as const) : ("succeeded" as const),
+    actorUserId: fromStatus === "succeeded" ? "manager" : "owner",
+  });
+
+  it("tells whoever started it that the reviewer finished", () => {
+    expect(
+      decideJobChangeNotification(moved("waiting_for_review"), { ...check, status: "succeeded" }),
+    ).toMatchObject({ type: "job_completed", recipientUserIds: ["manager"] });
+  });
+
+  it("tells the reviewer when strings were added to a finished check", () => {
+    expect(
+      decideJobChangeNotification(moved("succeeded"), { ...check, status: "waiting_for_review" }),
+    ).toMatchObject({ type: "job_ready_for_review", recipientUserId: "owner" });
+  });
+
+  it("gives the task back to its translator when the check sent it back", () => {
+    const reopened = { ...job, status: "waiting_for_review" };
+    expect(
+      decideJobChangeNotification(moved("succeeded"), { ...reopened, sentBackByCheck: true }),
+    ).toMatchObject({
+      type: "job_assigned",
+      recipientUserId: "owner",
+      actorUserId: "manager",
+    });
+    expect(decideJobChangeNotification(moved("succeeded"), reopened)).toBeNull();
+  });
+});
+
 describe("a mark as urgent", () => {
   const changed = { ...event, type: "job.urgency_changed" as const, actorUserId: "manager" };
   const urgent = { ...job, isUrgent: true };

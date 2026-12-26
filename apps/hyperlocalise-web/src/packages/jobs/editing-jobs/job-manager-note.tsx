@@ -137,15 +137,15 @@ export function JobManagerNote({
       padding="2u"
     >
       <Row spacing="1u" alignY="center" alignX="spaceBetween" wrap="wrap">
-        <Row spacing="1u" alignY="center" width="auto">
-          <Title tagName="h2" typographyRole="card-title">
-            <FormattedMessage {...messages.heading} />
-          </Title>
-          {done.markAt()}
-        </Row>
-        <JobReadersLabel>
-          <FormattedMessage {...messages.readers} />
-        </JobReadersLabel>
+        <Title tagName="h2" typographyRole="card-title">
+          <FormattedMessage {...messages.heading} />
+        </Title>
+        {/* The mark takes the label's place. Beside it, the row would wrap and the note would jump. */}
+        {done.markAt() ?? (
+          <JobReadersLabel>
+            <FormattedMessage {...messages.readers} />
+          </JobReadersLabel>
+        )}
       </Row>
       {editing ? (
         <Rows spacing="1.5u">
@@ -155,7 +155,8 @@ export function JobManagerNote({
             placeholder={intl.formatMessage(messages.placeholder)}
             value={editing.draft}
             aria-invalid={tooLong}
-            disabled={saving}
+            // Not `disabled`, which dims the text for a moment and loses the cursor.
+            readOnly={saving}
             minHeight="medium"
             onFocus={putCursorAtEnd}
             onChange={(event) => setEditing({ ...editing, draft: event.target.value })}
@@ -163,7 +164,8 @@ export function JobManagerNote({
               if (event.nativeEvent.isComposing) return;
               if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
                 event.preventDefault();
-                void save();
+                // A key held down must not replace another manager's text before it is read.
+                if (!event.repeat) void save();
               } else if (event.key === "Escape" && unchanged) {
                 // Only when nothing is lost. Cancel leaves with changes too.
                 event.preventDefault();

@@ -115,11 +115,13 @@ import {
 } from "./native-job-detail-helpers";
 import { reportsQueryKey } from "@/components/reports/reports-queries";
 import { isUnansweredTask, isWaitingTask, taskStepOfJob } from "@/lib/projects/jobs/person-task";
+import { readSampledJobId } from "@/lib/projects/jobs/quality-sample-job";
 import { readJobTargetLocales } from "@/lib/projects/jobs/job-target-locales";
 import { isClosedJobStatus, type JobStatus } from "@/packages/jobs/tracking-jobs/job-status";
 import { urgentBadgeMessages } from "@/packages/jobs/tracking-jobs/urgent-badge.messages";
 import { JOB_ACTIVITY_POLL_INTERVAL_MS, useJobActivity } from "./use-job-activity";
 import { WorkspaceJobManagerNote } from "./workspace-job-manager-note";
+import { WorkspaceJobQualityCheck } from "./workspace-job-quality-check";
 import { WorkspaceJobReferenceFiles } from "./workspace-job-reference-files";
 import { WorkspaceJobOpenQueriesNotice } from "./workspace-job-open-queries-notice";
 import type { TaskAnswerState } from "@/packages/jobs/completing-jobs/task-answer-actions";
@@ -611,6 +613,15 @@ export function NativeJobDetailContent({
     (job.status === "queued" || job.status === "running" || job.status === "waiting_for_review")
       ? readJobTargetLocales(job.inputPayload)
       : [];
+  const isQualityCheck = Boolean(job && readSampledJobId(job));
+  // Also on a task that a check sent back, for the errors in it.
+  const showQualityCheck = Boolean(
+    job &&
+    !isProviderBacked &&
+    (isQualityCheck ||
+      ((job.kind === "translation" || job.kind === "proofread") &&
+        (job.status === "succeeded" || job.status === "waiting_for_review"))),
+  );
   const isNativeEditable = Boolean(job && canEditJobFields && !isProviderBacked);
   const description = job
     ? isProviderBacked
@@ -1140,10 +1151,21 @@ export function NativeJobDetailContent({
         }
         renderExtraMain={
           showFailureNotice ||
+          showQualityCheck ||
           openQueryLocales.length > 0 ||
           (job && (isProviderBackedJob(job) || hasActivity))
             ? () => (
                 <>
+                  {showQualityCheck ? (
+                    <WorkspaceJobQualityCheck
+                      organizationSlug={organizationSlug}
+                      projectId={projectId}
+                      jobId={jobId}
+                      jobName={jobName}
+                      isOwnPage={isQualityCheck}
+                      jobQueryKey={jobQueryKey}
+                    />
+                  ) : null}
                   {openQueryLocales.length > 0 ? (
                     <WorkspaceJobOpenQueriesNotice
                       organizationSlug={organizationSlug}
