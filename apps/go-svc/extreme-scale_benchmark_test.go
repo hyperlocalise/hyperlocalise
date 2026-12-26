@@ -85,7 +85,10 @@ func BenchmarkDatabaseExtremeProject(b *testing.B) {
 			seedLargeProjectFiles(b, scope, shape.strings, shape.inFile)
 			_, err := scope.Pool.Exec(b.Context(), addFileVersionsSQL, scope.ProjectID)
 			require.NoError(b, err)
-			_, err = scope.Pool.Exec(b.Context(), "analyze stored_files, repository_source_file_versions")
+			// As after the first load, which stores the word counts. BenchmarkDatabaseFirstProgress times that.
+			_, err = scope.Pool.Exec(b.Context(), `update project_translation_keys set source_word_count = 6 where project_id = $1`, scope.ProjectID)
+			require.NoError(b, err)
+			_, err = scope.Pool.Exec(b.Context(), "vacuum analyze project_translation_keys, stored_files, repository_source_file_versions")
 			require.NoError(b, err)
 			pool, _ := testenv.PoolWithConnections(b, goSvcMaxDBConns)
 			editor.Pool = pool
@@ -109,7 +112,6 @@ func BenchmarkDatabaseExtremeProject(b *testing.B) {
 					return projectMutationRequest(projects, scope, method, scope.OrgPath("/projects/"+scope.ProjectID+path), body)
 				}
 			}
-			// The first load counts the words of every string, and saves them after it answers.
 			benchmarkPeople(b, "GET locale-progress", 1, project(http.MethodGet, "/locale-progress", nil))
 			benchmarkPeople(b, "GET file-progress", 1, project(http.MethodGet, "/file-progress?locale=fr", nil))
 			benchmarkPeople(b, "GET files", 1, project(http.MethodGet, "/files", nil))
