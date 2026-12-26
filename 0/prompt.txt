@@ -1,0 +1,25 @@
+<pasted_content id="f9ae">
+⚠ eslint(no-unused-vars): Identifier 'CheckIcon' is imported but never used.
+    ╭─[src/packages/content-editor/translating-images/locale-image-card.tsx:18:10]
+ 17 │ import { observer } from "mobx-react-lite";
+ 18 │ import { CheckIcon, ImageIcon } from "@phosphor-icons/react";
+    ·          ────┬────
+    ·              ╰── 'CheckIcon' is imported here
+ 19 │ import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
+    ╰────
+  help: Consider removing this import.
+
+  ⚠ eslint(no-unused-vars): Type 'SemanticIntent' is imported but never used.
+    ╭─[src/packages/glossaries/browsing-concepts/listing-concepts/glossary-concept-table.tsx:15:15]
+ 14 │ import { Language } from "@/components/ui/language";
+ 15 │ import type { SemanticIntent } from "@/components/ui/semantic-intent";
+    ·               ───────┬──────
+    ·                      ╰── 'SemanticIntent' is imported here
+ 16 │ import { Badge } from "@/components/ui/badge";
+    ╰────
+  help: Consider removing this import.
+</pasted_content id="f9ae">
+
+---
+
+commit this and open a PR
