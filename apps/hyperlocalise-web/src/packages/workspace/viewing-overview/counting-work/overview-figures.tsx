@@ -51,7 +51,10 @@ function DailySparkline({ label, series }: { label: string; series: readonly num
       ends={[days[0] ?? "", days.at(-1) ?? ""]}
       label={intl.formatMessage(messages.sparklineChartAriaLabel, {
         metric: label,
-        values: series.map((value) => intl.formatNumber(value)).join(", "),
+        values: intl.formatList(
+          series.map((value) => intl.formatNumber(value)),
+          { type: "unit" },
+        ),
       })}
       pointLabels={series.map((value, index) =>
         intl.formatMessage(messages.sparklineBarTooltip, {

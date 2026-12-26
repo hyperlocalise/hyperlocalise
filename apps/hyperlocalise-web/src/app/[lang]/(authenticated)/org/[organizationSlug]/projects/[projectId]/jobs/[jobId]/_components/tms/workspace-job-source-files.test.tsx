@@ -73,7 +73,7 @@ const nativeFile = createProjectFileRecord({
 });
 
 describe("WorkspaceJobSourceFiles CAT entry UX", () => {
-  it("shows Open Editor when files are selected from the task detail panel", () => {
+  it("shows Open editor when files are selected from the task detail panel", () => {
     renderWithIntl(
       <WorkspaceJobSourceFiles
         organizationSlug="acme"
@@ -84,12 +84,12 @@ describe("WorkspaceJobSourceFiles CAT entry UX", () => {
       />,
     );
 
-    expect(screen.getByRole("link", { name: "Open Editor" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Open Editor" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Open editor" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open editor" })).toHaveAttribute(
       "href",
       "/org/acme/projects/proj_1/jobs/job_1/strings?targetLocale=vi&storedFileId=en-US.json",
     );
-    expect(screen.getByText(/Double-click a file or use Open Editor to edit/i)).toBeInTheDocument();
+    expect(screen.getByText(/Double-click a file or use Open editor to edit/i)).toBeInTheDocument();
   });
 
   it("opens CAT when a file is double-clicked from the task detail panel", async () => {

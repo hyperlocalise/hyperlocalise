@@ -53,7 +53,9 @@ export function TaskAudienceField({
       width="auto"
     >
       <Text tagName="span" size="inherit">
-        {names ? names.join(", ") : intl.formatMessage(messages.taskAudienceOnePerson)}
+        {names
+          ? intl.formatList(names, { type: "unit" })
+          : intl.formatMessage(messages.taskAudienceOnePerson)}
       </Text>
       {onChange ? (
         <Button size="xs" variant="ghost" disabled={disabled} onClick={onChange}>

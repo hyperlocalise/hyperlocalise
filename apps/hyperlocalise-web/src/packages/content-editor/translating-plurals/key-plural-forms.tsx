@@ -261,7 +261,7 @@ export const ContentEditorKeyPluralTargetForms = observer(
                   {[...findingLines].map(([label, categories]) => (
                     <Text tagName="li" key={label} breakBehavior="anywhere" size="inherit">
                       {intl.formatMessage(messages.formFinding, {
-                        form: categories.join(", "),
+                        form: intl.formatList(categories, { type: "unit" }),
                         finding: label,
                       })}
                     </Text>

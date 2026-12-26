@@ -95,7 +95,9 @@ export function ContentPicker({
             }
           >
             <Text tagName="span" lineClamp={1} alignment="start" size="inherit">
-              {selectedNames.length > 0 ? selectedNames.join(", ") : emptyLabel}
+              {selectedNames.length > 0
+                ? intl.formatList(selectedNames, { type: "unit" })
+                : emptyLabel}
             </Text>
           </PopoverTrigger>
           <PopoverContent align="start" width="anchor" padding="0">

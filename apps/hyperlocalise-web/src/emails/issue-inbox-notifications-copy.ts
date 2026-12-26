@@ -633,8 +633,8 @@ function sentenceOf<T>(
           )
         : intl.formatMessage(
             {
-              defaultMessage: "<name>{actor}</name> <link>commented on</link> the issue",
-              id: "X7roJuEDtJ",
+              defaultMessage: "<name>{actor}</name> <link>commented on</link> the query",
+              id: "QQTwg46N3/",
               description: "Line of a notification email. The words in link open the notification",
             },
             values,
@@ -651,8 +651,8 @@ function sentenceOf<T>(
           )
         : intl.formatMessage(
             {
-              defaultMessage: "<name>{actor}</name> <link>mentioned you in</link> the issue",
-              id: "FHWTKUUO9m",
+              defaultMessage: "<name>{actor}</name> <link>mentioned you in</link> the query",
+              id: "d3WHhLr4Q/",
               description: "Line of a notification email. The words in link open the notification",
             },
             values,
@@ -660,8 +660,8 @@ function sentenceOf<T>(
     case "assigned":
       return intl.formatMessage(
         {
-          defaultMessage: "<name>{actor}</name> <link>assigned the issue to you</link>",
-          id: "e8aiVw9pSa",
+          defaultMessage: "<name>{actor}</name> <link>assigned the query to you</link>",
+          id: "EyVlObOHa0",
           description: "Line of a notification email. The words in link open the notification",
         },
         values,

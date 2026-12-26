@@ -15,6 +15,7 @@ import { definePlugin } from "@oxlint/plugins";
 import dialogShape from "./rules/dialog-shape.ts";
 import personAvatar from "./rules/person-avatar.ts";
 import viewOnlyFields from "./rules/view-only-fields.ts";
+import oneName from "./rules/one-name.ts";
 import failureMessageOpening from "./rules/failure-message-opening.ts";
 import fileKindIcon from "./rules/file-kind-icon.ts";
 import groupSpacing from "./rules/group-spacing.ts";
@@ -69,6 +70,7 @@ export default definePlugin({
     "person-avatar": personAvatar,
     "dialog-shape": dialogShape,
     "failure-message-opening": failureMessageOpening,
+    "one-name": oneName,
     "file-kind-icon": fileKindIcon,
     "group-spacing": groupSpacing,
     "no-hand-made-scroll-list": noHandMadeScrollList,

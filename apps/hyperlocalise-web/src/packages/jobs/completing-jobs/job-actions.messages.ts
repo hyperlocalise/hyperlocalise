@@ -34,8 +34,8 @@ export const jobActionsMessages = defineMessages({
     description: "Button label to open the mark-as-failed confirmation dialog",
   },
   openEditor: {
-    defaultMessage: "Open Editor",
-    id: "znlespRIYt",
+    defaultMessage: "Open editor",
+    id: "JF7tNHJmug",
     description: "Button label to open the job Content Editor",
   },
   claimTask: {

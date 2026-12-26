@@ -278,7 +278,7 @@ export const ProjectJobs: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("radio", { name: "Row" }));
     await expect(canvas.getByRole("radio", { name: "Board" })).toBeInTheDocument();
-    await expect(canvas.getAllByRole("link", { name: "Open Editor" }).length).toBeGreaterThan(0);
+    await expect(canvas.getAllByRole("link", { name: "Open editor" }).length).toBeGreaterThan(0);
     await expect(canvas.getAllByRole("link", { name: "Details" }).length).toBeGreaterThan(0);
   },
 };

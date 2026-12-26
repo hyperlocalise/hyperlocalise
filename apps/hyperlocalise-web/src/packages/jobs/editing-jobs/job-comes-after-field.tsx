@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { LanguageList } from "@/components/ui/language";
 import { useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -201,7 +202,7 @@ function JobComesAfterPicker({
                                 size="xsmall"
                                 tone="subtle"
                               >
-                                {intl.formatList(option.targetLocales, { type: "unit" })}
+                                <LanguageList locales={option.targetLocales} show="code" />
                               </Text>
                             ) : null}
                           </Text>

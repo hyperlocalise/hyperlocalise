@@ -344,7 +344,8 @@ describe("flag editor", () => {
 
   it("offers no changes to a member who can only read", async () => {
     renderFlag(hyperlabCheckoutFlag.id, false);
-    expect(await screen.findByLabelText("Description")).toBeDisabled();
+    expect(await screen.findByText("Description")).toBeVisible();
+    expect(screen.queryByRole("textbox")).toBeNull();
     expect(screen.queryByRole("button", { name: /Delete|Edit|Remove|Save|Add/ })).toBeNull();
   });
 

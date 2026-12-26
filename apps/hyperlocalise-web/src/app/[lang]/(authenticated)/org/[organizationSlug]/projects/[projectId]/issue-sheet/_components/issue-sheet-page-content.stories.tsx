@@ -67,7 +67,7 @@ export const Default: Story = {
       ).toBeInTheDocument(),
     );
     await expect(canvas.getByText("Open")).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Issue" })).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Query" })).toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: "Column" })).toBeInTheDocument();
     const importButton = canvas.getByRole("button", { name: "Import" });
     await expect(importButton).toBeEnabled();

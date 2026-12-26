@@ -1245,7 +1245,7 @@ export function ProjectFileContentEditorWorkspace({
         // A must-fix check has no save-anyway: only fixing the translation clears it.
         throw new Error(
           intl.formatMessage(projectFileCatWorkspaceMessages.qaMustFixSave, {
-            checks: [...new Set(mustFix.map((check) => check.label))].join(", "),
+            checks: intl.formatList(new Set(mustFix.map((check) => check.label)), { type: "unit" }),
           }),
         );
       }
@@ -1254,7 +1254,7 @@ export function ProjectFileContentEditorWorkspace({
       }
       throw new Error(
         intl.formatMessage(projectFileCatWorkspaceMessages.qaBlockedSave, {
-          checks: [...new Set(failures.map((check) => check.label))].join(", "),
+          checks: intl.formatList(new Set(failures.map((check) => check.label)), { type: "unit" }),
         }),
       );
     },

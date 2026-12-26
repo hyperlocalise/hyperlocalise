@@ -1,0 +1,39 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { describe, expect, it } from "vite-plus/test";
+
+import { lint } from "../test/lint.ts";
+
+const RULE = "one-name";
+const text = (message: string) =>
+  `export const messages = defineMessages({ a: { defaultMessage: ${JSON.stringify(message)} } });`;
+const QUERIES = "src/packages/queries/answering-queries/a.messages.ts";
+
+describe("hyperlocalise/one-name", () => {
+  it("reports words that were replaced", () => {
+    expect(lint(RULE, text("Ask a question"))).toHaveLength(1);
+    expect(lint(RULE, text("Open Editor"))).toHaveLength(1);
+    expect(lint(RULE, text("Loading issue…"), undefined, QUERIES)).toHaveLength(1);
+  });
+
+  it("allows the right names", () => {
+    expect(lint(RULE, text("New query"))).toEqual([]);
+    expect(lint(RULE, text("Open editor"))).toEqual([]);
+  });
+
+  it("allows issues that are not queries", () => {
+    expect(lint(RULE, text("3 QA issues"))).toEqual([]);
+    expect(lint(RULE, text("Create a Linear issue"), undefined, QUERIES)).toEqual([]);
+    expect(lint(RULE, text("{issue} is a duplicate"), undefined, QUERIES)).toEqual([]);
+  });
+});

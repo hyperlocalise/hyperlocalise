@@ -472,7 +472,7 @@ export function ActivityLogEventTypeFilter({
 
   const formatEventType = (eventType: ImplementedActivityEventType) =>
     intl.formatMessage(eventTypeLabels[eventType]);
-  const selectedPreview = value.slice(0, 2).map(formatEventType).join(", ");
+  const selectedPreview = intl.formatList(value.slice(0, 2).map(formatEventType), { type: "unit" });
   const remainingCount = value.length - 2;
 
   return (

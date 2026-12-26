@@ -87,13 +87,13 @@ export const projectFilesPageContentMessages = defineMessages({
   },
   localeFallbackHint: {
     defaultMessage:
-      "{requestedLocale} is not a target locale for this file. Double-click a file or use Open Editor to edit {targetLocale}.",
-    id: "pWLMdEuyPH",
+      "{requestedLocale} is not a target locale for this file. Double-click a file or use Open editor to edit {targetLocale}.",
+    id: "xtgogkPku4",
     description: "Hint when the requested locale is unavailable and a fallback will be used",
   },
   openContentEditorHint: {
-    defaultMessage: "Double-click a file or use Open Editor to edit {targetLocale}.",
-    id: "Ik3lLiqJti",
+    defaultMessage: "Double-click a file or use Open editor to edit {targetLocale}.",
+    id: "sdIhy219UF",
     description: "Hint explaining how to open the selected file in the Content Editor",
   },
   openFileFailed: {

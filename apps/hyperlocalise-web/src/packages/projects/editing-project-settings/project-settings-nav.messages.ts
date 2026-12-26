@@ -51,13 +51,13 @@ export const projectSettingsNavMessages = defineMessages({
     description: "Project settings nav item for source and target locales",
   },
   issueTemplates: {
-    defaultMessage: "Issue templates",
-    id: "U6z1gdRGY3",
+    defaultMessage: "Query templates",
+    id: "NP8ut4Fti/",
     description: "Project settings nav item for issue template assignees",
   },
   issueColumns: {
-    defaultMessage: "Issue columns",
-    id: "lFIWfq6Qqr",
+    defaultMessage: "Query columns",
+    id: "Cz8xU71sPS",
     description: "Project settings nav item for issue sheet columns",
   },
   contentEditor: {
