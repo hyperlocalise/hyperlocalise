@@ -398,7 +398,7 @@ func (api *editorCatAPI) handleWithLimits(limit int64, timeout time.Duration, fn
 			if actor.IsVendor() {
 				// Their only way in is an open task of their own. It may also be waiting for an
 				// earlier task, so the message does not claim to know which.
-				err = editorCatFailure(404, "task_not_open", "This task is not open for you. It may be finished, waiting for an earlier task, or given to someone else")
+				err = editorCatFailure(404, "task_not_open", "This job is not open for you. It may be finished, waiting for an earlier job, or given to someone else")
 			}
 			writeEditorCatError(w, r, "resolve_project", err)
 			return

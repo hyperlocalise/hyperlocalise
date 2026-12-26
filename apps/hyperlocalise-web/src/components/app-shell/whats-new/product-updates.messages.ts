@@ -93,14 +93,14 @@ export const productUpdatesMessages = defineMessages({
   },
   sampleCheckTitle: {
     defaultMessage: "Check a random sample before you deliver",
-    id: "PqXptnnkzE",
-    description: "Title of a product update about checking a random sample of a finished task",
+    id: "Gq7rsz+CWd",
+    description: "Title of a product update about checking a random sample of a finished job",
   },
   sampleCheckText: {
     defaultMessage:
-      "Have a second person check some strings of a finished task. If the score is too low, send it back or have the rest reviewed.",
-    id: "E93KeTE2X0",
-    description: "Text of a product update about checking a random sample of a finished task",
+      "Have a second person check some strings of a finished job. If the score is too low, send it back or have the rest reviewed.",
+    id: "A+YUpzOUHH",
+    description: "Text of a product update about checking a random sample of a finished job",
   },
   managerNotesTitle: {
     defaultMessage: "Notes on a job that only managers see",

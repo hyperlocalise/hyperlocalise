@@ -21,8 +21,8 @@ export const markdownEditorMessages = defineMessages({
     description: "Placeholder shown in an empty markdown description editor",
   },
   taskDescriptionAria: {
-    defaultMessage: "Task description",
-    id: "UU5/+HYaD2",
+    defaultMessage: "Description",
+    id: "Eku4lIKLfW",
     description: "Accessible label for the markdown description editor field",
   },
   markdownContentAria: {
@@ -36,8 +36,8 @@ export const markdownEditorMessages = defineMessages({
     description: "Empty state message when a markdown description preview has no content",
   },
   taskDescriptionPreviewAria: {
-    defaultMessage: "Task description preview",
-    id: "fvXYWA/jR+",
+    defaultMessage: "Description preview",
+    id: "iNtbUuOEOB",
     description: "Accessible label for the read-only markdown description preview",
   },
 });

@@ -31,13 +31,13 @@ export const teamsSettingsViewModelMessages = defineMessages({
     description: "Tooltip describing the team manager role",
   },
   vendorRoleManagerDescription: {
-    defaultMessage: "Sees all of the team's tasks and hands each one to a person in the team.",
-    id: "OK0mqQVghA",
+    defaultMessage: "Sees all of the team's jobs and hands each one to a person in the team.",
+    id: "MM6XkHC6gl",
     description: "Tooltip describing the manager role on a vendor team",
   },
   vendorRoleMemberDescription: {
-    defaultMessage: "Sees only the tasks given to them.",
-    id: "T9bH+pMAZ1",
+    defaultMessage: "Sees only the jobs given to them.",
+    id: "gkOUjQ/lYo",
     description: "Tooltip describing the member role on a vendor team",
   },
   roleMemberDescription: {

@@ -18,7 +18,7 @@ Open **Settings** → **Members** → **Role permissions** for the permissions s
 
 ## Choose roles for a translation team
 
-Translators change translations only through their tasks: in the editor they can save, replace, restore or undo only the strings and languages of an open task assigned to them. They can still open and read the rest of a project they have access to: the editor shows those strings read-only, marked **Not in your job**. A save outside their tasks is refused with "This string is not part of an open task of yours in this language" (`403 outside_assigned_task`). The same rule holds for an agent signed in as them through the [hosted MCP server](/platform/developers/mcp-tools), and for saving or deleting a string's translation with their API key.
+Translators change translations only through their jobs: in the editor they can save, replace, restore or undo only the strings and languages of an open job assigned to them. They can still open and read the rest of a project they have access to: the editor shows those strings read-only, marked **Not in your job**. A save outside their jobs is refused with "This string is not part of an open job of yours in this language" (`403 outside_assigned_task`). The same rule holds for an agent signed in as them through the [hosted MCP server](/platform/developers/mcp-tools), and for saving or deleting a string's translation with their API key.
 
 Translators cannot import translation files: not with **Import translations** on **Files**, not with **Import bilingual file…** in the editor, and not through the API or the CLI. They can still download a file to work on offline. Someone in any other role that works on translations then imports it.
 
@@ -30,33 +30,33 @@ Only admins and localization managers can open the **Guideline** pages. Everyone
 
 ## Vendors
 
-Put an outside agency or freelancer in a **vendor team**: on **Teams**, select **Create team** and tick **Vendor team**. A freelancer is a vendor team of one. People in a vendor team keep a role such as **Translator** or **Reviewer**, and see their own work and nothing else in the workspace (the team's [manager](#a-vendor-teams-manager) also sees the tasks given to the team). Their role decides what they can do in that work, as it does for anyone in the editor.
+Put an outside agency or freelancer in a **vendor team**: on **Teams**, select **Create team** and tick **Vendor team**. A freelancer is a vendor team of one. People in a vendor team keep a role such as **Translator** or **Reviewer**, and see their own work and nothing else in the workspace (the team's [manager](#a-vendor-teams-manager) also sees the jobs given to the team). Their role decides what they can do in that work, as it does for anyone in the editor.
 
 A person in a vendor team is in no other team: adding someone to a vendor team removes them from their other teams. A vendor team holds no projects. The admin who makes a vendor team does not join it, and the workspace always keeps an admin outside vendor teams.
 
-Their **My Jobs** lists the post-edit and proofread tasks given to them. From an open task they can:
+Their **My Jobs** lists the post-edit and proofread jobs given to them. From an open job they can:
 
-- open the editor for the task's file, in the task's languages only
+- open the editor for the job's file, in the job's languages only
 - save translations, comment, read the history of a string, and see screenshots already attached to it
-- select **New query** under **Key details** to ask about a string, and read the answers there. Your team answers in a comment on the query, so the person sees every comment written on it. They see only the queries they created. While their task is open, their **Inbox** (the bell at the top) tells them of each answer and opens the string. It puts what waits for them first: overdue tasks, strings sent back with the reviewer's reason, and tasks due soon. An email tells them of answers too, if they turned on **Email me about my tasks**
+- select **New query** under **Key details** to ask about a string, and read the answers there. Your team answers in a comment on the query, so the person sees every comment written on it. They see only the queries they created. While their job is open, their **Inbox** (the bell at the top) tells them of each answer and opens the string. It puts what waits for them first: overdue jobs, strings sent back with the reviewer's reason, and jobs due soon. An email tells them of answers too, if they turned on **Email me about my jobs**
 - see the translation memory and glossary matches, and ask for an AI suggestion for a string, as their role allows
 - download the file
-- download the [reference files](/platform/translation/jobs#attach-reference-files-to-a-job) of a job they have a task in
+- download the [reference files](/platform/translation/jobs#attach-reference-files-to-a-job) of a job they have a job in
 - select **Mark done**
 
-They work on text files. Images, video, office files and documents cannot be worked on through a task yet.
+They work on text files. Images, video, office files and documents cannot be worked on through a job yet.
 
-A task [waiting for another](/platform/translation/jobs#jobs-that-wait-for-another) is listed, and opens for work when the earlier one is finished. When a task is marked done, cancelled, or given to someone else, they can no longer open it, unless it is still open or waiting and given to a team they manage. If a reviewer sends one of its strings back to them, the task they marked done opens again.
+A job [waiting for another](/platform/translation/jobs#jobs-that-wait-for-another) is listed, and opens for work when the earlier one is finished. When a job is marked done, cancelled, or given to someone else, they can no longer open it, unless it is still open or waiting and given to a team they manage. If a reviewer sends one of its strings back to them, the job they marked done opens again.
 
 They cannot open projects, files, other jobs, the member list, teams, glossaries, memories, dictionaries, guidelines, project templates, Reports, the project's queries, automations, the assistant, or settings. They cannot create API keys or use the API, MCP, the Slack and email assistants, or the design and content plugins, and cannot be the reviewer of a **Human approval** step.
 
-Only post-edit and proofread tasks on a file can be given to them. Each person in a vendor team counts as a member of the workspace on your plan.
+Only post-edit and proofread jobs on a file can be given to them. Each person in a vendor team counts as a member of the workspace on your plan.
 
 ### A vendor team's manager
 
-A task can also be given to the vendor team itself, so the agency decides who does it: choose the team in the task's owner picker. Give the agency's project manager the **Manager** role in the vendor team first: the picker lists only vendor teams with a manager who has joined the workspace and whose role can work on jobs. Their **My Jobs** lists every open or waiting task given to the team, and on a task's page they pick the person in the team who does it, or **Not handed out** to take it back. They can open the editor and select **Mark done** only on a task they gave to themselves. Everyone else in the team sees only the tasks handed to them.
+A job can also be given to the vendor team itself, so the agency decides who does it: choose the team in the job's owner picker. Give the agency's project manager the **Manager** role in the vendor team first: the picker lists only vendor teams with a manager who has joined the workspace and whose role can work on jobs. Their **My Jobs** lists every open or waiting job given to the team, and on a job's page they pick the person in the team who does it, or **Not handed out** to take it back. They can open the editor and select **Mark done** only on a job they gave to themselves. Everyone else in the team sees only the jobs handed to them.
 
-The owner picker shows the team ticked while the task is with it. Choosing the team again takes the task back from the person it was handed to. Choosing another person or **Unassigned**, in the picker, the API or an automation, takes the task away from the team. If the team loses its manager, or its manager's role changes to **Member**, the tasks no one in the team has yet wait unseen and read as unassigned: give them to a person or to another team. Deleting the team leaves a task that was never handed out unassigned. The API, MCP and webhooks do not show the team: a task given to a team with no one handling it yet reads as unassigned there.
+The owner picker shows the team ticked while the job is with it. Choosing the team again takes the job back from the person it was handed to. Choosing another person or **Unassigned**, in the picker, the API or an automation, takes the job away from the team. If the team loses its manager, or its manager's role changes to **Member**, the jobs no one in the team has yet wait unseen and read as unassigned: give them to a person or to another team. Deleting the team leaves a job that was never handed out unassigned. The API, MCP and webhooks do not show the team: a job given to a team with no one handling it yet reads as unassigned there.
 
 ## A button is unavailable
 

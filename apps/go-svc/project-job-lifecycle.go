@@ -307,7 +307,7 @@ func (api *projectAPI) cancelJob(ctx context.Context, actor projectActor, scope 
 			laterIDs = append(laterIDs, next.ID)
 		}
 		if len(later) > 0 {
-			outcome, err := jobOutcome("cancelled_with_earlier_step", "Cancelled with a task it came after")
+			outcome, err := jobOutcome("cancelled_with_earlier_step", "Cancelled with a job it came after")
 			if err != nil {
 				return nil, err
 			}
@@ -418,7 +418,7 @@ func (api *projectAPI) markJobDone(ctx context.Context, actor projectActor, scop
 		}
 		if findings > 0 {
 			return projectFailureDetails(http.StatusConflict, "qa_must_fix_findings",
-				fmt.Sprintf("Fix the %d open must-fix QA findings before marking this task done", findings),
+				fmt.Sprintf("Fix the %d open must-fix QA findings before marking this job done", findings),
 				map[string]any{"count": findings})
 		}
 		if !options.acknowledgeOpenQueries {
@@ -428,20 +428,20 @@ func (api *projectAPI) markJobDone(ctx context.Context, actor projectActor, scop
 			}
 			if open > 0 {
 				return projectFailureDetails(http.StatusConflict, "open_queries",
-					fmt.Sprintf("%d open queries remain on this task's languages. Answer them first, or mark it done again with acknowledgeOpenQueries set to true", open),
+					fmt.Sprintf("%d open queries remain on this job's languages. Answer them first, or mark it done again with acknowledgeOpenQueries set to true", open),
 					map[string]any{"count": open})
 			}
 		}
 	}
 	if !mayFinishAny && !job.ownedBy(actor.userID) {
-		return projectFailure(http.StatusForbidden, "not_task_assignee", "Only the assignee or a reviewer can finish this task")
+		return projectFailure(http.StatusForbidden, "not_task_assignee", "Only the assignee or a reviewer can finish this job")
 	}
 	if !job.isMarkable() {
 		return jobActionUnavailable()
 	}
 	if options.completeWithUntranslated && !mayFinishAny {
 		return projectFailure(http.StatusForbidden, "untranslated_override_forbidden",
-			"Only a reviewer or manager can complete a task with untranslated strings")
+			"Only a reviewer or manager can complete a job with untranslated strings")
 	}
 	untranslated, err := countUntranslatedTaskStrings(ctx, tx, actor.organizationID, job)
 	if err != nil {
@@ -450,7 +450,7 @@ func (api *projectAPI) markJobDone(ctx context.Context, actor projectActor, scop
 	overridden := options.completeWithUntranslated || (options.completeWithUntranslatedWhenAllowed && mayFinishAny)
 	if untranslated > 0 && !overridden {
 		return projectFailureDetails(http.StatusConflict, "untranslated_strings",
-			fmt.Sprintf("%d strings of this task are not translated yet. Translate them before marking it done", untranslated),
+			fmt.Sprintf("%d strings of this job are not translated yet. Translate them before marking it done", untranslated),
 			map[string]any{"count": untranslated})
 	}
 	// No message: lists show an outcome message as a failure reason.
@@ -545,7 +545,7 @@ func reopenJobTx(ctx context.Context, tx pgx.Tx, actor projectActor, scope jobSc
 			waiting = append(waiting, step)
 		default:
 			return nil, projectFailure(http.StatusConflict, "later_step_finished",
-				"A step after this task is already finished or cancelled, so the task can't be reopened")
+				"A step after this job is already finished or cancelled, so the job can't be reopened")
 		}
 	}
 	if _, err := updateJobsTracked(ctx, tx, actor.userID, `

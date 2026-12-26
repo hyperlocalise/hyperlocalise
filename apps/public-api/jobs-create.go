@@ -789,7 +789,7 @@ func writeJobCreateError(w http.ResponseWriter, err error) {
 	case errors.Is(err, errIdempotencyKeyReused):
 		writeError(w, http.StatusUnprocessableEntity, "idempotency_key_reused", "Idempotency-Key was already used with a different request")
 	case errors.Is(err, errOwnerDidEarlierStep):
-		writeError(w, http.StatusBadRequest, "assignee_same_as_previous_review", "The owner owns an earlier task this one comes after. Choose someone else.")
+		writeError(w, http.StatusBadRequest, "assignee_same_as_previous_review", "The owner owns an earlier job this one comes after. Choose someone else.")
 	case errors.Is(err, errAfterJobNotFound):
 		writeError(w, http.StatusBadRequest, "after_job_not_found", "after must be a job in the same project")
 	case errors.Is(err, errKeyJobNoStrings):
@@ -799,7 +799,7 @@ func writeJobCreateError(w http.ResponseWriter, err error) {
 	case errors.Is(err, errKeyJobTooManyStrings):
 		writeError(w, http.StatusBadRequest, "too_many_strings", "A key job holds at most 5,000 strings")
 	case errors.Is(err, errProjectNotNative):
-		writeError(w, http.StatusConflict, "project_not_native", "Tasks made of strings are for native projects")
+		writeError(w, http.StatusConflict, "project_not_native", "Jobs made of strings are for native projects")
 	default:
 		writeBranchStoreError(w, err, "create job")
 	}
