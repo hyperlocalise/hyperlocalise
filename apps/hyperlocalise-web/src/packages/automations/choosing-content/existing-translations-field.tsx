@@ -31,7 +31,11 @@ import { choosingContentMessages as messages } from "./choosing-content.messages
 /** What happens to translations the service already has. */
 export type ExistingTranslationPolicy = "seed_empty" | "refresh_imported" | "overwrite_all";
 
-const POLICIES: ReadonlyArray<{ value: ExistingTranslationPolicy; label: MessageDescriptor }> = [
+/** The choices, in the order that they are listed. */
+export const EXISTING_TRANSLATION_POLICIES: ReadonlyArray<{
+  value: ExistingTranslationPolicy;
+  label: MessageDescriptor;
+}> = [
   { value: "seed_empty", label: messages.policySeedEmpty },
   { value: "refresh_imported", label: messages.policyRefreshImported },
   { value: "overwrite_all", label: messages.policyOverwriteAll },
@@ -52,7 +56,7 @@ export function ExistingTranslationsField({
   onChange: (value: ExistingTranslationPolicy) => void;
 }) {
   const intl = useIntl();
-  const selected = POLICIES.find((policy) => policy.value === value);
+  const selected = EXISTING_TRANSLATION_POLICIES.find((policy) => policy.value === value);
 
   return (
     <Rows spacing="1u">
@@ -60,7 +64,7 @@ export function ExistingTranslationsField({
       <Select
         value={value}
         onValueChange={(next) => {
-          const policy = POLICIES.find((entry) => entry.value === next);
+          const policy = EXISTING_TRANSLATION_POLICIES.find((entry) => entry.value === next);
           if (policy) {
             onChange(policy.value);
           }
@@ -70,7 +74,7 @@ export function ExistingTranslationsField({
           <SelectValue>{selected ? intl.formatMessage(selected.label) : null}</SelectValue>
         </SelectTrigger>
         <SelectContent>
-          {POLICIES.map((policy) => (
+          {EXISTING_TRANSLATION_POLICIES.map((policy) => (
             <SelectItem
               key={policy.value}
               value={policy.value}

@@ -22,7 +22,10 @@ import {
   type WorkspaceAutomationFormState,
 } from "@/lib/agents/workspace-automation-view-model";
 
+import { useZendeskDefaults } from "./use-zendesk-tool";
 import { WorkspaceAutomationZendeskSettings } from "./workspace-automation-zendesk-settings";
+
+const CONNECTIONS = [zendeskConnectionFixture];
 
 function ZendeskSettingsStory({
   connected = true,
@@ -35,13 +38,19 @@ function ZendeskSettingsStory({
     ...createDefaultWorkspaceAutomationFormState(),
     zendeskEnabled: true,
   }));
+  const connections = connected ? CONNECTIONS : [];
+  useZendeskDefaults({
+    form,
+    connections,
+    onChange: setForm,
+  });
   return (
     <WorkspaceAutomationZendeskSettings
       organizationSlug="acme"
       form={form}
       errors={errors}
       zendeskConnected={connected}
-      connections={connected ? [zendeskConnectionFixture] : []}
+      connections={connections}
       projectSourceLocale="en-US"
       projectTargetLocales={["fr-FR", "ja-JP"]}
       onChange={setForm}

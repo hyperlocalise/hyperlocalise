@@ -30,6 +30,7 @@ import {
   intercomCollectionSummariesFixture,
   intercomHelpCenterSummariesFixture,
 } from "./intercom-api.fixture";
+import { useIntercomDefaults } from "./use-intercom-tool";
 import { WorkspaceAutomationIntercomSettings } from "./workspace-automation-intercom-settings";
 
 const mocks = vi.hoisted(() => ({
@@ -61,6 +62,16 @@ function Harness({ form: overrides, errors = {}, connected = true }: Options) {
     intercomEnabled: true,
     ...overrides,
   }));
+  const onChange = (next: WorkspaceAutomationFormState) => {
+    mocks.onForm(next);
+    setForm(next);
+  };
+  useIntercomDefaults({
+    organizationSlug: "acme",
+    form,
+    intercomConnected: connected,
+    onChange,
+  });
   return (
     <WorkspaceAutomationIntercomSettings
       organizationSlug="acme"
@@ -69,10 +80,7 @@ function Harness({ form: overrides, errors = {}, connected = true }: Options) {
       intercomConnected={connected}
       projectSourceLocale="en-US"
       projectTargetLocales={["fr-FR", "ja-JP"]}
-      onChange={(next) => {
-        mocks.onForm(next);
-        setForm(next);
-      }}
+      onChange={onChange}
     />
   );
 }

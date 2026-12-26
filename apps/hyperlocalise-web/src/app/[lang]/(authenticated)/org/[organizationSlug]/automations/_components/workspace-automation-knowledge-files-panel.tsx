@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 
 import {
   WORKSPACE_AUTOMATION_KNOWLEDGE_ACCEPT_EXTENSIONS,
@@ -29,13 +29,11 @@ import {
   type KnowledgeFileProblem,
 } from "@/packages/automations/adding-knowledge/knowledge-files";
 
+import { knowledgeFilesQueryKey, useKnowledgeFiles } from "./use-knowledge-files";
+
 const api = createApiClient();
 const NO_FILES: WorkspaceAutomationKnowledgeFileSummary[] = [];
 const KNOWLEDGE_FILE_ACCEPT = WORKSPACE_AUTOMATION_KNOWLEDGE_ACCEPT_EXTENSIONS.join(",");
-
-function knowledgeFilesQueryKey(organizationSlug: string, automationId: string) {
-  return ["workspace-automation-knowledge-files", organizationSlug, automationId] as const;
-}
 
 function knowledgeFileProblem(error: unknown): KnowledgeFileProblem | null {
   if (
@@ -83,23 +81,7 @@ function SavedKnowledgeFiles({
   const queryClient = useQueryClient();
   const queryKey = knowledgeFilesQueryKey(organizationSlug, automationId);
 
-  const filesQuery = useQuery({
-    queryKey,
-    queryFn: async () => {
-      const response = await api.api.orgs[":organizationSlug"].automations[":automationId"][
-        "knowledge-files"
-      ].$get({
-        param: { organizationSlug, automationId },
-      });
-      if (!response.ok) {
-        throw await readApiResponseError(response, "Couldn't load knowledge files");
-      }
-      const body = (await response.json()) as {
-        knowledgeFiles: WorkspaceAutomationKnowledgeFileSummary[];
-      };
-      return body.knowledgeFiles;
-    },
-  });
+  const filesQuery = useKnowledgeFiles(organizationSlug, automationId);
 
   const uploadFile = async (file: File) => {
     if (file.size > WORKSPACE_AUTOMATION_KNOWLEDGE_MAX_BYTES) {

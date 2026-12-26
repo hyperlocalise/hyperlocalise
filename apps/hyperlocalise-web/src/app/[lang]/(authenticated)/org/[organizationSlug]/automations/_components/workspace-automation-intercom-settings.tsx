@@ -12,11 +12,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useEffect, useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useMemo, useState } from "react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
-import { Box } from "@/components/ui/layout/box";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -45,14 +43,13 @@ import { Spinner } from "@/components/ui/spinner";
 import { Language } from "@/components/ui/language";
 import type { WorkspaceAutomationFieldErrors } from "@/lib/agents/workspace-automation-view-model";
 import type { WorkspaceAutomationFormState } from "@/lib/agents/workspace-automation-view-model";
-import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
-import type { IntercomHelpCenterSummary } from "@/lib/intercom/articles-api";
-import { isIntercomRestEndpoint, type IntercomRestEndpoint } from "@/lib/intercom/constants";
+import type { IntercomRestEndpoint } from "@/lib/intercom/constants";
 import { resolveIntercomLocaleKey } from "@/lib/intercom/intercom-locale";
 import { ExistingTranslationsField } from "@/packages/automations/choosing-content/existing-translations-field";
 import { uniqueLocales } from "@/packages/automations/choosing-content/source-language-field";
 
+import { applyIntercomHelpCenter, useIntercomContent } from "./use-intercom-tool";
 import { connectorSettingsMessages } from "./workspace-automation-connector-settings.messages";
 
 const INTERCOM_REGION_MESSAGES: Record<IntercomRestEndpoint, MessageDescriptor> = {
@@ -60,39 +57,6 @@ const INTERCOM_REGION_MESSAGES: Record<IntercomRestEndpoint, MessageDescriptor> 
   eu: connectorSettingsMessages.regionEurope,
   au: connectorSettingsMessages.regionAustralia,
 };
-
-function resolveIntercomFormLocales(input: {
-  helpCenterLocales: readonly string[];
-  collectionLocales: readonly string[];
-  sourceLocale: string;
-}): string[] {
-  if (input.helpCenterLocales.length > 0) {
-    return [...input.helpCenterLocales];
-  }
-  if (input.collectionLocales.length > 0) {
-    return [...input.collectionLocales];
-  }
-  const sourceLocale = input.sourceLocale.trim();
-  return sourceLocale ? [sourceLocale] : [];
-}
-
-function applyIntercomHelpCenter(
-  form: WorkspaceAutomationFormState,
-  center: IntercomHelpCenterSummary,
-): WorkspaceAutomationFormState {
-  const nextSourceLocale = center.defaultLocale?.trim() || form.intercomSourceLocale.trim() || "en";
-  return {
-    ...form,
-    intercomHelpCenterId: center.id,
-    intercomHelpCenterLocales: resolveIntercomFormLocales({
-      helpCenterLocales: center.locales ?? [],
-      collectionLocales: [],
-      sourceLocale: nextSourceLocale,
-    }),
-    intercomSourceLocale: nextSourceLocale,
-    intercomCollectionIds: [],
-  };
-}
 
 export function WorkspaceAutomationIntercomSettings({
   organizationSlug,
@@ -112,47 +76,16 @@ export function WorkspaceAutomationIntercomSettings({
   onChange: (next: WorkspaceAutomationFormState) => void;
 }) {
   const intl = useIntl();
-  const { client: goSvcClient, loading: goSvcLoading } = useGoSvcClient();
   const [collectionPickerOpen, setCollectionPickerOpen] = useState(false);
-  const canLoad = form.intercomEnabled && intercomConnected;
-  const helpCentersQuery = useQuery({
-    queryKey: ["intercom-help-centers", organizationSlug],
-    enabled: canLoad && !goSvcLoading,
-    queryFn: async ({ signal }) => {
-      try {
-        const body = await goSvcClient.cms.listIntercomHelpCenters(organizationSlug, { signal });
-        return {
-          restEndpoint: isIntercomRestEndpoint(body.restEndpoint) ? body.restEndpoint : null,
-          helpCenters: body.helpCenters,
-        };
-      } catch {
-        throw new Error("Couldn't load Intercom help centers");
-      }
-    },
-  });
-
-  const canLoadCollections = canLoad && Boolean(form.intercomHelpCenterId);
-  const collectionsQuery = useQuery({
-    queryKey: ["intercom-collections", organizationSlug, form.intercomHelpCenterId],
-    enabled: canLoadCollections && !goSvcLoading,
-    queryFn: async ({ signal }) => {
-      const body = await goSvcClient.cms.listIntercomCollections(
-        organizationSlug,
-        form.intercomHelpCenterId,
-        { signal },
-      );
-      return body.collections;
-    },
-  });
-
-  const helpCenters = useMemo(
-    () => helpCentersQuery.data?.helpCenters ?? [],
-    [helpCentersQuery.data?.helpCenters],
-  );
-  const selectedHelpCenter = helpCenters.find(
-    (center) => String(center.id) === String(form.intercomHelpCenterId),
-  );
-  const connectedRestEndpoint = helpCentersQuery.data?.restEndpoint;
+  const {
+    canLoad,
+    canLoadCollections,
+    collectionsQuery,
+    connectedRestEndpoint,
+    helpCenters,
+    helpCentersQuery,
+    selectedHelpCenter,
+  } = useIntercomContent({ organizationSlug, form, intercomConnected });
   const collections = useMemo(() => {
     const loaded = collectionsQuery.data ?? [];
     const byId = new Map(loaded.map((collection) => [collection.id, collection]));
@@ -212,61 +145,6 @@ export function WorkspaceAutomationIntercomSettings({
     return rows;
   }, [form.intercomSourceLocale, projectSourceLocale, projectTargetLocales, sourceLocaleOptions]);
 
-  useEffect(() => {
-    if (!connectedRestEndpoint || connectedRestEndpoint === form.intercomRestEndpoint) {
-      return;
-    }
-    onChange({
-      ...form,
-      intercomRestEndpoint: connectedRestEndpoint,
-    });
-  }, [connectedRestEndpoint, form, form.intercomRestEndpoint, onChange]);
-
-  useEffect(() => {
-    if (!form.intercomEnabled || !intercomConnected || form.intercomHelpCenterId.trim()) {
-      return;
-    }
-    const firstHelpCenter = helpCenters[0];
-    if (!firstHelpCenter) {
-      return;
-    }
-    onChange(applyIntercomHelpCenter(form, firstHelpCenter));
-  }, [form, helpCenters, intercomConnected, onChange]);
-
-  useEffect(() => {
-    if (!form.intercomHelpCenterId) {
-      return;
-    }
-
-    const nextLocales = resolveIntercomFormLocales({
-      helpCenterLocales: selectedHelpCenter?.locales ?? [],
-      collectionLocales: uniqueLocales(
-        (collectionsQuery.data ?? []).flatMap((collection) => collection.locales),
-      ),
-      sourceLocale: selectedHelpCenter?.defaultLocale || form.intercomSourceLocale,
-    });
-    if (nextLocales.length === 0) {
-      return;
-    }
-
-    const localesUnchanged =
-      nextLocales.length === form.intercomHelpCenterLocales.length &&
-      nextLocales.every((locale) => form.intercomHelpCenterLocales.includes(locale));
-    const currentSourceLocale = form.intercomSourceLocale.trim();
-    const nextSourceLocale = nextLocales.includes(currentSourceLocale)
-      ? currentSourceLocale
-      : selectedHelpCenter?.defaultLocale?.trim() || nextLocales[0] || currentSourceLocale;
-    if (localesUnchanged && nextSourceLocale === form.intercomSourceLocale) {
-      return;
-    }
-
-    onChange({
-      ...form,
-      intercomHelpCenterLocales: [...nextLocales],
-      intercomSourceLocale: nextSourceLocale,
-    });
-  }, [collectionsQuery.data, form, selectedHelpCenter, onChange]);
-
   function toggleCollection(collectionId: string) {
     const selected = form.intercomCollectionIds.includes(collectionId);
     onChange({
@@ -278,14 +156,7 @@ export function WorkspaceAutomationIntercomSettings({
   }
 
   return (
-    <Box
-      display="flex"
-      flexDirection="column"
-      spacing="2u"
-      borderRadius="medium"
-      border="standard"
-      padding="2u"
-    >
+    <Rows spacing="2u">
       {connectedRestEndpoint ? (
         <Text size="small" tone="subtle">
           <FormattedMessage
@@ -529,6 +400,6 @@ export function WorkspaceAutomationIntercomSettings({
         />
         <FormattedMessage {...connectorSettingsMessages.overwriteIntercomDrafts} />
       </label>
-    </Box>
+    </Rows>
   );
 }

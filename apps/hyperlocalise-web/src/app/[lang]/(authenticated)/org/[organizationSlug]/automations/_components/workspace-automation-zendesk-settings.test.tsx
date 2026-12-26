@@ -28,6 +28,7 @@ import {
   type WorkspaceAutomationFormState,
 } from "@/lib/agents/workspace-automation-view-model";
 
+import { useZendeskDefaults } from "./use-zendesk-tool";
 import { WorkspaceAutomationZendeskSettings } from "./workspace-automation-zendesk-settings";
 
 const mocks = vi.hoisted(() => ({ helpCenter: vi.fn(), onForm: vi.fn() }));
@@ -48,24 +49,33 @@ vi.mock("@/lib/api-client-instance", () => ({
 
 type Options = { connected?: boolean; sourceLocale?: string };
 
+const CONNECTIONS = [zendeskConnectionFixture];
+
 function Harness({ connected = true, sourceLocale = "en-US" }: Options) {
   const [form, setForm] = useState<WorkspaceAutomationFormState>(() => ({
     ...createDefaultWorkspaceAutomationFormState(),
     zendeskEnabled: true,
   }));
+  const connections = connected ? CONNECTIONS : [];
+  const onChange = (next: WorkspaceAutomationFormState) => {
+    mocks.onForm(next);
+    setForm(next);
+  };
+  useZendeskDefaults({
+    form,
+    connections,
+    onChange,
+  });
   return (
     <WorkspaceAutomationZendeskSettings
       organizationSlug="acme"
       form={form}
       errors={connected ? {} : { zendeskConnectionId: "Choose a connection." }}
       zendeskConnected={connected}
-      connections={connected ? [zendeskConnectionFixture] : []}
+      connections={connections}
       projectSourceLocale={sourceLocale}
       projectTargetLocales={["fr-FR", "fr-CA", "ja-JP"]}
-      onChange={(next) => {
-        mocks.onForm(next);
-        setForm(next);
-      }}
+      onChange={onChange}
     />
   );
 }

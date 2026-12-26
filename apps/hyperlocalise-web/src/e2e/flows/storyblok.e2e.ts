@@ -39,6 +39,8 @@ import {
   waitForSettledPage,
 } from "../fixtures/browser";
 import {
+  addTool,
+  changeToolSettings,
   chooseFormMenuItem,
   formButton,
   readAutomation,
@@ -232,12 +234,10 @@ describe("Storyblok", () => {
       await page
         .getByPlaceholder(uiText(formMessages.instructionsPlaceholder))
         .fill("Import the stories.");
-      await chooseFormMenuItem(
-        page,
-        uiText(formMessages.addTool),
-        uiText(formMessages.syncStoryblokTitle),
-      );
-      await page.getByRole("checkbox", { name: "news" }).click({ timeout: UI_TIMEOUT_MS });
+      await addTool(page, uiText(formMessages.syncStoryblokTitle));
+      await changeToolSettings(page, uiText(formMessages.syncStoryblokTitle), async () => {
+        await page.getByRole("checkbox", { name: "news" }).click({ timeout: UI_TIMEOUT_MS });
+      });
       await formButton(page, uiText(newPageMessages.createAutomation)).click();
       await page.waitForURL(/\/automations\/[0-9a-f-]{36}$/, { timeout: 60_000 });
       const automationId = new URL(page.url()).pathname.split("/").at(-1)!;

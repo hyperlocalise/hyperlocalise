@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { CaretRightIcon } from "@phosphor-icons/react";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
@@ -55,7 +55,6 @@ import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
 import { canonicalizeLocale } from "@/lib/i18n/locales";
 import {
-  filterTranslatableSanityDocumentTypes,
   isSanityDocumentTypeLocalizable,
   sanityDocumentI18nModeLabel,
   sanityDocumentTypeTitle,
@@ -65,53 +64,19 @@ import {
   isValidSanitySchemaFieldName,
 } from "@/lib/sanity/locale-catalog";
 import { cn } from "@/lib/primitives/cn";
-import { pickSanitySourceLocale, resolveSanityLocaleKey } from "@/lib/sanity/sanity-locale";
+import { resolveSanityLocaleKey } from "@/lib/sanity/sanity-locale";
 import type { SanityDocumentTypeSummary, SanityLocaleSource } from "@/lib/sanity/types";
 import { ExistingTranslationsField } from "@/packages/automations/choosing-content/existing-translations-field";
 
+import {
+  DEFAULT_SANITY_LOCALE_CATALOG,
+  normalizedLocaleCatalogFields,
+  useSanityContent,
+} from "./use-sanity-tool";
 import { connectorSettingsMessages } from "./workspace-automation-connector-settings.messages";
-
-const DEFAULT_SANITY_LOCALE_CATALOG = {
-  documentType: "locale",
-  tagField: "tag",
-  titleField: "name",
-} as const;
 
 const SANITY_LOCALE_TAG_FIELD_SUGGESTIONS = ["tag", "code", "id"] as const;
 const SANITY_LOCALE_TITLE_FIELD_SUGGESTIONS = ["name", "title", "label"] as const;
-
-function uniqueLocales(values: Array<string | null | undefined>): string[] {
-  const locales: string[] = [];
-  const seen = new Set<string>();
-  for (const value of values) {
-    const locale = value?.trim();
-    if (!locale || seen.has(locale)) {
-      continue;
-    }
-    seen.add(locale);
-    locales.push(locale);
-  }
-  return locales;
-}
-
-function normalizedLocaleCatalogFields(form: WorkspaceAutomationFormState) {
-  return {
-    documentType:
-      form.sanityLocaleCatalogDocumentType.trim() || DEFAULT_SANITY_LOCALE_CATALOG.documentType,
-    tagField: form.sanityLocaleCatalogTagField.trim() || DEFAULT_SANITY_LOCALE_CATALOG.tagField,
-    titleField:
-      form.sanityLocaleCatalogTitleField.trim() || DEFAULT_SANITY_LOCALE_CATALOG.titleField,
-  };
-}
-
-function sanityLocaleCatalogQuery(form: WorkspaceAutomationFormState) {
-  const fields = normalizedLocaleCatalogFields(form);
-  return {
-    localeType: fields.documentType,
-    tagField: fields.tagField,
-    titleField: fields.titleField,
-  };
-}
 
 function isDefaultLocaleCatalog(form: WorkspaceAutomationFormState): boolean {
   const fields = normalizedLocaleCatalogFields(form);
@@ -203,36 +168,17 @@ export function WorkspaceAutomationSanitySettings({
   const canLoadDatasets = canLoad && Boolean(form.sanityProjectId);
   const canLoadDataset = canLoadDatasets && Boolean(form.sanityDataset);
 
-  const projectsQuery = useQuery({
-    queryKey: ["sanity-projects", organizationSlug],
-    enabled: canLoad && !sessionLoading,
-    queryFn: async ({ signal }) => {
-      const body = await client.cms.listSanityProjects(organizationSlug, { signal });
-      return body.projects;
-    },
-  });
-
-  const projects = useMemo(() => projectsQuery.data ?? [], [projectsQuery.data]);
-  const selectedProject = projects.find((project) => project.id === form.sanityProjectId);
-
-  useEffect(() => {
-    if (!form.sanityEnabled || !sanityConnected || form.sanityProjectId.trim()) {
-      return;
-    }
-    const firstProject = projects[0];
-    if (!firstProject) {
-      return;
-    }
-    onChange({
-      ...form,
-      sanityProjectId: firstProject.id,
-      sanityDataset: "",
-      sanityDocumentTypes: [],
-      sanityDocumentTypeModes: {},
-      sanityLanguages: [],
-      sanityTargetLocales: [],
-    });
-  }, [form, onChange, projects, sanityConnected]);
+  const {
+    documentTypesQuery,
+    projects,
+    projectsQuery,
+    sanityLocaleCatalog,
+    sanityLocalesQuery,
+    selectedProject,
+    selectedSanitySourceLocale,
+    translatableDocumentTypes,
+    translatableDocumentTypesQuery,
+  } = useSanityContent({ organizationSlug, form, sanityConnected, projectSourceLocale });
 
   const datasetsQuery = useQuery({
     queryKey: ["sanity-datasets", organizationSlug, form.sanityProjectId],
@@ -261,101 +207,6 @@ export function WorkspaceAutomationSanitySettings({
         { signal },
       );
       return body.typeNames;
-    },
-  });
-
-  const translatableDocumentTypesQuery = useQuery({
-    queryKey: [
-      "sanity-translatable-document-types",
-      organizationSlug,
-      form.sanityProjectId,
-      form.sanityDataset,
-    ],
-    enabled: canLoadDataset && !sessionLoading,
-    queryFn: async ({ signal }) => {
-      const { typeNames } = await client.cms.listSanityTypeNames(
-        organizationSlug,
-        form.sanityProjectId,
-        form.sanityDataset,
-        { signal },
-      );
-      if (typeNames.length === 0) {
-        return [] as SanityDocumentTypeSummary[];
-      }
-
-      const body = await client.cms.listSanityDocumentTypes(
-        organizationSlug,
-        form.sanityProjectId,
-        form.sanityDataset,
-        { typeNames },
-        { signal },
-      );
-      const types = body.types.map((type) => ({
-        ...type,
-        title: type.title || sanityDocumentTypeTitle(type.name),
-      }));
-      return filterTranslatableSanityDocumentTypes(types);
-    },
-  });
-
-  const translatableDocumentTypes = useMemo(
-    () => translatableDocumentTypesQuery.data ?? [],
-    [translatableDocumentTypesQuery.data],
-  );
-  const translatableTypeNames = useMemo(
-    () => new Set(translatableDocumentTypes.map((type) => type.name)),
-    [translatableDocumentTypes],
-  );
-
-  const localeCatalogQuery = sanityLocaleCatalogQuery(form);
-
-  const sanityLocalesQuery = useQuery({
-    queryKey: [
-      "sanity-locales",
-      organizationSlug,
-      form.sanityProjectId,
-      form.sanityDataset,
-      localeCatalogQuery.localeType,
-      localeCatalogQuery.tagField,
-      localeCatalogQuery.titleField,
-    ],
-    enabled: canLoadDataset && !sessionLoading,
-    queryFn: ({ signal }) =>
-      client.cms.listSanityLocales(
-        organizationSlug,
-        form.sanityProjectId,
-        form.sanityDataset,
-        localeCatalogQuery,
-        { signal },
-      ),
-  });
-
-  const documentTypesQuery = useQuery({
-    queryKey: [
-      "sanity-document-types",
-      organizationSlug,
-      form.sanityProjectId,
-      form.sanityDataset,
-      form.sanityDocumentTypes.join(","),
-      form.sanitySourceLocale,
-      localeCatalogQuery.localeType,
-      localeCatalogQuery.tagField,
-      localeCatalogQuery.titleField,
-    ],
-    enabled: canLoadDataset && form.sanityDocumentTypes.length > 0 && !sessionLoading,
-    queryFn: async ({ signal }) => {
-      const body = await client.cms.listSanityDocumentTypes(
-        organizationSlug,
-        form.sanityProjectId,
-        form.sanityDataset,
-        {
-          typeNames: form.sanityDocumentTypes,
-          sourceLocale: form.sanitySourceLocale.trim() || undefined,
-          ...localeCatalogQuery,
-        },
-        { signal },
-      );
-      return { ...body, unsupportedSourceTypes: body.unsupportedSourceTypes ?? [] };
     },
   });
 
@@ -405,14 +256,6 @@ export function WorkspaceAutomationSanitySettings({
 
   const localeCatalogPreviewLocales = sanityLocalesQuery.data?.locales ?? [];
 
-  const sanityLocaleCatalog = useMemo(() => {
-    const fromLocalesCollection = uniqueLocales(sanityLocalesQuery.data?.languages ?? []);
-    if (fromLocalesCollection.length > 0) {
-      return fromLocalesCollection;
-    }
-    return uniqueLocales(documentTypesQuery.data?.languages ?? []);
-  }, [documentTypesQuery.data?.languages, sanityLocalesQuery.data?.languages]);
-
   const resolvedLocaleSource = useMemo((): SanityLocaleSource => {
     if (sanityLocalesQuery.data?.source === "catalog") {
       return "catalog";
@@ -430,19 +273,7 @@ export function WorkspaceAutomationSanitySettings({
     sanityLocaleCatalog.length,
   ]);
 
-  const resolvedSanityLanguages = sanityLocaleCatalog;
-
   const languageOptions = sanityLocaleCatalog;
-
-  const selectedSanitySourceLocale = useMemo(
-    () =>
-      pickSanitySourceLocale({
-        catalog: sanityLocaleCatalog,
-        currentSourceLocale: form.sanitySourceLocale,
-        projectSourceLocale,
-      }),
-    [form.sanitySourceLocale, projectSourceLocale, sanityLocaleCatalog],
-  );
 
   const localeMappingRows = useMemo(() => {
     const sanityLocales = languageOptions;
@@ -485,95 +316,6 @@ export function WorkspaceAutomationSanitySettings({
     );
   }
 
-  useEffect(() => {
-    if (!form.sanityEnabled || !sanityConnected || sanityLocaleCatalog.length === 0) {
-      return;
-    }
-    if (selectedSanitySourceLocale === form.sanitySourceLocale) {
-      return;
-    }
-    onChange({
-      ...form,
-      sanitySourceLocale: selectedSanitySourceLocale,
-    });
-  }, [form, onChange, sanityConnected, sanityLocaleCatalog.length, selectedSanitySourceLocale]);
-
-  useEffect(() => {
-    if (!form.sanityEnabled || !sanityConnected) {
-      return;
-    }
-    const languages = resolvedSanityLanguages;
-    if (languages.length === 0) {
-      return;
-    }
-    const nextLanguagesByType = Object.fromEntries(
-      (documentTypesQuery.data?.types ?? [])
-        .filter((type) => type.languages.length > 0)
-        .map((type) => [type.name, type.languages]),
-    );
-    const languagesUnchanged =
-      languages.length === form.sanityLanguages.length &&
-      languages.every((locale) => form.sanityLanguages.includes(locale));
-    const languagesByTypeUnchanged =
-      Object.keys(nextLanguagesByType).length === Object.keys(form.sanityLanguagesByType).length &&
-      Object.entries(nextLanguagesByType).every(
-        ([typeName, typeLanguages]) =>
-          form.sanityLanguagesByType[typeName]?.length === typeLanguages.length &&
-          typeLanguages.every((locale) => form.sanityLanguagesByType[typeName]?.includes(locale)),
-      );
-    if (languagesUnchanged && languagesByTypeUnchanged) {
-      if (form.sanityTargetLocales.length === 0) {
-        return;
-      }
-      onChange({
-        ...form,
-        sanityTargetLocales: [],
-      });
-      return;
-    }
-    onChange({
-      ...form,
-      sanityLanguages: [...languages],
-      sanityLanguagesByType: nextLanguagesByType,
-      sanitySourceLocale: pickSanitySourceLocale({
-        catalog: languages,
-        currentSourceLocale: form.sanitySourceLocale,
-        projectSourceLocale,
-      }),
-      sanityTargetLocales: [],
-    });
-  }, [
-    documentTypesQuery.data?.types,
-    form,
-    onChange,
-    projectSourceLocale,
-    resolvedSanityLanguages,
-    sanityConnected,
-  ]);
-
-  useEffect(() => {
-    if (translatableDocumentTypesQuery.isLoading || translatableTypeNames.size === 0) {
-      return;
-    }
-    const pruned = form.sanityDocumentTypes.filter((name) => translatableTypeNames.has(name));
-    if (pruned.length === form.sanityDocumentTypes.length) {
-      return;
-    }
-    const nextModes = { ...form.sanityDocumentTypeModes };
-    for (const name of Object.keys(nextModes)) {
-      if (!pruned.includes(name)) {
-        delete nextModes[name];
-      }
-    }
-    onChange({
-      ...form,
-      sanityDocumentTypes: pruned,
-      sanityDocumentTypeModes: nextModes,
-      sanityTargetLocales: [],
-      ...(pruned.length === 0 ? { sanityLanguages: [], sanityLanguagesByType: {} } : {}),
-    });
-  }, [form, onChange, translatableDocumentTypesQuery.isLoading, translatableTypeNames]);
-
   const selectedDocumentTypes = useMemo(
     () => translatableDocumentTypes.filter((type) => form.sanityDocumentTypes.includes(type.name)),
     [form.sanityDocumentTypes, translatableDocumentTypes],
@@ -597,14 +339,7 @@ export function WorkspaceAutomationSanitySettings({
   }
 
   return (
-    <Box
-      display="flex"
-      flexDirection="column"
-      spacing="2u"
-      borderRadius="medium"
-      border="standard"
-      padding="2u"
-    >
+    <Rows spacing="2u">
       <Rows spacing="1u">
         <Label htmlFor="sanity-project">
           <FormattedMessage {...connectorSettingsMessages.sanityProject} />
@@ -1189,6 +924,6 @@ export function WorkspaceAutomationSanitySettings({
         value={form.sanityExistingTranslationPolicy}
         onChange={(policy) => onChange({ ...form, sanityExistingTranslationPolicy: policy })}
       />
-    </Box>
+    </Rows>
   );
 }

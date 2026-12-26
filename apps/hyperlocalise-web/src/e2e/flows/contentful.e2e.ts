@@ -23,6 +23,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { automationsNewPageContentMessages as newPageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-new-page-content.messages";
 import { automationEditorMessages as formMessages } from "@/packages/automations/setting-up-automations/automation-editor.messages";
+import { automationToolsMessages as toolsMessages } from "@/packages/automations/setting-up-automations/automation-tools.messages";
 import { contentfulConnectionPanelMessages as panelMessages } from "@/packages/integrations/connecting-content-systems/contentful-connection-panel.messages";
 import { integrationsPageContentMessages as pageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/integrations-page-content.messages";
 import { db, schema } from "@/lib/database/client";
@@ -38,6 +39,8 @@ import {
   waitForSettledPage,
 } from "../fixtures/browser";
 import {
+  addTool,
+  chooseToolValue,
   chooseFormMenuItem,
   formButton,
   readAutomation,
@@ -228,18 +231,10 @@ describe("Contentful", () => {
       await page
         .getByPlaceholder(uiText(formMessages.instructionsPlaceholder))
         .fill("Translate the published entry.");
-      await chooseFormMenuItem(
-        page,
-        uiText(formMessages.addTool),
-        uiText(formMessages.contentfulTranslate),
-      );
-      await chooseOption(
-        page,
-        page.getByRole("combobox", { name: uiText(formMessages.connectionLabel) }),
-        "Help articles",
-      );
-      const locales = page.getByRole("group", { name: uiText(formMessages.targetLocalesLabel) });
-      await locales.getByRole("button", { name: languageOptionText("fr-FR") }).click();
+      await addTool(page, uiText(formMessages.contentfulTranslate));
+      await chooseToolValue(page, uiText(toolsMessages.connection), "Help articles");
+      await chooseToolValue(page, uiText(toolsMessages.languages), languageOptionText("fr-FR"));
+      await page.keyboard.press("Escape");
       await formButton(page, uiText(newPageMessages.createAutomation)).click();
       await page.waitForURL(/\/automations\/[0-9a-f-]{36}$/, { timeout: 60_000 });
       const automationId = new URL(page.url()).pathname.split("/").at(-1)!;

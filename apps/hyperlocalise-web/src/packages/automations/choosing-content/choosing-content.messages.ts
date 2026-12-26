@@ -200,6 +200,11 @@ export const choosingContentMessages = defineMessages({
     id: "KWLOG1feIp",
     description: "Group of Mailchimp templates in a content tree",
   },
+  existingTranslations: {
+    defaultMessage: "Existing translations",
+    id: "RbjwqJDGlo",
+    description: "Names what happens to translations that a connected tool already has",
+  },
   policySeedEmpty: {
     defaultMessage: "Only empty languages",
     id: "i5DLXs4qms",
