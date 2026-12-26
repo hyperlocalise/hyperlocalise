@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
-import { Hono } from "hono";
+import { Hono, type MiddlewareHandler } from "hono";
 import { validator } from "hono/validator";
 
 import { isProjectMutationAllowed, roleHasCapability } from "@/api/auth/capability-guards";
@@ -834,10 +834,13 @@ async function recordDeliveryChange(
   return loadOtaDelivery(distribution);
 }
 
-export function createOtaDistributionRoutes() {
+/** `auth` says who asks. Iris comes in through go-svc instead of a session (iris-releases.route.ts). */
+export function createOtaDistributionRoutes(
+  auth: MiddlewareHandler<{ Variables: AuthVariables }> = workosAuthMiddleware,
+) {
   return (
     new Hono<{ Variables: AuthVariables }>()
-      .use("*", workosAuthMiddleware)
+      .use("*", auth)
       .get("/", validateProjectParams, async (c) => {
         const resolved = await requireNativeProject(c);
         if ("error" in resolved) {
