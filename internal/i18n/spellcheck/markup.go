@@ -18,7 +18,7 @@ const inlineTagGap = '\f'
 // name their own.
 var spacedTags = func() map[string]bool {
 	tags := map[string]bool{}
-	for _, name := range strings.Fields(`
+	for name := range strings.FieldsSeq(`
 		address article aside blockquote body br button canvas caption center dd
 		details dialog div dl dt fieldset figcaption figure footer form h1 h2 h3
 		h4 h5 h6 head header hr html iframe img input legend li main nav object ol

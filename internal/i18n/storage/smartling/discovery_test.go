@@ -530,10 +530,7 @@ func writeFilesListPageWithTotal(w http.ResponseWriter, offset, limit, itemTotal
 		FileType     string `json:"fileType"`
 		LastUploaded string `json:"lastUploaded"`
 	}
-	end := offset + limit
-	if end > itemTotal {
-		end = itemTotal
-	}
+	end := min(offset+limit, itemTotal)
 	items := make([]item, 0)
 	if offset < itemTotal {
 		for i := offset; i < end; i++ {
@@ -556,10 +553,7 @@ func writeFilesListPageWithTotal(w http.ResponseWriter, offset, limit, itemTotal
 }
 
 func writeProjectsListPage(w http.ResponseWriter, offset, limit, total int) {
-	end := offset + limit
-	if end > total {
-		end = total
-	}
+	end := min(offset+limit, total)
 	items := make([]ProjectListItem, 0)
 	if offset < total {
 		for i := offset; i < end; i++ {

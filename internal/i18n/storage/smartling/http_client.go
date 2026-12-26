@@ -444,10 +444,7 @@ func (t smartlingStringTranslation) value() string {
 }
 
 func (c *HTTPClient) fileUploadTimeout() time.Duration {
-	timeout := defaultFileUploadTimeout
-	if c.timeout > timeout {
-		timeout = c.timeout
-	}
+	timeout := max(c.timeout, defaultFileUploadTimeout)
 	return timeout
 }
 
@@ -797,7 +794,7 @@ func (c *HTTPClient) WriteGlossaryCSV(ctx context.Context, req GlossaryDownloadR
 func splitLocales(values []string) []string {
 	var out []string
 	for _, value := range values {
-		for _, part := range strings.Split(value, ",") {
+		for part := range strings.SplitSeq(value, ",") {
 			if locale := strings.TrimSpace(part); locale != "" {
 				out = append(out, locale)
 			}

@@ -236,16 +236,17 @@ func newLokaliseKeysCmd() *cobra.Command {
 
 // lokaliseKeyLine adds key.<platform> and filename.<platform> fields when platforms differ.
 func lokaliseKeyLine(k lokalise.KeyListItem) string {
-	line := fmt.Sprintf("id=%d key=%s filename=%s platforms=%s", k.ID, k.Name, k.Filename, strings.Join(k.Platforms, ","))
+	var line strings.Builder
+	fmt.Fprintf(&line, "id=%d key=%s filename=%s platforms=%s", k.ID, k.Name, k.Filename, strings.Join(k.Platforms, ","))
 	for _, field := range []struct {
 		name   string
 		values map[string]string
 	}{{"key", k.PlatformNames}, {"filename", k.PlatformFilenames}} {
 		for _, platform := range slices.Sorted(maps.Keys(field.values)) {
-			line += fmt.Sprintf(" %s.%s=%s", field.name, platform, field.values[platform])
+			fmt.Fprintf(&line, " %s.%s=%s", field.name, platform, field.values[platform])
 		}
 	}
-	return line
+	return line.String()
 }
 
 func newLokaliseKeysListCmd() *cobra.Command {

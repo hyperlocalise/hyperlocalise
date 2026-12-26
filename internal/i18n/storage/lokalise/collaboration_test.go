@@ -48,7 +48,7 @@ func TestListTasksPagesAndFilters(t *testing.T) {
 		}
 		_, _ = fmt.Fprint(w, `{"tasks":[]}`)
 	})
-	got, err := client.ListTasks(context.Background(), TaskListInput{ProjectBranch: ProjectBranch{ProjectID: "p", Branch: "dev"}, Title: " Launch ", Statuses: []string{"created", "in_progress"}})
+	got, err := client.ListTasks(context.Background(), TaskListInput{ProjectID: "p", Branch: "dev", Title: " Launch ", Statuses: []string{"created", "in_progress"}})
 	want := []Task{{ID: 7, Title: "Launch", Status: "in_progress", Progress: 40, Type: "translation", Languages: []TaskLanguage{{LanguageISO: "fr"}}}}
 	if err != nil || !reflect.DeepEqual(got, want) {
 		t.Fatalf("tasks = %+v, %v", got, err)

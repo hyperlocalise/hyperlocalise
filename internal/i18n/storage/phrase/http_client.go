@@ -475,8 +475,7 @@ func (c *HTTPClient) doJSON(ctx context.Context, method, path, token string, pay
 
 // phraseRefusal says which call Phrase refused.
 func phraseRefusal(method, path string, err error) error {
-	var refused *tmsapi.Error
-	if errors.As(err, &refused) {
+	if _, ok := errors.AsType[*tmsapi.Error](err); ok {
 		return fmt.Errorf("phrase API %s %s failed: %w", method, path, err)
 	}
 	return err

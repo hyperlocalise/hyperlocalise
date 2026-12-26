@@ -125,13 +125,7 @@ func TestQAModesEdgeCases(t *testing.T) {
 
 			// Check if all expected IDs are present
 			for _, wantID := range tt.wantIDs {
-				found := false
-				for _, gotID := range gotIDs {
-					if gotID == wantID {
-						found = true
-						break
-					}
-				}
+				found := slices.Contains(gotIDs, wantID)
 				if !found {
 					t.Errorf("expected check ID %q, but not found in %v", wantID, gotIDs)
 				}
@@ -139,13 +133,7 @@ func TestQAModesEdgeCases(t *testing.T) {
 
 			// Check for unexpected IDs (excluding pass ID if not in wantIDs)
 			for _, gotID := range gotIDs {
-				expected := false
-				for _, wantID := range tt.wantIDs {
-					if gotID == wantID {
-						expected = true
-						break
-					}
-				}
+				expected := slices.Contains(tt.wantIDs, gotID)
 				if !expected {
 					t.Errorf("unexpected check ID %q in %v", gotID, gotIDs)
 				}

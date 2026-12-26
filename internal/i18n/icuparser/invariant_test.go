@@ -3,6 +3,7 @@ package icuparser
 import (
 	"fmt"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -405,13 +406,7 @@ func TestSelectArgumentInPlaceholders(t *testing.T) {
 		t.Fatalf("ParseInvariant failed: %v", err)
 	}
 
-	found := false
-	for _, p := range inv.Placeholders {
-		if p == "gender" {
-			found = true
-			break
-		}
-	}
+	found := slices.Contains(inv.Placeholders, "gender")
 
 	if !found {
 		t.Errorf("expected 'gender' in placeholders, got %v", inv.Placeholders)
@@ -426,13 +421,7 @@ func TestUnicodePlaceholderInPlaceholders(t *testing.T) {
 		t.Fatalf("ParseInvariant failed: %v", err)
 	}
 
-	found := false
-	for _, p := range inv.Placeholders {
-		if p == "π" {
-			found = true
-			break
-		}
-	}
+	found := slices.Contains(inv.Placeholders, "π")
 
 	if !found {
 		t.Errorf("expected 'π' in placeholders, got %v", inv.Placeholders)
@@ -497,7 +486,7 @@ func TestParseInvariantPlaceholdersBeyondInitialCapacity(t *testing.T) {
 
 	t.Run("repeated", func(t *testing.T) {
 		var b strings.Builder
-		for i := 0; i < occurrences; i++ {
+		for i := range occurrences {
 			if i > 0 {
 				b.WriteByte(' ')
 			}

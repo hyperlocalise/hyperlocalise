@@ -597,9 +597,9 @@ func phraseInitSourceLocale(cmd *cobra.Command, o phraseInitOptions, projectID, 
 func executePhraseLocalesList(cmd *cobra.Command, o phraseLocalesListOptions) error {
 	branch := strings.TrimSpace(o.branch)
 	project := phraseProjectOptions{
-		phraseConnectionOptions: phraseConnectionOptions{tokenEnv: o.tokenEnv, apiBaseURL: o.apiBaseURL},
-		configPath:              o.configPath,
-		projectID:               o.projectID,
+		tokenEnv: o.tokenEnv, apiBaseURL: o.apiBaseURL,
+		configPath: o.configPath,
+		projectID:  o.projectID,
 	}
 	client, in, err := project.client(cmd, "phrase locales list")
 	if err != nil {
@@ -667,9 +667,9 @@ func executePhraseUploadsCleanup(cmd *cobra.Command, o phraseUploadsCleanupOptio
 	}
 	branch := strings.TrimSpace(o.branch)
 	project := phraseProjectOptions{
-		phraseConnectionOptions: phraseConnectionOptions{tokenEnv: o.tokenEnv, apiBaseURL: o.apiBaseURL},
-		configPath:              o.configPath,
-		projectID:               o.projectID,
+		tokenEnv: o.tokenEnv, apiBaseURL: o.apiBaseURL,
+		configPath: o.configPath,
+		projectID:  o.projectID,
 	}
 	client, in, err := project.client(cmd, "phrase uploads cleanup")
 	if err != nil {
@@ -1674,8 +1674,8 @@ func writePhraseDownloadedTranslation(path string, content []byte, force bool) e
 }
 
 func removePhraseDownloadedTranslationOutputs(paths []string) {
-	for i := len(paths) - 1; i >= 0; i-- {
-		_ = os.Remove(paths[i])
+	for _, path := range slices.Backward(paths) {
+		_ = os.Remove(path)
 	}
 }
 

@@ -652,10 +652,8 @@ func (s *Service) execute(ctx context.Context, cases []preparedCase, experiments
 	events := make(chan executionEvent, workerCount*2)
 
 	var wg sync.WaitGroup
-	for i := 0; i < workerCount; i++ {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+	for range workerCount {
+		wg.Go(func() {
 			for {
 				select {
 				case <-ctx.Done():
@@ -686,7 +684,7 @@ func (s *Service) execute(ctx context.Context, cases []preparedCase, experiments
 					}
 				}
 			}
-		}()
+		})
 	}
 
 	go func() {

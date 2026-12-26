@@ -344,8 +344,7 @@ func (e *partialUpsertError) Error() string {
 func (e *partialUpsertError) Unwrap() error { return e.cause }
 
 func sentIndexesFromError(err error) []int {
-	var partial *partialUpsertError
-	if errors.As(err, &partial) {
+	if partial, ok := errors.AsType[*partialUpsertError](err); ok {
 		out := make([]int, len(partial.sentIndexes))
 		copy(out, partial.sentIndexes)
 		return out

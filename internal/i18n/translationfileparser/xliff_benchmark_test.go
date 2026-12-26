@@ -10,7 +10,7 @@ func BenchmarkMarshalXLIFF(b *testing.B) {
 	n := 1000
 	template := generateLargeXLIFF(n)
 	values := map[string]string{}
-	for i := 0; i < n; i++ {
+	for i := range n {
 		values[fmt.Sprintf("u%d", i)] = fmt.Sprintf("translation %d", i)
 	}
 
@@ -40,7 +40,7 @@ func generateLargeXLIFF(n int) []byte {
   <file source-language="en" target-language="fr" datatype="plaintext" original="file.ext">
     <body>
 `)
-	for i := 0; i < n; i++ {
+	for i := range n {
 		fmt.Fprintf(&sb, `      <trans-unit id="u%d">
         <source>source %d</source>
         <target>target %d</target>

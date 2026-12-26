@@ -3,6 +3,7 @@ package runsvc
 import (
 	"context"
 	"errors"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -56,9 +57,7 @@ func newFormatResultsRun(t *testing.T, ext string, parse func([]byte) (map[strin
 		defer run.mu.Unlock()
 		run.lock = file
 		run.lock.RunCompleted = map[string]lockfile.RunCompletion{}
-		for id, completion := range file.RunCompleted {
-			run.lock.RunCompleted[id] = completion
-		}
+		maps.Copy(run.lock.RunCompleted, file.RunCompleted)
 		return nil
 	}
 	svc.translate = func(_ context.Context, req translator.Request) (string, error) {

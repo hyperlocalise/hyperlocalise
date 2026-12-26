@@ -15,7 +15,6 @@ func writeEvalReportFile(t *testing.T, path, mode string, scores []float64) {
 	t.Helper()
 	report := evalsvc.Report{LLMEvaluation: &evalsvc.LLMEvaluation{Enabled: true, Mode: mode, Model: "m", SuccessfulJudges: len(scores)}}
 	for i, score := range scores {
-		score := score
 		report.Runs = append(report.Runs, evalsvc.RunResult{CaseID: string(rune('a' + i)), TargetLocale: "fr", ExperimentID: "e", JudgeAggregateScore: &score})
 	}
 	raw, err := json.Marshal(report)

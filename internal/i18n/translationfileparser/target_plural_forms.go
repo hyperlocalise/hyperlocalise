@@ -2,6 +2,7 @@ package translationfileparser
 
 import (
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/pluralrules"
@@ -21,12 +22,7 @@ var pluralCategoryOrder = []string{
 }
 
 func isPluralCategory(name string) bool {
-	for _, category := range pluralCategoryOrder {
-		if category == name {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(pluralCategoryOrder, name)
 }
 
 // targetOnlyPluralCategories returns, in CLDR order, the categories a file's plural does

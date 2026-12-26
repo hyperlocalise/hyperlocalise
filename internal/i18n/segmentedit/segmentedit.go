@@ -11,6 +11,7 @@ package segmentedit
 
 import (
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -43,10 +44,8 @@ func SplitJoinKey(key string) (keys []string, ok bool) {
 		return nil, false
 	}
 	keys = strings.Split(key, JoinKeyInfix)
-	for _, part := range keys {
-		if part == "" {
-			return nil, false
-		}
+	if slices.Contains(keys, "") {
+		return nil, false
 	}
 	return keys, len(keys) >= 2
 }

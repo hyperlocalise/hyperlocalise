@@ -2,6 +2,7 @@ package translationfileparser
 
 import (
 	"encoding/json"
+	"maps"
 	"regexp"
 	"sort"
 	"strings"
@@ -11,9 +12,9 @@ import (
 // ImportOptions are per-file parse filters applied at ingest.
 // The JSON shape is shared with the web app import-settings column.
 type ImportOptions struct {
-	HTML  HTMLImportOptions  `json:"html,omitempty"`
-	JSON  JSONImportOptions  `json:"json,omitempty"`
-	Excel ExcelImportOptions `json:"excel,omitempty"`
+	HTML  HTMLImportOptions  `json:"html"`
+	JSON  JSONImportOptions  `json:"json"`
+	Excel ExcelImportOptions `json:"excel"`
 }
 
 // HTMLImportOptions filters HTML files and HTML string values.
@@ -51,7 +52,7 @@ type JSONImportOptions struct {
 type ExcelImportOptions struct {
 	// When false, row 0 is data. When true or omitted with a scheme, row 0 is a header.
 	FirstLineContainsHeader *bool             `json:"firstLineContainsHeader,omitempty"`
-	Columns                 ExcelColumnScheme `json:"columns,omitempty"`
+	Columns                 ExcelColumnScheme `json:"columns"`
 	// HeadersFooters reads the text printed at the top and bottom of each page. It does not
 	// change how columns are read, so it does not make the options active on its own.
 	HeadersFooters bool `json:"headersFooters,omitempty"`
@@ -270,9 +271,7 @@ func applyContentSubfiltersByKey(entries map[string]IngestEntry, htmlSubfilter, 
 
 func htmlSkipElementSet(extra []string) map[string]bool {
 	skip := make(map[string]bool, len(htmlSkipElements)+len(extra))
-	for tag, value := range htmlSkipElements {
-		skip[tag] = value
-	}
+	maps.Copy(skip, htmlSkipElements)
 	for _, raw := range extra {
 		tag := normalizeHTMLExcludedElement(raw)
 		if tag != "" {
