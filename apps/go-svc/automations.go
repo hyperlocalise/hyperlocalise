@@ -132,9 +132,26 @@ func (api *automationAPI) register(mux *http.ServeMux, verifier SessionVerifier)
 	route("GET "+visual+"/{visualWorkflowId}/runs/{runId}", bindActor(api, (*automationAPI).getVisualWorkflowRun))
 	api.registerWorkflowEditor(route)
 	api.registerKnowledgeFiles(route)
+	api.registerAssistant(mux, verifier)
 }
 
 func (api *automationAPI) handle(fn func(*http.Request, automationActor) (any, int, error)) http.Handler {
+	return api.authorized(automationRequestTimeout, func(w http.ResponseWriter, r *http.Request, actor automationActor) {
+		value, status, err := fn(r, actor)
+		if err != nil {
+			writeAutomationError(w, r, "handle", err)
+			return
+		}
+		if status == http.StatusNoContent {
+			w.WriteHeader(status)
+			return
+		}
+		automationJSON(r.Context(), w, status, value)
+	})
+}
+
+// authorized runs fn for someone who may manage automations, and gives them the time it may take.
+func (api *automationAPI) authorized(timeout time.Duration, fn func(http.ResponseWriter, *http.Request, automationActor)) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		if denyBrowserMutation(r) {
@@ -145,7 +162,7 @@ func (api *automationAPI) handle(fn func(*http.Request, automationActor) (any, i
 			writeAutomationError(w, r, "availability", automationFailure(503, "automations_unavailable", "Automations service unavailable"))
 			return
 		}
-		ctx, cancel := context.WithTimeout(r.Context(), automationRequestTimeout)
+		ctx, cancel := context.WithTimeout(r.Context(), timeout)
 		defer cancel()
 		r = r.WithContext(ctx)
 		claims, ok := ctx.Value(authContextKey{}).(AuthClaims)
@@ -166,16 +183,7 @@ func (api *automationAPI) handle(fn func(*http.Request, automationActor) (any, i
 		case http.MethodPost, http.MethodPatch, http.MethodPut:
 			r.Body = http.MaxBytesReader(w, r.Body, automationBodyLimit)
 		}
-		value, status, err := fn(r, actor)
-		if err != nil {
-			writeAutomationError(w, r, "handle", err)
-			return
-		}
-		if status == http.StatusNoContent {
-			w.WriteHeader(status)
-			return
-		}
-		automationJSON(ctx, w, status, value)
+		fn(w, r, actor)
 	})
 }
 
