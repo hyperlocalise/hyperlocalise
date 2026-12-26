@@ -248,7 +248,7 @@ func TestEditorFilesStayInObjectStorage(t *testing.T) {
 	service, s3, blobs := newStoredFileTestService(t, pool)
 	objects, err := service.objects.WithDefault(storedFileProviderVercelBlob)
 	require.NoError(t, err)
-	api := &editorCatAPI{editorCatCore: editorCatCore{Pool: pool}, objects: objects}
+	api := &editorCatAPI{Pool: pool, objects: objects}
 
 	_, url, err := api.insertOrgEditorStoredFile(t.Context(), editorCatActor{OrganizationID: "org_1", UserID: "user_1"}, nil, "a.png", []byte("png"), "image/png", nil)
 	require.NoError(t, err)

@@ -139,8 +139,7 @@ func memoryAlignTooLarge() error {
 }
 
 func memoryAlignReadFailure(err error) error {
-	var tooLarge *http.MaxBytesError
-	if errors.As(err, &tooLarge) {
+	if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
 		return memoryAlignTooLarge()
 	}
 	return invalidMemory()

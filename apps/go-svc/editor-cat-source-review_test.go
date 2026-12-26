@@ -277,7 +277,7 @@ func TestSourceReviewSplitAndJoinKeepTheApproval(t *testing.T) {
 	requireSourceReview(t, scope)
 	fileID, ids := mustSegmentEditParagraphs(t, scope, segmentEditTestPath, "One. Two.", "Three")
 	approveSourceText(t, scope, ids[0])
-	status, body := postSegmentEdit(api, scope, "split", ids[0], intPtr(len("One. ")), false)
+	status, body := postSegmentEdit(api, scope, "split", ids[0], new(len("One. ")), false)
 	require.Equal(t, http.StatusOK, status, body)
 	first := segmentEditKeyID(t, scope, fileID, "word/document.xml#1#srx.0")
 	second := segmentEditKeyID(t, scope, fileID, "word/document.xml#1#srx.1")

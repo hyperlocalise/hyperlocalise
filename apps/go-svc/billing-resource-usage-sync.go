@@ -85,11 +85,9 @@ func syncWorkspaceResourceUsage(ctx context.Context, pool dictionaryPool, client
 	errs := make([]error, len(workspaceResourceFeatureOrder))
 	var wg sync.WaitGroup
 	for i, featureID := range workspaceResourceFeatureOrder {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 			results[i], errs[i] = syncWorkspaceResourceFeature(ctx, pool, client, organizationID, featureID, usage.forFeature(featureID))
-		}()
+		})
 	}
 	wg.Wait()
 	if err := errors.Join(errs...); err != nil {

@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -200,9 +201,7 @@ func TestQualitySampleStart(t *testing.T) {
 		f := newSampleFixture(t)
 		body := func(changes map[string]any) map[string]any {
 			full := map[string]any{"targetLocale": "fr", "percent": 10, "reviewerUserId": f.reviewer}
-			for key, value := range changes {
-				full[key] = value
-			}
+			maps.Copy(full, changes)
 			return full
 		}
 		for _, changes := range []map[string]any{

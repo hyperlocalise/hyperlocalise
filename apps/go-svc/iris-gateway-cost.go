@@ -10,6 +10,7 @@ import (
 	"math"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -261,10 +262,8 @@ type irisGenerationCollector struct {
 func (c *irisGenerationCollector) add(id string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	for _, seen := range c.ids {
-		if seen == id {
-			return
-		}
+	if slices.Contains(c.ids, id) {
+		return
 	}
 	c.ids = append(c.ids, id)
 }

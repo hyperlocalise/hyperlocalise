@@ -208,8 +208,7 @@ func TestNativeProjectWorkflowActionsAllowTranslatorsToCreateJobs(t *testing.T) 
 	} {
 		_, _, err = fn(req, translator)
 		require.Error(t, err)
-		var failure *projectError
-		if errors.As(err, &failure) {
+		if failure, ok := errors.AsType[*projectError](err); ok {
 			require.NotEqual(t, http.StatusForbidden, failure.status)
 		}
 	}

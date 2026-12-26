@@ -368,14 +368,14 @@ func resolveLinkedDomainIdentity(raw string) (domainKey, slug, source string, er
 	digest := sha256.Sum256([]byte(host))
 	base := regexp.MustCompile(`[^a-z]+`).ReplaceAllString(host, "-")
 	base = strings.Trim(base, "-")
-	suffix := ""
+	var suffix strings.Builder
 	for _, b := range digest[:] {
-		suffix += string(rune('a' + int(b)%26))
-		if len(suffix) == 6 {
+		suffix.WriteString(string(rune('a' + int(b)%26)))
+		if len(suffix.String()) == 6 {
 			break
 		}
 	}
-	slug = base + "-" + suffix
+	slug = base + "-" + suffix.String()
 	if base == "" {
 		return "", "", "", errors.New("empty_slug")
 	}
@@ -671,10 +671,7 @@ func linkedDomainProjectIdentifierCandidate(attempt int, base string) string {
 		return base
 	}
 	suffix := fmt.Sprint(attempt)
-	maxBase := 10 - len(suffix)
-	if maxBase < 1 {
-		maxBase = 1
-	}
+	maxBase := max(10-len(suffix), 1)
 	if len(base) > maxBase {
 		base = base[:maxBase]
 	}
@@ -1005,12 +1002,7 @@ func (api *linkedDomainAPI) suggestMarkets(ctx context.Context, a workspaceActor
 }
 
 func containsResearchMarketID(ids []string, id string) bool {
-	for _, candidate := range ids {
-		if candidate == id {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(ids, id)
 }
 
 func (api *linkedDomainAPI) researchMarket(ctx context.Context, domain string, market researchMarket) (researchMarketVisibilityResponse, error) {
@@ -1031,7 +1023,7 @@ func localeLanguage(value string) string {
 	if value == "" || value == "x-default" {
 		return ""
 	}
-	part := strings.Split(value, "-")[0]
+	part, _, _ := strings.Cut(value, "-")
 	if regexp.MustCompile(`^[a-z]{2,3}$`).MatchString(part) {
 		return part
 	}

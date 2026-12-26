@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -332,7 +333,6 @@ func (api *pipesAPI) listPipes(r *http.Request, actor pipesActor) (any, int, err
 	group, ctx := errgroup.WithContext(r.Context())
 	var mu sync.Mutex
 	for i, slug := range pipesProviderSlugs {
-		i, slug := i, slug
 		group.Go(func() error {
 			status, err := api.connectionStatus(ctx, actor, slug)
 			if err != nil {
@@ -588,12 +588,7 @@ func normalizePipesAuthMethods[T ~string](methods []T) []string {
 }
 
 func pipesSupportsOAuth(availability pipesAvailability) bool {
-	for _, method := range availability.SupportedAuthMethods {
-		if method == "oauth" {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(availability.SupportedAuthMethods, "oauth")
 }
 
 // pipesReturnTo is where the provider's sign-in page sends the person back to. Like the web

@@ -196,7 +196,7 @@ func TestRecommendTranslationZero(t *testing.T) {
 	})
 
 	t.Run("grounds the prompt in project concordance", func(t *testing.T) {
-		api := &editorCatAPI{editorCatCore: editorCatCore{Pool: &scriptPool{steps: []dbStep{
+		api := &editorCatAPI{Pool: &scriptPool{steps: []dbStep{
 			{op: opQueryRow, scan: []any{""}},    // AI is on for the project.
 			{op: opQueryRow, scan: []any{false}}, // The workspace isn't on a machine translation engine.
 			{op: opQueryRow, scan: []any{"Checkout", "Selling shoes"}},
@@ -210,7 +210,7 @@ func TestRecommendTranslationZero(t *testing.T) {
 			// id, memory, source, target, context key, memory name, needs review: the score is computed
 			// from the sources.
 			{op: opQuery, table: [][]any{{"e1", "m1", "Hello", "Bonjour", "", "Product", false}}},
-		}}}}
+		}}}
 		text := &stubIrisText{reply: `{"suggestion":"Commander","reasoning":"Terme du glossaire."}`}
 		meter := &stubIrisMeter{features: true, tokens: true}
 		api.ai = &irisGenerationAPI{text: text, meter: meter}
@@ -228,11 +228,11 @@ func TestRecommendTranslationZero(t *testing.T) {
 
 	t.Run("prefers preloaded concordance over the database", func(t *testing.T) {
 		// Only the project row is scripted: any concordance query fails the test.
-		api := &editorCatAPI{editorCatCore: editorCatCore{Pool: &scriptPool{steps: []dbStep{
+		api := &editorCatAPI{Pool: &scriptPool{steps: []dbStep{
 			{op: opQueryRow, scan: []any{""}},    // AI is on for the project.
 			{op: opQueryRow, scan: []any{false}}, // The workspace isn't on a machine translation engine.
 			{op: opQueryRow, scan: []any{"Checkout", ""}},
-		}}}}
+		}}}
 		text := &stubIrisText{reply: `{"suggestion":"Commander","reasoning":"ok"}`}
 		api.ai = &irisGenerationAPI{text: text}
 		req := catReq(http.MethodPost, "/", `{"sourcePath":"a.json","targetLocale":"fr-FR","sourceLocale":"en-US","key":"hello","sourceText":"Hello","glossaryTerms":[{"sourceTerm":"Hello","targetTerm":"Bonjour","targetLocale":"fr-FR"}],"translationMemoryMatches":[]}`)
@@ -366,7 +366,7 @@ func TestEditorCatRecommendationFromMachineTranslation(t *testing.T) {
 func TestEditorCatLongRouteExtendsWriteDeadline(t *testing.T) {
 	for timeout, extended := range map[time.Duration]bool{editorCatRequestTimeout: false, editorCatRecommendationTimeout: true} {
 		w := &writeDeadlineRecorder{ResponseWriter: httptest.NewRecorder()}
-		api := &editorCatAPI{editorCatCore: editorCatCore{Pool: &scriptPool{}}}
+		api := &editorCatAPI{Pool: &scriptPool{}}
 		api.handleWithLimits(editorCatBodyLimit, timeout, api.recommendTranslation, editorScopeClosed).
 			ServeHTTP(w, catReq(http.MethodPost, "/", editorCatRecommendationRequestBody()))
 		require.Equal(t, extended, !w.deadline.IsZero())

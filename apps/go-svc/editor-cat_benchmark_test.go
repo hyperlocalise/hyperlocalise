@@ -104,7 +104,7 @@ func BenchmarkParseEditorCatQueueQuery(b *testing.B) {
 func BenchmarkRewriteHashedHTMLSegmentKeys(b *testing.B) {
 	var html strings.Builder
 	html.WriteString("<html><body>")
-	for i := 0; i < 40; i++ {
+	for i := range 40 {
 		fmt.Fprintf(&html, "<p>Paragraph %d with enough text to hash.</p>", i)
 	}
 	html.WriteString("</body></html>")

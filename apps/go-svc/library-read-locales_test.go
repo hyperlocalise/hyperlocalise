@@ -477,7 +477,7 @@ func TestLanguageLimitFindsOnlyItsLanguagesInIris(t *testing.T) {
 
 func TestLanguageLimitReadsOnlyItsLanguagesInTheEditorPanels(t *testing.T) {
 	forEachLanguageLimit(t, "translator", "translator", func(t *testing.T, scope *testenv.Scope) {
-		api := &editorCatAPI{editorCatCore: editorCatCore{Pool: scope.Pool}, membership: scope.Membership("translator")}
+		api := &editorCatAPI{Pool: scope.Pool, membership: scope.Membership("translator")}
 		_, frenchID, germanID := seedMemoryInTwoLanguages(t, scope)
 		seedGlossaryInTwoLanguages(t, scope)
 		segment := func(id string) *httptest.ResponseRecorder {
@@ -517,7 +517,7 @@ func TestLanguageLimitReadsOnlyItsLanguagesInTheEditorPanels(t *testing.T) {
 // The editor opens what the memory and glossary pages open: shares on two projects add up there too.
 func TestEditorPanelsFollowOtherWaysIntoALibrary(t *testing.T) {
 	forEachLanguageLimit(t, "translator", "translator", func(t *testing.T, scope *testenv.Scope) {
-		api := &editorCatAPI{editorCatCore: editorCatCore{Pool: scope.Pool}, membership: scope.Membership("translator")}
+		api := &editorCatAPI{Pool: scope.Pool, membership: scope.Membership("translator")}
 		memoryID, frenchID, _ := seedMemoryInTwoLanguages(t, scope)
 		glossary := seedGlossaryInTwoLanguages(t, scope)
 		path := func(suffix string) string { return editorCatPathFor(scope, "/files/detail/cat/"+suffix) }

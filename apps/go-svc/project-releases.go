@@ -105,8 +105,7 @@ func forwardReleases(ctx context.Context, r *http.Request, actor projectActor, t
 	// Read first, so that a body over the limit is told apart from a lost connection.
 	body, err := io.ReadAll(r.Body)
 	if err != nil {
-		var tooLarge *http.MaxBytesError
-		if errors.As(err, &tooLarge) {
+		if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
 			return nil, 0, projectFailure(http.StatusRequestEntityTooLarge, "request_body_too_large", "The request is too large")
 		}
 		return nil, 0, err

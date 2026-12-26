@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"maps"
 	"net/http"
 	"path"
 	"slices"
@@ -583,9 +584,7 @@ func applySegmentEditPlan(ctx context.Context, tx pgx.Tx, actor editorCatActor, 
 			}
 		}
 	}
-	for name, tag := range segmentedit.JoinMarkerTags(editorCatSegmentEditMaxPieces) {
-		tagPool[name] = tag
-	}
+	maps.Copy(tagPool, segmentedit.JoinMarkerTags(editorCatSegmentEditMaxPieces))
 
 	// Pieces of approved source text stay approved, and a join is approved when both parts are.
 	var approved bool

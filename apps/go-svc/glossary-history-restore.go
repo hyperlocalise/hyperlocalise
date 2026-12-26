@@ -219,9 +219,7 @@ func glossaryNothingToRestore() error {
 // fields are named like the record's JSON fields.
 func overlayGlossaryValues(record any, values map[string]any) error {
 	present := map[string]any{}
-	for field, value := range values {
-		present[field] = value
-	}
+	maps.Copy(present, values)
 	raw, err := json.Marshal(present)
 	if err != nil {
 		return err

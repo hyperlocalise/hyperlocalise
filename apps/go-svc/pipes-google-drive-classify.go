@@ -222,7 +222,7 @@ func parseDriveLocaleTag(raw string) (driveLocaleTag, bool) {
 // language, or to a language with a script. The list comes from Intl itself (Node 26).
 var driveShortLanguageAliases = func() map[string]struct{} {
 	set := map[string]struct{}{}
-	for _, code := range strings.Fields(`
+	for code := range strings.FieldsSeq(`
 	aar abk adp afr aka alb als amh ara arb arg arm asm ava ave aym ayr aze azj bak bam baq bel ben 
 	bis bod bos bre bul bur cat ces cha che chi chu chv cls cmn cnr cor cos cre cwd cym cze dan deu 
 	div drh drw dut dzo ekk ell eng epo esk est eus ewe fao fas fat fij fin fra fre fry fuc ful gaz 

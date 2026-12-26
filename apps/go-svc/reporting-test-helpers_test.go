@@ -196,8 +196,6 @@ func mustReportingSummary(t *testing.T, scope *testenv.Scope, rows []reportingSu
 	require.NoError(t, err)
 }
 
-func some[T any](v T) *T { return &v }
-
 // reportingSendRaw sends a request to a mux with no session and no service token.
 func reportingSendRaw(t *testing.T, mux *http.ServeMux, method, path, body string) (int, map[string]any) {
 	t.Helper()

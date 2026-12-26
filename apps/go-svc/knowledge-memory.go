@@ -109,8 +109,7 @@ func (api *knowledgeMemoryAPI) handleWith(mutation bool, bodyLimit int64, timeou
 // knowledgeMemoryAccessError keeps the status and code of a refusal by the workspace actor lookup,
 // which answers with a workspaceError. Without this it would be an internal error.
 func knowledgeMemoryAccessError(err error) error {
-	var access *workspaceError
-	if errors.As(err, &access) {
+	if access, ok := errors.AsType[*workspaceError](err); ok {
 		return knowledgeMemoryFailure(access.status, access.code, access.message)
 	}
 	return mapOrganizationAccessError(err, knowledgeMemoryFailure)
@@ -146,8 +145,6 @@ func writeKnowledgeMemoryError(w http.ResponseWriter, r *http.Request, err error
 func canUpdateKnowledgeMemory(role string) bool {
 	return role == "admin" || role == "localization_manager"
 }
-
-func stringPointer(value string) *string { return &value }
 
 func javascriptTrim(value string) string {
 	return strings.TrimFunc(value, func(r rune) bool { return unicode.IsSpace(r) || r == '\uFEFF' })

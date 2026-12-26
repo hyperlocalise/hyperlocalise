@@ -61,8 +61,7 @@ func (api *projectAPI) projectCopyInput(ctx context.Context, actor projectActor,
 		override.TargetLocales = &req.TargetLocales
 	}
 	input, err := projecttemplate.ProjectInputFromFields(fields, override)
-	var validation projecttemplate.ValidationError
-	if errors.As(err, &validation) {
+	if validation, ok := errors.AsType[projecttemplate.ValidationError](err); ok {
 		return nativeproject.Input{}, "", projectFailureDetails(http.StatusBadRequest, "invalid_project_payload",
 			validation.Message, map[string]any{"field": validation.Field})
 	}

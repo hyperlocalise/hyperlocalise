@@ -23,7 +23,7 @@ func TestSyncLogConcurrentWriter(t *testing.T) {
 		t.Skip("run by TestConcurrentWritersAcrossCodebases in internal/synclog")
 	}
 	pool := testenv.NewPool(t)
-	api := &editorCatAPI{editorCatCore: editorCatCore{Pool: pool}}
+	api := &editorCatAPI{Pool: pool}
 	actor := editorCatActor{UserID: os.Getenv("SYNC_LOG_USER"), OrganizationID: os.Getenv("SYNC_LOG_ORG"), OrganizationSlug: "sync-log", Role: "admin"}
 	project := editorCatProject{ID: projectID, Source: "native", SourceLocale: "en"}
 	keys := strings.Split(os.Getenv("SYNC_LOG_KEYS"), ",")

@@ -90,7 +90,7 @@ func TestLoadConcordance(t *testing.T) {
 }
 
 func TestListActivityLogsQuery(t *testing.T) {
-	api := &editorCatAPI{editorCatCore: editorCatCore{Pool: errorPool{err: errors.New("db")}}}
+	api := &editorCatAPI{Pool: errorPool{err: errors.New("db")}}
 	actor := editorCatActor{OrganizationID: "org", OrganizationSlug: "acme", Role: "admin"}
 	project := editorCatProject{ID: "project", Source: "native"}
 

@@ -290,13 +290,11 @@ func TestMemoryEntryConcurrentCreateConflicts(t *testing.T) {
 	start := make(chan struct{})
 	var wg sync.WaitGroup
 	for i := range attempts {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 			<-start
 			rec := memoryRequest(api, scope, http.MethodPost, path, body)
 			codes[i], bodies[i] = rec.Code, rec.Body.String()
-		}()
+		})
 	}
 	close(start)
 	wg.Wait()

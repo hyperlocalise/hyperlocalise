@@ -307,7 +307,7 @@ func TestRequestLogCarriesHandlerOutcome(t *testing.T) {
 
 func findLogEntryPrefix(t *testing.T, buf *bytes.Buffer, prefix string) map[string]any {
 	t.Helper()
-	for _, line := range strings.Split(strings.TrimSpace(buf.String()), "\n") {
+	for line := range strings.SplitSeq(strings.TrimSpace(buf.String()), "\n") {
 		if line == "" {
 			continue
 		}

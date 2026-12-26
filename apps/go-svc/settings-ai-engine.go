@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"maps"
 	"net/http"
 )
 
@@ -57,9 +58,7 @@ func (api *settingsAPI) disconnectAIEngineKey(r *http.Request, actor organizatio
 
 func (api *settingsAPI) runAIEngineWorkflow(ctx context.Context, actor organizationActor, action string, extra map[string]any) (any, int, error) {
 	payload := map[string]any{}
-	for key, value := range extra {
-		payload[key] = value
-	}
+	maps.Copy(payload, extra)
 	// Who asks comes from the session, so it wins over the request.
 	payload["organizationId"] = actor.OrganizationID
 	payload["userId"] = actor.UserID
@@ -79,8 +78,7 @@ func runSettingsWorkflow(ctx context.Context, run settingsWorkflow, path, action
 		}
 	}
 	value, status, err := run(ctx, action, payload)
-	var failure *projectError
-	if errors.As(err, &failure) {
+	if failure, ok := errors.AsType[*projectError](err); ok {
 		settings := &settingsError{status: failure.status, code: failure.code, message: failure.message}
 		if failure.details != nil {
 			settings.details = failure.details

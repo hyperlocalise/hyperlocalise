@@ -86,7 +86,7 @@ func TestHarmoniaSaveMatchesREST(t *testing.T) {
 	tx, err := f.scope.Pool.Begin(ctx)
 	require.NoError(t, err)
 	defer func() { _ = tx.Rollback(ctx) }()
-	api := editorCatAPI{editorCatCore: editorCatCore{Pool: tx}}
+	api := editorCatAPI{Pool: tx}
 	actor := editorCatActor{UserID: f.scope.UserID, OrganizationID: f.scope.OrganizationID, Role: "admin"}
 	project := editorCatProject{ID: f.scope.ProjectID, Source: "native"}
 	body := `{"sourcePath":"` + f.path + `","externalStringId":"` + f.keyID + `","targetLocale":"fr","text":"Bonjour"}`
@@ -235,7 +235,7 @@ func TestHarmoniaGroupSaveUndoesAsOneOperation(t *testing.T) {
         where translation_key_id=any($1::uuid[])`, []string{f.keyID, copyID}).Scan(&operations, &revisions, &operationID))
 	require.Equal(t, []int{1, 2}, []int{operations, revisions})
 
-	api := editorCatAPI{editorCatCore: editorCatCore{Pool: f.scope.Pool}}
+	api := editorCatAPI{Pool: f.scope.Pool}
 	actor := editorCatActor{UserID: f.scope.UserID, OrganizationID: f.scope.OrganizationID, Role: "admin"}
 	r := httptest.NewRequest("POST", "/", nil)
 	r.SetPathValue("operationId", operationID)
