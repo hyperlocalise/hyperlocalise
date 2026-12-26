@@ -120,14 +120,20 @@ export const contentEditorShortcutsDialogMessages = defineMessages({
     description: "Keyboard shortcuts dialog row for copying the source text into the translation",
   },
   splitSegment: {
-    defaultMessage: "Split segment",
-    id: "t0DpS7pcHq",
+    defaultMessage: "Split string",
+    id: "UnRTXkWAMY",
     description: "Keyboard shortcuts dialog row for splitting the current segment in two",
   },
   joinSegmentWithNext: {
-    defaultMessage: "Join with next segment",
-    id: "u8gTkSF8qC",
+    defaultMessage: "Join with next string",
+    id: "GZtzmKC7nF",
     description: "Keyboard shortcuts dialog row for joining the current segment with the next one",
+  },
+  switchLetterCase: {
+    defaultMessage: "Switch between small and capital letters",
+    id: "PddF17gtzK",
+    description:
+      "Keyboard shortcuts dialog row for changing the selected text, or the word at the cursor, to small letters, a first capital or all capitals",
   },
   dictate: {
     defaultMessage: "Dictate the translation",

@@ -180,7 +180,7 @@ export const MobileEmptyQueue: Story = {
 
     const canvas = within(canvasElement);
 
-    await expect(canvas.getByText("No segments in queue.")).toBeInTheDocument();
+    await expect(canvas.getByText("No strings in queue.")).toBeInTheDocument();
   },
 };
 

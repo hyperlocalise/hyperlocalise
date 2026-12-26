@@ -396,7 +396,7 @@ describe("ProjectFilesPageContent CAT entry UX", () => {
 
     expect(
       screen.getByText(
-        "ja-JP is not a target locale for this file. Double-click a file or use Open editor to edit vi.",
+        "ja-JP is not a target language for this file. Double-click a file or use Open editor to edit vi.",
       ),
     ).toBeInTheDocument();
   });

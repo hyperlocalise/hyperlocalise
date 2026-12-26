@@ -217,9 +217,9 @@ export const qaMessages = defineMessages({
   },
   qualityEstimateHelp: {
     defaultMessage:
-      "In project QA scans, AI reviews every translated segment the way an MQM reviewer would: it marks each error's words with a dimension and severity, and scores the segment from 0 to 100. Each marked error becomes a finding that counts toward the quality score. A segment scored below the project's estimation threshold with no marked error gets one finding for the whole segment. Unchanged segments reuse their earlier review. If the estimator stops part-way, older estimate findings stay open and the scan notes that estimates were incomplete.",
+      "In project QA scans, AI reviews every translated string the way an MQM reviewer would: it marks each error's words with a dimension and severity, and scores the string from 0 to 100. Each marked error becomes a finding that counts toward the quality score. A string scored below the project's estimation threshold with no marked error gets one finding for the whole string. Unchanged strings reuse their earlier review. If the estimator stops part-way, older estimate findings stay open and the scan notes that estimates were incomplete.",
     description: "Help for the quality estimate QA check in project settings",
-    id: "VzFNnzTsHg",
+    id: "4Iqhw+wHXP",
   },
   explainError: {
     defaultMessage: "Couldn't explain this finding. Try again.",

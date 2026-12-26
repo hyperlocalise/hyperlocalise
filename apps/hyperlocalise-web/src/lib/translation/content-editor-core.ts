@@ -92,8 +92,9 @@ export type ContentEditorSegmentConcordance = {
 };
 
 /**
- * The same matches for someone who may only look things up: no links into the glossaries, and
- * no editing or deleting of memory entries.
+ * The same matches for someone who may only look things up: no links into the glossaries, no notes
+ * on single terms, which were written for people who can open the glossary, and no editing or
+ * deleting of memory entries.
  */
 export function toLookupOnlyConcordance(
   concordance: ContentEditorSegmentConcordance,
@@ -104,6 +105,8 @@ export function toLookupOnlyConcordance(
       ...concept,
       glossaryUrl: undefined,
       conceptUrl: undefined,
+      sourceTerms: concept.sourceTerms.map(withoutNote),
+      targetTerms: concept.targetTerms.map(withoutNote),
     })),
     translationMemoryMatches: concordance.translationMemoryMatches.map((match) => ({
       ...match,
@@ -112,6 +115,10 @@ export function toLookupOnlyConcordance(
       segmentRef: undefined,
     })),
   };
+}
+
+function withoutNote(term: ContentEditorGlossaryConceptTerm): ContentEditorGlossaryConceptTerm {
+  return { ...term, note: undefined };
 }
 
 function toCatGlossaryTerm(match: NormalizedGlossaryMatch): ContentEditorGlossaryTerm {
@@ -272,6 +279,7 @@ function toCatGlossaryConcept(
       primaryTerm: concept.primaryTerm || match.sourceTerm,
       subject: concept.subject,
       definition: concept.definition ?? match.description,
+      note: concept.note,
       translatable: concept.translatable ?? true,
       sourceTerms: concept.sourceTerms.map(toCatGlossaryConceptTerm),
       targetTerms: concept.targetTerms.map(toCatGlossaryConceptTerm),

@@ -71,8 +71,8 @@ export const issueSheetPageContentMessages = defineMessages({
     description: "Table column header for issue type",
   },
   columnLocale: {
-    defaultMessage: "Locale",
-    id: "ou63JKkZ6w",
+    defaultMessage: "Language",
+    id: "ONYdOkNhwb",
     description: "Table column header for target locale",
   },
   columnLink: {

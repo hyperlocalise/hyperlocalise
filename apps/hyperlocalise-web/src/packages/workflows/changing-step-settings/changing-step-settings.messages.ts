@@ -98,8 +98,8 @@ export const changingStepSettingsMessages = defineMessages({
     description: "Enable locale-aware comparison",
   },
   compareLocale: {
-    defaultMessage: "Locale",
-    id: "O+MFwwsPPs",
+    defaultMessage: "Language",
+    id: "jXm29gqm0y",
     description: "Compare locale input label",
   },
   compareSensitivity: {
@@ -1052,14 +1052,14 @@ export const changingStepSettingsMessages = defineMessages({
     description: "Placeholder for the optional output filename of a file conversion",
   },
   fileConvertLocalePlaceholder: {
-    defaultMessage: "Preserve source locale",
-    id: "CIcsaiziRl",
+    defaultMessage: "Preserve source language",
+    id: "QzoAEAvO71",
     description: "Placeholder for the optional locale of a file conversion",
   },
   localizationTargetLocalesHint: {
     defaultMessage:
-      "Separate locales with commas. Leave empty for every target locale of the project.",
-    id: "o6AEWOMRJB",
+      "Separate languages with commas. Leave empty for every target language of the project.",
+    id: "zLZoo7zEs9",
     description: "Help text under the target locales setting",
   },
   createTranslationJobSourceString: {
@@ -1073,8 +1073,8 @@ export const changingStepSettingsMessages = defineMessages({
     description: "Stored file source option on the create translation job step",
   },
   createTranslationJobTargetLocalesHint: {
-    defaultMessage: "Separate one or more target locales with commas.",
-    id: "fCJqBOlPJw",
+    defaultMessage: "Separate one or more target languages with commas.",
+    id: "1FQRRYqyXb",
     description: "Target locale help on the create translation job step",
   },
   createTranslationJobContextOverridesHint: {
@@ -1282,8 +1282,8 @@ export const changingStepSettingsMessages = defineMessages({
     description: "Help text on the update job step",
   },
   pickAssigneeLocaleHint: {
-    defaultMessage: "One locale, or several for a job in many locales.",
-    id: "LAxJwBLxhc",
+    defaultMessage: "One language, or several for a job in many languages.",
+    id: "zuEa2nyKWD",
     description: "Help text under the pick assignee locale input",
   },
   pickAssigneeSizeHint: {

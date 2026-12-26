@@ -67,8 +67,8 @@ export const memoryHeaderMessages = defineMessages({
     description: "How many entries the translation memory holds, in the page header",
   },
   noLocaleCoverage: {
-    defaultMessage: "No locales recorded",
-    id: "h6Fr6KBFhO",
+    defaultMessage: "No languages recorded",
+    id: "TNUL2bWgr/",
     description: "Fallback when translation memory has no locale coverage",
   },
   projectUsageCount: {

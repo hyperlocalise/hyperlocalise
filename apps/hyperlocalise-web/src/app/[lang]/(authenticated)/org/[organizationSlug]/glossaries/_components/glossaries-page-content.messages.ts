@@ -46,8 +46,8 @@ export const glossariesPageContentMessages = defineMessages({
     description: "Validation error when the create glossary name field is empty",
   },
   targetLocaleRequired: {
-    defaultMessage: "Select one target locale.",
-    id: "e6smNOOIBO",
+    defaultMessage: "Select one target language.",
+    id: "28py6r6/rR",
     description: "Validation error when no target locale is selected for a new glossary",
   },
 });

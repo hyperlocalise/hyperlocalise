@@ -21,8 +21,8 @@ export const domainListMessages = defineMessages({
     description: "Domains list page heading",
   },
   editLocales: {
-    defaultMessage: "Edit locales",
-    id: "icuWnstCMG",
+    defaultMessage: "Edit languages",
+    id: "OMh9vrODRv",
     description: "Edit locales for a domain in the list",
   },
   loadError: {
@@ -56,8 +56,8 @@ export const domainListMessages = defineMessages({
     description: "Domains list column for hostname",
   },
   columnLocales: {
-    defaultMessage: "Locales",
-    id: "pUz7QP2QGI",
+    defaultMessage: "Languages",
+    id: "YsbQ/kDrpS",
     description: "Domains list column for market",
   },
   columnKeywords: {

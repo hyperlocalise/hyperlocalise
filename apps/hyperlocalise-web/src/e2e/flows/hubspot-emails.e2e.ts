@@ -350,7 +350,7 @@ describe("HubSpot emails", () => {
         "Votre billet vous attend",
       ]);
 
-      // A copy that somebody else made stays as it is with "Only empty locales".
+      // A copy that somebody else made stays as it is with "Only empty languages".
       const before = await readHubspotEmails(token);
       expect((await empty.run(push)).output).toMatchObject({
         pushHubspotContent: { pushedLocales: 0 },

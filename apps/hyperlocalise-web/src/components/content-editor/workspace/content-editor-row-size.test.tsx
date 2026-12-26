@@ -98,7 +98,7 @@ describe("content editor row size", () => {
     expect(account.update).toHaveBeenCalledWith({ editorDensity: "compact" });
 
     await user.click(screen.getByRole("button", { name: "Row size" }));
-    await user.click(await screen.findByRole("menuitemcheckbox", { name: "One line per segment" }));
+    await user.click(await screen.findByRole("menuitemcheckbox", { name: "One line per string" }));
 
     expect(workspace.ui.oneLine).toBe(true);
     expect(account.update).toHaveBeenCalledWith({ editorOneLine: true });

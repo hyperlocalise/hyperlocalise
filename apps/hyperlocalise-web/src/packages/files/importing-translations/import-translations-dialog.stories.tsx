@@ -112,7 +112,7 @@ export const BilingualFiles: Story = {
     ]);
     await expect(await screen.findByText("French (France)")).toBeInTheDocument();
     await expect(screen.getByText("2 of 3 units translated")).toBeInTheDocument();
-    await expect(screen.getByText(/isn't a target locale\. Choose one\./)).toBeInTheDocument();
+    await expect(screen.getByText(/isn't a target language\. Choose one\./)).toBeInTheDocument();
     await expect(screen.getByRole("button", { name: "Import 2 files" })).toBeDisabled();
   },
 };
@@ -138,11 +138,13 @@ export const MissingLocale: Story = {
   play: async ({ args }) => {
     await addFiles([new File(["{}"], "home.json")]);
     await expect(
-      await screen.findByText("The file doesn't say its locale. Choose one."),
+      await screen.findByText("The file doesn't say its language. Choose one."),
     ).toBeInTheDocument();
     const submit = screen.getByRole("button", { name: "Import file" });
     await expect(submit).toBeDisabled();
-    await userEvent.click(screen.getByRole("button", { name: "Target locale: Choose a locale" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Target language: Choose a language" }),
+    );
     await userEvent.click(await screen.findByRole("option", { name: /French/ }));
     await waitFor(() => expect(submit).toBeEnabled());
     await userEvent.click(submit);
@@ -200,7 +202,7 @@ export const CannotApprove: Story = {
 export const NoTargetLocales: Story = {
   args: { targetLocales: [] },
   play: async () => {
-    await expect(await screen.findByText(/^Add target locales/)).toBeInTheDocument();
+    await expect(await screen.findByText(/^Add target languages/)).toBeInTheDocument();
   },
 };
 

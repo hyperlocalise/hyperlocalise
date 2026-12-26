@@ -16,36 +16,36 @@ import { defineMessages } from "react-intl";
 
 export const noMatchingStringsMessages = defineMessages({
   emptySearchResults: {
-    defaultMessage: "No segments match your search.",
-    id: "ypyJIGOXrt",
+    defaultMessage: "No strings match your search.",
+    id: "KUW3Df0Imj",
     description: "Empty state when CAT queue search returns no segments",
   },
   emptyFilterResults: {
-    defaultMessage: "No segments match this filter.",
-    id: "oY/dfpDvR7",
+    defaultMessage: "No strings match this filter.",
+    id: "OjqGpj5pY7",
     description: "Empty state when CAT queue status filter returns no segments",
   },
 });
 
 export const noStringsReasonMessages = defineMessages({
   emptyQueue: {
-    defaultMessage: "No segments in queue.",
-    id: "WrdM0sMy06",
+    defaultMessage: "No strings in queue.",
+    id: "8M314qXY9o",
     description: "Empty state when the CAT translation queue has no segments",
   },
   extractingSegments: {
-    defaultMessage: "Extracting segments…",
-    id: "LSOvRPa3l7",
+    defaultMessage: "Extracting strings…",
+    id: "AJopTCCaLX",
     description: "Empty CAT queue while source-file ingest is still extracting keys",
   },
   ingestFailed: {
-    defaultMessage: "Segment extraction failed.",
-    id: "UmTWkWzuia",
+    defaultMessage: "String extraction failed.",
+    id: "P4PK0vE1SW",
     description: "Empty CAT queue when source-file ingest failed without a stored error",
   },
   ingestFailedWithReason: {
-    defaultMessage: "Segment extraction failed: {error}",
-    id: "mmKO3H+Z1c",
+    defaultMessage: "String extraction failed: {error}",
+    id: "bfJ+p4L8x9",
     description: "Empty CAT queue when source-file ingest failed with a stored error",
   },
 });

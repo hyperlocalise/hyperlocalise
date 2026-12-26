@@ -327,6 +327,7 @@ export const projectContentSyncPanelMessages = defineMessages({
     description: "Shown in the project Sync panel while a sync run is going",
   },
   providerFolderPlaceholder: {
+    // oxlint-disable-next-line hyperlocalise/one-name -- A folder name.
     defaultMessage: "locales",
     id: "YLY+U5/DGl",
     description:
@@ -345,6 +346,7 @@ export const projectContentSyncPanelMessages = defineMessages({
       "Error shown when the project sync settings are saved with a missing repository or folder",
   },
   errorFolderUnsafe: {
+    // oxlint-disable-next-line hyperlocalise/one-name -- A folder name.
     defaultMessage: "Use a plain folder path, such as locales or app/locales.",
     id: "skM8rPF5D7",
     description:
@@ -763,6 +765,7 @@ export const projectContentSyncPanelMessages = defineMessages({
     description: "Error under the repository picker of a new repository sync",
   },
   providerFolderRequired: {
+    // oxlint-disable-next-line hyperlocalise/one-name -- A folder name.
     defaultMessage: "Say which folder of the repository to read, such as locales.",
     id: "l0s6OYsXNq",
     description: "Error under the repository folder field of a new repository sync",
@@ -972,6 +975,7 @@ export const projectContentSyncPanelMessages = defineMessages({
   },
   runMissingLocales: {
     defaultMessage:
+      // oxlint-disable-next-line hyperlocalise/one-name -- Contentful calls it a locale.
       "The Contentful space has no locale for {languages}. {count, plural, one {Nothing is sent for it.} other {Nothing is sent for them.}}",
     id: "jX3tRhEl3j",
     description: "Lists the project's languages that a Contentful space does not have",

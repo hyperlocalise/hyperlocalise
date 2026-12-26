@@ -43,8 +43,8 @@ func asJSON(t *testing.T, value any) string {
 func TestCrowdinSearchGlossary(t *testing.T) {
 	t.Parallel()
 	const answer = `{"data":[
-		{"data":{"glossary":{"id":7,"name":"Product"},"concept":{"id":1,"subject":"UI","definition":"A place","translatable":true},
-			"sourceTerms":[{"id":11,"languageId":"en","text":"workspace","status":"preferred","conceptId":1}],"targetTerms":[{"id":12,"languageId":"fr","text":"espace","partOfSpeech":"noun"}]}},
+		{"data":{"glossary":{"id":7,"name":"Product"},"concept":{"id":1,"subject":"UI","definition":"A place","translatable":true,"note":"Never the building"},
+			"sourceTerms":[{"id":11,"languageId":"en","text":"workspace","status":"preferred","conceptId":1}],"targetTerms":[{"id":12,"languageId":"fr","text":"espace","partOfSpeech":"noun","note":"Lower case"}]}},
 		{"data":{"glossary":{"id":7,"name":"Product"},"concept":null,"sourceTerms":[{"id":13,"languageId":"en","text":"Acme","conceptId":2}],"targetTerms":[]}},
 		{"data":{"glossary":{"id":8,"name":"Other"},"sourceTerms":[{"id":14,"languageId":"en","text":"sign in","conceptId":3}],"targetTerms":[]}}]}`
 	credentials, bodies, client := matchServer(t, map[string]string{
@@ -60,10 +60,10 @@ func TestCrowdinSearchGlossary(t *testing.T) {
 	require.NoError(t, err)
 	require.JSONEq(t, `{"sourceLanguageId":"en","targetLanguageId":"fr","expressions":["Sign in to your Acme workspace"]}`, bodies["POST /projects/42/glossaries/concordance"])
 	require.Len(t, matches, 3)
-	require.JSONEq(t, `{"externalGlossaryId":"7","glossaryName":"Product","externalConceptId":"1","subject":"UI","definition":"A place",
+	require.JSONEq(t, `{"externalGlossaryId":"7","glossaryName":"Product","externalConceptId":"1","subject":"UI","definition":"A place","note":"Never the building",
 		"translatable":true,"forbidden":false,"caseSensitive":false,
-		"sourceTerms":[{"id":"11","language":"en","text":"workspace","description":null,"status":"preferred","type":null,"partOfSpeech":null,"gender":null}],
-		"targetTerms":[{"id":"12","language":"fr","text":"espace","description":null,"status":null,"type":null,"partOfSpeech":"noun","gender":null}]}`, asJSON(t, matches[0]))
+		"sourceTerms":[{"id":"11","language":"en","text":"workspace","description":null,"status":"preferred","type":null,"partOfSpeech":null,"gender":null,"note":null}],
+		"targetTerms":[{"id":"12","language":"fr","text":"espace","description":null,"status":null,"type":null,"partOfSpeech":"noun","gender":null,"note":"Lower case"}]}`, asJSON(t, matches[0]))
 	require.True(t, matches[1].Translatable, "nothing was looked up")
 	require.NotContains(t, bodies, "GET /glossaries/7/concepts/2")
 
@@ -176,10 +176,10 @@ func TestLokaliseSearchGlossary(t *testing.T) {
 	matches, err := searcher.SearchGlossary(t.Context(), MatchQuery{ProjectID: "1", Expressions: []string{"The checkout page"}, SourceLanguage: "en", TargetLanguage: "fr"})
 	require.NoError(t, err)
 	require.Len(t, matches, 2)
-	require.JSONEq(t, `{"externalGlossaryId":"1:glossary","glossaryName":"Lokalise glossary (1)","externalConceptId":null,"subject":null,"definition":null,
+	require.JSONEq(t, `{"externalGlossaryId":"1:glossary","glossaryName":"Lokalise glossary (1)","externalConceptId":null,"subject":null,"definition":null,"note":null,
 		"translatable":true,"forbidden":true,"caseSensitive":false,
-		"sourceTerms":[{"id":"10","language":"en","text":"Checkout","description":"Pay","status":null,"type":null,"partOfSpeech":null,"gender":null}],
-		"targetTerms":[{"id":"10","language":"fr","text":"Paiement","description":null,"status":null,"type":null,"partOfSpeech":null,"gender":null}]}`, asJSON(t, matches[0]))
+		"sourceTerms":[{"id":"10","language":"en","text":"Checkout","description":"Pay","status":null,"type":null,"partOfSpeech":null,"gender":null,"note":null}],
+		"targetTerms":[{"id":"10","language":"fr","text":"Paiement","description":null,"status":null,"type":null,"partOfSpeech":null,"gender":null,"note":null}]}`, asJSON(t, matches[0]))
 	require.Equal(t, "page", matches[1].SourceTerms[0].Text)
 	require.True(t, matches[1].CaseSensitive)
 	require.False(t, matches[1].Translatable)

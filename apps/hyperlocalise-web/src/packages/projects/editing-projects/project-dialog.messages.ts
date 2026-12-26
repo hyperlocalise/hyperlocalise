@@ -93,18 +93,18 @@ export const projectDialogMessages = defineMessages({
     description: "Submit button to save a project",
   },
   sourceLocaleLabel: {
-    defaultMessage: "Source locale",
-    id: "2nDWRblA0/",
+    defaultMessage: "Source language",
+    id: "a2rALLW3S1",
     description: "Names the field for the source language of a project, in the project dialog",
   },
   targetLocalesLabel: {
-    defaultMessage: "Target locales",
-    id: "7InwopQj4+",
+    defaultMessage: "Target languages",
+    id: "mGxc5bfn67",
     description: "Names the field for the target languages of a project, in the project dialog",
   },
   targetLocalesPlaceholder: {
-    defaultMessage: "Target locales",
-    id: "jIDY+Nq0nk",
+    defaultMessage: "Target languages",
+    id: "A38nM3Zmg6",
     description:
       "Shown on the button that opens the list of target languages while none is chosen, in the project dialog",
   },

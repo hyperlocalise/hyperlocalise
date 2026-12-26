@@ -57,7 +57,7 @@ describe("Settings forms", () => {
     expect(screen.getByRole("combobox", { name: "Theme" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: /^Language/ }));
     expect(screen.getByRole("dialog")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("switch", { name: /one line per segment/i }));
+    await userEvent.click(screen.getByRole("switch", { name: /one line per string/i }));
     expect(mocks.update).toHaveBeenCalledWith({ editorOneLine: true });
   });
 

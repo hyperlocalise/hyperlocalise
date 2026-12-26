@@ -127,8 +127,8 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
   render: (args) => (
     <Select {...args}>
-      <SelectTrigger aria-label="Target locale" width="sm">
-        <SelectValue placeholder="Select locale" />
+      <SelectTrigger aria-label="Target language" width="sm">
+        <SelectValue placeholder="Select language" />
       </SelectTrigger>
       <SelectContent>
         {LOCALES.map((locale) => (
@@ -140,7 +140,7 @@ export const Default: Story = {
     </Select>
   ),
   play: async ({ canvas, canvasElement }) => {
-    const trigger = canvas.getByRole("combobox", { name: "Target locale" });
+    const trigger = canvas.getByRole("combobox", { name: "Target language" });
     await expect(trigger).toHaveTextContent("French");
     await userEvent.click(trigger);
     const page = within(canvasElement.ownerDocument.body);
@@ -153,12 +153,12 @@ export const Default: Story = {
 export const Groups: Story = {
   render: () => (
     <Select defaultValue="fr" items={LOCALES}>
-      <SelectTrigger aria-label="Target locale" trailing="Locale">
-        <SelectValue placeholder="Select locale" />
+      <SelectTrigger aria-label="Target language" trailing="Language">
+        <SelectValue placeholder="Select language" />
       </SelectTrigger>
       <SelectContent>
         <SelectGroup>
-          <SelectLabel>Locales</SelectLabel>
+          <SelectLabel>Languages</SelectLabel>
           <SelectItem value="fr" trailing="FR">
             French
           </SelectItem>
@@ -170,7 +170,7 @@ export const Groups: Story = {
     </Select>
   ),
   play: async ({ canvas, canvasElement }) => {
-    const trigger = canvas.getByRole("combobox", { name: "Target locale" });
+    const trigger = canvas.getByRole("combobox", { name: "Target language" });
     await userEvent.click(trigger);
     const popup = within(canvasElement.ownerDocument.body);
     await expect(await popup.findByRole("option", { name: /French/ })).toHaveTextContent("FR");
@@ -286,17 +286,17 @@ export const States: Story = {
     <Row spacing="1.5u" wrap="wrap">
       <Select>
         <SelectTrigger aria-label="Empty">
-          <SelectValue placeholder="Choose a locale" />
+          <SelectValue placeholder="Choose a language" />
         </SelectTrigger>
       </Select>
       <Select>
         <SelectTrigger aria-label="Invalid" aria-invalid>
-          <SelectValue placeholder="Choose a locale" />
+          <SelectValue placeholder="Choose a language" />
         </SelectTrigger>
       </Select>
       <Select disabled>
         <SelectTrigger aria-label="Disabled">
-          <SelectValue placeholder="Choose a locale" />
+          <SelectValue placeholder="Choose a language" />
         </SelectTrigger>
       </Select>
     </Row>
@@ -306,7 +306,7 @@ export const States: Story = {
 function LongLocaleSelect() {
   return (
     <Select defaultValue="fr">
-      <SelectTrigger width="full" aria-label="Locale">
+      <SelectTrigger width="full" aria-label="Language">
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
@@ -325,7 +325,7 @@ function LongLocaleSelect() {
 const checkNestedSelect: Story["play"] = async ({ canvas, canvasElement, userEvent }) => {
   const page = within(canvasElement.ownerDocument.body);
   await userEvent.click(canvas.getByRole("button", { name: "Assign reviewer" }));
-  const trigger = await page.findByRole("combobox", { name: "Locale" });
+  const trigger = await page.findByRole("combobox", { name: "Language" });
   await userEvent.click(trigger);
   await userEvent.click(await page.findByRole("option", { name: "Locale 2" }));
   await waitFor(() => expect(trigger).toHaveTextContent("Locale 2"));
@@ -461,7 +461,7 @@ export const Variants: Story = {
         </SelectContent>
       </Select>
       <Select defaultValue="zh-Hant-HK">
-        <SelectTrigger aria-label="Locale" size="sm" width="xs" font="mono" textSize="xsmall">
+        <SelectTrigger aria-label="Language" size="sm" width="xs" font="mono" textSize="xsmall">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>

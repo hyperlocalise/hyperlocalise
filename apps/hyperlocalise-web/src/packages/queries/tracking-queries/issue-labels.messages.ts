@@ -66,8 +66,8 @@ export const issueLabelMessages = defineMessages({
     description: "Issue Sheet status option when an issue will not be fixed",
   },
   linkKindCatSegment: {
-    defaultMessage: "Content Editor segment",
-    id: "NE7U3TnX7s",
+    defaultMessage: "Content Editor string",
+    id: "f2/3gxceXV",
     description: "Issue Sheet link kind for a Content Editor segment",
   },
   linkKindNativeIssue: {

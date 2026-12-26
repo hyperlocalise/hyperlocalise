@@ -79,8 +79,8 @@ export const dictionaryProjectsPanelMessages = defineMessages({
     description: "Placeholder of the project search in the assign menu",
   },
   localeCount: {
-    defaultMessage: "{count, plural, one {# locale} other {# locales}}",
-    id: "VyPFml4OXe",
+    defaultMessage: "{count, plural, one {# language} other {# languages}}",
+    id: "mt4bYtOl+d",
     description: "How many locales a project has, in the assign menu",
   },
   noMatch: {

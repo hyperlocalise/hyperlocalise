@@ -70,8 +70,8 @@ export const issueSheetTemplateMessages = defineMessages({
     description: "Description skeleton heading for the source mistake issue template",
   },
   sourceMistakeHeadingLocalesTranslated: {
-    defaultMessage: "Locales already translated from this source",
-    id: "5EvVEEZZG4",
+    defaultMessage: "Languages already translated from this source",
+    id: "pBk1zG2VQ7",
     description: "Description skeleton heading for the source mistake issue template",
   },
 

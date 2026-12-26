@@ -318,6 +318,8 @@ func main() {
 	}
 	h.contentEditor.ai = h.irisGeneration
 	h.projects.storedFiles = h.storedFiles
+	h.automations.storedFiles = h.storedFiles
+	h.automations.knowledgeText = newAutomationKnowledgeExtractor()
 	h.sampleWorkspace.objects = h.objects
 	if h.irisGeneration != nil {
 		h.irisGeneration.objects = h.objects

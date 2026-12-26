@@ -26,6 +26,8 @@ const meta = {
     onTextSizeChange: fn(),
     oneLine: false,
     onOneLineChange: fn(),
+    showSpaces: false,
+    onShowSpacesChange: fn(),
     matchColumn: { shown: true, onChange: fn() },
   },
 } satisfies Meta<typeof ContentEditorRowSizeMenu>;
@@ -63,7 +65,7 @@ export const WithoutMatchColumn: Story = {
     await userEvent.click(canvas.getByRole("button"));
     const items = await screen.findAllByRole("menuitemcheckbox");
     await waitFor(() => expect(items[0]).toBeVisible());
-    await expect(items).toHaveLength(1);
+    await expect(items).toHaveLength(2);
   },
 };
 

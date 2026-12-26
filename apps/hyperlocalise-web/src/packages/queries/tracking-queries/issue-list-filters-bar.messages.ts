@@ -55,8 +55,8 @@ export const issueListFiltersBarMessages = defineMessages({
     description: "Label for the issue list priority filter",
   },
   localeLabel: {
-    defaultMessage: "Locale",
-    id: "40qJqxVu6N",
+    defaultMessage: "Language",
+    id: "eEyQ2uqrvt",
     description: "Label for the issue list locale filter",
   },
   assigneeLabel: {
@@ -150,8 +150,8 @@ export const issueListFiltersBarMessages = defineMessages({
     description: "Issue list priority filter option to show every priority",
   },
   allLocales: {
-    defaultMessage: "All locales",
-    id: "WS2bWPiAho",
+    defaultMessage: "All languages",
+    id: "LITjYCnvEs",
     description: "Option in the issue list locale filter that shows every locale",
   },
   allProjects: {
@@ -240,8 +240,8 @@ export const issueListFiltersBarMessages = defineMessages({
     description: "Active issue filter chip showing the selected priority",
   },
   chipLocale: {
-    defaultMessage: "Locale: {value}",
-    id: "4zEqWvETM+",
+    defaultMessage: "Language: {value}",
+    id: "5RXCBRhhtO",
     description: "Active issue filter chip showing the selected locale",
   },
   chipAssignee: {

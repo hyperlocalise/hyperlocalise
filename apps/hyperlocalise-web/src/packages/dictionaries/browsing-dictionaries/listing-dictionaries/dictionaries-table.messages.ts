@@ -36,8 +36,8 @@ export const dictionariesTableMessages = defineMessages({
     description: "Dictionary status column",
   },
   localesColumn: {
-    defaultMessage: "Locales",
-    id: "fpb6PKOUJl",
+    defaultMessage: "Languages",
+    id: "tp/E3Gxn7x",
     description: "Dictionaries table column: locales with words",
   },
   projectsColumn: {

@@ -232,7 +232,7 @@ describe("localisation manager in the editor", () => {
       await tags.fill("checkout");
       await tags.press("Enter");
       await expectKey(project.projectId, "cart", { tags: ["checkout"] });
-      const search = page.getByRole("combobox", { name: /Search segments/ });
+      const search = page.getByRole("combobox", { name: /Search strings/ });
       await search.pressSequentially("tag:checkout ");
       const onlyCart = async () =>
         vi.waitFor(async () => {
@@ -308,9 +308,9 @@ describe("localisation manager in the editor", () => {
       const create = button(dialog, "Create task");
       expect(await create.isDisabled()).toBe(true);
       await dialog.getByLabel("Title", { exact: true }).fill("Review checkout");
-      await setProperties(dialog, "Target locales", locales, []);
+      await setProperties(dialog, "Target languages", locales, []);
       expect(await create.isDisabled()).toBe(true);
-      await setProperties(dialog, "Target locales", locales, locales.slice(0, 2));
+      await setProperties(dialog, "Target languages", locales, locales.slice(0, 2));
       const date = "2035-05-17";
       await setTaskDueDate(dialog, date);
       const dueAt = await page.evaluate((day) => new Date(day + "T23:59:59").toISOString(), date);
