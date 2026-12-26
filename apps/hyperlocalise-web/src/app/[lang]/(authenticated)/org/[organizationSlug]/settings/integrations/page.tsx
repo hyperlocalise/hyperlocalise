@@ -45,7 +45,7 @@ async function IntegrationsSettingsPageLoader({
     <IntegrationsPageContent
       organizationSlug={organizationSlug}
       membershipRole={auth.membership.role}
-      canManageProviderIntegrations={hasCapability(auth.membership.role, "integrations:read")}
+      canSeeConnections={hasCapability(auth.membership.role, "integrations:read")}
       errorCode={error}
     />
   );

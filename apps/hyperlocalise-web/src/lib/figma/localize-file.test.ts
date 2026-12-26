@@ -16,6 +16,7 @@ import {
   buildFigmaSourcePullEntries,
   figmaJobHasPullableTranslations,
   figmaJobMatchesPage,
+  figmaPageLocaleStatus,
   figmaSourceIngestIsSettled,
   isFigmaIntegrationJob,
   figmaLocalesMatch,
@@ -61,6 +62,34 @@ describe("mergeFigmaPullTranslations", () => {
         { "figma.k.a": "Print Marketing." },
       ),
     ).toEqual({});
+  });
+});
+
+describe("figmaPageLocaleStatus", () => {
+  const none = { total: 3, translated: 0, approved: 0 };
+  const partly = { total: 3, translated: 1, approved: 1 };
+  const translated = { total: 3, translated: 3, approved: 2 };
+  const approved = { total: 3, translated: 3, approved: 3 };
+
+  it("is done only when every string is approved, whoever translated them", () => {
+    for (const job of [null, "succeeded", "waiting_for_review", "failed"] as const) {
+      expect(figmaPageLocaleStatus(job, approved)).toBe("succeeded");
+      expect(figmaPageLocaleStatus(job, translated)).toBe("waiting_for_review");
+    }
+    expect(figmaPageLocaleStatus(null, partly)).toBe("waiting_for_review");
+    expect(figmaPageLocaleStatus("succeeded", partly)).toBe("waiting_for_review");
+  });
+
+  it("shows work that is going on, and a failure that left strings without a translation", () => {
+    expect(figmaPageLocaleStatus("running", approved)).toBe("running");
+    expect(figmaPageLocaleStatus("failed", partly)).toBe("failed");
+    expect(figmaPageLocaleStatus("cancelled", none)).toBe("cancelled");
+  });
+
+  it("is missing without a job or a translation", () => {
+    expect(figmaPageLocaleStatus(null, none)).toBe("missing");
+    expect(figmaPageLocaleStatus(null, { total: 0, translated: 0, approved: 0 })).toBe("missing");
+    expect(figmaPageLocaleStatus("succeeded", none)).toBe("waiting_for_review");
   });
 });
 

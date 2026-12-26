@@ -21,6 +21,11 @@
             },
             { "id": "editor.open.link", "title": "Open a link to one string", "who": "Anyone" },
             {
+              "id": "editor.open.last",
+              "title": "Come back to the string that was open last, after a reload or another day",
+              "who": "Translator"
+            },
+            {
               "id": "editor.open.all",
               "title": "Work on all files of a project in one list",
               "who": "Translator",
@@ -279,6 +284,11 @@
                 {
                   "id": "editor.suggest.term.note",
                   "title": "Read the notes of a term beside the string",
+                  "who": "Translator"
+                },
+                {
+                  "id": "editor.suggest.term.color",
+                  "title": "Tell glossaries apart by their icon and color",
                   "who": "Translator"
                 }
               ]

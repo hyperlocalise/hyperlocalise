@@ -69,7 +69,15 @@ export function useFieldTable({
   const fields = useMemo(() => fieldsUsedOn(allFields, target), [allFields, target]);
   const setValues = useSetCustomFieldValues(organizationSlug, target);
   const failure = useFailureNotice();
-  const dialogs = useFieldDialogs({ fields: allFields, usedOn: [target], actions });
+  const [addedFieldId, setAddedFieldId] = useState<string>();
+  const dialogs = useFieldDialogs({
+    fields: allFields,
+    usedOn: [target],
+    actions,
+    onSaved: (saved, isNew) => {
+      if (isNew) setAddedFieldId(saved.id);
+    },
+  });
   const [hiddenFieldIds, setHiddenFieldIds] = useState<readonly string[]>([]);
   useEffect(() => {
     setHiddenFieldIds(readHiddenFieldIds(readBrowserLocalStorageItem(hiddenFieldsKey(target))));
@@ -90,6 +98,7 @@ export function useFieldTable({
     fields,
     isUseful: fields.length > 0 || (canManage && customFields.query.isSuccess),
     view: { ...view, hiddenFieldIds },
+    addedFieldId,
     onViewChange: ({ hiddenFieldIds: hidden, ...change }) => {
       if (hidden) {
         setHiddenFieldIds(hidden);

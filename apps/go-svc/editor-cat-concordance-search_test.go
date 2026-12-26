@@ -125,6 +125,7 @@ func TestEditorCatConcordanceSearchFindsGlossaryTerms(t *testing.T) {
 	mustGlossaryTerm(t, scope, glossaryID, saveID, "fr", "Enregistrer le brouillon")
 	untranslatedID := mustGlossaryConcept(t, scope, glossaryID, "Dashboard", "", "")
 	mustGlossaryTerm(t, scope, glossaryID, untranslatedID, "en", "Dashboard")
+	mustSetGlossaryIcon(t, scope, glossaryID, `{"type":"emoji","emoji":"🛒","color":"mint"}`)
 	unattached := scope.MustGlossary(t, "", "Other terms", "en")
 	otherID := mustGlossaryConcept(t, scope, unattached, "Save", "", "")
 	mustGlossaryTerm(t, scope, unattached, otherID, "en", "Save draft")
@@ -132,7 +133,9 @@ func TestEditorCatConcordanceSearchFindsGlossaryTerms(t *testing.T) {
 	_, got := searchEditorCatConcordance(t, api, scope, `{"sourceLocale":"en","targetLocale":"fr","query":"save"}`)
 	require.Equal(t, []editorCatGlossarySearchTerm{{
 		ConceptID:    saveID,
+		GlossaryID:   glossaryID,
 		GlossaryName: "Product terms",
+		GlossaryIcon: &projectIcon{Type: "emoji", Emoji: "🛒", Color: "mint"},
 		SourceTerm:   "Save draft",
 		TargetTerm:   "Enregistrer le brouillon",
 	}}, got.GlossaryTerms)

@@ -1,0 +1,1 @@
+ALTER TABLE "glossaries" ADD COLUMN "icon" jsonb;

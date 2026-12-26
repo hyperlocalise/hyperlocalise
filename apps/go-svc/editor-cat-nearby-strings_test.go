@@ -176,6 +176,8 @@ func TestEditorCatNearbyStringsReadFewRowsOfALargeFile(t *testing.T) {
 	tx, err := api.beginQueueRead(t.Context())
 	require.NoError(t, err)
 	defer func() { _ = tx.Rollback(t.Context()) }()
+	_, err = tx.Exec(t.Context(), editorCatNearbyStringsPlanSQL)
+	require.NoError(t, err)
 	var ids []string
 	require.NoError(t, tx.QueryRow(t.Context(), `
         select array_agg(id::text) from project_translation_keys where repository_source_file_id=$1 and position % 100 = 50`, file).Scan(&ids))

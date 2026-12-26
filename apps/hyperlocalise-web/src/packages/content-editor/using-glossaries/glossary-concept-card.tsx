@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ProjectIconTile } from "@/packages/projects/choosing-project-icons/project-icon-tile";
+import { resolveProjectIcon } from "@/packages/projects/choosing-project-icons/project-icon";
 import { Column } from "@/components/ui/layout/column";
 import type { SemanticIntent } from "@/components/ui/semantic-intent";
 import { createElement, type ReactNode } from "react";
@@ -323,9 +325,15 @@ export function ContentEditorGlossaryConceptCard({
             {concept.primaryTerm}
           </Title>
           {mark ?? (
-            <Text tagName="span" lineClamp={1} size="small" tone="subtle">
-              {concept.glossaryName}
-            </Text>
+            <Row tagName="span" spacing="0.5u" alignY="center" width="auto" minWidth="0">
+              <ProjectIconTile
+                icon={resolveProjectIcon(concept.glossaryIcon, concept.glossaryId)}
+                size="xs"
+              />
+              <Text tagName="span" lineClamp={1} size="small" tone="subtle">
+                {concept.glossaryName}
+              </Text>
+            </Row>
           )}
         </Row>
         {createElement(expanded ? CaretUpIcon : CaretDownIcon, {

@@ -170,3 +170,14 @@ export function readContentEditorChangesBaseline(): ContentEditorChangesBaseline
 export function writeContentEditorChangesBaseline(baseline: ContentEditorChangesBaseline) {
   writeBrowserLocalStorageItem(CONTENT_EDITOR_CHANGES_BASELINE_STORAGE_KEY, baseline);
 }
+
+/** This browser's choice to show each string's context note in its row. Off by default. */
+export const CONTENT_EDITOR_CONTEXT_NOTES_STORAGE_KEY = "content-editor-context-notes:v1";
+
+export function readContentEditorContextNotes(): boolean {
+  return readBrowserLocalStorageItem(CONTENT_EDITOR_CONTEXT_NOTES_STORAGE_KEY) === "true";
+}
+
+export function writeContentEditorContextNotes(show: boolean) {
+  writeBrowserLocalStorageItem(CONTENT_EDITOR_CONTEXT_NOTES_STORAGE_KEY, String(show));
+}

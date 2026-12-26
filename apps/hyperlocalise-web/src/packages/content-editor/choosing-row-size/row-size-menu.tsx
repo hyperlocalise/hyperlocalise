@@ -50,6 +50,8 @@ export function ContentEditorRowSizeMenu({
   onOneLineChange,
   showSpaces,
   onShowSpacesChange,
+  showContextNotes,
+  onShowContextNotesChange,
   matchColumn,
   screenshotColumn,
   nearbyStrings,
@@ -63,6 +65,9 @@ export function ContentEditorRowSizeMenu({
   /** Marks ordinary spaces and line breaks in the texts. */
   showSpaces: boolean;
   onShowSpacesChange: (shown: boolean) => void;
+  /** Shows each string's context note under its source text. */
+  showContextNotes: boolean;
+  onShowContextNotesChange: (shown: boolean) => void;
   /** Left out where the strings have no memory matches. */
   matchColumn?: { shown: boolean; onChange: (shown: boolean) => void };
   /** Left out where the list can't show the screenshots of its strings. */
@@ -138,6 +143,12 @@ export function ContentEditorRowSizeMenu({
         </DropdownMenuCheckboxItem>
         <DropdownMenuCheckboxItem checked={showSpaces} onCheckedChange={onShowSpacesChange}>
           <FormattedMessage {...messages.showSpaces} />
+        </DropdownMenuCheckboxItem>
+        <DropdownMenuCheckboxItem
+          checked={showContextNotes}
+          onCheckedChange={onShowContextNotesChange}
+        >
+          <FormattedMessage {...messages.contextNotes} />
         </DropdownMenuCheckboxItem>
         {matchColumn ? (
           <DropdownMenuCheckboxItem

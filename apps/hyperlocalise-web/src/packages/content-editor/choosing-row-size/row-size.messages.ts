@@ -53,6 +53,12 @@ export const contentEditorRowSizeMessages = defineMessages({
     description:
       "Toggle in the content editor view menu: show each string's best translation memory match percentage in the grid",
   },
+  contextNotes: {
+    defaultMessage: "Context notes",
+    id: "tzWG31xDdD",
+    description:
+      "Toggle in the content editor view menu: show each string's note for translators under its source text in the grid",
+  },
   screenshotColumn: {
     defaultMessage: "Screenshot column",
     id: "cv5AwFZPHu",

@@ -13,7 +13,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState } from "react";
 import { useIntl } from "react-intl";
-import { expect, fn, screen, within } from "storybook/test";
+import { expect, fn, screen, waitFor, within } from "storybook/test";
 
 import { Rows } from "@/components/ui/layout/rows";
 import { SelectionBar } from "@/components/ui/selection-bar";
@@ -155,6 +155,18 @@ export const Sorts: Story = {
       "aria-sort",
       "descending",
     );
+  },
+};
+
+/** A field that people add here goes last, and the table moves to its column. */
+export const MovesToANewColumn: Story = {
+  tags: ["!autodocs"],
+  args: { data: managed },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await userEvent.click(canvas.getAllByRole("button", { name: "Add field" })[0]!);
+    const head = await canvas.findByRole("columnheader", { name: "New field" });
+    const { right } = canvasElement.getBoundingClientRect();
+    await waitFor(() => expect(head.getBoundingClientRect().right).toBeLessThanOrEqual(right));
   },
 };
 

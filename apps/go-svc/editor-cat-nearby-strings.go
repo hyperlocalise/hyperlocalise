@@ -106,6 +106,13 @@ var editorCatNearbyStringsSQL = func() string {
         order by n.string_id, n.is_after, case when n.is_after then n.distance else -n.distance end`
 }()
 
+// editorCatNearbyStringsPlanSQL holds the statement, for its transaction, to the index in file order.
+// Before the table's statistics catch up with a large import, PostgreSQL takes the file for a small
+// one, and would read and sort all of it for each string.
+const editorCatNearbyStringsPlanSQL = `select set_config('enable_seqscan', 'off', true),
+    set_config('enable_bitmapscan', 'off', true), set_config('enable_sort', 'off', true),
+    set_config('enable_incremental_sort', 'off', true)`
+
 // loadNearbyStrings serves `POST .../queue/nearby`: the strings just before and after each string on
 // a page of the editor grid, so a filtered list can show them for context. They are apart from the
 // queue, whose rows, counts and pages stay as they are. A string near two others is sent once. Ids
@@ -137,13 +144,14 @@ func (api *editorCatAPI) loadNearbyStrings(r *http.Request, actor editorCatActor
 	if actor.TaskScope != nil {
 		branch = actor.Branch
 	}
-	// The queue's settings: a plan made before the table's statistics catch up with a large import
-	// must not read a whole file for each string.
 	tx, err := api.beginQueueRead(r.Context())
 	if err != nil {
 		return nil, 0, err
 	}
 	defer func() { _ = tx.Rollback(r.Context()) }()
+	if _, err := tx.Exec(r.Context(), editorCatNearbyStringsPlanSQL); err != nil {
+		return nil, 0, err
+	}
 	rows, err := tx.Query(r.Context(), editorCatNearbyStringsSQL, actor.OrganizationID, project.ID, ids, targetLocale, sourcePath, branch)
 	if err != nil {
 		return nil, 0, err
