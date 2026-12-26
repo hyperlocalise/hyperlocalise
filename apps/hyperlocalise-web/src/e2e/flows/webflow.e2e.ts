@@ -15,6 +15,7 @@
  * site's other languages. Webflow is docker/webflow-mock-e2e, at its real address.
  */
 
+import { toolValuesMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-tool-values.messages";
 import { randomUUID } from "node:crypto";
 
 import type { Page } from "playwright";
@@ -38,6 +39,7 @@ import {
 import {
   addTool,
   changeToolSettings,
+  tickToolContent,
   chooseFormMenuItem,
   formButton,
   readAutomation,
@@ -224,10 +226,7 @@ describe("Webflow", () => {
       await addTool(page, uiText(formMessages.syncWebflowTitle));
       // The form ticks every collection of the site.
       await changeToolSettings(page, uiText(formMessages.syncWebflowTitle), async () => {
-        await page
-          .getByRole("checkbox", { name: "Blog posts", checked: true })
-          .waitFor({ timeout: UI_TIMEOUT_MS });
-        await page.getByRole("checkbox", { name: "Authors", checked: true }).click();
+        await tickToolContent(page, uiText(toolValuesMessages.collections), "Authors");
       });
       await formButton(page, uiText(newPageMessages.createAutomation)).click();
       await page.waitForURL(/\/automations\/[0-9a-f-]{36}$/, { timeout: 60_000 });

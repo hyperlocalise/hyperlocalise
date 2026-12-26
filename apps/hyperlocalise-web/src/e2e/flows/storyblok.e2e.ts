@@ -15,6 +15,7 @@
  * stories' other languages. Storyblok is docker/storyblok-mock-e2e, at its real addresses.
  */
 
+import { toolValuesMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-tool-values.messages";
 import { randomUUID } from "node:crypto";
 
 import { eq } from "drizzle-orm";
@@ -41,6 +42,7 @@ import {
 import {
   addTool,
   changeToolSettings,
+  tickToolContent,
   chooseFormMenuItem,
   formButton,
   readAutomation,
@@ -236,7 +238,7 @@ describe("Storyblok", () => {
         .fill("Import the stories.");
       await addTool(page, uiText(formMessages.syncStoryblokTitle));
       await changeToolSettings(page, uiText(formMessages.syncStoryblokTitle), async () => {
-        await page.getByRole("checkbox", { name: "news" }).click({ timeout: UI_TIMEOUT_MS });
+        await tickToolContent(page, uiText(toolValuesMessages.folders), "news");
       });
       await formButton(page, uiText(newPageMessages.createAutomation)).click();
       await page.waitForURL(/\/automations\/[0-9a-f-]{36}$/, { timeout: 60_000 });

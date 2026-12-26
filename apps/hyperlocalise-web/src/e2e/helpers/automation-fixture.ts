@@ -242,6 +242,12 @@ export async function chooseToolValue(page: Page, value: string, option: string)
     .click({ timeout: 30_000 });
 }
 
+/** Ticks something in a list of a tool's settings, such as a folder, and closes the list. */
+export async function tickToolContent(page: Page, list: string, item: string) {
+  await chooseToolValue(page, list, item);
+  await page.keyboard.press("Escape");
+}
+
 /** The history row of the automation's newest run with this status, on the Run History tab. */
 export async function openRunHistoryRow(
   page: Page,

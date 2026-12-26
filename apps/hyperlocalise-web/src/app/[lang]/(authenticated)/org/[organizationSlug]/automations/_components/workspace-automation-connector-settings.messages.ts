@@ -16,8 +16,8 @@ import { defineMessages } from "react-intl";
 
 export const connectorSettingsMessages = defineMessages({
   iterableTemplates: {
-    defaultMessage: "Templates (optional)",
-    id: "zsJXkte59F",
+    defaultMessage: "Templates",
+    id: "UUesOGJNIh",
     description: "Label of the picker of Iterable templates",
   },
   allTemplates: {
@@ -27,8 +27,8 @@ export const connectorSettingsMessages = defineMessages({
       "Shown in the Iterable template picker when none is picked, which means all of them",
   },
   iterableSnippets: {
-    defaultMessage: "Snippets (optional)",
-    id: "gm1IYYRE/j",
+    defaultMessage: "Snippets",
+    id: "3oW55efdfb",
     description: "Label of the picker of Iterable snippets",
   },
   allSnippets: {
@@ -36,11 +36,6 @@ export const connectorSettingsMessages = defineMessages({
     id: "fz0U8fW1vk",
     description:
       "Shown in the Iterable snippet picker when none is picked, which means all of them",
-  },
-  existingIterableTranslations: {
-    defaultMessage: "Existing Iterable translations",
-    id: "bK9MkMLu5a",
-    description: "Label of the choice of what to do with translations that Iterable already has",
   },
   existingIterableTranslationsHint: {
     defaultMessage:
@@ -53,21 +48,11 @@ export const connectorSettingsMessages = defineMessages({
     id: "mgH0r6x3NE",
     description: "Error in place of the pickers of Iterable content",
   },
-  contentToTranslate: {
-    defaultMessage: "Content to translate (optional)",
-    id: "xDrEULl0df",
-    description: "Heading above the tree where people pick which marketing content to translate",
-  },
   mailchimpContentHint: {
     defaultMessage:
       "Leave all unchecked to import everything listed. Drag-and-drop templates are shown but not importable. Use campaigns or HTML templates.",
     id: "Y7llZVbQtb",
     description: "Help text below the Mailchimp content tree",
-  },
-  existingMailchimpTranslations: {
-    defaultMessage: "Existing Mailchimp translations",
-    id: "AMFoQYCgIg",
-    description: "Label of the choice of what to do with translations that Mailchimp already has",
   },
   connectWebflowFirst: {
     defaultMessage:
@@ -90,11 +75,6 @@ export const connectorSettingsMessages = defineMessages({
     id: "WYZJ/2yzw0",
     description: "Shown in place of settings that need a connection to be picked",
   },
-  loadingCollections: {
-    defaultMessage: "Loading collections…",
-    id: "54KWGR+kjM",
-    description: "Shown while the collections of the connected site or help center load",
-  },
   webflowCollectionsLoadError: {
     defaultMessage: "Couldn't load Webflow collections.",
     id: "OYdDw4oU9h",
@@ -111,11 +91,6 @@ export const connectorSettingsMessages = defineMessages({
     id: "KzV+dhSIEt",
     description:
       "Help text below the list of Webflow collections. PlainText, RichText and Option are Webflow field types.",
-  },
-  webflowSourceLocale: {
-    defaultMessage: "Webflow source locale",
-    id: "LehPGMHFGL",
-    description: "Label of the primary language of the Webflow site",
   },
   loadingSiteLocales: {
     defaultMessage: "Loading site locales…",
@@ -139,11 +114,6 @@ export const connectorSettingsMessages = defineMessages({
     description:
       "Shown in place of the matching language when a project language has no match in the connected tool",
   },
-  existingWebflowTranslations: {
-    defaultMessage: "Existing Webflow translations",
-    id: "uJmWO0rWjk",
-    description: "Label of the choice of what to do with translations that Webflow already has",
-  },
   existingWebflowTranslationsHint: {
     defaultMessage:
       "When a secondary locale already has content, import it into the project. The default never overwrites work already in Hyperlocalise.",
@@ -166,11 +136,6 @@ export const connectorSettingsMessages = defineMessages({
       "Tick the blog posts to translate. Nothing is imported until at least one post is ticked. Push writes unpublished drafts and never publishes.",
     id: "RBq37MGjjp",
     description: "Help text below the HubSpot content tree",
-  },
-  existingHubspotTranslations: {
-    defaultMessage: "Existing HubSpot translations",
-    id: "n6X6/idEi0",
-    description: "Label of the choice of what to do with translations that HubSpot already has",
   },
   existingHubspotTranslationsHint: {
     defaultMessage:
@@ -198,11 +163,6 @@ export const connectorSettingsMessages = defineMessages({
     id: "ficEkrQilp",
     description: "Label of the list of Storyblok folders to import stories from",
   },
-  loadingFolders: {
-    defaultMessage: "Loading folders…",
-    id: "lFDV1UfdTg",
-    description: "Shown while the folders of the Storyblok space load",
-  },
   storyblokSpaceLoadError: {
     defaultMessage: "Couldn't load the Storyblok space.",
     id: "qQRVqrk+2/",
@@ -218,11 +178,6 @@ export const connectorSettingsMessages = defineMessages({
       "Leave all unticked to use the connection's folders, or every story when the connection has none. Only fields marked Translatable in Storyblok are imported.",
     id: "BP99qUi5eP",
     description: "Help text below the list of Storyblok folders",
-  },
-  languages: {
-    defaultMessage: "Languages",
-    id: "o8swxXgRwe",
-    description: "Label of the list that shows how project languages match Storyblok languages",
   },
   loadingLanguages: {
     defaultMessage: "Loading languages…",
@@ -252,11 +207,6 @@ export const connectorSettingsMessages = defineMessages({
       "The space's default language is the source. It should be the project's source language.",
     id: "kRliggzJ1d",
     description: "Help text below the list of Storyblok languages",
-  },
-  existingStoryblokTranslations: {
-    defaultMessage: "Existing Storyblok translations",
-    id: "c1B2rfConx",
-    description: "Label of the choice of what to do with translations that Storyblok already has",
   },
   existingStoryblokTranslationsHint: {
     defaultMessage:
@@ -289,11 +239,6 @@ export const connectorSettingsMessages = defineMessages({
     defaultMessage: "Sections",
     id: "b3KPbP9pOq",
     description: "Label of the list of Zendesk help center sections to import articles from",
-  },
-  loadingZendeskSections: {
-    defaultMessage: "Loading sections…",
-    id: "3mzIziF/30",
-    description: "Shown while the sections of the Zendesk help center load",
   },
   noZendeskSections: {
     defaultMessage: "This help center has no sections yet.",
@@ -334,11 +279,6 @@ export const connectorSettingsMessages = defineMessages({
     defaultMessage: "Import draft articles too",
     id: "j6JsubkSRc",
     description: "Checkbox in the Zendesk settings of an automation",
-  },
-  existingZendeskTranslations: {
-    defaultMessage: "Existing Zendesk translations",
-    id: "5giqS/03v6",
-    description: "Label of the choice of what to do with translations that Zendesk already has",
   },
   existingZendeskTranslationsHint: {
     defaultMessage:
@@ -388,26 +328,11 @@ export const connectorSettingsMessages = defineMessages({
     id: "rlIYv2FW+J",
     description: "Placeholder of the Intercom Help Center dropdown",
   },
-  intercomSourceLocale: {
-    defaultMessage: "Intercom source locale",
-    id: "IMx54JIEO6",
-    description: "Label of the dropdown that picks the language of the original Intercom articles",
-  },
-  selectSourceLocale: {
-    defaultMessage: "Select a source locale",
-    id: "QNLCX6/OMl",
-    description: "Placeholder of the Intercom source language dropdown",
-  },
   intercomSourceLocaleHint: {
     defaultMessage:
       "The Help Center language for original article copy. It must be the same language as the project source, for example English (United States) maps to English (en).",
     id: "NB/jwKdVB/",
     description: "Help text below the Intercom source language dropdown",
-  },
-  intercomCollections: {
-    defaultMessage: "Collections (optional)",
-    id: "Ov6VQyIJ1K",
-    description: "Label of the picker of Intercom article collections",
   },
   selectHelpCenterFirst: {
     defaultMessage: "Select a help center first.",
@@ -425,11 +350,6 @@ export const connectorSettingsMessages = defineMessages({
     description:
       "Shown in the Intercom collection picker when none is picked, which means all of them",
   },
-  searchCollections: {
-    defaultMessage: "Search collections",
-    id: "10WXZADJbQ",
-    description: "Placeholder of the search field in the Intercom collection picker",
-  },
   noCollectionsFound: {
     defaultMessage: "No collections found.",
     id: "pSrt3EMenw",
@@ -444,11 +364,6 @@ export const connectorSettingsMessages = defineMessages({
     defaultMessage: "Include draft articles on import",
     id: "rfbPugBBP8",
     description: "Checkbox in the Intercom settings of an automation",
-  },
-  existingIntercomTranslations: {
-    defaultMessage: "Existing Intercom translations",
-    id: "UzxE+9sQZt",
-    description: "Label of the choice of what to do with translations that Intercom already has",
   },
   existingIntercomTranslationsHint: {
     defaultMessage:
@@ -473,11 +388,6 @@ export const connectorSettingsMessages = defineMessages({
       "Leave everything unchecked to discover all broadcasts, campaigns, newsletters, and transactional messages. Tick a resource for all its actions, or expand it to pick individual actions. Push only updates content and never sends.",
     id: "hh30auw9Ap",
     description: "Help text below the Customer.io content tree",
-  },
-  existingTranslations: {
-    defaultMessage: "Existing translations",
-    id: "eZFFHjgqdd",
-    description: "Label of the choice of what to do with translations that Customer.io already has",
   },
   existingCustomerIoTranslationsHint: {
     defaultMessage:
@@ -530,11 +440,6 @@ export const connectorSettingsMessages = defineMessages({
     id: "W/okpReiSz",
     description: "Shown in place of the document type picker when no Sanity dataset is picked",
   },
-  loadingDocumentTypes: {
-    defaultMessage: "Loading translatable document types…",
-    id: "IpE8b6rG6W",
-    description: "Shown while the Sanity document types load",
-  },
   documentTypesLoadError: {
     defaultMessage: "Couldn't load document types.",
     id: "PL6f55wrS+",
@@ -546,16 +451,6 @@ export const connectorSettingsMessages = defineMessages({
     id: "HCkCboBHmR",
     description:
       "Shown when the Sanity dataset has nothing that can be translated. i18n is short for internationalization.",
-  },
-  searchDocumentTypes: {
-    defaultMessage: "Search document types",
-    id: "U4aHl5MxF2",
-    description: "Placeholder of the search field in the Sanity document type picker",
-  },
-  noMatchingDocumentTypes: {
-    defaultMessage: "No matching document types.",
-    id: "BgnYw/tNsw",
-    description: "Shown when a search for Sanity document types matches nothing",
   },
   documentTypesHint: {
     defaultMessage:
@@ -615,16 +510,6 @@ export const connectorSettingsMessages = defineMessages({
     id: "3LUJ+uRTG8",
     description: "Help text below the display name field",
   },
-  sanitySourceLocale: {
-    defaultMessage: "Sanity source locale",
-    id: "nt3YwJs62+",
-    description: "Label of the dropdown that picks the language of the original Sanity content",
-  },
-  chooseSanitySourceLocale: {
-    defaultMessage: "Choose source locale",
-    id: "73VyteH1c8",
-    description: "Placeholder of the Sanity source language dropdown",
-  },
   sanitySourceLocaleHint: {
     defaultMessage:
       "The Sanity language for original copy. It must be the same language as the project source, for example English (United States) maps to English (en).",
@@ -641,14 +526,9 @@ export const connectorSettingsMessages = defineMessages({
     id: "RVJrFV1Eoe",
     description: "Checkbox in the Sanity settings of an automation",
   },
-  existingSanityTranslations: {
-    defaultMessage: "Existing Sanity translations",
-    id: "KZlKhXBcVu",
-    description: "Label of the choice of what to do with translations that Sanity already has",
-  },
   brazeEmailTemplates: {
-    defaultMessage: "Email templates (optional)",
-    id: "6I4A2IQo6I",
+    defaultMessage: "Email templates",
+    id: "TRgahK+l6C",
     description: "Label of the picker of Braze email templates",
   },
   allEmailTemplates: {
@@ -658,19 +538,14 @@ export const connectorSettingsMessages = defineMessages({
       "Shown in the Braze email template picker when none is picked, which means all of them",
   },
   brazeContentBlocks: {
-    defaultMessage: "Content Blocks (optional)",
-    id: "BgKe84lZbx",
+    defaultMessage: "Content Blocks",
+    id: "B9W536Tu4U",
     description: "Label of the picker of Braze Content Blocks, a Braze product name",
   },
   allContentBlocks: {
     defaultMessage: "All Content Blocks",
     id: "NEaNvsUvup",
     description: "Shown in the Content Block picker when none is picked, which means all of them",
-  },
-  existingBrazeTranslations: {
-    defaultMessage: "Existing Braze translations",
-    id: "XsQyrw1Jvy",
-    description: "Label of the choice of what to do with translations that Braze already has",
   },
   existingBrazeCopiesHint: {
     defaultMessage:
@@ -696,8 +571,8 @@ export const connectorSettingsMessages = defineMessages({
       "Says which Braze API permissions are needed. Do not translate the permission names.",
   },
   brazeCampaigns: {
-    defaultMessage: "Campaigns (optional)",
-    id: "M9sZ8Py8Ve",
+    defaultMessage: "Campaigns",
+    id: "KTI+E89EYl",
     description: "Label of the picker of Braze campaigns",
   },
   allDraftCampaigns: {
@@ -706,8 +581,8 @@ export const connectorSettingsMessages = defineMessages({
     description: "Shown in the Braze campaign picker when none is picked, which means all drafts",
   },
   brazeCanvases: {
-    defaultMessage: "Canvases (optional)",
-    id: "4Us/hEvqVF",
+    defaultMessage: "Canvases",
+    id: "rmBBlyNMAY",
     description: "Label of the picker of Braze Canvases, a Braze product name",
   },
   allDraftCanvases: {
@@ -737,11 +612,6 @@ export const connectorSettingsMessages = defineMessages({
     id: "wBO1Jc8DAe",
     description:
       "Help text for the choice about translations that Mailchimp already has. {pattern} shows how the copies are named.",
-  },
-  sourceLanguage: {
-    defaultMessage: "{language} (source)",
-    id: "112IXXIhEG",
-    description: "Marks the source language in a list that matches languages between two systems",
   },
   connectedRegion: {
     defaultMessage: "Connected region: {region}",

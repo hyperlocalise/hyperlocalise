@@ -116,7 +116,7 @@ describe("WorkspaceAutomationIntercomSettings", () => {
     mocks.session.loading = true;
     renderSettings({ form: { intercomHelpCenterId: "123" } });
     expect(screen.getByText("Loading help centers…")).toBeInTheDocument();
-    expect(screen.getByText("Loading collections…")).toBeInTheDocument();
+    expect(screen.getByText("Loading…")).toBeInTheDocument();
     expect(mocks.helpCenters).not.toHaveBeenCalled();
     expect(mocks.collections).not.toHaveBeenCalled();
   });
@@ -124,7 +124,9 @@ describe("WorkspaceAutomationIntercomSettings", () => {
   it("picks the first Help Center and the account's region", async () => {
     renderSettings();
     expect(await screen.findByText("Connected region: Europe")).toBeInTheDocument();
-    expect(screen.getByLabelText("Help Center")).toHaveTextContent("Customer Support");
+    expect(screen.getByRole("combobox", { name: "Help Center" })).toHaveTextContent(
+      "Customer Support",
+    );
     await waitFor(() =>
       expect(mocks.collections).toHaveBeenCalledWith("acme", "123", {
         signal: expect.any(AbortSignal),
@@ -135,7 +137,9 @@ describe("WorkspaceAutomationIntercomSettings", () => {
       intercomHelpCenterId: "123",
       intercomHelpCenterLocales: ["en", "de", "fr"],
     });
-    expect(screen.getByText(/Japanese.*→ Unmapped, skipped/)).toBeInTheDocument();
+    expect(
+      screen.getAllByRole("listitem").find((item) => item.textContent?.includes("ja")),
+    ).toHaveTextContent("Unmapped, skipped");
   });
 
   it("switches Help Center", async () => {

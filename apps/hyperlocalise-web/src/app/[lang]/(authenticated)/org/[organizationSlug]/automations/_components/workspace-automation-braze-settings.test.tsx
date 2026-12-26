@@ -94,14 +94,14 @@ describe("WorkspaceAutomationBrazeSettings", () => {
 
   it("lists the content and selects an item", async () => {
     renderSettings();
-    const picker = await screen.findByLabelText("Email templates (optional)");
+    const picker = await screen.findByRole("button", { name: /^Email templates:/ });
     expect(mocks.load).toHaveBeenCalledWith(
       "acme",
       { projectId: "project-1" },
       { signal: expect.any(AbortSignal) },
     );
     expect(picker).toHaveTextContent("All email templates");
-    expect(screen.getByLabelText("Content Blocks (optional)")).toHaveTextContent(
+    expect(screen.getByRole("button", { name: /^Content Blocks:/ })).toHaveTextContent(
       "All Content Blocks",
     );
 
@@ -121,30 +121,30 @@ describe("WorkspaceAutomationBrazeSettings", () => {
 
   it("keeps selected items the list no longer has", async () => {
     renderSettings({ form: { brazeTemplateIds: ["a-1", "gone"], brazeContentBlockIds: ["b-1"] } });
-    expect(await screen.findByLabelText("Email templates (optional)")).toHaveTextContent(
+    expect(await screen.findByRole("button", { name: /^Email templates:/ })).toHaveTextContent(
       "Welcome, gone",
     );
-    expect(screen.getByLabelText("Content Blocks (optional)")).toHaveTextContent("Footer");
+    expect(screen.getByRole("button", { name: /^Content Blocks:/ })).toHaveTextContent("Footer");
   });
 
   it("shows loading until the list arrives", () => {
     mocks.load.mockReturnValue(new Promise(() => {}));
     renderSettings();
-    expect(screen.getAllByText("Loading library…")).toHaveLength(2);
+    expect(screen.getAllByText("Loading…")).toHaveLength(2);
   });
 
   it("shows loading while the access token loads", () => {
     mocks.tokenLoading = true;
     renderSettings();
-    expect(screen.getAllByText("Loading library…")).toHaveLength(2);
+    expect(screen.getAllByText("Loading…")).toHaveLength(2);
     expect(mocks.load).not.toHaveBeenCalled();
   });
 
   it("disables the pickers when there is nothing to choose", async () => {
     mocks.load.mockResolvedValue({ templates: [], contentBlocks: [] });
     renderSettings();
-    expect(await screen.findByLabelText("Email templates (optional)")).toBeDisabled();
-    expect(screen.getByLabelText("Content Blocks (optional)")).toBeDisabled();
+    expect(await screen.findByRole("button", { name: /^Email templates:/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /^Content Blocks:/ })).toBeDisabled();
   });
 
   it("says when the list cannot be loaded", async () => {
@@ -155,7 +155,7 @@ describe("WorkspaceAutomationBrazeSettings", () => {
 
   it("does not load without a connection", () => {
     renderSettings({ connected: false });
-    expect(screen.getByLabelText("Email templates (optional)")).toBeDisabled();
+    expect(screen.getByRole("button", { name: /^Email templates:/ })).toBeDisabled();
     expect(mocks.load).not.toHaveBeenCalled();
   });
 });

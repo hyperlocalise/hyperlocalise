@@ -74,7 +74,7 @@ type Story = StoryObj<typeof meta>;
 export const Loaded: Story = {
   play: async ({ canvas }) => {
     await waitFor(async () =>
-      expect(await canvas.findByRole("checkbox", { name: /News/ })).toBeVisible(),
+      expect(await canvas.findByRole("button", { name: /^Folders:/ })).toBeVisible(),
     );
   },
 };
@@ -91,7 +91,7 @@ export const Empty: Story = {
 export const Loading: Story = {
   parameters: { msw: { handlers: createStoryblokMswHandlers({ discoveryState: "loading" }) } },
   play: async ({ canvas }) => {
-    await waitFor(async () => expect(await canvas.findByText("Loading folders…")).toBeVisible());
+    await waitFor(async () => expect(await canvas.findByText("Loading…")).toBeVisible());
   },
 };
 

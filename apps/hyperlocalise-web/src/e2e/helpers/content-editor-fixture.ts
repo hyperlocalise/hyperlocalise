@@ -528,6 +528,7 @@ export async function approveTranslation(row: Locator) {
 export async function approveAllTranslations(page: Page, projectId: string, stringCount: number) {
   // From top to bottom, because the editor opens the next row after it approves one.
   const rows = page.locator("[data-segment-row]");
+  await rows.first().waitFor({ timeout: EDITOR_TIMEOUT_MS });
   expect(await rows.count()).toBe(stringCount);
   for (let index = 0; index < stringCount; index += 1) {
     await approveTranslation(rows.nth(index));
