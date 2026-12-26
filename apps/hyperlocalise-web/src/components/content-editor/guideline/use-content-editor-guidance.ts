@@ -35,33 +35,31 @@ const liveDocumentsRoute = () =>
 export function useContentEditorGuidance({
   organizationSlug,
   projectId,
-  open,
   withDocuments,
   client: clientProp,
 }: {
   organizationSlug: string;
   projectId: string;
-  open: boolean;
   /** False on a plan without guidelines, where only the style guide is shown. */
   withDocuments: boolean;
   client?: GoSvcClient;
 }) {
   const { client: hookClient, loading: clientLoading } = useGoSvcClient();
   const client = clientProp ?? hookClient;
-  const enabled = open && (clientProp != null || !clientLoading);
+  const enabled = clientProp != null || !clientLoading;
   const isLiveTmsProject = parseProviderProjectId(projectId) !== null;
 
   const guidanceQuery = useQuery({
     queryKey: ["content-editor-guidance", organizationSlug, projectId],
     enabled: enabled && !isLiveTmsProject,
-    // Reopening the sheet after an edit in settings must show the edit.
+    // Opening the panel again after an edit in settings must show the edit.
     staleTime: 0,
     queryFn: ({ signal }) =>
       client.guidelines.getEditorGuidance(organizationSlug, projectId, { signal }),
   });
 
   const projectQuery = useProjectPageQuery(organizationSlug, projectId, {
-    enabled: open && isLiveTmsProject,
+    enabled: isLiveTmsProject,
   });
   const liveDocumentsQuery = useQuery({
     queryKey: ["guideline-sheet-live-documents", organizationSlug, projectId],

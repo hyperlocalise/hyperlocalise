@@ -27,6 +27,7 @@ import {
   errorResponse,
   jsonResponse,
 } from "@/components/content-editor/shared/content-editor-api.fixture";
+import { ContentEditorRefusedSaves } from "@/packages/content-editor/working-together/refused-saves";
 import { ContentEditorTestProviders } from "@/components/content-editor/shared/content-editor-test-utils";
 import { CONTENT_EDITOR_ALL_FILES_SOURCE_PATH } from "@/lib/projects/content-editor-all-files";
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
@@ -200,6 +201,7 @@ function renderCatMutations(
   branch?: string | null,
   groupScope?: { sourcePath: string } | null,
   liveSync?: ContentEditorLiveSync,
+  refusedSaves?: ContentEditorRefusedSaves,
 ) {
   return renderHook(
     () =>
@@ -213,6 +215,7 @@ function renderCatMutations(
         branch,
         groupScope,
         liveSync,
+        refusedSaves,
       }),
     {
       wrapper: ({ children }) => (
@@ -470,6 +473,99 @@ describe("useContentEditorMutations", () => {
         ),
       }),
     );
+  });
+
+  it("sends the source the person translated, and asks about a newer one", async () => {
+    const queryClient = new QueryClient();
+    const saveTranslation = vi
+      .fn()
+      .mockRejectedValueOnce(
+        new GoSvcClientError({
+          code: "source_changed",
+          message: "Source changed",
+          status: 409,
+          details: { sourceText: "Price list" },
+        }),
+      )
+      .mockResolvedValue({ translation: createCatTranslation() });
+    queueSyncFake.sync.refreshRows.mockResolvedValue(undefined);
+    const refusedSaves = new ContentEditorRefusedSaves();
+    let listed = "Pricing";
+    refusedSaves.attachDrafts({
+      isDirty: () => true,
+      subscribe: () => () => undefined,
+      unsavedText: () => "Coucou",
+      sourceText: () => listed,
+    });
+    const cell = {
+      sourcePath: contentEditorApiTestContext.sourcePath,
+      targetLocale: "fr",
+      segmentId: "segment-1",
+    };
+    const { typedOver } = refusedSaves.conflicts;
+    typedOver.follow([cell]);
+    // The list read a newer source, which must not pass for the one they translated.
+    listed = "Prices";
+    const { result } = renderCatMutations(
+      createCatFileResponse({ provider: undefined }).contentEditorFile,
+      { cat: { saveTranslation } } as unknown as GoSvcClient,
+      queryClient,
+      undefined,
+      undefined,
+      undefined,
+      refusedSaves,
+    );
+    const save = () =>
+      result.current.saveTranslation({ externalStringId: "segment-1", text: "Coucou" });
+
+    await act(async () => {
+      await expect(save()).rejects.toBeInstanceOf(ContentEditorStaleTranslationError);
+    });
+    expect(saveTranslation.mock.lastCall![2]).toMatchObject({ baseSourceText: "Pricing" });
+    expect(queueSyncFake.sync.refreshRows).toHaveBeenCalledWith(["segment-1"]);
+    const change = typedOver.changeOn(["segment-1"], "fr")!;
+    expect(change).toMatchObject({ before: "Pricing", refused: { approve: false } });
+
+    typedOver.accept(change);
+    await act(async () => {
+      await save();
+    });
+    expect(saveTranslation.mock.lastCall![2]).toMatchObject({ baseSourceText: "Prices" });
+  });
+
+  it("refuses a save over a text that was read under the person's own", async () => {
+    const queryClient = new QueryClient();
+    queryClient.setQueryData(
+      projectFileCatSegmentTargetQueryKey({
+        ...contentEditorApiTestContext,
+        externalStringId: "segment-1",
+      }),
+      createCatTranslation({ text: "Salut", version: 4 }),
+    );
+    const saveTranslation = vi.fn();
+    const refusedSaves = new ContentEditorRefusedSaves();
+    refusedSaves.attachDrafts({
+      isDirty: () => true,
+      subscribe: () => () => undefined,
+      unsavedText: () => "Coucou",
+      typedOverText: () => "Bonjour",
+    });
+    const { result } = renderCatMutations(
+      createCatFileResponse({ provider: undefined }).contentEditorFile,
+      { cat: { saveTranslation } } as unknown as GoSvcClient,
+      queryClient,
+      undefined,
+      undefined,
+      undefined,
+      refusedSaves,
+    );
+    await act(async () => {
+      await expect(
+        result.current.saveTranslation({ externalStringId: "segment-1", text: "Coucou" }),
+      ).rejects.toBeInstanceOf(ContentEditorStaleTranslationError);
+    });
+    expect(saveTranslation).not.toHaveBeenCalled();
+    expect(refusedSaves.conflicts.noticeOn(["segment-1"], "fr")).toMatchObject({ theirs: "Salut" });
   });
 
   it("sends the text a TMS string showed, and refreshes it when the TMS has another", async () => {
@@ -815,6 +911,8 @@ describe("useContentEditorMutations", () => {
           variant: {
             sourcePath: contentEditorApiTestContext.sourcePath,
             occurrenceIds: ["segment-1", "segment-2"],
+            seenTexts: ["Giá"],
+            rowId: "segment-1",
           },
         })
         .then(() => {
@@ -866,13 +964,19 @@ describe("useContentEditorMutations", () => {
       await result.current.saveTranslation({
         externalStringId: "segment-9",
         text: "Bảng giá",
-        variant: { sourcePath: "locales/other.json", occurrenceIds: ["segment-9"] },
+        variant: {
+          sourcePath: "locales/other.json",
+          occurrenceIds: ["segment-9"],
+          seenTexts: ["Giá"],
+          rowId: "segment-1",
+        },
       });
     });
     expect(saveTranslation).toHaveBeenCalledTimes(1);
     expect(saveTranslation.mock.calls[0]![2]).toMatchObject({
       sourcePath: "locales/other.json",
       externalStringId: "segment-9",
+      group: { occurrenceIds: ["segment-9"], baseTexts: ["Giá"] },
     });
   });
 

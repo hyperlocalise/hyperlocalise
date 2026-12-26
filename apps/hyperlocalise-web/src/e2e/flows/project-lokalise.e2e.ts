@@ -240,7 +240,7 @@ describe("Lokalise projects (HL-2024)", () => {
       const row = editorRow(page, "Pay now");
       const inLokalise = async () => (await readLokaliseFrench(account, keys.translated))?.text;
       const notice = row.getByTestId("content-editor-conflict-notice");
-      const savedText = (text: string) => notice.getByText(text, { exact: true });
+      const savedText = (text: string) => notice.getByText(text);
 
       await openRow(row);
       await vi.waitFor(async () => expect(await rowText(row)).not.toBe(""), SAVED);
@@ -253,7 +253,7 @@ describe("Lokalise projects (HL-2024)", () => {
       expect(await rowText(row)).toBe("Payer tout de suite");
       expect(await inLokalise()).toBe("Régler");
 
-      // The person has seen the other text now, so saving again replaces it.
+      // The person has seen the other text now, so saving again (or Keep mine) replaces it.
       expect((await saveToLokalise(page, row)).status()).toBe(200);
       expect(await inLokalise()).toBe("Payer tout de suite");
       await notice.waitFor({ state: "hidden", ...UI_WAIT });

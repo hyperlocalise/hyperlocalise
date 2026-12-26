@@ -20,7 +20,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 import { AppShellSessionProvider } from "../store/app-shell-session-context";
 import { useNewPages } from "./use-whats-new";
-import { WorkspaceWhatsNew } from "./workspace-whats-new";
+import { HelpMenu } from "../help-menu";
 
 const mocks = vi.hoisted(() => ({
   pathname: "/org/acme/dashboard",
@@ -58,16 +58,21 @@ function whatsNew(rights: { canManageJobs?: boolean; canWriteProjects?: boolean 
         currentUser={{ avatarUrl: null, email: "dana@example.com", name: "Dana Lee" }}
         {...rights}
       >
-        <WorkspaceWhatsNew organizationSlug="acme" />
+        <HelpMenu organizationSlug="acme" />
         <NewPages />
       </AppShellSessionProvider>
     </IntlProvider>
   );
 }
 
+async function openWhatsNew(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole("button", { name: /^Help/ }));
+  await user.click(await screen.findByRole("menuitem", { name: /^What's new/ }));
+}
+
 const manager = { canManageJobs: true, canWriteProjects: true };
 
-describe("WorkspaceWhatsNew", () => {
+describe("What's new in the Help menu", () => {
   beforeEach(() => {
     vi.useFakeTimers({ now: new Date("2026-12-28T09:00:00Z"), toFake: ["Date"] });
     mocks.pathname = "/org/acme/dashboard";
@@ -81,14 +86,14 @@ describe("WorkspaceWhatsNew", () => {
   it("shows translators what changes their work, and managers what changes theirs", async () => {
     const user = userEvent.setup();
     const { unmount } = renderWhatsNew();
-    await user.click(screen.getByRole("button", { name: /What's new/ }));
+    await openWhatsNew(user);
     expect(await screen.findByText("For translators and reviewers")).toBeTruthy();
     expect(screen.getByText("See what changed in a translation")).toBeTruthy();
     expect(screen.queryByText("Deliver only after reviews")).toBeNull();
     unmount();
 
     renderWhatsNew(manager);
-    await user.click(screen.getByRole("button", { name: /What's new/ }));
+    await openWhatsNew(user);
     expect(await screen.findByText("For localization managers")).toBeTruthy();
     expect(screen.getByText("Deliver only after reviews")).toBeTruthy();
   });
@@ -96,9 +101,10 @@ describe("WorkspaceWhatsNew", () => {
   it("saves to the account that the list was opened, and keeps the dots while it is open", async () => {
     const user = userEvent.setup();
     const view = renderWhatsNew();
-    await user.click(
-      screen.getByRole("button", { name: "What's new There are updates you have not seen" }),
-    );
+    expect(
+      screen.getByRole("button", { name: "Help There are updates you have not seen" }),
+    ).toBeTruthy();
+    await openWhatsNew(user);
     expect(mocks.account.update).toHaveBeenCalledWith({
       editorTipsSeen: ["tour", "news:2026-12-26"],
     });
@@ -111,7 +117,7 @@ describe("WorkspaceWhatsNew", () => {
   it("has no dot once everything was seen", () => {
     mocks.account.preferences = { editorTipsSeen: ["news:2026-12-26"] };
     renderWhatsNew();
-    expect(screen.getByRole("button", { name: "What's new" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Help" })).toBeTruthy();
   });
 
   it("marks Sync as new for the people who set projects up, until they open it", async () => {

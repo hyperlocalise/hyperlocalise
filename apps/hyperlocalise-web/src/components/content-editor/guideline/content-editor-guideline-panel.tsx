@@ -19,26 +19,22 @@ import { buildProjectPath } from "@/components/app-shell/navigation-config";
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import { guidelineDocumentLocales } from "@/lib/go-svc/go-svc-guidelines-api";
 import {
-  GuidelineSheet,
+  GuidelinePanel,
   GuidelineText,
-} from "@/packages/content-editor/reading-guidelines/guideline-sheet";
+} from "@/packages/content-editor/reading-guidelines/guideline-panel";
 
 import { useContentEditorGuidance } from "./use-content-editor-guidance";
 
 /** The guidelines of the project that is open in the editor. */
-export function ContentEditorGuidelineSheet({
+export function ContentEditorGuidelinePanel({
   organizationSlug,
   projectId,
-  open,
-  onOpenChange,
   canWriteProjects = false,
   canManageGuidelines = false,
   client,
 }: {
   organizationSlug: string;
   projectId: string;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
   canWriteProjects?: boolean;
   /** The Guideline pages are closed to people who do not manage guidelines. */
   canManageGuidelines?: boolean;
@@ -47,7 +43,6 @@ export function ContentEditorGuidelineSheet({
   const guidance = useContentEditorGuidance({
     organizationSlug,
     projectId,
-    open,
     withDocuments: true,
     client,
   });
@@ -59,9 +54,7 @@ export function ContentEditorGuidelineSheet({
   const pathTo = (page: string) => buildProjectPath(organizationSlug, projectId, page);
 
   return (
-    <GuidelineSheet
-      open={open}
-      onOpenChange={onOpenChange}
+    <GuidelinePanel
       isRefreshing={guidance.isFetching}
       styleGuide={styleGuide}
       documents={{

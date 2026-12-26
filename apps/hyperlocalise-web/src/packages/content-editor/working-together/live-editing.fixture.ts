@@ -36,6 +36,7 @@ export function liveEditingFixture(notice?: ContentEditorCellNotice): ContentEdi
     leaveString: () => undefined,
     keepMine: () => Promise.resolve(true),
     takeTheirs: () => undefined,
+    keepOverSource: () => Promise.resolve(true),
     showLocales: () => undefined,
   };
 }

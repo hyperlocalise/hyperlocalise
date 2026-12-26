@@ -24,6 +24,7 @@ import { useIntl, type IntlShape } from "react-intl";
 import { cn } from "@/lib/primitives/cn";
 
 import { pluralExamplesFor } from "@/packages/strings/showing-messages/plural-forms";
+import { ContentEditorChangedSource } from "@/packages/content-editor/working-together/conflict-notice";
 import { ContentEditorPresenceField } from "@/packages/content-editor/working-together/presence-field";
 import { ContentEditorOutsideTaskBadge } from "@/packages/strings/describing-strings/outside-task-badge";
 import { isContentEditorSegmentReadOnly } from "@/packages/strings/describing-strings/read-only";
@@ -116,7 +117,13 @@ export function ContentEditorKeyPluralSourceForms({
         <PluralFormLine key={form.id} side="source" formKey={form.pluralCategory ?? ""}>
           <PluralFormKey>{form.pluralCategory}</PluralFormKey>
           <PluralFormText lang={contentLang(form.sourceLocale)}>
-            <MessageText text={form.sourceText} />
+            <ContentEditorChangedSource
+              segmentId={form.id}
+              sourceLocale={form.sourceLocale}
+              targetLocale={form.targetLocale}
+            >
+              <MessageText text={form.sourceText} />
+            </ContentEditorChangedSource>
           </PluralFormText>
         </PluralFormLine>
       ))}
@@ -137,6 +144,7 @@ export const ContentEditorKeyPluralTargetForms = observer(
     disabled = false,
     framed = false,
     footerActions,
+    notes,
     onFocusForm,
     onFormChange,
   }: {
@@ -147,6 +155,8 @@ export const ContentEditorKeyPluralTargetForms = observer(
     disabled?: boolean;
     framed?: boolean;
     footerActions?: ReactNode;
+    /** As on `ContentEditorPresenceField`. */
+    notes?: "all" | "writers" | "none";
     onFocusForm: (formId: string) => void;
     onFormChange: (formId: string, value: string) => void;
   }) {
@@ -194,6 +204,7 @@ export const ContentEditorKeyPluralTargetForms = observer(
                   <ContentEditorPresenceField
                     segmentIds={[form.id]}
                     targetLocale={locale}
+                    notes={notes}
                     className="min-w-0 flex-1"
                   >
                     <textarea

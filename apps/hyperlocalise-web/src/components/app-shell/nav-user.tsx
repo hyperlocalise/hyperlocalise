@@ -54,11 +54,14 @@ import {
   getAppLocaleFlagEmoji,
   getNativeLocaleDisplayName,
 } from "@/lib/app-i18n/rewrite-app-locale-path";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { useAppLocale } from "@/lib/app-i18n/use-app-locale";
 import { buildPlanUsageHref } from "@/lib/billing/plan-usage";
 
+import { HelpMenuItems } from "./help-menu";
 import { SignOutLink } from "./sign-out-link";
 import { navUserMessages } from "./nav-user.messages";
+import { WorkspaceWhatsNewDialog } from "./whats-new/workspace-whats-new";
 
 export function NavUser({
   organizationSlug,
@@ -80,6 +83,9 @@ export function NavUser({
 }) {
   const activeLocale = useAppLocale();
   const [languageDialogOpen, setLanguageDialogOpen] = useState(false);
+  const [whatsNewOpen, setWhatsNewOpen] = useState(false);
+  const isMobile = useIsMobile();
+
   return (
     <>
       <DropdownMenu>
@@ -160,6 +166,13 @@ export function NavUser({
               <Shortcut keys={HELP_SHORTCUT} />
             </DropdownMenuShortcut>
           </DropdownMenuItem>
+          {/* The bottom bar of a phone has no room for Help. */}
+          {isMobile && organizationSlug ? (
+            <HelpMenuItems
+              organizationSlug={organizationSlug}
+              onOpenWhatsNew={() => setWhatsNewOpen(true)}
+            />
+          ) : null}
           <DropdownMenuSeparator />
           <DropdownMenuGroup>
             <DropdownMenuItem render={<Link href={`/org/${organizationSlug}/settings/account`} />}>
@@ -196,6 +209,13 @@ export function NavUser({
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+      {isMobile && organizationSlug ? (
+        <WorkspaceWhatsNewDialog
+          organizationSlug={organizationSlug}
+          open={whatsNewOpen}
+          onOpenChange={setWhatsNewOpen}
+        />
+      ) : null}
       <LocaleDialog open={languageDialogOpen} onOpenChange={setLanguageDialogOpen} />
     </>
   );

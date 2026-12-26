@@ -61,18 +61,9 @@ const SegmentGlossaryGuidance = observer(function SegmentGlossaryGuidance({
   );
 });
 
-/**
- * The glossary guidance for a string, wired to the workspace stores. The workspace mounts
- * the floating panel the footer opens; the Glossary view docks the same guidance.
- */
+/** The glossary guidance for a string, wired to the workspace stores. */
 export const ContentEditorWorkspaceGlossaryGuidance = observer(
-  function ContentEditorWorkspaceGlossaryGuidance({
-    segment,
-    variant,
-  }: {
-    segment: ContentEditorSegment;
-    variant: NonNullable<GlossaryGuidanceProps["variant"]>;
-  }) {
+  function ContentEditorWorkspaceGlossaryGuidance({ segment }: { segment: ContentEditorSegment }) {
     const store = useContentEditorWorkspace();
     const inputs = readViewInputs(store);
     const { shell, organizationSlug, projectId } = inputs;
@@ -82,7 +73,6 @@ export const ContentEditorWorkspaceGlossaryGuidance = observer(
     return (
       <SegmentGlossaryGuidance
         segment={segment}
-        variant={variant}
         intelligence={selectSegmentIntelligence(store, segment.id)}
         isLoading={selectIsConcordanceLoading(store, segment.id)}
         renderAddToGlossary={(form) => (

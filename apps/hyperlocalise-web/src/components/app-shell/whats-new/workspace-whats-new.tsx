@@ -23,10 +23,9 @@ import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { announcingUpdatesMessages as messages } from "@/packages/workspace/announcing-updates/announcing-updates.messages";
 import type { UpdateLinkRenderer } from "@/packages/workspace/announcing-updates/whats-new-list";
 import { WhatsNewDialog } from "@/packages/workspace/announcing-updates/whats-new-dialog";
-import { WhatsNewPopover } from "@/packages/workspace/announcing-updates/whats-new-popover";
 import { HYPERLOCALISE_DOCS_ORIGIN } from "@/packages/workspace/connecting-agents/developer-resource-urls";
 
-import { useRememberOpenedPages, useWhatsNew } from "./use-whats-new";
+import { useWhatsNew } from "./use-whats-new";
 
 const releaseNotesLink: ReactElement = (
   <a
@@ -38,25 +37,8 @@ const releaseNotesLink: ReactElement = (
 
 const renderLink: UpdateLinkRenderer = ({ children, ...link }) => <Link {...link}>{children}</Link>;
 
-/** What's new in the bottom bar. */
-export function WorkspaceWhatsNew({ organizationSlug }: { organizationSlug: string }) {
-  const { audience, updates, hasUnread, markSeen } = useWhatsNew(organizationSlug);
-  useRememberOpenedPages();
-
-  return (
-    <WhatsNewPopover
-      audience={audience}
-      updates={updates}
-      hasUnread={hasUnread}
-      releaseNotesLink={releaseNotesLink}
-      renderLink={renderLink}
-      onOpen={markSeen}
-    />
-  );
-}
-
-/** What's new in a vendor's account menu, since vendors have no bottom bar. */
-export function VendorWhatsNewItem({
+/** What's new in the Help menu, and in the account menu where there is no Help menu. */
+export function WhatsNewItem({
   organizationSlug,
   onOpen,
 }: {
@@ -81,8 +63,8 @@ export function VendorWhatsNewItem({
   );
 }
 
-/** The list that the item in a vendor's account menu opens. */
-export function VendorWhatsNewDialog({
+/** The list that the item in the menu opens. */
+export function WorkspaceWhatsNewDialog({
   organizationSlug,
   open,
   onOpenChange,

@@ -138,7 +138,14 @@ function AiCreditMeterBar({ meter, size }: { meter: AiCreditMeter; size: "small"
  * The AI credit trigger in the app footer: a small meter with the credit used against the
  * allowance. It opens a quick view of this cycle's credit with a link to billing.
  */
-export function AiCreditFooterControl({ organizationSlug }: { organizationSlug: string }) {
+export function AiCreditFooterControl({
+  organizationSlug,
+  showMeter = true,
+}: {
+  organizationSlug: string;
+  /** Off beside another progress bar, where two of them would be hard to tell apart. */
+  showMeter?: boolean;
+}) {
   const intl = useIntl();
   const [open, setOpen] = useState(false);
   const { data: customer, isLoading: customerLoading, error: customerError } = useCustomer();
@@ -177,7 +184,7 @@ export function AiCreditFooterControl({ organizationSlug }: { organizationSlug: 
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
         render={
-          <Button variant="secondary" size="compact">
+          <Button variant={showMeter ? "secondary" : "ghost"} size="compact">
             <Text tagName="span" weight="semibold" tone="content" size="inherit">
               <FooterLabel hideBelow="small">
                 <FormattedMessage {...planUsageSummaryMessages.aiCreditLabel} />
@@ -185,7 +192,7 @@ export function AiCreditFooterControl({ organizationSlug }: { organizationSlug: 
             </Text>
             {isLoading ? (
               <Skeleton height={1} width={14} />
-            ) : meter && !hasError ? (
+            ) : showMeter && meter && !hasError ? (
               <Box tagName="span" display="flex" hideBelow="small">
                 <Column tagName="span" width="3.5rem" alignY="center">
                   <AiCreditMeterBar meter={meter} size="small" />
@@ -206,7 +213,13 @@ export function AiCreditFooterControl({ organizationSlug }: { organizationSlug: 
           </Button>
         }
       />
-      <PopoverContent side="top" align="start" sideOffset={8} spacing="1.5u" width="xl">
+      <PopoverContent
+        side="top"
+        align={showMeter ? "start" : "end"}
+        sideOffset={8}
+        spacing="1.5u"
+        width="xl"
+      >
         <AiCreditQuickView
           organizationSlug={organizationSlug}
           isLoading={isLoading}

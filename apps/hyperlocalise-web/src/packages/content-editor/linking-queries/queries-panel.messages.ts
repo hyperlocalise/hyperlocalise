@@ -62,9 +62,4 @@ export const contentEditorEditorIssuesSectionMessages = defineMessages({
     id: "+gp2sOH/Py",
     description: "Generic fallback when a CAT Queries API request fails",
   },
-  close: {
-    defaultMessage: "Close Queries",
-    id: "sqEo4EAhoy",
-    description: "Accessible label for closing the CAT Queries panel",
-  },
 });

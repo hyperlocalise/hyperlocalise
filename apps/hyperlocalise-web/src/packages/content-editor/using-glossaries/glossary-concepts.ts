@@ -13,6 +13,8 @@
 import type { ContentEditorGlossaryConcept } from "@/packages/strings/describing-strings/string-types";
 import { canonicalizeLocale } from "@/lib/i18n/locales";
 
+import { normalizedCatGlossaryTermStatus } from "./glossary-term-status";
+
 export function applyGlossaryTermToTarget(
   segmentSourceText: string,
   currentTargetText: string,
@@ -64,4 +66,15 @@ export function isCatGlossaryConceptVisibleForTargetLocale(
   }
 
   return contentEditorGlossaryConceptHasTargetLocaleTerm(concept, targetLocale);
+}
+
+/** Whether the concept has a term that the glossary says not to use, in the source or the target. */
+export function hasNotRecommendedGlossaryTerm(
+  concept: Pick<ContentEditorGlossaryConcept, "sourceTerms" | "targetTerms" | "translatable">,
+) {
+  const terms =
+    concept.translatable === false
+      ? concept.sourceTerms
+      : [...concept.sourceTerms, ...concept.targetTerms];
+  return terms.some((term) => normalizedCatGlossaryTermStatus(term) === "not_recommended");
 }

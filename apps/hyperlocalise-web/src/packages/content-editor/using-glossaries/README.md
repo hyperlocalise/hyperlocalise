@@ -2,8 +2,7 @@
 
 The glossary while you translate a string: the concepts that match it, and adding a new one.
 
-- `glossary-guidance.tsx`: the panel with the matching concepts, floating or docked in a tab.
-- `glossary-guidance-event.ts`: opens the floating panel, and says how many concepts match.
+- `glossary-guidance.tsx`: the panel with the matching concepts.
 - `glossary-concept-card.tsx`: one concept with its terms. `glossary-term-status.ts` and
   `glossary-concepts.ts` have the rules for which terms show and how.
 - `add-to-glossary.tsx`: the form that adds a concept to a team's glossary, with its state in

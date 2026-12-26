@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ContentEditorViewId } from "@/packages/content-editor/arranging-panels/panels";
 import type { ContentEditorCompactPanel } from "@/packages/content-editor/arranging-panels/visible-panels";
 import { makeAutoObservable, observable, observableRef } from "mobx";
 
@@ -31,7 +32,8 @@ export class ContentEditorWorkspaceViewInputsStore {
   /** True when the workspace is too narrow for side-by-side panes. */
   isCompact = false;
   compactPanel: ContentEditorCompactPanel = "edit";
-  isIssuePanelOpen = false;
+  /** The panel open over the narrow workspace, which has no rail to dock it in. */
+  compactTool: ContentEditorViewId | null = null;
   /** The New query dialog, opened from the Queries panel or from Key details. */
   isNewIssueOpen = false;
   readonly uploadingVisualContextSegmentIds = observable.set<string>();
@@ -63,6 +65,9 @@ export class ContentEditorWorkspaceViewInputsStore {
 
   setCompact(isCompact: boolean) {
     this.isCompact = isCompact;
+    if (!isCompact) {
+      this.compactTool = null;
+    }
   }
 
   showCompactPanel(panel: ContentEditorCompactPanel) {
@@ -73,8 +78,8 @@ export class ContentEditorWorkspaceViewInputsStore {
     this.isNewIssueOpen = open;
   }
 
-  setIssuePanelOpen(open: boolean) {
-    this.isIssuePanelOpen = open;
+  setCompactTool(view: ContentEditorViewId | null) {
+    this.compactTool = view;
   }
 
   beginVisualContextUpload(segmentId: string) {
