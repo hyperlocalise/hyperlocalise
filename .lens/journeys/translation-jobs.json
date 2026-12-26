@@ -46,7 +46,13 @@
         { "id": "start.api", "title": "Create jobs through the public API", "who": "Developer" },
         { "id": "start.workflow", "title": "A visual workflow makes the tasks", "who": "System" },
         { "id": "start.taken", "title": "The strings are already in an open job", "who": "Manager" },
-        { "id": "start.partly", "title": "Some jobs are not created, and are tried again", "who": "Manager" }
+        { "id": "start.partly", "title": "Some jobs are not created, and are tried again", "who": "Manager" },
+        {
+          "id": "start.brief",
+          "title": "Tell AI what one job is about",
+          "who": "Manager",
+          "missing": "No test yet."
+        }
       ]
     },
     {

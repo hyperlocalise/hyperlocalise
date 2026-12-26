@@ -172,7 +172,10 @@ async function createWithTemplate(page: Page, name: string) {
       })
       .click({ timeout: UI_TIMEOUT_MS });
     await page.getByRole("option", { name }).click({ timeout: UI_TIMEOUT_MS });
-    const names = await page.getByRole("option").allTextContents();
+    // Each name has the number key that picks it after it.
+    const names = (await page.getByRole("option").allTextContents()).map((text) =>
+      text.replace(/\d$/, ""),
+    );
     await page.keyboard.press("Escape");
     return names;
   });
@@ -232,7 +235,11 @@ describe("Braze emails", () => {
       await addTool(page, uiText(formMessages.syncBrazeTitle));
       const { automationId, offered } = await createWithTemplate(page, "Ferry welcome");
       // Copies in other languages are not offered.
-      expect(offered.toSorted()).toEqual(["Ferry welcome", "Spring sale"]);
+      expect(offered.toSorted()).toEqual([
+        uiText(connectorSettingsMessages.allEmailTemplates),
+        "Ferry welcome",
+        "Spring sale",
+      ]);
       expect(await readAutomation(automationId)).toMatchObject({
         toolConfig: { braze: { workosUserId: owner.workosUserId, templateIds: [FERRY] } },
       });

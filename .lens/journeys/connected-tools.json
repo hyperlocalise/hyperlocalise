@@ -118,6 +118,12 @@
               "id": "connect.schedule.trouble",
               "title": "A run fails or is still going, or its connection is removed",
               "who": "System"
+            },
+            {
+              "id": "connect.schedule.health",
+              "title": "See how every connection is doing, and when it last worked",
+              "who": "Manager",
+              "missing": "No test yet."
             }
           ]
         },
@@ -217,6 +223,11 @@
               "who": "Admin"
             }
           ]
+        },
+        {
+          "id": "connect.tms.workflow",
+          "title": "Run our AI workflows on jobs that stay in Smartling, Phrase or Lokalise",
+          "who": "Manager"
         }
       ]
     },
@@ -564,6 +575,12 @@
               "id": "connect.figma.variables",
               "title": "Translate Figma variables",
               "who": "Manager"
+            },
+            {
+              "id": "connect.figma.check",
+              "title": "In Figma, see where each language stands and test the layout with longer text",
+              "who": "Designer",
+              "missing": "No test yet."
             }
           ]
         },

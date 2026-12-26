@@ -252,6 +252,8 @@ POST /v1/orgs/{}/jobs/{}/cancel
 POST /v1/orgs/{}/jobs/{}/claim
 POST /v1/orgs/{}/jobs/{}/decline
 GET /v1/orgs/{}/jobs/{}/events
+GET /v1/orgs/{}/jobs/{}/manager-note
+PUT /v1/orgs/{}/jobs/{}/manager-note
 POST /v1/orgs/{}/jobs/{}/mark-done
 POST /v1/orgs/{}/jobs/{}/mark-failed
 GET /v1/orgs/{}/jobs/{}/reference-files
