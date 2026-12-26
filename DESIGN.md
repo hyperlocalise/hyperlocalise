@@ -603,6 +603,8 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
 
   Each file carries its own upload around its icon, with [`FileProgressIcon`](apps/hyperlocalise-web/src/components/ui/file-progress-icon.tsx) (`progress` on `FileRow`): the outline fills with the bytes, turns while the server finishes, and becomes a check. Words under the name say the same. A file that failed stays in the list with its reason under its name, and when more files are picked than fit, say how many and which were left out.
 
+  Take files with [`FileDropArea`](apps/hyperlocalise-web/src/components/ui/file-drop-area.tsx). While files are held over it, it says how many and whether they can be added. It shakes once when it refuses a file, and the reason stays below it.
+
   Never move a bar on a timer or pass an estimate as `total`. To get a real count, send the work in batches or have the server report progress. When the server saves each item on its own, sending about ten at a time is enough: see the issue and job bulk actions.
   Why: "is it stuck?" is the question a spinner cannot answer, and a bar that lies once is not believed again.
   Example: [`operation-progress.stories.tsx`](apps/hyperlocalise-web/src/components/ui/operation-progress.stories.tsx).
