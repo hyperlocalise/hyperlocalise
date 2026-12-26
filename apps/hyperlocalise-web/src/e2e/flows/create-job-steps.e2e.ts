@@ -22,6 +22,7 @@ import { jobActionsMessages } from "@/packages/jobs/completing-jobs/job-actions.
 import { fileMoveDialogMessages } from "@/packages/files/changing-files/file-move-dialog.messages";
 import { projectFileTreeContextMenuMessages } from "@/packages/files/browsing-files/project-file-tree-context-menu.messages";
 import { db, schema } from "@/lib/database/client";
+import { WORKSPACE_FILE_TRANSLATION_PIPELINE_FLAG } from "@/lib/flags/workos-flag-entities";
 import { taskOverlapErrorMessages } from "@/lib/projects/jobs/task-overlap-error.messages";
 import { ensureDefaultWorkspaceTeam } from "@/lib/teams/default-workspace-team";
 
@@ -47,7 +48,7 @@ import {
   submitCreateJob,
   switchTo,
 } from "../helpers/job-template-fixture";
-import { FILE_JOB_WORK } from "../helpers/file-job-fixture";
+import { FILE_JOB_WORK, PIPELINE_RUN } from "../helpers/file-job-fixture";
 import {
   chooseFileAction,
   fileRow,
@@ -57,6 +58,7 @@ import {
 import { BACKGROUND_WORK } from "../helpers/public-api";
 import { uiPattern, uiText } from "../helpers/ui-text";
 import { expectFailure } from "../helpers/failure-notice";
+import { enableWorkspaceFlag } from "../helpers/workspace-flags";
 
 const PAGE_TIMEOUT_MS = 60_000;
 /** Time for a click to reach the database. */
@@ -317,13 +319,18 @@ describe("creating a job from files with steps picked by hand", () => {
     TEST_TIMEOUT_MS,
   );
 
-  // Only jobs that run as a workflow: the queued pipeline leaves the description out (HL-2518).
   // @journey start.brief
-  it(
-    "tells the AI what a job is about, in that job only",
-    async () => {
+  it.each([
+    { engine: "the workflow", pipeline: false },
+    { engine: "the queued pipeline", pipeline: true },
+  ])(
+    "tells the AI what a job on $engine is about, in that job only",
+    async ({ pipeline }) => {
       const page = getE2ePage();
       const admin = await loginAsAdmin(page);
+      if (pipeline) {
+        await enableWorkspaceFlag(admin, WORKSPACE_FILE_TRANSLATION_PIPELINE_FLAG);
+      }
       const project = await provisionNativeProjectFixture(admin, "Create job brief E2E", {
         targetLocales: ["fr-FR"],
       });
@@ -352,6 +359,11 @@ describe("creating a job from files with steps picked by hand", () => {
         expect(statuses).toEqual(["succeeded", "succeeded"]);
       }, FILE_JOB_WORK);
 
+      const runs = await db
+        .select({ runId: schema.jobs.workflowRunId })
+        .from(schema.jobs)
+        .where(eq(schema.jobs.projectId, project.projectId));
+      expect(runs.map(({ runId }) => PIPELINE_RUN.test(runId ?? ""))).toEqual([pipeline, pipeline]);
       expect(await aiRequestsWithText(brief, "Pay now")).not.toEqual([]);
       expect(await aiRequestsWithText(brief, "Ship today")).toEqual([]);
     },

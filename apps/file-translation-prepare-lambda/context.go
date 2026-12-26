@@ -35,6 +35,20 @@ func contextSourceText(filename string, content []byte) string {
 	return strings.ToValidUTF8(string(content), "\uFFFD")
 }
 
+// jobContext is what the model is told about the job, as fileTranslationJobContext in the web app.
+// People write the description as the job's context in New job, and callers of the API can add
+// `metadata.context`.
+func jobContext(metadata map[string]string) string {
+	description, extra := strings.TrimSpace(metadata["description"]), strings.TrimSpace(metadata["context"])
+	if description == "" || description == extra {
+		return extra
+	}
+	if extra == "" {
+		return description
+	}
+	return description + "\n\n" + extra
+}
+
 // assembleContext ports assembleFileTranslationContextStep for a file on the pipeline: the
 // project's name and translation context, the job's context, the uploaded guidelines (when the
 // workspace has them) and the glossary terms the file's text holds. It records the job's
@@ -68,7 +82,7 @@ func (p *preparer) assembleContext(ctx context.Context, job jobRef, project proj
 		Context: promptctx.SandboxContext{
 			ProjectName:               project.Name,
 			ProjectTranslationContext: translationContext,
-			JobContext:                input.Metadata["context"],
+			JobContext:                jobContext(input.Metadata),
 			KnowledgeMemory:           guidelines.Text,
 			GlossaryTerms:             glossaryTerms,
 		},
