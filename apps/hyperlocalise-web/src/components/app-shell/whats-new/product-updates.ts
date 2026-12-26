@@ -52,6 +52,16 @@ const PROJECT_OWNERS = ["manager", "developer"] as const;
  */
 export const PRODUCT_UPDATES: readonly WorkspaceUpdate[] = [
   {
+    id: "sample-checks",
+    publishedAt: "2026-12-26",
+    icon: QaIcon,
+    tone: "category-3",
+    title: messages.sampleCheckTitle,
+    text: messages.sampleCheckText,
+    place: "jobs",
+    audiences: ["manager"],
+  },
+  {
     id: "sync-services",
     publishedAt: "2026-12-26",
     icon: SyncIcon,

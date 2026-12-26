@@ -79,6 +79,8 @@ function ThreadCommentBody({
           value={comment.text}
           variant="minimal"
           className="border-0 bg-transparent p-0 text-sm leading-relaxed wrap-anywhere"
+          contentClassName="[&_img]:max-h-40 [&_img]:w-auto"
+          openImages
         />
       </Box>
     </Row>
@@ -89,6 +91,7 @@ function ThreadCommentBody({
 export function ContentEditorCommentThreadItem({
   thread,
   segmentId,
+  targetLocale,
   threads,
   intl,
   canAddComment,
@@ -100,6 +103,8 @@ export function ContentEditorCommentThreadItem({
 }: {
   thread: CommentThread;
   segmentId: string;
+  /** The language of the thread, when that is not the file's. */
+  targetLocale?: string;
   threads: ContentEditorCommentThreads;
   intl: IntlShape;
   canAddComment: boolean;
@@ -113,6 +118,7 @@ export function ContentEditorCommentThreadItem({
   const [replyOpen, setReplyOpen] = useState(false);
   const [replyDraft, setReplyDraft] = useState("");
   const [replyKey, setReplyKey] = useState(0);
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
   const [isSendingReply, setIsSendingReply] = useState(false);
   const [isReopening, setIsReopening] = useState(false);
   const isThreadRoot = root.type === "comment" && !root.parentId;
@@ -123,7 +129,7 @@ export function ContentEditorCommentThreadItem({
 
   async function sendReply() {
     const text = replyDraft.trim();
-    if (!text || !onAddComment || isSendingReply) {
+    if (!text || !onAddComment || isSendingReply || isUploadingImage) {
       return;
     }
     setIsSendingReply(true);
@@ -194,6 +200,8 @@ export function ContentEditorCommentThreadItem({
           <ContentEditorCommentMentionComposer
             key={replyKey}
             mentions={threads.mentions}
+            images={threads.imagesFor?.(segmentId, { targetLocale })}
+            onUploadingChange={setIsUploadingImage}
             value={replyDraft}
             onChange={setReplyDraft}
             placeholder={intl.formatMessage(threadMessages.replyPlaceholder)}
@@ -212,7 +220,7 @@ export function ContentEditorCommentThreadItem({
               size="sm"
               onClick={() => void sendReply()}
               pending={isSendingReply}
-              disabled={!replyDraft.trim()}
+              disabled={!replyDraft.trim() || isUploadingImage}
             >
               <FormattedMessage {...threadMessages.sendReply} />
             </Button>

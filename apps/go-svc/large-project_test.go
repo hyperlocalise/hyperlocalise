@@ -91,8 +91,16 @@ var editorListRequests = []struct{ name, query string }{
 	{"search", "sourcePath=*&search=settings"},
 	{"sort by untranslated", "sourcePath=*&queueSort=untranslated_first"},
 	{"sort by last updated", "sourcePath=*&queueSort=updated_desc"},
+	{"sort by source text", "sourcePath=*&queueSort=source_text_asc"},
+	{"sort by translation", "sourcePath=*&queueSort=target_text_asc"},
+	{"sort by translation length", "sourcePath=*&queueSort=target_length_desc"},
+	{"group and sort by translation", "sourcePath=*&grouped=true&queueSort=target_text_asc"},
 	{"filter by untranslated", "sourcePath=*&queueFilter=untranslated"},
 	{"search whole words", "sourcePath=*&search=settings&queueAdvanced=" + url.QueryEscape(`{"wholeWord":true}`)},
+	{"filter by repeated", "sourcePath=*&queueAdvanced=" + url.QueryEscape(`{"repetitions":"repeated"}`)},
+	{"filter by not repeated", "sourcePath=*&queueAdvanced=" + url.QueryEscape(`{"repetitions":"not_repeated"}`)},
+	{"filter by only numbers", "sourcePath=*&queueAdvanced=" + url.QueryEscape(`{"numbers":"only"}`)},
+	{"filter by not only numbers", "sourcePath=*&queueAdvanced=" + url.QueryEscape(`{"numbers":"not_only"}`)},
 	{"match any filter", "sourcePath=*&queueFilter=untranslated&queueAdvanced=" + url.QueryEscape(`{"match":"any","comments":"with","statuses":["needs_review"],"qaIssues":"with"}`)},
 }
 

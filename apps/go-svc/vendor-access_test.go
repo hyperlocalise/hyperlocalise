@@ -1214,6 +1214,7 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 		// A vendor team's manager listing their own team's people.
 		"GET vendorTeamMembers",
 		"POST cat/comments",
+		"POST cat/comments/images",
 		// Speak a translation of the task and get it back as text. Nothing is written.
 		"POST cat/dictation",
 		// Undo of the person's own operation, when every string it wrote is in the task.

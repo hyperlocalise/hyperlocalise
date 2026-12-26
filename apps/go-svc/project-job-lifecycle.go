@@ -509,7 +509,17 @@ func (api *projectAPI) reopenJob(ctx context.Context, actor projectActor, scope 
 		return nil, err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
+	waitingIDs, err := reopenJobTx(ctx, tx, actor, scope)
+	if err != nil {
+		return nil, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return nil, fmt.Errorf("commit job reopen: %w", err)
+	}
+	return waitingIDs, nil
+}
 
+func reopenJobTx(ctx context.Context, tx pgx.Tx, actor projectActor, scope jobScope) ([]string, error) {
 	job, err := lockActionJob(ctx, tx, scope)
 	if err != nil {
 		return nil, err
@@ -565,9 +575,6 @@ func (api *projectAPI) reopenJob(ctx context.Context, actor projectActor, scope 
 	// The daily summary counted the task's unfinished strings as dropped when it ended.
 	if err := nativejob.MarkTaskStrings(ctx, tx, actor.organizationID, job.ID); err != nil {
 		return nil, fmt.Errorf("mark reopened task strings: %w", err)
-	}
-	if err := tx.Commit(ctx); err != nil {
-		return nil, fmt.Errorf("commit job reopen: %w", err)
 	}
 	return waitingIDs, nil
 }

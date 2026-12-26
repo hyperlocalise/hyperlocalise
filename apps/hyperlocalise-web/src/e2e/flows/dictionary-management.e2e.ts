@@ -684,6 +684,7 @@ describe("Managing a spellcheck dictionary", () => {
   );
 
   // @journey qa.dictionary.move
+  // @journey people.role.undo
   it(
     "moves and deletes ticked words, undoes a delete, and its activity says who did what",
     async () => {

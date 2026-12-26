@@ -211,8 +211,18 @@
               "id": "translate.evals.roles",
               "title": "Developers and reviewers can't open it",
               "who": "Developer"
+            },
+            {
+              "id": "translate.evals.api",
+              "title": "Start and read a comparison of models with an API key",
+              "who": "Developer"
             }
           ]
+        },
+        {
+          "id": "translate.examples",
+          "title": "AI sees how you translated similar strings before",
+          "who": "Manager"
         }
       ]
     },
@@ -280,6 +290,11 @@
               "who": "Manager"
             }
           ]
+        },
+        {
+          "id": "translate.cost",
+          "title": "See what AI work costs before it starts, and how much credit is left",
+          "who": "Manager"
         }
       ]
     },
