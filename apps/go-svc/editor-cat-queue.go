@@ -579,7 +579,7 @@ func (api *editorCatAPI) loadWholeFileQueue(r *http.Request, actor editorCatActo
 		ImageVariantID:   variantID,
 		SourceFileID:     &sourceFileID,
 	}
-	hasComments := false
+	hasComments, hasCommentText := false, false
 	if query.advancedFilter != nil && query.advancedFilter.Comments != "" {
 		if err := api.Pool.QueryRow(r.Context(), `
             select exists (
@@ -589,18 +589,29 @@ func (api *editorCatAPI) loadWholeFileQueue(r *http.Request, actor editorCatActo
 			return editorCatQueueFile{}, err
 		}
 	}
+	if query.advancedFilter != nil && query.advancedFilter.CommentText != "" {
+		if err := api.Pool.QueryRow(r.Context(), `
+            select exists (
+                select 1 from project_translation_comments c
+                where c.repository_source_file_id=$1 and c.target_locale=$2
+                  and `+editorCatNFCTextSQL("c.text")+` ilike $3 escape '\'
+            )`, sourceFileID, query.targetLocale, "%"+escapeEditorCatIlike(query.advancedFilter.CommentText)+"%").Scan(&hasCommentText); err != nil {
+			return editorCatQueueFile{}, err
+		}
+	}
 	segments := []editorCatSegment{}
 	status := ""
 	if variantStatus != nil {
 		status = *variantStatus
 	}
 	if editorCatWholeFileMatchesAdvanced(editorCatWholeFileSubject{
-		contentKind: contentKind,
-		hasTarget:   targetStored != nil && *targetStored != "",
-		status:      status,
-		hasComments: hasComments,
-		createdAt:   createdAt,
-		updatedAt:   updatedAt,
+		contentKind:    contentKind,
+		hasCommentText: hasCommentText,
+		hasTarget:      targetStored != nil && *targetStored != "",
+		status:         status,
+		hasComments:    hasComments,
+		createdAt:      createdAt,
+		updatedAt:      updatedAt,
 	}, query.advancedFilter) {
 		segments = append(segments, segment)
 	}
@@ -889,19 +900,29 @@ func editorCatQueueLeavesOutHiddenFiles(query editorCatQueueQuery) bool {
 // queueScope runs the queue's search, if it has one, and returns the SQL its keys are read with in
 // the same transaction.
 func (api *editorCatAPI) queueScope(ctx context.Context, tx pgx.Tx, actor editorCatActor, project editorCatProject, query editorCatQueueQuery, sourceFileID *string, includeSourcePath bool) (editorCatQueueScope, error) {
-	var matches []pgtype.UUID
+	var matches editorCatQueueMatches
+	var err error
 	if query.search != "" {
-		var err error
-		if matches, err = searchEditorCatKeys(ctx, tx, actor.OrganizationID, project.ID, query, sourceFileID); err != nil {
+		if matches.search, err = searchEditorCatKeys(ctx, tx, actor.OrganizationID, project.ID, query, sourceFileID); err != nil {
+			return editorCatQueueScope{}, err
+		}
+	}
+	if filter := query.advancedFilter; filter != nil && filter.CommentText != "" {
+		if matches.comments, err = searchEditorCatComments(ctx, tx, actor.OrganizationID, project.ID, query.targetLocale, filter.CommentText); err != nil {
 			return editorCatQueueScope{}, err
 		}
 	}
 	return editorCatQueueScopeSQL(actor, project, query, sourceFileID, includeSourcePath, matches), nil
 }
 
-// editorCatQueueScopeSQL builds the queue's SQL. searchMatches are the keys its search found, and
-// are read only when the query has one.
-func editorCatQueueScopeSQL(actor editorCatActor, project editorCatProject, query editorCatQueueQuery, sourceFileID *string, includeSourcePath bool, searchMatches []pgtype.UUID) editorCatQueueScope {
+// editorCatQueueMatches are the keys found by the queue's search and by its comment text. Each is
+// read only when the query has one.
+type editorCatQueueMatches struct {
+	search, comments []pgtype.UUID
+}
+
+// editorCatQueueScopeSQL builds the queue's SQL.
+func editorCatQueueScopeSQL(actor editorCatActor, project editorCatProject, query editorCatQueueQuery, sourceFileID *string, includeSourcePath bool, matches editorCatQueueMatches) editorCatQueueScope {
 	args := []any{actor.OrganizationID, project.ID}
 	where := `k.organization_id=$1 and k.project_id=$2 and ` + editorCatExcludeCalloutFenceSQL("k")
 	if sourceFileID == nil {
@@ -937,7 +958,11 @@ func editorCatQueueScopeSQL(actor editorCatActor, project editorCatProject, quer
 	args = append(args, query.targetLocale)
 	where += ` and ` + pluralFormAppliesSQL("k", "$"+strconv.Itoa(len(args))+"::text")
 	if query.search != "" {
-		args = append(args, searchMatches)
+		args = append(args, matches.search)
+		where += ` and k.id = any($` + strconv.Itoa(len(args)) + `::uuid[])`
+	}
+	if query.advancedFilter != nil && query.advancedFilter.CommentText != "" {
+		args = append(args, matches.comments)
 		where += ` and k.id = any($` + strconv.Itoa(len(args)) + `::uuid[])`
 	}
 	// pgx rejects unused arguments. Bind targetLocale only in the statements

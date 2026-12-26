@@ -47,6 +47,7 @@ import type { ViewToolbarExtension, ViewToolbarStore } from "@/components/ui/vie
 import { writerMessage, WriterIcon, type Writer } from "@/components/ui/written-by";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import {
+  advancedQueueFilterSupportsCommentText,
   advancedQueueFilterSupportsLabels,
   advancedQueueFilterSupportsPartialStatuses,
   advancedQueueFilterSupportsScreenshots,
@@ -75,16 +76,19 @@ import { contentEditorQueueFilterValues, type ContentEditorQueueFilter } from ".
 import { contentEditorQueueFilterCategoryMessages as messages } from "./filter-categories.messages";
 import {
   ANY_VALUE,
+  COMMENT_TEXT_VALUE,
   clearQueueFilterField,
   clearQueueFilters,
   NO_LABEL_VALUE,
   selectedQueueFilterValues,
   setAdvancedQueueFilter,
+  setCommentTextFilter,
   statusFilters,
   toggleQueueFilterValue,
   type ContentEditorQueueFilterField,
   type ContentEditorQueueFilters,
 } from "./filter-fields";
+import { CommentTextFilter } from "./comment-text-filter";
 import { queueFilterMessageByValue } from "./filter-names";
 import { contentEditorTranslatedByMessages } from "./translated-by.messages";
 import type { RenderTranslatedByOptions, TranslatedByOption } from "./translated-by-options";
@@ -348,7 +352,21 @@ function buildFields({
     options: [
       { value: "with", label: text(messages.withComments) },
       ...(supportsAdvanced ? [{ value: "without", label: text(messages.withoutComments) }] : []),
+      ...(advanced.commentText
+        ? [
+            {
+              value: COMMENT_TEXT_VALUE,
+              label: text(messages.commentsContaining, { text: advanced.commentText }),
+            },
+          ]
+        : []),
     ],
+    footer: advancedQueueFilterSupportsCommentText(providerKind) ? (
+      <CommentTextFilter
+        value={advanced.commentText ?? ""}
+        onChange={(value) => onChange(setCommentTextFilter(filters, value))}
+      />
+    ) : undefined,
   });
   add(available.has("translated_by"), {
     id: "translated_by",

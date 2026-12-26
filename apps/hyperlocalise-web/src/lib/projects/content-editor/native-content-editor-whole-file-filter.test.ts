@@ -46,6 +46,7 @@ describe("wholeFileMatchesAdvancedQueueFilter", () => {
       true,
     );
     expect(wholeFileMatchesAdvancedQueueFilter(image, { comments: "with" })).toBe(false);
+    expect(wholeFileMatchesAdvancedQueueFilter(image, { commentText: "price" })).toBe(false);
     expect(wholeFileMatchesAdvancedQueueFilter(image, { comments: "without" })).toBe(true);
     expect(wholeFileMatchesAdvancedQueueFilter(image, { screenshots: "with" })).toBe(false);
     expect(wholeFileMatchesAdvancedQueueFilter(image, { screenshots: "auto_only" })).toBe(false);

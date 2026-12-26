@@ -1,16 +1,21 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"regexp"
 	"slices"
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/hyperlocalise/hyperlocalise/internal/sourcereview"
 	"github.com/hyperlocalise/hyperlocalise/internal/translationorigin"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
+	"golang.org/x/text/unicode/norm"
 )
 
 type editorCatAdvancedFilter struct {
@@ -24,6 +29,8 @@ type editorCatAdvancedFilter struct {
 	QaIssues          string `json:"qaIssues"`
 	QaIssueType       string `json:"qaIssueType"`
 	Comments          string `json:"comments"`
+	// Only the keys with a comment that contains this text, in the queue's language.
+	CommentText string `json:"commentText"`
 	// Visual context: with (a manual or accepted binding), without (no binding) or
 	// auto_only (only automatic matches nobody has accepted yet).
 	Screenshots string `json:"screenshots"`
@@ -222,6 +229,11 @@ func compactEditorCatAdvancedFilter(filter editorCatAdvancedFilter) *editorCatAd
 		out.Comments = filter.Comments
 		has = true
 	}
+	// A longer text is left out, as every other value the filter does not take.
+	if text := norm.NFC.String(trimEditorCat(filter.CommentText)); text != "" && utf8.RuneCountInString(text) <= editorCatMaxSearchLen {
+		out.CommentText = text
+		has = true
+	}
 	switch filter.Screenshots {
 	case "with", "without", "auto_only":
 		out.Screenshots = filter.Screenshots
@@ -401,6 +413,29 @@ func editorCatCommentsSQL(orgN, projectN, localeN int, without bool) string {
 		return `not ` + existsSQL
 	}
 	return existsSQL
+}
+
+// editorCatShownCommentSQL keeps the comments c that the Comments panel shows. One that became a
+// query is shown there instead.
+const editorCatShownCommentSQL = `(c.type = 'comment' or not exists (
+            select 1 from issue_sheet_issues i where i.linked_comment_id = c.id
+        ))`
+
+// searchEditorCatComments returns the keys with a comment or reply, open or resolved, that contains
+// the text in the queue's language. A project has far fewer comments than strings, so they are read
+// through the project's index. Like searchEditorCatKeys, it runs before the queue's own statement.
+func searchEditorCatComments(ctx context.Context, tx pgx.Tx, organizationID, projectID, targetLocale, text string) ([]pgtype.UUID, error) {
+	rows, err := tx.Query(ctx, `
+        select distinct c.translation_key_id from project_translation_comments c
+        where c.organization_id=$1 and c.project_id=$2 and c.target_locale=$3
+          and c.translation_key_id is not null
+          and `+editorCatNFCTextSQL("c.text")+` ilike $4 escape '\'
+          and `+editorCatShownCommentSQL,
+		organizationID, projectID, targetLocale, "%"+escapeEditorCatIlike(text)+"%")
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[pgtype.UUID])
 }
 
 // editorCatScreenshotsSQL keeps the keys in one visual-context coverage state. A manual
@@ -716,9 +751,11 @@ type editorCatWholeFileSubject struct {
 	contentKind string
 	hasTarget   bool
 	hasComments bool
-	status      string
-	createdAt   time.Time
-	updatedAt   time.Time
+	// hasCommentText is whether a comment contains the text the filter asks for.
+	hasCommentText bool
+	status         string
+	createdAt      time.Time
+	updatedAt      time.Time
 }
 
 func editorCatWholeFileMatchesAdvanced(subject editorCatWholeFileSubject, filter *editorCatAdvancedFilter) bool {
@@ -742,6 +779,9 @@ func editorCatWholeFileMatchesAdvanced(subject editorCatWholeFileSubject, filter
 		return false
 	}
 	if (filter.Comments == "with" && !subject.hasComments) || (filter.Comments == "without" && subject.hasComments) {
+		return false
+	}
+	if filter.CommentText != "" && !subject.hasCommentText {
 		return false
 	}
 	// A whole file has no strings to bind to a screenshot.

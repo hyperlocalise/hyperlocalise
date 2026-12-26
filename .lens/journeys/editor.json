@@ -54,6 +54,11 @@
               "title": "Search the source, the translation or the key",
               "who": "Translator"
             },
+            {
+              "id": "editor.find.comments",
+              "title": "Find strings by the words in their comments",
+              "who": "Translator"
+            },
             { "id": "editor.find.tags", "title": "Filter by tag", "who": "Translator" },
             {
               "id": "editor.find.sort",

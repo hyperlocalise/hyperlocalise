@@ -18,10 +18,12 @@ import {
   ANY_VALUE,
   clearQueueFilterField,
   clearQueueFilters,
+  COMMENT_TEXT_VALUE,
   countQueueFilterFields,
   NO_LABEL_VALUE,
   normalizeQueueFilters,
   selectedQueueFilterValues,
+  setCommentTextFilter,
   toggleQueueFilterValue,
   type ContentEditorQueueFilterField,
   type ContentEditorQueueFilters,
@@ -74,6 +76,27 @@ describe("queue filter fields", () => {
     expect(on({ filter: "qa_issues" })).toEqual(
       on({ filter: "all", advanced: { qaIssues: "with" } }),
     );
+  });
+
+  it("looks for a text in comments in place of with or without comments", () => {
+    const filters = setCommentTextFilter(
+      choose(["comments", "without"], ["status", "needs_review"]),
+      " wrong price ",
+    );
+    expect(filters).toEqual({
+      filter: "needs_review",
+      qualifier: undefined,
+      advanced: { commentText: "wrong price" },
+    });
+    expect(on(filters)).toEqual({ status: ["needs_review"], comments: [COMMENT_TEXT_VALUE] });
+    expect(countQueueFilterFields(filters)).toBe(2);
+
+    expect(on(toggleQueueFilterValue(filters, "comments", "with"))).toEqual({
+      status: ["needs_review"],
+      comments: ["with"],
+    });
+    expect(on(setCommentTextFilter(filters, "  "))).toEqual({ status: ["needs_review"] });
+    expect(on(clearQueueFilterField(filters, "comments"))).toEqual({ status: ["needs_review"] });
   });
 
   it("keeps a status and every other field on together", () => {
