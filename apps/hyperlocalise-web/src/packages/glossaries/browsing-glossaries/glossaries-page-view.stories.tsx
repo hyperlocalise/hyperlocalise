@@ -129,7 +129,11 @@ export const LiveProviderGlossary: Story = {
     externalQuery: { isLoading: false, isError: false, isSuccess: true, error: null },
     allowCreateGlossaries: true,
     useLiveProviderGlossaries: true,
-    providerProjectPicker: <Button size="sm">TMS project</Button>,
+    providerProjectPicker: (
+      <Button variant="outline" size="sm">
+        TMS project
+      </Button>
+    ),
     useLiveCrowdinGlossaries: true,
     connectedProviderKinds: ["crowdin"],
   },
@@ -179,7 +183,7 @@ export const Empty: Story = {
     await expect(
       canvas.getByRole("heading", { name: "Keep your brand terms the same in every language" }),
     ).toBeInTheDocument();
-    await expect(canvas.getAllByRole("button", { name: "Create glossary" })).toHaveLength(2);
+    await expect(canvas.getAllByRole("button", { name: "Create glossary" })).toHaveLength(1);
     await expect(canvas.queryByText("No Phrase glossaries")).not.toBeInTheDocument();
     await expect(canvas.getByRole("heading", { name: "Glossaries" })).toBeInTheDocument();
   },

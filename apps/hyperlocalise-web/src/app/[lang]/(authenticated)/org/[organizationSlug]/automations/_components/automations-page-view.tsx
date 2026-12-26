@@ -181,16 +181,20 @@ export function AutomationsPageView({
     <PageShell data-testid="page-automations">
       <PageHeader
         title={intl.formatMessage(automationsPageViewMessages.pageTitle)}
-        actions={renderActionLink({
-          href: createHref,
-          kind: "header",
-          children: (
-            <>
-              <PlusIcon />
-              <FormattedMessage {...automationsPageViewMessages.newAutomation} />
-            </>
-          ),
-        })}
+        actions={
+          isEmpty
+            ? null
+            : renderActionLink({
+                href: createHref,
+                kind: "header",
+                children: (
+                  <>
+                    <PlusIcon />
+                    <FormattedMessage {...automationsPageViewMessages.newAutomation} />
+                  </>
+                ),
+              })
+        }
       >
         {isEmpty ? null : <AutomationSearch {...toolbar} />}
       </PageHeader>

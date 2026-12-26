@@ -14,7 +14,6 @@
  */
 import { useState, type ComponentProps } from "react";
 import { useIntl } from "react-intl";
-import { toast } from "sonner";
 
 import { organizationImages } from "@/lib/files/organization-images";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
@@ -70,21 +69,14 @@ export function WorkspaceCreateIssueDialog({
   });
 
   const createIssue = async (issue: NewIssue) => {
-    try {
-      const created = await goSvcClient.issueSheet
-        .create(organizationSlug, resolvedProjectId, issue)
-        .catch((error: unknown) => {
-          throw new Error(goSvcErrorMessage(error, intl.formatMessage(messages.requestFailed)), {
-            cause: error,
-          });
+    const created = await goSvcClient.issueSheet
+      .create(organizationSlug, resolvedProjectId, issue)
+      .catch((error: unknown) => {
+        throw new Error(goSvcErrorMessage(error, intl.formatMessage(messages.createFailed)), {
+          cause: error,
         });
-      await onCreated(created.issue);
-    } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : intl.formatMessage(messages.createFailed),
-      );
-      throw error;
-    }
+      });
+    await onCreated(created.issue);
   };
 
   return (

@@ -193,7 +193,7 @@ describe("translation memory import steps", () => {
       // An empty memory has nothing to keep or overwrite.
       expect(
         await page
-          .getByRole("group", {
+          .getByRole("radiogroup", {
             name: uiText(memoryImportOptionsFieldsMessages.importConflictModeLabel),
           })
           .count(),

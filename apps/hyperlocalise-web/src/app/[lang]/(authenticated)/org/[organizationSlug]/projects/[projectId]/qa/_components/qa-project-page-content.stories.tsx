@@ -225,7 +225,7 @@ export const NotScanned: Story = {
     await expect(
       await canvas.findByText("Not checked yet. Run a scan to review translation quality."),
     ).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Run QA check" })).toBeEnabled();
+    await expect(canvas.queryByRole("button", { name: "Run QA check" })).not.toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: "Run first scan" })).toBeEnabled();
     await expect(canvas.queryByRole("combobox", { name: "Scan" })).not.toBeInTheDocument();
   },

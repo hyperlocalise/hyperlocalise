@@ -138,5 +138,6 @@ export const NotCreated: Story = {
     await userEvent.click(screen.getByRole("button", { name: "Create query" }));
     await waitFor(() => expect(args.onCreate).toHaveBeenCalled());
     await expect(screen.getByLabelText("Title")).toHaveValue("What does this refer to?");
+    await waitFor(() => expect(screen.getByText("Couldn't create this query")).toBeVisible());
   },
 };

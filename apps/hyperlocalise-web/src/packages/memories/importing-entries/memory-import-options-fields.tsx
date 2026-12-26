@@ -14,9 +14,8 @@
  */
 import { useIntl } from "react-intl";
 
-import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
-import { Row } from "@/components/ui/layout/row";
+import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { Text } from "@/components/ui/typography";
 
 import type { MemoryImportOptions } from "./memory-import-options";
@@ -36,25 +35,23 @@ function OptionToggle<Value extends string>({
   onValueChange: (value: Value) => void;
 }) {
   return (
-    <Box display="grid" spacing="1u" role="group" aria-label={label}>
+    <Box display="grid" spacing="1u">
       <Text tagName="span" size="small" weight="medium" tone="content">
         {label}
       </Text>
-      <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
+      <SegmentedControl
+        variant="outline"
+        aria-label={label}
+        value={value}
+        disabled={disabled}
+        onValueChange={onValueChange}
+      >
         {options.map((option) => (
-          <Button
-            key={option.value}
-            type="button"
-            size="sm"
-            variant={value === option.value ? "default" : "outline"}
-            aria-pressed={value === option.value}
-            disabled={disabled}
-            onClick={() => onValueChange(option.value)}
-          >
+          <SegmentedControlItem key={option.value} value={option.value}>
             {option.label}
-          </Button>
+          </SegmentedControlItem>
         ))}
-      </Row>
+      </SegmentedControl>
     </Box>
   );
 }

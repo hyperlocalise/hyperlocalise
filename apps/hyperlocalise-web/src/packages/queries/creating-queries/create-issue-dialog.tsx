@@ -59,6 +59,7 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { FailureNotice } from "@/components/ui/failure-notice";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Box } from "@/components/ui/layout/box";
@@ -1194,6 +1195,15 @@ export function CreateIssueDialog({
             </Box>
           </ScrollArea>
 
+          {createIssue.error ? (
+            <Box paddingX="2u" paddingBottom="1.5u">
+              <FailureNotice
+                title={intl.formatMessage(messages.createFailed)}
+                reason={createIssue.error.message}
+                onDismiss={createIssue.clearError}
+              />
+            </Box>
+          ) : null}
           <DialogFooter inset="compact" divider layout="row" align="spaceBetween">
             <label className="flex cursor-pointer items-center gap-2 text-sm text-muted-foreground">
               <input

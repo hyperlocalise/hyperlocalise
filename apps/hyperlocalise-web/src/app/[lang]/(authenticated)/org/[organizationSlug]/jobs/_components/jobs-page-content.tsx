@@ -102,7 +102,12 @@ function renderProductionJobLink({
 
   if (kind === "content-editor") {
     return (
-      <Button render={<Link href={href} aria-label={ariaLabel} />} size="sm" width="content">
+      <Button
+        render={<Link href={href} aria-label={ariaLabel} />}
+        variant="outline"
+        size="sm"
+        width="content"
+      >
         <TranslateIcon />
         {children}
       </Button>

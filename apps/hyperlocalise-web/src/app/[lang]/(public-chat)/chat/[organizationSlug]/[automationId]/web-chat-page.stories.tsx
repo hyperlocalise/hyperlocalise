@@ -225,7 +225,7 @@ export const ImageUploadFails: Story = {
     await attachScreenshot(canvasElement);
     await userEvent.click(canvas.getByRole("button", { name: "Send" }));
     const body = within(document.body);
-    await waitFor(() => expect(body.getByText("Couldn't send that message.")).toBeVisible());
+    await waitFor(() => expect(body.getByText("Couldn't send that message")).toBeVisible());
   },
 };
 

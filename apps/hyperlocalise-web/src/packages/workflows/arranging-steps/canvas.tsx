@@ -599,6 +599,7 @@ export function WorkflowCanvas({
               <ShortcutHintAnchor shortcut="primary">
                 <Button
                   type="button"
+                  variant="outline"
                   onClick={onTestWorkflow}
                   pending={isRunning}
                   pendingLabel={<FormattedMessage {...messages.testingWorkflow} />}
