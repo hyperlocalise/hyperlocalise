@@ -62,8 +62,7 @@ func ParseXLIFF(content string) ([]Candidate, []Issue, *string) {
 	}
 	header, err := parser.parse()
 	if err != nil {
-		var known *xliffError
-		if errors.As(err, &known) {
+		if known, ok := errors.AsType[*xliffError](err); ok {
 			return nil, []Issue{{Severity: "error", Code: known.code, Message: known.message}}, nil
 		}
 		line, _ := parser.decoder.InputPos()

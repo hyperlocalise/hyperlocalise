@@ -330,9 +330,8 @@ func checkFromError(err error) Check {
 			Category: "syntax",
 		}
 	case strings.Contains(lower, "placeholder count mismatch"):
-		var countErr *placeholderCountError
 		var tokens []string
-		if errors.As(err, &countErr) {
+		if countErr, ok := errors.AsType[*placeholderCountError](err); ok {
 			tokens = countErr.tokens
 		}
 		return Check{

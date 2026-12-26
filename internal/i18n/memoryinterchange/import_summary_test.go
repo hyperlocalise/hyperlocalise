@@ -23,7 +23,7 @@ func TestFileLocalesListsSourcesFirst(t *testing.T) {
 }
 
 func TestLocaleMappingRenamesAndSkips(t *testing.T) {
-	mapping := LocaleMapping{"en": strPtr("en-US"), "fr": strPtr("fr-FR"), "ja": nil, "en-GB": strPtr("en-US")}
+	mapping := LocaleMapping{"en": new("en-US"), "fr": new("fr-FR"), "ja": nil, "en-GB": new("en-US")}
 	kept, skipped := mapping.Apply([]Candidate{
 		summaryUnit(1, "fr", "One", "Un"), summaryUnit(2, "ja", "One", "一"),
 		summaryUnit(3, "de", "One", "Eins"), summaryUnit(4, "en-GB", "Color", "Colour"),

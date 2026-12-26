@@ -20,7 +20,7 @@ func BenchmarkCSVParser(b *testing.B) {
 func BenchmarkCSVMarshal(b *testing.B) {
 	content := generateLargeCSV(10000)
 	values := map[string]string{}
-	for i := 0; i < 10000; i++ {
+	for i := range 10000 {
 		values[fmt.Sprintf("key%d", i)] = fmt.Sprintf("value%d-translated", i)
 	}
 
@@ -34,7 +34,7 @@ func BenchmarkCSVMarshal(b *testing.B) {
 func generateLargeCSV(n int) []byte {
 	var sb strings.Builder
 	sb.WriteString("key,en,fr\n")
-	for i := 0; i < n; i++ {
+	for i := range n {
 		fmt.Fprintf(&sb, "key%d,value%d,valeur%d\n", i, i, i)
 	}
 	return []byte(sb.String())

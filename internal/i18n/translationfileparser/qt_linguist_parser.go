@@ -54,10 +54,7 @@ func (p QtLinguistParser) ParseWithContext(content []byte) (map[string]string, m
 	}
 	content = bytes.TrimPrefix(content, utf8BOM)
 
-	capacity := len(content) / 256
-	if capacity < 4 {
-		capacity = 4
-	}
+	capacity := max(len(content)/256, 4)
 	out := make(map[string]string, capacity)
 	contextByKey := make(map[string]string, capacity)
 

@@ -31,10 +31,7 @@ func (p YAMLParser) ParseWithContext(content []byte) (map[string]string, map[str
 
 	// BOLT OPTIMIZATION: Hint capacity for the result map based on content size
 	// to reduce re-allocations during flattening of large YAML files.
-	capacity := len(content) / 64
-	if capacity < 4 {
-		capacity = 4
-	}
+	capacity := max(len(content)/64, 4)
 	out := make(map[string]string, capacity)
 	var contextByKey map[string]string
 

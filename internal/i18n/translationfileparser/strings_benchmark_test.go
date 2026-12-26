@@ -29,7 +29,7 @@ func BenchmarkAppleStringsMarshal(b *testing.B) {
 
 func generateLargeAppleStrings(n int) []byte {
 	var sb strings.Builder
-	for i := 0; i < n; i++ {
+	for i := range n {
 		fmt.Fprintf(&sb, "/* Label shown on screen %d */\n", i)
 		fmt.Fprintf(&sb, "\"key%d\" = \"Value %d for %%@ with \\\"quotes\\\"\";\n\n", i, i)
 	}

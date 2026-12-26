@@ -7,10 +7,6 @@ import (
 	"github.com/xuri/excelize/v2"
 )
 
-func intPtr(value int) *int {
-	return &value
-}
-
 // headerlessMultilingualXLSX has the source in A, French in K, and context in T, with no
 // header row.
 func headerlessMultilingualXLSX(t *testing.T) []byte {
@@ -36,8 +32,8 @@ func headerlessExcelOptions() ExcelImportOptions {
 	return ExcelImportOptions{
 		FirstLineContainsHeader: &header,
 		Columns: ExcelColumnScheme{
-			Source:  intPtr(0),
-			Context: intPtr(19),
+			Source:  new(0),
+			Context: new(19),
 			Targets: map[string]int{"fr": 10},
 		},
 	}
@@ -149,10 +145,10 @@ func mergedDescriptionXLSX(t *testing.T) []byte {
 
 func mergedDescriptionOptions() ExcelImportOptions {
 	return ExcelImportOptions{Columns: ExcelColumnScheme{
-		Identifier: intPtr(0),
-		Context:    intPtr(1),
-		MaxLength:  intPtr(2),
-		Source:     intPtr(3),
+		Identifier: new(0),
+		Context:    new(1),
+		MaxLength:  new(2),
+		Source:     new(3),
 	}}
 }
 
@@ -398,7 +394,7 @@ func TestMergedHeaderCellIsNotADataRowKey(t *testing.T) {
 
 	for name, opts := range map[string]ExcelImportOptions{
 		"headers":  {},
-		"settings": {Columns: ExcelColumnScheme{Identifier: intPtr(0), Source: intPtr(1)}},
+		"settings": {Columns: ExcelColumnScheme{Identifier: new(0), Source: new(1)}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			entries, err := ReadXLSXEntriesWithOptions(buffer.Bytes(), "en", "en", opts)
@@ -419,7 +415,7 @@ func TestMappedIdentifierRepeatedOnAnotherSheetGetsItsOwnKey(t *testing.T) {
 	}, []string{"Web", "App"})
 	header := false
 	opts := ExcelImportOptions{FirstLineContainsHeader: &header, Columns: ExcelColumnScheme{
-		Identifier: intPtr(0), Source: intPtr(1), Targets: map[string]int{"fr": 2},
+		Identifier: new(0), Source: new(1), Targets: map[string]int{"fr": 2},
 	}}
 
 	entries, err := ReadXLSXEntriesWithOptions(template, "en", "en", opts)

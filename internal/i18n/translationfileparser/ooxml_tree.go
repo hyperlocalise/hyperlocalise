@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -175,9 +176,7 @@ func parseOOXMLTree(content []byte) (*ooxmlNode, error) {
 
 func cloneNamespaces(scope map[string]string) map[string]string {
 	out := make(map[string]string, len(scope)+1)
-	for k, v := range scope {
-		out[k] = v
-	}
+	maps.Copy(out, scope)
 	return out
 }
 
@@ -387,16 +386,16 @@ func (p *ooxmlPackage) relationshipTargets(relsName, dir string) (map[string]str
 }
 
 func resolveOOXMLPartName(dir, target string) string {
-	if strings.HasPrefix(target, "/") {
-		return strings.TrimPrefix(target, "/")
+	if after, ok := strings.CutPrefix(target, "/"); ok {
+		return after
 	}
 	segments := []string{}
-	for _, s := range strings.Split(dir, "/") {
+	for s := range strings.SplitSeq(dir, "/") {
 		if s != "" {
 			segments = append(segments, s)
 		}
 	}
-	for _, s := range strings.Split(target, "/") {
+	for s := range strings.SplitSeq(target, "/") {
 		switch s {
 		case "..":
 			if len(segments) > 0 {

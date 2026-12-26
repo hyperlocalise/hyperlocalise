@@ -294,7 +294,7 @@ func scanJSONCKeyLine(line []byte) ([]byte, []byte, bool) {
 	}
 
 	// Check if only whitespace exists between end quote and colon.
-	for i := 0; i < colonIdx; i++ {
+	for i := range colonIdx {
 		ch := remaining[i]
 		if ch != ' ' && ch != '\t' && ch != '\n' && ch != '\r' {
 			return nil, nil, false
@@ -385,7 +385,7 @@ func jsoncObjectValueSpansMultipleLines(valuePart []byte) bool {
 	inString := false
 	escaped := false
 
-	for i := 0; i < len(valuePart); i++ {
+	for i := range valuePart {
 		ch := valuePart[i]
 
 		if inString {

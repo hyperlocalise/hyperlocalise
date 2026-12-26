@@ -3,6 +3,7 @@ package spellcheck
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"sort"
 )
 
@@ -83,9 +84,7 @@ type Registry struct {
 
 func NewRegistry(dictionaries map[string]DictionaryFiles) *Registry {
 	copied := make(map[string]DictionaryFiles, len(dictionaries))
-	for locale, files := range dictionaries {
-		copied[locale] = files
-	}
+	maps.Copy(copied, dictionaries)
 	return &Registry{dictionaries: copied}
 }
 
