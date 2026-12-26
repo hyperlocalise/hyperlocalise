@@ -22,7 +22,10 @@ import { UxAuditStart, type UxAuditStartProps } from "./starting-checks/ux-audit
 import type { UxAudit } from "./ux-audit";
 import { uxAuditMessages as messages } from "./ux-audit.messages";
 
-export type UxAuditViewProps = Omit<UxAuditStartProps, "onStart"> &
+export type UxAuditViewProps = Omit<
+  UxAuditStartProps,
+  "onStart" | "initialSiteVerified" | "initialIncludesCheckout" | "initialRepeatsWeekly"
+> &
   Pick<UxAuditProgressProps, "onShowHowToAllow" | "onRetryMarket"> &
   ProblemActions &
   ReportExtras & {
@@ -31,12 +34,16 @@ export type UxAuditViewProps = Omit<UxAuditStartProps, "onStart"> &
     /** Left out for people who may not run an audit. Done once the new audit is in `audit`. */
     onStart?: UxAuditStartProps["onStart"];
     onCancel?: (auditId: string) => Promise<unknown>;
+    /** Repeats the audit every week, or stops that. Left out for people who may not run an audit. */
+    onRepeatChange?: (repeats: boolean) => Promise<unknown>;
   };
 
 /** What is open within one audit, so that a new audit starts on its own first screen. */
 type Place = {
   auditId: string;
   screen: "start" | "report";
+  /** The start opens with the checkout switched on. */
+  addsCheckout: boolean;
   tab: UxAuditReportTab;
   findingId: string | null;
 };
@@ -51,8 +58,9 @@ export function UxAuditView({
   onCreateIssue,
   onDismiss,
   onCheckAgain,
+  onRestore,
+  onRepeatChange,
   onAddNumbers,
-  onAddCheckout,
   technicalChecks,
   ...start
 }: UxAuditViewProps) {
@@ -71,13 +79,22 @@ export function UxAuditView({
     setPlace({
       auditId: audit.id,
       screen: "report",
+      addsCheckout: false,
       tab: here?.tab ?? "overview",
       findingId: null,
       ...next,
     });
 
   if (here?.screen === "start" && onStart) {
-    return <UxAuditStart {...start} onStart={onStart} />;
+    return (
+      <UxAuditStart
+        {...start}
+        initialSiteVerified={audit.siteVerified}
+        initialIncludesCheckout={here.addsCheckout || audit.includesCheckout}
+        initialRepeatsWeekly={audit.nextRunAt !== null}
+        onStart={onStart}
+      />
+    );
   }
 
   const unfinished = audit.markets.some(({ status }) => status.code !== "checked");
@@ -102,9 +119,11 @@ export function UxAuditView({
       <ProblemPage
         key={open.finding.id}
         shown={open}
+        auditedAt={audit.finishedAt}
         onBack={() => go({ tab: "problems" })}
         onCreateIssue={onCreateIssue}
         onDismiss={onDismiss}
+        onRestore={onRestore}
         onCheckAgain={onCheckAgain}
       />
     );
@@ -120,7 +139,12 @@ export function UxAuditView({
       onShowUnfinished={() => setPlace(null)}
       onCreateIssue={onCreateIssue}
       onAddNumbers={onAddNumbers}
-      onAddCheckout={onAddCheckout}
+      onAddCheckout={
+        onStart && audit.siteVerified && !audit.includesCheckout
+          ? () => go({ screen: "start", addsCheckout: true })
+          : undefined
+      }
+      onRepeatChange={onRepeatChange}
       technicalChecks={technicalChecks}
     />
   );

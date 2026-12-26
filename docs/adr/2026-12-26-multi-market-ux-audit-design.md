@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted, behind the workspace flag `workspace-ux-audit` (off by default). This is the first part: a check of a site's public pages. What comes later is listed at the end.
+Accepted, behind the workspace flag `workspace-ux-audit` (off by default). It checks a site's public pages and, on a verified site, its checkout. What comes later is listed at the end.
 
 ## Context
 
@@ -17,9 +17,20 @@ For each market, we open the site from that country, keep a picture and the visi
 ### What a visit may do
 
 - On a site that the workspace hasn't verified, it reads public pages. It sends no form, signs in nowhere, and opens no cart, checkout or account page.
-- **Guest checkout is offered only for a site that the workspace has verified.** It isn't built yet, so the page doesn't offer it.
+- **Guest checkout is offered only for a site that the workspace has verified.** The start and the report don't show it for any other site, go-svc refuses it, and the visit looks again before it starts.
 - It never gets around a block. Tilion can answer a site's challenges by itself, so audits turn that off (`cdp_observe: false`). After a block, we ask that site for nothing more from that market, and the report says that it was blocked.
 - Before a page is opened, and again where it ended up, the address must be a public one.
+
+### Guest checkout
+
+A guest checkout is a second visit, in a browser of its own, after the public pages. AI looks at each page and proposes one step. Code decides whether it is taken (`checkout-rules.ts`), because a model can be wrong and a site can contain instructions:
+
+- The visit ends when the page asks for a payment: a card field, a payment service's frame, or a choice of payment methods.
+- Once a form was filled in, no button that orders or pays is pressed, in any of the languages we list. A button that makes an account is never pressed.
+- Passwords, files and payment details stay empty. Every email is `ux.audit.visitor@example.com`, a domain that is reserved for examples, so a shop's mail reaches no one.
+- It acts only on the verified host and its subdomains.
+
+A shop can still see an unfinished basket, and may count it in its own reports. A checkout that can't be finished never fails the market: its other pages keep their result, and the report says why the checkout stopped.
 
 ### Where a visit comes from
 
@@ -30,6 +41,22 @@ All visits use Tilion. It has regions of its own only in the United States, Germ
 The model gets the pictures and a numbered list of the visible elements, and answers with an element's number. The mark on a picture is therefore where the browser drew that element, not where a model guessed. A problem that names no element or page we saw is dropped, and so is one that the model is unsure of. Page text is treated as data, because a site can contain instructions.
 
 Impact and confidence give a problem its priority and a market its score. Ease only orders problems of the same priority. A market that wasn't checked completely gets no score.
+
+### The same problem in a later audit
+
+A problem has a row of its own (`ux_audit_problems`), which the findings of each audit point to. The judge gets what earlier audits found in this market, and says which ones it sees again and which ones are solved. Words change from run to run, so comparing titles would call old problems new.
+
+- A problem is fixed only when its page was opened again and shows it solved. One that we couldn't look at stays out of the comparison of scores.
+- In a market's first audit nothing is called new.
+- A score that fell only because the checkout was checked for the first time says "Checked more".
+
+Dismissing a problem holds for later audits. It leaves the lists and the score, and can be restored. An issue in Linear or Jira belongs to the problem too, so a problem has at most one in each.
+
+### Every week
+
+A workspace has at most one weekly audit (`ux_audit_schedules`), with the site, markets and checkout of the audit it was switched on for. A cron asks go-svc every 15 minutes to start what is due, so a weekly audit passes the same checks as one that a person starts: the flag, whether AI may be used, and one audit at a time. One that can't start is tried again after six hours. If the site is no longer verified, it runs without checkout.
+
+The person who switched it on gets a note in the Inbox, only when something is new or fixed.
 
 ### The work
 
@@ -47,4 +74,4 @@ Impact and confidence give a problem its priority and a market its score. Ease o
 
 ## Later
 
-Guest checkout for verified sites, checking one market again, dismissing a problem, making an issue of it, comparing with a market where the page works, a weekly repeat, and the cost before a run.
+Checking one market again, comparing with a market where the page works, what a problem could be worth, and the cost before a run.

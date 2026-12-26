@@ -38,6 +38,10 @@ async function UxAuditLoader({ params }: { params: UxAuditPageParams }) {
     <UxAuditPageContent
       organizationSlug={organizationSlug}
       canRunAudits={hasCapability(auth.membership.role, "projects:write")}
+      canCreateIssues={
+        hasCapability(auth.membership.role, "projects:write") &&
+        hasCapability(auth.membership.role, "reviews:approve")
+      }
     />
   );
 }

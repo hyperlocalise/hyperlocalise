@@ -29,7 +29,13 @@ import { Text } from "@/components/ui/typography";
 import { useAction } from "@/hooks/use-action";
 
 import { CHECKING, OPENING, PAGE_NAMES } from "../showing-markets/page-names";
-import type { UxAudit, UxAuditMarketRun, UxAuditPage, UxAuditProblem } from "../ux-audit";
+import {
+  openFindings,
+  type UxAudit,
+  type UxAuditMarketRun,
+  type UxAuditPage,
+  type UxAuditProblem,
+} from "../ux-audit";
 import { uxAuditMessages as messages } from "../ux-audit.messages";
 
 export type UxAuditProgressProps = {
@@ -91,7 +97,7 @@ function MarketRow({
 }
 
 function CheckedOrWaitingMarket({ run }: { run: UxAuditMarketRun }) {
-  const { market, status, findings } = run;
+  const { market, status } = run;
   if (status.code === "checking") {
     return (
       <MarketRow
@@ -123,7 +129,10 @@ function CheckedOrWaitingMarket({ run }: { run: UxAuditMarketRun }) {
       name={market.name}
       end={
         <Text size="small" tone="subtle">
-          <FormattedMessage {...messages.problemCount} values={{ count: findings.length }} />
+          <FormattedMessage
+            {...messages.problemCount}
+            values={{ count: openFindings(run).length }}
+          />
         </Text>
       }
     >

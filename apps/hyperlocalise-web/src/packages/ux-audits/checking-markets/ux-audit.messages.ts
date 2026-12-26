@@ -349,6 +349,38 @@ export const uxAuditMessages = defineMessages({
     description:
       "Under the website's name in the report. time is a date with a time, pages is a count such as 84 pages, markets is a count such as 6 markets",
   },
+  auditedWithCheckout: {
+    defaultMessage: "Audited {time}. {pages} in {markets}, and checkout.",
+    id: "SuI9YOISsJ",
+    description:
+      "Under the website's name in the report. time is a date with a time, pages is a count such as 84 pages, markets is a count such as 6 markets",
+  },
+  auditedAndNext: {
+    defaultMessage: "{audited} Next audit {date}.",
+    id: "0y8DXNv3Ln",
+    description:
+      "Under the website's name in the report. audited is one or two sentences about the last audit, date is a day such as January 5",
+  },
+  repeatLabel: {
+    defaultMessage: "Repeat",
+    id: "AOJzp2Re4Y",
+    description: "Name of the menu that says how often a website is audited",
+  },
+  repeatWeekly: {
+    defaultMessage: "Weekly",
+    id: "2hhdI5TZGR",
+    description: "Choice in the menu that says how often a website is audited",
+  },
+  repeatNever: {
+    defaultMessage: "Doesn't repeat",
+    id: "7GP4gP2CXT",
+    description: "Choice in the menu that says how often a website is audited",
+  },
+  repeatFailed: {
+    defaultMessage: "Couldn't change the repeat",
+    id: "R7w6YHcwGe",
+    description: "Shown when the weekly audit could not be turned on or off",
+  },
   pageCount: {
     defaultMessage: "{count, plural, one {# page} other {# pages}}",
     id: "C4TOw9HimU",
@@ -414,6 +446,33 @@ export const uxAuditMessages = defineMessages({
     id: "KRF+VSXiYb",
     description: "Label of a market with a high score",
   },
+  changeNone: {
+    defaultMessage: "No change",
+    id: "CS8yhNImRb",
+    description: "Beside the score of a market, compared with the audit before",
+  },
+  changeUp: {
+    defaultMessage: "Up from {score}",
+    id: "IbSzZfUpMr",
+    description: "Beside the score of a market, compared with the audit before",
+  },
+  changeDown: {
+    defaultMessage: "Down from {score}",
+    id: "jWI2E8KKJa",
+    description: "Beside the score of a market, compared with the audit before",
+  },
+  changeCheckedMore: {
+    defaultMessage: "Checked more",
+    id: "BZNxGigr+7",
+    description:
+      "Beside the score of a market that went down only because the checkout was checked for the first time",
+  },
+  checkoutIsNew: {
+    defaultMessage:
+      "Checkout is new in this audit. Scores that went down did so because we checked more, not because your site got worse.",
+    id: "rdoulBodXv",
+    description: "Note above the scores of the markets",
+  },
   withoutScore: {
     defaultMessage:
       "{count, plural, one {# market without a score} other {# markets without a score}}",
@@ -445,6 +504,36 @@ export const uxAuditMessages = defineMessages({
     id: "S6WbmI8iYv",
     description: "Button that adds the checkout to the audit",
   },
+  checkoutUnfinished: {
+    defaultMessage: "Checkout not finished in {markets}",
+    id: "UoundChhrF",
+    description: "Title of a line under the scores. markets is a list of countries",
+  },
+  checkoutNotFound: {
+    defaultMessage: "We didn't find a way to the checkout, so it isn't in the score.",
+    id: "WGyfKcPIo2",
+    description: "Why the checkout was not checked",
+  },
+  checkoutNeedsAccount: {
+    defaultMessage: "It asks for an account, and we never create one. It isn't in the score.",
+    id: "Xu2uUCJyab",
+    description: "Why the checkout was not checked",
+  },
+  checkoutStuck: {
+    defaultMessage: "We couldn't get past a step as a guest. Problems before it are in the report.",
+    id: "qTnX6VddXL",
+    description: "Why the checkout was not checked to the end",
+  },
+  checkoutBlocked: {
+    defaultMessage: "Your site's bot protection stopped us there. We don't get around blocks.",
+    id: "KcoIeFJTVX",
+    description: "Why the checkout was not checked",
+  },
+  checkoutFailed: {
+    defaultMessage: "Something went wrong on our side. Your site isn't the cause.",
+    id: "OLhnwDOXyq",
+    description: "Why the checkout was not checked",
+  },
   biggestProblem: {
     defaultMessage: "Biggest problem",
     id: "eG2MQSpgUa",
@@ -470,6 +559,41 @@ export const uxAuditMessages = defineMessages({
     defaultMessage: "Top problems",
     id: "zw409o8Ytk",
     description: "Heading over the problems to fix first",
+  },
+  whatsNew: {
+    defaultMessage: "What's new",
+    id: "n5RjBlxl2K",
+    description: "Tab with the problems that are new or fixed since the audit before",
+  },
+  allProblems: {
+    defaultMessage: "All problems",
+    id: "ZnEr22P/Bh",
+    description: "Tab with all problems, beside the ones that are new or fixed",
+  },
+  problemLists: {
+    defaultMessage: "Lists of problems",
+    id: "ixYFd6srWE",
+    description: "Name of the two tabs What is new and All problems, for screen readers",
+  },
+  nothingNew: {
+    defaultMessage: "Nothing is new or fixed since the last audit.",
+    id: "oUddifJznE",
+    description: "Shown in the tab with new and fixed problems when there are none",
+  },
+  changeFixed: {
+    defaultMessage: "Fixed",
+    id: "WFoA5I2UVr",
+    description: "A problem that the last audit saw solved",
+  },
+  changeNew: {
+    defaultMessage: "New",
+    id: "gJ029VoNqe",
+    description: "A problem that was not there in the audit before",
+  },
+  changeNewInCheckout: {
+    defaultMessage: "New, in checkout",
+    id: "22sW8r4r2T",
+    description: "A problem in the checkout that was not there in the audit before",
   },
   seeAllProblems: {
     defaultMessage: "{count, plural, one {See all} other {See all #}}",
@@ -567,6 +691,26 @@ export const uxAuditMessages = defineMessages({
     id: "8C9q+vBpf1",
     description: "Screen reader name of the filter by device",
   },
+  stateFilter: {
+    defaultMessage: "Status",
+    id: "e/bYdXFu6H",
+    description: "Name of the filter for open and dismissed problems",
+  },
+  stateOpen: {
+    defaultMessage: "Open",
+    id: "cLwQAr+z2x",
+    description: "Filter for problems that people have not dismissed",
+  },
+  stateDismissed: {
+    defaultMessage: "Dismissed",
+    id: "EBC36mBnJ9",
+    description: "Filter for problems that people decided not to fix",
+  },
+  noneDismissed: {
+    defaultMessage: "No dismissed problems.",
+    id: "Ac9DHP6QVa",
+    description: "Shown in the table when nobody has dismissed a problem",
+  },
   problemOrder: {
     defaultMessage: "Biggest problem first, then the easiest to fix.",
     id: "ghPP/AIYfg",
@@ -643,10 +787,32 @@ export const uxAuditMessages = defineMessages({
     description:
       "Under the title of a problem, such as Fix first. Pricing page in Japan. page is the kind of page, market is a country",
   },
+  problemSummaryNew: {
+    defaultMessage: "{priority}. {page} in {market}. New on {date}.",
+    id: "P9QFBjLx3s",
+    description:
+      "Under the title of a problem, such as Fix first. Pricing page in Japan. New on December 29.",
+  },
+  problemSummaryDismissed: {
+    defaultMessage: "Dismissed. {page} in {market}.",
+    id: "SaiZPpjH9I",
+    description:
+      "Under the title of a problem that people decided not to fix. page is the kind of page, market is a country",
+  },
   dismiss: {
     defaultMessage: "Dismiss",
     id: "NWww574e31",
     description: "Button that closes a problem that people don't want to fix",
+  },
+  restore: {
+    defaultMessage: "Restore",
+    id: "7UumHNo/kr",
+    description: "Button that puts a dismissed problem back in the report",
+  },
+  dismissedText: {
+    defaultMessage: "This problem is left out of the report and the scores, in later audits too.",
+    id: "AWGMQeIZ8G",
+    description: "Shown on the page of a problem that people decided not to fix",
   },
   checkAgain: {
     defaultMessage: "Check again",

@@ -19,6 +19,7 @@ import {
   storyBlockedAudit,
   storyFinishedAudit,
   storyLargeAudit,
+  storyLaterAudit,
   storyMarkets,
   storyPartlyFinishedAudit,
   storyRunningAudit,
@@ -38,7 +39,7 @@ const meta = {
     markets: storyMarkets,
     maxMarkets: 16,
     maxPages: 100,
-    offersCheckout: true,
+    onCheckVerified: fn(async () => true),
     offersSchedule: true,
     onSuggestMarkets: fn(async () => storySuggestedIds),
     onStart: fn(async () => {}),
@@ -47,9 +48,10 @@ const meta = {
     onShowHowToAllow: fn(),
     onCreateIssue: fn(),
     onDismiss: fn(async () => {}),
+    onRestore: fn(async () => {}),
+    onRepeatChange: fn(async () => {}),
     onCheckAgain: fn(async () => {}),
     onAddNumbers: fn(),
-    onAddCheckout: fn(),
     technicalChecks: {
       passed: 4,
       toFix: 5,
@@ -68,7 +70,9 @@ export const Default: Story = {
     await userEvent.type(canvas.getByRole("textbox", { name: "Website" }), "tandemnotes.example");
     await userEvent.tab();
     await expect(await canvas.findByRole("button", { name: "Remove Japan" })).toBeVisible();
-    await userEvent.click(canvas.getByRole("switch", { name: "Check checkout, as a guest" }));
+    await userEvent.click(
+      await canvas.findByRole("switch", { name: "Check checkout, as a guest" }),
+    );
     await userEvent.click(canvas.getByRole("button", { name: "Run audit" }));
     await expect(args.onStart).toHaveBeenCalledWith({
       siteUrl: "https://tandemnotes.example/",
@@ -175,6 +179,47 @@ export const OneProblem: Story = {
   },
 };
 
+/** A later audit says what is fixed or new, and how each score moved. */
+export const LaterReport: Story = {
+  args: { audit: storyLaterAudit, onAddNumbers: undefined, technicalChecks: undefined },
+  play: async ({ args, canvas, userEvent }) => {
+    await expect(canvas.getByText(/Checkout is new in this audit/)).toBeVisible();
+    await expect(canvas.getByText("Checkout not finished in Vietnam")).toBeVisible();
+    await userEvent.click(canvas.getByRole("combobox", { name: "Repeat" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Doesn't repeat" }));
+    await expect(args.onRepeatChange).toHaveBeenCalledWith(false);
+  },
+};
+
+/** What people decided not to fix stays apart, and can come back. */
+export const DismissedProblem: Story = {
+  tags: ["!autodocs"],
+  args: { audit: storyLaterAudit },
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("tab", { name: "Problems" }));
+    await expect(canvas.queryByText("Prices don’t say if tax is included")).toBeNull();
+    await userEvent.click(canvas.getByRole("combobox", { name: "Status" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Dismissed" }));
+    await userEvent.click(
+      await canvas.findByRole("button", { name: "Prices don’t say if tax is included" }),
+    );
+    await userEvent.click(await canvas.findByRole("button", { name: "Restore" }));
+    await expect(args.onRestore).toHaveBeenCalledWith("germany-tax");
+  },
+};
+
+/** The report offers the checkout, and the next audit starts with it switched on. */
+export const AddingCheckout: Story = {
+  tags: ["!autodocs"],
+  args: { audit: storyFinishedAudit, ...LinkedSite.args },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Add checkout" }));
+    await expect(
+      await canvas.findByRole("switch", { name: "Check checkout, as a guest" }),
+    ).toBeChecked();
+  },
+};
+
 /** The most markets that one audit can have. */
 export const SixteenMarkets: Story = {
   args: { audit: storyLargeAudit },
@@ -189,8 +234,9 @@ export const ReadOnly: Story = {
     onCreateIssue: undefined,
     onDismiss: undefined,
     onCheckAgain: undefined,
+    onRestore: undefined,
+    onRepeatChange: undefined,
     onAddNumbers: undefined,
-    onAddCheckout: undefined,
     technicalChecks: undefined,
   },
 };

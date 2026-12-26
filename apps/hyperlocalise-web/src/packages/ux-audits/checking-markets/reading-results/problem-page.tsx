@@ -11,9 +11,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ArrowSquareOutIcon } from "@phosphor-icons/react";
 import { type ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { IssueTrackerIcon } from "@/components/issue-tracker/issue-tracker-icon";
 import { Button } from "@/components/ui/button";
 import { DescriptionItem, DescriptionList } from "@/components/ui/description-list";
 import { useFailureNotice } from "@/components/ui/failure-notice";
@@ -34,6 +36,7 @@ import {
   effortOf,
   priorityOf,
   type UxAuditCapture,
+  type UxAuditIssue,
   type UxAuditMarketFinding,
   type UxAuditRegion,
 } from "../ux-audit";
@@ -43,10 +46,28 @@ import { LEVELS } from "./report-problems";
 
 /** What people can do with a problem. Each one is left out while the app can't do it. */
 export type ProblemActions = {
-  onCreateIssue?: (findingId: string) => void;
-  onDismiss?: (findingId: string) => Promise<unknown>;
+  onCreateIssue?: (problemId: string) => void;
+  onDismiss?: (problemId: string) => Promise<unknown>;
+  /** Puts a dismissed problem back. */
+  onRestore?: (problemId: string) => Promise<unknown>;
   onCheckAgain?: (findingId: string) => Promise<unknown>;
 };
+
+/** The issues that a problem was sent to. */
+export function IssueLinks({ issues }: { issues: readonly UxAuditIssue[] }) {
+  return issues.map(({ tracker, identifier, url }) => (
+    <Button
+      key={tracker}
+      variant="outline"
+      size="sm"
+      render={<a href={url} target="_blank" rel="noreferrer" />}
+    >
+      <IssueTrackerIcon tracker={tracker} />
+      {identifier}
+      <ArrowSquareOutIcon aria-hidden data-icon="inline-end" />
+    </Button>
+  ));
+}
 
 function Part({ title, children }: { title: ReactNode; children: ReactNode }) {
   return (
@@ -94,21 +115,36 @@ function CaptureTile({
 /** One problem: where it is on the page, why it matters, and how to fix it. */
 export function ProblemPage({
   shown: { finding, market },
+  auditedAt,
   onBack,
   onCreateIssue,
   onDismiss,
+  onRestore,
   onCheckAgain,
-}: ProblemActions & { shown: UxAuditMarketFinding; onBack: () => void }) {
+}: ProblemActions & {
+  shown: UxAuditMarketFinding;
+  /** When the audit finished, or null while that is unknown. */
+  auditedAt: string | null;
+  onBack: () => void;
+}) {
   const intl = useIntl();
   const failure = useFailureNotice();
   const act = useAction({
     onStart: failure.clear,
-    run: async (action: "dismiss" | "checkAgain") =>
-      action === "dismiss" ? onDismiss?.(finding.id) : onCheckAgain?.(finding.id),
+    run: async (action: "dismiss" | "restore" | "checkAgain") => {
+      if (action === "checkAgain") return onCheckAgain?.(finding.id);
+      return action === "dismiss" ? onDismiss?.(finding.problemId) : onRestore?.(finding.problemId);
+    },
     onFail: (_action, error) => failure.show(intl.formatMessage(messages.actionFailed), error),
   });
   const { visit, comparison } = finding;
   const priority = priorityOf(finding);
+  const showsNew = finding.isNew && auditedAt !== null;
+  const summary = finding.dismissed
+    ? messages.problemSummaryDismissed
+    : showsNew
+      ? messages.problemSummaryNew
+      : messages.problemSummary;
 
   return (
     <Box maxWidth="report" width="full" centered>
@@ -122,13 +158,16 @@ export function ProblemPage({
           }}
           meta={
             <Row spacing="1u" alignY="center">
-              <PriorityIcon priority={priority} />
+              {finding.dismissed ? null : <PriorityIcon priority={priority} />}
               <Text size="small" tone="subtle">
                 <FormattedMessage
-                  {...messages.problemSummary}
+                  {...summary}
                   values={{
                     priority: <PriorityName priority={priority} />,
                     market: market.name,
+                    date: auditedAt
+                      ? intl.formatDate(auditedAt, { month: "long", day: "numeric" })
+                      : "",
                     page: <FormattedMessage {...PAGE_NAMES[finding.page]} />,
                   }}
                 />
@@ -137,7 +176,7 @@ export function ProblemPage({
           }
           actions={
             <>
-              {onDismiss ? (
+              {onDismiss && !finding.dismissed ? (
                 <Button
                   variant="outline"
                   size="sm"
@@ -145,6 +184,16 @@ export function ProblemPage({
                   onClick={() => act.start("dismiss")}
                 >
                   <FormattedMessage {...messages.dismiss} />
+                </Button>
+              ) : null}
+              {onRestore && finding.dismissed ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={act.isPending}
+                  onClick={() => act.start("restore")}
+                >
+                  <FormattedMessage {...messages.restore} />
                 </Button>
               ) : null}
               {onCheckAgain ? (
@@ -157,8 +206,10 @@ export function ProblemPage({
                   <FormattedMessage {...messages.checkAgain} />
                 </Button>
               ) : null}
-              {onCreateIssue ? (
-                <Button size="sm" onClick={() => onCreateIssue(finding.id)}>
+              {finding.issues.length ? (
+                <IssueLinks issues={finding.issues} />
+              ) : onCreateIssue && !finding.dismissed ? (
+                <Button size="sm" onClick={() => onCreateIssue(finding.problemId)}>
                   <FormattedMessage {...messages.createIssue} />
                 </Button>
               ) : null}
@@ -166,6 +217,11 @@ export function ProblemPage({
           }
         />
         {failure.notice}
+        {finding.dismissed ? (
+          <Text size="small" tone="subtle">
+            <FormattedMessage {...messages.dismissedText} />
+          </Text>
+        ) : null}
 
         <Grid
           columns={{ base: 1, large: comparison ? ["36rem", "fill"] : ["17.5rem", "fill"] }}

@@ -16,8 +16,17 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { PageHeader } from "@/components/ui/page-header";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useAction } from "@/hooks/use-action";
 import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 
 import type { UxAudit } from "../ux-audit";
@@ -28,9 +37,51 @@ import { ReportProblems } from "./report-problems";
 
 export type UxAuditReportTab = "overview" | "problems";
 
-function auditedMessage({ devices }: UxAudit) {
+function auditedMessage({ devices, includesCheckout }: UxAudit) {
+  if (includesCheckout) return messages.auditedWithCheckout;
   if (devices.length > 1) return messages.auditedOnBoth;
   return devices[0] === "desktop" ? messages.auditedOnDesktop : messages.auditedOnPhone;
+}
+
+type Repeat = "weekly" | "never";
+
+/** How often the website is audited. */
+function RepeatMenu({
+  repeats,
+  disabled,
+  onChange,
+}: {
+  repeats: boolean;
+  disabled: boolean;
+  onChange: (repeats: boolean) => void;
+}) {
+  const intl = useIntl();
+  const options: { value: Repeat; label: string }[] = [
+    { value: "weekly", label: intl.formatMessage(messages.repeatWeekly) },
+    { value: "never", label: intl.formatMessage(messages.repeatNever) },
+  ];
+  const value: Repeat = repeats ? "weekly" : "never";
+  return (
+    <Select
+      items={options}
+      value={value}
+      disabled={disabled}
+      onValueChange={(next) => {
+        if (next && next !== value) onChange(next === "weekly");
+      }}
+    >
+      <SelectTrigger size="sm" aria-label={intl.formatMessage(messages.repeatLabel)}>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {options.map((option) => (
+          <SelectItem key={option.value} value={option.value}>
+            {option.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
 }
 
 /** What an audit found, in tabs. */
@@ -39,6 +90,7 @@ export function UxAuditReport({
   tab,
   onTabChange,
   onRunAudit,
+  onRepeatChange,
   onOpenFinding,
   ...overview
 }: ReportExtras &
@@ -48,10 +100,23 @@ export function UxAuditReport({
     onTabChange: (tab: UxAuditReportTab) => void;
     onOpenFinding: (findingId: string) => void;
     onShowUnfinished: () => void;
+    onAddCheckout?: () => void;
     /** Left out for people who may not run an audit. */
     onRunAudit?: () => void;
+    onRepeatChange?: (repeats: boolean) => Promise<unknown>;
   }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
+  const repeat = useAction({
+    onStart: failure.clear,
+    run: async (repeats: boolean) => onRepeatChange?.(repeats),
+    onFail: (_repeats, error) => failure.show(intl.formatMessage(messages.repeatFailed), error),
+  });
+  const audited = intl.formatMessage(auditedMessage(audit), {
+    time: audit.finishedAt ? formatTimestamp(audit.finishedAt, intl) : "",
+    pages: intl.formatMessage(messages.pageCount, { count: audit.pageCount }),
+    markets: intl.formatMessage(messages.marketCount, { count: audit.markets.length }),
+  });
   return (
     <Box maxWidth="report" width="full" centered>
       <Rows spacing="3u">
@@ -59,23 +124,36 @@ export function UxAuditReport({
           titleVisibility="visible"
           title={audit.site}
           description={
-            <FormattedMessage
-              {...auditedMessage(audit)}
-              values={{
-                time: audit.finishedAt ? formatTimestamp(audit.finishedAt, intl) : "",
-                pages: intl.formatMessage(messages.pageCount, { count: audit.pageCount }),
-                markets: intl.formatMessage(messages.marketCount, { count: audit.markets.length }),
-              }}
-            />
+            audit.nextRunAt ? (
+              <FormattedMessage
+                {...messages.auditedAndNext}
+                values={{
+                  audited,
+                  date: intl.formatDate(audit.nextRunAt, { month: "long", day: "numeric" }),
+                }}
+              />
+            ) : (
+              audited
+            )
           }
           actions={
-            onRunAudit ? (
-              <Button variant="outline" size="sm" onClick={onRunAudit}>
-                <FormattedMessage {...messages.runAudit} />
-              </Button>
-            ) : null
+            <>
+              {onRepeatChange ? (
+                <RepeatMenu
+                  repeats={audit.nextRunAt !== null}
+                  disabled={repeat.isPending}
+                  onChange={repeat.start}
+                />
+              ) : null}
+              {onRunAudit ? (
+                <Button variant="outline" size="sm" onClick={onRunAudit}>
+                  <FormattedMessage {...messages.runAudit} />
+                </Button>
+              ) : null}
+            </>
           }
         />
+        {failure.notice}
         <Tabs
           value={tab}
           onValueChange={(next) => onTabChange(next as UxAuditReportTab)}
