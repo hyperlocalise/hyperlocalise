@@ -52,10 +52,10 @@ export const projectFileCatWorkspaceMessages = defineMessages({
       "Above the string list, when none of the ticked rows can have tags. The reason follows",
   },
   noTaskStringsTitle: {
-    defaultMessage: "Couldn't create the task",
-    id: "UQ45ZKC1gq",
+    defaultMessage: "Couldn't create the job",
+    id: "rA6971DynL",
     description:
-      "Above the string list, when none of the ticked rows can be in a task. The reason follows",
+      "Above the string list, when none of the ticked rows can be in a job. The reason follows",
   },
   linkedStringNotOpened: {
     defaultMessage: "Couldn't open the linked string",
@@ -121,9 +121,9 @@ export const projectFileCatWorkspaceMessages = defineMessages({
     description: "Confirmation after adding or removing tags on the ticked strings",
   },
   noTaskStrings: {
-    defaultMessage: "None of the selected rows is a string that can join a task.",
-    id: "6qnnQHpizk",
-    description: "Error when the ticked rows are files or images, which a key task can't hold",
+    defaultMessage: "None of the selected rows is a string that can join a job.",
+    id: "pF4NC7koSa",
+    description: "Error when the ticked rows are files or images, which a key job can't hold",
   },
   qaBlockedSave: {
     defaultMessage: "Fix the QA errors before saving: {checks}",

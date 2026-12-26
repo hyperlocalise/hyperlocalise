@@ -53,8 +53,8 @@ export const sourceUploadFieldsMessages = defineMessages({
   },
   startRunBatchHelp: {
     defaultMessage:
-      "You get one run with all the files that arrived together, so one message or one set of tasks can cover them all.",
-    id: "WsvQq2mqav",
+      "You get one run with all the files that arrived together, so one message or one set of jobs can cover them all.",
+    id: "4tJIjJ08cW",
     description: "Help under the Start a run choice while Once for each sync or upload is chosen",
   },
   skipUnchanged: {

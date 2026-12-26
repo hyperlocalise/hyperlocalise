@@ -126,7 +126,7 @@ async function addWordFile(
   return { storedFile, keys, sourceFileId: sourceFile.id };
 }
 
-/** A finished Proofread task on `storedFileId`, as Assign task creates them. */
+/** A finished Proofread job on `storedFileId`, as Assign job creates them. */
 async function finishedTask(
   scope: { organizationId: string; userId: string },
   projectId: string,

@@ -18,7 +18,7 @@ Open **Settings** → **Members** → **Role permissions** for the permissions s
 
 ## Choose roles for a translation team
 
-Translators change translations only through their tasks: in the editor they can save, replace, restore or undo only the strings and languages of an open task assigned to them. They can still open and read the rest of a project they have access to: the editor shows those strings read-only, marked **Not in your task**. A save outside their tasks is refused with "This string is not part of an open task of yours in this language" (`403 outside_assigned_task`). The same rule holds for an agent signed in as them through the [hosted MCP server](/platform/developers/mcp-tools), and for saving or deleting a string's translation with their API key.
+Translators change translations only through their tasks: in the editor they can save, replace, restore or undo only the strings and languages of an open task assigned to them. They can still open and read the rest of a project they have access to: the editor shows those strings read-only, marked **Not in your job**. A save outside their tasks is refused with "This string is not part of an open task of yours in this language" (`403 outside_assigned_task`). The same rule holds for an agent signed in as them through the [hosted MCP server](/platform/developers/mcp-tools), and for saving or deleting a string's translation with their API key.
 
 Translators cannot import translation files: not with **Import translations** on **Files**, not with **Import bilingual file…** in the editor, and not through the API or the CLI. They can still download a file to work on offline. Someone in any other role that works on translations then imports it.
 

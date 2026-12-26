@@ -480,7 +480,7 @@ describe("ContentEditorQueueToolbar key job scope", () => {
       />,
     );
 
-    expect(screen.getByRole("status")).toHaveTextContent("Showing the strings of one task");
+    expect(screen.getByRole("status")).toHaveTextContent("Showing the strings of one job");
 
     await openFilterCategory(user, "Visibility");
     await user.click(screen.getByRole("menuitemradio", { name: "Hidden" }));
@@ -506,11 +506,11 @@ describe("ContentEditorQueueToolbar new task hint", () => {
     const { rerender } = renderWithContentEditorProviders(
       <ContentEditorQueueToolbar {...props} selectionMode={false} />,
     );
-    expect(screen.queryByText(/Tick the strings for the new task/)).toBeNull();
+    expect(screen.queryByText(/Tick the strings for the new job/)).toBeNull();
 
     rerender(<ContentEditorQueueToolbar {...props} selectionMode />);
     expect(screen.getByRole("status")).toHaveTextContent(
-      "Tick the strings for the new task, then choose More → Add to a task…",
+      "Tick the strings for the new job, then choose More → Add to a job…",
     );
     await user.click(screen.getByRole("button", { name: "Dismiss" }));
     expect(onDismissNewTaskHint).toHaveBeenCalledTimes(1);

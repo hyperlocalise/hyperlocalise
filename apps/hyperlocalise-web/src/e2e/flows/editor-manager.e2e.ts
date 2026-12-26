@@ -305,7 +305,7 @@ describe("localisation manager in the editor", () => {
         .where(eq(schema.projects.id, project.projectId));
       await openContentEditor(page, project, file.sourcePath);
       const dialog = await taskDialog(page, strings.slice(0, 3));
-      const create = button(dialog, "Create task");
+      const create = button(dialog, "Create job");
       expect(await create.isDisabled()).toBe(true);
       await dialog.getByLabel("Title", { exact: true }).fill("Review checkout");
       await setProperties(dialog, "Target languages", locales, []);
@@ -331,9 +331,9 @@ describe("localisation manager in the editor", () => {
           .sort();
       expect(await jobKeys(job.id)).toEqual(ids(3));
       await taskDialog(page, strings.slice(3, 5));
-      await dialog.getByRole("radio", { name: "Open task" }).click();
-      await chooseProperty(dialog, "Task", "Review checkout");
-      await button(dialog, "Add to task").click();
+      await dialog.getByRole("radio", { name: "Open job" }).click();
+      await chooseProperty(dialog, "Job", "Review checkout");
+      await button(dialog, "Add to job").click();
       await dialog.waitFor({ state: "hidden" });
       expect(await jobKeys(job.id)).toEqual(ids(5));
       expect(await jobs(project.projectId)).toMatchObject([

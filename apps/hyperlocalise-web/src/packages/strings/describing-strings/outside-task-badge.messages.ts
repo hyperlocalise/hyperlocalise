@@ -16,15 +16,15 @@ import { defineMessages } from "react-intl";
 
 export const contentEditorOutsideTaskMessages = defineMessages({
   badge: {
-    defaultMessage: "Not in your task",
-    id: "mcIQi7Jypl",
+    defaultMessage: "Not in your job",
+    id: "XNunNC5k3o",
     description:
-      "Badge on a string a translator can read but not edit, because no open task of theirs covers it in this language",
+      "Badge on a string a translator can read but not edit, because no open job of theirs covers it in this language",
   },
   banner: {
-    defaultMessage: "This string isn't in your task for this language, so you can only read it.",
-    id: "IdbuHCnHFl",
+    defaultMessage: "This string isn't in your job for this language, so you can only read it.",
+    id: "C/ZFOjeEs6",
     description:
-      "Note under a read-only string in the CAT editor, shown to a translator whose open tasks do not cover it in this language",
+      "Note under a read-only string in the CAT editor, shown to a translator whose open jobs do not cover it in this language",
   },
 });

@@ -176,7 +176,7 @@ describe("work steps in the settings panel", () => {
   });
 });
 
-describe("Assign task with a What line in the settings panel", () => {
+describe("Assign job with a What line in the settings panel", () => {
   const task = (patch: Record<string, unknown> = {}) =>
     workStepNode("task", "action.create_task", {
       step: "edit",
@@ -194,7 +194,7 @@ describe("Assign task with a What line in the settings panel", () => {
   it("chooses who by rules: a rule list, everyone else and how one of several is picked", async () => {
     const { onChange, user } = renderPanel({ initial: task() });
 
-    expect(screen.getByRole("radiogroup", { name: "One task for" })).toBeTruthy();
+    expect(screen.getByRole("radiogroup", { name: "One job for" })).toBeTruthy();
     await user.click(document.getElementById("vw-create-task-mode")!);
     await user.click(await screen.findByRole("option", { name: "Choose by rules" }));
     expect(onChange.mock.lastCall![0]).toMatchObject({ assignmentMode: "rules" });

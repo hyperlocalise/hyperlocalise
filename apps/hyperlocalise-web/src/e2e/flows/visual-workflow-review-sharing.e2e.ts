@@ -13,7 +13,7 @@
 /**
  * A workflow on a schedule that finds the translations waiting for a review and shares them out, as
  * "Follow up edits on a schedule" in docs/platform/visual-workflows.mdx describes: List work to
- * review, For each, Pick assignee, Assign task and Send email. In the serial group: the scheduled job
+ * review, For each, Pick assignee, Assign job and Send email. In the serial group: the scheduled job
  * here starts every workspace's due workflows.
  */
 import { randomUUID } from "node:crypto";

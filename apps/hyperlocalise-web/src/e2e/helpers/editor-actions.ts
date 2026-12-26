@@ -164,7 +164,7 @@ export async function addTagsToSelected(page: Page, tags: readonly string[]) {
   await editTagsOfSelected(page, { add: tags });
 }
 
-/** Opens More → Add to a task… for the ticked strings, and returns its dialog. */
+/** Opens More → Add to a job… for the ticked strings, and returns its dialog. */
 export async function openTaskDialog(page: Page) {
   await chooseBulkAction(page, bulkActionMessages.bulkCreateTask);
   const dialog = page.getByRole("dialog", {
