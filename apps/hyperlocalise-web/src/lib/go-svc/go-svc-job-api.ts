@@ -124,6 +124,32 @@ export type GoSvcJobReferenceFile = {
 export class GoSvcJobApi {
   constructor(private readonly request: GoSvcRequest) {}
 
+  /** Server-only workflow bridge; lifecycle gates and accompanying writes share one transaction. */
+  transitionWorkflow<T>(
+    input: {
+      organizationId: string;
+      runId: string;
+      nodeId: string;
+      jobId: string;
+      expectedVersion?: number;
+      expectedStatus?: string;
+      transition: string;
+      ownerWorkosUserId?: string;
+      title?: string;
+      dueAt?: string;
+      outputs?: unknown;
+      errors?: unknown;
+      auditNote?: string;
+    },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ job: T }>("/internal/workflows/job-transition", {
+      ...options,
+      method: "POST",
+      body: input,
+    });
+  }
+
   list<T>(
     organizationSlug: string,
     query: GoSvcJobListQuery = {},

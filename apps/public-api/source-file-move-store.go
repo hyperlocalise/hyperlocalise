@@ -130,7 +130,7 @@ func moveSourceFileRows(ctx context.Context, tx pgx.Tx, organizationID, projectI
 		// A job names its file by the path it was made with: job lists, job search and the job page
 		// show that one, so it moves too.
 		{
-			"job file names", `UPDATE jobs j SET input_payload = jsonb_set(j.input_payload, '{metadata}', j.input_payload->'metadata'
+			"job file names", `UPDATE jobs j SET version = j.version + 1, input_payload = jsonb_set(j.input_payload, '{metadata}', j.input_payload->'metadata'
 				|| jsonb_build_object('sourcePath', $5::text)
 				|| CASE WHEN j.input_payload->'metadata'->>'sourceFilename' = $6::text
 					THEN jsonb_build_object('sourceFilename', $7::text) ELSE '{}'::jsonb END)

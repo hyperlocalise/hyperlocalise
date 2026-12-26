@@ -690,6 +690,12 @@ export type VisualNodeConfig =
   | {
       kind: "action.update_job";
       jobId: string;
+      /** Rejects the write when another update has already advanced the job version. */
+      expectedVersion?: number;
+      /** Rejects the write when the job is no longer in this state. */
+      expectedStatus?: JobStatus;
+      /** Moves the job through the canonical state machine when provided. */
+      transition?: JobStatus;
       /** Empty leaves the owner unchanged. */
       assigneeWorkosUserId: string;
       /** Empty leaves the title unchanged. */
@@ -698,6 +704,12 @@ export type VisualNodeConfig =
       dueAt?: string;
       /** Due this many hours after the step runs, when `dueAt` is empty. */
       dueInHours?: number;
+      /** Optional terminal or intermediate output payload to persist with the transition. */
+      outputs?: unknown;
+      /** Optional structured failure details to persist with the transition. */
+      errors?: unknown;
+      /** Human-readable reason recorded with the update's audit event. */
+      auditNote?: string;
       onError?: VisualNodeErrorBehavior;
     }
   | {

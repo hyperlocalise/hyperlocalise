@@ -153,9 +153,19 @@ func TestJobLifecycle(t *testing.T) {
 	require.Equal(t, f.orgID, claim.Job.OrganizationID)
 	require.True(t, claim.Job.KnowledgeMemoryEnabled)
 
+	var claimedVersion int
+	require.NoError(t, pool.QueryRow(ctx, `select version from jobs where id = $1`, jobID).Scan(&claimedVersion))
+	require.Equal(t, 3, claimedVersion, "attaching the run and claiming each advance the version")
+	staleWrite, err := pool.Exec(ctx, `update jobs set version = version + 1, status = 'failed' where id = $1 and version = 1`, jobID)
+	require.NoError(t, err)
+	require.Zero(t, staleWrite.RowsAffected(), "a pre-claim snapshot must not overwrite the worker")
+
 	again, err := store.Claim(ctx, ClaimInput{JobID: jobID, ProjectID: f.projectID, RunID: runID})
 	require.NoError(t, err)
 	require.True(t, again.Claimed, "a retry of the same run claims again")
+	var retriedVersion int
+	require.NoError(t, pool.QueryRow(ctx, `select version from jobs where id = $1`, jobID).Scan(&retriedVersion))
+	require.Equal(t, claimedVersion+1, retriedVersion)
 	other, err := store.Claim(ctx, ClaimInput{JobID: jobID, ProjectID: f.projectID, RunID: "wrun_other"})
 	require.NoError(t, err)
 	require.False(t, other.Claimed)

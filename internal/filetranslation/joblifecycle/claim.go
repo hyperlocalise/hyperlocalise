@@ -46,7 +46,7 @@ type ClaimResult struct {
 func (s *Store) Claim(ctx context.Context, input ClaimInput) (ClaimResult, error) {
 	// Setting the run touches no tracked column, so it records no change event.
 	if _, err := s.Pool.Exec(ctx, `
-        update jobs set workflow_run_id = $3, updated_at = now()
+        update jobs set version = version + 1, workflow_run_id = $3, updated_at = now()
         where kind = 'translation' and id = $1 and project_id = $2 and workflow_run_id is null`,
 		input.JobID, input.ProjectID, input.RunID); err != nil {
 		return ClaimResult{}, fmt.Errorf("attach workflow run: %w", err)

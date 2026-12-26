@@ -3540,3 +3540,222 @@ export const CreatePullRequestNarrow: Story = {
     ).toBeInTheDocument();
   },
 };
+
+const updateJobNodes: VisualWorkflowRfNode[] = [
+  {
+    id: "trigger-update-job",
+    type: "trigger.manual" as const,
+    position: { x: 80, y: 220 },
+    data: {
+      catalogType: "trigger.manual" as const,
+      config: { kind: "trigger.manual" as const },
+      outputFields: [
+        { path: "jobId", type: "string" as const },
+        { path: "version", type: "number" as const },
+        { path: "status", type: "string" as const },
+      ],
+      runStatus: "succeeded" as const,
+      lastOutput: { jobId: "job_story_update", version: 7, status: "queued" },
+    },
+  },
+  {
+    id: "update-job",
+    type: "action.update_job" as const,
+    position: { x: 500, y: 150 },
+    data: {
+      catalogType: "action.update_job" as const,
+      config: {
+        kind: "action.update_job" as const,
+        jobId: "job_story_update",
+        expectedVersion: 7,
+        expectedStatus: "queued" as const,
+        transition: "running" as const,
+        assigneeWorkosUserId: "",
+        title: "Translate product launch",
+        dueAt: "",
+        outputs: { accepted: true },
+        auditNote: "Started after source validation passed.",
+        onError: "branch" as const,
+      },
+      runStatus: "succeeded" as const,
+      lastOutput: {
+        jobId: "job_story_update",
+        status: "running",
+        version: 8,
+        changedFields: ["status", "title", "outputs", "auditNote"],
+        updatedAt: "2026-12-22T10:00:00.000Z",
+        assigned: false,
+        renamed: true,
+        dueAt: null,
+      },
+    },
+  },
+];
+
+const updateJobEdges: VisualWorkflowRfEdge[] = [
+  {
+    id: "trigger-update-job-execution",
+    source: "trigger-update-job",
+    target: "update-job",
+    sourceHandle: "success",
+    targetHandle: "input",
+    data: { kind: "execution" as const },
+  },
+  ...[
+    ["jobId", "jobId"],
+    ["version", "expectedVersion"],
+    ["status", "expectedStatus"],
+  ].map(([sourceHandle, targetHandle]) => ({
+    id: `trigger-update-job-${targetHandle}`,
+    source: "trigger-update-job",
+    target: "update-job",
+    sourceHandle,
+    targetHandle,
+    data: { kind: "data" as const },
+  })),
+];
+
+export const UpdateJobConfigured: Story = {
+  name: "Update Job — configured and connected",
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "Applies a guarded job transition with typed version/status inputs and inspectable versioned output.",
+      },
+    },
+  },
+  args: {
+    initialName: "Start a validated translation job",
+    initialNodes: updateJobNodes,
+    initialEdges: updateJobEdges,
+    previewMode: true,
+    playgroundMode: true,
+  },
+  play: async ({ canvas }) => {
+    // A step lists its data ports once it is selected.
+    const connectedVersion = await canvas.findByLabelText(
+      "Data input: expectedVersion, number",
+      {},
+      { timeout: 10_000 },
+    );
+    const step = connectedVersion.closest<HTMLElement>(".react-flow__node")!;
+    await userEvent.click(step);
+    await expect(
+      await within(step).findByLabelText("Data input: expectedVersion, number, optional"),
+    ).toBeInTheDocument();
+    await expect(within(step).getByLabelText("Data output: version, number")).toBeInTheDocument();
+    await expect(
+      within(step).getByLabelText("Data output: changedFields, array"),
+    ).toBeInTheDocument();
+    await expect(
+      canvas.getByRole("combobox", { name: "Expected current status" }),
+    ).toHaveTextContent("Queued");
+    await expect(canvas.getByRole("combobox", { name: "Transition to" })).toHaveTextContent(
+      "Running",
+    );
+    await expect(canvas.getByRole("textbox", { name: "Audit note (optional)" })).toHaveTextContent(
+      "Started after source validation passed.",
+    );
+  },
+};
+
+function updateJobState(
+  runStatus: "idle" | "running" | "succeeded" | "failed" | "needs_attention",
+  lastOutput?: Record<string, unknown>,
+  lastError?: { code: string; message: string },
+) {
+  return updateJobNodes.map((node) =>
+    node.id === "update-job"
+      ? { ...node, data: { ...node.data, runStatus, lastOutput, lastError } }
+      : node,
+  );
+}
+
+export const UpdateJobValidationError: Story = {
+  name: "Update Job — validation error",
+  args: {
+    ...UpdateJobConfigured.args,
+    initialNodes: updateJobNodes.map((node) =>
+      node.id === "update-job" && node.data.config.kind === "action.update_job"
+        ? {
+            ...node,
+            data: {
+              ...node.data,
+              config: { ...node.data.config, jobId: "" },
+              runStatus: "idle" as const,
+              lastOutput: undefined,
+            },
+          }
+        : node,
+    ),
+    initialEdges: updateJobEdges.filter((edge) => edge.id !== "trigger-update-job-jobId"),
+  },
+  play: async ({ canvas }) => {
+    const labels = await canvas.findAllByText("Update job", {}, { timeout: 10_000 });
+    const node = labels.map((label) => label.closest(".react-flow__node")).find(Boolean);
+    await userEvent.click(node!);
+    await expect(canvas.getByRole("textbox", { name: "Job ID" })).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+  },
+};
+
+export const UpdateJobRunning: Story = {
+  name: "Update Job — running",
+  args: { ...UpdateJobConfigured.args, initialNodes: updateJobState("running") },
+};
+
+export const UpdateJobSucceeded: Story = {
+  name: "Update Job — succeeded",
+  args: { ...UpdateJobConfigured.args },
+};
+
+export const UpdateJobFailed: Story = {
+  name: "Update Job — failed",
+  args: {
+    ...UpdateJobConfigured.args,
+    initialNodes: updateJobState("failed", undefined, {
+      code: "invalid_transition",
+      message: "Job cannot transition from succeeded to running.",
+    }),
+  },
+};
+
+export const UpdateJobVersionConflict: Story = {
+  name: "Update Job — version conflict",
+  args: {
+    ...UpdateJobConfigured.args,
+    initialNodes: updateJobState("needs_attention", undefined, {
+      code: "version_conflict",
+      message: "Job version is 8; expected 7.",
+    }),
+  },
+};
+
+export const UpdateJobPermissionError: Story = {
+  name: "Update Job — permission error",
+  args: {
+    ...UpdateJobConfigured.args,
+    initialNodes: updateJobState("failed", undefined, {
+      code: "permission_denied",
+      message: "You do not have permission to update this job.",
+    }),
+  },
+};
+
+export const UpdateJobEmpty: Story = {
+  name: "Update Job — empty",
+  args: { ...UpdateJobConfigured.args, initialNodes: updateJobState("idle") },
+};
+
+export const UpdateJobNarrow: Story = {
+  name: "Update Job — narrow",
+  parameters: { viewport: { defaultViewport: "mobile1" } },
+  args: { ...UpdateJobConfigured.args },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findAllByText("Succeeded", {}, { timeout: 10_000 })).toHaveLength(2);
+    await expect(canvas.getAllByText(/job_story_update/)).toHaveLength(2);
+  },
+};

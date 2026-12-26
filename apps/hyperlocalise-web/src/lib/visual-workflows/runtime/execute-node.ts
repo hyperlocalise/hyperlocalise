@@ -74,6 +74,7 @@ export type { VisualWorkflowNodeExecutionResult } from "./execution-result";
 
 import { and, eq } from "drizzle-orm";
 import { WORKFLOW_LIMITS } from "./limits";
+import { collectWorkflowSecrets, redactWorkflowSnapshot } from "./snapshots";
 
 const logger = createLogger("visual-workflow-execute-node");
 
@@ -121,6 +122,7 @@ export async function executeVisualWorkflowNode(input: {
   signal?: AbortSignal;
   inputsResolved?: boolean;
   idempotencyKey?: string;
+  secrets?: readonly string[];
   createPullRequestAdapter?: CreatePullRequestProviderAdapter;
 }): Promise<VisualWorkflowNodeExecutionResult> {
   const { node, context } = input;
@@ -575,11 +577,26 @@ export async function executeVisualWorkflowNode(input: {
     case "action.update_job":
       return runUpdateJobAction({
         organizationId: input.organizationId,
+        visualWorkflowRunId: input.visualWorkflowRunId,
+        nodeId: node.id,
+        signal: input.signal,
         jobId: text(node.config.jobId).trim(),
+        expectedVersion: node.config.expectedVersion,
+        expectedStatus: node.config.expectedStatus,
+        transition: node.config.transition,
         assigneeWorkosUserId: text(node.config.assigneeWorkosUserId).trim(),
         title: text(node.config.title),
         dueAt: text(node.config.dueAt ?? ""),
         dueInHours: node.config.dueInHours,
+        outputs: node.config.outputs,
+        errors: node.config.errors,
+        auditNote:
+          node.config.auditNote === undefined
+            ? undefined
+            : (redactWorkflowSnapshot(text(node.config.auditNote), [
+                ...(input.secrets ?? []),
+                ...collectWorkflowSecrets(context),
+              ]) as string),
       });
     case "action.pick_assignee":
       return runPickAssigneeAction({

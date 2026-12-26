@@ -203,10 +203,16 @@ const SETTING_LABELS: Partial<Record<VisualCatalogType, Record<string, MessageDe
   },
   "action.update_job": {
     jobId: messages.updateJobJobId,
+    expectedVersion: messages.updateJobExpectedVersion,
+    expectedStatus: messages.updateJobExpectedStatus,
+    transition: messages.updateJobTransition,
     assigneeWorkosUserId: messages.updateJobAssignee,
     title: messages.updateJobTitle,
     dueAt: messages.taskDueAt,
     dueInHours: messages.taskDueInHours,
+    outputs: messages.updateJobOutputs,
+    errors: messages.updateJobErrors,
+    auditNote: messages.updateJobAuditNote,
     ...ON_ERROR,
   },
   "action.pick_assignee": {

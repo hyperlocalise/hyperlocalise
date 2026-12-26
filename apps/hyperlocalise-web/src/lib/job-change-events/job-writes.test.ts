@@ -61,6 +61,48 @@ async function listChanges(jobId: string) {
 }
 
 describe("insertJobs and updateJobs", () => {
+  it("keeps private audit notes for outcome-only, error-only and unchanged metadata writes", async () => {
+    const organizationId = await insertOrganization();
+    const values = { ...jobValues(organizationId), inputPayload: { metadata: { title: "Same" } } };
+    await insertJobs(db, { values });
+    for (const set of [
+      { outcomePayload: { ready: true } },
+      { lastError: "checked" },
+      { inputPayload: values.inputPayload },
+    ]) {
+      await updateJobs(db, { set, where: eq(schema.jobs.id, values.id), auditNote: "Reviewed" });
+    }
+    const notes = await db
+      .select()
+      .from(schema.jobAuditNotes)
+      .where(eq(schema.jobAuditNotes.jobId, values.id))
+      .orderBy(asc(schema.jobAuditNotes.version));
+    expect(notes.map(({ version, note }) => ({ version, note }))).toEqual([
+      { version: 2, note: "Reviewed" },
+      { version: 3, note: "Reviewed" },
+      { version: 4, note: "Reviewed" },
+    ]);
+    expect(await listChanges(values.id)).toEqual([["job.created", null, "queued"]]);
+  });
+
+  it("rolls back the audit note with its job write", async () => {
+    const organizationId = await insertOrganization();
+    const values = jobValues(organizationId);
+    await insertJobs(db, { values });
+    await expect(
+      db.transaction(async (tx) => {
+        await updateJobs(tx, {
+          set: { outcomePayload: {} },
+          where: eq(schema.jobs.id, values.id),
+          auditNote: "Not committed",
+        });
+        throw new Error("rollback");
+      }),
+    ).rejects.toThrow("rollback");
+    expect(
+      await db.select().from(schema.jobAuditNotes).where(eq(schema.jobAuditNotes.jobId, values.id)),
+    ).toEqual([]);
+  });
   it("record creation, status and assignee changes, and nothing else", async () => {
     const organizationId = await insertOrganization();
     const values = jobValues(organizationId);
@@ -72,6 +114,12 @@ describe("insertJobs and updateJobs", () => {
     await updateJobs(db, { set: { status: "running", lastError: null }, where: byId });
     await updateJobs(db, { set: { assigneeType: "agent" }, where: byId });
     await updateJobs(db, { set: { status: "succeeded" }, where: byId });
+
+    const [stored] = await db
+      .select({ version: schema.jobs.version })
+      .from(schema.jobs)
+      .where(byId);
+    expect(stored?.version).toBe(6);
 
     expect(await listChanges(values.id)).toEqual([
       ["job.created", null, "queued"],
@@ -89,12 +137,21 @@ describe("insertJobs and updateJobs", () => {
     await updateJobs(db, {
       set: { status: "cancelled", assigneeType: "agent" },
       where: eq(schema.jobs.id, values.id),
+      auditNote: "Cancelled by workflow policy",
     });
 
     expect(await listChanges(values.id)).toEqual([
       ["job.created", null, "queued"],
       ["job.status_changed", "queued", "cancelled"],
       ["job.assignee_changed", "queued", "cancelled"],
+    ]);
+    const auditEvents = await db
+      .select({ auditNote: schema.jobChangeEvents.auditNote })
+      .from(schema.jobChangeEvents)
+      .where(eq(schema.jobChangeEvents.jobId, values.id));
+    expect(auditEvents.slice(1)).toEqual([
+      { auditNote: "Cancelled by workflow policy" },
+      { auditNote: "Cancelled by workflow policy" },
     ]);
   });
 

@@ -730,10 +730,16 @@ const visualNodeConfigBaseSchema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("action.update_job"),
     jobId: z.string().trim().max(256),
+    expectedVersion: z.number().int().positive().max(2_147_483_647).optional(),
+    expectedStatus: z.enum(JOB_STATUSES).optional(),
+    transition: z.enum(JOB_STATUSES).optional(),
     assigneeWorkosUserId: z.string().trim().max(256),
     title: z.string().max(256),
     dueAt: visualDueAtSchema,
     dueInHours: visualDueInHoursSchema.optional(),
+    outputs: z.unknown().optional(),
+    errors: z.unknown().optional(),
+    auditNote: z.string().trim().max(2_000).optional(),
     onError: visualNodeErrorBehaviorSchema.optional(),
   }),
   z.object({

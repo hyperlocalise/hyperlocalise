@@ -74,6 +74,16 @@ describe("buildVisualWorkflowNodeIdempotencyKey", () => {
 });
 
 describe("isRepeatableVisualWorkflowAction", () => {
+  it("requires review for an uncertain Update Job write rather than replaying a stale version", () => {
+    expect(isExternalVisualWorkflowNode("action.update_job")).toBe(true);
+    expect(isRepeatableVisualWorkflowAction("action.update_job")).toBe(false);
+    const node = {
+      id: "update",
+      type: "action.update_job" as const,
+      config: createDefaultConfig("action.update_job"),
+    };
+    expect(retryBodyRequiresDuplicateAcknowledgement([node], [node.id])).toBe(true);
+  });
   it("treats job-creating and read-only localization steps as repeatable", () => {
     expect(isRepeatableVisualWorkflowAction("action.machine_translate")).toBe(true);
     expect(isRepeatableVisualWorkflowAction("action.create_translation_job")).toBe(true);

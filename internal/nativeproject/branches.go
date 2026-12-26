@@ -757,7 +757,7 @@ func moveBranchJobs(ctx context.Context, db DB, projectID, fromName, toName stri
 	// The branch a job names opens the editor there and finds an upload saved without its file.
 	if _, err := db.Exec(ctx, `
 		update jobs
-		set input_payload = jsonb_set(input_payload, '{branch}', to_jsonb($3::text)), updated_at = now()
+		set version = version + 1, input_payload = jsonb_set(input_payload, '{branch}', to_jsonb($3::text)), updated_at = now()
 		where project_id = $1 and input_payload->>'branch' = $2`,
 		projectID, fromName, toName); err != nil {
 		return fmt.Errorf("move branch jobs: %w", err)

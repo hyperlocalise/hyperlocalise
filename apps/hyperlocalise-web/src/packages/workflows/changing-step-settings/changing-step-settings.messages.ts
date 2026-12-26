@@ -1277,9 +1277,41 @@ export const changingStepSettingsMessages = defineMessages({
     description: "Help text for the due date setting of the Update job workflow step",
   },
   updateJobHint: {
-    defaultMessage: "Set a new assignee, a new title, or both.",
-    id: "iJtjQD5vxd",
+    defaultMessage: "Apply guarded status, ownership, metadata, output, or error updates.",
+    id: "I2KXcZt8iO",
     description: "Help text on the update job step",
+  },
+  updateJobExpectedVersionHint: {
+    defaultMessage: "The update fails if another write has advanced the job version.",
+    id: "6n8CdynaB/",
+    description: "Help text for optimistic concurrency on the update job step",
+  },
+  updateJobAnyStatus: {
+    defaultMessage: "Any current status",
+    id: "b9aV88AwQO",
+    description: "No expected status guard on the update job step",
+  },
+  updateJobKeepStatus: {
+    defaultMessage: "Keep current status",
+    id: "HBXGah79dY",
+    description: "No status transition on the update job step",
+  },
+  updateJobOutputsHint: {
+    defaultMessage:
+      "Structured JSON saved as the job outcome. Leave blank to keep it unchanged; null clears it.",
+    id: "TNDOy6WoYQ",
+    description: "Help text for job outputs on the update job step",
+  },
+  updateJobErrorsHint: {
+    defaultMessage:
+      "Structured JSON saved as bounded failure details. Leave blank to keep it unchanged; null clears it.",
+    id: "sO2moRLNh6",
+    description: "Help text for job errors on the update job step",
+  },
+  updateJobAuditNoteHint: {
+    defaultMessage: "Explain why this automated update was applied. Limited to 2,000 characters.",
+    id: "+j1PV9OIOK",
+    description: "Help text for the audit note on the update job step",
   },
   pickAssigneeLocaleHint: {
     defaultMessage: "One locale, or several for a job in many locales.",

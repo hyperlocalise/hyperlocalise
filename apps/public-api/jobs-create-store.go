@@ -441,7 +441,7 @@ func insertKeyJobStrings(ctx context.Context, tx pgx.Tx, organizationID, project
 		return fmt.Errorf("insert key job strings: %w", err)
 	}
 	if branch := selected[0].Branch; input.Branch == nil && branch != defaultProjectBranch {
-		if _, err := tx.Exec(ctx, `UPDATE jobs SET input_payload = coalesce(input_payload, '{}'::jsonb) || jsonb_build_object('branch', $2::text)
+		if _, err := tx.Exec(ctx, `UPDATE jobs SET version = version + 1, input_payload = coalesce(input_payload, '{}'::jsonb) || jsonb_build_object('branch', $2::text)
 			WHERE id = $1`, jobID, branch); err != nil {
 			return fmt.Errorf("record key job branch: %w", err)
 		}

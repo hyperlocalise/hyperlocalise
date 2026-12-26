@@ -28,7 +28,12 @@ import type { JobChangeEventType } from "./job-change-events-contract";
 
 type JobRow = typeof schema.jobs.$inferSelect;
 type JobInsert = typeof schema.jobs.$inferInsert;
-type JobSet = Partial<Omit<JobInsert, "id">>;
+type JobSet = Partial<Omit<JobInsert, "id" | "version">>;
+
+/** Every canonical update advances the optimistic-concurrency token, including metadata writes. */
+function withNextVersion(set: JobSet) {
+  return { ...set, version: sql<number>`${schema.jobs.version} + 1` };
+}
 
 // Title and description live in the job's input metadata, as `updateNativeJob` writes them.
 const jobTitle = sql<string | null>`${schema.jobs.inputPayload}->'metadata'->>'title'`;
@@ -39,6 +44,7 @@ const jobUrgency = sql<string>`${schema.jobs.isUrgent}::text || array_to_string(
 
 const trackedColumns = {
   __jobId: schema.jobs.id,
+  __version: schema.jobs.version,
   __organizationId: schema.jobs.organizationId,
   __projectId: schema.jobs.projectId,
   __kind: schema.jobs.kind,
@@ -104,6 +110,7 @@ async function recordChanges(
   previousById: Map<string, PreviousState>,
   write: "insert" | "update",
   actorUserId: string | null,
+  auditNote?: string,
 ) {
   const events = rows.flatMap((row) => {
     const previous = previousById.get(row.__jobId);
@@ -121,10 +128,22 @@ async function recordChanges(
       toStatus: row.__status,
       assigneeType: row.__assigneeType,
       actorUserId,
+      auditNote,
     }));
   });
   if (events.length > 0) {
     await tx.insert(schema.jobChangeEvents).values(events);
+  }
+  if (auditNote?.trim() && rows.length > 0) {
+    await tx.insert(schema.jobAuditNotes).values(
+      rows.map((row) => ({
+        organizationId: row.__organizationId,
+        jobId: row.__jobId,
+        version: row.__version,
+        actorUserId,
+        note: auditNote.trim().slice(0, 2_000),
+      })),
+    );
   }
 }
 
@@ -162,6 +181,8 @@ type UpdateJobsInput = {
   where: SQL | undefined;
   /** The person making the change, recorded on its events. */
   actorUserId?: string | null;
+  /** Internal-only reason for the change; never included in webhook or workflow payloads. */
+  auditNote?: string;
 };
 
 /** `update jobs set … where …`, recording each change for each row it changes. */
@@ -176,8 +197,8 @@ export async function updateJobs<TFields extends SelectedFieldsFlat>(
 ): Promise<SelectResultFields<TFields>[] | void> {
   const fields = (input.returning ?? {}) as TFields;
 
-  if (!touchesTrackedColumns(input.set)) {
-    const query = database.update(schema.jobs).set(input.set).where(input.where);
+  if (!touchesTrackedColumns(input.set) && !input.auditNote?.trim()) {
+    const query = database.update(schema.jobs).set(withNextVersion(input.set)).where(input.where);
     if (!input.returning) {
       await query;
       return;
@@ -189,10 +210,17 @@ export async function updateJobs<TFields extends SelectedFieldsFlat>(
     const previousById = await lockPreviousStates(tx, input.where);
     const updated = (await tx
       .update(schema.jobs)
-      .set(input.set)
+      .set(withNextVersion(input.set))
       .where(input.where)
       .returning({ ...fields, ...trackedColumns })) as (TrackedRow & Record<string, unknown>)[];
-    await recordChanges(tx, updated, previousById, "update", input.actorUserId ?? null);
+    await recordChanges(
+      tx,
+      updated,
+      previousById,
+      "update",
+      input.actorUserId ?? null,
+      input.auditNote,
+    );
     return updated;
   });
 
@@ -247,7 +275,10 @@ export async function insertJobs<TFields extends SelectedFieldsFlat>(
       input.onConflict?.action === "doNothing"
         ? insert.onConflictDoNothing({ target: schema.jobs.id })
         : input.onConflict?.action === "doUpdate"
-          ? insert.onConflictDoUpdate({ target: schema.jobs.id, set: input.onConflict.set })
+          ? insert.onConflictDoUpdate({
+              target: schema.jobs.id,
+              set: withNextVersion(input.onConflict.set),
+            })
           : insert;
     const inserted = (await withConflict.returning({
       ...fields,

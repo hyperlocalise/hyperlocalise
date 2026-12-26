@@ -211,7 +211,7 @@ func (s *postgresStore) transitionJob(ctx context.Context, actor principal, jobI
 			workflowRun = ", workflow_run_id = NULL"
 		}
 		if _, err := tx.Exec(ctx, `UPDATE jobs
-			SET status = $3::job_status, last_error = NULL, outcome_payload = $4::jsonb,
+			SET version = version + 1, status = $3::job_status, last_error = NULL, outcome_payload = $4::jsonb,
 				completed_at = now(), updated_at = now()`+workflowRun+`
 			WHERE organization_id = $1 AND id = $2`,
 			actor.OrganizationID, jobID, t.ToStatus, outcome); err != nil {
@@ -281,7 +281,7 @@ func cancelLaterJobs(ctx context.Context, tx pgx.Tx, actor principal, jobID stri
 				AND j.status = ANY($6::job_status[])
 				AND NOT EXISTS (SELECT 1 FROM external_job_details x WHERE x.job_id = j.id)
 			FOR UPDATE OF j)
-		UPDATE jobs j SET status = 'cancelled', last_error = NULL, outcome_payload = $3::jsonb,
+		UPDATE jobs j SET version = j.version + 1, status = 'cancelled', last_error = NULL, outcome_payload = $3::jsonb,
 			completed_at = now(), updated_at = now(), workflow_run_id = NULL
 		FROM picked p WHERE j.id = p.id
 		RETURNING j.id, j.project_id, j.kind::text, p.previous, j.assignee_type::text,

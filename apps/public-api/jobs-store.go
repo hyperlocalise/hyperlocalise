@@ -438,7 +438,7 @@ func applyJobPatch(ctx context.Context, tx pgx.Tx, actor principal, jobID string
 	var after jobAssignment
 	var afterDetails jobDetails
 	var status string
-	if err := tx.QueryRow(ctx, fmt.Sprintf(`UPDATE jobs SET %s WHERE organization_id = $%d AND id = $%d
+	if err := tx.QueryRow(ctx, fmt.Sprintf(`UPDATE jobs SET version = version + 1, %s WHERE organization_id = $%d AND id = $%d
 		RETURNING owner_user_id::text, assignee_type::text, status::text,
 			due_at, input_payload->'metadata'->>'title', input_payload->'metadata'->>'description'`,
 		strings.Join(set.conditions, ", "), n+1, n+2), args...).Scan(&after.OwnerUserID, &after.AssigneeType, &status,

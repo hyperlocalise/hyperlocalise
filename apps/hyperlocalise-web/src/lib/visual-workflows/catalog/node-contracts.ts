@@ -714,17 +714,36 @@ export const NODE_CONTRACTS: Record<VisualCatalogType, NodeContract> = {
   "action.update_job": {
     inputs: [
       field("jobId"),
+      field("expectedVersion", "number", false),
+      field("expectedStatus", "string", false),
+      field("transition", "string", false),
       field("assigneeWorkosUserId", "string", false),
       field("title", "string", false),
       field("dueAt", "string", false),
+      field("outputs", "unknown", false),
+      field("errors", "unknown", false),
+      field("auditNote", "string", false),
     ],
     outputs: [
       output("jobId"),
+      output("status"),
+      output("version", "number"),
+      output("changedFields", "array"),
+      output("updatedAt"),
       output("assigned", "boolean"),
       output("renamed", "boolean"),
       output("dueAt", "string", true),
     ],
-    mock: { jobId: "job_mock", assigned: true, renamed: false, dueAt: null },
+    mock: {
+      jobId: "job_mock",
+      status: "running",
+      version: 2,
+      changedFields: ["status", "ownerUserId"],
+      updatedAt: "2026-01-01T00:00:00.000Z",
+      assigned: true,
+      renamed: false,
+      dueAt: null,
+    },
   },
   "action.pick_assignee": {
     inputs: [
