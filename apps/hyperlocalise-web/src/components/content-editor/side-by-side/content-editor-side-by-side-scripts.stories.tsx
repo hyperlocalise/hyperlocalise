@@ -28,7 +28,11 @@ import { toQueueSegment } from "@/components/content-editor/workspace/store/cont
 const meta = {
   title: "CAT/Side by side scripts",
   component: ContentEditorWorkspaceContainer,
-  parameters: { layout: "fullscreen" },
+  parameters: {
+    // Drawn at the width of a computer.
+    phone: { disable: true },
+    layout: "fullscreen",
+  },
   beforeEach: () => {
     markContentEditorFirstRunSeen();
     writeContentEditorDensity("compact");

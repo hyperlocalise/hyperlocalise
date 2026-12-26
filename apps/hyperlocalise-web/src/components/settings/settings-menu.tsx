@@ -106,7 +106,7 @@ export function SettingsMenu<Id extends string>({
                   {renderItem(item.id, {
                     "aria-current": isActive ? "page" : undefined,
                     className: cn(
-                      "flex min-h-9 items-center gap-2.5 rounded-lg px-2.5 text-start text-base outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                      "flex min-h-9 max-md:min-h-11 items-center gap-2.5 rounded-lg px-2.5 text-start text-base outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
                       isStrip && "shrink-0 whitespace-nowrap md:shrink md:whitespace-normal",
                       isActive
                         ? "bg-sidebar-accent font-semibold text-sidebar-accent-foreground"

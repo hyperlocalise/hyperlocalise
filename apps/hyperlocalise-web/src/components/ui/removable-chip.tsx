@@ -76,7 +76,7 @@ export function RemovableChip({
             aria-label={removeLabel}
             disabled={disabled}
             onClick={onRemove}
-            className="relative inline-flex size-5 shrink-0 items-center justify-center rounded-full transition-colors duration-feedback ease-out-quint outline-none after:absolute after:-inset-0.5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:pointer-events-none disabled:opacity-50 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-background"
+            className="relative inline-flex size-5 shrink-0 items-center justify-center rounded-full transition-colors duration-feedback ease-out-quint outline-none after:absolute after:-inset-0.5 pointer-coarse:after:-inset-y-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:pointer-events-none disabled:opacity-50 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-background"
           >
             <XIcon className="size-3" aria-hidden />
           </button>

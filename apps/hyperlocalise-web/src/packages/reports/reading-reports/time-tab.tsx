@@ -154,6 +154,7 @@ export function TimeTab({
           ) : (
             <>
               <Table
+                stickyFirstColumn
                 density="compact"
                 rowHover
                 aria-label={intl.formatMessage(messages.tableLabel)}

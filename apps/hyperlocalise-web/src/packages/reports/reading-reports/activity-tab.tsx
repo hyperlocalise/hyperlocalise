@@ -340,7 +340,12 @@ function StepTimesSection({
         }
       >
         {(data) => (
-          <Table density="compact" rowHover aria-label={intl.formatMessage(messages.stepTimes)}>
+          <Table
+            stickyFirstColumn
+            density="compact"
+            rowHover
+            aria-label={intl.formatMessage(messages.stepTimes)}
+          >
             <TableHeader>
               <TableRow>
                 <TableHead>{intl.formatMessage(messages.stepColumn)}</TableHead>

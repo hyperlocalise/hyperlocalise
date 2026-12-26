@@ -58,7 +58,12 @@ export function PostEditBandsTable({ bands, total }: { bands: PostEditBands; tot
   const intl = useIntl();
   const shown = POST_EDIT_BUCKETS.filter((bucket) => (bands[bucket] ?? 0) > 0);
   return (
-    <Table density="compact" rowHover aria-label={intl.formatMessage(messages.postEditTableLabel)}>
+    <Table
+      stickyFirstColumn
+      density="compact"
+      rowHover
+      aria-label={intl.formatMessage(messages.postEditTableLabel)}
+    >
       <TableHeader>
         <TableRow>
           <TableHead>{intl.formatMessage(messages.bandColumn)}</TableHead>

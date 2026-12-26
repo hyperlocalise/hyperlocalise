@@ -222,6 +222,9 @@ export default defineConfig({
       "hyperlocalise/no-nested-cards": "error",
       "hyperlocalise/no-hand-made-scroll-list": "error",
       "hyperlocalise/no-hand-made-selection-bar": "error",
+      "hyperlocalise/no-hover-only": "error",
+      "hyperlocalise/no-wide-fixed-width": "error",
+      "hyperlocalise/table-phone-layout": "error",
       "hyperlocalise/no-hand-typed-dash": "error",
       "hyperlocalise/one-changed-text": "error",
       "hyperlocalise/ai-button-cost": "error",
@@ -237,6 +240,56 @@ export default defineConfig({
       "hyperlocalise/translation-field-presence": "error",
     },
     overrides: [
+      {
+        files: [
+          "**/*.{stories,test,browser,fixture}.{ts,tsx}",
+          ".storybook/**",
+          "oxlint-plugin/**",
+          // Pages with their own look.
+          "**/(marketing)/**",
+          "src/components/marketing/**",
+          // Emails have a fixed width, because mail apps don't know breakpoints.
+          "src/components/emails/**",
+        ],
+        rules: {
+          "hyperlocalise/no-hover-only": "off",
+          "hyperlocalise/no-wide-fixed-width": "off",
+          "hyperlocalise/table-phone-layout": "off",
+        },
+      },
+      {
+        // Lists that are still cut off on phones. Remove a file here when it gets `stackBelow`.
+        files: [
+          "src/packages/automations/following-runs/run-history.tsx",
+          "src/packages/ai/setting-default-models/language-models.tsx",
+          "src/packages/domains/researching-keywords/keyword-research.tsx",
+          "src/packages/glossaries/browsing-concepts/provider-concept-table.tsx",
+          "src/packages/glossaries/editing-concepts/listing-terms/language-terms.tsx",
+          "src/packages/glossaries/exchanging-terms/glossary-import-review.tsx",
+          "src/packages/glossaries/exchanging-terms/matching-columns/import-column-table.tsx",
+          "src/packages/glossaries/finding-terms/listing-candidates/candidates-table.tsx",
+          "src/packages/glossaries/reviewing-proposals/glossary-proposals-table.tsx",
+          "src/packages/glossaries/tracking-glossary-changes/glossary-compare-versions-dialog.tsx",
+          "src/packages/projects/tracking-projects/projects-page-view.tsx",
+          "src/packages/projects/tracking-projects/projects-table.tsx",
+          "src/packages/releases/browsing-distributions/distribution-list.tsx",
+          "src/packages/releases/comparing-releases/release-history.tsx",
+          "src/packages/releases/delivering-languages/distribution-delivery.tsx",
+          "src/packages/releases/delivering-languages/language-mapping.tsx",
+          "src/packages/reports/pricing-work/manage-rates-sheet.tsx",
+          "src/packages/reports/reporting-on-tasks/task-report.tsx",
+        ],
+        rules: { "hyperlocalise/table-phone-layout": "off" },
+      },
+      {
+        // The parts that know their own way to fit a phone.
+        files: ["src/components/ui/**", "**/*-story-decorators.tsx"],
+        rules: {
+          "hyperlocalise/no-hover-only": "off",
+          "hyperlocalise/no-wide-fixed-width": "off",
+          "hyperlocalise/table-phone-layout": "off",
+        },
+      },
       {
         files: [
           // Tests and stories raise a toast to look at the toast.

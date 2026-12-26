@@ -42,6 +42,8 @@ const meta = {
   title: "CAT/Side by side",
   component: ContentEditorWorkspaceContainer,
   parameters: {
+    // Drawn at the width of a computer.
+    phone: { disable: true },
     layout: "fullscreen",
   },
   // The first-run card is a modal; these stories are about the workspace behind it.

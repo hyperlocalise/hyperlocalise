@@ -171,7 +171,7 @@ const PinEditor = observer(function PinEditor({
                 type="button"
                 aria-label={intl.formatMessage(messages.removeReference, { number: at + 1 })}
                 onClick={() => store.removeReference(index, at)}
-                className="absolute -top-1 -end-1 grid size-4 place-items-center rounded-full bg-foreground text-background opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+                className="touch-area absolute -top-1 -end-1 grid size-4 place-items-center rounded-full bg-foreground text-background opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
               >
                 <XIcon className="size-2.5" aria-hidden />
               </button>

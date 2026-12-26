@@ -273,7 +273,7 @@ export function ContentEditorGlossaryConceptCard({
     <Box tagName="article" borderRadius="medium" background="faint" padding="1.5u">
       <button
         type="button"
-        className="flex w-full items-center justify-between min-h-7 gap-3 rounded-sm text-start focus-visible:outline-2 focus-visible:outline-ring"
+        className="touch-area relative flex w-full items-center justify-between min-h-7 gap-3 rounded-sm text-start focus-visible:outline-2 focus-visible:outline-ring"
         aria-expanded={expanded}
         aria-controls={contentId}
         onClick={onToggle}

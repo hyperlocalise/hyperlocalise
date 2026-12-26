@@ -392,7 +392,7 @@ export const ViewToolbarViews = observer(function ViewToolbarViews({
                       aria-pressed={active}
                       onClick={() => onSelectView(view.id)}
                       className={cn(
-                        "inline-flex h-7 max-w-48 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium whitespace-nowrap outline-none transition-[background-color,color,transform] duration-feedback ease-out-quint focus-visible:ring-[3px] focus-visible:ring-ring/50 motion-safe:active:scale-[0.97]",
+                        "relative touch-area inline-flex h-7 max-w-48 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium whitespace-nowrap outline-none transition-[background-color,color,transform] duration-feedback ease-out-quint focus-visible:ring-[3px] focus-visible:ring-ring/50 motion-safe:active:scale-[0.97]",
                         active
                           ? "bg-primary-muted text-primary"
                           : "text-muted-foreground [@media(hover:hover)_and_(pointer:fine)]:hover:bg-accent-muted [@media(hover:hover)_and_(pointer:fine)]:hover:text-foreground",
@@ -489,7 +489,7 @@ export const ViewToolbarViews = observer(function ViewToolbarViews({
                             : undefined
                         }
                         className={cn(
-                          "inline-flex h-full min-w-0 items-center gap-1.5 rounded-full ps-2.5 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
+                          "relative touch-area inline-flex h-full min-w-0 items-center gap-1.5 rounded-full ps-2.5 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
                           hasMenu ? "pe-1" : "pe-2.5",
                         )}
                       />
@@ -531,7 +531,7 @@ export const ViewToolbarViews = observer(function ViewToolbarViews({
                           aria-label={intl.formatMessage(viewToolbarMessages.savedViewOptions, {
                             name: view.label,
                           })}
-                          className="me-1 inline-flex size-5 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors duration-feedback ease-out-quint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 data-open:bg-background/70 data-open:text-foreground [@media(hover:hover)_and_(pointer:fine)]:hover:bg-background/70 [@media(hover:hover)_and_(pointer:fine)]:hover:text-foreground"
+                          className="relative touch-area me-1 inline-flex size-5 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors duration-feedback ease-out-quint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 data-open:bg-background/70 data-open:text-foreground [@media(hover:hover)_and_(pointer:fine)]:hover:bg-background/70 [@media(hover:hover)_and_(pointer:fine)]:hover:text-foreground"
                         />
                       }
                     >
@@ -631,7 +631,7 @@ export const ViewToolbarViews = observer(function ViewToolbarViews({
                 else onNewView();
               }}
               className={cn(
-                "inline-flex h-7 max-w-48 items-center gap-1.5 rounded-full border border-dashed px-2.5 text-xs font-medium whitespace-nowrap outline-none transition-[background-color,border-color,color,transform] duration-feedback ease-out-quint focus-visible:ring-[3px] focus-visible:ring-ring/50 motion-safe:active:scale-[0.97]",
+                "relative touch-area inline-flex h-7 max-w-48 items-center gap-1.5 rounded-full border border-dashed px-2.5 text-xs font-medium whitespace-nowrap outline-none transition-[background-color,border-color,color,transform] duration-feedback ease-out-quint focus-visible:ring-[3px] focus-visible:ring-ring/50 motion-safe:active:scale-[0.97]",
                 newView
                   ? "border-primary-border bg-primary-muted text-primary"
                   : hasUnsavedState
