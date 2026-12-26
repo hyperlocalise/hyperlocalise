@@ -76,6 +76,8 @@ export function createEmailCopy(reader: EmailReader = DEFAULT_EMAIL_READER) {
     subject: (items: EmailNotificationItem[]) =>
       items.length === 1 ? oneSubject(intl, items[0]!) : unreadHeading(intl, items.length),
     summary: (item: EmailNotificationItem) => summaryOf(intl, item, date),
+    /** How much a new task is and when it is due, under its summary. Null for the others. */
+    detail: (item: EmailNotificationItem) => newTaskDetail(intl, item, date),
     /** Who did what, for the updates that have no summary. */
     sentence: <T>(item: EmailNotificationItem, tags: SentenceTags<T>) =>
       sentenceOf(intl as unknown as IntlShape<T>, item, tags),
@@ -997,6 +999,52 @@ function summaryOf(
     default:
       return assertNever(item.type);
   }
+}
+
+function newTaskDetail(
+  intl: IntlShape,
+  { type, wordCount, dueAt }: EmailNotificationItem,
+  date: (value: string) => string,
+): string | null {
+  switch (type) {
+    case "job_assigned":
+    case "job_ready_for_review":
+    case "job_opened":
+    case "job_available":
+      break;
+    default:
+      return null;
+  }
+  if (wordCount && dueAt) {
+    return intl.formatMessage(
+      {
+        defaultMessage: "{count, plural, one {# word} other {# words}}, due {date}",
+        id: "htT5By94gh",
+        description: "Size and due date of a new task, on its own line of a notification email",
+      },
+      { count: wordCount, date: date(dueAt) },
+    );
+  }
+  if (wordCount) {
+    return intl.formatMessage(
+      {
+        defaultMessage: "{count, plural, one {# word} other {# words}}",
+        id: "dzX+7Y9S2F",
+        description: "Size of a new task without a due date, on its own line of an email",
+      },
+      { count: wordCount },
+    );
+  }
+  return dueAt
+    ? intl.formatMessage(
+        {
+          defaultMessage: "Due {date}",
+          id: "YvJ3q5OR97",
+          description: "Due date of a new task, on its own line of a notification email",
+        },
+        { date: date(dueAt) },
+      )
+    : null;
 }
 
 function dueDateChangeSummary(

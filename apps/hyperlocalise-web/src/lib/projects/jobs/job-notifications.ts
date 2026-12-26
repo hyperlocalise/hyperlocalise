@@ -26,6 +26,7 @@ import { vendorTeamMemberSql } from "@/lib/workos/vendor-membership";
 import { readJobTargetLocales } from "./job-target-locales";
 import { taskStepOfJob } from "./person-task";
 import { listEligibleTaskOwnerIds, unclaimedTaskWhere } from "./task-audience";
+import { countTaskWords } from "./task-size";
 
 const logger = createLogger("job-notifications");
 
@@ -341,6 +342,21 @@ function jobPayload(job: JobNotificationSnapshot): IssueNotificationPayload {
   };
 }
 
+/** For a task that is new to its reader, who decides on it by its size and its due date. */
+async function newTaskPayload(
+  job: JobNotificationSnapshot,
+  database: DatabaseClient,
+): Promise<IssueNotificationPayload> {
+  const wordCount = await countTaskWords(job, database);
+  return { ...jobPayload(job), ...(wordCount === null ? {} : { wordCount }) };
+}
+
+const NEW_TASK_NOTIFICATIONS: ReadonlySet<string> = new Set([
+  "job_assigned",
+  "job_ready_for_review",
+  "job_opened",
+]);
+
 const jobSnapshotColumns = {
   id: schema.jobs.id,
   organizationId: schema.jobs.organizationId,
@@ -436,7 +452,7 @@ export async function notifyForJobChangeEvent(
       recipientUserIds: recipients,
       type: "job_available",
       dedupeKeyFor: (userId) => `job_available:${job.id}:${userId}:${event.id}`,
-      payload: jobPayload(job),
+      payload: await newTaskPayload(job, database),
       deferEmail: true,
       database,
     });
@@ -473,7 +489,9 @@ export async function notifyForJobChangeEvent(
     });
   }
 
-  const payload = jobPayload(job);
+  const payload = NEW_TASK_NOTIFICATIONS.has(decision.type)
+    ? await newTaskPayload(job, database)
+    : jobPayload(job);
   if (decision.type === "job_due_changed") {
     const known = await lastKnownDueDate(job.id, decision.recipientUserId, database);
     // Moved away and back, or several times at once: the owner already has this date.
@@ -970,7 +988,7 @@ export async function notifyTaskNobodyCouldTake(input: {
         recipientUserIds: available,
         type: "job_available",
         dedupeKeyFor: (userId) => `job_available:${job.id}:${userId}:${occurrence}`,
-        payload: jobPayload(job),
+        payload: await newTaskPayload(job, database),
         deferEmail: true,
         database,
       })),
