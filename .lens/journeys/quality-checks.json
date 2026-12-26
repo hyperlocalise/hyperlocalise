@@ -27,6 +27,11 @@
             { "id": "qa.check.space", "title": "Spaces and end punctuation", "who": "Translator" },
             { "id": "qa.check.terms", "title": "Wrong and forbidden terms", "who": "Translator" },
             {
+              "id": "qa.check.grammar",
+              "title": "AI finds grammar mistakes in a scan",
+              "who": "Manager"
+            },
+            {
               "id": "qa.check.custom",
               "title": "A check that the team wrote itself",
               "who": "Admin"

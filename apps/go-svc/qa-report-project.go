@@ -116,6 +116,9 @@ func qaChecksFromPolicy(policy []byte) map[string]qaCheckSetting {
 	if _, ok := checks[qapolicy.CustomCheckType]; !ok {
 		checks[qapolicy.CustomCheckType] = qaCheckSetting{Enabled: true, Severity: "warning"}
 	}
+	if _, ok := checks[qapolicy.GrammarCheckType]; !ok {
+		checks[qapolicy.GrammarCheckType] = qaCheckSetting{Enabled: false, Severity: "warning"}
+	}
 	return checks
 }
 
@@ -370,12 +373,24 @@ func keepCustomChecks(checks map[string]qaCheckSetting, saved []byte) {
 	}
 }
 
+// keepGrammarCheck puts the project's saved grammar rule back into a request that does not name it:
+// an app from before the check existed sends every other check, and must not switch it off.
+func keepGrammarCheck(checks map[string]qaCheckSetting, saved []byte) {
+	if checks == nil {
+		return
+	}
+	if _, named := checks[qapolicy.GrammarCheckType]; !named {
+		checks[qapolicy.GrammarCheckType] = qaChecksFromPolicy(saved)[qapolicy.GrammarCheckType]
+	}
+}
+
 func (api *qaReportAPI) patchProjectQaSettings(ctx context.Context, actor qaReportActor, project nativeQaProject, r *http.Request) (any, int, error) {
 	var body qaSettingsBody
 	if err := readQaReportBody(r, &body); err != nil {
 		return nil, 0, err
 	}
 	keepCustomChecks(body.Checks, project.QaCheckPolicy)
+	keepGrammarCheck(body.Checks, project.QaCheckPolicy)
 	cadence := project.QaScanCadence
 	if body.Cadence != nil {
 		cadence = strings.TrimSpace(*body.Cadence)

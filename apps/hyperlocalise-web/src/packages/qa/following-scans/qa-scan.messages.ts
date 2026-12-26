@@ -224,6 +224,13 @@ export const qaScanMessages = defineMessages({
     description: "QA run notice when the per-segment quality estimate did not finish",
     id: "7gD4SKGJ9d",
   },
+  grammarIncomplete: {
+    defaultMessage:
+      "The grammar check did not reach every string. Older grammar findings stay open.",
+    description:
+      "QA run notice when the AI grammar check did not finish, such as when AI credit ran out",
+    id: "x0+Y3aTCc2",
+  },
   guidelineCheckHalted: {
     defaultMessage:
       "Guideline checks stopped before every translation was reviewed. Findings from this scan are incomplete, and older guideline findings stay open.",

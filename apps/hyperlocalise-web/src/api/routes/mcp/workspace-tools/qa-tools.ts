@@ -65,6 +65,7 @@ type QaRun = {
     quality?: TranslationQaQuality | null;
     estimation?: Record<string, unknown> | null;
     estimationIncomplete?: boolean;
+    grammarIncomplete?: boolean;
   } | null;
   startedAt: string | null;
   completedAt: string | null;
@@ -138,6 +139,7 @@ function runOf(run: QaRun) {
         }
       : {}),
     ...(summary.estimationIncomplete ? { estimationIncomplete: true } : {}),
+    ...(summary.grammarIncomplete ? { grammarIncomplete: true } : {}),
     startedAt: run.startedAt,
     completedAt: run.completedAt,
     createdAt: run.createdAt,

@@ -54,6 +54,7 @@ func TestProjectQaReportSettingsFillMissingUnreachablePlural(t *testing.T) {
 	require.Equal(t, qaCheckSetting{Enabled: true, Severity: "warning"}, response.Settings.Checks["unreachable_plural_case"])
 	require.Equal(t, qaCheckSetting{Enabled: false, Severity: "warning"}, response.Settings.Checks["guideline"])
 	require.Equal(t, qaCheckSetting{Enabled: false, Severity: "warning"}, response.Settings.Checks["quality_estimate"])
+	require.Equal(t, qaCheckSetting{Enabled: false, Severity: "warning"}, response.Settings.Checks["grammar"])
 	require.Equal(t, qaCheckSetting{Enabled: true, Severity: "warning"}, response.Settings.Checks["whitespace_mismatch"])
 	require.Equal(t, qaCheckSetting{Enabled: true, Severity: "error"}, response.Settings.Checks["not_localized"])
 }
@@ -342,7 +343,7 @@ func TestProjectQaReportSettingsSaveScoring(t *testing.T) {
 func TestProjectQaReportPassesQualityThrough(t *testing.T) {
 	api, scope := qaReportTestAPI(t, "admin")
 	runID := mustQaRun(t, scope, scope.ProjectID, "succeeded", 1, 1, 0)
-	_, err := scope.Pool.Exec(t.Context(), `update translation_qa_runs set summary = summary || '{"quality":{"model":"mqm","score":97.5,"passed":true},"estimation":{"averageScore":88.5,"belowThresholdCount":2},"estimationIncomplete":true,"qualityDomain":"legal"}'::jsonb where id=$1`, runID)
+	_, err := scope.Pool.Exec(t.Context(), `update translation_qa_runs set summary = summary || '{"quality":{"model":"mqm","score":97.5,"passed":true},"estimation":{"averageScore":88.5,"belowThresholdCount":2},"estimationIncomplete":true,"grammarIncomplete":true,"qualityDomain":"legal"}'::jsonb where id=$1`, runID)
 	require.NoError(t, err)
 
 	rec := qaReportRequest(api, scope, http.MethodGet, scope.OrgPath("/projects/"+scope.ProjectID+"/qa-reports"), "")
@@ -359,6 +360,7 @@ func TestProjectQaReportPassesQualityThrough(t *testing.T) {
 					BelowThresholdCount int     `json:"belowThresholdCount"`
 				} `json:"estimation"`
 				EstimationIncomplete bool   `json:"estimationIncomplete"`
+				GrammarIncomplete    bool   `json:"grammarIncomplete"`
 				QualityDomain        string `json:"qualityDomain"`
 			} `json:"summary"`
 		} `json:"reports"`
@@ -370,6 +372,7 @@ func TestProjectQaReportPassesQualityThrough(t *testing.T) {
 	require.Equal(t, 88.5, response.Reports[0].Summary.Estimation.AverageScore)
 	require.Equal(t, 2, response.Reports[0].Summary.Estimation.BelowThresholdCount)
 	require.True(t, response.Reports[0].Summary.EstimationIncomplete)
+	require.True(t, response.Reports[0].Summary.GrammarIncomplete)
 	require.Equal(t, "legal", response.Reports[0].Summary.QualityDomain)
 }
 
@@ -499,4 +502,32 @@ func TestProjectLatestFindings(t *testing.T) {
 	for _, query := range []string{"", "?locale=de-DE&limit=0", "?locale=de-DE&limit=2001", "?locale=de-DE&offset=-1"} {
 		require.Equal(t, http.StatusBadRequest, qaReportRequest(api, scope, http.MethodGet, base+query, "").Code, query)
 	}
+}
+
+func TestPatchProjectQaSettingsKeepsGrammarForOlderApps(t *testing.T) {
+	api, scope := qaReportTestAPI(t, "admin")
+	patch := func(grammar *qaCheckSetting) qaCheckSetting {
+		checks := map[string]qaCheckSetting{}
+		for check := range qaPolicyCheckTypes {
+			checks[check] = qaCheckSetting{Enabled: true, Severity: "warning"}
+		}
+		delete(checks, "grammar")
+		if grammar != nil {
+			checks["grammar"] = *grammar
+		}
+		body, err := json.Marshal(map[string]any{"checks": checks})
+		require.NoError(t, err)
+		rec := qaReportRequest(api, scope, http.MethodPatch, scope.OrgPath("/projects/"+scope.ProjectID+"/qa-reports/settings"), string(body))
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		var policy []byte
+		require.NoError(t, scope.Pool.QueryRow(t.Context(), `select qa_check_policy from projects where id=$1`, scope.ProjectID).Scan(&policy))
+		return qaChecksFromPolicy(policy)["grammar"]
+	}
+
+	require.Equal(t, qaCheckSetting{Enabled: false, Severity: "warning"}, patch(nil), "off until someone turns it on")
+	on := qaCheckSetting{Enabled: true, Severity: "error"}
+	require.Equal(t, on, patch(&on))
+	require.Equal(t, on, patch(nil), "an app that does not know the check must not switch it off")
+	off := qaCheckSetting{Enabled: false, Severity: "warning"}
+	require.Equal(t, off, patch(&off))
 }

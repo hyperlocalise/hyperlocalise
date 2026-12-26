@@ -39,6 +39,7 @@ const CHECK_LABELS: Record<TranslationQaCheckType, string> = {
   quality_estimate: "Estimated quality",
   whitespace_mismatch: "Leading & trailing spaces",
   custom_check: "Custom check",
+  grammar: "Grammar",
 };
 
 const CHECK_CATEGORIES: Record<TranslationQaCheckType, ContentEditorFormatCheckCategory> = {
@@ -59,6 +60,7 @@ const CHECK_CATEGORIES: Record<TranslationQaCheckType, ContentEditorFormatCheckC
   quality_estimate: "qa",
   whitespace_mismatch: "syntax",
   custom_check: "qa",
+  grammar: "qa",
 };
 
 /** IDs that match go-svc so CAT can dedupe live and scan rows. */
@@ -80,6 +82,7 @@ export const SCAN_FORMAT_CHECK_IDS: Record<TranslationQaCheckType, string> = {
   quality_estimate: "scan-quality-estimate",
   whitespace_mismatch: "format-whitespace-profile",
   custom_check: "qa-custom-check",
+  grammar: "qa-grammar",
 };
 
 export type TranslationQaFindingLike = {
@@ -108,11 +111,14 @@ export function mapQaFindingToFormatCheck(
   }
 
   return {
-    // A string can fail several of the project's own rules; the message names the rule.
+    // A string can fail several of the project's own rules, or have several grammar mistakes; the
+    // message tells them apart.
     id:
       finding.checkType === "custom_check"
         ? `${QA_CUSTOM_CHECK_ID_PREFIX}${finding.message}`
-        : SCAN_FORMAT_CHECK_IDS[finding.checkType],
+        : finding.checkType === "grammar"
+          ? `${SCAN_FORMAT_CHECK_IDS.grammar}:${finding.message}`
+          : SCAN_FORMAT_CHECK_IDS[finding.checkType],
     label: CHECK_LABELS[finding.checkType],
     status: finding.severity === "error" ? "fail" : "warn",
     message: finding.message,
