@@ -151,8 +151,14 @@ export const filesToUploadMessages = defineMessages({
   },
   fileFailed: {
     defaultMessage: "Couldn't upload",
-    id: "PBQzSumvzG",
-    description: "Under a file that failed, while the files after it still upload",
+    id: "AWcgdlLDsp",
+    description: "Under a file that failed to upload, when there is no reason to show",
+  },
+  fileFailedWithReason: {
+    defaultMessage: "Couldn't upload: {reason}",
+    id: "ut6b/Tquvi",
+    description:
+      "Under a file that failed to upload. {reason} is why, from the server, such as The file is empty",
   },
   uploading: {
     defaultMessage: "Uploading…",

@@ -12,7 +12,13 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { addPickedFiles, fileKey, MAX_PICKED_FILES, sourcePathForFile } from "./picked-files";
+import {
+  addPickedFiles,
+  fileKey,
+  filesOverLimit,
+  MAX_PICKED_FILES,
+  sourcePathForFile,
+} from "./picked-files";
 
 const picked = (name: string) => new File(["body"], name, { lastModified: 1 });
 
@@ -32,6 +38,8 @@ describe("addPickedFiles", () => {
     expect(addPickedFiles([], many).map(({ name }) => name)).toEqual(
       many.slice(0, MAX_PICKED_FILES).map(({ name }) => name),
     );
+    expect(filesOverLimit([], many)).toEqual(many.slice(MAX_PICKED_FILES));
+    expect(filesOverLimit(many.slice(0, MAX_PICKED_FILES), [many[0]!])).toEqual([]);
   });
 });
 

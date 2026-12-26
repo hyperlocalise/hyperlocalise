@@ -34,7 +34,7 @@ import type {
 import { TranslationImportOptions } from "@/packages/files/importing-translations/translation-import-options";
 
 import { filesToUploadMessages as messages } from "./files-to-upload.messages";
-import { bytesToSend, type FileSending } from "./file-sending";
+import { bytesToSend, fileProgress, type FileSending } from "./file-sending";
 import { fileKey, MAX_PICKED_FILES, sourcePathForFile } from "./picked-files";
 import type { TranslatedUpload } from "./translated-upload";
 
@@ -94,7 +94,10 @@ export function FilesToUpload({
   uploading?: boolean;
   /** Files uploaded so far. */
   progress?: { completed: number; failed?: number; total: number } | null;
-  /** How far each file is, by `fileKey`. A file not in here waits for its turn. */
+  /**
+   * How far each file is, by `fileKey`. A file not in here waits for its turn. Files that failed
+   * stay in here after the upload, so that each keeps its reason.
+   */
   sending?: ReadonlyMap<string, FileSending>;
   /** The upload ends after the file being sent. */
   stopping?: boolean;
@@ -174,6 +177,7 @@ export function FilesToUpload({
         <List variant="divided" density="compact" frame="card">
           {files.map((file) => {
             const translated = translations?.uploads.get(fileKey(file));
+            const sent = sending?.get(fileKey(file));
             const wrongSourceLocale = wrongSourceLocales?.get(fileKey(file));
             return (
               <ListItem key={fileKey(file)}>
@@ -181,6 +185,17 @@ export function FilesToUpload({
                   file={file}
                   path={sourcePathForFile(file)}
                   frame="none"
+                  progress={fileProgress(file, sent, uploading)}
+                  problem={
+                    sent?.state !== "failed" ? null : sent.reason ? (
+                      <FormattedMessage
+                        {...messages.fileFailedWithReason}
+                        values={{ reason: sent.reason }}
+                      />
+                    ) : (
+                      <FormattedMessage {...messages.fileFailed} />
+                    )
+                  }
                   disabled={uploading}
                   onRemove={() => onRemoveFile(file)}
                   detail={
@@ -191,8 +206,8 @@ export function FilesToUpload({
                       wrap="wrap"
                       constrainChildren={false}
                     >
-                      {uploading ? (
-                        <SendingFile file={file} sending={sending?.get(fileKey(file))} />
+                      {uploading && sent?.state !== "failed" ? (
+                        <SendingFile file={file} sending={sent} />
                       ) : (
                         fileKindAndSize(intl, file)
                       )}
@@ -273,7 +288,13 @@ export function FilesToUpload({
 }
 
 /** The line under a file's name while the upload runs. */
-function SendingFile({ file, sending }: { file: File; sending: FileSending | undefined }) {
+function SendingFile({
+  file,
+  sending,
+}: {
+  file: File;
+  sending: Exclude<FileSending, { state: "failed" }> | undefined;
+}) {
   const intl = useIntl();
   const size = formatFileSize(intl, file.size);
   switch (sending?.state) {
@@ -296,8 +317,6 @@ function SendingFile({ file, sending }: { file: File; sending: FileSending | und
       return <FormattedMessage {...messages.fileFinishing} values={{ size }} />;
     case "uploaded":
       return <FormattedMessage {...messages.fileUploaded} values={{ size }} />;
-    case "failed":
-      return <FormattedMessage {...messages.fileFailed} />;
   }
 }
 

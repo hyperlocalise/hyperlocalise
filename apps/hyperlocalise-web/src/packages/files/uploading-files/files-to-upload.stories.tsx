@@ -136,6 +136,22 @@ export const Uploading: Story = {
   },
 };
 
+/** One file fails and the rest go on. The bar leaves its bytes out. */
+export const UploadingAfterAFailure: Story = {
+  args: {
+    ...Uploading.args,
+    sending: new Map([
+      [fileKey(CHECKOUT), { state: "failed", reason: "The file is empty" }],
+      [fileKey(XLIFF), { state: "uploaded" }],
+      [fileKey(CATALOG), { state: "sending", sent: 160 * 1024 }],
+    ]),
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Couldn't upload: The file is empty")).toBeVisible();
+    await expect(canvas.getByText("160 KB of 210 KB · 76%")).toBeVisible();
+  },
+};
+
 /** One file shows it too. Its server work goes on after the last byte. */
 export const FinishingOneFile: Story = {
   args: {
@@ -149,22 +165,31 @@ export const FinishingOneFile: Story = {
   },
 };
 
-/** Some files uploaded. The others are still in the list, with why. */
+/** Some files uploaded. The others are still in the list, each with its own reason. */
 export const UploadedInPart: Story = {
   args: {
     result: (
       <SelectionResultNotice
         result={{
           title: "2 files uploaded",
-          reasons: [
-            "Couldn't upload marketing/new-checkout.json: The file is not valid JSON. Line 12 has a comma too many.",
-          ],
+          reasons: ["Couldn't upload 2 files"],
         }}
         onDismiss={() => undefined}
       />
     ),
+    sending: new Map([
+      [
+        fileKey(CHECKOUT),
+        {
+          state: "failed",
+          reason: "The file is not valid JSON. Line 12 has a comma too many.",
+        },
+      ],
+      [fileKey(SETTINGS), { state: "failed", reason: null }],
+    ]),
   },
   play: async ({ canvas }) => {
+    await expect(canvas.getByText(/^Couldn't upload: The file is not valid JSON/)).toBeVisible();
     await expect(canvas.getByText("2 files uploaded")).toBeVisible();
     await expect(canvas.getByRole("button", { name: "Upload" })).toBeEnabled();
   },
@@ -172,12 +197,11 @@ export const UploadedInPart: Story = {
 
 export const UploadFailed: Story = {
   args: {
-    result: (
-      <FailureNotice
-        title="Couldn't upload marketing/new-checkout.json: The file is empty"
-        onDismiss={() => undefined}
-      />
-    ),
+    result: <FailureNotice title="Couldn't upload 1 file" onDismiss={() => undefined} />,
+    files: [CHECKOUT],
+    sending: new Map([
+      [fileKey(CHECKOUT), { state: "failed", reason: "This branch is protected." }],
+    ]),
   },
 };
 
