@@ -90,6 +90,17 @@ export const SentBack: Story = { args: { samples: [{ ...failedSample, outcome: "
 /** The reviewer goes through every other string. */
 export const RestReviewed: Story = { args: { samples: [{ ...failedSample, outcome: "rest" }] } };
 
+/** AI translated it, so there is nobody to send it back to. */
+export const NobodyToSendBackTo: Story = {
+  args: { samples: [{ ...failedSample, translator: null, canSendBack: false }], translator: null },
+};
+
+/** The reviewer's own task, before they finish. */
+export const OwnPage: Story = { args: { samples: [waitingSample], isOwnPage: true } };
+
+/** The reviewer left the workspace. A manager can give the check to someone else. */
+export const NoReviewer: Story = { args: { samples: [{ ...checkingSample, reviewer: null }] } };
+
 /** A task in several languages has one sample for each. */
 export const SeveralLanguages: Story = {
   args: {

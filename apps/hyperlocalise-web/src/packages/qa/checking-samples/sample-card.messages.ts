@@ -40,6 +40,11 @@ export const sampleCardMessages = defineMessages({
     id: "1t4GqXGtMq",
     description: "The reviewer has checked nothing yet",
   },
+  nobody: {
+    defaultMessage: "No reviewer",
+    id: "ydpVWhxdl8",
+    description: "Shown for a quality sample whose reviewer left the workspace",
+  },
   checking: {
     defaultMessage: "Being checked",
     id: "5kdgtCGf3v",
@@ -73,8 +78,8 @@ export const sampleCardMessages = defineMessages({
   },
   sendBackToHelp: {
     defaultMessage:
-      "The task opens again for {name}, with {errors, plural, one {the error} other {the # errors}} beside the strings.",
-    id: "TdkJ/TKJA/",
+      "The task opens again for {name}, with {errors, plural, one {the error} other {the # errors}} listed on it.",
+    id: "r0SqY8ym3O",
     description: "Explains the Send back button of a failed quality sample. {name} translated it",
   },
   sendBack: {
@@ -84,8 +89,8 @@ export const sampleCardMessages = defineMessages({
   },
   sendBackHelp: {
     defaultMessage:
-      "The task opens again, with {errors, plural, one {the error} other {the # errors}} beside the strings.",
-    id: "dWZjxOi+5a",
+      "The task opens again, with {errors, plural, one {the error} other {the # errors}} listed on it.",
+    id: "EluZoFKmls",
     description: "Explains the Send back button of a failed quality sample",
   },
   rest: {
@@ -130,6 +135,13 @@ export const sampleCardMessages = defineMessages({
       "{name} has a proofread task for the other {strings, plural, one {# string} other {# strings}}.",
     id: "aOImzEYC9Q",
     description: "What was done about a failed quality sample",
+  },
+  restCreatedForNobody: {
+    defaultMessage:
+      "There is a proofread task for the other {strings, plural, one {# string} other {# strings}}.",
+    id: "hnVl83z9RV",
+    description:
+      "What was done about a failed quality sample whose reviewer has left the workspace since",
   },
   failedToSendBack: {
     defaultMessage: "Couldn't send the task back",

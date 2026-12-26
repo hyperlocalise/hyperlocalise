@@ -47,8 +47,8 @@ export const startSampleDialogMessages = defineMessages({
   },
   sizeHelp: {
     defaultMessage:
-      "{strings, plural, one {# string} other {# strings}} with {words, number} words in all. This part gives the score.",
-    id: "YF15Ba8qSZ",
+      "{strings, plural, one {# string} other {# strings}}, about {words, number} words. This part gives the score.",
+    id: "2hrt0zvYy9",
     description: "What the chosen percentage of a task comes to",
   },
   risky: {

@@ -58,7 +58,8 @@ export type Sample = {
   id: string;
   sourceLocale: string;
   targetLocale: string;
-  reviewer: Person;
+  /** Null when they left the workspace. */
+  reviewer: Person | null;
   /** The person who translated. Null when AI did, or several people. */
   translator: Person | null;
   status: "to_do" | "checking" | "done";
@@ -82,6 +83,8 @@ export type Sample = {
   outcome: SampleOutcome | null;
   /** Strings of the task that nobody checked. */
   stringsLeft: number;
+  /** Whether the task is a person's and still done. AI work has nobody to go back to. */
+  canSendBack: boolean;
   /** What Check more adds, or null when there are no more strings to add. */
   more: { strings: number; words: number } | null;
 };

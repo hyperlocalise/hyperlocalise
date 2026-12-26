@@ -34,34 +34,35 @@ import { StartSampleDialog, type SampleChoice } from "./start-sample-dialog";
 
 export type SampleAction = "sent_back" | "rest" | "more";
 
-/** The link to a sample's strings, or null for people who may not open them. */
-export type SampleLinkRenderer = (sample: Sample) => ReactElement | null;
-
-export type SampleCardProps = {
+export type SampleCardProps<T extends Sample = Sample> = {
   /** One for each language that has a sample, the newest one of each. */
-  samples: readonly Sample[];
+  samples: readonly T[];
   /** Managers start a sample and decide what to do about it. Others only read it. */
   canManage: boolean;
   /** The languages without a sample. */
   choices: readonly SampleChoice[];
   reviewers: readonly Person[];
   translator?: Person | null;
-  renderLink: SampleLinkRenderer;
+  /** This is the reviewer's own page, where checking is the first thing to do. */
+  isOwnPage?: boolean;
+  /** The link to a sample's strings, or null for people who may not open them. */
+  renderLink: (sample: T) => ReactElement | null;
   onStart: (values: StartSampleValues) => Promise<void>;
-  onAct: (sample: Sample, action: SampleAction) => Promise<void>;
+  onAct: (sample: T, action: SampleAction) => Promise<void>;
 };
 
 /** On a finished translation task: check a part of it, and act on what the reviewer found. */
-export function SampleCard({
+export function SampleCard<T extends Sample>({
   samples,
   canManage,
   choices,
   reviewers,
   translator = null,
+  isOwnPage = false,
   renderLink,
   onStart,
   onAct,
-}: SampleCardProps) {
+}: SampleCardProps<T>) {
   const [asking, setAsking] = useState(false);
   const canStart = canManage && choices.length > 0;
   if (samples.length === 0 && !canStart) return null;
@@ -107,6 +108,7 @@ export function SampleCard({
           named={samples.length > 1 || choices.length > 0}
           canManage={canManage}
           isFirstToDecide={sample === firstToDecide}
+          isOwnPage={isOwnPage}
           link={renderLink(sample)}
           onAct={(action) => onAct(sample, action)}
         />
@@ -132,6 +134,7 @@ function SampleSection({
   named,
   canManage,
   isFirstToDecide,
+  isOwnPage,
   link,
   onAct,
 }: {
@@ -140,6 +143,7 @@ function SampleSection({
   named: boolean;
   canManage: boolean;
   isFirstToDecide: boolean;
+  isOwnPage: boolean;
   link: ReactElement | null;
   onAct: (action: SampleAction) => Promise<void>;
 }) {
@@ -163,13 +167,21 @@ function SampleSection({
                 {...(checkedStrings > 0 ? messages.checking : messages.notStarted)}
               />
             </StatusBadge>
-            <PersonAvatar {...reviewer} size="xs" />
-            <Text tagName="span" size="small" lang="" breakBehavior="word">
-              {reviewer.name}
-            </Text>
+            {reviewer ? (
+              <>
+                <PersonAvatar {...reviewer} size="xs" />
+                <Text tagName="span" size="small" lang="" breakBehavior="word">
+                  {reviewer.name}
+                </Text>
+              </>
+            ) : (
+              <Text tagName="span" size="small">
+                <FormattedMessage {...messages.nobody} />
+              </Text>
+            )}
           </Row>
           {link ? (
-            <Button variant="outline" size="sm" render={link}>
+            <Button variant={isOwnPage ? "default" : "outline"} size="sm" render={link}>
               <FormattedMessage {...(checkedStrings > 0 ? messages.goOn : messages.openCheck)} />
             </Button>
           ) : null}
@@ -186,10 +198,14 @@ function SampleSection({
     <Rows spacing="2u">
       <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
         {language}
-        <PersonAvatar {...reviewer} size="xs" />
-        <Text tagName="span" size="small" breakBehavior="word">
-          <FormattedMessage {...messages.checkedBy} values={{ name: reviewer.name }} />
-        </Text>
+        {reviewer ? (
+          <>
+            <PersonAvatar {...reviewer} size="xs" />
+            <Text tagName="span" size="small" breakBehavior="word">
+              <FormattedMessage {...messages.checkedBy} values={{ name: reviewer.name }} />
+            </Text>
+          </>
+        ) : null}
       </Row>
       <SampleScore result={sample} />
       {sample.outcome ? (
@@ -254,7 +270,7 @@ function Decide({
 
   const errors = countErrors(sample.errors) + countErrors(sample.riskyErrors);
   const actions: { id: SampleAction; label: string; help: ReactNode }[] = [];
-  if (canManage && !sample.passed) {
+  if (canManage && !sample.passed && sample.canSendBack) {
     actions.push({
       id: "sent_back",
       label: intl.formatMessage(messages.sendBack),
@@ -262,16 +278,16 @@ function Decide({
         ? intl.formatMessage(messages.sendBackToHelp, { name: translator.name, errors })
         : intl.formatMessage(messages.sendBackHelp, { errors }),
     });
-    if (sample.stringsLeft > 0) {
-      actions.push({
-        id: "rest",
-        label: intl.formatMessage(messages.rest),
-        help: intl.formatMessage(messages.restHelp, {
-          name: reviewer.name,
-          strings: sample.stringsLeft,
-        }),
-      });
-    }
+  }
+  if (canManage && !sample.passed && reviewer && sample.stringsLeft > 0) {
+    actions.push({
+      id: "rest",
+      label: intl.formatMessage(messages.rest),
+      help: intl.formatMessage(messages.restHelp, {
+        name: reviewer.name,
+        strings: sample.stringsLeft,
+      }),
+    });
   }
   if (canManage && more) {
     actions.push({
@@ -287,11 +303,11 @@ function Decide({
   return (
     <Rows spacing="1u">
       <Row spacing="1u" wrap="wrap" constrainChildren={false}>
-        {actions.map(({ id, label }) => (
+        {actions.map(({ id, label }, index) => (
           <Button
             key={id}
             size="sm"
-            variant={id === "sent_back" && isFirstToDecide ? "default" : "outline"}
+            variant={index === 0 && isFirstToDecide ? "default" : "outline"}
             pending={acting === id}
             disabled={acting !== null}
             onClick={() => void act(id)}
@@ -336,8 +352,8 @@ function Decided({ sample, link }: { sample: Sample; link: ReactElement | null }
           <Text size="small" tagName="span" breakBehavior="word">
             {sample.outcome === "rest" ? (
               <FormattedMessage
-                {...messages.restCreated}
-                values={{ name: reviewer.name, strings: sample.stringsLeft }}
+                {...(reviewer ? messages.restCreated : messages.restCreatedForNobody)}
+                values={{ name: reviewer?.name, strings: sample.stringsLeft }}
               />
             ) : translator ? (
               <FormattedMessage {...messages.sentBackTo} values={{ name: translator.name }} />

@@ -116,6 +116,7 @@ export const worstSample: Sample = {
   riskyErrors: { neutral: 1 },
   riskyChecked: 1,
   stringsLeft: 1_000_000,
+  canSendBack: true,
   more: { strings: 1, words: 1 },
 };
 
@@ -136,6 +137,7 @@ export const smallestSample: Sample = {
   score: 97.99,
   errors: { minor: 1 },
   stringsLeft: 1,
+  canSendBack: false,
   more: null,
 };
 

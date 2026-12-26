@@ -275,6 +275,7 @@ export const failedSample: Sample = {
   stoppedEarly: false,
   outcome: null,
   stringsLeft: 609,
+  canSendBack: true,
   more: { strings: 69, words: 1123 },
 };
 export const passedSample: Sample = {
