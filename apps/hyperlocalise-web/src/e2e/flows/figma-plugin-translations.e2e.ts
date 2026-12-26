@@ -139,7 +139,7 @@ describe("Translating designs with the Figma plugin", () => {
       const job = await translatePage(plugin, checkout);
       expect(job.lastError).toBeNull();
       const [checkoutStatus, profileStatus] = await plugin.statuses([checkout, profile], "fr-FR");
-      expect(checkoutStatus).toBe(job.status);
+      expect(checkoutStatus).toBe("waiting_for_review");
       expect(profileStatus).toBe("missing");
 
       await openContentEditor(page, project, checkoutPath);
@@ -539,7 +539,7 @@ describe("Translating designs with the Figma plugin", () => {
       const notStarted = { "fr-FR": "Not started", "de-DE": "Not started" };
       expect(await plugin.languages(pages)).toEqual({ "en-US": "Not uploaded", ...notStarted });
 
-      await uploadPage(plugin, project, checkout);
+      const checkoutPath = await uploadPage(plugin, project, checkout);
       expect(await plugin.languages(pages)).toEqual({
         "en-US": "Uploaded on 1 of 2 pages",
         ...notStarted,
@@ -554,7 +554,9 @@ describe("Translating designs with the Figma plugin", () => {
 
       // A person translates the other page in the editor, without a job from the plugin.
       await openContentEditor(page, project, profilePath);
-      await saveDraft(page, editorRow(page, "Your profile"), "Votre profil");
+      const name = editorRow(page, "Your profile");
+      await saveDraft(page, name, "Votre profil");
+      const french = async (chosen: FigmaPage[]) => (await plugin.languages(chosen))["fr-FR"];
       await vi.waitFor(async () => {
         expect(await plugin.languages(pages)).toEqual({
           "en-US": "Uploaded",
@@ -562,6 +564,23 @@ describe("Translating designs with the Figma plugin", () => {
           "de-DE": "Not started",
         });
       }, SAVED);
+
+      // Only an approval makes a page ready, whether AI or a person wrote its text.
+      await approveTranslation(name);
+      await vi.waitFor(async () => expect(await french([profile])).toBe("Ready"), SAVED);
+      expect(await french([checkout])).toBe("Ready · not reviewed");
+      await openContentEditor(page, project, checkoutPath);
+      await approveTranslation(editorRow(page, "Pay now"));
+      await vi.waitFor(async () => expect(await french(pages)).toBe("Ready"), SAVED);
+
+      // A string the next upload adds has no translation yet.
+      const added = checkout.layer("Pay now").clone();
+      added.characters = "Cancel";
+      checkout.layer("Pay now").parent!.appendChild(added);
+      await waitForImport(project.projectId, checkoutPath, undefined, async () => {
+        await plugin.upload(checkout);
+      });
+      expect(await french([checkout])).toBe("Partly translated");
       expect(await plugin.languages([checkout])).toMatchObject({ "de-DE": "Not started" });
     },
     TEST_TIMEOUT_MS,

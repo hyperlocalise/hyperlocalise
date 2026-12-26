@@ -29,6 +29,7 @@ import { figmaProjectLocalesMatch, isProjectSourceLocale } from "@/lib/figma/fig
 import { canonicalizeLocale } from "@/lib/i18n/locales";
 import { validateJobLocalesAgainstProject } from "@/lib/i18n/project-job-locales";
 import { isErr } from "@/lib/primitives/result/results";
+import { DEFAULT_PROJECT_BRANCH_NAME } from "@/lib/projects/branches/project-branch-name";
 import { PROJECT_ARCHIVED_ERROR, projectIsArchived } from "@/lib/projects/archived-project";
 import { enqueueSourceFileIngestAfterUpload } from "@/lib/projects/files/source-file-ingest";
 import {
@@ -64,6 +65,7 @@ import type {
   FigmaDesignSegment,
   FigmaJobStatusName,
   FigmaLocalePageStatus,
+  FigmaLocalePageStatusName,
   FigmaLocaleStatusesResult,
   FigmaLocalizationStatus,
   FigmaPageJob,
@@ -310,6 +312,45 @@ async function loadFigmaEditorTranslationsBySourcePaths(input: {
   return result;
 }
 
+const textArray = (values: string[]) =>
+  sql`array[${sql.join(
+    values.map((value) => sql`${value}`),
+    sql`, `,
+  )}]::text[]`;
+
+/** Counts each file's visible strings per language, by `figmaEditorTranslationLookupKey`. */
+async function loadFigmaPageProgress(input: {
+  organizationId: string;
+  projectId: string;
+  locales: string[];
+  sourcePaths: string[];
+}): Promise<Map<string, FigmaPageProgress>> {
+  if (input.locales.length === 0 || input.sourcePaths.length === 0) {
+    return new Map();
+  }
+  const result = await db.execute<FigmaPageProgress & { source_path: string; locale: string }>(sql`
+    select f.source_path, l.locale,
+      count(*)::int as total,
+      count(*) filter (where t.text ~ '[^[:space:]]')::int as translated,
+      count(*) filter (where t.status = 'approved')::int as approved
+    from repository_source_files f
+    join project_translation_keys k on k.repository_source_file_id = f.id
+    cross join unnest(${textArray(input.locales)}) as l(locale)
+    left join project_translations t on t.translation_key_id = k.id and t.target_locale = l.locale
+    where f.organization_id = ${input.organizationId}
+      and f.project_id = ${input.projectId}
+      and f.branch_name = ${DEFAULT_PROJECT_BRANCH_NAME}
+      and f.source_path = any(${textArray(input.sourcePaths)})
+      and k.is_hidden = false
+    group by f.source_path, l.locale`);
+  return new Map(
+    result.rows.map(({ source_path, locale, total, translated, approved }) => [
+      figmaEditorTranslationLookupKey(locale, source_path),
+      { total, translated, approved },
+    ]),
+  );
+}
+
 async function loadFigmaEditorTranslationsBySourcePath(input: {
   organizationId: string;
   projectId: string;
@@ -421,6 +462,33 @@ export function publicFigmaJobStatus(status: string): FigmaJobStatusName {
     return status as FigmaJobStatusName;
   }
   return "queued";
+}
+
+/** How many of a page's strings have a translation in one language, and how many are approved. */
+export type FigmaPageProgress = { total: number; translated: number; approved: number };
+
+/**
+ * How far a page is in one language. Its strings decide, wherever their text came from: a job says
+ * only that work is going on, or that it failed and left strings without a translation.
+ */
+export function figmaPageLocaleStatus(
+  jobStatus: FigmaJobStatusName | null,
+  { total, translated, approved }: FigmaPageProgress,
+): FigmaLocalePageStatusName {
+  if (jobStatus === "queued" || jobStatus === "running") {
+    return jobStatus;
+  }
+  if (total > 0 && approved >= total) {
+    return "succeeded";
+  }
+  if ((jobStatus === "failed" || jobStatus === "cancelled") && translated < total) {
+    return jobStatus;
+  }
+  if (translated > 0) {
+    return "waiting_for_review";
+  }
+  // A finished job can have text to apply that is not saved as a translation yet.
+  return jobStatus === "succeeded" ? "waiting_for_review" : (jobStatus ?? "missing");
 }
 
 export function figmaJobHasPullableTranslations(status: FigmaJobStatusName) {
@@ -684,16 +752,6 @@ function readStoredFileMetadataString(
   return typeof value === "string" && value.trim().length > 0 ? value : null;
 }
 
-function countFigmaTranslatedKeys(translations: Record<string, string>, total: number) {
-  let translated = 0;
-  for (const value of Object.values(translations)) {
-    if (value.trim().length > 0) {
-      translated += 1;
-    }
-  }
-  return Math.min(translated, total);
-}
-
 export async function collectFigmaPage(input: {
   auth: ApiAuthContext;
   apiKeyId: string;
@@ -935,80 +993,40 @@ export async function listFigmaPageLocaleStatuses(input: {
     },
   ];
 
-  const pendingEditorLookups: Array<{
-    locale: string;
-    pageId: string;
-    sourcePath: string;
-    segmentCount: number;
-  }> = [];
-
-  for (const locale of targetLocales) {
-    const trimmed = locale.trim();
-    if (!trimmed || trimmed === sourceLocale) {
-      continue;
-    }
-
-    const localePages: FigmaLocalePageStatus[] = [];
-    for (const pageId of pageIds) {
-      const collected = collectedByPageId.get(pageId);
-      if (!collected) {
-        localePages.push({ pageId, status: "missing" });
-        continue;
-      }
-
-      const job = jobs.find(
-        (candidate) =>
-          figmaJobMatchesPage(candidate.inputPayload, {
-            fileKey: input.fileKey,
-            pageId,
-          }) &&
-          readJobTargetLocales(candidate.inputPayload).some((target) =>
-            figmaProjectLocalesMatch(target, trimmed),
-          ),
-      );
-
-      if (job) {
-        localePages.push({ pageId, status: publicFigmaJobStatus(job.status) });
-        continue;
-      }
-
-      pendingEditorLookups.push({
-        locale: trimmed,
-        pageId,
-        sourcePath: collected.sourcePath,
-        segmentCount: collected.segmentCount,
-      });
-      localePages.push({ pageId, status: "missing" });
-    }
-
-    locales.push({
-      locale: trimmed,
-      isSource: false,
-      pages: localePages,
-    });
-  }
-
-  const editorByLocaleAndPath = await loadFigmaEditorTranslationsBySourcePaths({
+  const wantedLocales = targetLocales
+    .map((locale) => locale.trim())
+    .filter((locale) => locale && locale !== sourceLocale);
+  const progressByLocaleAndPath = await loadFigmaPageProgress({
     organizationId,
     projectId: project.id,
-    locales: pendingEditorLookups.map((entry) => entry.locale),
-    sourcePaths: pendingEditorLookups.map((entry) => entry.sourcePath),
+    locales: wantedLocales,
+    sourcePaths: pages.map((page) => page.sourcePath),
   });
-  const localePagesByLocale = new Map(locales.map((entry) => [entry.locale, entry.pages]));
-  for (const pending of pendingEditorLookups) {
-    const editorSegments =
-      editorByLocaleAndPath.get(
-        figmaEditorTranslationLookupKey(pending.locale, pending.sourcePath),
-      ) ?? {};
-    if (countFigmaTranslatedKeys(editorSegments, pending.segmentCount) === 0) {
-      continue;
-    }
-    const page = localePagesByLocale
-      .get(pending.locale)
-      ?.find((entry) => entry.pageId === pending.pageId);
-    if (page) {
-      page.status = "waiting_for_review";
-    }
+
+  for (const locale of wantedLocales) {
+    const localePages = pageIds.map((pageId): FigmaLocalePageStatus => {
+      const collected = collectedByPageId.get(pageId);
+      if (!collected) {
+        return { pageId, status: "missing" };
+      }
+      const job = jobs.find(
+        (candidate) =>
+          figmaJobMatchesPage(candidate.inputPayload, { fileKey: input.fileKey, pageId }) &&
+          readJobTargetLocales(candidate.inputPayload).some((target) =>
+            figmaProjectLocalesMatch(target, locale),
+          ),
+      );
+      const progress = progressByLocaleAndPath.get(
+        figmaEditorTranslationLookupKey(locale, collected.sourcePath),
+      ) ?? { total: 0, translated: 0, approved: 0 };
+      return {
+        pageId,
+        status: figmaPageLocaleStatus(job ? publicFigmaJobStatus(job.status) : null, progress),
+        stringCount: progress.total,
+        translatedCount: progress.translated,
+      };
+    });
+    locales.push({ locale, isSource: false, pages: localePages });
   }
 
   return { locales, pages };
