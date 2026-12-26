@@ -247,7 +247,8 @@ func (s *Store) ReserveUsageEvent(ctx context.Context, db DB, input ReserveUsage
 }
 
 // startReportingAtAIUse ports startReportingAtAiUse: Reports starts at a workspace's first AI
-// token row. Billing calls it, so it never fails.
+// token row. The earliest records are looked for only while the workspace has no start: that reads
+// its whole Reports history. Billing calls it, so it never fails.
 func (s *Store) startReportingAtAIUse(ctx context.Context, db DB, organizationID string, recordedAt time.Time) {
 	if _, err := db.Exec(ctx, `
         insert into reporting_workspaces (organization_id, started_at)
@@ -257,6 +258,7 @@ func (s *Store) startReportingAtAIUse(ctx context.Context, db DB, organizationID
             (select min(created_at) from reporting_costs where organization_id = $1::uuid),
             $2::timestamptz
         ), now())
+        where not exists (select 1 from reporting_workspaces where organization_id = $1::uuid)
         on conflict (organization_id) do nothing`, organizationID, recordedAt); err != nil {
 		s.logger().ErrorContext(ctx, "reporting_start_failed", "organization_id", organizationID, "error", errorName(err))
 	}

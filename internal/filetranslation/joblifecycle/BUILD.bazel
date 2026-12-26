@@ -48,11 +48,13 @@ go_integration_test(
     deps = [
         "//internal/aipolicy",
         "//internal/autumn",
+        "//internal/nativejob",
         "//internal/objectstore",
         "//internal/objectstore/memory",
         "//internal/storedfile",
         "//internal/testenv",
         "@com_github_google_uuid//:uuid",
+        "@com_github_jackc_pgx_v5//:pgx",
         "@com_github_jackc_pgx_v5//pgxpool",
         "@com_github_stretchr_testify//require",
     ],
