@@ -1,0 +1,66 @@
+i want o brainstorm, the marketing page using static or ssr is great, but the application authenticated isn't - we check workos everytime -> slow to transition. Any recommendation? Nextjs Transition API? 
+
+Clicking Dashboard takes 1s to transition -> terrible UX
+
+---
+
+that's just an example
+
+---
+
+Skeletons and server fixes
+Add loading skeletons, dedupe auth, cache plan checks. Leave page structure alone
+
+---
+
+open pr
+
+---
+
+<pasted_content id="ab2e">
+An error occurred while generating the chunk item [project]/src/lib/go-svc/go-svc-server-client.ts [app-client] (ecmascript)
+Caused by:
+- the chunking context (unknown) does not support external modules (request: node:async_hooks)
+Debug info:
+- An error occurred while generating the chunk item [project]/src/lib/go-svc/go-svc-server-client.ts [app-client] (ecmascript)
+- Execution of <MergedEcmascriptModule as EcmascriptChunkPlaceable>::chunk_item_content failed
+- Execution of *EcmascriptChunkItemContent::new failed
+- Execution of EcmascriptModuleContent::new_merged failed
+- the chunking context (unknown) does not support external modules (request: node:async_hooks)
+Import traces:
+  App Route:
+    ./src/lib/go-svc/go-svc-server-client.ts
+    ./src/api/routes/mcp/mcp.route.ts
+    ./src/app/.well-known/oauth-authorization-server/route.ts
+  Client Component Browser:
+    ./src/lib/go-svc/go-svc-server-client.ts [Client Component Browser]
+    ./src/lib/file-storage/stored-file-store.ts [Client Component Browser]
+    ./src/lib/file-storage/stored-file-app-url.ts [Client Component Browser]
+    ./src/app/[lang]/(authenticated)/org/[organizationSlug]/ux-audit/_components/ux-audit-page-content.tsx [Client Component Browser]
+    ./src/app/[lang]/(authenticated)/org/[organizationSlug]/ux-audit/_components/ux-audit-page-content.tsx [Server Component]
+    ./src/app/[lang]/(authenticated)/org/[organizationSlug]/ux-audit/page.tsx [Server Component]
+  Client Component SSR:
+    ./src/lib/go-svc/go-svc-server-client.ts [Client Component SSR]
+    ./src/lib/file-storage/stored-file-store.ts [Client Component SSR]
+    ./src/lib/file-storage/stored-file-app-url.ts [Client Component SSR]
+    ./src/app/[lang]/(authenticated)/org/[organizationSlug]/ux-audit/_components/ux-audit-page-content.tsx [Client Component SSR]
+    ./src/app/[lang]/(authenticated)/org/[organizationSlug]/ux-audit/_components/ux-audit-page-content.tsx [Server Component]
+    ./src/app/[lang]/(authenticated)/org/[organizationSlug]/ux-audit/page.tsx [Server Component]
+  Server Component:
+    ./src/lib/go-svc/go-svc-server-client.ts
+    ./src/lib/providers/capabilities/tms-match-search.ts
+    ./src/lib/providers/adapters/crowdin/crowdin-provider.ts
+    ./src/lib/providers/jobs/tms-provider-live.ts
+    ./src/components/app-shell/app-shell.tsx
+    ./src/app/[lang]/(authenticated)/org/[organizationSlug]/layout.tsx
+    at printBuildErrors (/vercel/build/node_modules/.pnpm/next@16.5.3_@babel+core@7.29.7_supports-color@8.1.1__@opentelemetry+api@1.9.1_@types+no_f5b269524e01cbb56050609d2bfac242/node_modules/next/dist/build/print-build-errors.js:134:15)
+    at turbopackBuild (/vercel/build/node_modules/.pnpm/next@16.5.3_@babel+core@7.29.7_supports-color@8.1.1__@opentelemetry+api@1.9.1_@types+no_f5b269524e01cbb56050609d2bfac242/node_modules/next/dist/build/turbopack-build/impl.js:160:69)
+    at async Span.traceAsyncFn (/vercel/build/node_modules/.pnpm/next@16.5.3_@babel+core@7.29.7_supports-color@8.1.1__@opentelemetry+api@1.9.1_@types+no_f5b269524e01cbb56050609d2bfac242/node_modules/next/dist/trace/trace.js:168:20)
+    at async /vercel/build/node_modules/.pnpm/next@16.5.3_@babel+core@7.29.7_supports-color@8.1.1__@opentelemetry+api@1.9.1_@types+no_f5b269524e01cbb56050609d2bfac242/node_modules/next/dist/build/index.js:994:99
+    at async Span.traceAsyncFn (/vercel/build/node_modules/.pnpm/next@16.5.3_@babel+core@7.29.7_supports-color@8.1.1__@opentelemetry+api@1.9.1_@types+no_f5b269524e01cbb56050609d2bfac242/node_modules/next/dist/trace/trace.js:168:20)
+    at async build (/vercel/build/node_modules/.pnpm/next@16.5.3_@babel+core@7.29.7_supports-color@8.1.1__@opentelemetry+api@1.9.1_@types+no_f5b269524e01cbb56050609d2bfac242/node_modules/next/dist/build/index.js:491:16)
+[ELIFECYCLE] Command failed with exit code 1.
+Error: [BUILD_UTILS_SPAWN_1] Command "pnpm run db:migrate && pnpm build" exited with 1
+</pasted_content id="ab2e">
+
+Can you do a build and fix

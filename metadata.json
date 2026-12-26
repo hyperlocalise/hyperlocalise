@@ -1,0 +1,43 @@
+{
+  "cli_version": "0.14.1",
+  "checkpoint_id": "01MAT9RZPQ7KF7G009J10M9TMV",
+  "strategy": "manual-commit",
+  "branch": "claude/instant-workspace-navigation",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/ux-audit/_components/ux-audit-page-content.tsx",
+    "apps/hyperlocalise-web/src/lib/agents/slack/job-result-post.ts",
+    "apps/hyperlocalise-web/src/lib/file-storage/stored-file-app-path.ts",
+    "apps/hyperlocalise-web/src/lib/file-storage/stored-file-app-url.ts"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": "/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 14,
+    "cache_creation_tokens": 15175,
+    "cache_read_tokens": 2221061,
+    "output_tokens": 4195,
+    "api_call_count": 7
+  },
+  "redaction": {
+    "replacements": 143,
+    "layers": {
+      "betterleaks": 172,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 24,
+      "credentialed_uri": 34,
+      "entropy": 21,
+      "key_context": 4,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  }
+}
