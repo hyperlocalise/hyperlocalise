@@ -66,6 +66,9 @@ func (api *editorCatAPI) findNextUntranslated(r *http.Request, actor editorCatAc
 	if err != nil {
 		return nil, err
 	}
+	if query.textCollation, err = editorCatQueueTextCollation(r.Context(), tx, project, query); err != nil {
+		return nil, err
+	}
 	sql, args := editorCatNextUntranslatedSQL(scope, query, allFiles)
 	var next editorCatNextUntranslated
 	err = tx.QueryRow(r.Context(), sql, args...).Scan(&next.ExternalStringID, &next.Position)
@@ -84,7 +87,7 @@ func (api *editorCatAPI) findNextUntranslated(r *http.Request, actor editorCatAc
 // untranslated while any of its occurrences is, as its groupStatus says.
 func editorCatNextUntranslatedSQL(scope editorCatQueueScope, query editorCatQueueQuery, includeSourcePath bool) (string, []any) {
 	args := append([]any(nil), scope.args...)
-	order := editorCatQueueOrderSQL(query.queueSort, includeSourcePath, query.targetLocale, &args)
+	order := editorCatQueueOrderSQL(query, includeSourcePath, &args)
 	args = append(args, query.targetLocale)
 	localeN := len(args)
 	args = append(args, query.offset)

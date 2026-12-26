@@ -221,6 +221,8 @@ describe("resolveAvailableCatQueueSorts", () => {
   it("offers untranslated first for native and Crowdin only", () => {
     expect(resolveAvailableCatQueueSorts("crowdin")).toContain("untranslated_first");
     expect(resolveAvailableCatQueueSorts("native")).toContain("untranslated_first");
+    expect(resolveAvailableCatQueueSorts("native")).toContain("target_text_asc");
+    expect(resolveAvailableCatQueueSorts("crowdin")).not.toContain("target_text_asc");
     expect(resolveAvailableCatQueueSorts(null)).toContain("untranslated_first");
     expect(resolveAvailableCatQueueSorts("phrase")).toEqual(["file_order"]);
     expect(resolveAvailableCatQueueSorts("lokalise")).toEqual(["file_order"]);
