@@ -131,7 +131,10 @@ export function emptyCache(cursor = ""): Cache {
   return { cursor, ...maps } as Cache;
 }
 
-/** Browsers hold rows under this key, so a file's must stay as it is. */
+/**
+ * Browsers hold rows under this key, so a file's must stay as it is. It leaves out whether a scope of
+ * queries is for recent ones only: a browser that has all of them can keep them.
+ */
 export function scopeKey(scope: Scope) {
   const { organizationId, projectId, branch, fileId, locale, kind, userId } = scope;
   const parts: (string | number)[] = [organizationId, projectId, branch, fileId, locale];
@@ -608,6 +611,21 @@ function applyTombstone(
     case EntityKind.GLOSSARY_CONCEPT:
       cache.concepts.delete(id);
   }
+}
+
+/**
+ * How many queries and replies a delta deletes that the browser does not have, because they belong to
+ * a query that was closed long ago. A page that got them from REST has to read them again.
+ */
+export function deletesOfOldQueries(cache: Cache, { changes }: Delta) {
+  return changes.filter(({ change }) => {
+    if (change.case !== "tombstone") return false;
+    const { kind, id } = change.value;
+    return (
+      (kind === EntityKind.QUERY && !cache.queries.has(id)) ||
+      (kind === EntityKind.QUERY_REPLY && !cache.queryReplies.has(id))
+    );
+  }).length;
 }
 
 export function applyDelta(cache: Cache, delta: Delta) {

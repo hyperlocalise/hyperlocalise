@@ -40,11 +40,17 @@ const unsent = (intent: EditIntent) => pendingEdit({} as Pending["scope"], inten
 function publish(
   queries: ReturnType<typeof query>[],
   replies: ReturnType<typeof reply>[] = [],
-  { status = "live" as ScopeStatus, pending = [] as Pending[] } = {},
+  { status = "live" as ScopeStatus, pending = [] as Pending[], oldQueryDeletes = 0 } = {},
 ) {
   const byId = <Row extends { id: string }>(rows: Row[]) =>
     new Map(rows.map((row) => [row.id, row]));
-  const view = { status, pending, queries: byId(queries), queryReplies: byId(replies) };
+  const view = {
+    status,
+    pending,
+    oldQueryDeletes,
+    queries: byId(queries),
+    queryReplies: byId(replies),
+  };
   act(() => {
     for (const listener of feed.listeners) listener(view);
   });
@@ -157,6 +163,35 @@ it("patches a list's changed rows, and reads the list once for a burst of change
   publish([b]);
   act(() => void vi.advanceTimersByTime(5000));
   expect(onChange).toHaveBeenCalledTimes(3);
+});
+
+it("follows a query that was closed long ago, which syncs only once it changes", () => {
+  const list = vi.fn();
+  renderHook(() => useSyncedQueryList({ projectId: "project", onChange: list }));
+  const { result, onChange } = followOne("old");
+  publish([]);
+  act(() => void vi.advanceTimersByTime(5000));
+  onChange.mockClear();
+  list.mockClear();
+  // An unsent reply is all there is of it, so it must not replace the others.
+  const value = { queryId: "old", replyId: "mine", body: "Hi" };
+  publish([], [reply("mine", "old")], { pending: [unsent({ case: "addQueryReply", value })] });
+  expect(result.current.repliesAfter(0)).toHaveLength(1);
+  expect(result.current.hasAllReplies).toBe(false);
+  act(() => void vi.advanceTimersByTime(5000));
+  onChange.mockClear();
+  list.mockClear();
+  // A reply that the rows never had is deleted.
+  publish([], [], { oldQueryDeletes: 1 });
+  expect(onChange.mock.calls).toEqual([["query"], ["replies"]]);
+  act(() => void vi.advanceTimersByTime(5000));
+  expect(list).toHaveBeenCalledTimes(1);
+  // Someone answers, and the whole discussion arrives.
+  publish([query("old", "resolved")], [reply("1", "old"), reply("2", "old")], {
+    oldQueryDeletes: 1,
+  });
+  expect(result.current.hasAllReplies).toBe(true);
+  expect(result.current.repliesAfter(0)).toHaveLength(2);
 });
 
 it("keeps an unsent field or column value on top of REST, like a status", () => {
