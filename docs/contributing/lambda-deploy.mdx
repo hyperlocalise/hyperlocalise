@@ -72,17 +72,18 @@ Decision record: [Eval service](https://github.com/hyperlocalise/hyperlocalise/b
 
 ### operations
 
-The operations worker does slow actions that a client started and polls, such as creating or merging a branch. The infra repository provides:
+The operations worker does slow actions that a client started and polls, such as creating or merging a branch, or downloading a glossary or translation memory from a connected TMS. It also looks after the runs of glossary-interchange and memory-interchange: it sends a lost run again and ends one that has failed 5 times or waited 2 hours. The infra repository provides:
 
 - An SQS queue with a DLQ, a visibility timeout of 90 minutes and a `maxReceiveCount` of 5. go-svc and the public API send to it through `OPERATIONS_QUEUE_URL` and need `sqs:SendMessage`. Without the variable they do the work in the request, as they do for clients that do not ask for an operation.
-- A Lambda with a 15 minute timeout, an event source batch size of 1, and partial batch responses enabled. It needs `sqs:SendMessage` and `sqs:ChangeMessageVisibility` on its own queue. The function name is in the SSM parameter `/hyperlocalise/prod/lambda/file-translation-operations/function_name`.
+- A Lambda with a 15 minute timeout, an event source batch size of 1, and partial batch responses enabled. It needs `sqs:SendMessage` and `sqs:ChangeMessageVisibility` on its own queue, `sqs:SendMessage` on the glossary-interchange and memory-interchange queues, and HTTPS access to the internet for the TMS. The function name is in the SSM parameter `/hyperlocalise/prod/lambda/file-translation-operations/function_name`.
 - An EventBridge schedule that invokes the same function every minute. It sends lost messages again and restarts operations whose worker died.
 - Lambda environment:
-  - `OPERATIONS_QUEUE_URL`.
+  - `OPERATIONS_QUEUE_URL`, `GLOSSARY_INTERCHANGE_QUEUE_URL` and `MEMORY_INTERCHANGE_QUEUE_URL`.
+  - `HYPERLOCALISE_WEB_INTERNAL_URL` or `HYPERLOCALISE_PUBLIC_APP_URL`, and `WORKOS_COOKIE_PASSWORD_ARN` and `WORKOS_COOKIE_PASSWORD_KEY`, for TMS tokens from the web app. Without them, TMS imports fail with a message that says they are unavailable.
   - `DATABASE_URL_SECRET_ARN`, `DATABASE_SECRET_KEY` and `DATABASE_POOLER_SECRET_KEY`.
   - The `OBJECT_STORAGE_*` variables of memory-interchange, with delete access to the go-svc bucket. A merge deletes the screenshots it replaces.
 
-The function must exist before the first `prod` deploy, or its deploy job fails. Migration `0372_operations` must run before go-svc, the public API and the function are deployed.
+The function must exist before the first `prod` deploy, or its deploy job fails. Migrations `0372_operations` and `0373_interchange_run_attempts` must run before go-svc, the public API and the operations, glossary-interchange and memory-interchange functions are deployed.
 
 Decision record: [Operations](https://github.com/hyperlocalise/hyperlocalise/blob/main/docs/adr/2026-12-27-operations-design.md).
 

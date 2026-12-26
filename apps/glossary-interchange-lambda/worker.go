@@ -18,6 +18,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/csvsafe"
 	"github.com/hyperlocalise/hyperlocalise/internal/glossaryimport"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/glossaryexport"
+	"github.com/hyperlocalise/hyperlocalise/internal/interchangeruns"
 	"github.com/hyperlocalise/hyperlocalise/internal/languagelog"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
@@ -183,7 +184,7 @@ func processRun(ctx context.Context, pool *pgxpool.Pool, objects *objectstore.Re
 	var operation, format, mode, sourceLocation, sourceKey string
 	var organizationID, glossaryID, userID string
 	var options []byte
-	err := pool.QueryRow(ctx, `update glossary_import_runs set status='running', processing_started_at=now() where id=$1 and operation=$2 and (status='queued' or (status='running' and (processing_started_at is null or processing_started_at < now() - interval '15 minutes'))) returning operation, format, mode, coalesce(source_object_location,''), coalesce(source_object_key,''), options, organization_id::text, glossary_id::text, coalesce(created_by_user_id::text,'')`, message.RunID, message.Operation).Scan(&operation, &format, &mode, &sourceLocation, &sourceKey, &options, &organizationID, &glossaryID, &userID)
+	err := pool.QueryRow(ctx, `update glossary_import_runs set `+interchangeruns.SetClaimed+` where id=$1 and operation=$2 and (status='queued' or (status='running' and (processing_started_at is null or processing_started_at < now() - interval '15 minutes'))) returning operation, format, mode, coalesce(source_object_location,''), coalesce(source_object_key,''), options, organization_id::text, glossary_id::text, coalesce(created_by_user_id::text,'')`, message.RunID, message.Operation).Scan(&operation, &format, &mode, &sourceLocation, &sourceKey, &options, &organizationID, &glossaryID, &userID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return unclaimedOutcome(ctx, pool, message.RunID)
 	}
@@ -216,7 +217,7 @@ func processRun(ctx context.Context, pool *pgxpool.Pool, objects *objectstore.Re
 		status = "failed"
 		errorCode = "glossary_interchange_failed"
 	}
-	_, err = pool.Exec(failureCtx, `update glossary_import_runs set status=$2, processing_started_at=null, error_code=$3, error_message=$4, completed_at=case when $2='failed' then now() else null end where id=$1 and status='running'`, message.RunID, status, errorCode, safeFailureMessage(runErr))
+	_, err = pool.Exec(failureCtx, `update glossary_import_runs set status=$2, processing_started_at=null, error_code=$3, error_message=$4, completed_at=case when $2='failed' then now() else null end, `+interchangeruns.SetRetry+` where id=$1 and status='running'`, message.RunID, status, errorCode, safeFailureMessage(runErr))
 	if err != nil {
 		slog.WarnContext(ctx, "glossary_interchange_run_status_not_saved", append([]any{"run_status", status}, servicelog.ErrorAttrs(err)...)...)
 	}

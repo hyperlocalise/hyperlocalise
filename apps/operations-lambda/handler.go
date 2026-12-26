@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/aws/aws-lambda-go/events"
+	"github.com/hyperlocalise/hyperlocalise/internal/interchangeruns"
 	"github.com/hyperlocalise/hyperlocalise/internal/operations"
 	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
 	"github.com/hyperlocalise/hyperlocalise/internal/servicelog/lambdalog"
@@ -30,6 +31,8 @@ type operationHandler struct {
 	logger *slog.Logger
 	worker worker
 	queue  operations.Publisher
+	// sweepRuns looks after the import and export runs that other Lambdas work on.
+	sweepRuns func(ctx context.Context) (interchangeruns.Swept, error)
 	// retryAfter makes a message come back after wait instead of the queue's own wait.
 	retryAfter func(ctx context.Context, receiptHandle string, wait time.Duration) error
 }
@@ -92,14 +95,18 @@ func (h *operationHandler) sweep(ctx context.Context) error {
 	lambdalog.Invocation(ctx, h.logger, func(ctx context.Context) lambdalog.Result {
 		var swept operations.Swept
 		swept, err = h.worker.Sweep(ctx, h.queue)
+		// After the operations: a run may wait for one that has just ended.
+		runs, runsErr := h.sweepRuns(ctx)
+		err = errors.Join(err, runsErr)
 		counts := []any{
 			"restarted", swept.Restarted, "failed", swept.Failed, "expired", swept.Expired,
 			"resent", swept.Resent, "removed", swept.Removed,
+			"runs_resent", runs.Resent, "runs_failed", runs.Failed,
 		}
 		switch {
 		case err != nil:
 			return lambdalog.Failed("operation_sweep_failed", "sweep", err, counts...)
-		case swept.Failed+swept.Expired > 0:
+		case swept.Failed+swept.Expired+runs.Failed > 0:
 			// People see these as our fault, so someone should look.
 			return lambdalog.FailedCode("operation_sweep_ended_operations", "sweep", "abandoned", nil, counts...)
 		}

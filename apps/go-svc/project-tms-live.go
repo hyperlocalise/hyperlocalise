@@ -9,8 +9,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/tmscatalog"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
+	"github.com/hyperlocalise/hyperlocalise/internal/tmscatalog"
+	"github.com/hyperlocalise/hyperlocalise/internal/tmsconnect"
 )
 
 // Live TMS projects, read from the connected provider with a token minted by
@@ -158,7 +159,7 @@ func (api *projectAPI) liveReader(ctx context.Context, actor projectActor, proje
 	if api.tms == nil {
 		return nil, tmsConnection{}, projectFailure(http.StatusServiceUnavailable, "tms_unavailable", "TMS projects are unavailable on this server")
 	}
-	conn, err := activeTMSConnection(ctx, api.pool, actor.organizationID)
+	conn, err := tmsconnect.Active(ctx, api.pool, actor.organizationID)
 	if err != nil {
 		return nil, tmsConnection{}, err
 	}
@@ -171,11 +172,11 @@ func (api *projectAPI) liveReader(ctx context.Context, actor projectActor, proje
 	if !tmscatalog.ProjectsSupported(conn.ProviderKind) {
 		return nil, tmsConnection{}, projectFailure(http.StatusNotImplemented, "tms_provider_unsupported", "Projects from "+conn.DisplayName+" aren't supported yet")
 	}
-	credentials, err := api.tms.credentials(ctx, api.pool, *conn, actor.organizationID, actor.userID)
+	credentials, err := api.tms.Credentials(ctx, api.pool, *conn, actor.organizationID, actor.userID)
 	if err != nil {
 		return nil, tmsConnection{}, asProjectFailure(err)
 	}
-	reader, err := tmscatalog.NewProjectReader(conn.ProviderKind, credentials, api.tms.http)
+	reader, err := tmscatalog.NewProjectReader(conn.ProviderKind, credentials, api.tms.HTTP)
 	if errors.Is(err, tmscatalog.ErrUnsupported) {
 		return nil, tmsConnection{}, projectFailure(http.StatusNotImplemented, "tms_provider_unsupported", "Projects from "+conn.DisplayName+" aren't supported with this connection")
 	}
@@ -187,7 +188,7 @@ func (api *projectAPI) liveReader(ctx context.Context, actor projectActor, proje
 
 func asProjectFailure(err error) error {
 	if failure, ok := errors.AsType[*tmsFailure](err); ok {
-		return projectFailure(failure.status, failure.code, failure.message)
+		return projectFailure(failure.Status, failure.Code, failure.Message)
 	}
 	return err
 }
@@ -196,7 +197,7 @@ func liveProviderFailure(conn tmsConnection, err error) error {
 	if errors.Is(err, context.DeadlineExceeded) {
 		return projectFailure(http.StatusGatewayTimeout, "tms_timeout", conn.DisplayName+" took too long to answer")
 	}
-	return asProjectFailure(tmsProviderFailure(conn, err))
+	return asProjectFailure(tmsconnect.ProviderFailure(conn, err))
 }
 
 // liveGet serves GET …/projects/ext:…: one live TMS project, the same

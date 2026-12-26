@@ -11,11 +11,14 @@ go_library(
     deps = [
         "//internal/branchops",
         "//internal/filetranslation/pipeline",
+        "//internal/interchangeruns",
         "//internal/objectstore/s3compat",
         "//internal/operations",
         "//internal/secretsmanager",
         "//internal/servicelog",
         "//internal/servicelog/lambdalog",
+        "//internal/tmsconnect",
+        "//internal/tmsimport",
         "@com_github_aws_aws_lambda_go//events",
         "@com_github_aws_aws_lambda_go//lambda",
         "@com_github_aws_aws_sdk_go_v2_config//:config",
@@ -36,6 +39,7 @@ go_test(
     srcs = ["handler_test.go"],
     embed = [":operations-lambda_lib"],
     deps = [
+        "//internal/interchangeruns",
         "//internal/operations",
         "@com_github_stretchr_testify//require",
     ],

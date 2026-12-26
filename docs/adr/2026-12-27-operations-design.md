@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted. Creating and merging version branches use it first.
+Accepted. Creating and merging version branches, and downloads from a TMS, use it. Imports and exports of glossaries and translation memories follow its rules for lost work.
 
 ## Context
 
@@ -45,10 +45,20 @@ Ended operations are removed after 30 days. Logs carry IDs, types and codes, nev
 
 Add a handler to the worker's map, a `Start…` function that checks the request, and the choice between the two answers in the route. The change must be made in one transaction, or each part must be safe to repeat, with `Run.Succeed` in the last one.
 
+### Glossary and translation memory runs
+
+Imports and exports already had what a client needs: a `202` with the run's ID, and a route to follow it. The web app, Iris, the public API and the import history all use these. A second ID for the same work would only add a second status that can disagree. So the runs keep their tables, routes and workers, and take over the rest of the contract:
+
+- The run's row is the outbox. `send_after` says when to look at it again, and the operations sweep sends its message again. When a queue cannot be reached, the person still gets the run, and it starts a little later.
+- A run ends as failed after 5 tries, or 2 hours in the queue. `internal/interchangeruns` holds the rules and the SQL.
+- Their workers live for at most 15 minutes and take a run back only after that, so they need no lease.
+
+Copying a glossary or memory from a TMS first downloads it, for up to 10 minutes. That was done inside go-svc, where a deploy ended it. It is now an operation, `tms_import`, saved in the transaction that creates the run. In one transaction it succeeds and queues the run. People follow the run, as before. When the operation ends without a file, the sweep ends the run.
+
 ## Consequences
 
 - A branch of any size that copies in 14 minutes works, for clients that ask for an operation. It still copies every string: this makes the wait safe, not shorter.
 - The copy runs in one transaction, so it cannot say how far it is. `progress` is `null` until a type can.
 - Cancelling is quick but not at once, and the work may finish first.
 - The first answer is a little later than the work would be for small projects, because it goes through a queue.
-- Memory, glossary and TMS imports keep their own tables until they move over.
+- The operations Lambda reads the secret with which our services ask the web app for TMS tokens. It never gets the stored credentials.

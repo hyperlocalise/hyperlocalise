@@ -111,6 +111,7 @@ go_library(
         "//internal/i18n/memoryinterchange",
         "//internal/i18n/qaenforce",
         "//internal/i18n/segmentvalidate",
+        "//internal/interchangeruns",
         "//internal/keymeta",
         "//internal/languagelog",
         "//internal/memoryimport",

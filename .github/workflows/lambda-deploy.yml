@@ -425,7 +425,7 @@ jobs:
           go-version-file: go.mod
 
       - name: Test operations Lambda
-        run: go test ./apps/operations-lambda ./internal/operations ./internal/branchops ./internal/nativeproject
+        run: go test ./apps/operations-lambda ./internal/operations ./internal/branchops ./internal/nativeproject ./internal/tmsimport ./internal/interchangeruns
 
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6

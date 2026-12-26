@@ -572,6 +572,10 @@ export const memoryImportAttempts = pgTable(
     failureCode: text("failure_code"),
     failureMessage: text("failure_message"),
     processingStartedAt: timestamp("processing_started_at", { withTimezone: true }),
+    // The worker claims, sends and gives up runs by these. See internal/interchangeruns.
+    queuedAt: timestamp("queued_at", { withTimezone: true }),
+    attempts: integer("attempts").notNull().default(0),
+    sendAfter: timestamp("send_after", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     completedAt: timestamp("completed_at", { withTimezone: true }),
   },
@@ -582,6 +586,9 @@ export const memoryImportAttempts = pgTable(
       table.id,
     ),
     index("idx_memory_import_attempts_org_created_at").on(table.organizationId, table.createdAt),
+    index("idx_memory_import_attempts_waiting")
+      .on(table.sendAfter)
+      .where(sql`${table.status} in ('queued', 'running')`),
   ],
 );
 

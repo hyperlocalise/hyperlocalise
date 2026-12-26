@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/glossaryimport"
+	"github.com/hyperlocalise/hyperlocalise/internal/interchangeruns"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 )
 
@@ -165,7 +166,7 @@ func (api *glossaryAPI) importGlossaryConceptsAsync(r *http.Request, actor gloss
 	if info.Size <= 0 || info.Size > glossaryInterchangeMaxBytes {
 		return nil, 0, glossaryImportSizeFailure()
 	}
-	updated, err := api.pool.Exec(r.Context(), `update glossary_import_runs set mode=$2, options=$3::jsonb, status='queued' where id=$1 and status='upload_pending'`, payload.ReportID, mode, options)
+	updated, err := api.pool.Exec(r.Context(), `update glossary_import_runs set mode=$2, options=$3::jsonb, `+interchangeruns.SetQueued+` where id=$1 and status='upload_pending'`, payload.ReportID, mode, options)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -175,8 +176,7 @@ func (api *glossaryAPI) importGlossaryConceptsAsync(r *http.Request, actor gloss
 	if api.interchange == nil {
 		return nil, 0, glossaryFailure(503, "glossary_interchange_unavailable", "Glossary interchange processing is unavailable")
 	}
-	if err := api.interchange.Publish(r.Context(), glossaryInterchangeMessage{SchemaVersion: 1, RunID: payload.ReportID, Operation: "import"}); err != nil {
-		_, _ = api.pool.Exec(r.Context(), `update glossary_import_runs set status='failed', error_code='glossary_interchange_enqueue_failed', error_message=$2, completed_at=now() where id=$1`, payload.ReportID, err.Error())
+	if err := api.publishRun(r.Context(), payload.ReportID, "import"); err != nil {
 		return nil, 0, err
 	}
 	return map[string]any{"reportId": payload.ReportID, "operation": "import", "status": "queued"}, http.StatusAccepted, nil
@@ -212,15 +212,14 @@ func (api *glossaryAPI) createGlossaryExportHandler(r *http.Request, actor gloss
 		return nil, 0, err
 	}
 	runID := uuid.NewString()
-	_, err = api.pool.Exec(r.Context(), `insert into glossary_import_runs (id, organization_id, glossary_id, created_by_user_id, operation, format, mode, status, options) values ($1,$2,$3,$4,'export',$5,'export','queued',$6::jsonb)`, runID, actor.organizationID, g.ID, actor.userID, format, optionsJSON)
+	_, err = api.pool.Exec(r.Context(), `insert into glossary_import_runs (id, organization_id, glossary_id, created_by_user_id, operation, format, mode, status, options, `+interchangeruns.QueuedColumns+`) values ($1,$2,$3,$4,'export',$5,'export','queued',$6::jsonb, `+interchangeruns.QueuedValues+`)`, runID, actor.organizationID, g.ID, actor.userID, format, optionsJSON)
 	if err != nil {
 		return nil, 0, err
 	}
 	if api.interchange == nil {
 		return nil, 0, glossaryFailure(503, "glossary_interchange_unavailable", "Glossary interchange processing is unavailable")
 	}
-	if err := api.interchange.Publish(r.Context(), glossaryInterchangeMessage{SchemaVersion: 1, RunID: runID, Operation: "export"}); err != nil {
-		_, _ = api.pool.Exec(r.Context(), `update glossary_import_runs set status='failed', error_code='glossary_interchange_enqueue_failed', error_message=$2, completed_at=now() where id=$1`, runID, err.Error())
+	if err := api.publishRun(r.Context(), runID, "export"); err != nil {
 		return nil, 0, err
 	}
 	return map[string]any{"reportId": runID, "operation": "export", "status": "queued"}, http.StatusAccepted, nil

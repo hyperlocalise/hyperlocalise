@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/tmsauth"
 	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
+	"github.com/hyperlocalise/hyperlocalise/internal/tmsauth"
 	"github.com/stretchr/testify/require"
 )
 
@@ -26,8 +26,8 @@ func liveResourceTMS(t *testing.T, routes map[string]func(r *http.Request) strin
 	}))
 	t.Cleanup(server.Close)
 	return &tmsImports{
-		tokens: stubTMSMinter{token: &tmsauth.AccessToken{BaseURL: server.URL, HeaderName: "Authorization", HeaderValue: "Bearer token"}},
-		http:   server.Client(),
+		Tokens: stubTMSMinter{token: &tmsauth.AccessToken{BaseURL: server.URL, HeaderName: "Authorization", HeaderValue: "Bearer token"}},
+		HTTP:   server.Client(),
 	}
 }
 

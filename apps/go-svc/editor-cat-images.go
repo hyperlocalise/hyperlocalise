@@ -22,6 +22,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/guidelines"
 	guidelinepg "github.com/hyperlocalise/hyperlocalise/internal/guidelines/postgres"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
+	"github.com/hyperlocalise/hyperlocalise/internal/publicnet"
 	"github.com/hyperlocalise/hyperlocalise/internal/synctag"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -1393,7 +1394,7 @@ const (
 
 // editorCatImageFetchClient fetches user-supplied image URLs. Source strings are
 // editable by org members, so every hop must resolve to a public address:
-// CheckRedirect re-validates each redirect target and dialPublicAddress pins the
+// CheckRedirect re-validates each redirect target and publicnet.DialContext pins the
 // connection to a routable IP (blocks loopback, link-local metadata, and VPC).
 var editorCatImageFetchClient = editorCatPublicImageFetchClient()
 
@@ -1408,7 +1409,7 @@ func editorCatPublicImageFetchClient() *http.Client {
 		},
 		Transport: &http.Transport{
 			Proxy:       nil,
-			DialContext: dialPublicAddress,
+			DialContext: publicnet.DialContext,
 		},
 	}
 }
