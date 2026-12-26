@@ -51,6 +51,9 @@ const TEST_TIMEOUT_MS = 300_000;
 const PAGE_TIMEOUT_MS = 60_000;
 /** A run of a sync is background work. */
 const SYNC_WORK = { timeout: 90_000, interval: 500 };
+/** What a GitLab run stores when its connection is gone. */
+const CONNECTION_REMOVED =
+  "The GitLab connection this sync uses was removed in Integrations. Choose another connection in the project's Sync settings.";
 const AI_TOKENS = "ai_tokens";
 
 /** A signed-in admin with a project, and a colleague who runs projects but not the workspace. */
@@ -84,6 +87,7 @@ async function followWarning(
   expected: {
     label: MessageDescriptor;
     text: MessageDescriptor;
+    reason?: string;
     button: MessageDescriptor;
     path: string;
     testId: string;
@@ -94,6 +98,9 @@ async function followWarning(
   await panel
     .getByText(uiText(expected.text), { exact: true })
     .waitFor({ state: "visible", timeout: PAGE_TIMEOUT_MS });
+  if (expected.reason) {
+    expect(await panel.getByText(expected.reason, { exact: true }).count()).toBe(1);
+  }
   await panel.getByRole("link", { name: uiText(expected.button), exact: true }).click();
   await page.waitForURL((url) => url.pathname.endsWith(expected.path), {
     timeout: PAGE_TIMEOUT_MS,
@@ -193,6 +200,7 @@ describe("workspace warnings", () => {
       await followWarning(page, project, syncFailed!, {
         label: inboxNotificationsMessages.contentSyncFailedType,
         text: inboxNotificationsMessages.contentSyncFailedPanel,
+        reason: CONNECTION_REMOVED,
         button: inboxBellMessages.openSync,
         path: `/projects/${project.projectId}/sync/${syncId}`,
         testId: "page-project-repository-sync",

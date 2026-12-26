@@ -258,13 +258,7 @@
             {
               "id": "home.settings.health",
               "title": "Be told when a connection stops working or AI credit runs low",
-              "who": "Manager",
-              "bugs": [
-                {
-                  "ticket": "HL-2527",
-                  "title": "The Inbox gives the wrong reason when a GitLab content sync fails"
-                }
-              ]
+              "who": "Manager"
             },
             {
               "id": "home.settings.size",

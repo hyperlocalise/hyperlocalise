@@ -10,7 +10,8 @@ Keeps a folder of a project in step with a folder in a repository, the entries o
 - `choosing-options/service-options.tsx`: `ServiceOptions`, the rows of a connected service such as Notion
 - `sync-form.ts`: `syncForm`, what the rows show and what each choice changes
 - `following-runs/content-sync-runs.tsx`: `ContentSyncRuns`, what each run did
-- `content-sync-errors.ts`: `contentSyncRequestError`, puts the server's reasons into words
+- `content-sync-errors.ts`: `contentSyncRequestError` puts the server's reasons into words, and
+  `contentSyncRunError` why a run failed, also for the Inbox
 
 ```tsx
 <CreateSyncDialog
