@@ -2,11 +2,13 @@ package servicelog
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 )
@@ -103,6 +105,42 @@ func TestMiddlewareLevels(t *testing.T) {
 		entry := decodeLogLine(t, buf)
 		require.Equal(t, tc.want, entry["level"], tc.status)
 		require.EqualValues(t, tc.status, entry["status"])
+	}
+}
+
+func TestMiddlewareRecordsClientGone(t *testing.T) {
+	canceled, cancel := context.WithCancel(t.Context())
+	cancel()
+	expired, stop := context.WithDeadline(t.Context(), time.Unix(0, 0))
+	defer stop()
+
+	for name, tc := range map[string]struct {
+		ctx    context.Context
+		status int
+		want   int
+		level  string
+	}{
+		"left, 500":     {canceled, http.StatusInternalServerError, StatusClientClosedRequest, "WARN"},
+		"left, 503":     {canceled, http.StatusServiceUnavailable, StatusClientClosedRequest, "WARN"},
+		"left, 404":     {canceled, http.StatusNotFound, http.StatusNotFound, "WARN"},
+		"deadline, 503": {expired, http.StatusServiceUnavailable, http.StatusServiceUnavailable, "ERROR"},
+		"waiting, 500":  {t.Context(), http.StatusInternalServerError, http.StatusInternalServerError, "ERROR"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			buf := captureLog(t)
+			response := httptest.NewRecorder()
+			handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				Fail(r, "jobs_failed", "list", errors.New("query stopped"))
+				w.WriteHeader(tc.status)
+			})
+			Options{}.Middleware(handler).ServeHTTP(response, httptest.NewRequestWithContext(tc.ctx, http.MethodGet, "/v1/jobs", nil))
+
+			entry := decodeLogLine(t, buf)
+			require.Equal(t, tc.want, response.Code, "outer middleware reads the same status")
+			require.EqualValues(t, tc.want, entry["status"])
+			require.Equal(t, tc.level, entry["level"])
+			require.Equal(t, "query stopped", entry["error"])
+		})
 	}
 }
 
