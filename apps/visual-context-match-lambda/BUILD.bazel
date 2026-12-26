@@ -9,6 +9,7 @@ go_library(
     name = "visual-context-match-lambda_lib",
     srcs = [
         "contract.go",
+        "decision.go",
         "image.go",
         "main.go",
         "matcher.go",
@@ -22,6 +23,7 @@ go_library(
     visibility = ["//visibility:private"],
     deps = [
         "//internal/aipolicy",
+        "//internal/aisdk",
         "//internal/objectstore",
         "//internal/objectstore/s3compat",
         "//internal/secretsmanager",
@@ -52,6 +54,7 @@ go_binary(
 go_integration_test(
     name = "visual-context-match-lambda_test",
     srcs = [
+        "decision_test.go",
         "image_test.go",
         "log_test.go",
         "main_test.go",
@@ -63,6 +66,7 @@ go_integration_test(
     embed = [":visual-context-match-lambda_lib"],
     deps = [
         "//internal/aipolicy",
+        "//internal/aisdk",
         "//internal/objectstore",
         "//internal/objectstore/memory",
         "//internal/servicelog/lambdalog",

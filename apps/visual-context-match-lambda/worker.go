@@ -39,6 +39,14 @@ type matchWorker struct {
 	repo     matchRepository
 	objects  *objectstore.Registry
 	detector textDetector
+	// decider settles ambiguous regions. Nil keeps the edit-distance rules.
+	decider *regionDecider
+}
+
+type matchOutcome struct {
+	checked  int
+	bound    int
+	decision decisionStats
 }
 
 // Process runs one match process and returns how it ended, for its log line. A returned error asks
@@ -66,9 +74,20 @@ func (w *matchWorker) Process(ctx context.Context, processID string) (lambdalog.
 		return w.fail(ctx, process, errorCodeProcessingFailed,
 			lambdalog.FailedCode("visual_context_match_exhausted", "claim", errorCodeProcessingFailed, nil))
 	}
-	checked, bound, err := w.run(ctx, process)
+	outcome, err := w.run(ctx, process)
 	if err == nil {
-		return lambdalog.Completed("visual_context_match_completed", "checked", checked, "bound", bound), nil
+		return lambdalog.Completed("visual_context_match_completed",
+			"checked", outcome.checked,
+			"bound", outcome.bound,
+			"ambiguous_regions", outcome.decision.Regions,
+			"decision_regions_asked", outcome.decision.Asked,
+			"decision_regions_decided", outcome.decision.Decided,
+			"decision_calls", outcome.decision.Calls,
+			"decision_failed_calls", outcome.decision.FailedCalls,
+			"decision_input_tokens", outcome.decision.InputTokens,
+			"decision_output_tokens", outcome.decision.OutputTokens,
+			"decision_model", outcome.decision.Model,
+		), nil
 	}
 	var permanent permanentError
 	if errors.As(err, &permanent) {
@@ -89,42 +108,61 @@ func (w *matchWorker) fail(ctx context.Context, process claimedProcess, code str
 	return result, nil
 }
 
-func (w *matchWorker) run(ctx context.Context, process claimedProcess) (int, int, error) {
+func (w *matchWorker) run(ctx context.Context, process claimedProcess) (matchOutcome, error) {
 	if process.AIDisabledBy != aipolicy.On {
-		return 0, 0, permanentError{code: aipolicy.CodeDisabled, err: errors.New("AI is switched off")}
+		return matchOutcome{}, permanentError{code: aipolicy.CodeDisabled, err: errors.New("AI is switched off")}
 	}
 	if process.ScreenshotStatus != "ready" {
-		return 0, 0, permanentError{code: errorCodeScreenshotNotReady, err: errors.New("screenshot upload is not finalized")}
+		return matchOutcome{}, permanentError{code: errorCodeScreenshotNotReady, err: errors.New("screenshot upload is not finalized")}
 	}
 	candidates, err := w.repo.LoadCandidates(ctx, process, maxCandidateStrings+1)
 	if err != nil {
-		return 0, 0, err
+		return matchOutcome{}, err
 	}
 	if len(candidates) > maxCandidateStrings {
-		return 0, 0, permanentError{code: errorCodeTooManyStrings, err: fmt.Errorf("more than %d strings in scope", maxCandidateStrings)}
+		return matchOutcome{}, permanentError{code: errorCodeTooManyStrings, err: fmt.Errorf("more than %d strings in scope", maxCandidateStrings)}
 	}
 	if len(candidates) == 0 {
 		_, err := w.repo.CompleteProcess(ctx, process, 0, nil)
-		return 0, 0, err
+		return matchOutcome{}, err
 	}
 	data, err := w.download(ctx, process)
 	if err != nil {
-		return 0, 0, err
+		return matchOutcome{}, err
 	}
 	image, err := prepareTextractImage(data, process.ContentType)
 	if err != nil {
-		return 0, 0, asUnsupportedImage(err)
+		return matchOutcome{}, asUnsupportedImage(err)
 	}
 	lines, err := w.detector.DetectLines(ctx, image)
 	if err != nil {
-		return 0, 0, asUnsupportedImage(err)
+		return matchOutcome{}, asUnsupportedImage(err)
 	}
-	matches := matchStrings(lines, candidates)
+	matches, stats := w.match(ctx, process.ID, image, lines, candidates)
 	bound, err := w.repo.CompleteProcess(ctx, process, len(candidates), matches)
 	if err != nil {
-		return 0, 0, err
+		return matchOutcome{}, err
 	}
-	return len(candidates), bound, nil
+	return matchOutcome{checked: len(candidates), bound: bound, decision: stats}, nil
+}
+
+// match binds confident matches, asks the decider about ambiguous regions,
+// and falls back to the edit-distance rules where it gives no answer.
+func (w *matchWorker) match(ctx context.Context, processID string, image []byte, lines []ocrLine, candidates []matchCandidate) ([]stringMatch, decisionStats) {
+	plan := planMatches(lines, candidates)
+	assigner := plan.assignConfident()
+	regions := assigner.openRegions()
+	stats := decisionStats{Regions: len(regions)}
+	if w.decider == nil || len(regions) == 0 {
+		return assigner.finish(nil), stats
+	}
+	decoded, err := decodeForDecision(image)
+	if err != nil {
+		w.decider.logger.WarnContext(ctx, "visual_context_match_decision_skipped", "process_id", processID, "error", err)
+		return assigner.finish(nil), stats
+	}
+	decisions, stats := w.decider.decide(ctx, processID, decoded, plan, regions)
+	return assigner.finish(decisions), stats
 }
 
 func (w *matchWorker) download(ctx context.Context, process claimedProcess) ([]byte, error) {
