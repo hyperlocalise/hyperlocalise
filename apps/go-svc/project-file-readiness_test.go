@@ -57,6 +57,33 @@ func TestFileListLocaleReadiness(t *testing.T) {
 		}, readinessByFile(t, rec.Body.Bytes()))
 	})
 
+	t.Run("is left out on request and nothing else changes", func(t *testing.T) {
+		api, scope := projectTestAPI(t)
+		_, err := scope.Pool.Exec(t.Context(), `
+            update projects set target_locales = '["fr-FR"]' where id = $1`, scope.ProjectID)
+		require.NoError(t, err)
+		fileID := mustRepositoryFileID(t, api, scope.OrganizationID, scope.ProjectID, "home.json")
+		title := mustEditorCatKey(t, scope, fileID, "title", "Title")
+		mustEditorCatTranslation(t, scope, title, "fr-FR", "Titre", "approved")
+
+		list := func(query string) map[string]any {
+			t.Helper()
+			rec := projectRequest(api, scope, scope.OrgPath("/projects/"+scope.ProjectID+"/files"+query))
+			require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+			var body struct {
+				Files []map[string]any `json:"files"`
+			}
+			require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+			require.Len(t, body.Files, 1)
+			return body.Files[0]
+		}
+		full, light := list(""), list("?readiness=false")
+		require.Equal(t, map[string]any{"fr-FR": "ready"}, full["localeReadiness"])
+		require.NotContains(t, light, "localeReadiness")
+		delete(full, "localeReadiness")
+		require.Equal(t, full, light)
+	})
+
 	t.Run("adds up plain strings and plural forms", func(t *testing.T) {
 		api, scope := projectTestAPI(t)
 		_, err := scope.Pool.Exec(t.Context(), `

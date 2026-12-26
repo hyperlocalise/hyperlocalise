@@ -56,23 +56,38 @@ const {
   invalidateQueriesMock,
   goSvcClientMock,
   isBranchMissingMock,
-} = vi.hoisted(() => ({
-  isBranchMissingMock: vi.fn((_input: { branch: string | null; enabled: boolean }) => false),
-  uploadMutation: {
-    run: (_input: unknown): Promise<unknown> => Promise.resolve(),
-    succeed: (_data: unknown): Promise<void> => Promise.resolve(),
-  },
-  invalidateQueriesMock: vi.fn(),
-  goSvcClientMock: {
-    storedFile: { startUpload: vi.fn() },
-    project: { uploadFile: vi.fn(), importTranslations: vi.fn() },
-  },
-  routerPushMock: vi.fn(),
-  routerReplaceMock: vi.fn(),
-  searchParamsMock: vi.fn(() => "sourcePath=en-US.json&locale=vi"),
-  uploadMutateMock: vi.fn(),
-  behaviorMock: vi.fn((): { approvedTranslationsOnSourceChange: string } | undefined => undefined),
-}));
+  loadedProject,
+  projectQueryMock,
+} = vi.hoisted(() => {
+  const loadedProject = { sourceLocale: "en", targetLocales: ["vi", "fr-FR"] };
+  const projectQuery = {
+    isLoading: false,
+    isError: false,
+    data: loadedProject as typeof loadedProject | undefined,
+    refetch: () => Promise.resolve({ data: loadedProject }),
+  };
+  return {
+    loadedProject,
+    projectQueryMock: vi.fn(() => projectQuery),
+    isBranchMissingMock: vi.fn((_input: { branch: string | null; enabled: boolean }) => false),
+    uploadMutation: {
+      run: (_input: unknown): Promise<unknown> => Promise.resolve(),
+      succeed: (_data: unknown): Promise<void> => Promise.resolve(),
+    },
+    invalidateQueriesMock: vi.fn(),
+    goSvcClientMock: {
+      storedFile: { startUpload: vi.fn() },
+      project: { uploadFile: vi.fn(), importTranslations: vi.fn() },
+    },
+    routerPushMock: vi.fn(),
+    routerReplaceMock: vi.fn(),
+    searchParamsMock: vi.fn(() => "sourcePath=en-US.json&locale=vi"),
+    uploadMutateMock: vi.fn(),
+    behaviorMock: vi.fn(
+      (): { approvedTranslationsOnSourceChange: string } | undefined => undefined,
+    ),
+  };
+});
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/org/acme/projects/proj_1/files",
@@ -218,11 +233,7 @@ vi.mock("../../_components/project-page-shell", () => ({
       {actions}
     </header>
   ),
-  useProjectPageQuery: () => ({
-    isLoading: false,
-    isError: false,
-    data: { sourceLocale: "en", targetLocales: ["vi", "fr-FR"] },
-  }),
+  useProjectPageQuery: () => projectQueryMock(),
 }));
 
 import { ProjectFilesPageContent } from "./project-files-page-content";
@@ -392,6 +403,32 @@ describe("ProjectFilesPageContent CAT entry UX", () => {
         "false",
       );
     });
+  });
+
+  it("waits for the project's languages when a file is opened before they load", async () => {
+    let finishLoading = (_result: { data: typeof loadedProject }) => {};
+    const refetch = () =>
+      new Promise<{ data: typeof loadedProject }>((resolve) => {
+        finishLoading = resolve;
+      });
+    const loading = { isLoading: true, isError: false, data: undefined, refetch };
+    const loadedQuery = projectQueryMock();
+    projectQueryMock.mockReturnValue(loading);
+    try {
+      const user = userEvent.setup();
+      renderWithIntl(<ProjectFilesPageContent organizationSlug="acme" projectId="proj_1" />);
+
+      await user.dblClick(screen.getByRole("button", { name: "en-US.json" }));
+      expect(routerPushMock).not.toHaveBeenCalled();
+      expect(screen.queryByText(/no target language/i)).not.toBeInTheDocument();
+
+      finishLoading({ data: loadedProject });
+      await waitFor(() => {
+        expect(routerPushMock).toHaveBeenCalledWith(expect.stringContaining("locale=vi"));
+      });
+    } finally {
+      projectQueryMock.mockReturnValue(loadedQuery);
+    }
   });
 
   it("shows when a requested native locale will fall back to a project locale", () => {

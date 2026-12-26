@@ -271,7 +271,7 @@ describe("GoSvcClient", () => {
     );
     expect((fetchMock.mock.calls[9][1] as RequestInit).method).toBe("PATCH");
     expect(fetchMock.mock.calls[10][0]).toBe(
-      `${DEFAULT_GO_SVC_BASE_URL}/v1/orgs/acme/projects/project%2F1/files?limit=500&search=home`,
+      `${DEFAULT_GO_SVC_BASE_URL}/v1/orgs/acme/projects/project%2F1/files?limit=500&search=home&readiness=false`,
     );
     expect(fetchMock.mock.calls[11][0]).toBe(
       `${DEFAULT_GO_SVC_BASE_URL}/v1/orgs/acme/workspace-files?limit=100`,
