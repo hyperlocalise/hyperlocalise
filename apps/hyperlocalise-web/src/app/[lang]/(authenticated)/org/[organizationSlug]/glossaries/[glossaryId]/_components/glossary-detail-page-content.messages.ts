@@ -272,8 +272,8 @@ export const glossaryDetailPageContentMessages = defineMessages({
       "Follows 'View only.' above the concepts of a glossary that comes from a connected TMS",
   },
   conceptsDescription: {
-    defaultMessage: "Group terms by meaning, then add locale-specific terms inside each concept.",
-    id: "6PTSot2cji",
+    defaultMessage: "Group terms by meaning, then add language-specific terms inside each concept.",
+    id: "n3bqjFkwgf",
     description: "Description for the native glossary concept table",
   },
   preferred: {
@@ -322,8 +322,8 @@ export const glossaryDetailPageContentMessages = defineMessages({
     description: "Result count for the concept table",
   },
   filterLocaleLabel: {
-    defaultMessage: "Locale",
-    id: "BRAwhI1ueW",
+    defaultMessage: "Language",
+    id: "XA+3afMk4t",
     description: "Label for the locale filter",
   },
   filterConceptReviewLabel: {
@@ -357,8 +357,8 @@ export const glossaryDetailPageContentMessages = defineMessages({
     description: "Label for the forbidden/allowed filter",
   },
   allLocales: {
-    defaultMessage: "All locales",
-    id: "8csWRJDI6p",
+    defaultMessage: "All languages",
+    id: "YH9A8znlcI",
     description: "All option for the locale filter",
   },
   allConceptReview: {

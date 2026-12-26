@@ -80,7 +80,7 @@ export const Filtered: Story = {
 export const FilterMenu: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: /Filter/ }));
-    const locale = await screen.findByText("Target locale");
+    const locale = await screen.findByText("Target language");
     await waitFor(() => expect(locale).toBeVisible());
   },
 };

@@ -94,7 +94,7 @@ export const MissingFields: Story = {
   args: { initialValues: { ...createEmptyProjectForm(), targetLocales: [] } },
   play: async ({ args, userEvent }) => {
     await userEvent.click(await screen.findByRole("button", { name: "Create project" }));
-    await screen.findByText("Select at least one valid target locale.");
+    await screen.findByText("Select at least one valid target language.");
     await expect(args.onSubmit).not.toHaveBeenCalled();
   },
 };

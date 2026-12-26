@@ -555,7 +555,7 @@ async function expectSegmentNumbers(canvasElement: HTMLElement) {
   // The # column sits before Status in a wide pane.
   const firstNumber = rows[0]?.querySelector<HTMLElement>('[data-slot="segment-number"]');
   await expect(firstNumber && getComputedStyle(firstNumber).display).not.toBe("none");
-  await expect(within(canvasElement).getByText("Segment number")).toBeInTheDocument();
+  await expect(within(canvasElement).getByText("String number")).toBeInTheDocument();
   return rows;
 }
 

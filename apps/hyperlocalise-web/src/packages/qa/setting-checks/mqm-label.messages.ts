@@ -56,6 +56,7 @@ export const qaMqmDimensionMessages = defineMessages({
     id: "YoTY0fEBfF",
   },
   locale_conventions: {
+    // oxlint-disable-next-line hyperlocalise/one-name -- MQM's own name for it.
     defaultMessage: "Locale format",
     description: "MQM error dimension: locale conventions (dates, numbers, currency)",
     id: "sGGMgLnTiW",

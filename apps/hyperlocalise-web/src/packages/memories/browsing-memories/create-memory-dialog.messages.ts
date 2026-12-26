@@ -58,19 +58,19 @@ export const createMemoryDialogMessages = defineMessages({
     description: "Shown in the empty description field when creating a translation memory",
   },
   sourceLocaleHint: {
-    defaultMessage: "The source locale can't change once the memory has entries.",
-    id: "YKe7z0CmSH",
+    defaultMessage: "The source language can't change once the memory has entries.",
+    id: "lRCp/UVtZL",
     description:
       "Beside the button that creates a translation memory: when its source language becomes fixed",
   },
   sourceLocaleRequired: {
-    defaultMessage: "Choose a source locale.",
-    id: "+qmwIt6sTf",
+    defaultMessage: "Choose a source language.",
+    id: "lrQhsfdkhL",
     description: "Error when creating a translation memory without a source language",
   },
   targetLocalesRequired: {
-    defaultMessage: "Choose at least one target locale.",
-    id: "DOtT4sZo+D",
+    defaultMessage: "Choose at least one target language.",
+    id: "n2P9EORJgi",
     description: "Error when creating a translation memory without a target language",
   },
   projectsHint: {
@@ -97,24 +97,24 @@ export const createMemoryDialogMessages = defineMessages({
     description: "Fallback error when creating a translation memory fails",
   },
   sourceLocaleLabel: {
-    defaultMessage: "Source locale",
-    id: "LHyZ21pzAO",
+    defaultMessage: "Source language",
+    id: "nN7J2m7uvS",
     description: "Names the field for the source language of a new translation memory",
   },
   sourceLocalePlaceholder: {
-    defaultMessage: "Source locale",
-    id: "Cx4Iy+HgBn",
+    defaultMessage: "Source language",
+    id: "ZeVy32bMyU",
     description:
       "Shown on the button that opens the list of source languages while none is chosen, when creating a translation memory",
   },
   targetLocalesLabel: {
-    defaultMessage: "Target locales",
-    id: "Q0I1QibadA",
+    defaultMessage: "Target languages",
+    id: "e8+vhxl2+2",
     description: "Names the field for the target languages of a new translation memory",
   },
   targetLocalesPlaceholder: {
-    defaultMessage: "Target locales",
-    id: "0ndPq1aTqq",
+    defaultMessage: "Target languages",
+    id: "hYOAcQx1QQ",
     description:
       "Shown on the button that opens the list of target languages while none is chosen, when creating a translation memory",
   },

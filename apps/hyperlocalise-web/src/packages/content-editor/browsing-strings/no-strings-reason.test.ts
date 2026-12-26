@@ -40,14 +40,14 @@ describe("resolveContentEditorQueueEmptyCopy", () => {
         hasActiveFilter: false,
         ingestState: "pending",
       }).message.defaultMessage,
-    ).toBe("Extracting segments…");
+    ).toBe("Extracting strings…");
     expect(
       resolveContentEditorQueueEmptyCopy({
         hasSearch: false,
         hasActiveFilter: false,
         ingestState: "ingesting",
       }).message.defaultMessage,
-    ).toBe("Extracting segments…");
+    ).toBe("Extracting strings…");
   });
 
   it("surfaces ingest errors instead of an empty queue", () => {
@@ -59,7 +59,7 @@ describe("resolveContentEditorQueueEmptyCopy", () => {
         ingestError: "sandbox install failed",
       }),
     ).toMatchObject({
-      message: { defaultMessage: "Segment extraction failed: {error}" },
+      message: { defaultMessage: "String extraction failed: {error}" },
       values: { error: "sandbox install failed" },
     });
     expect(
@@ -68,7 +68,7 @@ describe("resolveContentEditorQueueEmptyCopy", () => {
         hasActiveFilter: false,
         ingestState: "failed",
       }).message.defaultMessage,
-    ).toBe("Segment extraction failed.");
+    ).toBe("String extraction failed.");
   });
 
   it("keeps the empty-queue line after a successful ingest with no keys", () => {
@@ -78,6 +78,6 @@ describe("resolveContentEditorQueueEmptyCopy", () => {
         hasActiveFilter: false,
         ingestState: "ingested",
       }).message.defaultMessage,
-    ).toBe("No segments in queue.");
+    ).toBe("No strings in queue.");
   });
 });

@@ -60,7 +60,7 @@ export const States: Story = {
       </Label>
       <Label>
         <Checkbox checked="indeterminate" />
-        All locales
+        All languages
       </Label>
       <Label>
         <Checkbox aria-invalid />
@@ -77,7 +77,7 @@ export const States: Story = {
     </Rows>
   ),
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("checkbox", { name: "All locales" })).toBePartiallyChecked();
+    await expect(canvas.getByRole("checkbox", { name: "All languages" })).toBePartiallyChecked();
     await expect(canvas.getByRole("checkbox", { name: "Accept the glossary terms" })).toBeInvalid();
     await expect(canvas.getByRole("checkbox", { name: "Publish now" })).toHaveAttribute(
       "aria-disabled",
@@ -110,13 +110,13 @@ export const SelectAll: Story = {
     const all = selected.length === LOCALES.length;
     return (
       <fieldset className="flex max-w-sm flex-col gap-3">
-        <legend className="mb-3 text-sm font-medium">Target locales</legend>
+        <legend className="mb-3 text-sm font-medium">Target languages</legend>
         <Label>
           <Checkbox
             checked={all ? true : selected.length > 0 ? "indeterminate" : false}
             onCheckedChange={(checked) => setSelected(checked === true ? LOCALES : [])}
           />
-          All locales
+          All languages
         </Label>
         {LOCALES.map((locale) => (
           <Box key={locale} paddingStart="3u">
@@ -139,7 +139,7 @@ export const SelectAll: Story = {
     );
   },
   play: async ({ canvas, userEvent }) => {
-    const all = canvas.getByRole("checkbox", { name: "All locales" });
+    const all = canvas.getByRole("checkbox", { name: "All languages" });
     await expect(all).toBePartiallyChecked();
     await userEvent.click(all);
     await expect(canvas.getByRole("checkbox", { name: "Japanese" })).toBeChecked();

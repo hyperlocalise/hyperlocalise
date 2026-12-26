@@ -101,8 +101,8 @@ export const issueDetailPanelMessages = defineMessages({
     description: "Label for the read-only issue template provenance field",
   },
   fieldLocale: {
-    defaultMessage: "Locale",
-    id: "nLGLyaeThi",
+    defaultMessage: "Language",
+    id: "osro3TVFUf",
     description: "Label for issue target locale field",
   },
   linkedContext: {
@@ -121,8 +121,8 @@ export const issueDetailPanelMessages = defineMessages({
     description: "Label for source text on an issue",
   },
   fieldSegmentId: {
-    defaultMessage: "Segment",
-    id: "dQccrvPeHu",
+    defaultMessage: "String",
+    id: "Uuo8DFJ3Js",
     description: "Label for CAT segment id on an issue",
   },
   fieldLink: {

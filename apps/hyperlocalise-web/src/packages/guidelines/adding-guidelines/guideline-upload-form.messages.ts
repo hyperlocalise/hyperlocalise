@@ -37,23 +37,23 @@ export const guidelineUploadFormMessages = defineMessages({
     description: "Heading for the guideline locale and project scope panel",
   },
   localesLabel: {
-    defaultMessage: "Locales",
-    id: "LUBBcMCqmP",
+    defaultMessage: "Languages",
+    id: "k5Cbqw34iF",
     description: "Label for the locales field on the upload page",
   },
   localesHint: {
-    defaultMessage: "Leave empty to apply to every locale.",
-    id: "BwlhXjlmlH",
+    defaultMessage: "Leave empty to apply to every language.",
+    id: "FF3fH4oRUm",
     description: "Hint under the guideline locales field",
   },
   localesSearchPlaceholder: {
-    defaultMessage: "Search locales",
-    id: "3DEOC6N6c2",
+    defaultMessage: "Search languages",
+    id: "ncP5sV4O71",
     description: "Placeholder for the guideline locales field when locales are selected",
   },
   noMatchingLocales: {
-    defaultMessage: "No matching locales.",
-    id: "mJaEzOd6zP",
+    defaultMessage: "No matching languages.",
+    id: "VLHNdhBmOx",
     description: "Empty state when the locale search has no results",
   },
   addCustomLocale: {
@@ -143,13 +143,13 @@ export const guidelineUploadFormMessages = defineMessages({
       "Label beside a count and bar while a saved guideline is added to several projects",
   },
   localesAll: {
-    defaultMessage: "All locales",
-    id: "wOweFU6gYj",
+    defaultMessage: "All languages",
+    id: "8g+dWJpFui",
     description: "Locales pill value when no locale is selected",
   },
   localesCount: {
-    defaultMessage: "{count, plural, one {# locale} other {# locales}}",
-    id: "YhsUO+V2gk",
+    defaultMessage: "{count, plural, one {# language} other {# languages}}",
+    id: "fGnQ+TTXoI",
     description: "Locales pill value when several locales are selected",
   },
   clear: {

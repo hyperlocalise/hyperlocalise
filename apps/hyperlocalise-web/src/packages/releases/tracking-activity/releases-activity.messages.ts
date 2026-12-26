@@ -167,8 +167,8 @@ export const releasesActivityMessages = defineMessages({
     description: "Distribution setting inside a list of changed settings",
   },
   fieldLocales: {
-    defaultMessage: "locales",
-    id: "AZTgRh5nGU",
+    defaultMessage: "languages",
+    id: "Uf6p1Nvwij",
     description: "Distribution setting inside a list of changed settings",
   },
   fieldDestination: {

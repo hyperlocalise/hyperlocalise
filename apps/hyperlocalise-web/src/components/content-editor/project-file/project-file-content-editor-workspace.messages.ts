@@ -64,8 +64,8 @@ export const projectFileCatWorkspaceMessages = defineMessages({
       "Above the string list, after opening a link to a string that is not in the file. The reason follows",
   },
   documentSegmentsNotUpdated: {
-    defaultMessage: "Couldn't update the segments",
-    id: "/ZD/GNRvwG",
+    defaultMessage: "Couldn't update the strings",
+    id: "KDOqWmU0S+",
     description:
       "After an edited document was saved but its text could not be written to its segments. The reason follows",
   },
@@ -192,8 +192,8 @@ export const projectFileCatWorkspaceMessages = defineMessages({
     description: "Error after opening a link to a string that is not in the file any more",
   },
   segmentNotFound: {
-    defaultMessage: "Segment not found.",
-    id: "5wR0b8PqT0",
+    defaultMessage: "String not found.",
+    id: "j1V7MatpfN",
     description: "Error when adding a missing segment to the issue sheet",
   },
   contextNeededIssueTitle: {
@@ -242,8 +242,8 @@ export const projectFileCatWorkspaceMessages = defineMessages({
     description: "Fallback error when AI translation recommendation generation fails",
   },
   noTargetLocales: {
-    defaultMessage: "No target locales are available for this file.",
-    id: "W5v3/4xBNa",
+    defaultMessage: "No target languages are available for this file.",
+    id: "z2dQUlVIsA",
     description: "Empty state when a project file has no target locales for CAT",
   },
   failedToLoadWorkspace: {
@@ -252,13 +252,13 @@ export const projectFileCatWorkspaceMessages = defineMessages({
     description: "Fallback error when the Content Editor query fails without an Error instance",
   },
   targetLocaleLabel: {
-    defaultMessage: "Target locale",
-    id: "3w6PJBQOmr",
+    defaultMessage: "Target language",
+    id: "S538KuIFzF",
     description: "Label above the target locale selector in the project file CAT workspace",
   },
   selectLocalePlaceholder: {
-    defaultMessage: "Select locale",
-    id: "zz/Y8OSRLj",
+    defaultMessage: "Select language",
+    id: "DomyHcwscI",
     description: "Placeholder for the target locale select in the project file CAT workspace",
   },
   localeCodeInParens: {
@@ -268,26 +268,26 @@ export const projectFileCatWorkspaceMessages = defineMessages({
   },
   documentDraftsSaved: {
     defaultMessage:
-      "{count, plural, one {Saved # changed segment as a draft.} other {Saved # changed segments as drafts.}}",
-    id: "/Btv5OtACg",
+      "{count, plural, one {Saved # changed string as a draft.} other {Saved # changed strings as drafts.}}",
+    id: "yRjDLm9Gsb",
     description:
       "Toast after a Markdown or HTML File view save writes edited paragraphs back to segments",
   },
   documentDraftsNotSaved: {
     defaultMessage:
-      "Couldn't save {count, plural, one {# edit to its segment} other {# edits to their segments}}",
-    id: "eeQlT82ZJb",
+      "Couldn't save {count, plural, one {# edit to its string} other {# edits to their strings}}",
+    id: "GeyLnC8uMe",
     description: "Toast title when some File view edits could not be written back to segments",
   },
   documentDraftsNotSavedDetail: {
     defaultMessage:
-      "Added, removed, or sentence-split paragraphs and edits blocked by QA keep only the file copy. Edit them in a segment view: {keys}",
-    id: "5jD6oFvCYS",
+      "Added, removed, or sentence-split paragraphs and edits blocked by QA keep only the file copy. Edit them in a string view: {keys}",
+    id: "ULxc6xDCK/",
     description: "Toast detail listing the segment keys whose File view edits were not saved",
   },
   documentParseBackFailed: {
-    defaultMessage: "The file was saved, but its edits couldn't be written back to segments.",
-    id: "naoNZtheoc",
+    defaultMessage: "The file was saved, but its edits couldn't be written back to strings.",
+    id: "h/kcy+OHqH",
     description: "Toast when the edited document could not be parsed back into segments",
   },
 });

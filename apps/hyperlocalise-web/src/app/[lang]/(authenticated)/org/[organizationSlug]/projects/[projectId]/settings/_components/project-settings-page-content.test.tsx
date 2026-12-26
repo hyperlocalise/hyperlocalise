@@ -239,7 +239,7 @@ function expectSaved(button: string) {
 
 /** Ticks or unticks a target locale in the list of the open locales section. */
 async function toggleTargetLocale(user: ReturnType<typeof userEvent.setup>, locale: string) {
-  await user.click(await screen.findByRole("button", { name: /^Target locales:/ }));
+  await user.click(await screen.findByRole("button", { name: /^Target languages:/ }));
   await user.click(await screen.findByRole("option", { name: new RegExp(locale) }));
   await user.keyboard("{Escape}");
 }
@@ -270,7 +270,7 @@ describe("ProjectSettingsPageContent", () => {
     searchParamsState.value = new URLSearchParams("section=locales");
     renderSettings();
 
-    expect(await screen.findByRole("heading", { name: "Locales" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Languages" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "General" })).not.toBeInTheDocument();
   });
 
@@ -281,16 +281,16 @@ describe("ProjectSettingsPageContent", () => {
     expect(await screen.findByRole("button", { name: "Save general settings" })).toBeDisabled();
     expect(screen.queryByRole("button", { name: "Save settings" })).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "General" })).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Locales" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Languages" })).not.toBeInTheDocument();
 
     await openSection(user, "Style guide");
     expect(screen.getByRole("heading", { name: "Style guide" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Save style guide" })).toBeDisabled();
     expect(screen.queryByRole("heading", { name: "General" })).not.toBeInTheDocument();
 
-    await openSection(user, "Locales");
-    expect(screen.getByRole("heading", { name: "Locales" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Save locales" })).toBeDisabled();
+    await openSection(user, "Languages");
+    expect(screen.getByRole("heading", { name: "Languages" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save languages" })).toBeDisabled();
     expect(new URL(window.location.href).searchParams.get("section")).toBe("locales");
   });
 
@@ -308,7 +308,7 @@ describe("ProjectSettingsPageContent", () => {
       within(nav).getByRole("button", { name: /^General.*Unsaved changes$/ }),
     ).toBeInTheDocument();
 
-    await openSection(user, "Locales");
+    await openSection(user, "Languages");
     await openSection(user, "General");
     expect(screen.getByLabelText("Identifier")).toHaveValue("TMX");
   });
@@ -339,28 +339,28 @@ describe("ProjectSettingsPageContent", () => {
     const user = userEvent.setup();
     renderSettings();
 
-    await openSection(user, "Locales");
+    await openSection(user, "Languages");
     await toggleTargetLocale(user, "ja-JP");
-    expect(screen.getByRole("button", { name: "Save locales" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Save languages" })).toBeEnabled();
 
-    await user.click(screen.getByRole("button", { name: "Save locales" }));
+    await user.click(screen.getByRole("button", { name: "Save languages" }));
 
     await waitFor(() => expect(updateMock).toHaveBeenCalled());
     expect(updateMock).toHaveBeenCalledWith("acme", "project_1", {
       sourceLocale: "en-US",
       targetLocales: ["de-DE", "fr-FR", "ja-JP"],
     });
-    await waitFor(() => expectSaved("Save locales"));
+    await waitFor(() => expectSaved("Save languages"));
   });
 
   it("takes a new source locale out of the target locales", async () => {
     const user = userEvent.setup();
     renderSettings(createProject({ sourceLocaleLocked: false }));
 
-    await openSection(user, "Locales");
-    await user.click(await screen.findByRole("button", { name: /^Source locale:/ }));
+    await openSection(user, "Languages");
+    await user.click(await screen.findByRole("button", { name: /^Source language:/ }));
     await user.click(await screen.findByRole("option", { name: /fr-FR/ }));
-    await user.click(screen.getByRole("button", { name: "Save locales" }));
+    await user.click(screen.getByRole("button", { name: "Save languages" }));
     await user.click(await screen.findByRole("button", { name: "Remove and save" }));
 
     await waitFor(() =>
@@ -375,14 +375,14 @@ describe("ProjectSettingsPageContent", () => {
     const user = userEvent.setup();
     renderSettings(createProject({ sourceLocale: null, targetLocales: [] }));
 
-    await openSection(user, "Locales");
+    await openSection(user, "Languages");
     expect(await screen.findByText(/None yet/)).toBeInTheDocument();
     expect(screen.queryByText("fr-FR")).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: /^Source locale:/ }));
+    await user.click(screen.getByRole("button", { name: /^Source language:/ }));
     await user.click(await screen.findByRole("option", { name: /en-US/ }));
     await toggleTargetLocale(user, "fr-FR");
-    await user.click(screen.getByRole("button", { name: "Save locales" }));
+    await user.click(screen.getByRole("button", { name: "Save languages" }));
 
     await waitFor(() =>
       expect(updateMock).toHaveBeenCalledWith("acme", "project_1", {
@@ -396,12 +396,12 @@ describe("ProjectSettingsPageContent", () => {
     const user = userEvent.setup();
     renderSettings();
 
-    await openSection(user, "Locales");
+    await openSection(user, "Languages");
     await toggleTargetLocale(user, "fr-FR");
-    await user.click(screen.getByRole("button", { name: "Save locales" }));
+    await user.click(screen.getByRole("button", { name: "Save languages" }));
 
     const dialog = await screen.findByRole("alertdialog");
-    expect(dialog).toHaveTextContent("Remove 1 target locale?");
+    expect(dialog).toHaveTextContent("Remove 1 target language?");
     expect(dialog).toHaveTextContent("French (France) will no longer be translated");
     expect(updateMock).not.toHaveBeenCalled();
 
@@ -409,7 +409,7 @@ describe("ProjectSettingsPageContent", () => {
     await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
     expect(updateMock).not.toHaveBeenCalled();
 
-    await user.click(screen.getByRole("button", { name: "Save locales" }));
+    await user.click(screen.getByRole("button", { name: "Save languages" }));
     await user.click(await screen.findByRole("button", { name: "Remove and save" }));
 
     await waitFor(() => expect(updateMock).toHaveBeenCalled());
@@ -417,26 +417,26 @@ describe("ProjectSettingsPageContent", () => {
       sourceLocale: "en-US",
       targetLocales: ["de-DE"],
     });
-    await waitFor(() => expectSaved("Save locales"));
+    await waitFor(() => expectSaved("Save languages"));
   });
 
   it("says why the source locale is fixed once the project has content", async () => {
     const user = userEvent.setup();
     renderSettings(createProject({ sourceLocaleLocked: true }));
 
-    await openSection(user, "Locales");
+    await openSection(user, "Languages");
     expect(
       await screen.findByText(/Can't change once the project has content/),
     ).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /^Source locale:/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Source language:/ })).not.toBeInTheDocument();
   });
 
   it("keeps the source locale picker editable for an empty project", async () => {
     const user = userEvent.setup();
     renderSettings(createProject({ sourceLocaleLocked: false }));
 
-    await openSection(user, "Locales");
-    expect(await screen.findByRole("button", { name: /^Source locale:/ })).toBeEnabled();
+    await openSection(user, "Languages");
+    expect(await screen.findByRole("button", { name: /^Source language:/ })).toBeEnabled();
     expect(screen.queryByText(/Can't change once the project has content/)).not.toBeInTheDocument();
   });
 
@@ -538,8 +538,8 @@ describe("ProjectSettingsPageContent", () => {
     expect(await screen.findByLabelText("Identifier")).toHaveValue("EDIT");
     expect(screen.getByRole("button", { name: "Save general settings" })).toBeEnabled();
 
-    await openSection(user, "Locales");
-    expect(screen.getByRole("button", { name: "Save locales" })).toBeDisabled();
+    await openSection(user, "Languages");
+    expect(screen.getByRole("button", { name: "Save languages" })).toBeDisabled();
   });
 
   it("hides section save actions while the project is still loading", () => {
@@ -564,7 +564,7 @@ describe("ProjectSettingsPageContent", () => {
     );
 
     expect(screen.queryByRole("button", { name: "Save general settings" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Save locales" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Save languages" })).not.toBeInTheDocument();
     expect(screen.getByText("Loading project settings...")).toBeInTheDocument();
   });
 
@@ -615,16 +615,16 @@ describe("ProjectSettingsPageContent", () => {
 
     expect(identifier).toBeDisabled();
 
-    await openSection(user, "Locales");
+    await openSection(user, "Languages");
     await toggleTargetLocale(user, "ja-JP");
-    await user.click(screen.getByRole("button", { name: "Save locales" }));
+    await user.click(screen.getByRole("button", { name: "Save languages" }));
 
     expect(updateMock).toHaveBeenCalledTimes(2);
 
     resolveLocales({
       project: createProject({ identifier: "NEW", targetLocales: ["de-DE", "fr-FR", "ja-JP"] }),
     });
-    await waitFor(() => expectSaved("Save locales"));
+    await waitFor(() => expectSaved("Save languages"));
     await openSection(user, "General");
     expect(screen.getByLabelText("Identifier")).toBeDisabled();
     expect(screen.getByLabelText("Identifier")).toHaveValue("NEW");
@@ -696,7 +696,7 @@ describe("ProjectSettingsPageContent leave guard", () => {
     renderSettings();
 
     await user.type(await screen.findByLabelText("Description"), "Ops notes");
-    await openSection(user, "Locales");
+    await openSection(user, "Languages");
 
     expect(fireEvent.click(screen.getByRole("link", { name: "Projects" }))).toBe(false);
     expect(await screen.findByText("Leave without saving?")).toBeInTheDocument();
@@ -725,7 +725,7 @@ describe("ProjectSettingsPageContent leave guard", () => {
     renderSettings();
 
     await user.type(await screen.findByLabelText("Description"), "Ops notes");
-    await openSection(user, "Locales");
+    await openSection(user, "Languages");
     await openSection(user, "General");
     expect(window.location.search).toBe("?section=general");
 

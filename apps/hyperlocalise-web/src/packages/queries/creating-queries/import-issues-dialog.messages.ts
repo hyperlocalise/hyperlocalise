@@ -180,8 +180,8 @@ export const issueSheetImportDialogMessages = defineMessages({
     description: "System field mapping label for issue type",
   },
   systemFieldLocale: {
-    defaultMessage: "Locale",
-    id: "ehBAg1ZBrW",
+    defaultMessage: "Language",
+    id: "4n4leAKwIh",
     description: "System field mapping label for target locale",
   },
   systemFieldSourcePath: {
@@ -190,8 +190,8 @@ export const issueSheetImportDialogMessages = defineMessages({
     description: "System field mapping label for source path",
   },
   systemFieldSegmentId: {
-    defaultMessage: "Segment ID",
-    id: "ApamhQbkDH",
+    defaultMessage: "String ID",
+    id: "uUqqDnF4Ql",
     description: "System field mapping label for segment ID",
   },
   systemFieldExternalId: {

@@ -144,8 +144,9 @@ export const searchConsoleMessages = defineMessages({
     description: "Disclosure for prototype Search Console metrics",
   },
   liveData: {
-    defaultMessage: "Measured by Google Search Console for {property}, in this locale’s country",
-    id: "I1dAyCV/VO",
+    defaultMessage:
+      "Measured by Google Search Console for {property}, in the country of this language",
+    id: "uEYxjNGAK2",
     description: "Disclosure for live Search Console metrics",
   },
   connectedThroughIntegrations: {

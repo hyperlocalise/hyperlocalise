@@ -145,7 +145,7 @@ describe("WorkspaceAutomationWebflowSettings", () => {
     await user.click(screen.getByRole("checkbox", { name: "Publish pushed locales live" }));
     expectForm({ webflowPublishOnPush: true });
     await user.click(screen.getByLabelText("Existing Webflow translations"));
-    await user.click(await screen.findByRole("option", { name: "Overwrite all locales" }));
+    await user.click(await screen.findByRole("option", { name: "Overwrite all languages" }));
     expectForm({ webflowExistingTranslationPolicy: "overwrite_all" });
   });
 

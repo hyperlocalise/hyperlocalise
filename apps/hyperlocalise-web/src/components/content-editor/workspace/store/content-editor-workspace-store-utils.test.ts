@@ -63,7 +63,7 @@ describe("glossaryTermsForSegment", () => {
           glossaryTerms: [
             {
               id: "seg-term",
-              source: "Segment",
+              source: "String",
               target: "Segmente",
               approved: true,
               forbidden: false,
@@ -74,7 +74,7 @@ describe("glossaryTermsForSegment", () => {
     });
 
     expect(glossaryTermsForSegment(state, "seg-02")).toEqual([
-      { id: "seg-term", source: "Segment", target: "Segmente", approved: true, forbidden: false },
+      { id: "seg-term", source: "String", target: "Segmente", approved: true, forbidden: false },
     ]);
     expect(glossaryTermsForSegment(state, "missing")).toEqual(state.intelligence.glossaryTerms);
   });

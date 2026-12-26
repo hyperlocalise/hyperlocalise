@@ -134,12 +134,12 @@ export const WithActions: Story = {
     actions: (
       <Button type="button" size="compact">
         <PlusIcon data-icon="inline-start" />
-        Issue
+        Query
       </Button>
     ),
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("button", { name: "Issue" })).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Query" })).toBeInTheDocument();
   },
 };
 
@@ -191,7 +191,7 @@ export const FilterMenuOpen: Story = {
     const body = within(canvasElement.ownerDocument.body);
     await userEvent.click(canvas.getByRole("button", { name: "Filter" }));
     await expect(await body.findByRole("menuitem", { name: "Status" })).toBeInTheDocument();
-    await expect(body.getByRole("menuitem", { name: "Locale" })).toBeInTheDocument();
+    await expect(body.getByRole("menuitem", { name: "Language" })).toBeInTheDocument();
     await expect(body.getByRole("menuitem", { name: "Project" })).toBeInTheDocument();
   },
 };
@@ -200,14 +200,14 @@ export const LocaleFilter: Story = {
   play: async ({ canvas, canvasElement, args }) => {
     const body = within(canvasElement.ownerDocument.body);
     await userEvent.click(canvas.getByRole("button", { name: "Filter" }));
-    await userEvent.click(await body.findByRole("menuitem", { name: "Locale" }));
+    await userEvent.click(await body.findByRole("menuitem", { name: "Language" }));
     await userEvent.click(
       await body.findByRole("menuitemcheckbox", { name: /French \(France\)/i }),
     );
 
     await expect(args.onStateChange).toHaveBeenCalledWith({ locale: "fr-FR" });
     await expect(
-      canvas.getByRole("button", { name: "Remove Locale filter" }).parentElement,
+      canvas.getByRole("button", { name: "Remove Language filter" }).parentElement,
     ).toHaveTextContent("fr-FR");
   },
 };
@@ -230,7 +230,7 @@ export const ActiveChips: Story = {
       canvas.getByRole("button", { name: "Remove Priority filter" }).parentElement,
     ).toHaveTextContent("P1");
     await expect(
-      canvas.getByRole("button", { name: "Remove Locale filter" }).parentElement,
+      canvas.getByRole("button", { name: "Remove Language filter" }).parentElement,
     ).toHaveTextContent("de-DE");
     await expect(
       canvas.getByRole("button", { name: "Remove Search filter" }).parentElement,

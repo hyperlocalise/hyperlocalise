@@ -21,8 +21,8 @@ const meta = {
   component: LocalesMenu,
   tags: ["autodocs"],
   args: {
-    name: "Target locales",
-    placeholder: "Target locales",
+    name: "Target languages",
+    placeholder: "Target languages",
     value: ["fr-FR", "de-DE", "ja-JP"],
     sourceLocale: "en-US",
     onValueChange: fn(),
@@ -42,10 +42,10 @@ export const Default: Story = {};
 export const ChooseAndType: Story = {
   args: { value: [] },
   play: async ({ canvas }) => {
-    const field = canvas.getByRole("button", { name: /^Target locales:/ });
+    const field = canvas.getByRole("button", { name: /^Target languages:/ });
     await userEvent.click(field);
     await userEvent.click(await screen.findByRole("option", { name: /fr-FR$/ }));
-    await expect(field).toHaveAccessibleName("Target locales: French (France)");
+    await expect(field).toHaveAccessibleName("Target languages: French (France)");
 
     const search = await screen.findByRole("combobox");
     // The source locale can't be typed either.
@@ -54,6 +54,6 @@ export const ChooseAndType: Story = {
     await userEvent.clear(search);
     await userEvent.type(search, "sw-ug");
     await userEvent.click(await screen.findByRole("option", { name: "Add sw-UG" }));
-    await expect(field).toHaveAccessibleName("Target locales: French (France), Swahili (Uganda)");
+    await expect(field).toHaveAccessibleName("Target languages: French (France), Swahili (Uganda)");
   },
 };

@@ -418,8 +418,8 @@ function formatRouteTitle(intl: IntlShape, key: RouteTitleKey): string {
       });
     case "locales":
       return intl.formatMessage({
-        defaultMessage: "Locales",
-        id: "s+WyHO3V5f",
+        defaultMessage: "Languages",
+        id: "yfDEElRtGe",
         description: "App shell breadcrumb title for the locales page",
       });
     case "members":
