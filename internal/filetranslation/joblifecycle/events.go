@@ -133,8 +133,7 @@ func eventTypes(events []Event) string {
 
 // errorName names an error for a log without its message, which may hold database values.
 func errorName(err error) string {
-	var pgErr *pgconn.PgError
-	if errors.As(err, &pgErr) {
+	if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok {
 		return "postgres_" + pgErr.Code
 	}
 	return fmt.Sprintf("%T", err)

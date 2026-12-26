@@ -43,7 +43,7 @@ func PoolWithConnections(t testing.TB, connections int32) (*pgxpool.Pool, *State
 	config, err := pgxpool.ParseConfig(os.Getenv(EnvDatabaseURL))
 	require.NoError(t, err)
 	config.MaxConns = connections
-	statements := &Statements{heldConnections: heldConnections{off: isBenchmark(t)}}
+	statements := &Statements{off: isBenchmark(t)}
 	return newWatchedPool(t, config, statements), statements
 }
 

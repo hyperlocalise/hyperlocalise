@@ -23,10 +23,10 @@ func BenchmarkDatabaseHarmoniaJoinAtOnce(b *testing.B) {
 		join project_translation_keys k on k.repository_source_file_id = f.id
 		where f.project_id = $1 and f.source_path = 'files/0.json' limit 1`, scope.ProjectID).Scan(&file.FileId, &file.Branch))
 	for _, people := range []int{4, 16, 32} {
-		// Harmonia had 10 connections before it had 16.
-		for _, connections := range []int32{4, 10, 16} {
-			b.Run(fmt.Sprintf("people=%d/connections=%d", people, connections), func(b *testing.B) {
-				pool, _ := testenv.PoolWithConnections(b, connections)
+		// Harmonia loads files on half of its connections: 5 when it had 10, and 8 with 16.
+		for _, loads := range []int32{5, 8} {
+			b.Run(fmt.Sprintf("people=%d/loads=%d", people, loads), func(b *testing.B) {
+				pool, _ := testenv.PoolWithConnections(b, loads)
 				store := harmoniaservice.Store{Pool: pool}
 				for b.Loop() {
 					errs := make([]error, people)

@@ -95,8 +95,7 @@ func (w *videoScanWorker) Process(ctx context.Context, scanID string) lambdalog.
 	if err == nil {
 		return lambdalog.Completed("visual_context_video_scan_completed", "checked", checked, "suggested", suggested)
 	}
-	var permanent permanentError
-	if errors.As(err, &permanent) {
+	if permanent, ok := errors.AsType[permanentError](err); ok {
 		return w.fail(ctx, scan, permanent.code,
 			lambdalog.Refused("visual_context_video_scan_rejected", "match", permanent.code, "error", err.Error()))
 	}

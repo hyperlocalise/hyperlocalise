@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"log/slog"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -40,9 +41,9 @@ func normalizeSourcePath(path string) string {
 // activityFileName is the path's last segment (fileActivityFileName).
 func activityFileName(sourcePath string) string {
 	parts := strings.Split(sourcePath, "/")
-	for i := len(parts) - 1; i >= 0; i-- {
-		if parts[i] != "" {
-			return parts[i]
+	for _, part := range slices.Backward(parts) {
+		if part != "" {
+			return part
 		}
 	}
 	return sourcePath

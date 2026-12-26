@@ -62,7 +62,7 @@ func (q *reportingQuery) rawQuery(breakdowns []reportingBreakdown, defaultGroupB
 	query.groupBy = defaultGroupBy
 	if value, ok := q.raw("groupBy"); ok {
 		query.groupBy = []string{}
-		for _, name := range strings.Split(value, ",") {
+		for name := range strings.SplitSeq(value, ",") {
 			name = strings.TrimSpace(name)
 			if name == "" {
 				continue

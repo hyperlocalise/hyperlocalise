@@ -27,7 +27,7 @@ const laraReasoningTimeout = 80 * time.Second
 
 // laraTranslator is the subset of *lara.Translator the client uses.
 type laraTranslator interface {
-	Translate(text interface{}, source string, target string, opts lara.TranslateOptions) (*lara.TextResult, error)
+	Translate(text any, source string, target string, opts lara.TranslateOptions) (*lara.TextResult, error)
 }
 
 // LaraClient translates through the official Lara Go SDK.
@@ -246,8 +246,7 @@ const (
 )
 
 func laraError(err error) *Error {
-	var apiErr *lara.LaraError
-	if errors.As(err, &apiErr) {
+	if apiErr, ok := errors.AsType[*lara.LaraError](err); ok {
 		return laraHTTPError(apiErr)
 	}
 

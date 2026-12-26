@@ -62,7 +62,7 @@ type LlmTarget struct {
 func BuildLlmDomainTarget(domain string, includeSubdomains bool) LlmTarget {
 	return LlmTarget{
 		Domain:            domain,
-		IncludeSubdomains: boolPtr(includeSubdomains),
+		IncludeSubdomains: new(includeSubdomains),
 		SearchFilter:      "include",
 		SearchScope:       []string{"any"},
 	}
@@ -76,10 +76,6 @@ func BuildLlmKeywordTarget(keyword string) LlmTarget {
 		SearchScope:  []string{"any", "brand_entities"},
 		MatchType:    "word_match",
 	}
-}
-
-func boolPtr(value bool) *bool {
-	return &value
 }
 
 // KeywordDataItem is a keyword metric row from Labs endpoints.

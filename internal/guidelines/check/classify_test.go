@@ -75,7 +75,7 @@ func TestFitClassifyStateDropsOptionalPassages(t *testing.T) {
 	req := Request{Checks: []Field{FieldTarget}, Segments: []Segment{{ID: "s1", Target: "Hi"}}}
 	mandatory := Passage{ID: "m", DocumentID: "d", Text: "short"}
 	optional := make([]Passage, 0, 40)
-	for i := 0; i < 40; i++ {
+	for i := range 40 {
 		optional = append(optional, Passage{ID: "o" + strings.Repeat("x", i+1), DocumentID: "d", Text: strings.Repeat("optional guideline text ", 200)})
 	}
 	passages := append([]Passage{mandatory}, optional...)

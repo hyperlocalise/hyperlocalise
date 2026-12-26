@@ -207,7 +207,7 @@ func BenchmarkPrepareUTF8Dictionary(b *testing.B) {
 	build := func(header string) []byte {
 		var sb strings.Builder
 		sb.WriteString(header)
-		for i := 0; i < words; i++ {
+		for i := range words {
 			fmt.Fprintf(&sb, "café%d/S\n", i)
 		}
 		return []byte(sb.String())

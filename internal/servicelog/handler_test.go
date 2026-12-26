@@ -140,13 +140,13 @@ func TestDatadogLogHandlerConcurrentContextsDoNotCrossContaminate(t *testing.T) 
 	logger := slog.New(newTestDatadogHandler(&lockedWriter{w: &buf}, slog.String("dd.service", "go-svc")))
 
 	ctxs := make([]context.Context, n)
-	for i := 0; i < n; i++ {
+	for i := range n {
 		sc := testSpanContext(t, fmt.Sprintf("%032x", i+1), fmt.Sprintf("%016x", i+1), false)
 		ctxs[i] = trace.ContextWithSpanContext(context.Background(), sc)
 	}
 
 	var wg sync.WaitGroup
-	for i := 0; i < n; i++ {
+	for i := range n {
 		wg.Add(1)
 		go func(i int) {
 			defer wg.Done()

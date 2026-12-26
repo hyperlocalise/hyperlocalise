@@ -74,10 +74,7 @@ func (c *DeepLClient) Translate(ctx context.Context, req Request) (Response, err
 			return Response{RequestCount: requestCount}, err
 		}
 
-		end := start + deeplMaxTextsPerRequest
-		if end > len(req.Sources) {
-			end = len(req.Sources)
-		}
+		end := min(start+deeplMaxTextsPerRequest, len(req.Sources))
 
 		chunkTranslations, err := c.translateChunk(ctx, sourceLang, targetLang, req.Sources[start:end])
 		requestCount++

@@ -148,7 +148,7 @@ func ValidateDocument(doc Document) error {
 func Chunks(doc Document) []Chunk {
 	const maxChunkRunes = 1200
 	chunks := make([]Chunk, 0)
-	for _, paragraph := range strings.Split(strings.ReplaceAll(doc.Content, "\r\n", "\n"), "\n\n") {
+	for paragraph := range strings.SplitSeq(strings.ReplaceAll(doc.Content, "\r\n", "\n"), "\n\n") {
 		remaining := []rune(strings.TrimSpace(paragraph))
 		for len(remaining) > 0 {
 			count := min(len(remaining), maxChunkRunes)
