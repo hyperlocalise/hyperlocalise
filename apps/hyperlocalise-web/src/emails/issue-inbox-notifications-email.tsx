@@ -73,6 +73,8 @@ export type EmailNotificationItem = {
   proposalCount?: number | null;
   /** Jobs that are not done yet in a project with a due date. */
   openJobCount?: number | null;
+  /** Source words of a task that is new to the reader. */
+  wordCount?: number | null;
   dueAt?: string | null;
   previousDueAt?: string | null;
   /** `job_marked_urgent`: its urgent files, when only those are urgent. */
@@ -184,6 +186,7 @@ function Avatar({
 function NotificationRow({ item, copy }: { item: EmailNotificationItem; copy: EmailCopy }) {
   const summary = copy.summary(item);
   if (summary) {
+    const detail = copy.detail(item);
     return (
       <Section style={{ marginBottom: 16 }}>
         <Text style={{ margin: 0, fontSize: 14, lineHeight: "20px", color: TEXT }}>
@@ -191,6 +194,11 @@ function NotificationRow({ item, copy }: { item: EmailNotificationItem; copy: Em
             {summary}
           </Link>
         </Text>
+        {detail ? (
+          <Text style={{ margin: "4px 0 0", fontSize: 14, lineHeight: "20px", color: TEXT }}>
+            {detail}
+          </Text>
+        ) : null}
       </Section>
     );
   }
@@ -383,6 +391,8 @@ export function issueInboxNotificationsPlainText(props: IssueInboxNotificationsE
       const summary = copy.summary(item);
       if (summary) {
         lines.push(`- ${summary}`);
+        const detail = copy.detail(item);
+        if (detail) lines.push(`  ${detail}`);
         continue;
       }
       const words = (parts: string[]) => parts.join("");

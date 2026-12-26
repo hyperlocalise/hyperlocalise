@@ -14,8 +14,10 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   AGENT_MENTION_HREF,
+  EVERYONE_MENTION_HREF,
   extractMentionIdsFromMarkdown,
   mentionHrefForIssue,
+  mentionHrefForTeam,
   mentionHrefForUser,
   parseMentionHref,
 } from "./mention-links";
@@ -45,6 +47,18 @@ describe("markdown mention helpers", () => {
     expect(parseMentionHref(AGENT_MENTION_HREF)).toEqual({ kind: "agent" });
     expect(
       extractMentionIdsFromMarkdown(`[@Hyperlocalise](${AGENT_MENTION_HREF}) where is this?`),
+    ).toEqual({ mentionedUserIds: [], mentionedIssueIds: [] });
+  });
+
+  it("reads everyone and teams, and never as people", () => {
+    const team = mentionHrefForTeam("33333333-3333-4333-8333-333333333333");
+    expect(parseMentionHref(EVERYONE_MENTION_HREF)).toEqual({ kind: "everyone" });
+    expect(parseMentionHref(team)).toEqual({
+      kind: "team",
+      id: "33333333-3333-4333-8333-333333333333",
+    });
+    expect(
+      extractMentionIdsFromMarkdown(`[@Everyone](${EVERYONE_MENTION_HREF}) [@Reviewers](${team})`),
     ).toEqual({ mentionedUserIds: [], mentionedIssueIds: [] });
   });
 

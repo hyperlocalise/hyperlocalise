@@ -82,6 +82,7 @@ export type NotificationRow = {
     stringCount?: number;
     proposalCount?: number;
     openJobCount?: number;
+    wordCount?: number;
     /** `guideline_source_failed`: the guideline. */
     guidelineDocumentId?: string;
     visualWorkflowId?: string;
@@ -266,6 +267,7 @@ export function toEmailItem(
     stringCount: row.payload.stringCount ?? null,
     proposalCount: row.payload.proposalCount ?? null,
     openJobCount: row.payload.openJobCount ?? null,
+    wordCount: row.payload.wordCount ?? null,
     dueAt: row.payload.dueAt ?? null,
     previousDueAt: row.payload.previousDueAt ?? null,
     urgentFiles: row.payload.urgent ? [] : row.payload.urgentFiles?.map((file) => file.path),

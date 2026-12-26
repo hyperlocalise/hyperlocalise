@@ -57,7 +57,7 @@ export function createMarkdownMentionExtension({
               return [];
             }
             const result = await mentions.search(query);
-            return [...result.users, ...result.issues];
+            return [...result.users, ...(result.groups ?? []), ...result.issues];
           },
           command: ({ editor, range, props }) => {
             const label = props.kind === "issue" ? props.title : props.displayName;
@@ -66,7 +66,9 @@ export function createMarkdownMentionExtension({
                 ? mentionHrefForUser(props.userId)
                 : props.kind === "agent"
                   ? AGENT_MENTION_HREF
-                  : mentionHrefForIssue(props.issueId, props.projectId);
+                  : props.kind === "group"
+                    ? props.href
+                    : mentionHrefForIssue(props.issueId, props.projectId);
 
             editor
               .chain()
