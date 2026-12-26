@@ -16,6 +16,7 @@
 import { createContext, useContext, type ReactNode } from "react";
 
 import type { MarkdownMentions } from "@/packages/documents/editing-markdown/mention-links";
+import type { MarkdownImages } from "@/packages/documents/editing-markdown/markdown-editor.types";
 import type { ContentEditorSegmentComment } from "@/packages/strings/describing-strings/string-types";
 
 /**
@@ -26,6 +27,12 @@ import type { ContentEditorSegmentComment } from "@/packages/strings/describing-
 export type ContentEditorCommentThreads = {
   /** Finds the people to mention. */
   mentions: MarkdownMentions;
+  /**
+   * How a picture for a comment on the string is stored. The language is the one the comment will
+   * be in, when that is not the file's: who may open the picture depends on it. Leave it out and
+   * comments take no pictures.
+   */
+  imagesFor?: (segmentId: string, options?: { targetLocale?: string }) => MarkdownImages;
   /** Reopens a resolved thread. Resolving goes through the section's onResolveComment. */
   onReopenComment: (
     segmentId: string,

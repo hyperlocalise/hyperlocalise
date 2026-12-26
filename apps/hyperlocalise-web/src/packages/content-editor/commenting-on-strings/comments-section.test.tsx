@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { act, screen } from "@testing-library/react";
+import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { observable } from "mobx";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -209,7 +209,15 @@ describe("ContentEditorEditorCommentsSection", () => {
 describe("comment threads", () => {
   const onReopenComment = vi.fn();
 
-  function renderThread(comment: Partial<ContentEditorSegmentComment>, canAddComment = true) {
+  const onAddComment = vi.fn();
+  const upload = vi.fn();
+  const imagesFor = vi.fn(() => ({ upload }));
+
+  function renderThread(
+    comment: Partial<ContentEditorSegmentComment>,
+    canAddComment = true,
+    targetLocale?: string,
+  ) {
     const root = {
       id: "thread_1",
       type: "comment",
@@ -224,6 +232,7 @@ describe("comment threads", () => {
         value={{
           mentions: { search: async () => ({ users: [], issues: [] }) },
           onReopenComment,
+          imagesFor,
           canResolve: (thread) => thread.canResolve === true,
         }}
       >
@@ -235,8 +244,9 @@ describe("comment threads", () => {
           isPostingComment={false}
           isResolvingComment={false}
           resolvingCommentId={null}
-          onAddComment={vi.fn()}
+          onAddComment={onAddComment}
           onResolveComment={vi.fn()}
+          targetLocale={targetLocale}
         />
       </ContentEditorCommentThreadsProvider>,
     );
@@ -270,5 +280,52 @@ describe("comment threads", () => {
     expect(onReopenComment).toHaveBeenCalledWith(expect.any(String), "thread_1", {
       targetLocale: "fr",
     });
+  });
+
+  it("sends a comment that is only a picture, once it is uploaded", async () => {
+    let finish: (image: { url: string }) => void = () => {};
+    upload.mockImplementation(() => new Promise((resolve) => (finish = resolve)));
+    renderThread({}, true, "de");
+    const send = screen.getByRole("button", { name: "Add comment" });
+    await screen.findByRole("button", { name: "Add image" });
+    await userEvent.upload(
+      document.querySelector<HTMLInputElement>("[data-markdown-image-input]")!,
+      new File(["png"], "checkout.png", { type: "image/png" }),
+    );
+    expect(imagesFor).toHaveBeenLastCalledWith(expect.any(String), { targetLocale: "de" });
+    expect(send).toBeDisabled();
+    finish({ url: "/api/orgs/acme/files/file_1" });
+    await waitFor(() => expect(send).toBeEnabled());
+    await userEvent.click(send);
+    expect(onAddComment).toHaveBeenCalledWith({
+      text: "![checkout](/api/orgs/acme/files/file_1)",
+      mentionedUserIds: [],
+    });
+  });
+
+  it("holds back a reply until its picture is uploaded, and shows pictures as buttons", async () => {
+    let finish: (image: { url: string }) => void = () => {};
+    upload.mockImplementation(() => new Promise((resolve) => (finish = resolve)));
+    renderThread({ text: "Here: ![cart](/api/orgs/acme/files/file_2)" });
+    expect(await screen.findByRole("button", { name: "Open image: cart" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Reply" }));
+    const send = await screen.findByRole("button", { name: "Send reply" });
+    await waitFor(() =>
+      expect(document.querySelectorAll("li [data-markdown-image-input]")).toHaveLength(1),
+    );
+    await userEvent.upload(
+      document.querySelector<HTMLInputElement>("li [data-markdown-image-input]")!,
+      new File(["png"], "fixed.png", { type: "image/png" }),
+    );
+    expect(send).toBeDisabled();
+    finish({ url: "/api/orgs/acme/files/file_3" });
+    await waitFor(() => expect(send).toBeEnabled());
+    await userEvent.click(send);
+    expect(onAddComment).toHaveBeenCalledWith(
+      expect.objectContaining({
+        text: "![fixed](/api/orgs/acme/files/file_3)",
+        parentCommentId: "thread_1",
+      }),
+    );
   });
 });

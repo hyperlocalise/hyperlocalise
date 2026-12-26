@@ -63,6 +63,20 @@ func (s *EditorTaskScope) Allows(sourcePath, branch, locale string) bool {
 	return ok
 }
 
+// AllowsOnAnyBranch is Allows for something that names no branch, such as a picture in a comment,
+// which stays with its comment when a branch is copied or merged.
+func (s *EditorTaskScope) AllowsOnAnyBranch(sourcePath, locale string) bool {
+	for _, file := range s.files {
+		if file.sourcePath != sourcePath {
+			continue
+		}
+		if _, ok := file.proofreadByLocale[locale]; ok {
+			return true
+		}
+	}
+	return false
+}
+
 // LoadEditorTaskScope reads the files and languages of the open tasks the person owns in the
 // project. It returns nil when they own none.
 func LoadEditorTaskScope(ctx context.Context, db DB, organizationID, userID, projectID string) (*EditorTaskScope, error) {

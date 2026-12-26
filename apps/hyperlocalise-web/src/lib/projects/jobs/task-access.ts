@@ -294,7 +294,7 @@ export async function resolveTaskRouteProjectAccess(
 }
 
 /** The files, and their languages, of the open tasks the person owns in the project. */
-async function loadOwnedTaskFiles(
+export async function loadOwnedTaskFiles(
   auth: ApiAuthContext,
   projectId: string,
 ): Promise<OwnedTaskFile[]> {
