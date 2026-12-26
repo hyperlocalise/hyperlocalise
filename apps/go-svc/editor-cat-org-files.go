@@ -106,21 +106,25 @@ func (api *editorCatAPI) postOrgEditorFile(w http.ResponseWriter, r *http.Reques
 		projectID = &project.ID
 	}
 
-	storedID, _, err := api.insertOrgEditorStoredFile(ctx, actor, projectID, filename, content, contentType)
+	storedID, _, err := api.insertOrgEditorStoredFile(ctx, actor, projectID, filename, content, contentType, map[string]any{"uploadSurface": "markdown_editor"})
 	if err != nil {
 		writeEditorCatError(w, r, "store", err)
 		return
 	}
 
-	editorJSON(ctx, w, http.StatusCreated, map[string]any{
+	editorJSON(ctx, w, http.StatusCreated, orgEditorFileResponse(actor, storedID, filename, contentType, len(content)))
+}
+
+func orgEditorFileResponse(actor editorCatActor, storedID, filename, contentType string, byteSize int) map[string]any {
+	return map[string]any{
 		"file": map[string]any{
 			"id":          storedID,
 			"url":         orgEditorFilePath(actor.OrganizationSlug, storedID),
 			"filename":    filename,
 			"contentType": contentType,
-			"byteSize":    len(content),
+			"byteSize":    byteSize,
 		},
-	})
+	}
 }
 
 func readOrgEditorImageUpload(header *multipart.FileHeader) (content []byte, filename, contentType string, err error) {
@@ -157,6 +161,7 @@ func (api *editorCatAPI) insertOrgEditorStoredFile(
 	filename string,
 	content []byte,
 	contentType string,
+	metadata map[string]any,
 ) (string, string, error) {
 	storedID := "file_" + uuid.NewString()
 	objectKey := fmt.Sprintf(
@@ -175,7 +180,10 @@ func (api *editorCatAPI) insertOrgEditorStoredFile(
 		return "", "", err
 	}
 	sum := sha256.Sum256(content)
-	metaJSON, _ := json.Marshal(map[string]any{"uploadSurface": "markdown_editor"})
+	metaJSON, err := json.Marshal(metadata)
+	if err != nil {
+		return "", "", err
+	}
 	storageURL := fmt.Sprintf("object://%s/%s", ref.LocationID, ref.Key)
 	var projectValue any
 	if projectID != nil {
@@ -219,7 +227,8 @@ func (api *editorCatAPI) serveOrgEditorFile(w http.ResponseWriter, r *http.Reque
 	}
 
 	slug := r.PathValue("organizationSlug")
-	actor, err := api.actorFor(ctx, claims, slug, false)
+	// A vendor opens the pictures in the comments of their open tasks, and nothing else here.
+	actor, err := api.actorFor(ctx, claims, slug, true)
 	if err != nil {
 		writeEditorCatError(w, r, "resolve_actor", err)
 		return
@@ -266,12 +275,13 @@ func (api *editorCatAPI) mayReadOrgEditorFile(ctx context.Context, actor editorC
 	var createdBy *string
 	var projectID *string
 	var role string
+	var commentImage commentImagePlace
 	err := api.Pool.QueryRow(ctx, `
-        select created_by_user_id, project_id, role
+        select created_by_user_id, project_id, role, `+commentImagePlaceSQL+`
         from stored_files
         where id=$1 and organization_id=$2
         limit 1`, fileID, actor.OrganizationID,
-	).Scan(&createdBy, &projectID, &role)
+	).Scan(&createdBy, &projectID, &role, &commentImage.sourcePath, &commentImage.targetLocale)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, nil
 	}
@@ -280,6 +290,9 @@ func (api *editorCatAPI) mayReadOrgEditorFile(ctx context.Context, actor editorC
 	}
 	if role != "asset" {
 		return false, nil
+	}
+	if commentImage.targetLocale != "" && projectID != nil {
+		return api.mayReadCommentImage(ctx, actor, *projectID, commentImage)
 	}
 	if !actor.CanRead() {
 		return false, nil

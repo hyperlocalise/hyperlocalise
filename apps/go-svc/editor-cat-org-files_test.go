@@ -42,6 +42,11 @@ func mustUploadOrgEditorPNG(t *testing.T, api *editorCatAPI, scope *testenv.Scop
 
 func editorCatOrgFileUploadWithType(t *testing.T, api *editorCatAPI, scope *testenv.Scope, filename, contentType string, content []byte) *httptest.ResponseRecorder {
 	t.Helper()
+	return editorCatImageUploadWithType(t, api, scope, orgEditorFilesPath(scope, ""), filename, contentType, content)
+}
+
+func editorCatImageUploadWithType(t *testing.T, api *editorCatAPI, scope *testenv.Scope, path, filename, contentType string, content []byte) *httptest.ResponseRecorder {
+	t.Helper()
 	var body bytes.Buffer
 	writer := multipart.NewWriter(&body)
 	partHeader := make(textproto.MIMEHeader)
@@ -55,7 +60,7 @@ func editorCatOrgFileUploadWithType(t *testing.T, api *editorCatAPI, scope *test
 
 	mux := http.NewServeMux()
 	api.register(mux, stubSessionVerifier{claims: AuthClaims{UserID: scope.WorkOSUserID}})
-	req := httptest.NewRequest(http.MethodPost, orgEditorFilesPath(scope, ""), &body)
+	req := httptest.NewRequest(http.MethodPost, path, &body)
 	req.Header.Set("Content-Type", writer.FormDataContentType())
 	req.AddCookie(&http.Cookie{Name: workOSSessionCookieName, Value: "session"})
 	rec := httptest.NewRecorder()
@@ -190,8 +195,16 @@ func TestEditorCatOrgFiles(t *testing.T) {
 		}, map[string]string{"file": "hero.png"})
 		requireEditorCatError(t, upload, http.StatusForbidden, "organization_access_denied")
 
+		// Their task's own file has its own route, and a picture outside comments has none for them.
 		rec := editorCatRequestScope(f.editor, f.scope, http.MethodGet, orgEditorFilesPath(f.scope, f.storedFileID), "")
-		requireEditorCatError(t, rec, http.StatusForbidden, "organization_access_denied")
+		requireEditorCatError(t, rec, http.StatusNotFound, "file_not_found")
+		for _, project := range []*string{nil, &f.scope.ProjectID} {
+			fileID, _, err := f.editor.insertOrgEditorStoredFile(t.Context(), editorCatActor{OrganizationID: f.scope.OrganizationID, UserID: f.scope.UserID},
+				project, "hero.png", png, "image/png", map[string]any{"uploadSurface": "markdown_editor"})
+			require.NoError(t, err)
+			rec := editorCatRequestScope(f.editor, f.scope, http.MethodGet, orgEditorFilesPath(f.scope, fileID), "")
+			requireEditorCatError(t, rec, http.StatusNotFound, "file_not_found")
+		}
 	})
 
 	t.Run("rejects invalid uploads before storing bytes", func(t *testing.T) {

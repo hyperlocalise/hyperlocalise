@@ -108,6 +108,7 @@ const ContentEditorCommentsView = observer(function ContentEditorCommentsView() 
                 ? () => void review.onAddToIssueSheet?.(segmentId)
                 : undefined
             }
+            targetLocale={focus?.locale}
             variant="inspector"
           />
         </Box>
