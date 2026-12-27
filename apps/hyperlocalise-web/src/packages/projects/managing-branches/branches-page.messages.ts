@@ -46,6 +46,17 @@ export const branchesPageMessages = defineMessages({
     id: "fGJUuFZlem",
     description: "Button that creates a native version branch",
   },
+  creating: {
+    defaultMessage: "Creating the branch",
+    id: "bJMtdZQ+ZF",
+    description: "Shown under the form while a version branch is being created",
+  },
+  creatingSlow: {
+    defaultMessage:
+      "Large branches take a few minutes. You can leave this page, and the branch will still be created.",
+    id: "C0Knp0/x5N",
+    description: "Shown under the form when creating a version branch takes over ten seconds",
+  },
   defaultBadge: {
     defaultMessage: "Default",
     id: "LGcKkLmwVD",
@@ -212,6 +223,17 @@ export const branchesPageMessages = defineMessages({
     defaultMessage: "Merge branch",
     id: "td2ZBe1oRB",
     description: "Confirm button in the merge dialog",
+  },
+  merging: {
+    defaultMessage: "Merging the branch",
+    id: "gwPt4pmpQq",
+    description: "Shown in the merge dialog while a version branch is being merged",
+  },
+  mergingSlow: {
+    defaultMessage:
+      "Large branches take a few minutes. You can leave this page, and the merge will still finish.",
+    id: "dZVw/7kz1i",
+    description: "Shown in the merge dialog when merging a version branch takes over ten seconds",
   },
   cancel: {
     defaultMessage: "Cancel",

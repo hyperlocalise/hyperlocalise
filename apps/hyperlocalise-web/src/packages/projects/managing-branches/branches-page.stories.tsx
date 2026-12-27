@@ -129,6 +129,27 @@ export const MergeDialog: Story = {
   },
 };
 
+export const Creating: Story = {
+  args: { name: "checkout", isCreating: true },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Creating the branch")).toBeInTheDocument();
+  },
+};
+
+export const Merging: Story = {
+  args: {
+    mergeBranch: projectBranchesFeatureFixture,
+    previewCounts: { added: 2, changed: 3, conflicted: 0, removed: 0 },
+    isMerging: true,
+  },
+  play: async () => {
+    const dialog = await within(document.body).findByRole("dialog", {
+      name: "Merge feature-checkout",
+    });
+    await expect(within(dialog).getByText("Merging the branch")).toBeInTheDocument();
+  },
+};
+
 export const MergeDialogLoading: Story = {
   args: {
     mergeBranch: projectBranchesFeatureFixture,
