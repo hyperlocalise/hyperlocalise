@@ -218,7 +218,7 @@ type resourceStore interface {
 	listProjectBranches(context.Context, principal, string) ([]nativeproject.BranchRecord, error)
 	getProjectBranch(context.Context, principal, string, string) (nativeproject.BranchRecord, error)
 	previewBranchMerge(context.Context, principal, string, string, *string) ([]nativeproject.MergeChange, error)
-	mergeProjectBranch(context.Context, principal, string, string, branchMerge) (nativeproject.BranchRecord, error)
+	mergeProjectBranch(context.Context, principal, string, string, branchMerge, string) (nativeproject.BranchRecord, *operations.Operation, error)
 	startBranchMerge(ctx context.Context, actor principal, projectID, name string, merge branchMerge, idempotencyKey string) (operation operations.Operation, replayed bool, err error)
 	getOperation(ctx context.Context, actor principal, id string) (operations.Operation, error)
 	cancelOperation(ctx context.Context, actor principal, id string) (operations.Operation, error)

@@ -189,9 +189,11 @@ func (s apiServer) projectBranchMerge(w http.ResponseWriter, r *http.Request) {
 
 		PropagateRemovals: body.PropagateRemovals,
 	}
+	// The key counts only for a client that asks for an operation, because a repeated request is
+	// answered with one.
+	key := ""
 	if operations.Asked(r) {
-		key, ok := operationKey(w, r)
-		if !ok {
+		if key, ok = operationKey(w, r); !ok {
 			return
 		}
 		operation, replayed, err := s.store.startBranchMerge(r.Context(), p, projectID, name, merge, key)
@@ -199,17 +201,18 @@ func (s apiServer) projectBranchMerge(w http.ResponseWriter, r *http.Request) {
 		case err == nil:
 			writeOperationStarted(w, operation, replayed)
 			return
-		case errors.Is(err, operations.ErrKeyReused):
-			writeError(w, http.StatusUnprocessableEntity, "idempotency_key_reused", "Idempotency-Key was already used with a different request")
-			return
 		case !errors.Is(err, errNoOperations):
-			writeBranchStoreError(w, err, "start branch merge")
+			writeBranchMergeError(w, err, "start branch merge")
 			return
 		}
 	}
-	branch, err := s.store.mergeProjectBranch(r.Context(), p, projectID, name, merge)
+	branch, earlier, err := s.store.mergeProjectBranch(r.Context(), p, projectID, name, merge, key)
 	if err != nil {
-		writeBranchStoreError(w, err, "merge branch")
+		writeBranchMergeError(w, err, "merge branch")
+		return
+	}
+	if earlier != nil {
+		writeOperationStarted(w, *earlier, true)
 		return
 	}
 	writeJSON(w, http.StatusOK, struct {

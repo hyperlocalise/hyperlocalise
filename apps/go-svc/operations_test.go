@@ -97,6 +97,21 @@ func TestBranchOperations(t *testing.T) {
 	require.Equal(t, http.StatusCreated, projectMutationRequest(api, scope, http.MethodPost, branches, map[string]any{"name": "old"}).Code)
 	api.operations = nil
 	require.Equal(t, http.StatusCreated, asyncRequest(t, api, scope, branches, "", map[string]any{"name": "no-queue"}).Code)
+	// A repeated request still gets the first one's answer.
+	keyed := map[string]any{"name": "keyed"}
+	require.Equal(t, http.StatusCreated, asyncRequest(t, api, scope, branches, "keyed", keyed).Code)
+	again := asyncRequest(t, api, scope, branches, "keyed", keyed)
+	require.Equal(t, http.StatusAccepted, again.Code, again.Body.String())
+	require.Equal(t, "true", again.Header().Get("Idempotent-Replayed"))
+	require.Contains(t, again.Body.String(), `"status":"succeeded"`)
+	require.Contains(t, again.Body.String(), `"name":"keyed"`)
+	require.Equal(t, http.StatusUnprocessableEntity, asyncRequest(t, api, scope, branches, "keyed", map[string]any{"name": "x"}).Code)
+
+	onto := map[string]any{"strategy": "use_branch"}
+	require.Equal(t, http.StatusOK, asyncRequest(t, api, scope, branches+"/keyed/merge", "merge", onto).Code)
+	again = asyncRequest(t, api, scope, branches+"/keyed/merge", "merge", onto)
+	require.Equal(t, http.StatusAccepted, again.Code, again.Body.String())
+	require.Contains(t, again.Body.String(), `"name":"main"`)
 }
 
 func TestOperationAccess(t *testing.T) {

@@ -27,7 +27,7 @@ We say "operation" because "job" already means translation work.
 
 An operation is `queued`, `running`, `succeeded`, `failed` or `cancelled`. The last three are final. It has a `result` or an `error` with `code`, `message` and `retryable`. The routes are under `/v1/orgs/{organizationSlug}` in go-svc and under `/v1` in the public API, with the same body.
 
-What cannot work is refused at once with the action's usual error, so `202` means that the request was fine when it was made. A client that does not send `Prefer` gets the answer it always got. Installed Iris apps, the CLI and customers' scripts keep working, and keep the time limit of a request. `Prefer` is only a wish: a service without a queue does the work in the request, so clients handle both answers.
+What cannot work is refused at once with the action's usual error, so `202` means that the request was fine when it was made. A client that does not send `Prefer` gets the answer it always got. Installed Iris apps, the CLI and customers' scripts keep working, and keep the time limit of a request. `Prefer` is only a wish: a service without a queue does the work in the request, so clients handle both answers. It then saves the work as an operation that has succeeded, in the same transaction, so that a repeated `Idempotency-Key` finds it there too.
 
 ### The work
 
