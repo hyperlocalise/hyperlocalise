@@ -23,8 +23,12 @@ import {
   nothingToChange,
   READ_TOOL,
   registerWorkspaceTool,
+  WorkspaceToolError,
   type WorkspaceToolRegistry,
 } from "./workspace-tool";
+
+/** The MCP route is stopped after five minutes, so a longer sync is answered before that. */
+const SYNC_WAIT_MS = 240_000;
 
 const branchField = z.string().trim().min(1).max(128).describe("The branch name.");
 const titleField = z.string().trim().max(256).nullable().optional();
@@ -40,6 +44,7 @@ function branchOf(branch: ProjectBranchRecord) {
     baseBranchId: branch.baseBranchId,
     fileCount: branch.fileCount,
     keyCount: branch.keyCount,
+    lastSyncedAt: branch.lastSyncedAt,
     mergedAt: branch.mergedAt,
   };
 }
@@ -129,7 +134,7 @@ export function registerBranchMcpTools(registry: WorkspaceToolRegistry) {
     {
       title: "Sync a project branch",
       description:
-        "Bring what the parent changed since the last sync into this native branch: new strings, and source text and translations the branch did not change. Strings removed on the branch stay removed. Confirm with the user first.",
+        "Bring what the parent changed since the last sync into this native branch: new strings, and source text and translations the branch did not change. Strings removed on the branch stay removed. A large branch can take minutes. Confirm with the user first.",
       annotations: CHANGE_TOOL,
       input: z.object({
         project: projectField,
@@ -145,14 +150,26 @@ export function registerBranchMcpTools(registry: WorkspaceToolRegistry) {
     async ({ project, branch: name, strategy }, context) => {
       const { client, org, signal } = context;
       const { id } = await resolveProject(context, project);
-      const { branch } = await client.projectBranch.sync(
-        org,
-        id,
-        name,
-        { strategy: strategy ?? "use_base" },
-        { signal },
-      );
-      return { branch: branchOf(branch) };
+      const limit = AbortSignal.timeout(SYNC_WAIT_MS);
+      const { branch: synced } = await client.projectBranch
+        .syncAndWait(
+          org,
+          id,
+          name,
+          { strategy: strategy ?? "use_base" },
+          { signal: AbortSignal.any([signal, limit]) },
+        )
+        .catch((error: unknown) => {
+          if (!limit.aborted) throw error;
+          throw new WorkspaceToolError(
+            "branch_sync_running",
+            "The sync takes longer than four minutes and may still be running. Do not start it again yet. Call branches later: the branch's lastSyncedAt changes when the sync has ended.",
+          );
+        });
+      // The operation's result holds only the branch's ID and name.
+      const { branches } = await client.projectBranch.list(org, id, { signal });
+      const branch = branches.find((candidate) => candidate.id === synced.id);
+      return { branch: branch ? branchOf(branch) : synced };
     },
   );
 

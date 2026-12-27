@@ -191,19 +191,6 @@ export class GoSvcProjectBranchApi {
     );
   }
 
-  sync(
-    organizationSlug: string,
-    projectId: string,
-    branchName: string,
-    body: { strategy: ProjectBranchConflictStrategy },
-    options: GoSvcRequestOptions = {},
-  ) {
-    return this.request.json<{ branch: ProjectBranchRecord }>(
-      branchesPath(organizationSlug, projectId, branchName, "sync"),
-      { method: "POST", body, ...options },
-    );
-  }
-
   /** Syncs a branch of any size from its parent, and returns the branch. */
   syncAndWait(
     organizationSlug: string,

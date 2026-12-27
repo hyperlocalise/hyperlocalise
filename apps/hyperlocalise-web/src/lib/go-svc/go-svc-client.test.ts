@@ -163,7 +163,7 @@ describe("GoSvcClient", () => {
     await client.projectBranch.update("acme", "project-1", "feature/checkout", {
       isProtected: true,
     });
-    await client.projectBranch.sync("acme", "project-1", "feature/checkout", {
+    await client.projectBranch.syncAndWait("acme", "project-1", "feature/checkout", {
       strategy: "use_base",
     });
     await client.projectBranch.previewMerge("acme", "project-1", "feature/checkout");
