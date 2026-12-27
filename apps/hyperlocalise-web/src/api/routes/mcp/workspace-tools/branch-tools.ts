@@ -24,11 +24,12 @@ import {
   READ_TOOL,
   registerWorkspaceTool,
   WorkspaceToolError,
+  type WorkspaceToolContext,
   type WorkspaceToolRegistry,
 } from "./workspace-tool";
 
-/** The MCP route is stopped after five minutes, so a longer sync is answered before that. */
-const SYNC_WAIT_MS = 240_000;
+/** The MCP route is stopped after five minutes, so longer work is answered before that. */
+const BRANCH_WAIT_MS = 240_000;
 
 const branchField = z.string().trim().min(1).max(128).describe("The branch name.");
 const titleField = z.string().trim().max(256).nullable().optional();
@@ -47,6 +48,27 @@ function branchOf(branch: ProjectBranchRecord) {
     lastSyncedAt: branch.lastSyncedAt,
     mergedAt: branch.mergedAt,
   };
+}
+
+/**
+ * Waits for work on a branch that can take minutes, and returns the branch it ended with. `running`
+ * is what the caller is told when the work takes longer than this tool can wait.
+ */
+async function waitForBranch(
+  { client, org, signal }: WorkspaceToolContext,
+  projectId: string,
+  start: (signal: AbortSignal) => Promise<{ branch: { id: string; name: string } }>,
+  running: { code: string; message: string },
+) {
+  const limit = AbortSignal.timeout(BRANCH_WAIT_MS);
+  const { branch: done } = await start(AbortSignal.any([signal, limit])).catch((error: unknown) => {
+    if (!limit.aborted) throw error;
+    throw new WorkspaceToolError(running.code, running.message);
+  });
+  // The operation's result holds only the branch's ID and name.
+  const { branches } = await client.projectBranch.list(org, projectId, { signal });
+  const branch = branches.find((candidate) => candidate.id === done.id);
+  return { branch: branch ? branchOf(branch) : done };
 }
 
 export function registerBranchMcpTools(registry: WorkspaceToolRegistry) {
@@ -74,7 +96,7 @@ export function registerBranchMcpTools(registry: WorkspaceToolRegistry) {
     {
       title: "Create a project branch",
       description:
-        "Create a native project branch, copying files and strings from another active branch. Confirm the name with the user first.",
+        "Create a native project branch, copying files and strings from another active branch. A large branch can take minutes. Confirm the name with the user first.",
       annotations: CREATE_TOOL,
       input: z.object({
         project: projectField,
@@ -86,15 +108,24 @@ export function registerBranchMcpTools(registry: WorkspaceToolRegistry) {
       }),
     },
     async ({ project, name, title, baseBranchName }, context) => {
-      const { client, org, signal } = context;
+      const { client, org } = context;
       const { id } = await resolveProject(context, project);
-      const { branch } = await client.projectBranch.create(
-        org,
+      return waitForBranch(
+        context,
         id,
-        { name, baseBranchName, ...(title === undefined ? {} : { title: title || null }) },
-        { signal },
+        (signal) =>
+          client.projectBranch.createAndWait(
+            org,
+            id,
+            { name, baseBranchName, ...(title === undefined ? {} : { title: title || null }) },
+            { signal },
+          ),
+        {
+          code: "branch_create_running",
+          message:
+            "Creating the branch takes longer than four minutes and may still be running. Do not start it again yet. Call branches later: the branch is in the list when it is ready.",
+        },
       );
-      return { branch: branchOf(branch) };
     },
   );
 
@@ -148,28 +179,25 @@ export function registerBranchMcpTools(registry: WorkspaceToolRegistry) {
       }),
     },
     async ({ project, branch: name, strategy }, context) => {
-      const { client, org, signal } = context;
+      const { client, org } = context;
       const { id } = await resolveProject(context, project);
-      const limit = AbortSignal.timeout(SYNC_WAIT_MS);
-      const { branch: synced } = await client.projectBranch
-        .syncAndWait(
-          org,
-          id,
-          name,
-          { strategy: strategy ?? "use_base" },
-          { signal: AbortSignal.any([signal, limit]) },
-        )
-        .catch((error: unknown) => {
-          if (!limit.aborted) throw error;
-          throw new WorkspaceToolError(
-            "branch_sync_running",
+      return waitForBranch(
+        context,
+        id,
+        (signal) =>
+          client.projectBranch.syncAndWait(
+            org,
+            id,
+            name,
+            { strategy: strategy ?? "use_base" },
+            { signal },
+          ),
+        {
+          code: "branch_sync_running",
+          message:
             "The sync takes longer than four minutes and may still be running. Do not start it again yet. Call branches later: the branch's lastSyncedAt changes when the sync has ended.",
-          );
-        });
-      // The operation's result holds only the branch's ID and name.
-      const { branches } = await client.projectBranch.list(org, id, { signal });
-      const branch = branches.find((candidate) => candidate.id === synced.id);
-      return { branch: branch ? branchOf(branch) : synced };
+        },
+      );
     },
   );
 
@@ -204,7 +232,7 @@ export function registerBranchMcpTools(registry: WorkspaceToolRegistry) {
     {
       title: "Merge a project branch",
       description:
-        "Merge a native branch into its parent, then remove the branch's files. Only what changed on the branch is written; strings removed on it stay on the parent. Run branch_changes first, and confirm with the user. This cannot be undone.",
+        "Merge a native branch into its parent, then remove the branch's files. Only what changed on the branch is written; strings removed on it stay on the parent. A large branch can take minutes. Run branch_changes first, and confirm with the user. This cannot be undone.",
       annotations: CHANGE_ONCE_TOOL,
       input: z.object({
         project: projectField,
@@ -217,10 +245,18 @@ export function registerBranchMcpTools(registry: WorkspaceToolRegistry) {
       }),
     },
     async ({ project, branch: name, strategy }, context) => {
-      const { client, org, signal } = context;
+      const { client, org } = context;
       const { id } = await resolveProject(context, project);
-      const { branch } = await client.projectBranch.merge(org, id, name, { strategy }, { signal });
-      return { branch: branchOf(branch) };
+      return waitForBranch(
+        context,
+        id,
+        (signal) => client.projectBranch.mergeAndWait(org, id, name, { strategy }, { signal }),
+        {
+          code: "branch_merge_running",
+          message:
+            "The merge takes longer than four minutes and may still be running. Do not start it again yet. Call branches later: the branch's status is merged when the merge has ended.",
+        },
+      );
     },
   );
 

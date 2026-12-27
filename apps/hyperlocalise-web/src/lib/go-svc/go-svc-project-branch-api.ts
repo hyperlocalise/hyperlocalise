@@ -95,18 +95,6 @@ export class GoSvcProjectBranchApi {
     );
   }
 
-  create(
-    organizationSlug: string,
-    projectId: string,
-    body: CreateProjectBranchBody,
-    options: GoSvcRequestOptions = {},
-  ) {
-    return this.request.json<{ branch: ProjectBranchRecord }>(
-      branchesPath(organizationSlug, projectId),
-      { method: "POST", body, ...options },
-    );
-  }
-
   /** Creates a branch of any size. Large ones take minutes. */
   createAndWait(
     organizationSlug: string,
@@ -158,19 +146,6 @@ export class GoSvcProjectBranchApi {
     return this.request.json<{ changes: ProjectBranchMergeChange[] }>(
       branchesPath(organizationSlug, projectId, branchName, "merge"),
       { query, ...options },
-    );
-  }
-
-  merge(
-    organizationSlug: string,
-    projectId: string,
-    branchName: string,
-    body: MergeProjectBranchBody,
-    options: GoSvcRequestOptions = {},
-  ) {
-    return this.request.json<{ branch: ProjectBranchRecord }>(
-      branchesPath(organizationSlug, projectId, branchName, "merge"),
-      { method: "POST", body, ...options },
     );
   }
 

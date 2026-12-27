@@ -59,6 +59,15 @@ const BRANCH = {
   fileCount: 1,
   keyCount: 2,
   mergedAt: null,
+  lastSyncedAt: "2026-12-27T00:00:00.000Z",
+};
+const MAIN_BRANCH = {
+  ...BRANCH,
+  id: "branch_0",
+  name: "main",
+  isDefault: true,
+  baseBranchId: null,
+  lastSyncedAt: null,
 };
 const GLOSSARY = {
   id: "glossary_1",
@@ -511,105 +520,102 @@ describe("saved values and long lists in MCP tools", () => {
 });
 
 describe("branch MCP tools", () => {
-  it.each([
-    [
-      "create_branch",
-      { name: "feature", title: "New" },
-      "POST",
-      "",
-      { name: "feature", title: "New" },
-    ],
-    ["update_branch", { branch: "feature", title: null }, "PATCH", "/feature", { title: null }],
-    [
-      "merge_branch",
-      { branch: "feature", strategy: "use_branch" },
-      "POST",
-      "/feature/merge",
-      { strategy: "use_branch" },
-    ],
-  ])("%s", async (tool, args, method, path, body) => {
-    fixture.answer(`${method} ${P}/branches${path}`, { branch: BRANCH });
+  it("changes a branch's title", async () => {
+    fixture.answer(`PATCH ${P}/branches/feature`, { branch: BRANCH });
     const { call } = await fixture.signIn();
-    expect(await call(tool, { project, ...args })).toMatchObject({
+    expect(await call("update_branch", { project, branch: "feature", title: null })).toMatchObject({
       isError: false,
       output: { branch: { name: "feature" } },
     });
-    expect(fixture.sent()).toEqual([{ method, path: `${P}/branches${path}`, body }]);
-  });
-
-  it("waits for a sync that runs in the background", async () => {
-    const branch = { id: BRANCH.id, name: BRANCH.name };
-    const operation = { id: "op_1", type: "branch.sync", error: null };
-    fixture.answer(
-      `POST ${P}/branches/feature/sync`,
-      { operation: { ...operation, status: "queued", result: null } },
-      202,
-    );
-    fixture.answer("GET /operations/op_1", {
-      operation: { ...operation, status: "succeeded", result: { branch } },
-    });
-    const lastSyncedAt = "2026-12-27T00:00:00.000Z";
-    fixture.answer(`GET ${P}/branches`, {
-      branches: [
-        { ...BRANCH, id: "branch_0", name: "main" },
-        { ...BRANCH, lastSyncedAt },
-      ],
-      canManage: true,
-    });
-    const { call } = await fixture.signIn();
-    expect(await call("sync_branch", { project, branch: "feature" })).toEqual({
-      isError: false,
-      output: { branch: { ...BRANCH, lastSyncedAt } },
-    });
     expect(fixture.sent()).toEqual([
-      { method: "POST", path: `${P}/branches/feature/sync`, body: { strategy: "use_base" } },
-      { method: "GET", path: "/operations/op_1", body: undefined },
-      { method: "GET", path: `${P}/branches`, body: undefined },
+      { method: "PATCH", path: `${P}/branches/feature`, body: { title: null } },
     ]);
   });
 
-  it("takes the answer of a sync that was done in the request", async () => {
-    fixture.answer(`POST ${P}/branches/feature/sync`, { branch: BRANCH });
-    fixture.answer(`GET ${P}/branches`, { branches: [BRANCH], canManage: true });
-    const { call } = await fixture.signIn();
-    expect(await call("sync_branch", { project, branch: "feature" })).toMatchObject({
-      isError: false,
-      output: { branch: { name: "feature", keyCount: 2 } },
-    });
-  });
+  describe.each([
+    {
+      tool: "create_branch",
+      args: { name: "feature", title: "New" },
+      path: `${P}/branches`,
+      body: { name: "feature", title: "New" },
+      done: BRANCH,
+      running: "branch_create_running",
+    },
+    {
+      tool: "sync_branch",
+      args: { branch: "feature" },
+      path: `${P}/branches/feature/sync`,
+      body: { strategy: "use_base" },
+      done: BRANCH,
+      running: "branch_sync_running",
+    },
+    {
+      tool: "merge_branch",
+      args: { branch: "feature", strategy: "use_branch" },
+      path: `${P}/branches/feature/merge`,
+      body: { strategy: "use_branch" },
+      // The branch merged into.
+      done: MAIN_BRANCH,
+      running: "branch_merge_running",
+    },
+  ])("$tool", ({ tool, args, path, body, done, running }) => {
+    const operation = { id: "op_1", type: "branch", status: "queued", result: null, error: null };
 
-  it("passes on why a sync failed", async () => {
-    fixture.answer(
-      `POST ${P}/branches/feature/sync`,
-      { error: "forbidden", message: "You cannot manage branches" },
-      403,
-    );
-    const { call } = await fixture.signIn();
-    expect(await call("sync_branch", { project, branch: "feature" })).toEqual({
-      isError: true,
-      output: { error: "forbidden", message: "You cannot manage branches" },
-    });
-  });
-
-  it("stops waiting for a sync before the route is stopped", async () => {
-    fixture.answer(
-      `POST ${P}/branches/feature/sync`,
-      { operation: { id: "op_1", type: "branch.sync", status: "queued", result: null } },
-      202,
-    );
-    const { call } = await fixture.signIn();
-    const timeout = AbortSignal.timeout.bind(AbortSignal);
-    const spy = vi
-      .spyOn(AbortSignal, "timeout")
-      .mockImplementation((ms) => timeout(ms === 240_000 ? 100 : ms));
-    try {
-      expect(await call("sync_branch", { project, branch: "feature" })).toMatchObject({
-        isError: true,
-        output: { error: "branch_sync_running" },
+    it("waits for work that runs in the background", async () => {
+      fixture.answer(`POST ${path}`, { operation }, 202);
+      fixture.answer("GET /operations/op_1", {
+        operation: {
+          ...operation,
+          status: "succeeded",
+          result: { branch: { id: done.id, name: done.name } },
+        },
       });
-    } finally {
-      spy.mockRestore();
-    }
+      fixture.answer(`GET ${P}/branches`, { branches: [MAIN_BRANCH, BRANCH], canManage: true });
+      const { call } = await fixture.signIn();
+      expect(await call(tool, { project, ...args })).toEqual({
+        isError: false,
+        output: { branch: done },
+      });
+      expect(fixture.sent()).toEqual([
+        { method: "POST", path, body },
+        { method: "GET", path: "/operations/op_1", body: undefined },
+        { method: "GET", path: `${P}/branches`, body: undefined },
+      ]);
+    });
+
+    it("takes the answer of work that was done in the request", async () => {
+      fixture.answer(`POST ${path}`, { branch: done });
+      fixture.answer(`GET ${P}/branches`, { branches: [MAIN_BRANCH, BRANCH], canManage: true });
+      const { call } = await fixture.signIn();
+      expect(await call(tool, { project, ...args })).toEqual({
+        isError: false,
+        output: { branch: done },
+      });
+    });
+
+    it("passes on why it failed", async () => {
+      const failure = { error: "forbidden", message: "You cannot manage branches" };
+      fixture.answer(`POST ${path}`, failure, 403);
+      const { call } = await fixture.signIn();
+      expect(await call(tool, { project, ...args })).toEqual({ isError: true, output: failure });
+    });
+
+    it("stops waiting before the route is stopped", async () => {
+      fixture.answer(`POST ${path}`, { operation }, 202);
+      const { call } = await fixture.signIn();
+      const timeout = AbortSignal.timeout.bind(AbortSignal);
+      const spy = vi
+        .spyOn(AbortSignal, "timeout")
+        .mockImplementation((ms) => timeout(ms === 240_000 ? 100 : ms));
+      try {
+        expect(await call(tool, { project, ...args })).toMatchObject({
+          isError: true,
+          output: { error: running },
+        });
+      } finally {
+        spy.mockRestore();
+      }
+    });
   });
 
   it("counts what a merge would change", async () => {
