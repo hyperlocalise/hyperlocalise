@@ -23,7 +23,10 @@ import {
   type UploadFollower,
 } from "./followed-uploads";
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/en/org/acme/jobs" }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ prefetch: () => {} }),
+  usePathname: () => "/en/org/acme/jobs",
+}));
 
 let follower: UploadFollower;
 

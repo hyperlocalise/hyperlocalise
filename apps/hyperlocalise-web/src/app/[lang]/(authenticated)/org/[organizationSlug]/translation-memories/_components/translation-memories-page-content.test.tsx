@@ -45,6 +45,7 @@ const mocks = vi.hoisted(() => ({
 
 // Next.js updates useSearchParams when the address changes through window.history.
 vi.mock("next/navigation", () => ({
+  useRouter: () => ({ prefetch: () => {} }),
   usePathname: () => "/en/org/acme/translation-memories",
   useSearchParams: () =>
     new URLSearchParams(
