@@ -19,8 +19,9 @@ import (
 // One that shares only those is too far from the string to be a useful match.
 //
 // Even so, a memory of millions of entries has tens of thousands that share one of the other words.
-// So for all but short strings, the search first asks for entries that share two of them, and for one
-// only when that finds too few.
+// So for a string that shares a word with that many, the search first asks for entries that share two
+// of them, and for one only when that finds too few. For other strings it asks for one at once: the
+// first search would seldom find enough, and reads the word index as much as the second does.
 const (
 	// commonWordShare is the share of all memory entries a word must be in to be
 	// left out. Rarer words cost little to search.
@@ -34,6 +35,10 @@ const (
 	// closeWordLimit is how many of a string's words, the rarest, are searched two by two. An entry
 	// close to a string of more words shares two of them too.
 	closeWordLimit = 32
+	// manyMatches is how many entries of the searched memories must be expected to match a string's
+	// Search query for the search to ask for two words first. Below it, ranking all of them takes less
+	// time than another search.
+	manyMatches = 5_000
 	// EnoughCandidates is how many entries that share two words are enough to not look for those
 	// that share one.
 	EnoughCandidates = 50
@@ -47,7 +52,8 @@ type RowQuerier interface {
 // WordQueries are the full-text queries for some strings, in their order.
 type WordQueries struct {
 	// Close matches an entry that has two of the string's words, without its most common ones. It is
-	// empty, and matches nothing, for a string with few words.
+	// empty, and matches nothing, for a string with few words, and for one that few entries are
+	// expected to share a word with.
 	Close []string
 	// Search matches an entry that has any of those words. In all but short
 	// strings, a common word that is less than half of the string is too little on its own: the entry
@@ -57,12 +63,15 @@ type WordQueries struct {
 	Rank []string
 }
 
-// LoadWordQueries reads how common words are from the statistics PostgreSQL keeps of
-// memory_entries.search_vector. Before the first ANALYZE there are none, and no word is left out.
-func LoadWordQueries(ctx context.Context, db RowQuerier, sourceTexts []string) (WordQueries, error) {
+// LoadWordQueries builds the queries to search the memories with. It reads how common words are, and
+// how many entries the memories have, from the statistics PostgreSQL keeps of memory_entries. Before
+// the first ANALYZE there are none, no word is left out and no string asks for two words. A memory too
+// small to be in the statistics counts as empty.
+func LoadWordQueries(ctx context.Context, db RowQuerier, memoryIDs, sourceTexts []string) (WordQueries, error) {
 	var positions []int
 	var words []string
-	var common []bool
+	var shares []float64
+	var entries float64
 	err := db.QueryRow(ctx, `
         with common_words as materialized (
             select word, share
@@ -78,9 +87,16 @@ func LoadWordQueries(ctx context.Context, db RowQuerier, sourceTexts []string) (
         )
         select coalesce(array_agg(position order by position, share desc nulls last, word), '{}'),
             coalesce(array_agg(word order by position, share desc nulls last, word), '{}'),
-            coalesce(array_agg(coalesce(share >= $2, false) order by position, share desc nulls last, word), '{}')
+            coalesce(array_agg(coalesce(share, 0)::float8 order by position, share desc nulls last, word), '{}'),
+            coalesce((
+                select sum(memory.share) * (select greatest(reltuples, 0) from pg_class where oid = 'public.memory_entries'::regclass)
+                from pg_stats s
+                cross join lateral unnest(s.most_common_vals::text::text[], s.most_common_freqs) as memory(id, share)
+                where s.schemaname = 'public' and s.tablename = 'memory_entries' and s.attname = 'memory_id'
+                  and memory.id = any($2::text[])
+            ), 0)::float8
         from words`,
-		sourceTexts, commonWordShare).Scan(&positions, &words, &common)
+		sourceTexts, memoryIDs).Scan(&positions, &words, &shares, &entries)
 	if err != nil {
 		return WordQueries{}, err
 	}
@@ -95,20 +111,21 @@ func LoadWordQueries(ctx context.Context, db RowQuerier, sourceTexts []string) (
 			end++
 		}
 		i := positions[start] - 1
-		queries.Close[i], queries.Search[i], queries.Rank[i] = wordQueries(sourceTexts[i], words[start:end], common[start:end])
+		queries.Close[i], queries.Search[i], queries.Rank[i] = wordQueries(sourceTexts[i], words[start:end], shares[start:end], entries)
 		start = end
 	}
 	return queries, nil
 }
 
-// wordQueries builds one string's queries from its distinct words, the most common first.
-func wordQueries(source string, words []string, common []bool) (closest, search, rank string) {
+// wordQueries builds one string's queries from its distinct words, the most common first. shares are
+// the parts of all entries that have each word, and entries is how many the searched memories have.
+func wordQueries(source string, words []string, shares []float64, entries float64) (closest, search, rank string) {
 	quoted := make([]string, len(words))
 	for i, word := range words {
 		quoted[i] = quoteLexeme(word)
 	}
 	commonCount := 0
-	for commonCount < len(words) && common[commonCount] {
+	for commonCount < len(words) && shares[commonCount] >= commonWordShare {
 		commonCount++
 	}
 	leftOut := min(commonCount, len(words)/leftOutWords)
@@ -118,9 +135,17 @@ func wordQueries(source string, words []string, common []bool) (closest, search,
 	}
 
 	var pairs, single []string
-	// The words before each one already ask for it beside them.
-	for i := max(leftOut, len(words)-closeWordLimit); i+1 < len(words); i++ {
-		pairs = append(pairs, beside(quoted[i], quoted[i+1:]))
+	// Only an estimate: an entry with several of the words counts for each, and a word too rare to be
+	// in the statistics counts for none.
+	matches := 0.0
+	for _, share := range shares[leftOut:] {
+		matches += share * entries
+	}
+	if matches >= manyMatches {
+		// The words before each one already ask for it beside them.
+		for i := max(leftOut, len(words)-closeWordLimit); i+1 < len(words); i++ {
+			pairs = append(pairs, beside(quoted[i], quoted[i+1:]))
+		}
 	}
 	for i := leftOut; i < len(words); i++ {
 		if i >= commonCount || 2*utf8.RuneCountInString(words[i]) >= utf8.RuneCountInString(source) {
