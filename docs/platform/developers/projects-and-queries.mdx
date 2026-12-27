@@ -96,6 +96,30 @@ curl --fail-with-body -X POST "https://public-api.hyperlocalise.com/v1/projects/
 
 `strategy` settles conflicted strings. `use_branch` keeps this branch's text and `use_base` keeps the target's. The merge goes onto the parent branch unless you set `targetName`. By default the merged branch's files and strings are removed afterwards. Send `"deleteAfter": false` to keep them; the name then cannot be used for a new branch. Strings this branch removed stay visible on the target unless you send `"propagateRemovals": true`, which hides them there. The response is the branch merged into. Merge the branch's child branches first, or the merge returns `409 has_child_branches`. A branch that is already merged returns `409 cannot_merge_merged_branch`. If people keep saving strings on the two branches during the merge, it returns `409 branch_busy` and merges nothing, so send the request again.
 
+### Merge a large branch
+
+Merging many strings can take longer than the request may. Send `Prefer: respond-async` to start the merge and get an answer at once:
+
+```bash
+curl --fail-with-body -i -X POST "https://public-api.hyperlocalise.com/v1/projects/$PROJECT_ID/branches/release%2F2026-12/merge" \
+    -H "x-api-key: $HYPERLOCALISE_API_KEY" \
+    -H "Content-Type: application/json" \
+    -H "Prefer: respond-async" \
+    -H "Idempotency-Key: merge-release-2026-12" \
+    -d '{"strategy":"use_branch"}'
+```
+
+The `202` response has an `operation`. Its `Location` header says where to read it, and `Retry-After` how many seconds to wait before you do:
+
+```bash
+curl --fail-with-body "https://public-api.hyperlocalise.com/v1/operations/$OPERATION_ID" \
+    -H "x-api-key: $HYPERLOCALISE_API_KEY"
+```
+
+Read it until `status` is `succeeded`, `failed` or `cancelled`. The `result` of a merge names the branch merged into. A failed operation has an `error` with a `code`, a `message`, and `retryable`, which says whether starting it again can help. `POST /v1/operations/{operationId}/cancel` stops it if it has not finished yet, and nothing is merged.
+
+Send the same `Idempotency-Key` when you repeat a request that got no answer. You then get the first request's operation, and the branch is merged once. The key works for 30 days. If the server cannot start an operation, it merges in the request and answers `200` as before, so check the status code. A repeated request still gets `202`, with an operation that has ended.
+
 Reading branches and previewing a merge need `projects:read`. Merging needs `projects:write`, which admins, localization managers and developers hold.
 
 ## List Queries

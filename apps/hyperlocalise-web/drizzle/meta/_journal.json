@@ -2598,6 +2598,13 @@
       "when": 1798292256809,
       "tag": "0371_translation_key_project_key",
       "breakpoints": true
+    },
+    {
+      "idx": 372,
+      "version": "7",
+      "when": 1798318788894,
+      "tag": "0372_operations",
+      "breakpoints": true
     }
   ]
 }

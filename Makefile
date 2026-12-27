@@ -91,6 +91,11 @@ build-eval-lambda: ## build the eval Lambda bootstrap binary
 	@mkdir -p dist/eval-lambda
 	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o dist/eval-lambda/bootstrap ./apps/eval-lambda
 
+.PHONY: build-operations-lambda
+build-operations-lambda: ## build the operations Lambda bootstrap binary
+	@mkdir -p dist/operations-lambda
+	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o dist/operations-lambda/bootstrap ./apps/operations-lambda
+
 .PHONY: check-build-public-api
 check-build-public-api: ## check standalone public API service build
 	@go build -o /dev/null ./apps/public-api
