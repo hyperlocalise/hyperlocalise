@@ -118,7 +118,7 @@ curl --fail-with-body "https://public-api.hyperlocalise.com/v1/operations/$OPERA
 
 Read it until `status` is `succeeded`, `failed` or `cancelled`. The `result` of a merge names the branch merged into. A failed operation has an `error` with a `code`, a `message`, and `retryable`, which says whether starting it again can help. `POST /v1/operations/{operationId}/cancel` stops it if it has not finished yet, and nothing is merged.
 
-Send the same `Idempotency-Key` when you repeat a request that got no answer. You then get the first request's operation, and the branch is merged once. The key works for 30 days. If the server cannot start an operation, it merges in the request and answers `200` as before, so check the status code.
+Send the same `Idempotency-Key` when you repeat a request that got no answer. You then get the first request's operation, and the branch is merged once. The key works for 30 days. If the server cannot start an operation, it merges in the request and answers `200` as before, so check the status code. A repeated request still gets `202`, with an operation that has ended.
 
 Reading branches and previewing a merge need `projects:read`. Merging needs `projects:write`, which admins, localization managers and developers hold.
 
