@@ -2609,8 +2609,15 @@
     {
       "idx": 373,
       "version": "7",
-      "when": 1798341573611,
-      "tag": "0373_live_preview_urls",
+      "when": 1798341572475,
+      "tag": "0373_translation_progress_counts",
+      "breakpoints": true
+    },
+    {
+      "idx": 374,
+      "version": "7",
+      "when": 1798344971395,
+      "tag": "0374_live_preview_urls",
       "breakpoints": true
     }
   ]

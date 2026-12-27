@@ -100,7 +100,7 @@ func branchHandlers(connect func(context.Context) (*pgxpool.Pool, error), object
 		defer pool.Close()
 		return branchops.Handlers(pool, objects)[run.Type](ctx, run)
 	}
-	return map[string]operations.Handler{branchops.TypeCreate: handle, branchops.TypeMerge: handle}
+	return map[string]operations.Handler{branchops.TypeCreate: handle, branchops.TypeMerge: handle, branchops.TypeSync: handle}
 }
 
 func openDatabase(ctx context.Context, secrets secretstore.API, secretConfig secretstore.Config, maxConns int32) (*pgxpool.Pool, error) {

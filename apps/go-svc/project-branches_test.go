@@ -1380,7 +1380,7 @@ func TestProjectBranchSyncKeepsWorkOnBothSides(t *testing.T) {
 					updated_at = now() where id = $1`, f.mainKey)
 			f.exec(`update project_translations set text = 'Total final', updated_at = now() where translation_key_id = $1`, f.mainKey)
 		}}
-		_, err := nativeproject.SyncBranch(t.Context(), pool, f.scope.ProjectID, "feature", "use_base")
+		_, err := nativeproject.SyncBranch(t.Context(), pool, nativeproject.SyncBranchInput{ProjectID: f.scope.ProjectID, Name: "feature", Strategy: "use_base"})
 		require.NoError(t, err)
 		require.True(t, edited)
 		source, text := read()
@@ -1422,7 +1422,7 @@ func TestProjectBranchSyncKeepsWorkOnBothSides(t *testing.T) {
 		require.Equal(t, "Total", source)
 		require.Equal(t, "Total fr", text)
 
-		_, err = nativeproject.SyncBranch(t.Context(), f.scope.Pool, f.scope.ProjectID, "second", "use_base")
+		_, err = nativeproject.SyncBranch(t.Context(), f.scope.Pool, nativeproject.SyncBranchInput{ProjectID: f.scope.ProjectID, Name: "second", Strategy: "use_base"})
 		require.NoError(t, err)
 		source, text = read()
 		require.Equal(t, "Order total", source)
@@ -1501,7 +1501,7 @@ func TestProjectBranchesWorkWithoutTheSyncedKeysTables(t *testing.T) {
 	})
 	require.NoError(t, err)
 	addKey("main", "promo", "1 minute")
-	_, err = nativeproject.SyncBranch(ctx, tx, scope.ProjectID, "feature", "use_base")
+	_, err = nativeproject.SyncBranch(ctx, tx, nativeproject.SyncBranchInput{ProjectID: scope.ProjectID, Name: "feature", Strategy: "use_base"})
 	require.NoError(t, err)
 	require.Equal(t, []string{"promo", "total"}, keys("feature"))
 	addKey("feature", "banner", "2 minutes")
