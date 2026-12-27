@@ -120,6 +120,9 @@ type editorCatPagination struct {
 	ReturnedCount int  `json:"returnedCount"`
 	TotalCount    int  `json:"totalCount"`
 	HasMore       bool `json:"hasMore"`
+	// IsTotalPartial is true on a page read by its place after a string, which does not count the
+	// list. TotalCount is then only the rows up to this page's end, and one more when HasMore.
+	IsTotalPartial bool `json:"isTotalPartial,omitempty"`
 	// WordCount is the source words of every string that matches a search or filter, on this page
 	// or not. It is left out when nothing narrows the queue: file-progress has the whole file's.
 	WordCount *int `json:"wordCount,omitempty"`
@@ -196,13 +199,18 @@ type editorCatQueueQuery struct {
 	// repetitionMatches are the keys whose source text repeats, when the filter asks about
 	// Repetitions. queueScope reads them.
 	repetitionMatches []pgtype.UUID
+	// nearby are the only strings a search has to look in, when pageAfter reads them for a page.
+	nearby []pgtype.UUID
 	// textCollation is the PostgreSQL collation that a sort by text follows. listKeys and
 	// findNextUntranslated look it up; it is empty for the other sorts.
 	textCollation string
 	// wholeWord leaves out a match of search inside a longer word.
-	wholeWord   bool
-	offset      int
-	limit       int
+	wholeWord bool
+	offset    int
+	limit     int
+	// afterID is the last string of the page before this one, when the reader has it. offset still
+	// says where the page starts, for the lists that cannot start at a string.
+	afterID     pgtype.UUID
 	sourcePaths []string
 	// grouped collapses identical source strings into one representative segment.
 	grouped bool
@@ -285,6 +293,7 @@ func parseEditorCatQueueQuery(values url.Values) (editorCatQueueQuery, error) {
 		advancedFilter:       advancedFilter,
 		offset:               offset,
 		limit:                limit,
+		afterID:              parseEditorCatAfterID(values.Get("afterId")),
 		sourcePaths:          sourcePaths,
 		grouped:              trimEditorCat(values.Get("grouped")) == "true",
 		branch:               branch,
@@ -324,6 +333,7 @@ func (api *editorCatAPI) loadQueue(r *http.Request, actor editorCatActor, projec
 		"queue_sort", query.queueSort,
 		"limit", query.limit,
 		"offset", query.offset,
+		"has_after", query.afterID.Valid,
 		"has_search", query.search != "",
 		"whole_word", query.wholeWord,
 		"match_any", query.advancedFilter.matchesAny(),
@@ -465,12 +475,13 @@ func (api *editorCatAPI) loadTextFileQueue(r *http.Request, actor editorCatActor
 		}
 	}
 	pagination := editorCatPagination{
-		Offset:        query.offset,
-		Limit:         query.limit,
-		ReturnedCount: len(keys),
-		TotalCount:    size.rows,
-		HasMore:       query.offset+len(keys) < size.rows,
-		WordCount:     size.words,
+		Offset:         query.offset,
+		Limit:          query.limit,
+		ReturnedCount:  len(keys),
+		TotalCount:     size.rows,
+		HasMore:        query.offset+len(keys) < size.rows,
+		IsTotalPartial: size.isPartial,
+		WordCount:      size.words,
 	}
 	return editorCatQueueFile{
 		sourceFileID:           sourceFileID,
@@ -534,12 +545,13 @@ func (api *editorCatAPI) loadAllFilesQueue(r *http.Request, actor editorCatActor
 		return editorCatQueueFile{}, err
 	}
 	pagination := editorCatPagination{
-		Offset:        query.offset,
-		Limit:         query.limit,
-		ReturnedCount: len(keys),
-		TotalCount:    size.rows,
-		HasMore:       query.offset+len(keys) < size.rows,
-		WordCount:     size.words,
+		Offset:         query.offset,
+		Limit:          query.limit,
+		ReturnedCount:  len(keys),
+		TotalCount:     size.rows,
+		HasMore:        query.offset+len(keys) < size.rows,
+		IsTotalPartial: size.isPartial,
+		WordCount:      size.words,
 	}
 	return editorCatQueueFile{
 		SourcePath:             "*",
@@ -893,6 +905,10 @@ func searchEditorCatKeys(ctx context.Context, tx pgx.Tx, organizationID, project
 		args = append(args, *sourceFileID)
 	} else {
 		args = append(args, query.branch)
+	}
+	if query.nearby != nil {
+		args = append(args, query.nearby)
+		scope += ` and s.id=any($6::uuid[])`
 	}
 	rows, err := tx.Query(ctx, `
         select s.id`+allText+`
@@ -1292,8 +1308,11 @@ func countEditorCatQueueKeysSQL(query editorCatQueueQuery, scope editorCatQueueS
 type editorCatQueueSize struct {
 	// rows is its strings, or its groups when it is grouped.
 	rows int
-	// words is the source words of those rows. Nil when no search or filter narrows the queue.
+	// words is the source words of those rows. Nil when no search or filter narrows the queue, or
+	// when isPartial.
 	words *int
+	// isPartial is true when rows is counted only up to the page, and one more when others follow it.
+	isPartial bool
 }
 
 func editorCatQueueIsFiltered(query editorCatQueueQuery) bool {
@@ -1343,9 +1362,18 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
 		return nil, editorCatQueueSize{}, err
 	}
 	defer func() { _ = tx.Rollback(r.Context()) }()
-	scope, err := api.queueScope(r.Context(), tx, actor, project, query, sourceFileID, includeSourcePath)
-	if err != nil {
-		return nil, editorCatQueueSize{}, err
+	var scope editorCatQueueScope
+	var pageAfter []pgtype.UUID
+	startsAfterString := false
+	if editorCatQueueReadsAfter(query) {
+		if pageAfter, scope, startsAfterString, err = api.pageAfter(r.Context(), tx, actor, project, query, sourceFileID, includeSourcePath); err != nil {
+			return nil, editorCatQueueSize{}, err
+		}
+	}
+	if !startsAfterString {
+		if scope, err = api.queueScope(r.Context(), tx, actor, project, query, sourceFileID, includeSourcePath); err != nil {
+			return nil, editorCatQueueSize{}, err
+		}
 	}
 	if query.textCollation, err = editorCatQueueTextCollation(r.Context(), tx, project, query); err != nil {
 		return nil, editorCatQueueSize{}, err
@@ -1396,7 +1424,7 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
 	// against all translations again for each file on the way there. A page far from the start would
 	// load the columns of every row before it, so it is found like a sorted one.
 	isFiltered := editorCatQueueIsFiltered(query)
-	countsApart := query.queueSort == "file_order" && !isFiltered && !query.grouped
+	countsApart := query.queueSort == "file_order" && !isFiltered && !query.grouped && !startsAfterString
 	readsInOrder := countsApart && query.offset < editorCatDeepOffset
 	if readsInOrder && !includeSourcePath {
 		listSQL = `
@@ -1443,6 +1471,14 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
         select ` + selectCols + `, ` + sizeCols + `
         from project_translation_keys k` + join + order.join + `
         where k.id = any(array(select id from page))
+        order by ` + order.by()
+	}
+	if startsAfterString {
+		listArgs = []any{pageAfter}
+		listSQL = `
+        select ` + selectCols + `, ` + noSizeCols + `
+        from project_translation_keys k` + join + `
+        where k.id = any($1::uuid[])
         order by ` + order.by()
 	}
 	// Counting every string of a large project is most of the work of opening it, so people who open
@@ -1531,17 +1567,26 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
 	if err := tx.SendBatch(r.Context(), batch).Close(); err != nil {
 		return nil, editorCatQueueSize{}, err
 	}
+	hasRowAfterPage := startsAfterString && len(segments) > query.limit
+	if hasRowAfterPage {
+		segments = segments[:query.limit]
+	}
 	// A page past the end has no row to carry the length.
 	isPastEnd := len(segments) == 0 && query.offset > 0
-	if countsApart {
+	if startsAfterString {
+		total = query.offset + len(segments)
+		if hasRowAfterPage {
+			total++
+		}
+	} else if countsApart {
 		total = countedApart
 	} else if isPastEnd {
 		if total, err = countEditorCatQueueKeys(r.Context(), tx, query, scope); err != nil {
 			return nil, editorCatQueueSize{}, err
 		}
 	}
-	var size editorCatQueueSize
-	if isFiltered {
+	size := editorCatQueueSize{isPartial: startsAfterString}
+	if isFiltered && !startsAfterString {
 		if isPastEnd || uncounted > 0 {
 			if words, err = countEditorCatQueueWords(r.Context(), tx, query, scope); err != nil {
 				return nil, editorCatQueueSize{}, err

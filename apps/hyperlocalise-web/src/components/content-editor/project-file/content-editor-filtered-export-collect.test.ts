@@ -214,6 +214,7 @@ describe("collectCatFilteredExportRows", () => {
     });
     expect(fetchProjectFileContentEditorQueuePageMock.mock.calls[1]?.[0]).toMatchObject({
       offset: 2,
+      afterId: "k2",
       limit: 1,
       phraseScanPage: 2,
       phraseScanSkip: 4,

@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+"use client";
+
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { useIntl } from "react-intl";
@@ -17,7 +19,7 @@ import { useIntl } from "react-intl";
 import { LoadError } from "@/components/ui/load-error";
 import { PageShell } from "@/components/ui/page-shell";
 import { Skeleton } from "@/components/ui/skeleton";
-import { storedFileAppUrl } from "@/lib/file-storage/stored-file-app-url";
+import { storedFileAppUrl } from "@/lib/file-storage/stored-file-app-path";
 import { withGoSvcErrorReason } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { uxAuditLocaleOf, uxAuditMarkets } from "@/lib/ux-audit/markets";
