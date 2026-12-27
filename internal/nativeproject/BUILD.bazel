@@ -14,6 +14,7 @@ go_library(
         "branch-messages.go",
         "branch-queries.go",
         "branch-settings.go",
+        "branch-sync.go",
         "branch-synced-keys.go",
         "branch-unchanged.go",
         "branch_three_way.go",
