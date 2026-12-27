@@ -254,6 +254,8 @@ The tools below act with your own workspace role, team, project and language acc
 | `merge_branch`   | Merge a branch into its parent and remove its files. Cannot be undone |
 | `delete_branch`  | Delete an active branch and its unmerged work                         |
 
+Creating, syncing or merging a large branch can take minutes. After four minutes the tool answers with `branch_create_running`, `branch_sync_running` or `branch_merge_running`, and the work goes on. The message says how to see in `branches` that it has ended.
+
 ### Project setup
 
 | Tool                      | Description                                                                                   |

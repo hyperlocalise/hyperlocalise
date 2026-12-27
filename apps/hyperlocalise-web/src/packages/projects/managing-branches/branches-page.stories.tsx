@@ -137,6 +137,7 @@ export const Creating: Story = {
 };
 
 export const Merging: Story = {
+  tags: ["!autodocs"],
   args: {
     mergeBranch: projectBranchesFeatureFixture,
     previewCounts: { added: 2, changed: 3, conflicted: 0, removed: 0 },
@@ -159,6 +160,8 @@ export const MergeDialogLoading: Story = {
 
 /** The dialog stays open until the branch is synced, which takes minutes for a large one. */
 export const SyncDialogRunning: Story = {
+  // An open dialog that cannot be closed would cover the documentation page.
+  tags: ["!autodocs"],
   args: {
     syncBranch: projectBranchesFeatureFixture.name,
     isSyncing: true,

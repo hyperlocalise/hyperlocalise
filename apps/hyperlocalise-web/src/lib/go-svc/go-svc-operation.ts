@@ -22,6 +22,9 @@ export type GoSvcOperation<T> = {
   error: { code: string; message: string; retryable: boolean } | null;
 };
 
+/** The action started, but how it ended cannot be read. It may still succeed. */
+export const OPERATION_STATUS_UNKNOWN = "operation_status_unknown";
+
 const DEFAULT_WAIT_SECONDS = 2;
 /** Reads that may fail in a row before the caller hears of it, about a minute without a network. */
 const MAX_FAILED_READS = 10;
@@ -76,9 +79,18 @@ export async function runOperation<T>(
       ({ operation } = (await readAnswer(response, signal)) as { operation: GoSvcOperation<T> });
       failedReads = 0;
     } catch (error) {
+      if (signal?.aborted) {
+        throw error;
+      }
       failedReads += 1;
       if (!isPassing(error) || failedReads >= MAX_FAILED_READS) {
-        throw error;
+        // Not the read's own error: it would say that the action failed.
+        throw new GoSvcClientError({
+          code: OPERATION_STATUS_UNKNOWN,
+          message:
+            "The connection was lost while waiting. The work may still finish, so check the result before you start it again.",
+          cause: error,
+        });
       }
     }
   }

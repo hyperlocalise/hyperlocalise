@@ -615,6 +615,46 @@ describe("branch MCP tools", () => {
       expect(await call(tool, { project, ...args })).toEqual({ isError: true, output: failure });
     });
 
+    it("says that the work may go on when its progress cannot be read", async () => {
+      fixture.answer(`POST ${path}`, { operation }, 202);
+      fixture.answer("GET /operations/op_1", { error: "forbidden", message: "No access" }, 403);
+      const { call } = await fixture.signIn();
+      expect(await call(tool, { project, ...args })).toMatchObject({
+        isError: true,
+        output: { error: running },
+      });
+    });
+
+    it("reports finished work when listing the branches stalls until the limit", async () => {
+      const branch = { id: done.id, name: done.name };
+      fixture.answer(
+        `POST ${path}`,
+        { operation: { ...operation, status: "succeeded", result: { branch } } },
+        202,
+      );
+      const { call } = await fixture.signIn();
+      const goSvc = globalThis.fetch;
+      vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) =>
+        (init?.method ?? "GET") === "GET" && new Request(input).url.endsWith(`${P}/branches`)
+          ? new Promise((_, reject) => {
+              init?.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+            })
+          : goSvc(input, init),
+      );
+      const timeout = AbortSignal.timeout.bind(AbortSignal);
+      const spy = vi
+        .spyOn(AbortSignal, "timeout")
+        .mockImplementation((ms) => timeout(ms === 240_000 ? 100 : ms));
+      try {
+        expect(await call(tool, { project, ...args })).toEqual({
+          isError: false,
+          output: { branch },
+        });
+      } finally {
+        spy.mockRestore();
+      }
+    });
+
     it("stops waiting before the route is stopped", async () => {
       fixture.answer(`POST ${path}`, { operation }, 202);
       const { call } = await fixture.signIn();

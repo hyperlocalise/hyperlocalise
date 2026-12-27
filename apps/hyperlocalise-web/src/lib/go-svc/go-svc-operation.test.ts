@@ -153,6 +153,30 @@ describe("runOperation", () => {
     await expect(create(vi.fn().mockResolvedValueOnce(response))).rejects.toMatchObject({ code });
   });
 
+  it("does not call the action failed when its status can no longer be read", async () => {
+    const forbidden = vi
+      .fn()
+      .mockResolvedValueOnce(answer(202, operation("running"), "1"))
+      .mockResolvedValueOnce(answer(403, { error: "forbidden", message: "No access." }));
+    const refused = expect(create(forbidden)).rejects.toMatchObject({
+      code: "operation_status_unknown",
+      cause: { code: "forbidden" },
+    });
+    await vi.advanceTimersByTimeAsync(1_000);
+    await refused;
+
+    const offline = vi
+      .fn()
+      .mockResolvedValueOnce(answer(202, operation("running"), "1"))
+      .mockRejectedValue(new TypeError("Failed to fetch"));
+    const lost = expect(create(offline)).rejects.toMatchObject({
+      code: "operation_status_unknown",
+      cause: { code: "network_error" },
+    });
+    await vi.advanceTimersByTimeAsync(60_000);
+    await lost;
+  });
+
   it("stops waiting when aborted", async () => {
     const controller = new AbortController();
     const fetchMock = vi.fn().mockResolvedValueOnce(answer(202, operation("queued"), "9"));

@@ -12,6 +12,8 @@
  */
 import { z } from "zod";
 
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
+import { OPERATION_STATUS_UNKNOWN } from "@/lib/go-svc/go-svc-operation";
 import type { ProjectBranchRecord } from "@/lib/go-svc/go-svc-project-branch-api";
 
 import { resolveProject } from "./workspace-resolvers";
@@ -51,23 +53,36 @@ function branchOf(branch: ProjectBranchRecord) {
 }
 
 /**
+ * What an agent is told when this tool cannot say how the work ended. `ended` is how `branches`
+ * shows that it is done. Merged branches stay in that list and their names can be used again, so
+ * it must say whether it means an active branch.
+ */
+function stillRunning(code: string, work: string, ended: string) {
+  return new WorkspaceToolError(
+    code,
+    `${work} has not ended yet, or its progress could not be read. It goes on without this call, so do not start it again now. Call branches later: ${ended} If that has not happened after fifteen minutes, it may have failed. Tell the user before you start it again.`,
+  );
+}
+
+/**
  * Waits for work on a branch that can take minutes, and returns the branch it ended with. `running`
- * is what the caller is told when the work takes longer than this tool can wait.
+ * is what the caller is told when the work outlasts this tool, or can no longer be followed.
  */
 async function waitForBranch(
   { client, org, signal }: WorkspaceToolContext,
   projectId: string,
   start: (signal: AbortSignal) => Promise<{ branch: { id: string; name: string } }>,
-  running: { code: string; message: string },
+  running: WorkspaceToolError,
 ) {
   const limit = AbortSignal.timeout(BRANCH_WAIT_MS);
-  const { branch: done } = await start(AbortSignal.any([signal, limit])).catch((error: unknown) => {
-    if (!limit.aborted) throw error;
-    throw new WorkspaceToolError(running.code, running.message);
+  const untilLimit = AbortSignal.any([signal, limit]);
+  const { branch: done } = await start(untilLimit).catch((error: unknown) => {
+    const isUnknown = error instanceof GoSvcClientError && error.code === OPERATION_STATUS_UNKNOWN;
+    throw limit.aborted || isUnknown ? running : error;
   });
   // The operation's result holds only the branch's ID and name. The work is done, so a list that
-  // fails must not make it look as if it did not work.
-  const branches = await client.projectBranch.list(org, projectId, { signal }).then(
+  // fails or stalls must not make it look as if it did not work.
+  const branches = await client.projectBranch.list(org, projectId, { signal: untilLimit }).then(
     (answer) => answer.branches,
     () => [],
   );
@@ -124,11 +139,11 @@ export function registerBranchMcpTools(registry: WorkspaceToolRegistry) {
             { name, baseBranchName, ...(title === undefined ? {} : { title: title || null }) },
             { signal },
           ),
-        {
-          code: "branch_create_running",
-          message:
-            "Creating the branch takes longer than four minutes and may still be running. Do not start it again yet. Call branches later: the branch is in the list when it is ready.",
-        },
+        stillRunning(
+          "branch_create_running",
+          "Creating the branch",
+          "it is ready when the list has an active branch with this name.",
+        ),
       );
     },
   );
@@ -196,11 +211,11 @@ export function registerBranchMcpTools(registry: WorkspaceToolRegistry) {
             { strategy: strategy ?? "use_base" },
             { signal },
           ),
-        {
-          code: "branch_sync_running",
-          message:
-            "The sync takes longer than four minutes and may still be running. Do not start it again yet. Call branches later: the branch's lastSyncedAt changes when the sync has ended.",
-        },
+        stillRunning(
+          "branch_sync_running",
+          "The sync",
+          `it is done when the active branch's lastSyncedAt is later than ${new Date().toISOString()}.`,
+        ),
       );
     },
   );
@@ -255,11 +270,11 @@ export function registerBranchMcpTools(registry: WorkspaceToolRegistry) {
         context,
         id,
         (signal) => client.projectBranch.mergeAndWait(org, id, name, { strategy }, { signal }),
-        {
-          code: "branch_merge_running",
-          message:
-            "The merge takes longer than four minutes and may still be running. Do not start it again yet. Call branches later: the branch's status is merged when the merge has ended.",
-        },
+        stillRunning(
+          "branch_merge_running",
+          "The merge",
+          "it is done when no active branch has this name any more.",
+        ),
       );
     },
   );
