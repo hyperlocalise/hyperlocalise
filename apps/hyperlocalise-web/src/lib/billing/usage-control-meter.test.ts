@@ -57,7 +57,7 @@ async function inWorkspace(
     organizationId: string;
     /** Charges the same operation every time, as a retry does. */
     charge: (extra?: Partial<Charge>) => ReturnType<typeof trackAiCreditUsageInAutumn>;
-    recordMeterOnly: () => ReturnType<typeof recordMeterOnlyAiUsage>;
+    recordMeterOnly: (extra?: Partial<Charge>) => ReturnType<typeof recordMeterOnlyAiUsage>;
     trackTokens: ReturnType<typeof vi.fn<NonNullable<Charge["trackTokens"]>>>;
     outbox: () => Promise<(typeof schema.usageOutbox.$inferSelect)[]>;
     usageEvent: () => Promise<typeof schema.usageEvents.$inferSelect | undefined>;
@@ -90,7 +90,10 @@ async function inWorkspace(
           trackTokens,
           ...extra,
         }),
-      recordMeterOnly: () => recordMeterOnlyAiUsage(usage),
+      recordMeterOnly: (extra) =>
+        recordMeterOnlyAiUsage({ ...usage, ...extra } as Parameters<
+          typeof recordMeterOnlyAiUsage
+        >[0]),
       outbox: () =>
         tx
           .select()
@@ -357,6 +360,39 @@ describe("AI usage that was free before the meter", () => {
         status: "tracking_succeeded",
         amountUsd: null,
       });
+    });
+  });
+
+  it("is charged once when a second attempt splits into other records", async () => {
+    await inWorkspace(async ({ recordMeterOnly, outbox, parentOperationKey }) => {
+      flag.on = true;
+      await recordMeterOnly();
+      const longer = { inputTokens: 170_001, outputTokens: 10, totalTokens: 170_011 };
+      expect(await recordMeterOnly({ tokenUsage: longer })).toMatchObject({ ok: true });
+
+      expect((await outbox()).map((row) => row.operationKey)).toEqual([
+        `${parentOperationKey}:ai_tokens`,
+      ]);
+    });
+  });
+
+  it("keeps nothing when the meter refuses the record, so a retry can record it", async () => {
+    await inWorkspace(async ({ recordMeterOnly, outbox, usageEvent }) => {
+      flag.on = true;
+      const refused = await recordMeterOnly({
+        meter: {
+          lineItemId: "media.video",
+          unit: "second",
+          quantity: -1,
+          modelId: "google/veo-3.1-generate-001",
+        },
+      });
+      expect(refused).toMatchObject({ ok: false });
+      expect(await outbox()).toEqual([]);
+      expect(await usageEvent()).toBeUndefined();
+
+      expect(await recordMeterOnly()).toMatchObject({ ok: true });
+      expect(await outbox()).toHaveLength(1);
     });
   });
 });

@@ -414,13 +414,24 @@ export async function recordMeterOnlyAiUsage(
 
   const result = await (input.db ?? db).transaction(
     async (tx): Promise<Result<InsertedUsageEvent, UsageControlError>> => {
+      // The row comes first: a repeated attempt can split into other record keys, so only the row
+      // tells that the operation is already recorded.
+      const inserted = await insertUsageEvent(
+        { ...event, db: tx },
+        chargedByMeter(input.credentialSource),
+      );
+      if (!inserted.ok || !inserted.value.createdAt) return inserted;
+
       const recorded = await recordAiUsage(tx, {
         ...input,
         operationKey,
         projectId: projectIdOf(input),
       });
-      if (!recorded.ok) return recorded;
-      return insertUsageEvent({ ...event, db: tx }, chargedByMeter(input.credentialSource));
+      if (!recorded.ok) {
+        await tx.delete(schema.usageEvents).where(eq(schema.usageEvents.id, inserted.value.id));
+        return recorded;
+      }
+      return inserted;
     },
   );
   if (!result.ok) return result;
