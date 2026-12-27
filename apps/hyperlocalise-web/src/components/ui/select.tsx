@@ -53,6 +53,7 @@ const TRIGGER_VARIANTS = {
 const CONTENT_WIDTHS = {
   trigger: "w-(--anchor-width) min-w-36",
   content: "w-max min-w-68 max-w-[min(22rem,calc(100vw-2rem))]",
+  contentLarge: "w-max min-w-68 max-w-[min(28rem,calc(100vw-2rem))]",
   wide: "w-88 max-w-(--available-width)",
 } as const;
 
@@ -175,7 +176,10 @@ function SelectContent({
   alignItemWithTrigger,
   ...props
 }: SlotProps<typeof SDK.SelectContent> & {
-  /** `trigger` matches the trigger, `content` fits the options, `wide` suits a searchable list. */
+  /**
+   * `trigger` matches the trigger, `content` fits the options, `contentLarge` leaves them more room,
+   * and `wide` suits a searchable list.
+   */
   width?: keyof typeof CONTENT_WIDTHS;
   /** Shortens a long list that would otherwise fill the height of the screen. */
   maxHeight?: "medium" | "large";

@@ -22,6 +22,7 @@ import type { ContentEditorWorkspaceState } from "@/packages/strings/describing-
 import { ContentEditorWorkspaceProvider } from "@/components/content-editor/workspace/content-editor-workspace-context";
 
 import { ContentEditorPageChromeSync } from "./content-editor-page-chrome-sync";
+import type { ContentEditorPageBack } from "./content-editor-page-header";
 import { ContentEditorPageShell, type ContentEditorPageActions } from "./content-editor-page-shell";
 import type { ContentEditorPageChromeSnapshot } from "./content-editor-page-store";
 
@@ -32,7 +33,7 @@ export function ContentEditorPageRoot({
   initialSearch,
   usesServerQueueFilter = true,
   chrome,
-  backHref,
+  back,
   actions,
   headerTrailing,
   banners,
@@ -46,7 +47,7 @@ export function ContentEditorPageRoot({
   /** The page's workspace fetches each queue filter from the server. */
   usesServerQueueFilter?: boolean;
   chrome: ContentEditorPageChromeSnapshot;
-  backHref: string;
+  back?: ContentEditorPageBack;
   actions: ContentEditorPageActions;
   headerTrailing?: ReactNode;
   banners?: ReactNode;
@@ -63,7 +64,7 @@ export function ContentEditorPageRoot({
     >
       <ContentEditorPageChromeSync {...chrome} />
       <ContentEditorPageShell
-        backHref={backHref}
+        back={back}
         actions={actions}
         headerTrailing={headerTrailing}
         banners={banners}
