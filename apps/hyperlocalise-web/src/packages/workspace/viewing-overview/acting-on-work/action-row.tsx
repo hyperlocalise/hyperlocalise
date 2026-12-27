@@ -17,6 +17,7 @@ import { useIntl } from "react-intl";
 
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text, Title } from "@/components/ui/typography";
 
@@ -49,6 +50,9 @@ export function OverviewActionRow({
   status,
   statusTone = tone,
   action,
+  mark,
+  button,
+  notice,
   renderLink,
 }: {
   icon: Icon;
@@ -58,6 +62,12 @@ export function OverviewActionRow({
   status?: ReactNode;
   statusTone?: OverviewRowTone;
   action?: OverviewRowAction | null;
+  /** What just happened to the row, beside its title. */
+  mark?: ReactNode;
+  /** A button before the action. It keeps its place, and focus, when the action goes. */
+  button?: ReactNode;
+  /** Why the button failed, under the row. */
+  notice?: ReactNode;
   renderLink: OverviewLinkRenderer;
 }) {
   const intl = useIntl();
@@ -77,7 +87,7 @@ export function OverviewActionRow({
   return (
     <li
       aria-labelledby={titleId}
-      className="flex flex-col gap-3 rounded-xl border border-border bg-card px-3.5 py-3 sm:flex-row sm:items-center sm:gap-3.5"
+      className="flex flex-col gap-3 rounded-xl border border-border bg-card px-3.5 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3.5"
     >
       <div className="flex min-w-0 flex-1 items-center gap-3.5">
         <IconTile tone={tone === "neutral" ? "subtle" : tone}>
@@ -93,6 +103,7 @@ export function OverviewActionRow({
           >
             {title}
           </Title>
+          {mark}
           {detail ? (
             <Text size="small" wrapStyle="pretty" breakBehavior="anywhere" tone="subtle">
               {detail}
@@ -100,14 +111,15 @@ export function OverviewActionRow({
           ) : null}
         </Rows>
       </div>
-      {status || linkProps ? (
+      {status || linkProps || button ? (
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 sm:justify-end">
           <span className={cn("text-sm font-medium tabular-nums", STATUS_CLASSES[statusTone])}>
             {status}
           </span>
-          {linkProps ? (
-            <span className="flex justify-end sm:min-w-[136px]">
-              {action?.external ? (
+          {button || linkProps ? (
+            <span className="flex items-center justify-end gap-2 sm:min-w-[136px]">
+              {button}
+              {linkProps && action?.external ? (
                 <a
                   href={linkProps.href}
                   target="_blank"
@@ -117,13 +129,14 @@ export function OverviewActionRow({
                 >
                   {action.label}
                 </a>
-              ) : (
+              ) : linkProps ? (
                 renderLink({ ...linkProps, children: action?.label })
-              )}
+              ) : null}
             </span>
           ) : null}
         </div>
       ) : null}
+      {notice ? <Box width="full">{notice}</Box> : null}
     </li>
   );
 }
