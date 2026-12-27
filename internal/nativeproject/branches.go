@@ -480,7 +480,8 @@ func checkMergeBranch(ctx context.Context, db DB, input MergeBranchInput) (sourc
 // deleteAfter defaults to true, which removes the source branch's files and keys after moving
 // their history (revisions, comments and issue links) onto the matching strings of the target. The source
 // branch's screenshots always move to the target. It returns the screenshot images a merge
-// replaced, which the caller deletes from object storage.
+// replaced, which the caller deletes from object storage, also when there is an error: the merge may
+// be saved when only the read after it failed.
 //
 // A string that somebody saves while the merge runs makes it start over, so that the save is
 // compared too. After a few tries it returns branch_busy, and nothing is merged.
@@ -564,16 +565,17 @@ func mergeBranchOnce(ctx context.Context, pool Pool, input MergeBranchInput) (Br
 	if err := tx.Commit(ctx); err != nil {
 		return BranchRecord{}, nil, err
 	}
+	// The merge is saved, so the images are returned whatever happens now.
 	refreshed, err := findByID(ctx, pool, target.ID)
 	if err != nil {
-		return BranchRecord{}, nil, err
+		return BranchRecord{}, removed, err
 	}
 	if refreshed == nil {
-		return BranchRecord{}, nil, branchErr("branch_not_found")
+		return BranchRecord{}, removed, branchErr("branch_not_found")
 	}
 	record, err := recordWithCounts(ctx, pool, input.ProjectID, *refreshed)
 	if err != nil {
-		return BranchRecord{}, nil, err
+		return BranchRecord{}, removed, err
 	}
 	return record, removed, nil
 }
