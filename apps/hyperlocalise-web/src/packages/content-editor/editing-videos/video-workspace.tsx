@@ -34,7 +34,6 @@ import { Rows } from "@/components/ui/layout/rows";
 import { Shortcut } from "@/components/ui/shortcuts/shortcut";
 import { Spinner } from "@/components/ui/spinner";
 import { Text } from "@/components/ui/typography";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/primitives/cn";
@@ -59,6 +58,7 @@ import type { VideoRefinementRequests } from "./video-refinement-requests";
 import { VideoStage } from "./video-stage";
 import { videoSourceFieldId } from "./video-text-list";
 import { inTimeOrder, isAtMoment, videoTextState } from "./video-text-state";
+import { useSoundPeaks } from "./use-sound-peaks";
 import { VideoTimeline } from "./video-timeline";
 import { videoWorkspaceMessages as messages } from "./video-workspace.messages";
 
@@ -114,7 +114,7 @@ export function ContentEditorVideoWorkspace(props: {
   const [tab, setTab] = useState("text");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [time, setTime] = useState(0);
-  const [duration, setDuration] = useState(0);
+  const [durations, setDurations] = useState({ source: 0, target: 0 });
   const [isPlaying, setIsPlaying] = useState(false);
   const [hasSound, setHasSound] = useState(true);
   const [showFrames, setShowFrames] = useState(true);
@@ -131,6 +131,10 @@ export function ContentEditorVideoWorkspace(props: {
     setMediaErrors((current) => ({ ...current, target: false }));
     if (targetSrc) setView("target");
   }
+  // A translation may be longer, and people have to reach its end.
+  const duration = Math.max(durations.source, targetSrc ? durations.target : 0);
+  const sourceSound = useSoundPeaks(sourceSrc);
+  const targetSound = useSoundPeaks(targetSrc);
   const dirty = !refinements.isApplied;
   const busy = props.isBusy || generating || extracting || refinements.status === "loading";
   const hasLoadFailed = refinements.failure === "load" || refinements.failure === "conflict";
@@ -140,7 +144,7 @@ export function ContentEditorVideoWorkspace(props: {
   const displaySource = view === "source" || !targetSrc;
   const activeRole: VideoRole = displaySource ? "source" : "target";
   const comparison = props.sourcePaneVisible && Boolean(targetSrc);
-  const canCompare = Boolean(sourceSrc && !displaySource && !comparison);
+  const canCompare = Boolean(sourceSrc && !displaySource);
   const compare = useHoldToCompare(canCompare);
   const stateOf = (element: VideoTextElement) => (targetSrc ? videoTextState(element) : null);
   // Also what people saved earlier and never generated.
@@ -171,6 +175,15 @@ export function ContentEditorVideoWorkspace(props: {
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [losesWork]);
+
+  // The original is heard as well as seen while people compare. Side by side it is only heard.
+  useEffect(() => {
+    const [source, target] = [sourceRef.current, targetRef.current];
+    if (!compare.held || !isPlaying || !source || !target) return;
+    source.currentTime = target.currentTime;
+    source.play().catch(() => undefined);
+    return () => source.pause();
+  }, [compare.held, isPlaying]);
 
   const videoOf = (role: VideoRole) => (role === "source" ? sourceRef : targetRef).current;
 
@@ -223,9 +236,17 @@ export function ContentEditorVideoWorkspace(props: {
     });
     focusField(videoSourceFieldId(listId, element.id), element.id, true);
   }
+  function play(role: VideoRole) {
+    // It can't play when the file is broken, which the video itself reports.
+    videoOf(role)
+      ?.play()
+      .catch(() => setIsPlaying(false));
+  }
+  /** Goes on at the same moment, and keeps playing. */
   function changeView(value: VideoRole) {
-    seek(time);
+    seek(videoOf(activeRole)?.currentTime ?? time);
     setView(value);
+    if (isPlaying) play(value);
   }
   function togglePlaying() {
     const video = videoOf(activeRole);
@@ -235,8 +256,7 @@ export function ContentEditorVideoWorkspace(props: {
       return;
     }
     videoOf(displaySource ? "target" : "source")?.pause();
-    // It can't play when the file is broken, which the video itself reports.
-    void video.play().catch(() => undefined);
+    play(activeRole);
   }
   function updateTime(role: VideoRole, currentTime: number) {
     if (activeRole !== role) return;
@@ -372,20 +392,8 @@ export function ContentEditorVideoWorkspace(props: {
         className={
           comparison ? undefined : cn("[grid-area:1/1]", isPeeking ? "z-10" : !active && "hidden")
         }
-        action={
-          comparison ? (
-            <Button
-              size="xs"
-              variant={active ? "secondary" : "ghost"}
-              aria-pressed={active}
-              onClick={() => changeView(role)}
-            >
-              {intl.formatMessage(source ? messages.listenOriginal : messages.listenTranslation)}
-            </Button>
-          ) : null
-        }
         isLoading={!source && props.isLoading}
-        isMuted={!active || !hasSound}
+        isMuted={!hasSound || !(compare.held ? source : active)}
         startTime={time}
         hasFailed={mediaErrors[role]}
         overlay={
@@ -409,7 +417,7 @@ export function ContentEditorVideoWorkspace(props: {
             />
           ) : null
         }
-        onDuration={source || !sourceSrc ? setDuration : undefined}
+        onDuration={(seconds) => setDurations((current) => ({ ...current, [role]: seconds }))}
         onFrameReady={source ? () => setLoadedSource(true) : undefined}
         onPlayingChange={(playing) => {
           if (active) setIsPlaying(playing);
@@ -457,19 +465,6 @@ export function ContentEditorVideoWorkspace(props: {
               constrainChildren={false}
             >
               <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
-                <Tabs
-                  value={displaySource ? "source" : "target"}
-                  onValueChange={(value) => changeView(value === "source" ? "source" : "target")}
-                >
-                  <TabsList aria-label={intl.formatMessage(messages.viewTabs)}>
-                    <TabsTrigger value="source">
-                      {intl.formatMessage(messages.original)}
-                    </TabsTrigger>
-                    <TabsTrigger value="target" disabled={!targetSrc}>
-                      {intl.formatMessage(messages.translated)}
-                    </TabsTrigger>
-                  </TabsList>
-                </Tabs>
                 {draft.elements.length ? (
                   <Button
                     size="xs"
@@ -482,7 +477,7 @@ export function ContentEditorVideoWorkspace(props: {
                     )}
                   </Button>
                 ) : null}
-                {canCompare ? (
+                {canCompare && !comparison ? (
                   <Button
                     size="xs"
                     variant="ghost"
@@ -530,6 +525,10 @@ export function ContentEditorVideoWorkspace(props: {
               isPlaying={isPlaying}
               hasSound={hasSound}
               disabled={!duration || extracting}
+              original={{ locale: props.sourceLocale, sound: sourceSound }}
+              translation={targetSrc ? { locale: targetLocale, sound: targetSound } : null}
+              heard={displaySource || compare.held ? "original" : "translation"}
+              onHeardChange={(heard) => changeView(heard === "original" ? "source" : "target")}
               elements={draft.elements}
               stateOf={stateOf}
               onSeek={seek}

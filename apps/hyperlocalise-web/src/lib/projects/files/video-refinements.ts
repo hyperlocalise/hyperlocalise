@@ -132,9 +132,3 @@ export function videoRefinementInstructions(draft: VideoRefinements): string {
     .filter(Boolean)
     .join("\n\n");
 }
-/** Such as 01:05.5. Rounds down, but 1.4 seconds, which a computer keeps as 1.3999, is 1.4. */
-export function videoTimecode(seconds: number): string {
-  const tenths = Number.isFinite(seconds) ? Math.floor(Math.max(0, seconds) * 10 + 1e-6) : 0;
-  const twoDigits = (value: number) => value.toString().padStart(2, "0");
-  return `${twoDigits(Math.floor(tenths / 600))}:${twoDigits(Math.floor(tenths / 10) % 60)}.${tenths % 10}`;
-}

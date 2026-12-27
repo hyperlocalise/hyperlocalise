@@ -14,7 +14,7 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { sampleAiCost } from "@/components/ui/ai-cost.fixture";
-import { expect, fn, userEvent, waitFor } from "storybook/test";
+import { expect, fireEvent, fn, userEvent, waitFor } from "storybook/test";
 
 import {
   EMPTY_VIDEO_REFINEMENTS,
@@ -106,7 +106,7 @@ export const Translated: Story = {};
 export const FramesAndMarks: Story = {
   play: async ({ canvas }) => {
     const mark = await canvas.findByRole("button", {
-      name: "Texts 3–4, at 00:06.0: Needs update",
+      name: "Texts 3–4, at 0:06.0: Needs update",
     });
     await userEvent.click(mark);
     const third = canvas.getByRole("textbox", { name: "Exact replacement 3 (de)" });
@@ -118,7 +118,7 @@ export const FramesAndMarks: Story = {
     const frame = canvas.getByRole("button", { name: "Select text layer 4: Needs update" });
     await expect(frame).toHaveFocus();
     await expect(frame).toHaveAttribute("aria-pressed", "true");
-    await userEvent.click(canvas.getByRole("button", { name: "Go to text 5, at 00:10.0" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Go to text 5, at 0:10.0" }));
     await expect(
       canvas.queryByRole("button", { name: "Select text layer 4: Needs update" }),
     ).toBeNull();
@@ -169,6 +169,20 @@ export const HoldToCompare: Story = {
     await expect(original()).toBeVisible();
     await user.keyboard("{/s}");
     await expect(original()).toBeNull();
+  },
+};
+
+/** The other language comes at the same moment. */
+export const SwitchLanguage: Story = {
+  tags: ["!autodocs"],
+  play: async ({ canvas }) => {
+    const playhead = canvas.getByRole("slider", { name: "Video playhead" });
+    await waitFor(() => expect(playhead).toBeEnabled(), { timeout: 5000 });
+    await fireEvent.change(playhead, { target: { value: "6" } });
+    await userEvent.click(canvas.getByRole("radio", { name: "English" }));
+    await expect(canvas.getByRole("region", { name: "Original" })).toBeVisible();
+    await expect(canvas.queryByRole("region", { name: "Translated" })).toBeNull();
+    await expect(playhead).toHaveValue("6");
   },
 };
 

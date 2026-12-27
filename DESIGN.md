@@ -512,6 +512,14 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Example: [`image-text-list.tsx`](apps/hyperlocalise-web/src/packages/content-editor/editing-images/image-text-list.tsx) and [`video-text-list.tsx`](apps/hyperlocalise-web/src/packages/content-editor/editing-videos/video-text-list.tsx).
   <!-- 2026-12-25: picked "List beside" over "On the picture" and "Rows below" in a prototype for images, and over "Timeline" and "Scene by scene" for videos; the quote is from 2026-12-24 -->
 
+- **Sound looks the same everywhere: the original above a line and its translation below it, on one time scale ([`SoundWave`](apps/hyperlocalise-web/src/components/ui/sound-wave.tsx)). The original is grey and the translation has its speaker's color. What people hear is strong and the other is pale. Amber is what is still heard after the original has ended, with the length in words beside it. A sound on its own is on both sides of the line.**
+  Why: translators check whether the new speech starts, pauses and ends with the original, and two waves on one line show that before they press Play.
+  - Nothing starts by itself, and one sound plays at a time. Changing the language keeps the moment and goes on playing. Holding S gives the original.
+  - Times are `mediaTime`: 0:12.3 in editors and 0:12 elsewhere. Waves, marks and times run left to right in right-to-left languages too.
+  - Every wave that people can move through is a slider, so the arrow keys work and screen readers say the time.
+  Example: [`video-timeline.tsx`](apps/hyperlocalise-web/src/packages/content-editor/editing-videos/video-timeline.tsx).
+  <!-- 2026-12-27: picked "A. Mirror" over two tracks and length bars in a prototype -->
+
 - **List and editor screens with views, filters, and display controls always compose `ViewToolbar` (`apps/hyperlocalise-web/src/components/ui/view-toolbar.tsx`) instead of building per-screen header bars.**
   Why: keeps view switching, saved views, filtering, and display options consistent across workspace screens.
 - **A list has one Filter button and one menu, never a filter dialog. The menu starts with a search over fields and values, then the fields people use every day, a line, and the rest (`secondary` on a category). A value applies as soon as it is picked.**
