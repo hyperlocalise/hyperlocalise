@@ -167,6 +167,7 @@ describe("translation memory settings", () => {
   useE2eBrowser();
 
   // @journey tm.settings
+  // @journey editor.suggest.memory.related
   it(
     "HL-1641: borrows a match from a related language once a rule says so, and changes no entry",
     async () => {

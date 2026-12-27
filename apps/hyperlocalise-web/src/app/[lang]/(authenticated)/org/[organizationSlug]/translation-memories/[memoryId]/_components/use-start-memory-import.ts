@@ -16,6 +16,7 @@ import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 
+import { fetchReportingSent, type SentBytes } from "@/lib/file-storage/fetch-reporting-sent";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import {
@@ -53,11 +54,14 @@ export function useStartMemoryImport({
     file,
     options,
     newMemory,
+    onSent,
   }: {
     file: File;
     options?: MemoryImportOptions;
     /** The memory was made for an earlier import, so cancelling this one may delete it too. */
     newMemory?: boolean;
+    /** Called as the bytes leave the browser. */
+    onSent?: SentBytes;
   }) => {
     const format = memoryImportFormatFromFilename(file.name);
     if (!format) {
@@ -112,7 +116,8 @@ export function useStartMemoryImport({
         .cancelImport(organizationSlug, memoryId, { attemptId: upload.attemptId })
         .catch(() => undefined);
     };
-    const uploaded = await fetch(upload.upload.url, {
+    const send = onSent ? fetchReportingSent(onSent) : fetch;
+    const uploaded = await send(upload.upload.url, {
       method: upload.upload.method,
       headers,
       // BodyInit takes ArrayBuffer but not Uint8Array under this TS DOM lib.

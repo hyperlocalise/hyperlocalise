@@ -16,9 +16,9 @@ import { defineMessages } from "react-intl";
 
 export const jobSourceFilesMessages = defineMessages({
   noTargetLocaleForTaskFile: {
-    defaultMessage: "No target language is available for this task file.",
-    id: "lLRmTTJSRR",
-    description: "Error when opening CAT without a target locale for a task file",
+    defaultMessage: "No target language is available for this job file.",
+    id: "515N3w0v5X",
+    description: "Error when opening CAT without a target locale for a job file",
   },
   fileCantOpenInContentEditor: {
     defaultMessage: "This file can’t be opened in the Content Editor.",

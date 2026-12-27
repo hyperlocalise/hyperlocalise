@@ -48,8 +48,8 @@ export const addTeamMemberDialogMessages = defineMessages({
   },
   vendorDescription: {
     defaultMessage:
-      "This is a vendor team. The person will see only the tasks given to them, or as its Manager the team's tasks too, and will be removed from their other teams.",
-    id: "P7qMEBwvFk",
+      "This is a vendor team. The person will see only the jobs given to them, or as its Manager the team's jobs too, and will be removed from their other teams.",
+    id: "zmzDisxxpw",
     description: "Description of the add team member dialog for a vendor team",
   },
   search: {

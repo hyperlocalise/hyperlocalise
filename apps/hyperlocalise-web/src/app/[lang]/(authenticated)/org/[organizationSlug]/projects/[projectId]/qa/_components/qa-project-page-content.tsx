@@ -63,6 +63,7 @@ import { qaMessages as m } from "@/packages/qa/reviewing-findings/qa.messages";
 import { qaScanMessages } from "@/packages/qa/following-scans/qa-scan.messages";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
+import { useIsUnconfirmed } from "@/lib/harmonia/use-is-unconfirmed";
 import { livePollInterval, useProjectStatusChanges } from "@/lib/harmonia/use-project-status";
 import { createProjectQaReportClient } from "@/lib/qa/qa-report-client";
 import type { ProjectQaFinding } from "@/packages/qa/reviewing-findings/qa-finding";
@@ -199,6 +200,8 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
     void queryClient.invalidateQueries({ queryKey: workspaceQaReportsQueryKey(organizationSlug) });
   }, [latestRevision, organizationSlug, queryClient]);
   const settings = list.data?.settings;
+  // A change of one check saves them all, so it must not start from an earlier visit's checks.
+  const isSettingsOld = useIsUnconfirmed(listKey);
   // A link from a finding on the workspace page opens the settings at its check.
   const requestedCheck = useSearchParams().get("settings");
   useEffect(() => {
@@ -564,7 +567,7 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
       <QaSettingsDialog
         store={pageStore.settings}
         hasGuidelineCheck={workspaceFeatureFlags.knowledge}
-        settings={settings}
+        settings={settings && isSettingsOld ? { ...settings, canManageSchedule: false } : settings}
         findingsByCheck={report?.status === "succeeded" ? report.summary.byCheckType : undefined}
         isSaving={settingsMutation.isPending}
         isError={settingsMutation.isError}

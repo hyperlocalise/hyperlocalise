@@ -14,6 +14,7 @@ import { initLogger, log as evlog } from "evlog";
 import type { DrainFn, LogLevel, LoggerConfig } from "evlog";
 
 import { readLogContext } from "@/lib/log-context-source";
+import { safeLogText } from "@/lib/safe-error-log-fields";
 import { errorToLogObject, isError } from "@/lib/serialize-error-for-log";
 
 export { serializeErrorForLog } from "@/lib/serialize-error-for-log";
@@ -163,6 +164,42 @@ const REDACTION_KEYS = new Set(
   ),
 );
 
+/**
+ * Fields that name a customer, their people, files or repositories. Log the record's ID instead:
+ * these are redacted only so that a mistake doesn't reach the logs.
+ */
+const NAME_KEYS = new Set(
+  [
+    "accountLogin",
+    "branch",
+    "branchName",
+    "displayName",
+    "fileName",
+    "filePath",
+    "firstName",
+    "fullName",
+    "imageName",
+    "lastName",
+    "organizationName",
+    "organizationSlug",
+    "originalFilename",
+    "outputFile",
+    "projectName",
+    "repositoryFullName",
+    "repositoryName",
+    "sourceFilename",
+    "sourcePath",
+    "stringKey",
+    "teamName",
+    "teamSlug",
+    "workspaceName",
+    "workspaceSlug",
+  ].map((key) => key.toLowerCase()),
+);
+
+/** Fields that hold an error message someone already took out of its error. */
+const MESSAGE_KEYS = new Set(["cause", "causemessage", "err", "error", "errormessage", "message"]);
+
 type LogBindings = Record<string, unknown>;
 type LogInput = string | Error | LogBindings;
 type LogMethod = (input: LogInput, messageOrContext?: unknown, ...args: unknown[]) => void;
@@ -230,13 +267,20 @@ function sanitizeValue(value: unknown, seen = new WeakSet<object>()): unknown {
 
   const sanitized: LogBindings = {};
   for (const [key, nestedValue] of Object.entries(value)) {
-    sanitized[key] = REDACTION_KEYS.has(key.toLowerCase())
-      ? REDACTED
-      : sanitizeValue(nestedValue, seen);
+    sanitized[key] = sanitizeField(key.toLowerCase(), nestedValue, seen);
   }
 
   seen.delete(value);
   return sanitized;
+}
+
+function sanitizeField(key: string, value: unknown, seen: WeakSet<object>): unknown {
+  if (REDACTION_KEYS.has(key) || (typeof value === "string" && NAME_KEYS.has(key))) {
+    return REDACTED;
+  }
+  return typeof value === "string" && MESSAGE_KEYS.has(key)
+    ? safeLogText(value)
+    : sanitizeValue(value, seen);
 }
 
 function sanitizeRecord(value: LogBindings): LogBindings {

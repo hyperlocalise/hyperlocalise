@@ -119,13 +119,13 @@ export const TaskCreated: Story = {
     withResult((results) =>
       results.showOnStrings(["one", "two"], {
         title: "Task created with 24 strings",
-        action: { label: "Open task", onClick: () => undefined },
+        action: { label: "Open job", onClick: () => undefined },
       }),
     ),
   ],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await waitFor(() => expect(canvas.getByRole("button", { name: "Open task" })).toBeVisible(), {
+    await waitFor(() => expect(canvas.getByRole("button", { name: "Open job" })).toBeVisible(), {
       timeout: 4000,
     });
   },

@@ -28,6 +28,7 @@ type stringSearchBody struct {
 	IncludeHidden bool     `json:"includeHidden"`
 	Limit         *int     `json:"limit"`
 	Offset        int      `json:"offset"`
+	Cursor        string   `json:"cursor"`
 }
 
 func (s apiServer) projectStringsSearch(w http.ResponseWriter, r *http.Request) {
@@ -58,8 +59,6 @@ func (s apiServer) projectStringsSearch(w http.ResponseWriter, r *http.Request) 
 		FilePath:      strings.TrimSpace(body.FilePath),
 		Branch:        strings.TrimSpace(body.Branch),
 		IncludeHidden: body.IncludeHidden,
-		Limit:         limit,
-		Offset:        body.Offset,
 	}
 	if limit < 1 || limit > maxSearchLimit || body.Offset < 0 || body.Offset > 1_000_000 ||
 		len(filters.KeyPrefix) > 1000 || len(filters.Search) > 200 || len(filters.FilePath) > 2048 ||
@@ -68,11 +67,19 @@ func (s apiServer) projectStringsSearch(w http.ResponseWriter, r *http.Request) 
 			"keys takes up to 1,000 names, tags up to 10, limit 1 to 1,000; search is at most 200 characters")
 		return
 	}
+	page := pagination{Limit: limit, Offset: body.Offset}
+	list := stringCursors(projectID, filters)
+	cursor, valid := list.parse(w, body.Cursor, &page)
+	if !valid {
+		return
+	}
+	filters.Limit, filters.Offset, filters.Cursor = cursor.limit(page), page.Offset, cursor
 	items, total, err := s.store.listStrings(r.Context(), p, projectID, filters)
 	if err != nil {
 		writeStoreError(w, err, "search strings")
 		return
 	}
+	items, page = list.finish(items, total, page, cursor)
 	missing := []string{}
 	if len(filters.Keys) > 0 {
 		if missing, err = s.store.missingStringKeys(r.Context(), p, projectID, filters.Keys); err != nil {
@@ -84,7 +91,7 @@ func (s apiServer) projectStringsSearch(w http.ResponseWriter, r *http.Request) 
 		Strings     []translationString `json:"strings"`
 		MissingKeys []string            `json:"missingKeys"`
 		Pagination  pagination          `json:"pagination"`
-	}{items, missing, pagination{Limit: limit, Offset: body.Offset, Total: total}})
+	}{items, missing, page})
 }
 
 // missingStringKeys returns the keys, in request order, that name no string in the project, in

@@ -122,7 +122,7 @@ func TestLoadJobFilesRefusesAnotherPersonsChatFile(t *testing.T) {
 	mine := mustConversation(t, f.scope, conversationSeed{projectID: project})
 	mustConversationMessage(t, f.scope, mine, conversationMessageSeed{text: "hi", senderEmail: &f.email})
 	theirs := mustConversation(t, f.scope, conversationSeed{projectID: project})
-	mustConversationMessage(t, f.scope, theirs, conversationMessageSeed{text: "hi", senderEmail: ptr("teammate@example.com")})
+	mustConversationMessage(t, f.scope, theirs, conversationMessageSeed{text: "hi", senderEmail: new("teammate@example.com")})
 
 	files, err := api.loadJobFiles(t.Context(), actor, *project,
 		[]string{mustConversationFile(t, f.scope, conversationFileSeed{projectID: project, interactionID: mine})}, "")

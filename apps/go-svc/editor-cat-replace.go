@@ -327,17 +327,17 @@ func (api *editorCatAPI) loadEditorCatReplaceCandidates(r *http.Request, actor e
 	args = append(args, query.sourcePath)
 	pathN := strconv.Itoa(len(args))
 	where := scope.where
-	translationJoin := ` left join project_translations t on t.translation_key_id = k.id
-            and t.organization_id = k.organization_id and t.target_locale = $` + localeN
+	translationJoin := ` left join project_translations rt on rt.translation_key_id = k.id
+            and rt.organization_id = k.organization_id and rt.target_locale = $` + localeN
 	if body.In == "target" {
 		// Only translated strings have target text to find.
-		translationJoin = ` inner join project_translations t on t.translation_key_id = k.id
-            and t.organization_id = k.organization_id and t.target_locale = $` + localeN + ` and t.text != ''`
+		translationJoin = ` inner join project_translations rt on rt.translation_key_id = k.id
+            and rt.organization_id = k.organization_id and rt.target_locale = $` + localeN + ` and rt.text != ''`
 	}
 	if !body.Regex {
 		// A literal find narrows the read in SQL; ilike matches at least every exact match.
 		args = append(args, "%"+escapeEditorCatIlike(norm.NFC.String(body.Find))+"%")
-		column := `t.text`
+		column := `rt.text`
 		if body.In == "source" {
 			column = `k.source_text`
 		}
@@ -356,8 +356,8 @@ func (api *editorCatAPI) loadEditorCatReplaceCandidates(r *http.Request, actor e
         select k.id, k.key, k.source_text, k.max_length, k.is_hidden,
             coalesce(f.source_path, $`+pathN+`), coalesce(f.message_format, 'auto'),
             `+segmentvalidate.EffectivePlaceholderPatternsSQL("f.placeholder_patterns", "k.project_id")+`,
-            coalesce(t.text, ''), coalesce(t.status::text, '')
-        from project_translation_keys k`+join+translationJoin+`
+            coalesce(rt.text, ''), coalesce(rt.status::text, '')
+        from project_translation_keys k`+join+scope.filterJoin+translationJoin+`
         where `+where+`
         order by `+order+`
         limit $`+strconv.Itoa(len(args)), args...)

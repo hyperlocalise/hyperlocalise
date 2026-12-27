@@ -159,6 +159,12 @@ export const ContentEditorLayoutDisplayExtension = observer(
             checked: store.ui.showSpaces,
             onCheckedChange: (checked) => store.ui.setShowSpaces(checked),
           },
+          {
+            id: "context-notes",
+            label: label(rowSizeMessages.contextNotes),
+            checked: store.ui.showContextNotes,
+            onCheckedChange: (checked) => store.ui.setShowContextNotes(checked),
+          },
           ...(isNativeContentEditorProviderKind(store.fileContext.providerKind)
             ? [
                 {
@@ -172,6 +178,12 @@ export const ContentEditorLayoutDisplayExtension = observer(
                   label: label(rowSizeMessages.screenshotColumn),
                   checked: store.ui.showScreenshotColumn,
                   onCheckedChange: (checked: boolean) => store.ui.setShowScreenshotColumn(checked),
+                },
+                {
+                  id: "nearby-strings",
+                  label: label(rowSizeMessages.nearbyStrings),
+                  checked: store.ui.showNearbyStrings,
+                  onCheckedChange: (checked: boolean) => store.ui.setShowNearbyStrings(checked),
                 },
               ]
             : []),

@@ -50,8 +50,11 @@ export function ContentEditorRowSizeMenu({
   onOneLineChange,
   showSpaces,
   onShowSpacesChange,
+  showContextNotes,
+  onShowContextNotesChange,
   matchColumn,
   screenshotColumn,
+  nearbyStrings,
 }: {
   rowSize: ContentEditorDensity;
   onRowSizeChange: (rowSize: ContentEditorDensity) => void;
@@ -62,10 +65,15 @@ export function ContentEditorRowSizeMenu({
   /** Marks ordinary spaces and line breaks in the texts. */
   showSpaces: boolean;
   onShowSpacesChange: (shown: boolean) => void;
+  /** Shows each string's context note under its source text. */
+  showContextNotes: boolean;
+  onShowContextNotesChange: (shown: boolean) => void;
   /** Left out where the strings have no memory matches. */
   matchColumn?: { shown: boolean; onChange: (shown: boolean) => void };
   /** Left out where the list can't show the screenshots of its strings. */
   screenshotColumn?: { shown: boolean; onChange: (shown: boolean) => void };
+  /** The strings around each string of a filtered list. Left out where they can't be loaded. */
+  nearbyStrings?: { shown: boolean; onChange: (shown: boolean) => void };
 }) {
   const intl = useIntl();
   const label = intl.formatMessage(messages.menuTrigger);
@@ -136,6 +144,12 @@ export function ContentEditorRowSizeMenu({
         <DropdownMenuCheckboxItem checked={showSpaces} onCheckedChange={onShowSpacesChange}>
           <FormattedMessage {...messages.showSpaces} />
         </DropdownMenuCheckboxItem>
+        <DropdownMenuCheckboxItem
+          checked={showContextNotes}
+          onCheckedChange={onShowContextNotesChange}
+        >
+          <FormattedMessage {...messages.contextNotes} />
+        </DropdownMenuCheckboxItem>
         {matchColumn ? (
           <DropdownMenuCheckboxItem
             checked={matchColumn.shown}
@@ -150,6 +164,14 @@ export function ContentEditorRowSizeMenu({
             onCheckedChange={screenshotColumn.onChange}
           >
             <FormattedMessage {...messages.screenshotColumn} />
+          </DropdownMenuCheckboxItem>
+        ) : null}
+        {nearbyStrings ? (
+          <DropdownMenuCheckboxItem
+            checked={nearbyStrings.shown}
+            onCheckedChange={nearbyStrings.onChange}
+          >
+            <FormattedMessage {...messages.nearbyStrings} />
           </DropdownMenuCheckboxItem>
         ) : null}
       </DropdownMenuContent>

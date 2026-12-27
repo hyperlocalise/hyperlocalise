@@ -53,8 +53,8 @@ export const LoadFailed: Story = { args: { saved: undefined, isError: true } };
 /** The row says so once an email is in the workspace's own words. */
 export const OpensAnEmail: Story = {
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(await canvas.findByRole("button", { name: "Edit Task assigned" }));
-    const sheet = within(await screen.findByRole("dialog", { name: "Task assigned" }));
+    await userEvent.click(await canvas.findByRole("button", { name: "Edit Job assigned" }));
+    const sheet = within(await screen.findByRole("dialog", { name: "Job assigned" }));
     await waitFor(() =>
       expect(sheet.getByRole("textbox", { name: "Message" })).toHaveTextContent("two hours"),
     );

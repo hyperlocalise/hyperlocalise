@@ -42,7 +42,7 @@ type dbFixture struct {
 
 // newDBFixture seeds a workspace when DATABASE_URL points at a migrated database, and skips
 // the test otherwise so `go test` without Docker still runs the unit tests.
-func newDBFixture(t *testing.T) dbFixture {
+func newDBFixture(t testing.TB) dbFixture {
 	t.Helper()
 	ctx := t.Context()
 	pool := testenv.NewPool(t)
@@ -90,7 +90,7 @@ func (f dbFixture) joinDefaultTeam(t *testing.T, userID string) {
 		SELECT id, $2, 'member' FROM teams WHERE organization_id = $1 AND slug = 'default'`, f.actor.OrganizationID, userID)
 }
 
-func (f dbFixture) exec(t *testing.T, sql string, args ...any) {
+func (f dbFixture) exec(t testing.TB, sql string, args ...any) {
 	t.Helper()
 	_, err := f.pool.Exec(t.Context(), sql, args...)
 	require.NoError(t, err)

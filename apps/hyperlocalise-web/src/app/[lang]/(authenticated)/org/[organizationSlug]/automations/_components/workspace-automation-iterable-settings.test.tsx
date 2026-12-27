@@ -94,14 +94,14 @@ describe("WorkspaceAutomationIterableSettings", () => {
 
   it("lists the content and selects an item", async () => {
     renderSettings();
-    const picker = await screen.findByLabelText("Templates (optional)");
+    const picker = await screen.findByRole("button", { name: /^Templates:/ });
     expect(mocks.load).toHaveBeenCalledWith(
       "acme",
       { projectId: "project-1" },
       { signal: expect.any(AbortSignal) },
     );
     expect(picker).toHaveTextContent("All templates");
-    expect(screen.getByLabelText("Snippets (optional)")).toHaveTextContent("All Snippets");
+    expect(screen.getByRole("button", { name: /^Snippets:/ })).toHaveTextContent("All Snippets");
 
     fireEvent.click(picker);
     fireEvent.click(await screen.findByRole("option", { name: "Goodbye" }));
@@ -119,28 +119,30 @@ describe("WorkspaceAutomationIterableSettings", () => {
 
   it("keeps selected items the list no longer has", async () => {
     renderSettings({ form: { iterableTemplateIds: ["a-1", "gone"], iterableSnippetIds: ["b-1"] } });
-    expect(await screen.findByLabelText("Templates (optional)")).toHaveTextContent("Welcome, gone");
-    expect(screen.getByLabelText("Snippets (optional)")).toHaveTextContent("Footer");
+    expect(await screen.findByRole("button", { name: /^Templates:/ })).toHaveTextContent(
+      "Welcome, gone",
+    );
+    expect(screen.getByRole("button", { name: /^Snippets:/ })).toHaveTextContent("Footer");
   });
 
   it("shows loading until the list arrives", () => {
     mocks.load.mockReturnValue(new Promise(() => {}));
     renderSettings();
-    expect(screen.getAllByText("Loading library…")).toHaveLength(2);
+    expect(screen.getAllByText("Loading…")).toHaveLength(2);
   });
 
   it("shows loading while the access token loads", () => {
     mocks.tokenLoading = true;
     renderSettings();
-    expect(screen.getAllByText("Loading library…")).toHaveLength(2);
+    expect(screen.getAllByText("Loading…")).toHaveLength(2);
     expect(mocks.load).not.toHaveBeenCalled();
   });
 
   it("disables the pickers when there is nothing to choose", async () => {
     mocks.load.mockResolvedValue({ templates: [], snippets: [] });
     renderSettings();
-    expect(await screen.findByLabelText("Templates (optional)")).toBeDisabled();
-    expect(screen.getByLabelText("Snippets (optional)")).toBeDisabled();
+    expect(await screen.findByRole("button", { name: /^Templates:/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /^Snippets:/ })).toBeDisabled();
   });
 
   it("says when the list cannot be loaded", async () => {
@@ -151,7 +153,7 @@ describe("WorkspaceAutomationIterableSettings", () => {
 
   it("does not load without a connection", () => {
     renderSettings({ connected: false });
-    expect(screen.getByLabelText("Templates (optional)")).toBeDisabled();
+    expect(screen.getByRole("button", { name: /^Templates:/ })).toBeDisabled();
     expect(mocks.load).not.toHaveBeenCalled();
   });
 });

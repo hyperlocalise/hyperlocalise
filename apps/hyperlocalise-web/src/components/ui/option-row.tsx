@@ -150,13 +150,17 @@ export function OptionSelect<T extends string>({
   label,
   value,
   options,
+  placeholder,
   disabled,
   onValueChange,
 }: {
   /** Names it for screen readers, most often as the row does. */
   label: string;
-  value: T;
+  /** Empty while nothing is chosen, when there is a `placeholder`. */
+  value: T | "";
   options: readonly Option<T>[];
+  /** What to do while nothing is chosen, such as "Choose a project". */
+  placeholder?: string;
   disabled?: boolean;
   onValueChange: (value: T) => void;
 }) {
@@ -173,7 +177,7 @@ export function OptionSelect<T extends string>({
   }
   return (
     <Select
-      value={value}
+      value={value || null}
       items={[...options]}
       disabled={disabled}
       onValueChange={(next) => {
@@ -193,7 +197,7 @@ export function OptionSelect<T extends string>({
           ) : null
         }
       >
-        <SelectValue />
+        <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent align="start" alignItemWithTrigger={false} width="content">
         {options.map((option) => (

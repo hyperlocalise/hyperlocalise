@@ -64,6 +64,24 @@ export const Default: Story = {
   },
 };
 
+/** All of it was sent, and the server reads the columns. */
+export const Uploading: Story = {
+  args: {
+    onUpload: fn(() => new Promise<never>(() => {})),
+    uploadProgress: { state: "finishing" },
+  },
+  render: (args) => <GlossaryImportForm {...args} store={new GlossaryImportStore()} />,
+  play: async ({ canvas, canvasElement }) => {
+    const input = canvasElement.querySelector<HTMLInputElement>('input[type="file"]')!;
+    await userEvent.upload(input, new File(["en\nCheckout\n"], "terms.csv"), {
+      pointerEventsCheck: 0,
+    });
+    await expect(await canvas.findByText("terms.csv")).toBeInTheDocument();
+    await expect(canvas.getByText(/Finishing/)).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Preview import" })).toBeDisabled();
+  },
+};
+
 export const FromTms: Story = {
   args: {
     store: withTmsPicked(),

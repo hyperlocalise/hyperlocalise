@@ -182,6 +182,25 @@ export type CatStringScreenshotsResponse = {
   }[];
 };
 
+export type CatNearbyStringsBody = {
+  sourcePath: string;
+  targetLocale: string;
+  externalStringIds: string[];
+};
+
+/** The strings just before and after each string in its file. A string near two others is sent once. */
+export type CatNearbyStringsResponse = {
+  nearby: {
+    externalStringId: string;
+    key: string;
+    sourceText: string;
+    targetText: string;
+    targetStatus: "untranslated" | "translated" | "approved";
+    isHidden?: boolean;
+  }[];
+  strings: { externalStringId: string; before: string[]; after: string[] }[];
+};
+
 /** Adds `?branch=` for native version-branch CAT calls. Empty means the default branch. */
 export function withCatBranch(
   branch?: string | null,
@@ -432,6 +451,27 @@ export class GoSvcCatApi {
     );
   }
 
+  /**
+   * Stores a picture for a string comment and returns its address. Whoever may read the file's
+   * comments in the language may open it. The language can differ from the file's own, as in the
+   * All languages table.
+   */
+  async uploadCommentImage(
+    organizationSlug: string,
+    projectId: string,
+    image: File,
+    query: { sourcePath: string; targetLocale: string },
+    options: GoSvcRequestOptions = {},
+  ) {
+    const form = new FormData();
+    form.set("file", image, image.name || "image.png");
+    const { file } = await this.request.json<{ file: { id: string; url: string } }>(
+      catPath(organizationSlug, projectId, "comments", "images"),
+      { method: "POST", body: form, ...options, query: { ...options.query, ...query } },
+    );
+    return file;
+  }
+
   resolveComment(
     organizationSlug: string,
     projectId: string,
@@ -455,6 +495,36 @@ export class GoSvcCatApi {
     return this.request.json<ProjectFileContentEditorCommentResolveResponse>(
       catPath(organizationSlug, projectId, "comments", commentId, "reopen"),
       { method: "PATCH", ...options },
+    );
+  }
+
+  /** The first comments of a string's threads that this person follows. */
+  async followedThreads(
+    organizationSlug: string,
+    projectId: string,
+    externalStringId: string,
+    query: { sourcePath: string; targetLocale: string },
+    options: GoSvcRequestOptions = {},
+  ) {
+    const { followedCommentIds } = await this.request.json<{ followedCommentIds: string[] }>(
+      catPath(organizationSlug, projectId, "segments", externalStringId, "comments", "following"),
+      { ...options, query: { ...options.query, ...query } },
+    );
+    return followedCommentIds;
+  }
+
+  /** Follows or leaves a string comment thread, named by its first comment. */
+  async setThreadFollowed(
+    organizationSlug: string,
+    projectId: string,
+    commentId: string,
+    following: boolean,
+    query: { sourcePath: string; targetLocale: string },
+    options: GoSvcRequestOptions = {},
+  ) {
+    await this.request.json<{ following: boolean }>(
+      catPath(organizationSlug, projectId, "comments", commentId, "follow"),
+      { method: following ? "PUT" : "DELETE", ...options, query: { ...options.query, ...query } },
     );
   }
 
@@ -558,6 +628,19 @@ export class GoSvcCatApi {
   ) {
     return this.request.json<CatStringScreenshotsResponse>(
       catPath(organizationSlug, projectId, "visual-context", "strings"),
+      { method: "POST", body, ...options },
+    );
+  }
+
+  /** The strings around each string on a page of a filtered list (up to 50 strings). */
+  nearbyStrings(
+    organizationSlug: string,
+    projectId: string,
+    body: CatNearbyStringsBody,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<CatNearbyStringsResponse>(
+      catPath(organizationSlug, projectId, "queue", "nearby"),
       { method: "POST", body, ...options },
     );
   }

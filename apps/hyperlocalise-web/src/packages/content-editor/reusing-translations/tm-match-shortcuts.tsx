@@ -18,6 +18,7 @@ import { useState, type ReactNode } from "react";
 import { useHotkeys } from "@/hooks/use-hotkeys";
 import { FormattedMessage } from "react-intl";
 
+import { isOutsidePluralFormField } from "@/packages/content-editor/translating-plurals/plural-form-field";
 import { isCommentInputFocused } from "@/packages/content-editor/using-shortcuts/comment-input-focus";
 import { getCatShortcutHotkey } from "@/packages/content-editor/using-shortcuts/keyboard-shortcuts";
 import { tmMatchesMessages } from "./tm-matches.messages";
@@ -76,7 +77,9 @@ export function useContentEditorTmMatchUse({
     },
     {
       enabled: shortcutsOn,
-      enableOnFormTags: ["textbox"],
+      // The translation box is a `textbox`; the fields of a plural are plain text areas.
+      enableOnFormTags: ["textbox", "textarea"],
+      ignoreEventWhen: (event) => isOutsidePluralFormField(event.target),
       enableOnContentEditable: true,
       preventDefault: true,
     },

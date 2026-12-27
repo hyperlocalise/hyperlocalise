@@ -32,6 +32,13 @@ const defaultUserEditorDensity = "compact"
 // someone picks another.
 const defaultUserEditorTextSize = 100
 
+// defaultUserWeekStart leaves the first day of the week to the language in calendars, and to
+// Reports' own Monday in Reports.
+const defaultUserWeekStart = "auto"
+
+// The web app's USER_WEEK_STARTS. Reports take the same days as `weekStart`.
+var userWeekStarts = []string{defaultUserWeekStart, "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"}
+
 // The web app's USER_EDITOR_TEXT_SIZES.
 var userEditorTextSizes = []int{100, 110, 125, 150, 175, 200}
 
@@ -54,10 +61,12 @@ var supportedUserAppearanceLocales = map[string]struct{}{
 }
 
 type userAppearancePreferences struct {
-	Theme         string `json:"theme"`
-	Locale        string `json:"locale"`
-	Timezone      string `json:"timezone"`
-	HourCycle     string `json:"hourCycle"`
+	Theme     string `json:"theme"`
+	Locale    string `json:"locale"`
+	Timezone  string `json:"timezone"`
+	HourCycle string `json:"hourCycle"`
+	// WeekStart is the first day of the week in calendars and Reports: a day such as "monday", or "auto".
+	WeekStart     string `json:"weekStart"`
 	EditorDensity string `json:"editorDensity"`
 	EditorOneLine bool   `json:"editorOneLine"`
 	// EditorTextSize is the size of sources and translations in the editor, in percent.
@@ -68,13 +77,14 @@ type userAppearancePreferences struct {
 	EditorTipsSeen []string `json:"editorTipsSeen"`
 }
 
-// userAppearancePreferencesPatch is the PATCH body. The editor fields are
-// optional so clients that predate them keep the stored values.
+// userAppearancePreferencesPatch is the PATCH body. The first day of the week and the
+// editor fields are optional so clients that predate them keep the stored values.
 type userAppearancePreferencesPatch struct {
 	Theme          string  `json:"theme"`
 	Locale         string  `json:"locale"`
 	Timezone       string  `json:"timezone"`
 	HourCycle      string  `json:"hourCycle"`
+	WeekStart      *string `json:"weekStart"`
 	EditorDensity  *string `json:"editorDensity"`
 	EditorOneLine  *bool   `json:"editorOneLine"`
 	EditorTextSize *int    `json:"editorTextSize"`
@@ -122,9 +132,9 @@ func (api *sessionAccountAPI) patchAppearancePreferences(w http.ResponseWriter, 
 	}
 	var saved userAppearancePreferences
 	if err := api.pool.QueryRow(r.Context(), `
-        insert into user_preferences (user_id, theme, locale, timezone, hour_cycle, editor_density, editor_one_line, editor_text_size, editor_tips_seen, updated_at)
+        insert into user_preferences (user_id, theme, locale, timezone, hour_cycle, editor_density, editor_one_line, editor_text_size, week_start, editor_tips_seen, updated_at)
         values (
-            $1, $2, $3, $4, $5, coalesce($6::text, $8), coalesce($7::boolean, false), coalesce($11::integer, $12),
+            $1, $2, $3, $4, $5, coalesce($6::text, $8), coalesce($7::boolean, false), coalesce($11::integer, $12), coalesce($13::text, $14),
             array(select distinct tip from unnest($9::text[]) as tip order by tip),
             now()
         )
@@ -136,6 +146,7 @@ func (api *sessionAccountAPI) patchAppearancePreferences(w http.ResponseWriter, 
             editor_density = coalesce($6::text, user_preferences.editor_density),
             editor_one_line = coalesce($7::boolean, user_preferences.editor_one_line),
             editor_text_size = coalesce($11::integer, user_preferences.editor_text_size),
+            week_start = coalesce($13::text, user_preferences.week_start),
             editor_tips_seen = array(
                 select distinct tip
                 from unnest(user_preferences.editor_tips_seen || $9::text[]) as tip
@@ -143,12 +154,13 @@ func (api *sessionAccountAPI) patchAppearancePreferences(w http.ResponseWriter, 
                 limit $10
             ),
             updated_at = excluded.updated_at
-        returning theme, locale, timezone, hour_cycle, editor_density, editor_one_line, editor_text_size, editor_tips_seen`,
+        returning theme, locale, timezone, hour_cycle, week_start, editor_density, editor_one_line, editor_text_size, editor_tips_seen`,
 		account.ID, body.Theme, body.Locale, body.Timezone, body.HourCycle,
 		body.EditorDensity, body.EditorOneLine, defaultUserEditorDensity,
 		tipsSeen, userEditorTipsSeenMax,
 		body.EditorTextSize, defaultUserEditorTextSize,
-	).Scan(&saved.Theme, &saved.Locale, &saved.Timezone, &saved.HourCycle, &saved.EditorDensity, &saved.EditorOneLine, &saved.EditorTextSize, &saved.EditorTipsSeen); err != nil {
+		body.WeekStart, defaultUserWeekStart,
+	).Scan(&saved.Theme, &saved.Locale, &saved.Timezone, &saved.HourCycle, &saved.WeekStart, &saved.EditorDensity, &saved.EditorOneLine, &saved.EditorTextSize, &saved.EditorTipsSeen); err != nil {
 		logRequestFailure(r, "session_account_request_failed", "update_appearance_preferences", err)
 		writeJSON(w, http.StatusInternalServerError, map[string]string{
 			"error":   "internal_error",
@@ -185,6 +197,9 @@ func validateUserAppearancePreferences(body userAppearancePreferencesPatch) erro
 	case "h12", "h23":
 	default:
 		return errors.New("invalid hour cycle")
+	}
+	if body.WeekStart != nil && !slices.Contains(userWeekStarts, *body.WeekStart) {
+		return errors.New("invalid week start")
 	}
 	if body.EditorDensity != nil {
 		switch *body.EditorDensity {
@@ -234,11 +249,11 @@ func isUserEditorTipID(tip string) bool {
 func loadUserAppearancePreferences(ctx context.Context, db dictionaryDB, userID string) (*userAppearancePreferences, error) {
 	var preferences userAppearancePreferences
 	err := db.QueryRow(ctx, `
-        select theme, locale, timezone, hour_cycle, editor_density, editor_one_line, editor_text_size, editor_tips_seen
+        select theme, locale, timezone, hour_cycle, week_start, editor_density, editor_one_line, editor_text_size, editor_tips_seen
         from user_preferences
         where user_id = $1`,
 		userID,
-	).Scan(&preferences.Theme, &preferences.Locale, &preferences.Timezone, &preferences.HourCycle, &preferences.EditorDensity, &preferences.EditorOneLine, &preferences.EditorTextSize, &preferences.EditorTipsSeen)
+	).Scan(&preferences.Theme, &preferences.Locale, &preferences.Timezone, &preferences.HourCycle, &preferences.WeekStart, &preferences.EditorDensity, &preferences.EditorOneLine, &preferences.EditorTextSize, &preferences.EditorTipsSeen)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}

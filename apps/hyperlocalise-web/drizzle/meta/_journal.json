@@ -2514,6 +2514,111 @@
       "when": 1798256985473,
       "tag": "0359_giant_nova",
       "breakpoints": true
+    },
+    {
+      "idx": 360,
+      "version": "7",
+      "when": 1798258630367,
+      "tag": "0360_job_manager_notes",
+      "breakpoints": true
+    },
+    {
+      "idx": 361,
+      "version": "7",
+      "when": 1798260795418,
+      "tag": "0361_quality_samples",
+      "breakpoints": true
+    },
+    {
+      "idx": 362,
+      "version": "7",
+      "when": 1798262560486,
+      "tag": "0362_job_custom_fields",
+      "breakpoints": true
+    },
+    {
+      "idx": 363,
+      "version": "7",
+      "when": 1798263047387,
+      "tag": "0363_glossary_icon",
+      "breakpoints": true
+    },
+    {
+      "idx": 364,
+      "version": "7",
+      "when": 1798263946644,
+      "tag": "0364_comment_thread_followers",
+      "breakpoints": true
+    },
+    {
+      "idx": 365,
+      "version": "7",
+      "when": 1798266337091,
+      "tag": "0365_user_preferences_week_start",
+      "breakpoints": true
+    },
+    {
+      "idx": 366,
+      "version": "7",
+      "when": 1798268140383,
+      "tag": "0366_project_pins",
+      "breakpoints": true
+    },
+    {
+      "idx": 367,
+      "version": "7",
+      "when": 1798274785725,
+      "tag": "0367_activity_reference_file_opens",
+      "breakpoints": true
+    },
+    {
+      "idx": 368,
+      "version": "7",
+      "when": 1798277648229,
+      "tag": "0368_ux_audits",
+      "breakpoints": true
+    },
+    {
+      "idx": 369,
+      "version": "7",
+      "when": 1798281923944,
+      "tag": "0369_translation_key_identity",
+      "breakpoints": true
+    },
+    {
+      "idx": 370,
+      "version": "7",
+      "when": 1798285523944,
+      "tag": "0370_sync_reset_files",
+      "breakpoints": true
+    },
+    {
+      "idx": 371,
+      "version": "7",
+      "when": 1798292256809,
+      "tag": "0371_translation_key_project_key",
+      "breakpoints": true
+    },
+    {
+      "idx": 372,
+      "version": "7",
+      "when": 1798318788894,
+      "tag": "0372_operations",
+      "breakpoints": true
+    },
+    {
+      "idx": 373,
+      "version": "7",
+      "when": 1798341572475,
+      "tag": "0373_translation_progress_counts",
+      "breakpoints": true
+    },
+    {
+      "idx": 374,
+      "version": "7",
+      "when": 1798371520709,
+      "tag": "0374_job_failure_dismissed",
+      "breakpoints": true
     }
   ]
 }

@@ -125,6 +125,23 @@ export const preferencesFormMessages = defineMessages({
     id: "V7Cnf89/eC",
     description: "Live preview of the current time in the selected timezone and clock",
   },
+  weekStartLabel: {
+    defaultMessage: "First day of the week",
+    id: "Wj+YfL6oFN",
+    description: "Label for the select of the day that weeks start on",
+  },
+  weekStartHelp: {
+    defaultMessage:
+      "Used in calendars. Weeks in Reports start on the day you pick, or on Monday if you leave this on Automatic.",
+    id: "/lz9RRbhz2",
+    description: "Description of the first day of the week preference",
+  },
+  weekStartAuto: {
+    defaultMessage: "Automatic ({weekday})",
+    id: "Vm3bBib/8c",
+    description:
+      "Option of the first day of the week: the usual day in the app's language, named in brackets",
+  },
   editorTitle: {
     defaultMessage: "Editor",
     id: "SLXaUALk3O",

@@ -21,6 +21,7 @@ import {
   UsersIcon,
   XCircleIcon,
 } from "@phosphor-icons/react";
+import { CustomFieldsSection } from "@/components/custom-fields/custom-fields-section";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
@@ -115,10 +116,13 @@ import {
 } from "./native-job-detail-helpers";
 import { reportsQueryKey } from "@/components/reports/reports-queries";
 import { isUnansweredTask, isWaitingTask, taskStepOfJob } from "@/lib/projects/jobs/person-task";
+import { readSampledJobId } from "@/lib/projects/jobs/quality-sample-job";
 import { readJobTargetLocales } from "@/lib/projects/jobs/job-target-locales";
 import { isClosedJobStatus, type JobStatus } from "@/packages/jobs/tracking-jobs/job-status";
 import { urgentBadgeMessages } from "@/packages/jobs/tracking-jobs/urgent-badge.messages";
 import { JOB_ACTIVITY_POLL_INTERVAL_MS, useJobActivity } from "./use-job-activity";
+import { WorkspaceJobManagerNote } from "./workspace-job-manager-note";
+import { WorkspaceJobQualityCheck } from "./workspace-job-quality-check";
 import { WorkspaceJobReferenceFiles } from "./workspace-job-reference-files";
 import { WorkspaceJobOpenQueriesNotice } from "./workspace-job-open-queries-notice";
 import type { TaskAnswerState } from "@/packages/jobs/completing-jobs/task-answer-actions";
@@ -136,6 +140,7 @@ import {
   canMarkTaskDone,
   canReopenTask,
   canRetryJob,
+  retryableLanguageCount,
   isProviderBackedJob,
 } from "./job-detail-types";
 
@@ -217,7 +222,7 @@ export function NativeJobDetailContent({
   canHandOutTask?: boolean;
   /** Whether a task owner may finish their own task: a vendor, or a role that works on jobs. */
   canMarkOwnTaskDone?: boolean;
-  /** Managers reopen any done task; others only a task they created. */
+  /** Managers reopen any done task; others only a task they created. Only managers see its note. */
   canManageAnyJobs?: boolean;
   currentUserId?: string;
 }) {
@@ -310,9 +315,13 @@ export function NativeJobDetailContent({
 
   const retryJob = useMutation({
     onMutate: clearFailures,
-    mutationFn: async () => {
+    mutationFn: async (scope: "remaining" | undefined) => {
       try {
-        const body = await goSvcClient.job.retry<JobDetailRecord>(organizationSlug, jobId);
+        const body = await goSvcClient.job.retry<JobDetailRecord>(
+          organizationSlug,
+          jobId,
+          scope ? { scope } : {},
+        );
         return body.job;
       } catch (error) {
         if (isJobAlreadyClosed(error)) {
@@ -610,6 +619,15 @@ export function NativeJobDetailContent({
     (job.status === "queued" || job.status === "running" || job.status === "waiting_for_review")
       ? readJobTargetLocales(job.inputPayload)
       : [];
+  const isQualityCheck = Boolean(job && readSampledJobId(job));
+  // Also on a task that a check sent back, for the errors in it.
+  const showQualityCheck = Boolean(
+    job &&
+    !isProviderBacked &&
+    (isQualityCheck ||
+      ((job.kind === "translation" || job.kind === "proofread") &&
+        (job.status === "succeeded" || job.status === "waiting_for_review"))),
+  );
   const isNativeEditable = Boolean(job && canEditJobFields && !isProviderBacked);
   const description = job
     ? isProviderBacked
@@ -848,6 +866,8 @@ export function NativeJobDetailContent({
     (canManageAnyJobs || (currentUserId !== undefined && job.createdByUserId === currentUserId)),
   );
   const showRetry = Boolean(job && canManageThisJob && canRetryJob(job));
+  // A job that finished without some languages retries only those.
+  const languagesToRetry = job && canManageThisJob ? retryableLanguageCount(job) : 0;
   const showCancel = Boolean(job && canManageThisJob && canCancelJob(job));
   const showMarkFailed = Boolean(job && canManageThisJob && canMarkJobFailed(job));
   const showReopen = Boolean(job && canManageThisJob && canReopenTask(job));
@@ -861,7 +881,7 @@ export function NativeJobDetailContent({
   const statusChanges = {
     onMarkDone: showMarkDone ? openMarkDoneDialog : undefined,
     onReopen: showReopen ? () => setReopenDialogOpen(true) : undefined,
-    onRetry: showRetry ? () => retryJob.mutate() : undefined,
+    onRetry: showRetry ? () => retryJob.mutate(undefined) : undefined,
     onCancel: showCancel ? () => setCancelDialogOpen(true) : undefined,
     onMarkFailed: showMarkFailed ? () => setMarkFailedDialogOpen(true) : undefined,
   };
@@ -931,14 +951,16 @@ export function NativeJobDetailContent({
     disabled: jobActionPending,
   };
   // A failed job's notice carries Retry next to the reason; the header keeps it otherwise.
-  const retryInNotice = isFailed && showRetry && showFailureNotice;
-  const retryInHeader = showRetry && !retryInNotice;
+  const showAnyRetry = showRetry || languagesToRetry > 0;
+  const retryInNotice = (isFailed || languagesToRetry > 0) && showAnyRetry && showFailureNotice;
+  const retryInHeader = showAnyRetry && !retryInNotice;
   const retryButton = (
     <RetryJobButton
       prominent={isFailed}
       pending={retryJob.isPending}
       disabled={jobActionPending}
-      onRetry={() => retryJob.mutate()}
+      languageCount={languagesToRetry}
+      onRetry={() => retryJob.mutate(languagesToRetry > 0 ? "remaining" : undefined)}
     />
   );
 
@@ -1083,6 +1105,11 @@ export function NativeJobDetailContent({
                 )
               : undefined
         }
+        managerNote={
+          job && !isProviderBacked && canManageAnyJobs ? (
+            <WorkspaceJobManagerNote organizationSlug={organizationSlug} jobId={jobId} />
+          ) : null
+        }
         referenceFiles={
           job && !isProviderBacked && job.projectId ? (
             <WorkspaceJobReferenceFiles
@@ -1134,15 +1161,35 @@ export function NativeJobDetailContent({
         }
         renderExtraMain={
           showFailureNotice ||
+          showQualityCheck ||
           openQueryLocales.length > 0 ||
-          (job && (isProviderBackedJob(job) || hasActivity))
+          (job && (isProviderBackedJob(job) || hasActivity || !taskOwnerOnly))
             ? () => (
                 <>
+                  {showQualityCheck ? (
+                    <WorkspaceJobQualityCheck
+                      organizationSlug={organizationSlug}
+                      projectId={projectId}
+                      jobId={jobId}
+                      jobName={jobName}
+                      isOwnPage={isQualityCheck}
+                      jobQueryKey={jobQueryKey}
+                    />
+                  ) : null}
                   {openQueryLocales.length > 0 ? (
                     <WorkspaceJobOpenQueriesNotice
                       organizationSlug={organizationSlug}
                       projectId={projectId}
                       targetLocales={openQueryLocales}
+                    />
+                  ) : null}
+                  {job && !isProviderBackedJob(job) && !taskOwnerOnly ? (
+                    <CustomFieldsSection
+                      organizationSlug={organizationSlug}
+                      target="job"
+                      id={jobId}
+                      values={job.customFieldValues}
+                      canEdit={canManageThisJob}
                     />
                   ) : null}
                   {job && hasActivity ? (

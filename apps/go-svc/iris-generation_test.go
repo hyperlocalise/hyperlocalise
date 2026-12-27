@@ -18,9 +18,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hyperlocalise/hyperlocalise/internal/background"
-
 	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
+	"github.com/hyperlocalise/hyperlocalise/internal/background"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore/memory"
 	"github.com/hyperlocalise/hyperlocalise/internal/publicauth"
@@ -368,7 +367,7 @@ func TestIrisGenerationReviewFixes(t *testing.T) {
 		provider := &stubIrisProvider{outputs: []irisProviderOutput{{
 			Bytes: []byte("png-bytes"), Filename: "image.png", ContentType: "image/png",
 		}}}
-		store := failingPrefixStore{presigningMemory: presigningMemory{Store: memory.New()}, failPrefix: "/idempotency/"}
+		store := failingPrefixStore{Store: memory.New(), failPrefix: "/idempotency/"}
 		reg, err := objectstore.NewRegistry("s3-files", map[string]objectstore.Store{"s3-files": store})
 		require.NoError(t, err)
 		api := &irisGenerationAPI{
@@ -1746,4 +1745,68 @@ func TestIrisChatContentText(t *testing.T) {
 	require.Equal(t, "hello", irisChatContentText(json.RawMessage(`"hello"`)))
 	require.Equal(t, "hello there", irisChatContentText(json.RawMessage(`[{"type":"text","text":"hello "},{"type":"text","text":"there"}]`)))
 	require.Equal(t, "", irisChatContentText(json.RawMessage(`null`)))
+}
+
+// unreliableStore answers like the store it holds until a failure is set.
+type unreliableStore struct {
+	presigningMemory
+	putErr, getErr error
+}
+
+func (s *unreliableStore) Put(ctx context.Context, input objectstore.PutInput) (objectstore.Info, error) {
+	if s.putErr != nil {
+		return objectstore.Info{}, s.putErr
+	}
+	return s.presigningMemory.Put(ctx, input)
+}
+
+func (s *unreliableStore) Get(ctx context.Context, key string) (io.ReadCloser, objectstore.Info, error) {
+	if s.getErr != nil {
+		return nil, objectstore.Info{}, s.getErr
+	}
+	return s.presigningMemory.Get(ctx, key)
+}
+
+func TestIrisGenerationLogsWhyAJobCouldNotBeCanceled(t *testing.T) {
+	api := newIrisGenerationFixture(t, &stubIrisProvider{})
+	api.run = func(func()) {}
+	store := &unreliableStore{presigningMemory: presigningMemory{Store: memory.New()}}
+	registry, err := objectstore.NewRegistry("s3-files", map[string]objectstore.Store{"s3-files": store})
+	require.NoError(t, err)
+	api.objects = registry
+
+	created := irisRequest(api, http.MethodPost, irisTestPath+"/generate", map[string]any{
+		"idempotencyKey": "44444444-4444-4444-4444-444444444444",
+		"request":        map[string]any{"model": "flux-2-klein", "prompt": "a dog"},
+	})
+	require.Equal(t, http.StatusOK, created.Code)
+	var job irisJobRecord
+	require.NoError(t, json.Unmarshal(created.Body.Bytes(), &job))
+	cancelPath := irisTestPath + "/jobs/" + job.ID + "/cancel"
+
+	store.putErr = errors.New("storage refused the write")
+	buf := captureAccessLog(t)
+	rec := irisRequestWithMiddleware(api, requestLogMiddleware, http.MethodPost, cancelPath, nil)
+	require.Equal(t, http.StatusInternalServerError, rec.Code)
+	line := findLogEntryPrefix(t, buf, "POST ")
+	require.Equal(t, "internal_error", line["code"])
+	require.Contains(t, line["error"], "storage refused the write")
+	require.Contains(t, line["msg"], "iris_generation_cancel_failed")
+
+	// Storage that does not answer looks like a missing job to the caller, but not in the log.
+	store.putErr, store.getErr = nil, errors.New("storage timed out")
+	buf.Reset()
+	rec = irisRequestWithMiddleware(api, requestLogMiddleware, http.MethodPost, cancelPath, nil)
+	require.Equal(t, http.StatusNotFound, rec.Code)
+	line = findLogEntryPrefix(t, buf, "POST ")
+	require.Equal(t, "job_not_found", line["code"])
+	require.Contains(t, line["error"], "storage timed out")
+
+	store.getErr = nil
+	buf.Reset()
+	rec = irisRequestWithMiddleware(api, requestLogMiddleware, http.MethodGet, irisTestPath+"/jobs/unknown", nil)
+	require.Equal(t, http.StatusNotFound, rec.Code)
+	line = findLogEntryPrefix(t, buf, "GET ")
+	require.Equal(t, "job_not_found", line["code"])
+	require.NotContains(t, line, "error")
 }

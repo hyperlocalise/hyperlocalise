@@ -41,18 +41,18 @@ func (s *postgresStore) deleteCustomField(ctx context.Context, actor principal, 
 	return customfield.Delete(ctx, s.pool, actor.OrganizationID, idOrKey)
 }
 
-func (s *postgresStore) getProjectCustomFields(ctx context.Context, actor principal, projectID string) ([]customfield.ProjectValue, error) {
+func (s *postgresStore) getProjectCustomFields(ctx context.Context, actor principal, projectID string) ([]customfield.Value, error) {
 	scope, err := loadProjectScope(ctx, s.pool, actor, projectID)
 	if err != nil {
 		return nil, err
 	}
-	return customfield.ProjectValues(ctx, s.pool, actor.OrganizationID, scope.ID)
+	return customfield.Values(ctx, s.pool, customfield.Projects, actor.OrganizationID, scope.ID)
 }
 
 // setProjectCustomFields sets or clears a project's custom field values and records
 // project_settings_changed, as other project setting changes do.
-func (s *postgresStore) setProjectCustomFields(ctx context.Context, actor principal, projectID string, values map[string]json.RawMessage) ([]customfield.ProjectValue, error) {
-	var result []customfield.ProjectValue
+func (s *postgresStore) setProjectCustomFields(ctx context.Context, actor principal, projectID string, values map[string]json.RawMessage) ([]customfield.Value, error) {
+	var result []customfield.Value
 	err := s.inTx(ctx, func(tx pgx.Tx) error {
 		scope, err := loadProjectScope(ctx, tx, actor, projectID)
 		if err != nil {
@@ -61,7 +61,7 @@ func (s *postgresStore) setProjectCustomFields(ctx context.Context, actor princi
 		if _, err := tx.Exec(ctx, `SELECT 1 FROM projects WHERE id = $1 FOR UPDATE`, scope.ID); err != nil {
 			return fmt.Errorf("lock project: %w", err)
 		}
-		if err := customfield.SetProjectValues(ctx, tx, actor.OrganizationID, actor.UserID, scope.ID, values); err != nil {
+		if err := customfield.SetValues(ctx, tx, customfield.Projects, actor.OrganizationID, actor.UserID, []string{scope.ID}, values); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(ctx, `UPDATE projects SET updated_at = now() WHERE id = $1`, scope.ID); err != nil {
@@ -75,10 +75,48 @@ func (s *postgresStore) setProjectCustomFields(ctx context.Context, actor princi
 		}); err != nil {
 			return err
 		}
-		result, err = customfield.ProjectValues(ctx, tx, actor.OrganizationID, scope.ID)
+		result, err = customfield.Values(ctx, tx, customfield.Projects, actor.OrganizationID, scope.ID)
 		return err
 	})
 	return result, err
+}
+
+func (s *postgresStore) getJobCustomFields(ctx context.Context, actor principal, jobID string) ([]customfield.Value, error) {
+	if _, err := loadJob(ctx, s.pool, actor, jobID); err != nil {
+		return nil, err
+	}
+	return customfield.Values(ctx, s.pool, customfield.Jobs, actor.OrganizationID, jobID)
+}
+
+// setJobCustomFields sets or clears a job's custom field values, also of a finished job, and
+// records job_updated.
+func (s *postgresStore) setJobCustomFields(ctx context.Context, actor principal, jobID string, values map[string]json.RawMessage) ([]customfield.Value, error) {
+	var result []customfield.Value
+	err := s.inTx(ctx, func(tx pgx.Tx) error {
+		found, err := loadJob(ctx, tx, actor, jobID)
+		if err != nil {
+			return err
+		}
+		if err := customfield.SetValues(ctx, tx, customfield.Jobs, actor.OrganizationID, actor.UserID, []string{jobID}, values); err != nil {
+			return err
+		}
+		payload := map[string]any{"changedFields": []string{"customFields"}, "jobId": jobID, "kind": found.Kind}
+		if found.ProjectID != nil {
+			payload["projectId"] = *found.ProjectID
+		}
+		if err := insertActivity(ctx, tx, actor, activityEvent{
+			EventType: "job_updated", TargetID: jobID, TargetKind: "job", Payload: payload,
+		}); err != nil {
+			return err
+		}
+		result, err = customfield.Values(ctx, tx, customfield.Jobs, actor.OrganizationID, jobID)
+		return err
+	})
+	return result, err
+}
+
+func (s *postgresStore) checkJobCustomFields(ctx context.Context, actor principal, values map[string]json.RawMessage) error {
+	return customfield.CheckValues(ctx, s.pool, customfield.Jobs, actor.OrganizationID, values)
 }
 
 // inTx runs fn in a transaction and commits when it returns nil.

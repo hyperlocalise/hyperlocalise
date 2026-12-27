@@ -167,7 +167,7 @@ const mcpGetReportInputSchema = z.object({
     .enum(REPORT_KINDS)
     .default("activity")
     .describe(
-      "activity (default): words arrived and finished in the dates, by where the text came from, with the previous period; words: word counts by match band, by project, task, week, language or task step, with a series over time; time: time people logged and automated run time; ai: AI calls, tokens, images, videos and billing's charge, grouped by one detail and optionally a second; costs: what was spent, by project; contributors: each person's finished work by match and post-edit band, time logged and pay. Raw rows for your own calculations, by day, week or month and any breakdowns: volume: words, characters, strings and weighted words finished (or arrived), split by the person who finished them; delivery: tasks with a due date, each on_time, late, overdue or pending, with counts and the on-time rate; mt-usage: machine-translated characters and words, all translated characters, and finished words by machine and human, by MT engine and profile.",
+      "activity (default): words arrived and finished in the dates, by where the text came from, with the previous period; words: word counts by match band, by project, job, week, language or job step, with a series over time; time: time people logged and automated run time; ai: AI calls, tokens, images, videos and billing's charge, grouped by one detail and optionally a second; costs: what was spent, by project; contributors: each person's finished work by match and post-edit band, time logged and pay. Raw rows for your own calculations, by day, week or month and any breakdowns: volume: words, characters, strings and weighted words finished (or arrived), split by the person who finished them; delivery: jobs with a due date, each on_time, late, overdue or pending, with counts and the on-time rate; mt-usage: machine-translated characters and words, all translated characters, and finished words by machine and human, by MT engine and profile.",
     ),
   from: mcpDay.optional().describe("Start date (YYYY-MM-DD, UTC). Defaults to 28 days ago."),
   to: mcpDay.optional().describe("End date (YYYY-MM-DD, UTC). Defaults to today."),
@@ -201,7 +201,7 @@ const mcpGetReportInputSchema = z.object({
     .enum(WORD_COUNT_SPLITS)
     .optional()
     .describe(
-      "Words only: what the series splits each point by: project (default) or language, the five largest and Other; band, in tiers: exact (100% and repetitions), high (95-99%), fuzzy (75-94%), low (50-74%), new (new, and memory unavailable); or task_step: translate, post_edit, proofread, other, no_task, where a string in more than one task counts in each, so points can be larger than with the other splits.",
+      "Words only: what the series splits each point by: project (default) or language, the five largest and Other; band, in tiers: exact (100% and repetitions), high (95-99%), fuzzy (75-94%), low (50-74%), new (new, and memory unavailable); or task_step: translate, post_edit, proofread, other, no_task, where a string in more than one job counts in each, so points can be larger than with the other splits.",
     ),
   per: z
     .enum(WORD_COUNT_INTERVALS)
@@ -220,7 +220,7 @@ const mcpGetReportInputSchema = z.object({
     ])
     .optional()
     .describe(
-      "Words: rows per project (default), per task (50 tasks a page), per week and project, per language, or per task step and language. Rows per task or task step count a string in each task that holds it, so they can add up to more than total and bandTotals, which count it once per project. AI: area (default), feature, model, provider, channel, key, project, task, automation, member or thread (a Hyperlocalise for Mac thread) (50 groups a page).",
+      "Words: rows per project (default), per job (50 jobs a page), per week and project, per language, or per job step and language. Rows per job or job step count a string in each job that holds it, so they can add up to more than total and bandTotals, which count it once per project. AI: area (default), feature, model, provider, channel, key, project, task, automation, member or thread (a Hyperlocalise for Mac thread) (50 groups a page).",
     ),
   thenBy: z
     .enum(AI_USAGE_DIMENSIONS)
@@ -298,12 +298,12 @@ const mcpGetReportInputSchema = z.object({
   dateBy: z
     .enum(["due", "completed"])
     .optional()
-    .describe("delivery only: count tasks by their due date (default) or when they finished."),
+    .describe("delivery only: count jobs by their due date (default) or when they finished."),
   stepWeights: z
     .partialRecord(z.enum(VOLUME_WEIGHT_STEPS), z.number().min(0).max(100))
     .optional()
     .describe(
-      "volume only: the weight of a word in each task step for weightedWords, for example { post_edit: 1, translate: 0.5 }. A step not named weighs 1.",
+      "volume only: the weight of a word in each job step for weightedWords, for example { post_edit: 1, translate: 0.5 }. A step not named weighs 1.",
     ),
 });
 
@@ -655,7 +655,7 @@ export function registerProjectManagerMcpTools(server: McpServer, apiAuth: ApiAu
   server.registerTool(
     "claim_task",
     {
-      title: "Claim task",
+      title: "Claim job",
       annotations: {
         readOnlyHint: false,
         destructiveHint: false,
@@ -663,21 +663,21 @@ export function registerProjectManagerMcpTools(server: McpServer, apiAuth: ApiAu
         openWorldHint: false,
       },
       description:
-        "Claim a task given to several people and teams (assignmentMode claim) for yourself. Fails with task_already_claimed when someone else has it, or not_in_task_audience when you are not one of its assignees.",
+        "Claim a job given to several people and teams (assignmentMode claim) for yourself. Fails with task_already_claimed when someone else has it, or not_in_task_audience when you are not one of its assignees.",
       inputSchema: mcpCancelJobInputSchema,
     },
     async ({ jobId }) => {
       if (!isJobMutationAllowed(apiAuth.membership.role)) {
-        return mcpToolError("forbidden", "Insufficient permissions to claim tasks");
+        return mcpToolError("forbidden", "Insufficient permissions to claim jobs");
       }
       const userId = apiAuth.user.localUserId;
       const result = await claimTask({ organizationId, jobId, userId });
       if (isErr(result)) {
         const messages = {
           job_not_found: "Job not found",
-          job_action_unavailable: "This task cannot be claimed",
-          task_already_claimed: "Someone else claimed this task",
-          not_in_task_audience: "You are not one of the people this task was given to",
+          job_action_unavailable: "This job cannot be claimed",
+          task_already_claimed: "Someone else claimed this job",
+          not_in_task_audience: "You are not one of the people this job was given to",
         } as const;
         return mcpToolError(result.error.code, messages[result.error.code]);
       }
@@ -697,7 +697,7 @@ export function registerProjectManagerMcpTools(server: McpServer, apiAuth: ApiAu
   server.registerTool(
     "release_task",
     {
-      title: "Release task",
+      title: "Release job",
       annotations: {
         readOnlyHint: false,
         destructiveHint: false,
@@ -705,19 +705,19 @@ export function registerProjectManagerMcpTools(server: McpServer, apiAuth: ApiAu
         openWorldHint: false,
       },
       description:
-        "Give back a task you claimed or were given automatically, so its other assignees can take it. An automatically assigned task goes to someone else in its audience.",
+        "Give back a job you claimed or were given automatically, so its other assignees can take it. An automatically assigned job goes to someone else in its audience.",
       inputSchema: mcpCancelJobInputSchema,
     },
     async ({ jobId }) => {
       if (!isJobMutationAllowed(apiAuth.membership.role)) {
-        return mcpToolError("forbidden", "Insufficient permissions to release tasks");
+        return mcpToolError("forbidden", "Insufficient permissions to release jobs");
       }
       const userId = apiAuth.user.localUserId;
       const result = await releaseTaskAndReassign({ organizationId, jobId, userId });
       if (isErr(result)) {
         return result.error.code === "job_not_found"
           ? mcpToolError("job_not_found", "Job not found")
-          : mcpToolError("job_action_unavailable", "This task cannot be released");
+          : mcpToolError("job_action_unavailable", "This job cannot be released");
       }
       await enqueueTaskClaimActivity({
         ...mcpActivityActor(userId),
@@ -738,7 +738,7 @@ export function registerProjectManagerMcpTools(server: McpServer, apiAuth: ApiAu
       title: "Get report",
       annotations: MCP_READ_ONLY_TOOL,
       description:
-        "Get one of the Reports page's reports for accessible projects, with the same fields the page shows: activity (words arrived and finished, by where the text came from), words (word counts by match band), time (logged and automated time), ai (AI calls, tokens and billing's charge), costs (what was spent), contributors, or raw rows for your own calculations: volume, delivery (on-time status of tasks with a due date) and mt-usage. Days are UTC. Figures can lag the latest work by up to about 15 minutes; stillUpdating is true while recent work is still being counted. ai reads billing's records directly, so stillUpdating does not apply to it; calls whose charge billing has not recorded are counted in unrecordedCharges. Needs billing access.",
+        "Get one of the Reports page's reports for accessible projects, with the same fields the page shows: activity (words arrived and finished, by where the text came from), words (word counts by match band), time (logged and automated time), ai (AI calls, tokens and billing's charge), costs (what was spent), contributors, or raw rows for your own calculations: volume, delivery (on-time status of jobs with a due date) and mt-usage. Days are UTC. Figures can lag the latest work by up to about 15 minutes; stillUpdating is true while recent work is still being counted. ai reads billing's records directly, so stillUpdating does not apply to it; calls whose charge billing has not recorded are counted in unrecordedCharges. Needs billing access.",
       inputSchema: mcpGetReportInputSchema,
     },
     async (input, extra) => {

@@ -44,7 +44,7 @@ import {
   isWorkspaceUpdate,
   WorkspaceUpdatePanel,
 } from "@/packages/inbox/reading-updates/workspace-update-panel";
-import { contentSyncRequestError } from "@/packages/projects/syncing-content/content-sync-errors";
+import { contentSyncRunError } from "@/packages/projects/syncing-content/content-sync-errors";
 
 import { jobDetailLayoutHelpersMessages as jobKindMessages } from "../../projects/[projectId]/jobs/[jobId]/_components/job-detail-layout-helpers.messages";
 import { HumanApprovalPanel } from "./human-approval-panel";
@@ -172,7 +172,7 @@ export function InboxNotificationPanel({
     return (
       <WorkspaceUpdatePanel
         notification={notification}
-        reason={payload.errorCode ? contentSyncRequestError(payload.errorCode, intl) : null}
+        reason={contentSyncRunError({ ...payload, provider: payload.syncProvider }, intl)}
         link={linkTo(workspaceUpdatePath(organizationSlug, notification))}
       />
     );

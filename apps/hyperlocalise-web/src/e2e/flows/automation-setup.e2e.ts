@@ -21,11 +21,11 @@ import { eq } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
-import { slackChannelFieldMessages } from "@/packages/automations/choosing-channels/slack-channel-field.messages";
 import { askingTheAssistantMessages as assistantMessages } from "@/packages/automations/asking-the-assistant/asking-the-assistant.messages";
 import { automationDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-detail-page-content.messages";
 import { automationUndoMessages as undoMessages } from "@/packages/automations/editing-automations/automation-undo.messages";
 import { automationEditorMessages as formMessages } from "@/packages/automations/setting-up-automations/automation-editor.messages";
+import { toolValuesMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-tool-values.messages";
 import { automationToolsMessages as toolsMessages } from "@/packages/automations/setting-up-automations/automation-tools.messages";
 import { choosingTriggersMessages } from "@/packages/automations/choosing-triggers/choosing-triggers.messages";
 import { mcpServerAllowedToolsMessages as mcpToolsMessages } from "@/packages/integrations/connecting-mcp-servers/mcp-server-allowed-tools.messages";
@@ -266,9 +266,7 @@ describe("setting up an automation", () => {
       await page
         .getByPlaceholder(uiText(formMessages.instructionsWithSkillsPlaceholder))
         .fill("MOCK_AI_AGENT_ANSWER Green tea sells best in Lyon.");
-      await page
-        .getByLabel(uiText(slackChannelFieldMessages.channelLabel), { exact: true })
-        .fill(channel.id);
+      await chooseToolValue(page, uiText(toolValuesMessages.channel), "research");
       // One more skill, which brings its own tools.
       const skill = getWorkspaceAutomationSkill("file-issues-for-findings")!;
       await formButton(page, uiText(formMessages.addSkill)).click();

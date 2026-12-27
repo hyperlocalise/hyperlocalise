@@ -38,6 +38,12 @@ export const dueDateMessages = defineMessages({
     id: "ktFDQa0aFA",
     description: "Due date of work that is due tomorrow, after a calendar icon",
   },
+  passed: {
+    defaultMessage: "The due date, {date}, has already passed.",
+    id: "WSKY5Gblcj",
+    description:
+      "Warning in a form where someone picked a due date before today, such as The due date, Dec 20, 2025, has already passed. They can still save it",
+  },
   none: {
     defaultMessage: "No due date",
     id: "vMj3Jx02Sm",

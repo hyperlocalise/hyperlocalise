@@ -19,10 +19,16 @@ import { useIntl } from "react-intl";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { operationProgressMessages } from "@/components/ui/operation-progress.messages";
 import { useSelectionResult } from "@/components/ui/selection-result";
+import { useAction } from "@/hooks/use-action";
 import { useBulkRun } from "@/hooks/use-bulk-run";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import type { GoSvcBulkJobActionResult } from "@/lib/go-svc/go-svc-job-api";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import type {
+  CustomField,
+  CustomFieldValue,
+} from "@/packages/custom-fields/defining-fields/custom-field";
+import { FieldSelectionAction } from "@/packages/custom-fields/listing-by-fields/field-selection-action";
 import {
   JobSelectionBar,
   type JobSelectionConfirm,
@@ -42,7 +48,8 @@ type BulkAction =
       changes: { ownerWorkosUserId?: string | null; dueAt?: string | null; urgent?: boolean };
     }
   | { action: "cancel"; cascade?: boolean }
-  | { action: "delete" };
+  | { action: "delete" }
+  | { action: "dismiss_failures" };
 
 type SkippedMessage =
   | typeof messages.notFoundSkipped
@@ -50,7 +57,8 @@ type SkippedMessage =
   | typeof messages.ownerSkipped
   | typeof messages.tmsSkipped
   | typeof messages.updateSkipped
-  | typeof messages.deleteSkipped;
+  | typeof messages.deleteSkipped
+  | typeof messages.dismissSkipped;
 
 const OWNER_FAILURES = new Set([
   "owner_not_found",
@@ -71,6 +79,7 @@ function skippedMessage(action: BulkAction["action"], error: string | undefined)
     // A cancel refuses a job that is not open; a delete one that is running or from a TMS.
     if (action === "cancel") return messages.cancelSkipped;
     if (action === "delete") return messages.deleteSkipped;
+    if (action === "dismiss_failures") return messages.dismissSkipped;
   }
   return messages.updateSkipped;
 }
@@ -112,6 +121,8 @@ export function WorkspaceJobSelectionBar({
   organizationSlug,
   selectedJobIds,
   jobs,
+  fields,
+  onSetField,
   onSelectAll,
   onClearSelection,
   onJobsSettled,
@@ -120,6 +131,14 @@ export function WorkspaceJobSelectionBar({
   selectedJobIds: readonly string[];
   /** The jobs the list shows. */
   jobs: readonly JobRow[];
+  /** The workspace's own fields on jobs. */
+  fields?: readonly CustomField[];
+  /** Gives the jobs the same value of a field. Fails with the reason to show. */
+  onSetField?: (
+    jobIds: readonly string[],
+    field: CustomField,
+    value: CustomFieldValue,
+  ) => Promise<void>;
   onSelectAll: () => void;
   onClearSelection: () => void;
   /** Called with the jobs the action changed, so they can be unticked. */
@@ -171,7 +190,9 @@ export function WorkspaceJobSelectionBar({
           .map((id): GoSvcBulkJobActionResult => ({ id, outcome: "cancelled" }));
         const jobs =
           jobIds.length > 0
-            ? (await goSvcClient.job.bulk(organizationSlug, { ...input, jobIds })).jobs
+            ? input.action === "dismiss_failures"
+              ? (await goSvcClient.job.setFailuresDismissed(organizationSlug, jobIds, true)).jobs
+              : (await goSvcClient.job.bulk(organizationSlug, { ...input, jobIds })).jobs
             : [];
         for (const job of jobs) {
           for (const id of job.cancelledLaterJobIds ?? []) cancelledLater.add(id);
@@ -194,11 +215,13 @@ export function WorkspaceJobSelectionBar({
       const successMessage =
         action === "delete"
           ? messages.deleted
-          : action === "cancel"
-            ? laterCount > 0
-              ? messages.cancelledWithLater
-              : messages.cancelled
-            : messages.updated;
+          : action === "dismiss_failures"
+            ? messages.dismissed
+            : action === "cancel"
+              ? laterCount > 0
+                ? messages.cancelledWithLater
+                : messages.cancelled
+              : messages.updated;
       title = intl.formatMessage(successMessage, { count: changedCount });
     }
     onJobsSettled(changedIds);
@@ -212,7 +235,7 @@ export function WorkspaceJobSelectionBar({
         failedTitle,
         goSvcErrorMessage(result.firstError, failedTitle),
         // The dialog that is still open has its own button for this.
-        results.length > 0 || action === "update"
+        results.length > 0 || action === "update" || action === "dismiss_failures"
           ? {
               label: intl.formatMessage(operationProgressMessages.retryFailed),
               onClick: () =>
@@ -224,9 +247,37 @@ export function WorkspaceJobSelectionBar({
           : undefined,
       );
     }
+    if (action === "dismiss_failures") {
+      // The Overview and the project pages show failures too.
+      for (const list of ["workspace-overview", "project-overview-jobs"]) {
+        void queryClient.invalidateQueries({ queryKey: [list, organizationSlug] });
+      }
+    }
     await queryClient.invalidateQueries({ queryKey: ["jobs", organizationSlug] });
   };
-  const isPending = bulkRun.isRunning;
+  const setField = useAction({
+    onStart: () => {
+      failure.clear();
+      actionResult.clear();
+    },
+    run: async ({
+      jobIds,
+      field,
+      value,
+    }: {
+      jobIds: readonly string[];
+      field: CustomField;
+      value: CustomFieldValue;
+    }) => onSetField?.(jobIds, field, value),
+    // The jobs stay selected, because people often set another field after this one.
+    onDone: (_result, { jobIds }) =>
+      actionResult.show({
+        title: intl.formatMessage(messages.updated, { count: jobIds.length }),
+        reasons: [],
+      }),
+    onFail: (_input, error) => failure.show(intl.formatMessage(messages.actionFailed), error),
+  });
+  const isPending = bulkRun.isRunning || setField.isPending;
   // Jobs can be unticked while the action runs; its own count and progress stay as they were.
   const pendingCount = bulkRun.progress?.total ?? count;
   const countedProgress =
@@ -247,6 +298,7 @@ export function WorkspaceJobSelectionBar({
         id: job.id,
         name: getJobName(job, intl),
         locales: getJobTargetLocaleIds(job),
+        dismissable: job.status === "failed" && !job.failureSettled && !job.externalProviderKind,
         // The server doesn't delete a job that is running or from a TMS.
         deletable: job.status !== "running" && !job.externalProviderKind,
       }))}
@@ -266,6 +318,14 @@ export function WorkspaceJobSelectionBar({
       run={isPending ? { count: pendingCount, progress: countedProgress } : null}
       failure={failure.notice}
       result={actionResult}
+      moreActions={
+        fields && onSetField ? (
+          <FieldSelectionAction
+            fields={fields}
+            onSet={(field, value) => setField.start({ jobIds: selectedJobIds, field, value })}
+          />
+        ) : null
+      }
       onAction={(input) => {
         switch (input.action) {
           case "update": {
@@ -283,6 +343,9 @@ export function WorkspaceJobSelectionBar({
           // Only the jobs it names, because one that was running may have finished since.
           case "delete":
             void runBulkAction({ action: "delete" }, input.jobIds);
+            return;
+          case "dismiss_failures":
+            void runBulkAction({ action: "dismiss_failures" }, input.jobIds);
         }
       }}
       onSelectAll={onSelectAll}

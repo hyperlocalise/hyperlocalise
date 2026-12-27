@@ -149,7 +149,7 @@ export const CancelWithLaterTasks: Story = {
   play: async () => {
     const panel = within(await screen.findByRole("alertdialog"));
     await expect(panel.getByText("They keep waiting and don't open.")).toBeInTheDocument();
-    await userEvent.click(panel.getByRole("checkbox", { name: /Also cancel the 2 tasks/ }));
+    await userEvent.click(panel.getByRole("checkbox", { name: /Also cancel the 2 jobs/ }));
     await userEvent.click(panel.getByRole("button", { name: "Cancel all" }));
     await expect(cancelJob).toHaveBeenLastCalledWith({ cascade: true });
   },
@@ -179,7 +179,7 @@ export const Reopen: Story = {
       {...dialog}
       name={longName}
       change={{ from: done, to: toDo }}
-      error="A step after this task is already finished or cancelled, so the task can't be reopened."
+      error="A step after this job is already finished or cancelled, so the job can't be reopened."
       onConfirm={confirm}
     />
   ),

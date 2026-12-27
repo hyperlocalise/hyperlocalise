@@ -27,6 +27,16 @@ type editorCatGlossaryTerm struct {
 	Note       string `json:"note,omitempty"`
 	SourceNote string `json:"sourceNote,omitempty"`
 	TargetNote string `json:"targetNote,omitempty"`
+	// The glossary the term comes from. GlossaryIcon is left out when the glossary keeps its
+	// automatic icon, which apps pick from GlossaryID.
+	GlossaryID   string       `json:"glossaryId"`
+	GlossaryName string       `json:"glossaryName"`
+	GlossaryIcon *projectIcon `json:"glossaryIcon,omitempty"`
+	// The term's concept, and its translation when it has one. ID is the source term's.
+	ConceptID    string `json:"conceptId,omitempty"`
+	TargetTermID string `json:"targetTermId,omitempty"`
+	// CanEdit says that the person may change or delete the terms, as on the glossary's own page.
+	CanEdit bool `json:"canEdit,omitempty"`
 }
 
 type editorCatTmSegmentRef struct {
@@ -101,9 +111,20 @@ func (api *editorCatAPI) loadConcordance(r *http.Request, actor editorCatActor, 
 			memoryMatches[i].TargetText, memoryMatches[i].OriginalTargetText = adapted, match.TargetText
 		}
 	}
+	// Parts of the string help only when no match covers all of it.
+	fragments := []editorCatMemoryFragment{}
+	if !slices.ContainsFunc(memoryMatches, func(match editorCatMemoryMatch) bool {
+		return match.MatchPercent >= editorCatExactMatchPercent
+	}) {
+		fragments, err = findEditorCatMemoryFragments(r.Context(), api.Pool, actor.OrganizationID, project.ID, sourceLocale, targetLocale, sourceText)
+		if err != nil {
+			return nil, 0, err
+		}
+	}
 	return map[string]any{"concordance": map[string]any{
-		"glossaryTerms":            glossaryTerms,
-		"translationMemoryMatches": memoryMatches,
+		"glossaryTerms":              glossaryTerms,
+		"translationMemoryMatches":   memoryMatches,
+		"translationMemoryFragments": fragments,
 	}}, 200, nil
 }
 
@@ -120,7 +141,10 @@ const (
 func (api *editorCatAPI) searchConcordanceGlossary(r *http.Request, actor editorCatActor, project editorCatProject, sourceLocale, targetLocale, sourceText string) ([]editorCatGlossaryTerm, error) {
 	rows, err := api.Pool.Query(r.Context(), `
         select st.id::text, st.term, coalesce(tt.term, ''), coalesce(tt.forbidden, false), st.case_sensitive, not st.include_word_forms, pg.priority,
-               coalesce(c.definition, ''), coalesce(c.note, ''), st.note, coalesce(tt.note, '')
+               coalesce(c.definition, ''), coalesce(c.note, ''), st.note, coalesce(tt.note, ''),
+               g.id::text, g.name, g.icon, coalesce(st.concept_id::text, ''), coalesce(tt.id::text, ''),
+               st.concept_id is not null and ($10::boolean or ($11::boolean and g.control_level='team' and exists (
+                   select 1 from team_memberships m where m.team_id=g.team_id and m.user_id=$8)))
         from project_glossaries pg
         join glossaries g on g.id = pg.glossary_id
         join glossary_terms st on st.glossary_id = g.id and st.locale=$3 and st.archived_at is null
@@ -133,7 +157,9 @@ func (api *editorCatAPI) searchConcordanceGlossary(r *http.Request, actor editor
           and $5 ilike '%' || replace(replace(replace(st.term, E'\\', E'\\\\'), '%', E'\\%'), '_', E'\\_') || '%' escape '\'
         order by pg.priority, st.term
         limit $6`, actor.OrganizationID, project.ID, sourceLocale, targetLocale, sourceText, editorCatGlossaryCandidateLimit,
-		grantReadsSource(actor, project, sourceLocale), actor.UserID, false)
+		grantReadsSource(actor, project, sourceLocale), actor.UserID, false,
+		// Keep in step with canContributeGlossary.
+		!actor.IsVendor() && actor.CanManageGlossaries(), !actor.IsVendor() && actor.Role == "translator")
 	if err != nil {
 		return nil, err
 	}
@@ -144,8 +170,10 @@ func (api *editorCatAPI) searchConcordanceGlossary(r *http.Request, actor editor
 		var term editorCatGlossaryTerm
 		var caseSensitive, exactFormOnly bool
 		var priority int
+		var icon []byte
 		if err := rows.Scan(&term.ID, &term.Source, &term.Target, &term.Forbidden, &caseSensitive, &exactFormOnly, &priority,
-			&term.Definition, &term.Note, &term.SourceNote, &term.TargetNote); err != nil {
+			&term.Definition, &term.Note, &term.SourceNote, &term.TargetNote,
+			&term.GlossaryID, &term.GlossaryName, &icon, &term.ConceptID, &term.TargetTermID, &term.CanEdit); err != nil {
 			return nil, err
 		}
 		if len(terms) >= editorCatConcordanceGlossaryLimit || !glossarymatch.ContainsSourceTerm(sourceText, term.Source, caseSensitive, exactFormOnly) {
@@ -164,6 +192,7 @@ func (api *editorCatAPI) searchConcordanceGlossary(r *http.Request, actor editor
 		for _, text := range []*string{&term.Definition, &term.Note, &term.SourceNote, &term.TargetNote} {
 			*text = strings.TrimSpace(*text)
 		}
+		term.GlossaryIcon = storedProjectIcon(icon)
 		term.Approved = !term.Forbidden && term.Target != ""
 		terms = append(terms, term)
 	}
@@ -200,25 +229,30 @@ func (api *editorCatAPI) searchConcordanceMemory(r *http.Request, actor editorCa
 	if err != nil || len(memories.ids) == 0 {
 		return []editorCatMemoryMatch{}, err
 	}
-	queries, err := memorymatch.LoadWordQueries(r.Context(), api.Pool, []string{sourceText})
+	queries, err := memorymatch.LoadWordQueries(r.Context(), api.Pool, memories.ids, []string{sourceText})
 	if err != nil {
 		return nil, err
 	}
 	// The units with the string's normalized source come first, then the entries sharing the most
 	// of its words. Recency only breaks ties.
 	rows, err := api.Pool.Query(r.Context(), `
-        select e.id::text, e.memory_id::text, e.source_text, e.target_text, e.context_key, m.name,
-               e.review_status <> 'approved'
-        from memory_entries e
-        join memories m on m.id = e.memory_id
-        where e.memory_id = any($1::uuid[])
-          and e.source_locale=$2 and e.target_locale=$3
-          and `+reviewStatusSQL+`
-          and (e.normalized_source_text = $4 or `+memorymatch.WordCandidateSQL("$5::text::tsquery", "$7::int")+`)
-        order by (e.normalized_source_text = $4) desc, ts_rank(e.search_vector, $6::text::tsquery) desc,
-            (e.review_status = 'approved') desc, e.updated_at desc, e.id
-        limit $8`, memories.ids, sourceLocale, targetLocale, normalizeMemorySourceText(sourceText),
-		queries.Search[0], queries.Rank[0], utf8.RuneCountInString(sourceText), editorCatMemoryCandidateLimit)
+        select id, memory_id, source_text, target_text, context_key, name, needs_review
+        from (`+memorymatch.CloseFirstSQL("$5::text::tsquery", "$6::text::tsquery", func(query string) string {
+		return `
+            select e.id::text, e.memory_id::text, e.source_text, e.target_text, e.context_key, m.name,
+                   e.review_status <> 'approved' as needs_review
+            from memory_entries e
+            join memories m on m.id = e.memory_id
+            where e.memory_id = any($1::uuid[])
+              and e.source_locale=$2 and e.target_locale=$3
+              and ` + reviewStatusSQL + `
+              and (e.normalized_source_text = $4 or ` + memorymatch.WordCandidateSQL(query, "$8::int") + `)
+            order by (e.normalized_source_text = $4) desc, ts_rank(e.search_vector, $7::text::tsquery) desc,
+                (e.review_status = 'approved') desc, e.updated_at desc, e.id
+            limit $9`
+	})+`) candidates
+        order by place`, memories.ids, sourceLocale, targetLocale, normalizeMemorySourceText(sourceText),
+		queries.Close[0], queries.Search[0], queries.Rank[0], utf8.RuneCountInString(sourceText), editorCatMemoryCandidateLimit)
 	if err != nil {
 		return nil, err
 	}
@@ -286,7 +320,7 @@ func filterEditorCatActivityEventTypes(allowed []string, requested []string) ([]
 	selected := make([]string, 0, len(allowed))
 	seen := map[string]bool{}
 	for _, raw := range requested {
-		for _, part := range strings.Split(raw, ",") {
+		for part := range strings.SplitSeq(raw, ",") {
 			eventType := trimEditorCat(part)
 			if eventType == "" {
 				continue

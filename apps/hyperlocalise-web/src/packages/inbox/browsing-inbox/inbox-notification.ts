@@ -18,6 +18,8 @@ export type InboxNotificationType =
   | "assigned"
   | "mentioned"
   | "comment"
+  /** Someone resolved a comment thread on a string that the reader follows (subject: the comment). */
+  | "comment_resolved"
   | "status_changed"
   | "assignee_changed"
   | "source_mistake_raised"

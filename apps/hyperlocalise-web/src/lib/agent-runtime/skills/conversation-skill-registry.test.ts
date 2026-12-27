@@ -53,6 +53,20 @@ describe("conversation skill registry", () => {
     expect(plan()).not.toContain("raise_query");
   });
 
+  it("lets the agent react only in the web chat", () => {
+    const plan = (surface: "web" | "slack") =>
+      buildConversationSkillPlan({
+        surface,
+        hasFileAttachments: false,
+        hasTmsIntegration: false,
+        hasVisualMockSkill: false,
+        toolContext: { projectId: null } as never,
+      }).toolNames;
+
+    expect(plan("web")).toContain("react");
+    expect(plan("slack")).not.toContain("react");
+  });
+
   it("loads the capability skills from frontmatter", () => {
     const skills = listConversationSkills();
     expect(skills.map((skill) => skill.id).sort()).toEqual(

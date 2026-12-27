@@ -20,6 +20,7 @@ const mocks = vi.hoisted(() => ({
   writeSourceIngestFileStep: vi.fn(),
   extractSourceIngestEntriesStep: vi.fn(),
   extractBilingualDocumentEntriesStep: vi.fn(),
+  extractWorkbookWithHeadersFootersStep: vi.fn(),
   extractOfficeSourceEntriesStep: vi.fn(),
   loadSourceFileImportSettingsStep: vi.fn(),
   loadSourceFileSegmentationStep: vi.fn(),
@@ -98,7 +99,7 @@ describe("sourceFileIngestWorkflow reconciliation", () => {
     expect(mocks.writeSourceIngestFileStep).toHaveBeenCalledWith(
       expect.anything(),
       "en.json",
-      "{}",
+      { id: "stored", organizationId: "org" },
       { sourceTextOnly: true },
     );
     expect(mocks.reconcileSourceFileTranslationKeysStep).toHaveBeenCalledWith({
@@ -109,6 +110,7 @@ describe("sourceFileIngestWorkflow reconciliation", () => {
       workflowRunId: "run",
       entries: [],
       sourcePath: "en.json",
+      storedFileId: "stored",
     });
     expect(mocks.dispatchSourceUploadAutomationsStep).toHaveBeenCalledOnce();
     expect(mocks.markSourceFileIngestStateStep).not.toHaveBeenCalled();
@@ -314,7 +316,7 @@ describe("sourceFileIngestWorkflow documents", () => {
     expect(mocks.parseHlEntriesStep).toHaveBeenCalledWith({});
     // Reconcile gets the source too, to move split-key translations onto sentence keys.
     expect(mocks.reconcileSourceFileTranslationKeysStep).toHaveBeenCalledWith(
-      expect.objectContaining({ sourcePath: "pages/home.html", sourceContent: "{}" }),
+      expect.objectContaining({ sourcePath: "pages/home.html", storedFileId: "stored" }),
     );
   });
 
@@ -521,6 +523,30 @@ describe("sourceFileIngestWorkflow for a Trados or memoQ file", () => {
       sourceFileIngestWorkflow({ ...event, sourcePath: "docs/menu.sdlxliff" }),
     ).resolves.toEqual({ status: "ingested", importedKeyCount: 1 });
 
+    expect(mocks.parseHlEntriesStep).toHaveBeenCalledWith(entries);
+    expect(mocks.createSourceIngestSandboxStep).not.toHaveBeenCalled();
+  });
+});
+
+describe("sourceFileIngestWorkflow for a workbook with page headers and footers", () => {
+  it("reads it without a sandbox, whose CLI does not know the setting", async () => {
+    cliRelease.parsesOffice = true;
+    const entries = { "Sheet1!header:left": "Report" };
+    const importSettings = { excel: { columns: {}, headersFooters: true } };
+    mocks.loadSourceFileImportSettingsStep.mockResolvedValue(importSettings);
+    mocks.extractWorkbookWithHeadersFootersStep.mockResolvedValue(entries);
+    mocks.parseHlEntriesStep.mockResolvedValue([{ key: "Sheet1!header:left", text: "Report" }]);
+
+    await expect(
+      sourceFileIngestWorkflow({ ...event, sourcePath: "copy/prices.xlsx" }),
+    ).resolves.toEqual({ status: "ingested", importedKeyCount: 1 });
+
+    expect(mocks.extractWorkbookWithHeadersFootersStep).toHaveBeenCalledExactlyOnceWith({
+      organizationId: "org",
+      projectId: "project",
+      storedFileId: "stored",
+      importSettings,
+    });
     expect(mocks.parseHlEntriesStep).toHaveBeenCalledWith(entries);
     expect(mocks.createSourceIngestSandboxStep).not.toHaveBeenCalled();
   });

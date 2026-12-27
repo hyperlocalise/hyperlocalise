@@ -15,7 +15,8 @@
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { useFailureNotice } from "@/components/ui/failure-notice";
-import { FileDropArea } from "@/components/ui/file-drop-area";
+import { FileDropArea, FileRow } from "@/components/ui/file-drop-area";
+import type { FileProgress } from "@/components/ui/file-progress";
 import { FormDialog } from "@/components/ui/form-dialog";
 import { useAction } from "@/hooks/use-action";
 import {
@@ -29,10 +30,13 @@ import { importMemoryDialogMessages as messages } from "./import-memory-dialog.m
 /** Takes a file for a memory. People choose its languages and review the changes after that. */
 export function ImportMemoryDialog({
   open,
+  progress,
   onImport,
   onClose,
 }: {
   open: boolean;
+  /** How far the file is while `onImport` runs. */
+  progress?: FileProgress;
   /** Uploads the file. Reject with an `Error` whose message says why it did not work. */
   onImport: (file: File) => Promise<unknown>;
   onClose: () => void;
@@ -60,21 +64,23 @@ export function ImportMemoryDialog({
       note={<FormattedMessage {...messages.importNote} />}
       closeOnly={<FormattedMessage {...messages.importCancel} />}
     >
-      <FileDropArea
-        accept={MEMORY_IMPORT_ACCEPT}
-        maxSize={MEMORY_IMPORT_MAX_BYTES}
-        busy={uploading.isPending}
-        title={uploading.isPending ? <FormattedMessage {...messages.preparingImport} /> : undefined}
-        hint={
-          <FormattedMessage
-            {...messages.importFormats}
-            values={{ maxMegabytes: MEMORY_IMPORT_MAX_MEGABYTES }}
-          />
-        }
-        onFiles={([file]) => {
-          if (file) uploading.start(file);
-        }}
-      />
+      {uploading.isPending && uploading.input ? (
+        <FileRow file={uploading.input} progress={progress} />
+      ) : (
+        <FileDropArea
+          accept={MEMORY_IMPORT_ACCEPT}
+          maxSize={MEMORY_IMPORT_MAX_BYTES}
+          hint={
+            <FormattedMessage
+              {...messages.importFormats}
+              values={{ maxMegabytes: MEMORY_IMPORT_MAX_MEGABYTES }}
+            />
+          }
+          onFiles={([file]) => {
+            if (file) uploading.start(file);
+          }}
+        />
+      )}
     </FormDialog>
   );
 }

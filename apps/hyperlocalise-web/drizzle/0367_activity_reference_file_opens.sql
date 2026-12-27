@@ -1,0 +1,1 @@
+CREATE INDEX "idx_organization_activity_events_org_reference_file" ON "organization_activity_events" USING btree ("organization_id",("payload"->>'fileId'),"created_at") WHERE "organization_activity_events"."event_type" = 'job_reference_file_opened';

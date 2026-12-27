@@ -74,8 +74,7 @@ func (api *qaReportAPI) assertFindingsAccessible(ctx context.Context, actor qaRe
 		if !ok {
 			var err error
 			if project, err = api.ownedNativeProject(ctx, actor, finding.ProjectID); err != nil {
-				var failure *qaReportError
-				if errors.As(err, &failure) {
+				if _, ok := errors.AsType[*qaReportError](err); ok {
 					return notFound
 				}
 				return err

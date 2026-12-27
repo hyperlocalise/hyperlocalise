@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
+	"maps"
 	"slices"
 	"strings"
 
@@ -60,9 +61,7 @@ func (e Entry) ContextKey() string {
 
 func (e Entry) metadataJSON() ([]byte, error) {
 	metadata := make(map[string]any, len(e.Metadata)+2)
-	for key, value := range e.Metadata {
-		metadata[key] = value
-	}
+	maps.Copy(metadata, e.Metadata)
 	delete(metadata, "segmentKey")
 	delete(metadata, "context")
 	if e.SegmentKey != "" {
@@ -193,8 +192,10 @@ const PendingWriteBatchSize = 500
 // UpsertPending writes draft pairs into one memory for review (review_status 'pending'), in
 // batches of PendingWriteBatchSize. An approved unit with the same normalized source and context
 // is never overwritten; any other unit takes the new source and target text, provenance, external
-// key and metadata. Entries are de-duplicated by unit first. It returns the units written. The
-// caller checks the memory is writable. It mirrors persistEntries in the web app's
+// key and metadata. A unit whose texts, provenance and review status would stay the same is left
+// alone, so it keeps the external key, metadata, version and date of the write that last changed
+// it. Entries are de-duplicated by unit first. It returns the units written. The caller checks the
+// memory is writable. It mirrors persistEntries in the web app's
 // src/lib/translation/file-memory.ts.
 func UpsertPending(ctx context.Context, db Querier, memoryID, sourceLocale, provenance string, entries []Entry) (int, error) {
 	entries = dedupeEntries(entries)
@@ -207,6 +208,7 @@ func UpsertPending(ctx context.Context, db Querier, memoryID, sourceLocale, prov
 		normalized := make([]string, n)
 		targetTexts := make([]string, n)
 		externalKeys := make([]*string, n)
+		contextKeys := make([]string, n)
 		metadata := make([]string, n)
 		for i, entry := range batch {
 			meta, err := entry.metadataJSON()
@@ -221,8 +223,11 @@ func UpsertPending(ctx context.Context, db Querier, memoryID, sourceLocale, prov
 				key := entry.ExternalKey
 				externalKeys[i] = &key
 			}
+			contextKeys[i] = entry.ContextKey()
 			metadata[i] = string(meta)
 		}
+		// Units to leave alone are filtered out before the insert, not only in its conflict clause:
+		// PostgreSQL builds a row's search documents before it looks for the conflict.
 		tag, err := db.Exec(ctx, `
 			insert into memory_entries (
 				memory_id, source_locale, target_locale, source_text, normalized_source_text, target_text,
@@ -230,8 +235,16 @@ func UpsertPending(ctx context.Context, db Querier, memoryID, sourceLocale, prov
 			)
 			select $1, $2, t.target_locale, t.source_text, t.normalized, t.target_text,
 				$9, 'pending', t.external_key, t.metadata::jsonb
-			from unnest($3::text[], $4::text[], $5::text[], $6::text[], $7::text[], $8::text[])
-				as t(target_locale, source_text, normalized, target_text, external_key, metadata)
+			from unnest($3::text[], $4::text[], $5::text[], $6::text[], $7::text[], $8::text[], $10::text[])
+				as t(target_locale, source_text, normalized, target_text, external_key, metadata, context_key)
+			where not exists (
+				select 1 from memory_entries e
+				where e.memory_id = $1 and e.source_locale = $2 and e.target_locale = t.target_locale
+					and e.normalized_source_text = t.normalized and e.context_key = t.context_key
+					and (e.review_status = 'approved'
+						or (e.review_status = 'pending' and e.provenance = $9
+							and e.source_text = t.source_text and e.target_text = t.target_text))
+			)
 			on conflict (memory_id, source_locale, target_locale, normalized_source_text, context_key) do update set
 				source_text = excluded.source_text,
 				target_text = excluded.target_text,
@@ -242,7 +255,7 @@ func UpsertPending(ctx context.Context, db Querier, memoryID, sourceLocale, prov
 				version = memory_entries.version + 1,
 				updated_at = now()
 			where memory_entries.review_status <> 'approved'`,
-			memoryID, sourceLocale, targetLocales, sourceTexts, normalized, targetTexts, externalKeys, metadata, provenance)
+			memoryID, sourceLocale, targetLocales, sourceTexts, normalized, targetTexts, externalKeys, metadata, provenance, contextKeys)
 		if err != nil {
 			return written, err
 		}

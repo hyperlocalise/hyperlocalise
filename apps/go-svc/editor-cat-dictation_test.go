@@ -12,10 +12,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
 )
 
 // dictationWAV is a silent recording, with a chunk of an odd size before the sound as some

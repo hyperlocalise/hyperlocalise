@@ -15,7 +15,7 @@
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useState, type ReactNode } from "react";
 import { observer } from "mobx-react-lite";
-import { CheckIcon, ImageIcon } from "@phosphor-icons/react";
+import { ImageIcon } from "@phosphor-icons/react";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { useIntl } from "react-intl";
 

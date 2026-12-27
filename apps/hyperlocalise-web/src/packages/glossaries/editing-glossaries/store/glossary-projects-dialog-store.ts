@@ -15,7 +15,7 @@ import { makeAutoObservable } from "mobx";
 import type { GlossaryProject, GlossaryProjectChanges } from "../glossary-project";
 
 export type AssignableProject = { id: string; name: string };
-export type GlossaryInOrder = { glossaryId: string; name: string };
+export type GlossaryInOrder = GlossaryProject["glossaries"][number];
 
 export type ProjectDraft = {
   projectId: string;
@@ -55,7 +55,7 @@ export class GlossaryProjectsDialogStore {
       projectName: project.projectName,
       isNew: false,
       targetLocales: project.targetLocales,
-      order: project.glossaries.map(({ glossaryId, name }) => ({ glossaryId, name })),
+      order: project.glossaries.map(({ glossaryId, name, icon }) => ({ glossaryId, name, icon })),
     }));
     this.saved = new Map(this.projects.map((project) => [project.projectId, project]));
     makeAutoObservable<this, "saved">(this, { saved: false }, { autoBind: true });

@@ -172,10 +172,8 @@ async function selectScreenshots(page: Page, names: string[]) {
 // The editor
 // ---------------------------------------------------------------------------------------------
 
-/** Waits until the open editor shows exactly these screenshots next to a string, in this order. */
-async function expectShownInEditor(page: Page, sourceText: string, names: string[]) {
-  await openRow(editorRow(page, sourceText));
-  await openPanel(page, "visual");
+/** Waits until the Screenshots panel shows exactly these screenshots, in this order. */
+async function expectShownInPanel(page: Page, names: string[]) {
   if (names.length === 0) {
     // The panel says so only once the string's screenshots have loaded.
     await waitForSettledPage(page);
@@ -192,6 +190,13 @@ async function expectShownInEditor(page: Page, sourceText: string, names: string
     },
     { timeout: UI_TIMEOUT_MS, interval: 250 },
   );
+}
+
+/** Waits until the open editor shows exactly these screenshots next to a string, in this order. */
+async function expectShownInEditor(page: Page, sourceText: string, names: string[]) {
+  await openRow(editorRow(page, sourceText));
+  await openPanel(page, "visual");
+  await expectShownInPanel(page, names);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -303,6 +308,47 @@ describe("project Screenshots page", () => {
       await seedTaskForFile(project, translator.userId, file);
       await openContentEditor(page, project, file.sourcePath);
       await expectShownInEditor(page, CART, ["Cart page"]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey query.screenshot.docked
+  it(
+    "keeps the screenshot in view beside the list, and follows the open string",
+    async () => {
+      const { page, project, file } = await provision();
+      await openScreenshotsPage(page, project);
+      await uploadScreenshots(page, [
+        await drawImage(page, "Cart page.png", "teal"),
+        await drawImage(page, "Receipt.png", "crimson"),
+      ]);
+      await linkString(page, "Cart page", "checkout.cart", file.keyIds["checkout.cart"]!);
+      await linkString(page, "Receipt", "checkout.pay", file.keyIds["checkout.pay"]!);
+
+      await openContentEditor(page, project, file.sourcePath);
+      await openRow(editorRow(page, CART));
+      // Opened once. From here on only the list is clicked.
+      await openPanel(page, "visual");
+      for (const [sourceText, name] of [
+        [CART, "Cart page"],
+        [PAY, "Receipt"],
+        [CART, "Cart page"],
+      ] as const) {
+        const row = editorRow(page, sourceText);
+        await openRow(row);
+        await expectShownInPanel(page, [name]);
+        const image = page.locator("figure").getByRole("img", { name, exact: true });
+        await vi.waitFor(async () => {
+          const [imageBox, rowBox] = [await image.boundingBox(), await row.boundingBox()];
+          expect(imageBox!.width).toBeGreaterThan(0);
+          expect(imageBox!.height).toBeGreaterThan(0);
+          // Beside the row, on neither side of it over the text.
+          expect(
+            imageBox!.x >= rowBox!.x + rowBox!.width || imageBox!.x + imageBox!.width <= rowBox!.x,
+          ).toBe(true);
+          expect(imageBox!.y).toBeLessThan(page.viewportSize()!.height);
+        }, SAVED);
+      }
     },
     TEST_TIMEOUT_MS,
   );

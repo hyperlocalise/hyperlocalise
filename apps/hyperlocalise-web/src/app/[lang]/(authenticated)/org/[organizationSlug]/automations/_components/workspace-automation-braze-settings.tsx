@@ -13,27 +13,25 @@
  * Version 2.0 or later.
  */
 import { useQuery } from "@tanstack/react-query";
+import { EnvelopeIcon, CubeIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { Checkbox } from "@/components/ui/checkbox";
 import { Rows } from "@/components/ui/layout/rows";
 import type {
   WorkspaceAutomationFieldErrors,
   WorkspaceAutomationFormState,
 } from "@/lib/agents/workspace-automation-view-model";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { OptionCheckbox, OptionRow, OptionSection } from "@/components/ui/option-row";
 import { ContentPicker } from "@/packages/automations/choosing-content/content-picker";
 import { ExistingTranslationsField } from "@/packages/automations/choosing-content/existing-translations-field";
 import {
   SourceLanguageField,
   uniqueLocales,
 } from "@/packages/automations/choosing-content/source-language-field";
+import { choosingContentMessages } from "@/packages/automations/choosing-content/choosing-content.messages";
 
 import { connectorSettingsMessages } from "./workspace-automation-connector-settings.messages";
-
-function toggleId(ids: string[], id: string): string[] {
-  return ids.includes(id) ? ids.filter((value) => value !== id) : [...ids, id];
-}
 
 export function WorkspaceAutomationBrazeSettings({
   organizationSlug,
@@ -75,69 +73,67 @@ export function WorkspaceAutomationBrazeSettings({
 
   return (
     <Rows spacing="2u">
-      <SourceLanguageField
-        id="braze-source-locale"
-        value={form.brazeSourceLocale}
-        locales={sourceLocaleOptions}
-        error={errors.brazeSourceLocale}
-        onChange={(locale) => onChange({ ...form, brazeSourceLocale: locale })}
-      />
-
-      <ContentPicker
-        id="braze-templates"
-        label={intl.formatMessage(connectorSettingsMessages.brazeEmailTemplates)}
-        hint="Leave empty to import every template that is not a locale copy."
-        disabled={!brazeConnected}
-        loading={libraryLoading}
-        loadError={
-          libraryQuery.isError ? (
-            <FormattedMessage {...connectorSettingsMessages.brazeLibraryLoadError} />
-          ) : null
-        }
-        items={libraryQuery.data?.templates ?? []}
-        selectedIds={form.brazeTemplateIds}
-        emptyLabel={intl.formatMessage(connectorSettingsMessages.allEmailTemplates)}
-        onToggle={(id) =>
-          onChange({ ...form, brazeTemplateIds: toggleId(form.brazeTemplateIds, id) })
-        }
-      />
-
-      <ContentPicker
-        id="braze-content-blocks"
-        label={intl.formatMessage(connectorSettingsMessages.brazeContentBlocks)}
-        hint="Leave empty to import every Content Block that is not a locale copy."
-        disabled={!brazeConnected}
-        loading={libraryLoading}
-        loadError={
-          libraryQuery.isError ? (
-            <FormattedMessage {...connectorSettingsMessages.brazeLibraryLoadError} />
-          ) : null
-        }
-        items={libraryQuery.data?.contentBlocks ?? []}
-        selectedIds={form.brazeContentBlockIds}
-        emptyLabel={intl.formatMessage(connectorSettingsMessages.allContentBlocks)}
-        onToggle={(id) =>
-          onChange({ ...form, brazeContentBlockIds: toggleId(form.brazeContentBlockIds, id) })
-        }
-      />
-
-      <ExistingTranslationsField
-        id="braze-existing-translation-policy"
-        label={<FormattedMessage {...connectorSettingsMessages.existingBrazeTranslations} />}
-        hint={<FormattedMessage {...connectorSettingsMessages.existingBrazeCopiesHint} />}
-        value={form.brazeExistingTranslationPolicy}
-        onChange={(policy) => onChange({ ...form, brazeExistingTranslationPolicy: policy })}
-      />
-
-      <label className="flex items-center gap-2 text-sm">
-        <Checkbox
-          checked={form.brazeOverwriteWhenRemoteNewer}
-          onCheckedChange={(checked) =>
-            onChange({ ...form, brazeOverwriteWhenRemoteNewer: checked === true })
+      <OptionSection title={<FormattedMessage {...choosingContentMessages.whatComesIn} />}>
+        <ContentPicker
+          label={intl.formatMessage(connectorSettingsMessages.brazeEmailTemplates)}
+          icon={<EnvelopeIcon />}
+          hint="Leave empty to import every template that is not a locale copy."
+          disabled={!brazeConnected}
+          loading={libraryLoading}
+          loadError={
+            libraryQuery.isError ? (
+              <FormattedMessage {...connectorSettingsMessages.brazeLibraryLoadError} />
+            ) : null
           }
+          items={libraryQuery.data?.templates ?? []}
+          selectedIds={form.brazeTemplateIds}
+          emptyLabel={intl.formatMessage(connectorSettingsMessages.allEmailTemplates)}
+          onChange={(brazeTemplateIds) => onChange({ ...form, brazeTemplateIds })}
         />
-        <FormattedMessage {...connectorSettingsMessages.overwriteBrazeCopies} />
-      </label>
+        <ContentPicker
+          label={intl.formatMessage(connectorSettingsMessages.brazeContentBlocks)}
+          icon={<CubeIcon />}
+          hint="Leave empty to import every Content Block that is not a locale copy."
+          disabled={!brazeConnected}
+          loading={libraryLoading}
+          loadError={
+            libraryQuery.isError ? (
+              <FormattedMessage {...connectorSettingsMessages.brazeLibraryLoadError} />
+            ) : null
+          }
+          items={libraryQuery.data?.contentBlocks ?? []}
+          selectedIds={form.brazeContentBlockIds}
+          emptyLabel={intl.formatMessage(connectorSettingsMessages.allContentBlocks)}
+          onChange={(brazeContentBlockIds) => onChange({ ...form, brazeContentBlockIds })}
+        />
+      </OptionSection>
+      <OptionSection title={<FormattedMessage {...choosingContentMessages.languagesTitle} />}>
+        <SourceLanguageField
+          value={form.brazeSourceLocale}
+          locales={sourceLocaleOptions}
+          error={errors.brazeSourceLocale}
+          onChange={(locale) => onChange({ ...form, brazeSourceLocale: locale })}
+        />
+      </OptionSection>
+      <OptionSection
+        title={<FormattedMessage {...choosingContentMessages.whenTranslationExists} />}
+      >
+        <ExistingTranslationsField
+          hint={<FormattedMessage {...connectorSettingsMessages.existingBrazeCopiesHint} />}
+          value={form.brazeExistingTranslationPolicy}
+          onChange={(policy) => onChange({ ...form, brazeExistingTranslationPolicy: policy })}
+        />
+        <OptionRow label={<FormattedMessage {...choosingContentMessages.sendingBack} />}>
+          <OptionCheckbox
+            checked={form.brazeOverwriteWhenRemoteNewer}
+            onCheckedChange={(brazeOverwriteWhenRemoteNewer) =>
+              onChange({ ...form, brazeOverwriteWhenRemoteNewer })
+            }
+          >
+            <FormattedMessage {...connectorSettingsMessages.overwriteBrazeCopies} />
+          </OptionCheckbox>
+        </OptionRow>
+      </OptionSection>
     </Rows>
   );
 }

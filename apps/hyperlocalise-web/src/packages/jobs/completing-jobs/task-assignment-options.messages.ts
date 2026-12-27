@@ -15,28 +15,28 @@ import { defineMessages } from "react-intl";
 export const taskAssignmentOptionsMessages = defineMessages({
   modeDirect: {
     defaultMessage: "One person",
-    id: "Z1p1W+K9aB",
-    description: "Option for who does a task: one chosen person",
+    id: "sKl9yjSMhp",
+    description: "Option for who does a job: one chosen person",
   },
   modeClaim: {
     defaultMessage: "First to claim it",
-    id: "vvXp8b0GKm",
-    description: "Option: anyone in the chosen people and teams can claim the task",
+    id: "To4/rgEOdN",
+    description: "Option: anyone in the chosen people and teams can claim the job",
   },
   modeClaimHint: {
-    defaultMessage: "Everyone below sees the task, and the first to claim it does it.",
-    id: "7g3+uoojUW",
-    description: "Explains the First to claim it option for who does a task",
+    defaultMessage: "Everyone below sees the job, and the first to claim it does it.",
+    id: "W5S42H+psO",
+    description: "Explains the First to claim it option for who does a job",
   },
   modeAuto: {
     defaultMessage: "Assign automatically",
-    id: "tUahkfMChW",
-    description: "Option: Hyperlocalise gives the task to one of the chosen people when it opens",
+    id: "V1ZPcl5Ly6",
+    description: "Option: Hyperlocalise gives the job to one of the chosen people when it opens",
   },
   modeAutoHint: {
-    defaultMessage: "Hyperlocalise picks one of the people below when the task opens.",
-    id: "x0p6353oiL",
-    description: "Explains the Assign automatically option for who does a task",
+    defaultMessage: "Hyperlocalise picks one of the people below when the job opens.",
+    id: "3J23KgUlRX",
+    description: "Explains the Assign automatically option for who does a job",
   },
   strategyLabel: {
     defaultMessage: "How to pick",
@@ -75,19 +75,19 @@ export const taskAssignmentOptionsMessages = defineMessages({
   },
   assigneesLabel: {
     defaultMessage: "People and teams",
-    id: "Imveq8F0gR",
-    description: "Label of the list of people and teams a task is for",
+    id: "Gz/fuSBfur",
+    description: "Label of the list of people and teams a job is for",
   },
   choicesFailed: {
     defaultMessage: "Couldn't load the people and teams",
-    id: "px3iShtcSe",
-    description: "In the list of people and teams to add to a task, when it did not load",
+    id: "vkwrLmctEq",
+    description: "In the list of people and teams to add to a job, when it did not load",
   },
   claimWithinLabel: {
     defaultMessage: "Remind after hours",
-    id: "iCijMfuCSi",
+    id: "QJQkY1f+cC",
     description:
-      "Label of the number of hours after which people are reminded of a task that nobody has",
+      "Label of the number of hours after which people are reminded of a job that nobody has",
   },
   claimWithinNever: {
     defaultMessage: "Never",
@@ -96,9 +96,9 @@ export const taskAssignmentOptionsMessages = defineMessages({
   },
   claimWithinHelp: {
     defaultMessage:
-      "If nobody has the task by then, we tell the person who made it and the localization managers.",
-    id: "zdmd3ZBTED",
+      "If nobody has the job by then, we tell the person who made it and the localization managers.",
+    id: "3DoUMJ0VWm",
     description:
-      "Help under the number of hours after which people are reminded of a task that nobody has",
+      "Help under the number of hours after which people are reminded of a job that nobody has",
   },
 });

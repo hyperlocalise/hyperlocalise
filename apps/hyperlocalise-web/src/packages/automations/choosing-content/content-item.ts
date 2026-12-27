@@ -12,7 +12,12 @@
  */
 
 /** Something in a connected service that can be translated, such as an email or a folder. */
-export type ContentItem = { id: string; name: string };
+export type ContentItem = {
+  id: string;
+  name: string;
+  /** Where it is, such as its folder, when names can be the same. */
+  detail?: string;
+};
 
 /** Content the app loads from a connected service. */
 export type LoadedContent<T> =

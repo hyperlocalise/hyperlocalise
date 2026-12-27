@@ -15,15 +15,12 @@
 import { NoValue } from "@/components/ui/no-value";
 import { createElement, useEffect, useMemo, useState } from "react";
 import { ArrowRightIcon, CaretDownIcon } from "@phosphor-icons/react";
-import { FormattedMessage, useIntl } from "react-intl";
+import { useIntl } from "react-intl";
 
-import { ProblemIcon } from "@/components/ui/app-icons";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
-import { LanguageList } from "@/components/ui/language";
 import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
-import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusBadge, StatusMark } from "@/components/ui/status-badge";
@@ -35,10 +32,10 @@ import { cn } from "@/lib/primitives/cn";
 import { JobActions } from "./describing-jobs/job-actions";
 import { JobAssignees } from "./describing-jobs/job-assignees";
 import { JobDueDate } from "./describing-jobs/job-due-date";
+import { JobTitle } from "./describing-jobs/job-title";
 import { jobListMessages as messages } from "./job-list.messages";
 import { isJobStatus, JOB_STATUS_KINDS } from "./job-status";
 import type { JobLinkRenderer, TrackedJob } from "./tracked-job";
-import { JobUrgentBadge } from "./urgent-badge";
 
 /** Ticks for bulk actions; the list shows checkboxes only when it is given one. */
 export type JobListSelection = {
@@ -166,68 +163,6 @@ function DateGroupHeader({
   );
 }
 
-function jobFailureSummary(job: TrackedJob) {
-  if (job.status !== "failed" && job.status !== "succeeded") return "";
-  return [job.status === "failed" ? job.failureReason : null, job.unfinishedLocales]
-    .filter((part): part is string => Boolean(part))
-    .join(" · ");
-}
-
-function JobListItemTitle({ job }: { job: TrackedJob }) {
-  const { locales } = job;
-  const failureSummary = jobFailureSummary(job);
-
-  return (
-    <Box tagName="span" minWidth="0">
-      <Row tagName="span" spacing="0.5u" alignY="center" constrainChildren={false} width="auto">
-        <Text tagName="span" lineClamp={1} weight="medium" tone="content" size="inherit">
-          {job.name}
-        </Text>
-        <JobUrgentBadge job={job} />
-      </Row>
-      <Box tagName="span" display="block" paddingTop="0.25u">
-        <Text
-          tagName="span"
-          display="block"
-          lineClamp={1}
-          size="xsmall"
-          weight="regular"
-          tone="subtle"
-        >
-          <FormattedMessage
-            {...messages.kindWithTaskId}
-            values={{
-              kind: job.kind,
-              taskId: job.taskId,
-            }}
-          />
-          {locales.length ? (
-            <>
-              {" "}
-              · <LanguageList locales={locales} show="code" limit={4} />
-            </>
-          ) : null}
-        </Text>
-      </Box>
-      {failureSummary ? (
-        <Tooltip whenTruncated>
-          <TooltipTrigger
-            render={
-              <span className="mt-0.5 flex min-w-0 items-center gap-1 text-xs font-normal text-destructive" />
-            }
-          >
-            <ProblemIcon aria-hidden className="size-3.5 shrink-0" weight="fill" />
-            <Text tagName="span" lineClamp={1} size="inherit">
-              {failureSummary}
-            </Text>
-          </TooltipTrigger>
-          <TooltipContent>{failureSummary}</TooltipContent>
-        </Tooltip>
-      ) : null}
-    </Box>
-  );
-}
-
 /** The status with its name, or only its circle where the row is too narrow for both. */
 function JobRowStatus({ job }: { job: TrackedJob }) {
   const intl = useIntl();
@@ -297,11 +232,11 @@ function JobListRow({
           renderJobLink({
             href: job.detailHref,
             kind: "title",
-            children: <JobListItemTitle job={job} />,
+            children: <JobTitle job={job} />,
           })
         ) : (
           <Box minWidth="0" paddingX="0" paddingY="0.5u">
-            <JobListItemTitle job={job} />
+            <JobTitle job={job} />
           </Box>
         )}
       </Column>

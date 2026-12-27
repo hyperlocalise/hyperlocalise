@@ -31,6 +31,7 @@ import { openPage, waitForSettledPage } from "../fixtures/browser";
 import {
   addTool,
   changeToolSettings,
+  tickToolContent,
   chooseFormMenuItem,
   formButton,
   readAutomationRuns,
@@ -210,9 +211,7 @@ export async function createServiceAutomation(
   await addTool(page, tool);
   await changeToolSettings(page, tool, async () => {
     if (list) {
-      await page.getByLabel(list).click({ timeout: UI_TIMEOUT_MS });
-      await page.getByRole("option", { name: item, exact: true }).click({ timeout: UI_TIMEOUT_MS });
-      await page.keyboard.press("Escape");
+      await tickToolContent(page, list, item);
     } else {
       // Some lists name the checkbox after the item only.
       const checkbox = (name: string) => page.getByRole("checkbox", { name, exact: true });

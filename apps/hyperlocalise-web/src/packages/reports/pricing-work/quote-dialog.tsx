@@ -19,18 +19,21 @@ import {
   DownloadSimpleIcon,
   HashIcon,
   PrinterIcon,
+  WarningIcon,
 } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
 
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { useAction } from "@/hooks/use-action";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { FormDialog } from "@/components/ui/form-dialog";
 import { Box } from "@/components/ui/layout/box";
+import { List, ListItem } from "@/components/ui/list";
 import { OptionInput, OptionRow } from "@/components/ui/option-row";
 import type { ReportFile } from "@/packages/reports/showing-figures/report-read";
 import type { CostEstimateReport } from "./cost-estimate";
-import { type QuoteDetails, quoteDocument } from "./quote-document";
+import { quoteCaveats, type QuoteDetails, quoteDocument } from "./quote-document";
 import { addDays } from "@/packages/reports/measuring-work/report-period";
 
 import { quoteDialogMessages as messages } from "./quote-dialog.messages";
@@ -94,6 +97,7 @@ export function QuoteDialog({
     page.print();
   }
 
+  const caveats = estimate ? quoteCaveats(intl, estimate) : [];
   const clientLabel = intl.formatMessage(messages.client);
   const referenceLabel = intl.formatMessage(messages.reference);
   const validDaysLabel = intl.formatMessage(messages.validDays);
@@ -116,6 +120,19 @@ export function QuoteDialog({
       }
       onSubmit={() => downloadExcel()}
     >
+      {caveats.length > 0 ? (
+        <Alert intent="warning" size="compact" announce="static">
+          <WarningIcon aria-hidden />
+          <AlertTitle>{intl.formatMessage(messages.notExactTitle)}</AlertTitle>
+          <AlertDescription>
+            <List spacing="0.5u">
+              {caveats.map((caveat) => (
+                <ListItem key={caveat}>{caveat}</ListItem>
+              ))}
+            </List>
+          </AlertDescription>
+        </Alert>
+      ) : null}
       <Box>
         <OptionRow label={clientLabel}>
           <OptionInput

@@ -54,6 +54,7 @@ describe("getAppShellTitle", () => {
     ["/org/acme/glossaries", "Glossaries"],
     ["/org/acme/glossaries/glos_1", "glos_1"],
     ["/org/acme/evals", "Evals"],
+    ["/org/acme/ux-audit", "UX audit"],
     ["/org/acme/hyperlab", "Hyperlab"],
     ["/org/acme/hyperlab/experiments", "Experiments"],
     ["/org/acme/hyperlab/audiences", "Audiences"],
@@ -476,6 +477,7 @@ describe("getAppShellBreadcrumbs", () => {
   });
 
   it.each([
+    ["custom-fields", "Custom fields"],
     ["job-templates", "Job templates"],
     ["notification-emails", "Notification emails"],
     ["project-templates", "Project templates"],

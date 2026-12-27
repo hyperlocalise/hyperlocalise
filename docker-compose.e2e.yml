@@ -248,9 +248,9 @@ services:
       - /var/lib/postgresql
 
   # What the app and the worker Lambdas query through, in transaction mode, as a pooler works in
-  # production. Its settings are in docker/pgbouncer-e2e/pgbouncer.ini. Migrations, the seed, the tests
-  # and the lock of file-translation-finish go to Postgres directly. A test reads who is connected on
-  # the published port.
+  # production. Its settings are in docker/pgbouncer-e2e/pgbouncer.ini. Migrations, the seed, the tests,
+  # the lock of file-translation-finish and the work of operations go to Postgres directly. A test
+  # reads who is connected on the published port.
   pgbouncer:
     build:
       context: .
@@ -1126,6 +1126,7 @@ services:
       GLOSSARY_INTERCHANGE_QUEUE_URL: http://floci:4566/000000000000/glossary-interchange
       GUIDELINE_INGEST_SQS_QUEUE_URL: http://floci:4566/000000000000/guideline-ingest
       MEMORY_INTERCHANGE_QUEUE_URL: http://floci:4566/000000000000/memory-interchange
+      OPERATIONS_QUEUE_URL: http://floci:4566/000000000000/operations
       VISUAL_CONTEXT_MATCH_QUEUE_URL: http://floci:4566/000000000000/visual-context-match
     volumes:
       - mock-gateway-ca:/mock-gateway-ca:ro
@@ -1144,7 +1145,9 @@ services:
       PORT: "8081"
       DATABASE_POOLER_URL: postgresql://hyperlocalise:hyperlocalise@pgbouncer:6432/hyperlocalise?application_name=public-api
       WORKOS_API_HOSTNAME: workos-emulator
+      EVAL_QUEUE_URL: http://floci:4566/000000000000/eval
       GLOSSARY_INTERCHANGE_QUEUE_URL: http://floci:4566/000000000000/glossary-interchange
+      OPERATIONS_QUEUE_URL: http://floci:4566/000000000000/operations
       VISUAL_CONTEXT_MATCH_QUEUE_URL: http://floci:4566/000000000000/visual-context-match
     volumes:
       - mock-gateway-ca:/mock-gateway-ca:ro

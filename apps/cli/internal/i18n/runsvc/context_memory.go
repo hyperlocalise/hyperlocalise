@@ -424,10 +424,7 @@ func interleaveTasksByContextKey(tasks []Task) []Task {
 				continue
 			}
 			remaining := len(queue) - idx
-			take := contextTaskBurstPerKey
-			if take > remaining {
-				take = remaining
-			}
+			take := min(contextTaskBurstPerKey, remaining)
 			out = append(out, queue[idx:idx+take]...)
 			indexes[key] = idx + take
 			progressed = true

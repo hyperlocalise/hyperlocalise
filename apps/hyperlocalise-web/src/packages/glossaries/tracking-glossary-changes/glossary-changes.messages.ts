@@ -461,4 +461,20 @@ export const glossaryActivityMessages = defineMessages({
     id: "FRCmdvjDW2",
     description: "Why a proposal was rejected, under its activity row",
   },
+  fieldIcon: {
+    defaultMessage: "Icon",
+    id: "Ni+5Yz4wJ2",
+    description: "Name of the glossary setting for the icon beside its name, in its history",
+  },
+  valueIcon: {
+    defaultMessage: "{icon} ({color})",
+    id: "6euzheoRzB",
+    description:
+      "A glossary's icon in its history: the name of the icon or an emoji, and its color, such as rocket (Mint)",
+  },
+  valueAutomaticIcon: {
+    defaultMessage: "Automatic",
+    id: "iuMJwONuRd",
+    description: "A glossary's icon in its history when nobody has picked one",
+  },
 });

@@ -52,6 +52,11 @@ export const Kinds: Story = {
   ),
 };
 
+/** A glossary has an icon people pick, in place of the icon of its kind. */
+export const OwnIcon: Story = {
+  args: { icon: { type: "icon", name: "rocket", color: "mint" } },
+};
+
 /** Long text is cut off, and the tooltip shows the whole description. */
 export const LongText: Story = {
   tags: ["!autodocs"],

@@ -106,21 +106,27 @@ describe("WorkspaceAutomationZendeskSettings", () => {
 
   it("picks the first connection and shows its sections and languages", async () => {
     renderSettings();
-    expect(await screen.findByRole("checkbox", { name: /Refunds/ })).not.toBeChecked();
+    expect(await screen.findByRole("button", { name: /^Sections:/ })).toHaveTextContent(
+      "All sections",
+    );
     expectForm({ zendeskConnectionId: zendeskConnectionFixture.id });
     expect(mocks.helpCenter).toHaveBeenCalledWith({
       param: { organizationSlug: "acme", connectionId: zendeskConnectionFixture.id },
     });
-    expect(screen.getByText(/→ fr$/)).toBeInTheDocument();
+    expect(
+      screen.getAllByRole("listitem").find((item) => item.textContent?.includes("fr")),
+    ).toHaveTextContent("fr-FRfr");
     expect(screen.getAllByText(/skipped/)).not.toHaveLength(0);
   });
 
   it("saves what people choose", async () => {
     const user = renderSettings();
-    await user.click(await screen.findByRole("checkbox", { name: /Refunds/ }));
+    await user.click(await screen.findByRole("button", { name: /^Sections:/ }));
+    await user.click(await screen.findByRole("option", { name: /Refunds/ }));
     expectForm({ zendeskSectionIds: ["12"] });
-    await user.click(screen.getByRole("checkbox", { name: /Refunds/ }));
+    await user.click(screen.getByRole("option", { name: /Refunds/ }));
     expectForm({ zendeskSectionIds: [] });
+    await user.keyboard("{Escape}");
     await user.click(screen.getByRole("checkbox", { name: /draft articles/i }));
     expectForm({ zendeskIncludeDrafts: true });
     await user.click(screen.getByRole("checkbox", { name: /Publish/ }));
@@ -129,7 +135,7 @@ describe("WorkspaceAutomationZendeskSettings", () => {
       screen.getByRole("checkbox", { name: "Replace translations that were changed in Zendesk" }),
     );
     expectForm({ zendeskOverwriteRemoteChanges: true });
-    await user.click(screen.getByLabelText("Existing Zendesk translations"));
+    await user.click(screen.getByRole("combobox", { name: "Existing translations" }));
     await user.click(await screen.findByRole("option", { name: "Refresh imported languages" }));
     expectForm({ zendeskExistingTranslationPolicy: "refresh_imported" });
   });

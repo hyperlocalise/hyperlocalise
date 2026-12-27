@@ -14,7 +14,12 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import type { GoSvcJobApi } from "@/lib/go-svc/go-svc-job-api";
 
-import { fetchMyNativeJobs, NATIVE_JOBS_LIMIT, type JobListResponse } from "./workspace-jobs-query";
+import {
+  fetchMyNativeJobs,
+  NATIVE_JOBS_LIMIT,
+  planQueryParams,
+  type JobListResponse,
+} from "./workspace-jobs-query";
 
 type Query = Parameters<GoSvcJobApi["list"]>[1];
 
@@ -50,6 +55,20 @@ describe("fetchMyNativeJobs", () => {
         "failed",
       ]);
       expect(list.mock.calls.every(([, query]) => query?.relationship === relationship)).toBe(true);
+    }
+  });
+
+  it("asks for the chosen languages and due dates in every read", async () => {
+    const { api, list } = jobApi(finished(NATIVE_JOBS_LIMIT));
+    const plan = planQueryParams(
+      { locales: ["fr-FR"], assignees: [], due: ["overdue"] },
+      Date.now(),
+      "UTC",
+    );
+    await fetchMyNativeJobs(api, "acme", "all", "assigned", plan);
+    expect(list).toHaveBeenCalledTimes(3);
+    for (const [, query] of list.mock.calls) {
+      expect(query).toMatchObject({ locale: ["fr-FR"], due: ["overdue"] });
     }
   });
 

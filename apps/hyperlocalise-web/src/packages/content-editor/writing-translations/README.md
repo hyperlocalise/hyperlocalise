@@ -12,4 +12,5 @@ The field where a translation is written.
 
 `completing-words/` finds the words and shows the list. `changing-case/` switches between small and
 capital letters in the field, and `letter-case-textarea.ts` does it in plain text boxes, such as those
-of plural forms.
+of plural forms. `inserting-tags/` inserts what the translation lacks from the source, and removes
+its tags; `insert-tags-textarea.ts` does it in plain text boxes.

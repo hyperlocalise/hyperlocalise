@@ -87,7 +87,7 @@ export function ActivityTab({
   return (
     <Rows spacing="5u">
       {activity.isPending && !activity.data ? (
-        <StatGroupSkeleton count={5} />
+        <StatGroupSkeleton count={5} minColumns={2} largeCount={2} changes />
       ) : (
         <ReportSectionState query={activity}>
           {(data) => <ActivityCards data={data} />}
@@ -127,7 +127,7 @@ function ActivityCards({ data }: { data: ActivityReport }) {
   const progress = progressOf(current);
   return (
     <Rows spacing="1u">
-      <StatGroup>
+      <StatGroup minColumns={2}>
         <Stat
           featured
           label={intl.formatMessage(messages.wordsFinished)}
@@ -148,6 +148,7 @@ function ActivityCards({ data }: { data: ActivityReport }) {
           }
         />
         <Stat
+          large
           label={intl.formatMessage(messages.progress)}
           value={progress === null ? <NoValue /> : formatShare(intl, progress)}
           {...change(progress, progressOf(previous), true)}

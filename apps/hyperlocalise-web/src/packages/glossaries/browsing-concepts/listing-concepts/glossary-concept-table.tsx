@@ -12,7 +12,6 @@
  */
 import { StatusBadge, type StatusKind } from "@/components/ui/status-badge";
 import { Language } from "@/components/ui/language";
-import type { SemanticIntent } from "@/components/ui/semantic-intent";
 import { Badge } from "@/components/ui/badge";
 import type { MouseEvent, ReactNode } from "react";
 import { DotsThreeIcon } from "@phosphor-icons/react";

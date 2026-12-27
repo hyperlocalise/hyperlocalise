@@ -106,7 +106,7 @@ export function useIssueFeedQuery({
   const queryClient = useQueryClient();
   const reads = useHarmoniaReads();
   const queryKey = issueFeedQueryKey(organizationSlug, projectId, issueId);
-  const { isLive, repliesAfter } = useSyncedQuery({
+  const { isLive, repliesAfter, hasAllReplies } = useSyncedQuery({
     projectId,
     queryId: issueId,
     enabled,
@@ -121,11 +121,8 @@ export function useIssueFeedQuery({
     select: (data: InfiniteData<IssueFeedPage, string | null>) => {
       const replies = repliesAfter(queryClient.getQueryState(queryKey)?.dataUpdatedAt ?? 0);
       if (!replies || !reads) return data;
-      return feedWithReplies(data, replies, {
-        ...reads.owner,
-        projectId,
-        userName: reads.userName,
-      });
+      const context = { ...reads.owner, projectId, userName: reads.userName };
+      return feedWithReplies(data, replies, context, hasAllReplies);
     },
     queryFn: async ({ pageParam }) => {
       try {

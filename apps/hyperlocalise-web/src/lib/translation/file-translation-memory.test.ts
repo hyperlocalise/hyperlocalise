@@ -320,7 +320,7 @@ describe("persistFileTranslationMemoryEntries", () => {
 
     expect(onConflictDoUpdateMock).toHaveBeenCalledWith(
       expect.objectContaining({
-        setWhere: { sql: "reviewStatus <> 'approved'" },
+        setWhere: { sql: expect.stringContaining("reviewStatus <> 'approved'") },
         set: expect.objectContaining({
           reviewStatus: { sql: "excluded.review_status" },
           updatedAt: { sql: "now()" },

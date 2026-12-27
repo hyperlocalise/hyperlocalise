@@ -74,6 +74,7 @@ func (api *settingsAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	api.registerAIEngine(route)
 	api.registerWebActions(route)
 	api.registerSavedViews(route)
+	api.registerCustomFields(route)
 	api.registerSignIn(route)
 	api.registerNotificationEmails(route)
 }

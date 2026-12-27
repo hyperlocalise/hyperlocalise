@@ -37,6 +37,7 @@ const COMPACT_TOOLS: readonly ContentEditorViewId[] = [
   "glossary",
   "guideline",
   "style-guide",
+  "reference-files",
 ];
 
 /** Opens the panels that a wide workspace has on its right, where there is no room for them. */

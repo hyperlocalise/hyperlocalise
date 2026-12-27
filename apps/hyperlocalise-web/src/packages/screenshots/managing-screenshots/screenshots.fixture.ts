@@ -81,8 +81,8 @@ export const projectScreenshotsFixture: ProjectScreenshot[] = [
 export const projectScreenshotFilesFixture = ["locales/en/app.json", "locales/en/checkout.json"];
 
 export const projectScreenshotUploadsFixture: ProjectScreenshotUploadRow[] = [
-  { id: "upload-a", name: "home.png", status: "done" },
-  { id: "upload-b", name: "cart.png", status: "uploading" },
-  { id: "upload-c", name: "profile.png", status: "queued" },
-  { id: "upload-d", name: "notes.pdf", status: "failed", failure: "invalid_type" },
+  { id: "upload-a", name: "home.png", size: 1_800_000, status: "done" },
+  { id: "upload-b", name: "cart.png", size: 4_200_000, sent: 2_600_000, status: "uploading" },
+  { id: "upload-c", name: "profile.png", size: 950_000, status: "queued" },
+  { id: "upload-d", name: "notes.pdf", size: 320_000, status: "failed", failure: "invalid_type" },
 ];

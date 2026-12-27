@@ -12,6 +12,7 @@
  */
 import { sql } from "drizzle-orm";
 import {
+  boolean,
   check,
   index,
   integer,
@@ -24,6 +25,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
+import { jobs } from "./jobs";
 import { organizations, users } from "./organizations";
 import { projects } from "./projects";
 
@@ -38,7 +40,7 @@ export const customFieldTypes = [
 ] as const;
 
 /**
- * A workspace-defined project field, such as a request reference or a list of markets. Select
+ * A workspace-defined field of projects, jobs or both, such as a request reference or a list of markets. Select
  * fields offer a fixed list of options in `custom_field_options`.
  */
 export const customFields = pgTable(
@@ -54,10 +56,17 @@ export const customFields = pgTable(
     key: text("key").notNull(),
     // Label shown to people.
     name: text("name").notNull(),
-    // What the field is for.
+    // What the field is for. The app shows it as help under the field in forms.
     description: text("description").notNull().default(""),
     // Kind of value the field holds. It cannot change once the field exists.
     type: text("type", { enum: customFieldTypes }).notNull(),
+    // Where the field is used. Turning one off hides its values there and keeps them.
+    usedOnProjects: boolean("used_on_projects").notNull().default(true),
+    usedOnJobs: boolean("used_on_jobs").notNull().default(false),
+    // Whether the app's own forms ask for a value. The API never refuses a missing one.
+    required: boolean("required").notNull().default(false),
+    // Lower values are listed first, then by name.
+    position: integer("position").notNull().default(0),
     createdByUserId: uuid("created_by_user_id").references(() => users.id, {
       onDelete: "set null",
     }),
@@ -126,5 +135,33 @@ export const projectCustomFieldValues = pgTable(
       columns: [table.projectId, table.fieldId],
     }),
     index("idx_project_custom_field_values_field_id").on(table.fieldId),
+  ],
+);
+
+/** A job's value for one custom field, stored as `project_custom_field_values` stores them. */
+export const jobCustomFieldValues = pgTable(
+  "job_custom_field_values",
+  {
+    jobId: text("job_id")
+      .notNull()
+      .references(() => jobs.id, { onDelete: "cascade" }),
+    fieldId: uuid("field_id")
+      .notNull()
+      .references(() => customFields.id, { onDelete: "cascade" }),
+    value: jsonb("value").notNull(),
+    updatedByUserId: uuid("updated_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdateFn(() => new Date()),
+  },
+  (table) => [
+    primaryKey({
+      name: "job_custom_field_values_pkey",
+      columns: [table.jobId, table.fieldId],
+    }),
+    index("idx_job_custom_field_values_field_id").on(table.fieldId),
   ],
 );

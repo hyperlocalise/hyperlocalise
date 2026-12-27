@@ -72,26 +72,6 @@ export const screenshotsPageMessages = defineMessages({
     id: "k4j2gySSNF",
     description: "How many files of a bulk screenshot upload failed",
   },
-  uploadQueued: {
-    defaultMessage: "Waiting",
-    id: "omlJUz7M4K",
-    description: "Status of a screenshot file waiting to upload",
-  },
-  uploadUploading: {
-    defaultMessage: "Uploading",
-    id: "4kJnTKpdpU",
-    description: "Status of a screenshot file that is uploading",
-  },
-  uploadDone: {
-    defaultMessage: "Uploaded",
-    id: "6ybZglJfea",
-    description: "Status of a screenshot file that finished uploading",
-  },
-  uploadFailed: {
-    defaultMessage: "Failed",
-    id: "pL5baED22K",
-    description: "Status of a screenshot file that failed to upload",
-  },
   uploadTooLarge: {
     defaultMessage: "Larger than 10 MB",
     id: "BiohhC+gYO",

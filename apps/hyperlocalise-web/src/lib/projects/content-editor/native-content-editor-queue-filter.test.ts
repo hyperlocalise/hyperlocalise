@@ -255,6 +255,8 @@ describe("nativeQueueFilterCondition", () => {
     expect(query.sql).toContain("project_translation_comments");
     expect(query.sql).toContain("linked_comment_id");
     expect(query.params).toContain("%100\\% sure\\_%");
+    // The addresses of pictures and mentions are left out.
+    expect(query.params).toContain("\\]\\((mention:|/api/orgs/)[^)]*\\)");
   });
 
   it("inverts qa_issues for advanced without and keeps the latest-run subquery", () => {

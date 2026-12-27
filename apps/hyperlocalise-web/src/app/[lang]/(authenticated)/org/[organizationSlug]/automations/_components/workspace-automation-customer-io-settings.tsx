@@ -14,11 +14,12 @@
  */
 import { FormattedMessage } from "react-intl";
 
-import { Checkbox } from "@/components/ui/checkbox";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import type { WorkspaceAutomationFormState } from "@/lib/agents/workspace-automation-view-model";
+import { OptionCheckbox, OptionRow, OptionSection } from "@/components/ui/option-row";
 import { ExistingTranslationsField } from "@/packages/automations/choosing-content/existing-translations-field";
+import { choosingContentMessages } from "@/packages/automations/choosing-content/choosing-content.messages";
 
 import {
   CustomerIoResourceTree,
@@ -42,12 +43,9 @@ export function WorkspaceAutomationCustomerIoSettings({
 
   return (
     <Rows spacing="2u">
-      <Text size="small" tone="subtle">
-        <FormattedMessage {...connectorSettingsMessages.customerIoScope} />
-      </Text>
-      <Rows spacing="1u">
-        <Text tagName="span" size="small" weight="medium">
-          <FormattedMessage {...connectorSettingsMessages.contentToTranslate} />
+      <OptionSection title={<FormattedMessage {...choosingContentMessages.whatComesIn} />}>
+        <Text size="small" tone="subtle" wrapStyle="pretty">
+          <FormattedMessage {...connectorSettingsMessages.customerIoScope} />
         </Text>
         <CustomerIoResourceTree
           organizationSlug={organizationSlug}
@@ -80,30 +78,31 @@ export function WorkspaceAutomationCustomerIoSettings({
             );
           }}
         />
-        <Text size="small" tone="subtle">
+        <Text size="small" tone="subtle" wrapStyle="pretty">
           <FormattedMessage {...connectorSettingsMessages.customerIoContentHint} />
         </Text>
-      </Rows>
-
-      <ExistingTranslationsField
-        id="customer-io-existing-translation-policy"
-        label={<FormattedMessage {...connectorSettingsMessages.existingTranslations} />}
-        hint={
-          <FormattedMessage {...connectorSettingsMessages.existingCustomerIoTranslationsHint} />
-        }
-        value={form.customerIoExistingTranslationPolicy}
-        onChange={(policy) => onChange({ ...form, customerIoExistingTranslationPolicy: policy })}
-      />
-
-      <label className="flex items-center gap-2 text-sm">
-        <Checkbox
-          checked={form.customerIoOverwriteWhenRemoteNewer}
-          onCheckedChange={(checked) =>
-            onChange({ ...form, customerIoOverwriteWhenRemoteNewer: checked === true })
+      </OptionSection>
+      <OptionSection
+        title={<FormattedMessage {...choosingContentMessages.whenTranslationExists} />}
+      >
+        <ExistingTranslationsField
+          hint={
+            <FormattedMessage {...connectorSettingsMessages.existingCustomerIoTranslationsHint} />
           }
+          value={form.customerIoExistingTranslationPolicy}
+          onChange={(policy) => onChange({ ...form, customerIoExistingTranslationPolicy: policy })}
         />
-        <FormattedMessage {...connectorSettingsMessages.overwriteCustomerIoTranslations} />
-      </label>
+        <OptionRow label={<FormattedMessage {...choosingContentMessages.sendingBack} />}>
+          <OptionCheckbox
+            checked={form.customerIoOverwriteWhenRemoteNewer}
+            onCheckedChange={(customerIoOverwriteWhenRemoteNewer) =>
+              onChange({ ...form, customerIoOverwriteWhenRemoteNewer })
+            }
+          >
+            <FormattedMessage {...connectorSettingsMessages.overwriteCustomerIoTranslations} />
+          </OptionCheckbox>
+        </OptionRow>
+      </OptionSection>
     </Rows>
   );
 }

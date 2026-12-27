@@ -35,11 +35,17 @@ export const contentEditorLockedStringMessages = defineMessages({
     id: "BLCf0utxhq",
     description: "Banner shown in the CAT editor when the current string is locked",
   },
+  lockedAskToUnlock: {
+    defaultMessage: "This string is locked. An admin or localization manager can unlock it.",
+    id: "nebdQ6IGBW",
+    description:
+      "Shown on a locked string to people who have no Unlock button, when nobody knows who locked it",
+  },
   lockedBy: {
     defaultMessage: "Locked by {name} on {date}",
-    id: "dGgD7bJcPb",
+    id: "Eh960hF4Ad",
     description:
-      "Says who locked a string in the content editor, and when. The date is short, such as Dec 18. An Unlock button follows",
+      "Says who locked a string in the content editor, and when. The date is short, such as Dec 18",
   },
   lockTooltip: {
     defaultMessage: "Lock string to prevent edits",

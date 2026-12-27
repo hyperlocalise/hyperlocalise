@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"strings"
 	"time"
@@ -150,9 +151,7 @@ func AddLocation(base *Registry, id string, store Store, defaultID string) (*Reg
 		if _, exists := base.locations[id]; exists {
 			return nil, ErrInvalidInput
 		}
-		for existing, value := range base.locations {
-			locations[existing] = value
-		}
+		maps.Copy(locations, base.locations)
 	}
 	extended, err := NewRegistry(defaultID, locations)
 	if err != nil {

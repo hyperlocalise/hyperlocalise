@@ -120,9 +120,25 @@ export const filesToUploadMessages = defineMessages({
     description: "Count of files staged for upload with the maximum allowed",
   },
   uploadProgress: {
-    defaultMessage: "Uploading files",
-    id: "yTQlUyNu6m",
-    description: "Label beside the count and bar while several files upload",
+    defaultMessage: "{count, plural, one {Uploading # file} other {Uploading # files}}",
+    id: "uhpBpEWH43",
+    description: "Label beside the sizes, the percent and the bar while files upload",
+  },
+  finishing: {
+    defaultMessage: "Finishing the upload",
+    id: "QVI+j0qMnF",
+    description: "Label once every byte was sent and the server still has to save the files",
+  },
+  fileFailed: {
+    defaultMessage: "Couldn't upload",
+    id: "AWcgdlLDsp",
+    description: "Under a file that failed to upload, when there is no reason to show",
+  },
+  fileFailedWithReason: {
+    defaultMessage: "Couldn't upload: {reason}",
+    id: "ut6b/Tquvi",
+    description:
+      "Under a file that failed to upload. {reason} is why, from the server, such as The file is empty",
   },
   uploading: {
     defaultMessage: "Uploading…",

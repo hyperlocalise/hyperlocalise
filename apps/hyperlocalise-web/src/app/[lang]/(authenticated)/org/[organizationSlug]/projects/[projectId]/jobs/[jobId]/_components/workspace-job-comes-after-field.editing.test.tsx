@@ -97,7 +97,7 @@ describe("WorkspaceJobComesAfterField for a manager", () => {
     expect(screen.getByText("None")).toBeTruthy();
     expect(mocks.getJob).not.toHaveBeenCalled();
     fireEvent.click(
-      screen.getByRole("button", { name: /^Choose the task this one comes after (Set|Change)$/ }),
+      screen.getByRole("button", { name: /^Choose the job this one comes after (Set|Change)$/ }),
     );
     fireEvent.click(await screen.findByRole("option", { name: /Translate: guide\.docx/ }));
 
@@ -133,13 +133,13 @@ describe("WorkspaceJobComesAfterField for a manager", () => {
     renderEditableField("job_translate_fr", true);
 
     expect(await screen.findByRole("link", { name: "Translate: guide.docx" })).toBeTruthy();
-    expect(screen.getByText("This task opens when that one is marked done.")).toBeTruthy();
+    expect(screen.getByText("This job opens when that one is marked done.")).toBeTruthy();
     fireEvent.click(
-      screen.getByRole("button", { name: /^Choose the task this one comes after (Set|Change)$/ }),
+      screen.getByRole("button", { name: /^Choose the job this one comes after (Set|Change)$/ }),
     );
     const current = await screen.findByRole("option", { name: /Translate: guide\.docx/ });
     expect(current.getAttribute("aria-checked")).toBe("true");
-    fireEvent.click(screen.getByRole("option", { name: "Does not come after another task" }));
+    fireEvent.click(screen.getByRole("option", { name: "Does not come after another job" }));
 
     await waitFor(() =>
       expect(mocks.setAfter).toHaveBeenCalledWith("acme", "job_proofread", { afterJobId: null }),
@@ -154,13 +154,13 @@ describe("WorkspaceJobComesAfterField for a manager", () => {
 
     renderEditableField(null);
     fireEvent.click(
-      screen.getByRole("button", { name: /^Choose the task this one comes after (Set|Change)$/ }),
+      screen.getByRole("button", { name: /^Choose the job this one comes after (Set|Change)$/ }),
     );
     fireEvent.click(await screen.findByRole("option", { name: /Translate: guide\.docx/ }));
 
     await waitFor(() =>
       expect(screen.getByRole("alert")).toHaveTextContent(
-        "Couldn't change what this task comes afterThat task already comes after this one. Pick another task.",
+        "Couldn't change what this job comes afterThat job already comes after this one. Pick another job.",
       ),
     );
   });

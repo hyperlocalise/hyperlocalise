@@ -882,6 +882,7 @@ export function JobContentEditorPageContent({
           initialSearch={initialSearch}
           initialQueueFilterQualifier={initialQueueFilterQualifier}
           initialQueueAdvanced={initialQueueAdvanced}
+          jobId={jobId}
           sourcePathsFilter={serializeCatSourcePathsFilter(jobSourcePaths)}
           layout="fullscreen"
           className="min-h-0 flex-1"
@@ -1073,6 +1074,7 @@ export function JobContentEditorPageContent({
           initialSearch={initialSearch}
           initialQueueFilterQualifier={initialQueueFilterQualifier}
           initialQueueAdvanced={initialQueueAdvanced}
+          jobId={jobId}
           layout="fullscreen"
           className="min-h-0 flex-1"
           pageNavigationGuardRef={pageNavigationGuardRef}

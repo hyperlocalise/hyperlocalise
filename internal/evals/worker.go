@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"strings"
 	"sync"
 	"time"
@@ -294,9 +295,7 @@ func (c *comparison) translateWith(
 	for key := range byKey {
 		reasons[key] = CodeNoAnswer
 	}
-	for key, code := range translated.UnansweredCodes {
-		reasons[key] = code
-	}
+	maps.Copy(reasons, translated.UnansweredCodes)
 	for _, decision := range translated.Decisions {
 		if decision.Status == promptctx.SegmentPending {
 			continue
@@ -397,8 +396,7 @@ func (c *comparison) judgePair(ctx context.Context, i int) {
 
 // judgeFailure is the code of a judge's error, and whether another delivery may do better.
 func judgeFailure(err error) (code string, retry bool) {
-	var stopped *chunktranslate.StopError
-	if errors.As(err, &stopped) {
+	if stopped, ok := errors.AsType[*chunktranslate.StopError](err); ok {
 		return stopped.Code, false
 	}
 	if errors.Is(err, errJudgeUnreadable) {

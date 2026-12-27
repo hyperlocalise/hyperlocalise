@@ -205,6 +205,7 @@ describe("translating with Lara", () => {
   useE2eBrowser();
 
   // @journey translate.lara
+  // @journey translate.cost
   it(
     "translates chosen strings, and records the characters of each language",
     async () => {

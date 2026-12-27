@@ -44,7 +44,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-const openSheet = async () => within(await screen.findByRole("dialog", { name: "Task assigned" }));
+const openSheet = async () => within(await screen.findByRole("dialog", { name: "Job assigned" }));
 
 export const Default: Story = {
   play: async () => {

@@ -16,6 +16,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { useFileProgress } from "@/hooks/use-file-progress";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -75,6 +76,7 @@ export function WorkspaceMemoryImportReport({
   const router = useOrgRouter();
   const { client, loading } = useGoSvcClient();
   const startImport = useStartMemoryImport({ organizationSlug, memoryId });
+  const correctedFile = useFileProgress<"file">();
   const attemptQuery = useQuery({
     queryKey: ["translation-memory-import-attempt", organizationSlug, memoryId, attemptId],
     enabled: !loading,
@@ -234,7 +236,10 @@ export function WorkspaceMemoryImportReport({
       onPreview={preview}
       onConfirm={confirm}
       onCancel={cancel}
-      onImportCorrected={startImport}
+      correctedProgress={correctedFile.progress.get("file")}
+      onImportCorrected={(input) =>
+        correctedFile.track("file", (onSent) => startImport({ ...input, onSent }))
+      }
       onDownloadJson={downloadJson}
       onDownloadFile={() => downloadFile()}
       onDownloadSkipped={() => downloadFile({ report: "skipped" })}

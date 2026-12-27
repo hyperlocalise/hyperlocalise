@@ -66,7 +66,13 @@ A change to a translation's text or status writes a row to `project_translation_
 
 - **Segment locks.** A person's write to a translation must refuse a locked segment, and a job or sync must leave it as it is. Check `project_cat_segment_locks` inside the transaction, after locking the key rows. In the web app, use `listLockedSegments` or `translationSegmentNotLocked` (`project-translation-revisions.ts`) in the `writeProjectTranslations` callback.
 - **Source changes.** A change to a key's `source_text` marks its translations `source_outdated`. Unless the project or version keeps approved translations, it also sends approved translations back to `needs_review`, with a revision.
-- **No `TRUNCATE`, no replica sessions.** They skip row triggers. A bulk write over the reset threshold sets `bulk` on its tag instead, and clients re-snapshot.
+- **No `TRUNCATE`, no replica sessions.** They skip row triggers. A bulk write over the reset threshold sets `bulk` on its tag instead, and the clients that have a file it changed open, in a language it changed, load that file again. The marker names up to 200 files. Past that, and for segment locks, it covers every file in the project.
+
+## 4. Wake Harmonia
+
+Harmonia reads the change log at once when it gets a wake-up over Valkey, and four times a second without one. go-svc sends the wake-up after each request, from what the request logged (`internal/syncwake`): `querylog` and `languagelog` note the project or topic, and `synctag.Tag` notes the project in the route. A new writer in go-svc needs no extra call if its transaction uses the request's context, and, for the first four tables, its route has `{projectId}`.
+
+Every other write reaches clients with the next read, up to a quarter of a second later: work that goes on after its request, bulk job deletion, the public API, the web app and the Lambdas.
 
 ## Queries and replies
 
@@ -134,6 +140,10 @@ Every code path that writes a synced table today, and how it meets the rules. **
 | `seedSampleFile`, `seedSampleComments`, `removeSampleWorkspace` (`sample-workspace-seed.go`) | all | user | n/a | n/a. Seeds write no revision |
 | Project delete (`project-mutations.go`) | all, by cascade | user | n/a | n/a |
 | `bulkDeleteJobs` (`project-org-job-bulk.go`) | translations (`source_job_id` set to null) | user | n/a | n/a |
+
+## Progress counts
+
+The same tables also mark which files and languages must be counted again for project and file progress (migration `0373`, `translation_progress_marks`). Writers do nothing for it. When you add a column that progress depends on, add it to `mark_translation_progress`. When you change which strings or translations count, raise `progressRulesVersion` in `apps/go-svc/translation-progress-counts.go`, so that every project is counted again.
 
 ### Branches (`internal/nativeproject/branches.go`)
 

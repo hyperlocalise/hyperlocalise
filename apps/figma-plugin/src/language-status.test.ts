@@ -47,6 +47,19 @@ describe("summarizeLanguageStatus", () => {
     );
   });
 
+  it("does not call a page with untranslated strings ready", () => {
+    const counted = (translatedCount: number): FigmaLocaleStatus => ({
+      locale: "de-DE",
+      isSource: false,
+      pages: [{ pageId: "p1", status: "waiting_for_review", stringCount: 20, translatedCount }],
+    });
+    expect(summarizeLanguageStatus(counted(1), ["p1"])).toEqual({
+      label: "Partly translated",
+      tone: "progress",
+    });
+    expect(summarizeLanguageStatus(counted(20), ["p1"]).label).toBe("Ready · not reviewed");
+  });
+
   it("treats a language with no data as not started, and the original as not uploaded", () => {
     expect(summarizeLanguageStatus(undefined, ["p1"]).label).toBe("Not started");
     expect(summarizeLanguageStatus(undefined, ["p1"], true).label).toBe("Not uploaded");

@@ -10,12 +10,43 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { GoSvcJobApi } from "@/lib/go-svc/go-svc-job-api";
+import type { GoSvcJobApi, GoSvcJobListQuery } from "@/lib/go-svc/go-svc-job-api";
+import type { FieldFilter } from "@/packages/custom-fields/listing-by-fields/field-list";
+import {
+  writeFieldSort,
+  type FieldSort,
+} from "@/packages/custom-fields/listing-by-fields/field-table-view";
+import { dueQueryValues, type JobPlanFilter } from "@/packages/jobs/tracking-jobs/job-plan-filter";
 import { isNativeWorkspaceJob } from "@/lib/projects/workspace-resource-capabilities";
 import type { GoSvcTmsApi } from "@/lib/go-svc/go-svc-tms-api";
 import { loadTmsLiveList } from "@/lib/providers/jobs/tms-provider-list-fetch";
 
 import type { ApiJob, JobRow, JobsScope, JobsStatusFilter } from "./job-row";
+
+/** Narrows and sorts native jobs by the workspace's own fields. */
+export type JobFieldQuery = { filters: readonly FieldFilter[]; sort: FieldSort | null };
+
+export const fieldQueryParams = (fields: JobFieldQuery | undefined) => ({
+  ...(fields?.filters.length
+    ? { field: fields.filters.map(({ fieldId, value }) => `${fieldId}:${value}`) }
+    : {}),
+  ...(fields?.sort ? { sortField: writeFieldSort(fields.sort) } : {}),
+});
+
+/** The languages, people and due dates of native jobs, as the service takes them. */
+export type JobPlanQuery = Pick<GoSvcJobListQuery, "locale" | "assignee" | "due">;
+
+export function planQueryParams(
+  { locales, assignees, due }: JobPlanFilter,
+  now: number,
+  timeZone: string,
+): JobPlanQuery {
+  return {
+    ...(locales.length > 0 ? { locale: [...locales] } : {}),
+    ...(assignees.length > 0 ? { assignee: [...assignees] } : {}),
+    ...(due.length > 0 ? { due: dueQueryValues(due, now, timeZone) } : {}),
+  };
+}
 
 /** Shared by the job pages and the workspace overview, so both read one cached list. */
 export function nativeJobsQueryKey(
@@ -25,6 +56,8 @@ export function nativeJobsQueryKey(
     statusFilter: JobsStatusFilter;
     projectId?: string;
     availableOnly?: boolean;
+    fields?: JobFieldQuery;
+    plan?: JobPlanQuery;
   },
 ) {
   return [
@@ -35,6 +68,8 @@ export function nativeJobsQueryKey(
     input.statusFilter,
     input.projectId ?? "workspace",
     input.availableOnly ? "available" : "all",
+    ...(input.fields?.filters.length || input.fields?.sort ? [input.fields] : []),
+    ...(input.plan && Object.keys(input.plan).length > 0 ? [input.plan] : []),
   ] as const;
 }
 
@@ -75,8 +110,9 @@ export async function fetchUnfinishedJobs(
   jobApi: GoSvcJobApi,
   organizationSlug: string,
   relationship: "assigned" | "created",
+  plan?: JobPlanQuery,
 ) {
-  const query = { limit: NATIVE_JOBS_LIMIT, relationship } as const;
+  const query = { ...plan, limit: NATIVE_JOBS_LIMIT, relationship } as const;
   const [open, failed] = await Promise.all([
     jobApi.list<JobListResponse>(organizationSlug, { ...query, open: true }),
     jobApi.list<JobListResponse>(organizationSlug, { ...query, status: "failed" }),
@@ -99,15 +135,18 @@ export async function fetchMyNativeJobs(
   organizationSlug: string,
   statusFilter: JobsStatusFilter,
   relationship: "assigned" | "created",
+  plan?: JobPlanQuery,
 ) {
   const recent = await fetchNativeWorkspaceJobs(
     jobApi,
     organizationSlug,
     statusFilter,
     relationship,
+    undefined,
+    plan,
   );
   if (statusFilter !== "all" || recent.length < NATIVE_JOBS_LIMIT) return recent;
-  const unfinished = await fetchUnfinishedJobs(jobApi, organizationSlug, relationship);
+  const unfinished = await fetchUnfinishedJobs(jobApi, organizationSlug, relationship, plan);
   // The newer answer wins for a job that both have.
   return [...new Map([...recent, ...unfinished.jobs].map((job) => [job.id, job])).values()];
 }
@@ -117,9 +156,13 @@ export async function fetchNativeWorkspaceJobs(
   organizationSlug: string,
   statusFilter: JobsStatusFilter,
   relationship?: "assigned" | "created" | "available",
+  fields?: JobFieldQuery,
+  plan?: JobPlanQuery,
 ) {
   const body = await jobApi.list<JobListResponse>(organizationSlug, {
+    ...plan,
     limit: NATIVE_JOBS_LIMIT,
+    ...fieldQueryParams(fields),
     ...(relationship ? { relationship } : {}),
     ...(statusFilter === "all" ? {} : { status: statusFilter }),
   });

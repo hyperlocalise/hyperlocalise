@@ -303,7 +303,7 @@ export const updateJobBodySchema = z
     },
   )
   .refine((body) => body.ownerTeamId === undefined || body.ownerWorkosUserId === undefined, {
-    message: "Give a task to a person or to a vendor team, not both",
+    message: "Give a job to a person or to a vendor team, not both",
   });
 
 /** Statuses counted by project `openJobCount` and listed by `open=true`. */

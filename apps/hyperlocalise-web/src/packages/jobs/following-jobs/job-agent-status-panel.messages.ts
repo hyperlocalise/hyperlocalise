@@ -35,13 +35,13 @@ export const jobAgentStatusPanelMessages = defineMessages({
   },
   nextStep: {
     defaultMessage: "Next step",
-    id: "gfgSL4R6wN",
-    description: "Job status panel row for the tasks that start after this job",
+    id: "u4OZDzjLHy",
+    description: "Job status panel row for the jobs that start after this job",
   },
   nextStepCount: {
-    defaultMessage: "{count, plural, one {# task} other {# tasks}}",
-    id: "tpVfI/ac7f",
-    description: "Job status panel: how many open tasks come after this job",
+    defaultMessage: "{count, plural, one {# job} other {# jobs}}",
+    id: "g4hfrQcg6P",
+    description: "Job status panel: how many open jobs come after this job",
   },
   locales: {
     defaultMessage: "Languages",

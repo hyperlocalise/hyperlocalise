@@ -53,11 +53,23 @@ export const contentEditorRowSizeMessages = defineMessages({
     description:
       "Toggle in the content editor view menu: show each string's best translation memory match percentage in the grid",
   },
+  contextNotes: {
+    defaultMessage: "Context notes",
+    id: "tzWG31xDdD",
+    description:
+      "Toggle in the content editor view menu: show each string's note for translators under its source text in the grid",
+  },
   screenshotColumn: {
     defaultMessage: "Screenshot column",
     id: "cv5AwFZPHu",
     description:
       "Toggle in the content editor view menu: show a small screenshot of where each string appears in the grid",
+  },
+  nearbyStrings: {
+    defaultMessage: "Nearby strings",
+    id: "UXJjwZk/LD",
+    description:
+      "Toggle in the content editor view menu: while the list is filtered, show the strings that come just before and after each string in its file",
   },
   textSize: {
     defaultMessage: "Text size",

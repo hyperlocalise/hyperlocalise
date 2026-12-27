@@ -26,6 +26,7 @@ import type {
   EngineSetupQueue,
   LocalisationAuditQueue,
   LocalisationDeepAuditQueue,
+  UxAuditQueue,
   LocalisationAuditReportEmailQueue,
   TranslationQaScanQueue,
   IssueAgentReplyQueue,
@@ -195,6 +196,16 @@ export function createLocalisationDeepAuditQueue(): LocalisationDeepAuditQueue {
     async enqueue(event) {
       const { localisationDeepAuditWorkflow } = await import("@/workflows/localisation-deep-audit");
       const run = await start(localisationDeepAuditWorkflow, [event]);
+      return { ids: [run.runId] };
+    },
+  };
+}
+
+export function createUxAuditQueue(): UxAuditQueue {
+  return {
+    async enqueue(event) {
+      const { uxAuditWorkflow } = await import("@/workflows/ux-audit");
+      const run = await start(uxAuditWorkflow, [event]);
       return { ids: [run.runId] };
     },
   };

@@ -26,6 +26,10 @@ func (p errorPool) Begin(context.Context) (pgx.Tx, error) {
 	return nil, p.err
 }
 
+func (p errorPool) SendBatch(_ context.Context, batch *pgx.Batch) pgx.BatchResults {
+	return pgx.FailedBatchResults(batch, p.err)
+}
+
 type errorRow struct{ err error }
 
 func (r errorRow) Scan(...any) error { return r.err }

@@ -26,6 +26,8 @@ import type { JobsView } from "@/packages/jobs/tracking-jobs/jobs-view-switch";
 export type JobsViewMode = JobsView;
 
 export const JOBS_VIEW_MODE_STORAGE_KEY = "project-jobs-view-mode:v1";
+/** The workspace's list has no board, so its choice is another one. */
+const WORKSPACE_VIEW_MODE_STORAGE_KEY = "workspace-jobs-view-mode:v1";
 
 type DatedJob = { externalDueDate: string | null; dueAt?: string | null };
 
@@ -43,17 +45,24 @@ export function compareJobsDueSoonestFirst(a: DueJob, b: DueJob) {
 
 export { buildJobContentEditorHref, canOpenJobContentEditor, type JobContentEditorTarget };
 
-export function readJobsViewMode(): JobsViewMode {
+export function readJobsViewMode(isProject = true): JobsViewMode {
+  if (!isProject) {
+    const stored = readBrowserLocalStorageItem(WORKSPACE_VIEW_MODE_STORAGE_KEY);
+    return stored === "table" ? stored : "row";
+  }
   const stored = readBrowserLocalStorageItem(JOBS_VIEW_MODE_STORAGE_KEY);
-  if (stored === "row" || stored === "kanban") {
+  if (stored === "row" || stored === "kanban" || stored === "table") {
     return stored;
   }
 
   return "kanban";
 }
 
-export function writeJobsViewMode(mode: JobsViewMode) {
-  writeBrowserLocalStorageItem(JOBS_VIEW_MODE_STORAGE_KEY, mode);
+export function writeJobsViewMode(mode: JobsViewMode, isProject = true) {
+  writeBrowserLocalStorageItem(
+    isProject ? JOBS_VIEW_MODE_STORAGE_KEY : WORKSPACE_VIEW_MODE_STORAGE_KEY,
+    mode,
+  );
 }
 
 export function buildJobDetailHref(

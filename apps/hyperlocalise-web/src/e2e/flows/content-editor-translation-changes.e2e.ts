@@ -51,6 +51,7 @@ describe("changes in a translation", () => {
   useE2eBrowser();
 
   // @journey editor.changes
+  // @journey editor.changes.compare
   it(
     "marks what changed since the approval, while typing and after a reload",
     async () => {

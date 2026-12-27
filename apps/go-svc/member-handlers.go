@@ -397,8 +397,7 @@ func (api *memberAPI) deleteMemberWith(ctx context.Context, actor memberActor, w
 			if marked {
 				_ = api.clearPendingMembershipReplacingInvitation(context.WithoutCancel(ctx), member.membershipID)
 			}
-			var accepted *workosInvitationAlreadyAcceptedError
-			if errors.As(err, &accepted) {
+			if accepted, ok := errors.AsType[*workosInvitationAlreadyAcceptedError](err); ok {
 				// Shows them as a member from now on, where Remove member is what applies.
 				if _, err := api.pool.Exec(context.WithoutCancel(ctx), `
                     update organization_memberships set workos_membership_id=$2

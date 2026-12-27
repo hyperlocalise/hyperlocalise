@@ -26,6 +26,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { FormDialog } from "@/components/ui/form-dialog";
 import { Input } from "@/components/ui/input";
+import { OperationProgress } from "@/components/ui/operation-progress";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import {
@@ -242,6 +243,12 @@ export function BranchesPage({
                   <FormattedMessage {...messages.createAction} />
                 </Button>
               </form>
+              {isCreating ? (
+                <OperationProgress
+                  label={<FormattedMessage {...messages.creating} />}
+                  slowHint={<FormattedMessage {...messages.creatingSlow} />}
+                />
+              ) : null}
               {createFailure}
             </Rows>
           ) : null}
@@ -398,6 +405,14 @@ export function BranchesPage({
         submitLabel={<FormattedMessage {...messages.confirmMerge} />}
         submitDisabled={isMergePreviewLoading}
         pending={isMerging}
+        progress={
+          isMerging ? (
+            <OperationProgress
+              label={<FormattedMessage {...messages.merging} />}
+              slowHint={<FormattedMessage {...messages.mergingSlow} />}
+            />
+          ) : null
+        }
         onSubmit={onConfirmMerge}
       >
         <Box>
@@ -473,7 +488,14 @@ export function BranchesPage({
           ) : null
         }
         onConfirm={onConfirmSync}
-      />
+      >
+        {isSyncing ? (
+          <OperationProgress
+            label={<FormattedMessage {...messages.syncing} values={{ name: syncBranch ?? "" }} />}
+            slowHint={<FormattedMessage {...messages.syncingSlow} />}
+          />
+        ) : null}
+      </ConfirmDialog>
 
       <DeleteDialog
         open={Boolean(deleteBranch)}

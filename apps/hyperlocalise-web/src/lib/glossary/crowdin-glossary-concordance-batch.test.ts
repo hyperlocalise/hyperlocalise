@@ -70,6 +70,7 @@ function crowdinGlossary(overrides: Partial<GlossaryRecord> = {}): GlossaryRecor
     defaultCaseSensitive: false,
     requiredLocales: [],
     allowProposals: true,
+    icon: null,
     updatedByUserId: null,
     createdAt: new Date("2026-08-20T00:00:00Z"),
     updatedAt: new Date("2026-08-20T00:00:00Z"),

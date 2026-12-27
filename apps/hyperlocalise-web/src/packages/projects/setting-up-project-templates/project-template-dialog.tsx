@@ -12,6 +12,8 @@
  */
 "use client";
 
+import { ProjectIconTile } from "@/packages/projects/choosing-project-icons/project-icon-tile";
+import { resolveProjectIcon } from "@/packages/projects/choosing-project-icons/project-icon";
 import { Fragment, useState, type ReactNode } from "react";
 import {
   ArrowsClockwiseIcon,
@@ -398,6 +400,9 @@ function ProjectTemplateForm({
           label={label(messages.glossariesLabel)}
           help={intl.formatMessage(messages.glossariesHint, { locale: values.sourceLocale })}
           icon={<GlossariesIcon />}
+          renderIcon={({ id, icon }) => (
+            <ProjectIconTile icon={resolveProjectIcon(icon, id)} size="xs" />
+          )}
           add={label(messages.addGlossary)}
           search={label(messages.glossariesSearch)}
           none={intl.formatMessage(messages.glossariesNone, { locale: values.sourceLocale })}
@@ -580,10 +585,11 @@ function QaRow({
 }
 
 /** Memories or glossaries, in the order in which new projects use them. */
-function ResourceRow({
+function ResourceRow<Option extends ProjectTemplateResourceOption>({
   label,
   help,
   icon,
+  renderIcon,
   add,
   search,
   none,
@@ -600,13 +606,15 @@ function ResourceRow({
   /** Shown while nothing is chosen. */
   help: string;
   icon: ReactNode;
+  /** An option's own icon, in place of `icon`. */
+  renderIcon?: (option: Option) => ReactNode;
   add: string;
   search: string;
   /** Says that there is nothing to add. */
   none: string;
   /** In place of the name of one that is not in `options`. */
   missing: string;
-  options: readonly ProjectTemplateResourceOption[];
+  options: readonly Option[];
   selected: readonly string[];
   disabled: boolean;
   error?: string;
@@ -635,7 +643,7 @@ function ResourceRow({
           return (
             <Fragment key={id}>
               <OptionEntry
-                icon={icon}
+                icon={known && renderIcon ? renderIcon(known) : icon}
                 name={name}
                 muted={!known}
                 removeLabel={intl.formatMessage(messages.removeResource, { name })}
@@ -661,12 +669,12 @@ function ResourceRow({
             groups={[
               {
                 id: "resources",
-                options: options.map(({ id, name }) => ({
-                  value: id,
-                  label: name,
-                  icon,
-                  checked: selected.includes(id),
-                  onSelect: () => onToggle(id),
+                options: options.map((option) => ({
+                  value: option.id,
+                  label: option.name,
+                  icon: renderIcon ? renderIcon(option) : icon,
+                  checked: selected.includes(option.id),
+                  onSelect: () => onToggle(option.id),
                 })),
               },
             ]}

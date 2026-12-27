@@ -29,7 +29,11 @@ export const LockedBySomeone: Story = {
   },
 };
 
-export const Locked: Story = { args: { segment: { isLocked: true } } };
+/** Nobody knows who locked it, and an Unlock button stands beside the text. */
+export const Locked: Story = { args: { segment: { isLocked: true }, canUnlock: true } };
+
+/** Nobody knows who locked it, and the person can't unlock it. */
+export const LockedForOthers: Story = { args: { segment: { isLocked: true } } };
 
 export const WaitingForSourceReview: Story = { args: { segment: { sourceReviewPending: true } } };
 

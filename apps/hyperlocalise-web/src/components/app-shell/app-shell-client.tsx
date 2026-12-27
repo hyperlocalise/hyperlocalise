@@ -41,9 +41,11 @@ import {
   type NavigationGroup,
 } from "./navigation-config";
 import { AppConnectionSign, ConnectionGate } from "./connection/connection-provider";
+import { AppUploadsSign } from "./uploads/followed-uploads";
 import { AppShellHeaderActions } from "./store/app-shell-header-actions";
 import { AppShellSessionProvider } from "./store/app-shell-session-context";
 import { AppShellStoreProvider } from "./store/app-shell-store-context";
+import { PageTransition } from "./page-transition";
 import { SidebarStoreBridge } from "./store/sidebar-store-bridge";
 import type { OrganizationCapability } from "@/api/auth/policy";
 import type { WorkspaceFeatureFlagState } from "@/lib/flags/workos-flag-entities";
@@ -202,6 +204,7 @@ export function AppShellClient({
               </Box>
               <Box display="flex" flexSize="fixed" alignY="center" spacing="1u">
                 <AppConnectionSign />
+                <AppUploadsSign />
                 <AppShellHeaderActions />
                 <CommandMenuTrigger shortcut={commandMenuShortcut} />
                 {resolvedTmsUserConnectCta.showConnectCta && organizationSlug ? (
@@ -245,17 +248,19 @@ export function AppShellClient({
                 <AppShellScopedPanel organizationSlug={organizationSlug} />
                 <ConnectionGate navigationGroups={resolvedNavigationGroups}>
                   <PageActionsArea>
-                    <div
-                      className={cn(
-                        "flex min-h-0 min-w-0 flex-1 flex-col",
-                        isSettingsRoute
-                          ? "overflow-hidden"
-                          : // Room for the bar of selected rows, so focus never lands behind it.
-                            "overflow-y-auto px-4 py-4 has-data-[slot=selection-bar]:scroll-pb-24 sm:px-6 lg:px-8",
-                      )}
-                    >
-                      {children}
-                    </div>
+                    <PageTransition>
+                      <div
+                        className={cn(
+                          "flex min-h-0 min-w-0 flex-1 flex-col",
+                          isSettingsRoute
+                            ? "overflow-hidden"
+                            : // Room for the bar of selected rows, so focus never lands behind it.
+                              "overflow-y-auto px-4 py-4 has-data-[slot=selection-bar]:scroll-pb-24 sm:px-6 lg:px-8",
+                        )}
+                      >
+                        {children}
+                      </div>
+                    </PageTransition>
                   </PageActionsArea>
                 </ConnectionGate>
               </SidebarInset>

@@ -150,6 +150,38 @@ export const filterNameMessages = defineMessages({
     id: "t4TOC8ol6C",
     description: "CAT queue sort option that sorts segments by longest source text first",
   },
+  sortSourceTextAsc: {
+    defaultMessage: "Source (A–Z)",
+    id: "6oBq/H1VAV",
+    description: "CAT queue sort option that sorts segments alphabetically by source text A to Z",
+  },
+  sortSourceTextDesc: {
+    defaultMessage: "Source (Z–A)",
+    id: "6We1HU67af",
+    description:
+      "CAT queue sort option that sorts segments reverse-alphabetically by source text Z to A",
+  },
+  sortTargetTextAsc: {
+    defaultMessage: "Translation (A–Z)",
+    id: "UX0uDNdXDO",
+    description: "CAT queue sort option that sorts segments alphabetically by translation A to Z",
+  },
+  sortTargetTextDesc: {
+    defaultMessage: "Translation (Z–A)",
+    id: "GMKAgyhEW1",
+    description:
+      "CAT queue sort option that sorts segments reverse-alphabetically by translation Z to A",
+  },
+  sortTargetLengthAsc: {
+    defaultMessage: "Shortest translation first",
+    id: "99CCHywYIE",
+    description: "CAT queue sort option that sorts segments by shortest translation first",
+  },
+  sortTargetLengthDesc: {
+    defaultMessage: "Longest translation first",
+    id: "y3MXwKkcGd",
+    description: "CAT queue sort option that sorts segments by longest translation first",
+  },
   sortUpdatedDesc: {
     defaultMessage: "Recently updated",
     id: "xhbua3jYsa",

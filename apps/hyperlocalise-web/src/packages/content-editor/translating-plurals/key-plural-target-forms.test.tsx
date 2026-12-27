@@ -52,6 +52,6 @@ describe("ContentEditorKeyPluralTargetForms", () => {
     expect(fields).toHaveLength(2);
     expect(fields[0]).toBeEnabled();
     expect(fields[1]).toBeDisabled();
-    expect(screen.getAllByText("Not in your task")).toHaveLength(1);
+    expect(screen.getAllByText("Not in your job")).toHaveLength(1);
   });
 });

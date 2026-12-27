@@ -12,7 +12,7 @@ type Dataset struct {
 	Version     string            `yaml:"version,omitempty" json:"version,omitempty"`
 	Metadata    map[string]string `yaml:"metadata,omitempty" json:"metadata,omitempty"`
 	Experiments []Experiment      `yaml:"experiments,omitempty" json:"experiments,omitempty"`
-	Judge       Judge             `yaml:"judge,omitempty" json:"judge,omitempty"`
+	Judge       Judge             `yaml:"judge,omitempty" json:"judge"`
 	Tests       []Test            `yaml:"tests" json:"tests"`
 	Cases       []Case            `yaml:"-" json:"-"`
 }

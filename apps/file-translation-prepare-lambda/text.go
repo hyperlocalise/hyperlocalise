@@ -211,7 +211,7 @@ func importSettingsActive(sourcePath string, options translationfileparser.Impor
 		excel := options.Excel
 		columns := excel.Columns
 		return excel.FirstLineContainsHeader != nil || columns.Identifier != nil || columns.Source != nil ||
-			columns.Context != nil || columns.MaxLength != nil || len(columns.Targets) > 0
+			columns.Context != nil || columns.MaxLength != nil || len(columns.Targets) > 0 || excel.HeadersFooters
 	}
 	return false
 }

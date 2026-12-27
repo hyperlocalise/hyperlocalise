@@ -159,8 +159,8 @@ export const teamsPageViewMessages = defineMessages({
   },
   deleteVendorTeamDescription: {
     defaultMessage:
-      "Its people are no longer limited to their tasks: they get back what their role allows in the workspace, in no team. Tasks given to the team that no one in it has yet become unassigned.",
-    id: "Nwt8kaZIyR",
+      "Its people are no longer limited to their jobs: they get back what their role allows in the workspace, in no team. Jobs given to the team that no one in it has yet become unassigned.",
+    id: "OuDZzR//bJ",
     description: "Delete team confirmation for a vendor team",
   },
 });

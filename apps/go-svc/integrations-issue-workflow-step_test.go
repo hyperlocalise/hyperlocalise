@@ -85,10 +85,12 @@ func TestWorkflowIssues(t *testing.T) {
 		require.Contains(t, lastBody(provider), `"summary":"2 errors in app.json"`)
 	}
 
-	twoSites := jiraServer(map[string]string{"/accessible-resources": `200 [
+	twoSites := jiraServer(map[string]string{
+		"/accessible-resources": `200 [
         {"id":"site-1","name":"A","url":"https://a.atlassian.net","scopes":["read:jira-work"]},
         {"id":"site-2","name":"B","url":"https://b.atlassian.net","scopes":["read:jira-work"]}]`,
-		"/project/search": `200 {"isLast":true,"values":[{"id":"10000","key":"LOC","name":"Localization"}]}`})
+		"/project/search": `200 {"isLast":true,"values":[{"id":"10000","key":"LOC","name":"Localization"}]}`,
+	})
 	inactive := false
 	notConnected := &stubPipesAccounts{accessToken: &workos.DataIntegrationAccessTokenResponse{Active: &inactive}}
 	for name, test := range map[string]struct {

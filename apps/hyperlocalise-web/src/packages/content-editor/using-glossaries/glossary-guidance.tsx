@@ -30,10 +30,15 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { addToGlossaryMessages } from "./add-to-glossary.messages";
 import { glossaryGuidanceMessages } from "./glossary-guidance.messages";
 import { emptyStateSourceLabel } from "@/packages/strings/describing-strings/empty-state-source-label";
-import type { ContentEditorSegmentIntelligence } from "@/packages/strings/describing-strings/string-types";
+import type {
+  ContentEditorGlossaryConcept,
+  ContentEditorGlossaryConceptTerm,
+  ContentEditorSegmentIntelligence,
+} from "@/packages/strings/describing-strings/string-types";
 import { DEFAULT_WORKSPACE_TEAM_SLUG } from "@/lib/teams/default-workspace-team-constants";
 
 import type { ContentEditorAddToGlossaryProps } from "./add-to-glossary";
+import type { ContentEditorGlossaryTermChange, RenderEditGlossaryTerm } from "./edit-glossary-term";
 import {
   ContentEditorGlossaryConceptCard,
   type GlossaryLinkRenderer,
@@ -132,7 +137,9 @@ export function ContentEditorGlossaryGuidance({
   canEditTranslations = true,
   isTranslationLocked = false,
   onGlossaryTermAdded,
+  onGlossaryTermChanged,
   renderAddToGlossary,
+  renderEditGlossaryTerm,
   renderGlossaryLink,
 }: {
   intelligence: ContentEditorSegmentIntelligence | null;
@@ -151,8 +158,12 @@ export function ContentEditorGlossaryGuidance({
   canEditTranslations?: boolean;
   isTranslationLocked?: boolean;
   onGlossaryTermAdded?: () => void;
+  /** Loads the concepts again after a term was changed or deleted. */
+  onGlossaryTermChanged?: () => void;
   /** Renders `ContentEditorAddToGlossary` with the app's requests. Left out where nobody adds. */
   renderAddToGlossary?: (props: ContentEditorAddToGlossaryProps) => ReactNode;
+  /** Left out where glossaries can't be changed, such as offline. */
+  renderEditGlossaryTerm?: RenderEditGlossaryTerm;
   renderGlossaryLink: GlossaryLinkRenderer;
 }) {
   const intl = useIntl();
@@ -198,7 +209,30 @@ export function ContentEditorGlossaryGuidance({
     () => new Set(resolvedContributorTeams.map((team) => team.id)),
     [resolvedContributorTeams],
   );
-  const rawGlossaryConcepts = intelligence?.glossaryConcepts;
+  const done = useDoneMark();
+  // Held here and not in the card, which goes away when the concepts load again.
+  const [editing, setEditing] = useState<{
+    glossaryId: string;
+    conceptId: string;
+    cardId: string;
+    term: ContentEditorGlossaryConceptTerm;
+  } | null>(null);
+  // A changed term loads the concepts again. Until then the old ones stay, instead of a skeleton.
+  const changedReload = useAfterReload<{
+    cardId: string;
+    change: ContentEditorGlossaryTermChange;
+    concepts: ContentEditorGlossaryConcept[];
+  }>({
+    isLoading,
+    scope: segmentScopeKey,
+    onLoaded: ({ cardId, change }) => {
+      // Without the changed term the concept can match this string no longer.
+      const hasCard = visibleGlossaryConcepts.some((concept) => concept.id === cardId);
+      done.show(intl.formatMessage(doneMarkMessages[change]), hasCard ? cardId : "");
+    },
+  });
+  const isFirstLoad = isLoading && !changedReload.change;
+  const rawGlossaryConcepts = changedReload.change?.concepts ?? intelligence?.glossaryConcepts;
   const glossaryConcepts = useMemo(
     // Concept-only guidance. Legacy flat glossaryTerms (no glossaryConcepts) are intentionally
     // not synthesized here; concordance must return concept payloads for the panel to populate.
@@ -251,14 +285,13 @@ export function ContentEditorGlossaryGuidance({
     return [projectTeam, ...teams];
   }, [projectTeamId, resolvedContributorTeams]);
   const addingConceptTeam = orderedContributorTeams.find((team) => team.id === addingConceptTeamId);
-  const added = useDoneMark();
   const addedReload = useAfterReload<{ teamId: string; knownIds: Set<string> }>({
     isLoading,
     scope: segmentScopeKey,
     onLoaded: ({ teamId, knownIds }) => {
       const fresh = visibleGlossaryConcepts.find((concept) => !knownIds.has(concept.id));
       // A concept whose term isn't in this string has no card here, so its team says it.
-      added.show(intl.formatMessage(doneMarkMessages.added), fresh?.id ?? teamPlace(teamId));
+      done.show(intl.formatMessage(doneMarkMessages.added), fresh?.id ?? teamPlace(teamId));
     },
   });
   const glossaryConceptKey = visibleGlossaryConcepts.map((concept) => concept.id).join("\u0000");
@@ -285,13 +318,20 @@ export function ContentEditorGlossaryGuidance({
     setAddingConcept({ teamId, segmentScopeKey });
   }
 
+  function editTermOf(concept: ContentEditorGlossaryConcept) {
+    const { conceptId, glossaryId } = concept;
+    if (!renderEditGlossaryTerm || !concept.canEdit || !conceptId) return undefined;
+    return (term: ContentEditorGlossaryConceptTerm) =>
+      setEditing({ glossaryId, conceptId, cardId: concept.id, term });
+  }
+
   const canContributeConcept =
     canEditTranslations &&
     Boolean(sourceLocale && targetLocale && renderAddToGlossary) &&
     canContributeTeamGlossary;
   const canOpenAddConcept = canContributeConcept && !isTranslationLocked;
   const hasTeamSections = orderedContributorTeams.length > 0;
-  const showGlobalEmpty = !isLoading && matchCount === 0 && !hasTeamSections;
+  const showGlobalEmpty = !isFirstLoad && matchCount === 0 && !hasTeamSections;
 
   return (
     <Box
@@ -369,7 +409,8 @@ export function ContentEditorGlossaryGuidance({
             </Fragment>
           ) : (
             <>
-              {isLoading ? (
+              {done.markAt()}
+              {isFirstLoad ? (
                 <GlossaryGuidanceSkeleton />
               ) : showGlobalEmpty ? (
                 <Box
@@ -397,7 +438,8 @@ export function ContentEditorGlossaryGuidance({
                           expanded={expandedGlossaryConceptIds.has(concept.id)}
                           onToggle={() => toggleGlossaryConcept(concept.id)}
                           renderLink={renderGlossaryLink}
-                          mark={added.markAt(concept.id)}
+                          mark={done.markAt(concept.id)}
+                          onEditTerm={editTermOf(concept)}
                         />
                       ))}
                     </Rows>
@@ -434,7 +476,7 @@ export function ContentEditorGlossaryGuidance({
                                   </Text>
                                 )}
                               </Box>
-                              {added.markAt(teamPlace(team.id))}
+                              {done.markAt(teamPlace(team.id))}
                               {canContributeConcept ? (
                                 <Button
                                   type="button"
@@ -465,7 +507,8 @@ export function ContentEditorGlossaryGuidance({
                                     expanded={expandedGlossaryConceptIds.has(concept.id)}
                                     onToggle={() => toggleGlossaryConcept(concept.id)}
                                     renderLink={renderGlossaryLink}
-                                    mark={added.markAt(concept.id)}
+                                    mark={done.markAt(concept.id)}
+                                    onEditTerm={editTermOf(concept)}
                                   />
                                 ))}
                               </Rows>
@@ -488,6 +531,22 @@ export function ContentEditorGlossaryGuidance({
           )}
         </Box>
       </ScrollArea>
+      {editing && renderEditGlossaryTerm
+        ? renderEditGlossaryTerm({
+            glossaryId: editing.glossaryId,
+            conceptId: editing.conceptId,
+            term: editing.term,
+            onClose: () => setEditing(null),
+            onChanged: (change) => {
+              changedReload.start({
+                cardId: editing.cardId,
+                change,
+                concepts: rawGlossaryConcepts ?? [],
+              });
+              onGlossaryTermChanged?.();
+            },
+          })
+        : null}
     </Box>
   );
 }

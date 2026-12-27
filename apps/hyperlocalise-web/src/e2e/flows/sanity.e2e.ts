@@ -14,6 +14,7 @@
  * Sanity: connect with an API token, import documents as files, and push approved translations back as
  * drafts. Sanity is docker/sanity-mock-e2e, at its real addresses.
  */
+import { toolValuesMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-tool-values.messages";
 import { randomUUID } from "node:crypto";
 
 import { eq } from "drizzle-orm";
@@ -22,7 +23,6 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { automationsNewPageContentMessages as newPageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-new-page-content.messages";
 import { automationDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-detail-page-content.messages";
-import { connectorSettingsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-connector-settings.messages";
 import { automationEditorMessages as formMessages } from "@/packages/automations/setting-up-automations/automation-editor.messages";
 import { sanityConnectionPanelMessages as panelMessages } from "@/packages/integrations/connecting-content-systems/sanity-connection-panel.messages";
 import { db, schema } from "@/lib/database/client";
@@ -40,6 +40,7 @@ import {
 import {
   addTool,
   changeToolSettings,
+  tickToolContent,
   chooseFormMenuItem,
   formButton,
   readAutomation,
@@ -224,13 +225,11 @@ describe("Sanity", () => {
         .fill("Import the documents.");
       await addTool(page, uiText(formMessages.syncSanityTitle));
       await changeToolSettings(page, uiText(formMessages.syncSanityTitle), async () => {
-        await page.locator("#sanity-dataset").click({ timeout: UI_TIMEOUT_MS });
-        await page.getByRole("option", { name: SANITY_PROJECT.dataset }).click();
         await page
-          .getByRole("combobox", { name: uiText(connectorSettingsMessages.searchDocumentTypes) })
+          .getByRole("combobox", { name: uiText(toolValuesMessages.dataset) })
           .click({ timeout: UI_TIMEOUT_MS });
-        await page.getByRole("option").filter({ hasText: "Page" }).click();
-        await page.keyboard.press("Escape");
+        await page.getByRole("option", { name: SANITY_PROJECT.dataset }).click();
+        await tickToolContent(page, uiText(toolValuesMessages.documentTypes), "Page");
       });
       await formButton(page, uiText(newPageMessages.createAutomation)).click();
       await page.waitForURL(/\/automations\/[0-9a-f-]{36}$/, { timeout: 60_000 });

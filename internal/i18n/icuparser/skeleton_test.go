@@ -158,9 +158,6 @@ func mustParseSkeleton(t *testing.T, s string) []NumberSkeletonToken {
 	return toks
 }
 
-func intPtr(n int) *int             { return &n }
-func float64Ptr(f float64) *float64 { return &f }
-
 func TestParseNumberSkeletonStems(t *testing.T) {
 	type want struct {
 		style, notation, currency, unit, compact, sign, curSign string
@@ -240,11 +237,11 @@ func TestParseNumberSkeletonStems(t *testing.T) {
 			want want
 		}{
 			{"%", want{style: "percent"}},
-			{"%x100", want{style: "percent", scale: float64Ptr(100)}},
+			{"%x100", want{style: "percent", scale: new(float64(100))}},
 			{"group-off", want{grouping: func() *bool { f := false; return &f }()}},
 			{",_", want{grouping: func() *bool { f := false; return &f }()}},
-			{"precision-integer", want{minFrac: intPtr(0), maxFrac: intPtr(0)}},
-			{".", want{minFrac: intPtr(0), maxFrac: intPtr(0)}},
+			{"precision-integer", want{minFrac: new(0), maxFrac: new(0)}},
+			{".", want{minFrac: new(0), maxFrac: new(0)}},
 			{"compact-short", want{notation: "compact", compact: "short"}},
 			{"K", want{notation: "compact", compact: "short"}},
 			{"compact-long", want{notation: "compact", compact: "long"}},
@@ -253,12 +250,12 @@ func TestParseNumberSkeletonStems(t *testing.T) {
 			{"scientific/sign-auto", want{notation: "scientific", sign: "auto"}},
 			{"scientific/sign-accounting-always", want{notation: "scientific", sign: "always", curSign: "accounting"}},
 			{"engineering/+?", want{notation: "engineering", sign: "exceptZero"}},
-			{"scale/3", want{scale: float64Ptr(3)}},
-			{"000", want{minInt: intPtr(3)}},
+			{"scale/3", want{scale: new(float64(3))}},
+			{"000", want{minInt: new(3)}},
 			{"sign-never", want{sign: "never"}},
 			{"+!", want{sign: "always"}},
-			{"E00", want{notation: "scientific", minInt: intPtr(2)}},
-			{"EE00", want{notation: "engineering", minInt: intPtr(2)}},
+			{"E00", want{notation: "scientific", minInt: new(2)}},
+			{"EE00", want{notation: "engineering", minInt: new(2)}},
 		} {
 			toks := mustParseSkeleton(t, tc.in)
 			got, err := ParseNumberSkeleton(toks)
@@ -274,7 +271,7 @@ func TestParseNumberSkeletonStems(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		assert(t, got, want{notation: "scientific", minInt: intPtr(2), sign: "always"})
+		assert(t, got, want{notation: "scientific", minInt: new(2), sign: "always"})
 	})
 
 	t.Run("currency_unit_widths", func(t *testing.T) {
@@ -327,15 +324,15 @@ func TestParseNumberSkeletonStems(t *testing.T) {
 			in   string
 			want want
 		}{
-			{".00*", want{minFrac: intPtr(2)}},
-			{".###", want{maxFrac: intPtr(3)}},
-			{".0#", want{minFrac: intPtr(1), maxFrac: intPtr(2)}},
-			{".00/w", want{minFrac: intPtr(2), maxFrac: intPtr(2), trailing: "stripIfInteger"}},
-			{".00/@@@", want{minFrac: intPtr(2), maxFrac: intPtr(2), minSig: intPtr(3), maxSig: intPtr(3)}},
-			{"@@@", want{minSig: intPtr(3), maxSig: intPtr(3)}},
-			{"@@@r", want{minSig: intPtr(3), maxSig: intPtr(3), roundPri: "morePrecision"}},
-			{"@@+s", want{minSig: intPtr(2), roundPri: "lessPrecision"}},
-			{"@##", want{minSig: intPtr(1), maxSig: intPtr(3)}},
+			{".00*", want{minFrac: new(2)}},
+			{".###", want{maxFrac: new(3)}},
+			{".0#", want{minFrac: new(1), maxFrac: new(2)}},
+			{".00/w", want{minFrac: new(2), maxFrac: new(2), trailing: "stripIfInteger"}},
+			{".00/@@@", want{minFrac: new(2), maxFrac: new(2), minSig: new(3), maxSig: new(3)}},
+			{"@@@", want{minSig: new(3), maxSig: new(3)}},
+			{"@@@r", want{minSig: new(3), maxSig: new(3), roundPri: "morePrecision"}},
+			{"@@+s", want{minSig: new(2), roundPri: "lessPrecision"}},
+			{"@##", want{minSig: new(1), maxSig: new(3)}},
 		} {
 			toks := mustParseSkeleton(t, tc.in)
 			got, err := ParseNumberSkeleton(toks)

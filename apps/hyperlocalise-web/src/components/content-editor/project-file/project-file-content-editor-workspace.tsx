@@ -12,9 +12,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { SentBytes } from "@/lib/file-storage/fetch-reporting-sent";
 import { useRecountContentEditorFile } from "@/components/content-editor/file-progress/content-editor-file-counts";
 import { ContentEditorFileProgressBar } from "@/components/content-editor/file-progress/content-editor-file-progress-bar";
-import { ContentEditorCommentThreadsProvider } from "@/packages/content-editor/commenting-on-strings/comment-threads-context";
+import {
+  ContentEditorCommentThreadsProvider,
+  type ContentEditorThreadFollowing,
+} from "@/packages/content-editor/commenting-on-strings/comment-threads-context";
 import { useStringCommentMentions } from "./use-string-comment-mentions";
 import { invalidateContentEditorBrazePushQueries } from "@/components/content-editor/page/content-editor-braze-push-queries";
 import { invalidateContentEditorGoogleDrivePushQueries } from "@/components/content-editor/page/content-editor-google-drive-push-queries";
@@ -50,6 +54,7 @@ import { DictationProvider } from "@/components/content-editor/dictation/dictati
 import { SmallAiCostsProvider } from "@/components/ai-cost/small-ai-costs-provider";
 import { ContentEditorRepositoryMissingContext } from "@/packages/content-editor/describing-keys/find-context-button";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useAuth } from "@workos-inc/authkit-nextjs/components";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { WarningCircleIcon } from "@phosphor-icons/react";
@@ -105,6 +110,7 @@ import { ContentEditorSegmentSendBackProvider } from "@/packages/content-editor/
 import { buildAvailablePlansHref } from "@/lib/billing/plan-usage";
 import { useAiFeaturesAccess } from "@/lib/billing/use-ai-features-access";
 import { withCatBranch } from "@/lib/go-svc/go-svc-cat-api";
+import { useJobReferenceFiles } from "@/components/content-editor/reference-files/use-job-reference-files";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { useProjectLocaleProgressQuery } from "@/lib/projects/use-project-locale-progress";
 import { goSvcErrorMessage, isCatDeferredToApp } from "@/lib/go-svc/go-svc-error";
@@ -142,8 +148,10 @@ import {
 } from "@/packages/content-editor/filtering-strings/queue-filter";
 import {
   advancedQueueFilterRequestParam,
+  besideChosenQuickFilter,
   withIncludedTag,
   type ContentEditorAdvancedQueueFilter,
+  serializeAdvancedQueueFilter,
 } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 import {
   buildContentEditorReplaceBody,
@@ -161,6 +169,7 @@ import type { ContentEditorMultilingualConfig } from "@/components/content-edito
 import type {
   ContentEditorBulkApproveResult,
   ContentEditorBulkProgressListener,
+  ContentEditorNearbyStrings,
   ContentEditorStringScreenshots,
 } from "@/components/content-editor/shared/dependencies";
 import { refreshStringScreenshots } from "@/components/content-editor/side-by-side/use-string-screenshots";
@@ -247,6 +256,7 @@ import {
 import { useContentEditorLinkedSegmentSeek } from "./use-content-editor-linked-segment-seek";
 import { useContentEditorSegmentQuery } from "./use-content-editor-segment-query";
 import { useContentEditorWorkspaceQuerySync } from "./use-content-editor-workspace-query-sync";
+import { contentEditorLastStringStorageKey } from "../workspace/last-string-storage";
 import { ContentEditorTaskScopeProvider } from "../shared/content-editor-task-scope-context";
 import { projectFileCatApiMessages } from "./project-file-content-editor-api.messages";
 import { downloadProjectFileContentEditorExport } from "./project-file-content-editor-export";
@@ -296,6 +306,7 @@ export function ProjectFileContentEditorWorkspace({
   initialSearch = "",
   initialQueueFilterQualifier,
   initialQueueAdvanced,
+  jobId = null,
   sourcePathsFilter = null,
   branch = null,
   layout = "default",
@@ -330,6 +341,11 @@ export function ProjectFileContentEditorWorkspace({
   initialSearch?: string;
   initialQueueFilterQualifier?: string;
   initialQueueAdvanced?: ContentEditorAdvancedQueueFilter;
+  /**
+   * The job whose page the editor was opened from, for the files that go with it. The strings of a
+   * job made of strings open in the project's editor, which gets the job in its filter.
+   */
+  jobId?: string | null;
   sourcePathsFilter?: string | null;
   branch?: string | null;
   layout?: "default" | "fullscreen";
@@ -653,17 +669,18 @@ export function ProjectFileContentEditorWorkspace({
     failures.showOnPage(keptRowsFailure.current);
   }, [failures, intl, keptRowsError, keptRowsRead]);
 
+  const isListReady =
+    contentEditorQuery.isSuccess &&
+    !contentEditorQuery.isPlaceholderData &&
+    !isFetchingPage &&
+    !isSearchPending;
   // A link to a string opens it wherever it is in the file, even when its filter hides it.
   const linkSeek = useContentEditorLinkedSegmentSeek({
     failures,
     linkKey: openedSegmentKey ? null : initialSegmentKey,
     scopeIdentity: `${projectId}\0${sourcePath}\0${targetLocale ?? ""}`,
     segments: contentEditorFile?.segments,
-    ready:
-      contentEditorQuery.isSuccess &&
-      !contentEditorQuery.isPlaceholderData &&
-      !isFetchingPage &&
-      !isSearchPending,
+    ready: isListReady,
     hasMore: Boolean(pagination?.hasMore),
     loadNextPage: loadNextSeekPage,
     queueFilter,
@@ -689,6 +706,36 @@ export function ProjectFileContentEditorWorkspace({
       : initialSegmentKey);
   const linkedSearchActive = Boolean(linkedSearchKey) && search.trim() === linkedSearchKey?.trim();
   const linkedOnlySegment = linkedSearchActive ? linkedSearchKey : null;
+  // Without a link, the file opens on the string that was open last in it, in this language.
+  const { user } = useAuth();
+  const lastString = {
+    storageKey: contentEditorLastStringStorageKey(user?.id ?? "anonymous"),
+    place: JSON.stringify([
+      organizationSlug,
+      projectId,
+      resolvedProjectBranchName(branch),
+      sourcePath,
+      externalResourceId,
+      sourcePathsFilter,
+      // Taking the job out of the filter later does not make it another place.
+      jobId ?? initialQueueAdvanced?.jobId ?? null,
+      targetLocale,
+    ]),
+    list: JSON.stringify([
+      queueFilter,
+      queueSort,
+      search.trim(),
+      queueFilterQualifier ?? null,
+      serializeAdvancedQueueFilter(queueAdvanced) ?? null,
+      isGrouped,
+    ]),
+    opensLink: linkedSearchActive,
+    isOpeningLink: !linkSeek.settled,
+    // A page read now would cancel the read that replaces this browser's copy of the list.
+    isListReady: isListReady && !contentEditorQuery.isFetching,
+    hasMoreRows: Boolean(pagination?.hasMore),
+    loadMoreRows: loadNextSeekPage,
+  };
   // Once the person leaves the link's string, the link is no longer in the address, so a reload
   // keeps their own search instead of opening the string again.
   const leftSegmentLink =
@@ -710,6 +757,14 @@ export function ProjectFileContentEditorWorkspace({
   const [isImportingBilingualFile, setIsImportingBilingualFile] = useState(false);
 
   const isNativeProject = !isExternalProject && isNativeContentEditorFile(contentEditorFile);
+  // The job the editor opened on, also after "Show all strings" takes it out of the filter.
+  const [openedFromJobId] = useState(jobId ?? initialQueueAdvanced?.jobId ?? null);
+  const referenceFilesQuery = useJobReferenceFiles(
+    organizationSlug,
+    isNativeProject ? openedFromJobId : null,
+  );
+  const hasReferenceFiles =
+    referenceFilesQuery.isLoadingError || (referenceFilesQuery.data?.length ?? 0) > 0;
   const handleDownloadFilteredView = useCallback(
     async (format: ContentEditorFilteredExportFormat) => {
       if (!targetLocale || isExporting) {
@@ -786,6 +841,7 @@ export function ProjectFileContentEditorWorkspace({
       file: File,
       status: TranslationImportStatus,
       protections?: TranslationImportProtections,
+      onSent?: SentBytes,
     ) => {
       if (!targetLocale) {
         throw new Error(intl.formatMessage(contentEditorImportDialogMessages.importFailed));
@@ -802,6 +858,7 @@ export function ProjectFileContentEditorWorkspace({
           branch,
           status,
           protections,
+          onSent,
         });
         // An import changes translations the editor cannot name; the list keeps its rows in place.
         await Promise.all([
@@ -886,6 +943,9 @@ export function ProjectFileContentEditorWorkspace({
     saveTranslation,
     postComment,
     resolveComment,
+    uploadCommentImage,
+    listFollowedThreads,
+    setThreadFollowed,
     regenerateImage,
     editImage,
     uploadImage,
@@ -1603,6 +1663,7 @@ export function ProjectFileContentEditorWorkspace({
         externalStringId: segmentId,
         file,
         baseFileId: storedFileIdFromAssetSrc(options.shownSrc),
+        onSent: options.onSent,
       });
       return { targetAssetUrl: saved.imageVariant?.targetAssetUrl };
     }
@@ -1614,6 +1675,7 @@ export function ProjectFileContentEditorWorkspace({
       uploadImage({
         externalStringId: segmentId,
         file: new File([copy], file.name, { type: file.type }),
+        onSent: options.onSent,
       });
     const compare = (keepMine?: boolean) =>
       goSvcClient.cat.parseBackDocument(
@@ -1779,18 +1841,48 @@ export function ProjectFileContentEditorWorkspace({
   );
 
   const commentMentions = useStringCommentMentions(organizationSlug, projectId);
+  const uploadCommentImageRef = useRef(uploadCommentImage);
+  uploadCommentImageRef.current = uploadCommentImage;
+  const followThreadsRef = useRef({ listFollowedThreads, setThreadFollowed });
+  followThreadsRef.current = { listFollowedThreads, setThreadFollowed };
+  const threadFollowing = useMemo<ContentEditorThreadFollowing>(
+    () => ({
+      list: (segmentId, options) =>
+        followThreadsRef.current.listFollowedThreads(segmentId, options?.targetLocale),
+      set: (segmentId, commentId, following, options) =>
+        followThreadsRef.current.setThreadFollowed({
+          externalStringId: segmentId,
+          externalCommentId: commentId,
+          following,
+          ...options,
+        }),
+    }),
+    [],
+  );
   const commentThreads = useMemo(
     () =>
       isNativeProject
         ? {
             mentions: commentMentions,
+            imagesFor: (segmentId: string, options?: { targetLocale?: string }) => ({
+              upload: (image: File) =>
+                uploadCommentImageRef.current(image, { externalStringId: segmentId, ...options }),
+            }),
             onReopenComment: handleReopenComment,
+            following: threadFollowing,
             // A go-svc that does not send the flag yet still refuses what it must.
             canResolve: (comment: { canResolve?: boolean }) =>
               !taskScoped && (comment.canResolve ?? canEditFile),
           }
         : null,
-    [canEditFile, commentMentions, handleReopenComment, isNativeProject, taskScoped],
+    [
+      canEditFile,
+      commentMentions,
+      handleReopenComment,
+      isNativeProject,
+      taskScoped,
+      threadFollowing,
+    ],
   );
 
   const handleSetStringsHidden = useCallback(
@@ -2038,6 +2130,15 @@ export function ProjectFileContentEditorWorkspace({
 
   // A merged row stands for several strings, and an edit would change only one of them.
   const canEditKeyDetails = Boolean(editorBehavior?.canEditKeyDetails && isNativeProject);
+  // The filter menu sets the qualifier and the other fields after this.
+  const showQuickFilter = useCallback(
+    (filter: ContentEditorQueueFilter) => {
+      setQueueFilter(filter);
+      setQueueFilterQualifier(undefined);
+      setQueueAdvanced(besideChosenQuickFilter);
+    },
+    [setQueueAdvanced, setQueueFilter, setQueueFilterQualifier],
+  );
   const filterByKeyTag = useCallback(
     (tag: string) => setQueueAdvanced((current) => withIncludedTag(current, tag)),
     [setQueueAdvanced],
@@ -2723,6 +2824,30 @@ export function ProjectFileContentEditorWorkspace({
         : undefined,
     [branch, catGoSvcClient, isNativeProject, organizationSlug, projectId, sourcePath],
   );
+  const nearbyStrings = useMemo<ContentEditorNearbyStrings | undefined>(
+    () =>
+      isNativeProject && catGoSvcClient && targetLocale
+        ? {
+            scope: [organizationSlug, projectId, branch, sourcePath, targetLocale],
+            load: (externalStringIds, signal) =>
+              catGoSvcClient.cat.nearbyStrings(
+                organizationSlug,
+                projectId,
+                { sourcePath, targetLocale, externalStringIds },
+                { ...withCatBranch(branch), signal },
+              ),
+          }
+        : undefined,
+    [
+      branch,
+      catGoSvcClient,
+      isNativeProject,
+      organizationSlug,
+      projectId,
+      sourcePath,
+      targetLocale,
+    ],
+  );
   const refreshAfterReplace = useCallback(
     () =>
       // Replace changes translations across the queue's scope; the list keeps its rows in place.
@@ -2868,6 +2993,7 @@ export function ProjectFileContentEditorWorkspace({
         alignY="center"
         alignX="center"
         spacing="1u"
+        padding="2u"
         textTone="critical"
       >
         <WarningCircleIcon className="size-4" />
@@ -3018,6 +3144,7 @@ export function ProjectFileContentEditorWorkspace({
                                             initialState={workspaceForRender}
                                             queueSnapshot={workspaceState}
                                             fileScopeKey={`${sourcePath}:${externalResourceId ?? "source-path"}:${targetLocale}`}
+                                            lastString={lastString}
                                             pageNavigationGuardRef={resolvedPageNavigationGuardRef}
                                             lazySegment={{
                                               organizationSlug,
@@ -3030,10 +3157,7 @@ export function ProjectFileContentEditorWorkspace({
                                               retainedSegmentIdentityRef,
                                               enabled: Boolean(contentEditorFile),
                                             }}
-                                            className={cn(
-                                              "min-h-0 flex-1",
-                                              isFullscreen && "rounded-lg border border-border",
-                                            )}
+                                            className="min-h-0 flex-1"
                                             navigation={{}}
                                             editing={
                                               taskScoped
@@ -3096,6 +3220,7 @@ export function ProjectFileContentEditorWorkspace({
                                                           onUploadVisualContext: async (
                                                             segmentId: string,
                                                             file: File,
+                                                            onSent?: SentBytes,
                                                           ) => {
                                                             const visualContext =
                                                               await uploadNativeVisualContextScreenshot(
@@ -3106,6 +3231,7 @@ export function ProjectFileContentEditorWorkspace({
                                                                   sourcePath,
                                                                   externalStringId: segmentId,
                                                                   file,
+                                                                  onSent,
                                                                   ...(branch ? { branch } : {}),
                                                                 },
                                                               );
@@ -3148,6 +3274,7 @@ export function ProjectFileContentEditorWorkspace({
                                                 : lookupSegmentContext,
                                               lookupSegmentVisualContext,
                                               stringScreenshots,
+                                              nearbyStrings,
                                               loadVisualContextPreview:
                                                 isNativeProject && !taskScoped
                                                   ? loadVisualContextPreview
@@ -3271,7 +3398,7 @@ export function ProjectFileContentEditorWorkspace({
                                             queueSearch={search}
                                             onQueueSearchChange={setSearch}
                                             queueFilter={queueFilter}
-                                            onQueueFilterChange={setQueueFilter}
+                                            onQueueFilterChange={showQuickFilter}
                                             availableQueueFilters={availableQueueFilters}
                                             queueSort={queueSort}
                                             onQueueSortChange={setQueueSort}
@@ -3301,6 +3428,10 @@ export function ProjectFileContentEditorWorkspace({
                                             }
                                             onPageLimitChange={setPageLimit}
                                             nativeIssuesEnabled={isNativeProject && !taskScoped}
+                                            referenceFilesJobId={
+                                              hasReferenceFiles ? openedFromJobId : null
+                                            }
+                                            referenceFileCount={referenceFilesQuery.data?.length}
                                             onDownloadFilteredView={handleDownloadFilteredView}
                                             isDownloadingFilteredView={isExporting}
                                             onImportBilingualFile={
@@ -3343,10 +3474,7 @@ export function ProjectFileContentEditorWorkspace({
                       queueFilter={queueFilter}
                       hasQualifier={queueFilterQualifier !== undefined}
                       availableQueueFilters={availableQueueFilters}
-                      onQueueFilterChange={(filter) => {
-                        setQueueFilter(filter);
-                        setQueueFilterQualifier(undefined);
-                      }}
+                      onQueueFilterChange={showQuickFilter}
                     />
                     <ContentEditorLinkedIssuesDialog
                       open={linkedIssuesOpen}

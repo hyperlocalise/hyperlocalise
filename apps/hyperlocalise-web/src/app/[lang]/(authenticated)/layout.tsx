@@ -12,7 +12,10 @@
  */
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { preconnect } from "react-dom";
 
+import { env } from "@/lib/env";
+import { DEFAULT_GO_SVC_BASE_URL } from "@/lib/go-svc/go-svc-request";
 import { getAuthenticatedLayoutMetadata } from "@/lib/seo/authenticated-page-metadata";
 
 type AuthenticatedLayoutProps = {
@@ -26,5 +29,9 @@ export async function generateMetadata({ params }: AuthenticatedLayoutProps): Pr
 }
 
 export default function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
+  // GoSvcClient omits credentials, so its connection is the anonymous one.
+  preconnect(new URL(env.NEXT_PUBLIC_API_BASE_URL ?? DEFAULT_GO_SVC_BASE_URL).origin, {
+    crossOrigin: "anonymous",
+  });
   return children;
 }

@@ -66,7 +66,7 @@ func editorCatImageEditCommentNotes(request editorCatImageEditRequest) []struct 
 	for index, note := range request.Notes {
 		count := editorCatImageEditNoteReferenceCountAt(request, index)
 		images := make([]int, 0, count)
-		for i := 0; i < count; i++ {
+		for range count {
 			images = append(images, next)
 			next++
 		}

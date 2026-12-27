@@ -163,8 +163,8 @@ export const teamDetailPageViewMessages = defineMessages({
   },
   vendorMembersDescription: {
     defaultMessage:
-      "This is a vendor team. Its people see only the tasks given to them, and its Manager hands out the tasks given to the team. Joining it removes them from their other teams. Need someone new in the workspace? <invite>Invite a member</invite>.",
-    id: "lEKf0oF5z/",
+      "This is a vendor team. Its people see only the jobs given to them, and its Manager hands out the jobs given to the team. Joining it removes them from their other teams. Need someone new in the workspace? <invite>Invite a member</invite>.",
+    id: "7N/2r3JLV/",
     description: "Description under the members heading of a vendor team, with an invite link",
   },
   removeVendorMemberDescription: {
@@ -174,14 +174,14 @@ export const teamDetailPageViewMessages = defineMessages({
   },
   removeVendorMemberWarning: {
     defaultMessage:
-      "They are no longer limited to their tasks: they get back what their role allows in the workspace.",
-    id: "zqcMKLTcjO",
+      "They are no longer limited to their jobs: they get back what their role allows in the workspace.",
+    id: "8kObvrve3s",
     description: "Warning in the question before someone is removed from a vendor team",
   },
   lastVendorManagerWarning: {
     defaultMessage:
-      "They are this team's only manager. Tasks given to the team that no one in it has yet will wait unseen until the team has a manager again.",
-    id: "s08zNUwVe0",
+      "They are this team's only manager. Jobs given to the team that no one in it has yet will wait unseen until the team has a manager again.",
+    id: "ih/08zYFUb",
     description: "Warning when removing a vendor team's only manager, or making them a member",
   },
   sharedProjectsHeading: {

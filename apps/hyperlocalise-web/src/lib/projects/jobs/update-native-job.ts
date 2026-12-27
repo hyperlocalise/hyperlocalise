@@ -189,7 +189,7 @@ export async function updateNativeJob(input: {
         return err({
           code: "team_not_assignable" as const,
           message:
-            "Only an open translate task, or an open or waiting post-edit or proofread task, on a file can be given to a vendor team, and only to one with a manager who works on jobs",
+            "Only an open translate job, or an open or waiting post-edit or proofread job, on a file can be given to a vendor team, and only to one with a manager who works on jobs",
         });
       }
       // The team becomes the task's audience, first to claim it, with no one on it yet, even
@@ -243,7 +243,7 @@ export async function updateNativeJob(input: {
           if (!eligible.includes(resolvedOwnerId)) {
             return err({
               code: "assignee_not_in_task_audience" as const,
-              message: "This task can only be given to someone in its audience",
+              message: "This job can only be given to someone in its audience",
             });
           }
         }
@@ -263,7 +263,7 @@ export async function updateNativeJob(input: {
             return err({
               code: "assignee_same_as_previous_review" as const,
               message:
-                "This person is left out of the task, or has another step of the same work. Choose someone else.",
+                "This person is left out of the job, or has another step of the same work. Choose someone else.",
             });
           }
         }

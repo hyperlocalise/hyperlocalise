@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { resolveProjectIcon } from "@/packages/projects/choosing-project-icons/project-icon";
 import { Row } from "@/components/ui/layout/row";
 import { LockedMark } from "@/components/ui/locked";
 import { Text } from "@/components/ui/typography";
@@ -137,6 +138,7 @@ function GlossaryNameCell({
     <ResourceIdentity
       id={glossary.id}
       kind="glossary"
+      icon={resolveProjectIcon(glossary.icon, glossary.id)}
       name={name}
       description={glossary.description}
     />

@@ -29,6 +29,7 @@ vi.mock("@/components/user-preferences/user-preferences-provider", () => ({
       locale: "en-US",
       timezone: "Australia/Sydney",
       hourCycle: "h12",
+      weekStart: "auto",
       editorDensity: "comfortable",
       editorOneLine: false,
       editorTextSize: 100,
@@ -73,6 +74,20 @@ describe("Settings forms", () => {
     await userEvent.click(textSize);
     await userEvent.click(await screen.findByRole("option", { name: "150%" }));
     expect(mocks.update).toHaveBeenLastCalledWith({ editorTextSize: 150 });
+  });
+
+  it("saves the first day of the week, with the language's own day on Automatic", async () => {
+    render(
+      <IntlProvider locale="en-US" messages={{}}>
+        <PreferencesForm />
+      </IntlProvider>,
+    );
+
+    const weekStart = screen.getByRole("combobox", { name: "First day of the week" });
+    expect(weekStart).toHaveTextContent("Automatic (Sunday)");
+    await userEvent.click(weekStart);
+    await userEvent.click(await screen.findByRole("option", { name: "Saturday" }));
+    expect(mocks.update).toHaveBeenLastCalledWith({ weekStart: "saturday" });
   });
 
   it("keeps notification controls connected to their callbacks", async () => {

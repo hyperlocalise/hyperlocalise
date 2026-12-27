@@ -281,7 +281,11 @@ import {
   listAttachedTeamGlossaries,
   listContributorTeams,
 } from "@/lib/glossary/attached-team-glossaries";
-import { isGlossaryContributorRole, isGlossaryManageAllowed } from "@/lib/glossary/glossary-access";
+import {
+  isGlossaryContributorRole,
+  isGlossaryManageAllowed,
+  markEditableGlossaryConcepts,
+} from "@/lib/glossary/glossary-access";
 import {
   isAiActionAllowed,
   isMemoryWriteAllowed,
@@ -1997,7 +2001,14 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
             found.translationMemoryMatches,
             options.deferAfterResponse,
           );
-          const concordance = lookupOnly ? toLookupOnlyConcordance(found) : found;
+          const concordance = lookupOnly
+            ? toLookupOnlyConcordance(found)
+            : {
+                ...found,
+                glossaryConcepts:
+                  found.glossaryConcepts &&
+                  (await markEditableGlossaryConcepts(c.var.auth, found.glossaryConcepts)),
+              };
 
           return c.json({ concordance }, 200);
         } catch (error) {

@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import type { ReactNode } from "react";
-import { CalendarBlankIcon } from "@phosphor-icons/react";
+import { CalendarBlankIcon, WarningIcon } from "@phosphor-icons/react";
 import { useIntl, type IntlShape } from "react-intl";
 
 import { useNow } from "@/hooks/use-now";
@@ -27,6 +27,7 @@ import {
 import { getDueUrgency, type DueUrgency } from "@/lib/time-zone/due-urgency";
 import { formatRelativeTimestamp, formatTimestamp } from "@/lib/time-zone/format-timestamp";
 
+import { Alert, AlertDescription } from "./alert";
 import { dueDateMessages as messages } from "./due-date.messages";
 import { NoValue } from "./no-value";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./tooltip";
@@ -171,5 +172,33 @@ export function DueDate({
         })}
       </TooltipContent>
     </Tooltip>
+  );
+}
+
+/**
+ * What to say in a form when the picked day (`YYYY-MM-DD`) is before today, or undefined. It only
+ * warns: people also record work that is already late. Work that is saved shows `DueDate` instead.
+ */
+export function usePassedDueDay(day: string, fixedNow?: number): string | undefined {
+  const intl = useIntl();
+  const today = calendarDay(new Date(useNow(fixedNow)), displayTimeZone(intl));
+  if (!day || day >= today) return undefined;
+  // Always with the year, as a wrong year is easy to miss.
+  const date = intl.formatDate(`${day}T00:00:00Z`, { dateStyle: "medium", timeZone: "UTC" });
+  return intl.formatMessage(messages.passed, { date });
+}
+
+/** `usePassedDueDay` under a calendar in a popover, for a form that is not a `FormDialog`. */
+export function PassedDueDayAlert({ day }: { day: string }) {
+  const passed = usePassedDueDay(day);
+  if (!passed) return null;
+  return (
+    // As wide as the calendar, instead of making the popover as wide as the sentence.
+    <div className="w-0 min-w-full">
+      <Alert intent="warning" size="compact" announce="polite">
+        <WarningIcon weight="fill" />
+        <AlertDescription>{passed}</AlertDescription>
+      </Alert>
+    </div>
   );
 }

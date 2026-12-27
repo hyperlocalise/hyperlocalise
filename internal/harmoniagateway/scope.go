@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/harmoniafeed"
 	harmoniav1 "github.com/hyperlocalise/hyperlocalise/proto/harmonia/v1"
@@ -102,6 +103,9 @@ func (g *Gateway) source(scope *harmoniav1.Scope) (ScopeSource, error) {
 			return ScopeSource{}, fmt.Errorf("scope.%s is too long", field.name)
 		}
 	}
+	if scope.GetRecentQueries() && scope.GetKind() != harmoniav1.ScopeKind_SCOPE_KIND_PROJECT_QUERIES {
+		return ScopeSource{}, errors.New("scope.recent_queries does not belong to this kind of scope")
+	}
 	return source, nil
 }
 
@@ -115,6 +119,9 @@ func scopeKey(scope *harmoniav1.Scope) string {
 	}
 	if scope.GetUserId() != "" {
 		key += "/" + scope.GetUserId()
+	}
+	if scope.GetRecentQueries() {
+		key += "/recent"
 	}
 	return key
 }
@@ -141,7 +148,7 @@ func splitBatch(source ScopeSource, scope *harmoniav1.Scope, changes []harmoniaf
 		isOtherBranch := isFile && c.Branch != "" && c.Branch != scope.GetBranch()
 		switch {
 		case c.Kind == harmoniafeed.KindReset:
-			if !isOtherBranch && (c.Deleted || c.ResetFamily == "" || c.ResetFamily == source.Family) {
+			if !isOtherBranch && (c.Deleted || c.ResetFamily == "" || c.ResetFamily == source.Family && resetCovers(scope, c)) {
 				return nil, true
 			}
 		case !slices.Contains(source.Kinds, c.Kind):
@@ -154,4 +161,16 @@ func splitBatch(source ScopeSource, scope *harmoniav1.Scope, changes []harmoniaf
 		}
 	}
 	return out, false
+}
+
+// resetCovers reports whether a bulk write changed the scope's file and language. A scope that is
+// not a file has everything in its project.
+func resetCovers(scope *harmoniav1.Scope, marker harmoniafeed.Change) bool {
+	if scope.GetKind() != kindFile {
+		return true
+	}
+	return (marker.ResetFileIDs == nil || slices.ContainsFunc(marker.ResetFileIDs, func(id string) bool {
+		return strings.EqualFold(id, scope.GetFileId()) // a client may write a UUID in capitals
+	})) &&
+		(marker.ResetLocales == nil || slices.Contains(marker.ResetLocales, scope.GetLocale()))
 }

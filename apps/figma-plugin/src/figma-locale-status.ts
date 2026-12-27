@@ -5,6 +5,9 @@ import type { FigmaPageJob } from "./plugin-messages";
 export type FigmaLocalePageStatus = {
   pageId: string;
   status: FigmaPageJob["status"] | "missing" | "idle";
+  /** The page's strings, and how many have a translation. */
+  stringCount?: number;
+  translatedCount?: number;
 };
 
 export type FigmaLocaleStatus = {
@@ -82,8 +85,8 @@ export async function fetchFigmaLocaleStatuses(input: {
   sourceLocale: string;
   targetLocales: string[];
 }): Promise<FigmaLocaleStatus[]> {
-  void input.sourceLocale;
-  void input.targetLocales;
+  input.sourceLocale;
+  input.targetLocales;
   const uniquePageIds = [...new Set(input.pageIds.filter((pageId) => pageId.trim().length > 0))];
   if (uniquePageIds.length === 0) {
     return [];

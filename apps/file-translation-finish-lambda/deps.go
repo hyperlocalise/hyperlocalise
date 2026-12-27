@@ -99,8 +99,6 @@ type jobStore interface {
 	StillOwns(ctx context.Context, jobID, runID string) (bool, error)
 	Complete(ctx context.Context, input joblifecycle.CompleteInput) error
 	Fail(ctx context.Context, input joblifecycle.FailInput) error
-	CreateFollowUp(ctx context.Context, input joblifecycle.FollowUpInput) *joblifecycle.FollowUp
-	MarkEnqueueFailed(ctx context.Context, organizationID, projectID, jobID, message string)
 	RecordEvents(ctx context.Context, input joblifecycle.RecordEventsInput) error
 }
 

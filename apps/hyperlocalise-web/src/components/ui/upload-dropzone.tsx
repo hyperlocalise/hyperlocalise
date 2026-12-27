@@ -20,6 +20,9 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { uploadDropzoneMessages as messages } from "./upload-dropzone.messages";
 
+/** The bytes sent, out of all of them. */
+export type SentBytes = (sent: number, total: number) => void;
+
 /* Reduced motion is read once on mount, not subscribed. */
 const stillness = () =>
   typeof window !== "undefined" &&
@@ -99,7 +102,7 @@ function Roll({ value }: { value: number }) {
   );
 }
 
-type Phase = { kind: "idle" } | { kind: "up"; f: F; p: number } | { kind: "done"; f: F };
+type Phase = { kind: "idle" } | { kind: "up"; f: F; sent: number | null } | { kind: "done"; f: F };
 
 export type UploadDropzoneProps = {
   accept?: string;
@@ -113,7 +116,8 @@ export type UploadDropzoneProps = {
   tooBigTitle?: string;
   invalidTitle?: string;
   failedTitle?: string;
-  onUpload?: (file: File) => void | Promise<void>;
+  /** Report the bytes sent with `onSent`. Without it there is no percent, only that it is going. */
+  onUpload?: (file: File, onSent: SentBytes) => void | Promise<void>;
 };
 
 /**
@@ -144,13 +148,10 @@ export function UploadDropzone({
   const now = useRef<HTMLSpanElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const shake = useAnimationControls();
-  const raf = useRef(0);
   const timers = useRef<number[]>([]);
 
   useEffect(
     () => () => {
-      cancelAnimationFrame(raf.current);
-      raf.current = 0;
       timers.current.forEach(clearTimeout);
     },
     [],
@@ -159,60 +160,14 @@ export function UploadDropzone({
     timers.current.push(window.setTimeout(fn, ms));
   };
 
-  /* Progress climbs while `onUpload` runs. Uneven steps so it does
-     not read as a timer. Hold at 96% if the request is still in flight. */
   const send = (f: F, file: File) => {
-    setPhase({ kind: "up", f, p: 0 });
-    if (still) {
-      if (!onUpload) {
-        finish(f);
-        return;
-      }
-      void Promise.resolve(onUpload(file))
-        .then(() => finish(f))
-        .catch(() => fail(failedTitle ?? intl.formatMessage(messages.failed)));
-      return;
-    }
-    let p = 0;
-    let prev = 0;
-    let uploadDone = !onUpload;
-    let uploadError: unknown;
-    if (onUpload) {
-      void Promise.resolve(onUpload(file))
-        .then(() => {
-          uploadDone = true;
-        })
-        .catch((error: unknown) => {
-          uploadError = error;
-        });
-    }
-    const secs = 2.4 * (0.7 + Math.min(1, f.size / 5e6) * 0.6);
-    const tick = (t: number) => {
-      const dt = prev ? Math.min(0.05, (t - prev) / 1000) : 0;
-      prev = t;
-      if (uploadError) {
-        raf.current = 0;
-        fail(failedTitle ?? intl.formatMessage(messages.failed));
-        return;
-      }
-      p = Math.min(1, p + (dt / secs) * (0.4 + Math.random() * 1.2));
-      if (uploadDone && p >= 0.16) {
-        raf.current = 0;
-        finish(f);
-        return;
-      }
-      if (p >= 1) {
-        if (uploadDone) {
-          raf.current = 0;
-          finish(f);
-          return;
-        }
-        p = 0.96;
-      }
-      setPhase({ kind: "up", f, p });
-      raf.current = requestAnimationFrame(tick);
-    };
-    raf.current = requestAnimationFrame(tick);
+    setPhase({ kind: "up", f, sent: null });
+    void Promise.resolve(
+      onUpload?.(file, (sent, total) => setPhase({ kind: "up", f, sent: sent / total })),
+    ).then(
+      () => finish(f),
+      () => fail(failedTitle ?? intl.formatMessage(messages.failed)),
+    );
   };
 
   const finish = (f: F) => {
@@ -363,8 +318,14 @@ export function UploadDropzone({
                       status:
                         phase.kind === "done" ? (
                           intl.formatMessage(messages.uploaded)
+                        ) : phase.kind === "up" && phase.sent !== null && phase.sent < 1 ? (
+                          <Roll value={phase.sent * 100} />
                         ) : (
-                          <Roll value={phase.kind === "up" ? phase.p * 100 : 0} />
+                          intl.formatMessage(
+                            phase.kind === "up" && phase.sent
+                              ? messages.finishing
+                              : messages.uploading,
+                          )
                         ),
                     }}
                   />
@@ -372,7 +333,7 @@ export function UploadDropzone({
                 <span className="upl-track">
                   <span
                     className="upl-bar"
-                    style={{ transform: `scaleX(${phase.kind === "up" ? phase.p : 1})` }}
+                    style={{ transform: `scaleX(${phase.kind === "up" ? (phase.sent ?? 0) : 1})` }}
                   />
                 </span>
               </span>

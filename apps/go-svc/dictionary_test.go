@@ -119,7 +119,7 @@ func TestDictionaryReadUpdateDelete(t *testing.T) {
 	t.Run("read includes word count", func(t *testing.T) {
 		api, scope := dictionaryTestAPI(t, "member")
 		id := scope.MustDictionary(t, "", "Brand names")
-		for i := 0; i < 3; i++ {
+		for i := range 3 {
 			scope.MustDictionaryWord(t, id, "en-US", "Word"+strings.Repeat("x", i+1))
 		}
 		rec := dictionaryRequest(api, scope, "GET", scope.OrgPath("/dictionaries/"+id), "")

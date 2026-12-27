@@ -45,8 +45,8 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
 const TITLES: Record<string, string> = {
   trigger: "Source upload",
   translate: "AI translate",
-  task: "Assign task",
-  review: "Assign task",
+  task: "Assign job",
+  review: "Assign job",
   qa: "Run QA",
 };
 const stepTitle = (nodeId: string) => TITLES[nodeId] ?? nodeId;
@@ -448,7 +448,7 @@ describe("WorkWhatConvertButton", () => {
   });
 });
 
-describe("Assign task with a What line", () => {
+describe("Assign job with a What line", () => {
   const task = (patch: Record<string, unknown> = {}) =>
     workStepNode("review", "action.create_task", {
       projectId: "project-1",
@@ -475,18 +475,18 @@ describe("Assign task with a What line", () => {
   it("says how many tasks each way of dividing the work makes", async () => {
     const { onChange, user } = renderLine(task(), { parts: "task" });
 
-    expect((await screen.findByTestId("vw-create-task-makes")).textContent).toBe("Makes 4 tasks");
-    const split = screen.getByRole("radiogroup", { name: "One task for" });
+    expect((await screen.findByTestId("vw-create-task-makes")).textContent).toBe("Makes 4 jobs");
+    const split = screen.getByRole("radiogroup", { name: "One job for" });
     expect(
       within(split).getByRole("radio", { name: "Each language" }).getAttribute("aria-checked"),
     ).toBe("true");
 
     await user.click(within(split).getByRole("radio", { name: "Each file and language" }));
     expect(onChange.mock.lastCall![0]).toMatchObject({ split: "file_and_language" });
-    expect(screen.getByTestId("vw-create-task-makes").textContent).toBe("Makes 48 tasks");
+    expect(screen.getByTestId("vw-create-task-makes").textContent).toBe("Makes 48 jobs");
 
     await user.click(within(split).getByRole("radio", { name: "Everything together" }));
-    expect(screen.getByTestId("vw-create-task-makes").textContent).toBe("Makes 1 task");
+    expect(screen.getByTestId("vw-create-task-makes").textContent).toBe("Makes 1 job");
   });
 
   it("says the count is a ceiling when only some strings are chosen", async () => {
@@ -495,7 +495,7 @@ describe("Assign task with a What line", () => {
     });
 
     expect((await screen.findByTestId("vw-create-task-makes")).textContent).toBe(
-      "Makes up to 4 tasks",
+      "Makes up to 4 jobs",
     );
   });
 
@@ -503,13 +503,13 @@ describe("Assign task with a What line", () => {
     const { user } = renderLine(task({ step: "translate", assignmentMode: "claim" }), {
       parts: "task",
     });
-    expect(screen.getByText("Vendors get one task for each file.")).toBeTruthy();
+    expect(screen.getByText("Vendors get one job for each file.")).toBeTruthy();
     expect(
       screen.getByText(/can only be claimed by people who can work in the project/),
     ).toBeTruthy();
 
     await user.click(screen.getByRole("radio", { name: "Each file" }));
-    expect(screen.queryByText("Vendors get one task for each file.")).toBeNull();
+    expect(screen.queryByText("Vendors get one job for each file.")).toBeNull();
     expect(screen.queryByText(/can only be claimed/)).toBeNull();
   });
 
@@ -520,7 +520,7 @@ describe("Assign task with a What line", () => {
     // Run QA makes no work to wait for.
     expect(screen.queryByRole("option", { name: /Run QA/ })).toBeNull();
     expect(
-      screen.getByRole("option", { name: "After Assign task (Translate) is done" }),
+      screen.getByRole("option", { name: "After Assign job (Translate) is done" }),
     ).toBeTruthy();
     await user.click(screen.getByRole("option", { name: "After AI translate is done" }));
 

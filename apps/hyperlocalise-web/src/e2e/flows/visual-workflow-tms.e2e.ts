@@ -172,6 +172,7 @@ describe("workflow steps for Smartling, Phrase and Lokalise", () => {
   useE2eBrowser();
 
   // @journey flow.build.template > flow.tms.job > flow.tms.progress > flow.tms.translations
+  // @journey connect.tms.workflow
   it(
     "sends a new file to Smartling, and brings the translations back when the job is done",
     async () => {
@@ -206,6 +207,7 @@ describe("workflow steps for Smartling, Phrase and Lokalise", () => {
   );
 
   // @journey flow.tms.job > flow.tms.progress > flow.tms.translations
+  // @journey connect.tms.workflow
   it.each([
     ["Phrase", phraseForWork],
     ["Lokalise", lokaliseForWork],

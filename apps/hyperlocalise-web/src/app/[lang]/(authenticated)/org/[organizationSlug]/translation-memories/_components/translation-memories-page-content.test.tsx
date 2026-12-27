@@ -18,6 +18,8 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { IntlProvider } from "react-intl";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
+import { stubUploadRequests } from "@/test/mocks/stub-upload-requests";
+
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 
 import { TranslationMemoriesPageContent } from "./translation-memories-page-content";
@@ -43,6 +45,7 @@ const mocks = vi.hoisted(() => ({
 
 // Next.js updates useSearchParams when the address changes through window.history.
 vi.mock("next/navigation", () => ({
+  useRouter: () => ({ prefetch: () => {} }),
   usePathname: () => "/en/org/acme/translation-memories",
   useSearchParams: () =>
     new URLSearchParams(
@@ -179,10 +182,7 @@ describe("TranslationMemoriesPageContent", () => {
 
   it("stays in the library when a failed upload also removed the new memory", async () => {
     mocks.cancelImport.mockResolvedValue({ memoryDeleted: true });
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => new Response(null, { status: 500 })),
-    );
+    stubUploadRequests({ status: 500 });
     renderPage("?create=1");
     fireEvent.click(await screen.findByRole("button", { name: "Import from a file instead" }));
     const dialog = await screen.findByRole("dialog", { name: "Create a memory from a file" });

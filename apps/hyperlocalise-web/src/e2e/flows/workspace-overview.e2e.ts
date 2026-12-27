@@ -15,7 +15,7 @@ import { randomUUID } from "node:crypto";
 import { and, eq, gte, inArray } from "drizzle-orm";
 import type { Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 import { dashboardPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dashboard/_components/dashboard-page-content.messages";
 import { overviewPageMessages } from "@/packages/workspace/viewing-overview/overview-page.messages";
@@ -46,16 +46,24 @@ import {
   seedTranslations,
   signInMember,
 } from "../helpers/content-editor-fixture";
+import { readKeyIds } from "../helpers/file-job-fixture";
 import {
   provisionNativeProjectFixture,
   type NativeProjectFixture,
 } from "../helpers/issue-sheet-fixture";
 import { expectToast, jobPath, seedJobChain } from "../helpers/job-page-fixture";
 import { addTeammate, switchTo, type Teammate } from "../helpers/job-template-fixture";
-import { createTeam, localIds, setProjectTeam } from "../helpers/library-fixture";
+import { createTeam, localIds, seedGlossary, setProjectTeam } from "../helpers/library-fixture";
 import { requestAs, seedPersonTasks } from "../helpers/person-task-fixture";
-import { pickUploadFile, uploadPickedFile } from "../helpers/project-files";
+import {
+  downloadTranslations,
+  gotoFilesPage,
+  openFilesPage,
+  pickUploadFile,
+  uploadPickedFile,
+} from "../helpers/project-files";
 import { languageName } from "../helpers/project-overview";
+import { BACKGROUND_WORK } from "../helpers/public-api";
 import { addQuery } from "../helpers/query-fixture";
 import { seedTranslateTask } from "../helpers/reporting-fixture";
 import { uiPattern, uiText } from "../helpers/ui-text";
@@ -320,6 +328,81 @@ describe("workspace overview", () => {
       await hideGetStarted(page);
       await openOverview(page, slug);
       await waitForText(page, uiText(messages.openWorkNone));
+      expect(await section(page, messages.setupLabel).count()).toBe(0);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey home.overview.first-delivery
+  it(
+    "leads a new workspace from its first file to its first delivery, step by step",
+    async () => {
+      const { page, identity, slug, organizationId, userId } = await signInWithWorkspace();
+      const project = await provisionNativeProjectFixture(identity, "First delivery E2E");
+      const sourcePath = "checkout.json";
+      await gotoFilesPage(page, project);
+      await pickUploadFile(page, {
+        name: sourcePath,
+        mimeType: "application/json",
+        content: JSON.stringify({ pay: "Pay now" }),
+      });
+      await uploadPickedFile(page, sourcePath);
+      // The strings come in after the file.
+      const keyIds = await vi.waitFor(async () => {
+        const ids = Object.values(await readKeyIds(project.projectId));
+        expect(ids).toHaveLength(1);
+        return ids;
+      }, BACKGROUND_WORK);
+      const expectNextStep = async (next: GetStartedStepId, done: readonly GetStartedStepId[]) => {
+        await openOverview(page, slug);
+        const steps = ["project", "content", "languageAssets", "job", "teammates", "delivery"];
+        await expectSetup(
+          page,
+          done.length,
+          (steps as GetStartedStepId[]).map((step) => [step, done.includes(step)]),
+        );
+        const current = section(page, messages.setupLabel).locator('[aria-current="step"]');
+        expect(await current.getByRole("heading").allTextContents()).toEqual([
+          uiText(messages[`${next}StepTitle`]),
+        ]);
+        await waitForSettledPage(page);
+      };
+
+      await expectNextStep("languageAssets", ["project", "content"]);
+      await seedGlossary(organizationId);
+      await expectNextStep("job", ["project", "content", "languageAssets"]);
+      await seedTranslateTask(project, {
+        ownerUserId: userId,
+        keyIds,
+        title: "First job",
+      });
+      await seedTranslations(project, FRENCH, { pay: { text: "Payer", status: "approved" } });
+      await expectNextStep("teammates", ["project", "content", "languageAssets", "job"]);
+      await provisionWorkspaceMember(identity, "translator");
+      await expectNextStep("delivery", [
+        "project",
+        "content",
+        "languageAssets",
+        "job",
+        "teammates",
+      ]);
+
+      // The last step leads to Sync. Without one, a file that is downloaded is delivered too.
+      await rowAction(
+        page,
+        uiText(messages.deliveryStepTitle),
+        messages.deliveryStepAction,
+      ).click();
+      await page.waitForURL((url) => url.pathname.endsWith(`/projects/${project.projectId}/sync`), {
+        timeout: PAGE_TIMEOUT_MS,
+      });
+      await openFilesPage(page, project, sourcePath);
+      const { content } = await downloadTranslations(page, sourcePath, FRENCH);
+      expect(JSON.parse(content.toString())).toEqual({ pay: "Payer" });
+
+      // With the last step done, the steps have done their work and leave the page.
+      await openOverview(page, slug);
+      await waitForText(page, openWork(1, 1));
       expect(await section(page, messages.setupLabel).count()).toBe(0);
     },
     TEST_TIMEOUT_MS,

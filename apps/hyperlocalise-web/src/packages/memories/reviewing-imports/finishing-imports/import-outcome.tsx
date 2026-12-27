@@ -19,7 +19,8 @@ import { FormattedMessage, useIntl } from "react-intl";
 import type { FailureNoticeState } from "@/components/ui/failure-notice";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { FilePickerButton } from "@/components/ui/file-drop-area";
+import { FilePickerButton, FileRow } from "@/components/ui/file-drop-area";
+import type { FileProgress } from "@/components/ui/file-progress";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
@@ -56,6 +57,7 @@ export function ImportOutcome({
   canImport,
   historyLink,
   downloading,
+  correctedProgress,
   onImportCorrected,
   onDownloadSkipped,
   failure,
@@ -68,6 +70,8 @@ export function ImportOutcome({
   /** To the imports and exports of the memory. */
   historyLink: ReactElement;
   downloading: boolean;
+  /** How far a corrected file is while `onImportCorrected` runs. */
+  correctedProgress?: FileProgress;
   onDownloadSkipped: () => void;
   /** Holds what failed here, the download included. */
   failure: FailureNoticeState;
@@ -161,6 +165,9 @@ export function ImportOutcome({
         <ImportIssues issues={issues} format={memoryImport.format} />
       )}
       {failure.notice}
+      {importing.isPending && importing.input ? (
+        <FileRow file={importing.input.file} progress={correctedProgress} />
+      ) : null}
       <Row spacing="1u" wrap="wrap" constrainChildren={false}>
         {canCorrect ? (
           <FilePickerButton

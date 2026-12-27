@@ -37,7 +37,7 @@ export const VISUAL_NODE_DESCRIPTIONS: Record<
   "trigger.job_changed": {
     title: "Job changed",
     purpose:
-      "Start when a job in the workspace is created, changes status, is reassigned, or gets a new due date, title or description. Filters narrow it to a project, job kinds, or the status the job moved to. Post-edit is a job kind of its own here: a post-edit task matches Post-edit and not Proofread, though its kind reads proofread everywhere else. Later steps get the job's id, kind, project, new status and previous status, and when the job has them its task step, file, languages, owner and due date.",
+      "Start when a job in the workspace is created, changes status, is reassigned, or gets a new due date, title or description. Filters narrow it to a project, job kinds, or the status the job moved to. Post-edit is a job kind of its own here: a post-edit job matches Post-edit and not Proofread, though its kind reads proofread everywhere else. Later steps get the job's id, kind, project, new status and previous status, and when the job has them its step, file, languages, owner and due date.",
   },
   "action.http": { title: "HTTP Request", purpose: "Call an HTTP endpoint." },
   "action.content_sync": {
@@ -71,19 +71,19 @@ export const VISUAL_NODE_DESCRIPTIONS: Record<
       "Create a durable translation job from text or a stored file for one or more target locales.",
   },
   "action.create_task": {
-    title: "Assign task",
+    title: "Assign job",
     purpose:
-      "Give a person a translate, post-edit, or proofread task on a source file, with an optional due date or a number of hours until it is due, for MTPE and TEP steps. A post-edit or proofread task can come after an AI translate job or an earlier task: it is made at once, waits, and opens by itself when that job finishes or is marked done. If that job is cancelled, the task keeps waiting until a manager cancels it too.",
+      "Give a person a translate, post-edit, or proofread job on a source file, with an optional due date or a number of hours until it is due, for MTPE and TEP steps. A post-edit or proofread job can come after an AI translate job or an earlier job: it is made at once, waits, and opens by itself when that job finishes or is marked done. If that job is cancelled, the waiting one keeps waiting until a manager cancels it too.",
   },
   "action.apply_job_template": {
     title: "Apply job template",
     purpose:
-      "Apply one of the workspace's job templates: one chain of post-edit and proofread tasks per file and language, each task after the one before, all made at once or none. The template revision chosen in the editor is pinned, so a template changed since then fails the step instead of making different tasks. Gives each chain's job ids, the first and last job of every chain, and the number of jobs.",
+      "Apply one of the workspace's job templates: one chain of post-edit and proofread jobs per file and language, each job after the one before, all made at once or none. The template revision chosen in the editor is pinned, so a template changed since then fails the step instead of making different jobs. Gives each chain's job ids, the first and last job of every chain, and the number of jobs.",
   },
   "action.check_progress": {
     title: "Check progress",
     purpose:
-      "Count untranslated, needing-review and approved strings, and read a job's status, at the moment it runs. As the condition of a Wait it holds the workflow until a file is translated or approved, or a job is done, before a step that is not a task, such as a sync, an email or a message. It does not make a task wait: Assign task's Comes after does that.",
+      "Count untranslated, needing-review and approved strings, and read a job's status, at the moment it runs. As the condition of a Wait it holds the workflow until a file is translated or approved, or a job is done, before a step that does not assign a job, such as a sync, an email or a message. It does not make a job wait: Assign job's Comes after does that.",
   },
   "action.run_qa": {
     title: "Run QA checks",
@@ -93,7 +93,7 @@ export const VISUAL_NODE_DESCRIPTIONS: Record<
   "action.list_review_work": {
     title: "List work to review",
     purpose:
-      "List each file and language of a project that has translations waiting for review and no open post-edit or proofread task, so a For each on a schedule can give each one to a person once. Each item has projectId, sourceFileId, path, targetLocale and needsReview. Edits made in the editor show up here at the next run; nothing starts from an edit itself.",
+      "List each file and language of a project that has translations waiting for review and no open post-edit or proofread job, so a For each on a schedule can give each one to a person once. Each item has projectId, sourceFileId, path, targetLocale and needsReview. Edits made in the editor show up here at the next run; nothing starts from an edit itself.",
   },
   "action.list_source_files": {
     title: "List source files",
@@ -108,7 +108,7 @@ export const VISUAL_NODE_DESCRIPTIONS: Record<
   "action.translation_as_source": {
     title: "Use translation as source",
     purpose:
-      "Send a finished task's Word, Excel, JSON or HTML file to another project as its source file, with its approved translation in that project's source language. Takes jobId from a Job changed trigger on Proofread tasks with Changes set to status changed and New status Succeeded; the trigger's project must be the project the files are in, which the person chooses, and Send to project must be a different project. When nothing should be sent, sent is false and reason is one of already_sent, sent_from_destination, task_has_no_file, task_in_other_language, source_file_not_found, unsupported_file_format, no_strings, not_on_default_branch. When a person must act first (translations_not_approved, destination_file_replaced, destination_branch_protected, source_file_not_ready, source_file_read_failed, file_reads_differently, file_cannot_be_written, same_project, project_not_native) the step fails with that code: with On error set to stop, the run fails and can be retried once fixed; with an error branch, later steps can read error.code and error.message; with an error branch or continue, the run cannot be retried and the file is sent from the Files page.",
+      "Send a finished job's Word, Excel, JSON or HTML file to another project as its source file, with its approved translation in that project's source language. Takes jobId from a Job changed trigger on Proofread jobs with Changes set to status changed and New status Succeeded; the trigger's project must be the project the files are in, which the person chooses, and Send to project must be a different project. When nothing should be sent, sent is false and reason is one of already_sent, sent_from_destination, task_has_no_file, task_in_other_language, source_file_not_found, unsupported_file_format, no_strings, not_on_default_branch. When a person must act first (translations_not_approved, destination_file_replaced, destination_branch_protected, source_file_not_ready, source_file_read_failed, file_reads_differently, file_cannot_be_written, same_project, project_not_native) the step fails with that code: with On error set to stop, the run fails and can be retried once fixed; with an error branch, later steps can read error.code and error.message; with an error branch or continue, the run cannot be retried and the file is sent from the Files page.",
   },
   "action.find_string_context": {
     title: "Find string context",
@@ -135,7 +135,7 @@ export const VISUAL_NODE_DESCRIPTIONS: Record<
   "action.pick_assignee": {
     title: "Pick assignee",
     purpose:
-      "Choose who does a piece of work from a rule table on locale, job type, size and due date, then spread it first-listed, round-robin or to the least busy person. People are workspace members or Crowdin project members. Wire the result into Assign task, Update job or Crowdin task.",
+      "Choose who does a piece of work from a rule table on locale, job type, size and due date, then spread it first-listed, round-robin or to the least busy person. People are workspace members or Crowdin project members. Wire the result into Assign job, Update job or Crowdin task.",
   },
   "action.crowdin_pre_translate": {
     title: "Crowdin pre-translate",

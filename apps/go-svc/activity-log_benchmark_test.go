@@ -101,7 +101,7 @@ func BenchmarkActivityLogTargetKey(b *testing.B) {
 			kinds := []string{"project", "glossary", "job", "file", "membership"}
 			b.ReportAllocs()
 			for b.Loop() {
-				for i := 0; i < size; i++ {
+				for i := range size {
 					_ = activityLogTargetKey(kinds[i%len(kinds)], testActivityEventID)
 				}
 			}

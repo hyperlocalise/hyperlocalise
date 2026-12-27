@@ -19,7 +19,8 @@ type Executor interface {
 
 // CaptureStatus ports the web app's captureJobStatus: Reports starts for the workspace, a
 // succeeded task charges its fixed fee, and a task that is no longer open has its strings
-// counted again, so Progress leaves out what it holds no more.
+// counted again, so Progress leaves out what it holds no more. The earliest records are looked for
+// only while the workspace has no start: that reads its whole Reports history.
 func CaptureStatus(ctx context.Context, db Executor, organizationID, jobID, status string) error {
 	if _, err := db.Exec(ctx, `INSERT INTO reporting_workspaces (organization_id, started_at)
 		SELECT $1::uuid, coalesce(least(
@@ -27,6 +28,7 @@ func CaptureStatus(ctx context.Context, db Executor, organizationID, jobID, stat
 			(SELECT min(created_at) FROM reporting_activity WHERE organization_id = $1::uuid),
 			(SELECT min(created_at) FROM reporting_costs WHERE organization_id = $1::uuid)
 		), now())
+		WHERE NOT EXISTS (SELECT 1 FROM reporting_workspaces WHERE organization_id = $1::uuid)
 		ON CONFLICT (organization_id) DO NOTHING`, organizationID); err != nil {
 		return fmt.Errorf("start reporting: %w", err)
 	}

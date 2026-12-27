@@ -20,12 +20,14 @@ import { useOrgRouter } from "@/lib/navigation/use-org-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { useFileProgress } from "@/hooks/use-file-progress";
 import { useRemovedRow } from "@/hooks/use-removed-row";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import { apiClient } from "@/lib/api-client-instance";
+import { fetchReportingSent, type SentBytes } from "@/lib/file-storage/fetch-reporting-sent";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import {
@@ -183,155 +185,156 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
   const createFailure = useFailureNotice();
   const savedMark = useDoneMark();
   const deletedRow = useRemovedRow(library.memories, memoryKey);
+  const importProgress = useFileProgress<File | null>();
+  const createMemoryFromFile = async (values: MemoryCreateForm, onSent: SentBytes) => {
+    const file = values.importFile;
+    if (!file) {
+      throw new Error(
+        intl.formatMessage(translationMemoriesPageContentMessages.importFileRequired),
+      );
+    }
+    const name = values.name.trim() || suggestedMemoryNameFromFilename(file.name);
+    const format = memoryImportFormatFromFilename(file.name);
+    if (!format) {
+      throw new Error(intl.formatMessage(translationMemoriesPageContentMessages.importFileInvalid));
+    }
+    if (file.size <= 0 || file.size > MEMORY_IMPORT_MAX_BYTES) {
+      throw new Error(
+        intl.formatMessage(translationMemoriesPageContentMessages.importFileTooLarge, {
+          maxMegabytes: MEMORY_IMPORT_MAX_MEGABYTES,
+        }),
+      );
+    }
+
+    let memoryId: string;
+    try {
+      const body = await goSvcClient.memory.create(organizationSlug, {
+        name,
+        description: values.description.trim(),
+      });
+      memoryId = body.memory.id;
+    } catch (error) {
+      throw new Error(
+        goSvcErrorMessage(
+          error,
+          intl.formatMessage(translationMemoriesPageContentMessages.createMemoryFailed),
+        ),
+        { cause: error },
+      );
+    }
+
+    // Lambda-backed import, same as the translation memory import flow:
+    // upload the file to object storage, queue apply, then navigate to the
+    // report page while the import runs in the background.
+    // Lambda-backed import: normalize to UTF-8 before upload (see the
+    // translation memory import flow). Re-encoded text can grow, so
+    // re-check the limit against the bytes actually uploaded.
+    let importUploadBytes: Uint8Array;
+    try {
+      importUploadBytes = normalizeMemoryImportUploadBytes(
+        new Uint8Array(await file.arrayBuffer()),
+        format,
+      );
+    } catch (error) {
+      throw new CreateMemoryImportError(
+        memoryId,
+        goSvcErrorMessage(
+          error,
+          intl.formatMessage(translationMemoriesPageContentMessages.importAfterCreateFailed),
+        ),
+      );
+    }
+    if (
+      importUploadBytes.byteLength <= 0 ||
+      importUploadBytes.byteLength > MEMORY_IMPORT_MAX_BYTES
+    ) {
+      throw new CreateMemoryImportError(
+        memoryId,
+        intl.formatMessage(translationMemoriesPageContentMessages.importFileTooLarge, {
+          maxMegabytes: MEMORY_IMPORT_MAX_MEGABYTES,
+        }),
+      );
+    }
+    let upload;
+    try {
+      upload = await goSvcClient.memory.entries.createImportUpload(organizationSlug, memoryId, {
+        format,
+        sourceFilename: file.name,
+        contentType: file.type || "application/octet-stream",
+        byteSize: importUploadBytes.byteLength,
+        newMemory: true,
+      });
+    } catch (error) {
+      throw new CreateMemoryImportError(
+        memoryId,
+        goSvcErrorMessage(
+          error,
+          intl.formatMessage(translationMemoriesPageContentMessages.importAfterCreateFailed),
+        ),
+      );
+    }
+    const headers = new Headers();
+    for (const [headerName, headerValues] of Object.entries(upload.upload.headers)) {
+      headers.set(headerName, headerValues.join(","));
+    }
+    // Cancel the import if the PUT or the queue request fails. The server then deletes the new
+    // memory too, so a failed upload does not leave an empty one behind.
+    const cancelNewMemory = async () => {
+      const cancelled = await goSvcClient.memory.entries
+        .cancelImport(organizationSlug, memoryId, { attemptId: upload.attemptId })
+        .catch(() => undefined);
+      if (cancelled?.memoryDeleted) {
+        throw new Error(
+          intl.formatMessage(translationMemoriesPageContentMessages.importUploadFailed),
+        );
+      }
+    };
+    let uploaded;
+    try {
+      uploaded = await fetchReportingSent(onSent)(upload.upload.url, {
+        method: upload.upload.method,
+        headers,
+        // BodyInit takes ArrayBuffer but not Uint8Array under this TS DOM lib.
+        body: importUploadBytes.slice().buffer,
+      });
+    } catch (error) {
+      await cancelNewMemory();
+      throw new CreateMemoryImportError(
+        memoryId,
+        goSvcErrorMessage(
+          error,
+          intl.formatMessage(translationMemoriesPageContentMessages.importAfterCreateFailed),
+        ),
+      );
+    }
+    if (!uploaded.ok) {
+      await cancelNewMemory();
+      throw new CreateMemoryImportError(
+        memoryId,
+        intl.formatMessage(translationMemoriesPageContentMessages.importAfterCreateFailed),
+      );
+    }
+    try {
+      const queued = await goSvcClient.memory.entries.queueImport(organizationSlug, memoryId, {
+        attemptId: upload.attemptId,
+        mode: "preview",
+      });
+      return { memoryId, importAttemptId: queued.attemptId };
+    } catch (error) {
+      await cancelNewMemory();
+      throw new CreateMemoryImportError(
+        memoryId,
+        goSvcErrorMessage(
+          error,
+          intl.formatMessage(translationMemoriesPageContentMessages.importAfterCreateFailed),
+        ),
+      );
+    }
+  };
   const createMemory = useMutation({
     onMutate: createFailure.clear,
-    mutationFn: async (values: MemoryCreateForm) => {
-      const file = values.importFile;
-      if (!file) {
-        throw new Error(
-          intl.formatMessage(translationMemoriesPageContentMessages.importFileRequired),
-        );
-      }
-      const name = values.name.trim() || suggestedMemoryNameFromFilename(file.name);
-      const format = memoryImportFormatFromFilename(file.name);
-      if (!format) {
-        throw new Error(
-          intl.formatMessage(translationMemoriesPageContentMessages.importFileInvalid),
-        );
-      }
-      if (file.size <= 0 || file.size > MEMORY_IMPORT_MAX_BYTES) {
-        throw new Error(
-          intl.formatMessage(translationMemoriesPageContentMessages.importFileTooLarge, {
-            maxMegabytes: MEMORY_IMPORT_MAX_MEGABYTES,
-          }),
-        );
-      }
-
-      let memoryId: string;
-      try {
-        const body = await goSvcClient.memory.create(organizationSlug, {
-          name,
-          description: values.description.trim(),
-        });
-        memoryId = body.memory.id;
-      } catch (error) {
-        throw new Error(
-          goSvcErrorMessage(
-            error,
-            intl.formatMessage(translationMemoriesPageContentMessages.createMemoryFailed),
-          ),
-          { cause: error },
-        );
-      }
-
-      // Lambda-backed import, same as the translation memory import flow:
-      // upload the file to object storage, queue apply, then navigate to the
-      // report page while the import runs in the background.
-      // Lambda-backed import: normalize to UTF-8 before upload (see the
-      // translation memory import flow). Re-encoded text can grow, so
-      // re-check the limit against the bytes actually uploaded.
-      let importUploadBytes: Uint8Array;
-      try {
-        importUploadBytes = normalizeMemoryImportUploadBytes(
-          new Uint8Array(await file.arrayBuffer()),
-          format,
-        );
-      } catch (error) {
-        throw new CreateMemoryImportError(
-          memoryId,
-          goSvcErrorMessage(
-            error,
-            intl.formatMessage(translationMemoriesPageContentMessages.importAfterCreateFailed),
-          ),
-        );
-      }
-      if (
-        importUploadBytes.byteLength <= 0 ||
-        importUploadBytes.byteLength > MEMORY_IMPORT_MAX_BYTES
-      ) {
-        throw new CreateMemoryImportError(
-          memoryId,
-          intl.formatMessage(translationMemoriesPageContentMessages.importFileTooLarge, {
-            maxMegabytes: MEMORY_IMPORT_MAX_MEGABYTES,
-          }),
-        );
-      }
-      let upload;
-      try {
-        upload = await goSvcClient.memory.entries.createImportUpload(organizationSlug, memoryId, {
-          format,
-          sourceFilename: file.name,
-          contentType: file.type || "application/octet-stream",
-          byteSize: importUploadBytes.byteLength,
-          newMemory: true,
-        });
-      } catch (error) {
-        throw new CreateMemoryImportError(
-          memoryId,
-          goSvcErrorMessage(
-            error,
-            intl.formatMessage(translationMemoriesPageContentMessages.importAfterCreateFailed),
-          ),
-        );
-      }
-      const headers = new Headers();
-      for (const [headerName, headerValues] of Object.entries(upload.upload.headers)) {
-        headers.set(headerName, headerValues.join(","));
-      }
-      // Cancel the import if the PUT or the queue request fails. The server then deletes the new
-      // memory too, so a failed upload does not leave an empty one behind.
-      const cancelNewMemory = async () => {
-        const cancelled = await goSvcClient.memory.entries
-          .cancelImport(organizationSlug, memoryId, { attemptId: upload.attemptId })
-          .catch(() => undefined);
-        if (cancelled?.memoryDeleted) {
-          throw new Error(
-            intl.formatMessage(translationMemoriesPageContentMessages.importUploadFailed),
-          );
-        }
-      };
-      let uploaded;
-      try {
-        uploaded = await fetch(upload.upload.url, {
-          method: upload.upload.method,
-          headers,
-          // BodyInit takes ArrayBuffer but not Uint8Array under this TS DOM lib.
-          body: importUploadBytes.slice().buffer,
-        });
-      } catch (error) {
-        await cancelNewMemory();
-        throw new CreateMemoryImportError(
-          memoryId,
-          goSvcErrorMessage(
-            error,
-            intl.formatMessage(translationMemoriesPageContentMessages.importAfterCreateFailed),
-          ),
-        );
-      }
-      if (!uploaded.ok) {
-        await cancelNewMemory();
-        throw new CreateMemoryImportError(
-          memoryId,
-          intl.formatMessage(translationMemoriesPageContentMessages.importAfterCreateFailed),
-        );
-      }
-      try {
-        const queued = await goSvcClient.memory.entries.queueImport(organizationSlug, memoryId, {
-          attemptId: upload.attemptId,
-          mode: "preview",
-        });
-        return { memoryId, importAttemptId: queued.attemptId };
-      } catch (error) {
-        await cancelNewMemory();
-        throw new CreateMemoryImportError(
-          memoryId,
-          goSvcErrorMessage(
-            error,
-            intl.formatMessage(translationMemoriesPageContentMessages.importAfterCreateFailed),
-          ),
-        );
-      }
-    },
+    mutationFn: (values: MemoryCreateForm) =>
+      importProgress.track(values.importFile, (onSent) => createMemoryFromFile(values, onSent)),
     onSuccess: async ({ memoryId, importAttemptId }) => {
       await queryClient.invalidateQueries({ queryKey: ["translation-memories", organizationSlug] });
       pageStore.resetImportDialog();
@@ -485,6 +488,7 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
         createErrors={createErrors}
         createFailure={createFailure.notice}
         isCreating={createMemory.isPending}
+        importProgress={importProgress.progress.get(createForm.importFile)}
         onSubmitCreateMemory={submitCreateMemory}
         onCreateMemory={() => pageStore.openCreateDialog()}
         onImportMemory={() => pageStore.openImportDialog()}

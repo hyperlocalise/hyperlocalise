@@ -528,6 +528,7 @@ export async function approveTranslation(row: Locator) {
 export async function approveAllTranslations(page: Page, projectId: string, stringCount: number) {
   // From top to bottom, because the editor opens the next row after it approves one.
   const rows = page.locator("[data-segment-row]");
+  await rows.first().waitFor({ timeout: EDITOR_TIMEOUT_MS });
   expect(await rows.count()).toBe(stringCount);
   for (let index = 0; index < stringCount; index += 1) {
     await approveTranslation(rows.nth(index));
@@ -612,7 +613,7 @@ export async function openSelectionMenu(page: Page, sourceTexts: readonly string
 /** Opens the dialog that puts the rows with these source texts into a task. */
 export async function openKeyTaskDialog(page: Page, sourceTexts: readonly string[]) {
   await openSelectionMenu(page, sourceTexts);
-  await page.getByRole("menuitem", { name: "Add to a task…" }).click();
+  await page.getByRole("menuitem", { name: "Add to a job…" }).click();
   const dialog = page.getByRole("dialog", {
     name: uiText(contentEditorKeyTaskDialogMessages.title),
   });

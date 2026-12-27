@@ -70,7 +70,7 @@ type Story = StoryObj<typeof meta>;
 export const Loaded: Story = {
   play: async ({ canvas }) => {
     await waitFor(async () =>
-      expect(await canvas.findByRole("checkbox", { name: /Refunds/ })).toBeVisible(),
+      expect(await canvas.findByRole("button", { name: /^Sections:/ })).toBeVisible(),
     );
   },
 };

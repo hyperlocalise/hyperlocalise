@@ -215,7 +215,7 @@ async function pushLocale(input: {
       input.onRemoteNewer();
       return {
         skipped:
-          "Iterable has a translation that was not written by Hyperlocalise. To replace it, set Existing translations to Overwrite all locales.",
+          "Iterable has a translation that was not written by Hyperlocalise. To replace it, set Existing translations to Overwrite all languages.",
       };
     }
   }

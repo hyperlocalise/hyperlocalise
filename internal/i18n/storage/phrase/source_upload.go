@@ -9,9 +9,8 @@ import (
 	"strings"
 
 	"github.com/antihax/optional"
-	phraseapi "github.com/phrase/phrase-go/v4"
-
 	"github.com/hyperlocalise/hyperlocalise/internal/tmsapi"
+	phraseapi "github.com/phrase/phrase-go/v4"
 )
 
 // SourceUploadInput describes one Phrase source file upload.
@@ -208,7 +207,7 @@ func sourceUploadResultFromPhrase(upload phraseapi.Upload) SourceUploadResult {
 func joinTrimmed(values []string) string {
 	trimmed := make([]string, 0, len(values))
 	for _, value := range values {
-		for _, part := range strings.Split(value, ",") {
+		for part := range strings.SplitSeq(value, ",") {
 			if s := strings.TrimSpace(part); s != "" {
 				trimmed = append(trimmed, s)
 			}

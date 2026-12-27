@@ -453,6 +453,56 @@ export const KeyboardMove: Story = {
   play: async ({ canvasElement }) => playKeyboardMove(canvasElement),
 };
 
+/** The tile behind a rail icon: its background, and how far it runs past the icon. */
+function railTile(tab: HTMLElement) {
+  const { content, backgroundColor, insetInlineStart, insetInlineEnd } = getComputedStyle(
+    tab,
+    "::after",
+  );
+  return {
+    shown: content !== "none",
+    backgroundColor,
+    start: Number.parseFloat(insetInlineStart),
+    end: Number.parseFloat(insetInlineEnd),
+  };
+}
+
+/**
+ * The open panel's icon is joined to its panel on both rails, by a tile that reaches the panel
+ * in its color. Once the sidebar is collapsed, no icon looks selected.
+ */
+export const OpenIconJoinsItsPanel: Story = {
+  decorators: KeyboardMove.decorators,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const files = await canvas.findByRole("tab", { name: "Files" });
+    const qa = canvas.getByRole("tab", { name: QA });
+    await userEvent.click(qa);
+    await waitFor(async () => await expect(railTile(qa).shown).toBe(true));
+
+    // The tile runs past the icon on the panel's side: the end on the left rail, the start on
+    // the right one. Right to left, the rails swap sides of the screen.
+    for (const [tab, side] of [
+      [files, "end"],
+      [qa, "start"],
+    ] as const) {
+      const icon = rectOf(tab);
+      const panels = rectOf(panelsOf(tabsetOf(tab)));
+      const tile = railTile(tab);
+      await expect(tile.backgroundColor).toBe(getComputedStyle(tabsetOf(tab)).backgroundColor);
+      const distance =
+        panels.left >= icon.right ? panels.left - icon.right : icon.left - panels.right;
+      await expect(distance).toBeGreaterThan(0);
+      await expect(Math.abs(distance + tile[side])).toBeLessThan(1);
+    }
+
+    await userEvent.click(qa);
+    await waitFor(async () => await expect(tabsetOf(qa)).toHaveAttribute("data-tabset-collapsed"));
+    await expect(railTile(qa).shown).toBe(false);
+    await expect(railTile(files).shown).toBe(true);
+  },
+};
+
 function forgetTips() {
   for (const key of Object.keys(localStorage)) {
     if (key.startsWith("content-editor-tip:")) localStorage.removeItem(key);

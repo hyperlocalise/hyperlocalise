@@ -19,6 +19,7 @@ export function createGlossaryListRow(overrides: Partial<GlossaryListRow> = {}):
   return {
     id,
     detailId: id,
+    icon: null,
     name: "Product UI",
     description: "Core product terminology",
     source: "native",
@@ -44,6 +45,7 @@ export const glossariesFixture: GlossaryListRow[] = [
     id: "44444444-4444-4444-8444-444444444444",
     name: "Product team terms",
     description: "Team terminology for the product squad",
+    icon: { type: "icon", name: "rocket", color: "mint" },
     localeCoverage: ["en-US"],
     termCountLabel: "18",
   }),

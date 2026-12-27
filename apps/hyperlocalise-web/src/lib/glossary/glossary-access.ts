@@ -10,12 +10,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 
 import { hasCapability } from "@/api/auth/policy";
-import { canAccessGlossary } from "@/api/auth/team-access";
+import { canAccessGlossary, getVisibleTeamIds } from "@/api/auth/team-access";
+import { isInVendorTeam } from "@/api/auth/vendor-access";
 import type { ApiAuthContext } from "@/api/auth/workos";
 import { db, schema } from "@/lib/database/client";
+import type { ContentEditorGlossaryConcept } from "@/packages/strings/describing-strings/string-types";
 
 export function isGlossaryManageAllowed(role: ApiAuthContext["membership"]["role"]) {
   return hasCapability(role, "glossaries:write");
@@ -47,4 +49,53 @@ export async function getOwnedGlossary(auth: ApiAuthContext, glossaryId: string)
     .limit(1);
 
   return record ?? null;
+}
+
+/**
+ * Marks the concepts whose terms the member may change: managers in every glossary of ours,
+ * translators in those of their teams. go-svc checks the same again when they save
+ * (`canContributeGlossary`), and offers the same in Iris (`editor-cat-concordance.go`).
+ */
+export async function markEditableGlossaryConcepts(
+  auth: ApiAuthContext,
+  concepts: ContentEditorGlossaryConcept[],
+): Promise<ContentEditorGlossaryConcept[]> {
+  const glossaryIds = new Set(
+    concepts.filter((concept) => concept.conceptId).map((concept) => concept.glossaryId),
+  );
+  if (
+    glossaryIds.size === 0 ||
+    isInVendorTeam(auth) ||
+    !isGlossaryContributorRole(auth.membership.role)
+  ) {
+    return concepts;
+  }
+
+  const teamIds = isGlossaryManageAllowed(auth.membership.role)
+    ? null
+    : await getVisibleTeamIds(auth);
+  if (teamIds?.length === 0) return concepts;
+
+  const editable = await db
+    .select({ id: schema.glossaries.id })
+    .from(schema.glossaries)
+    .where(
+      and(
+        eq(schema.glossaries.organizationId, auth.organization.localOrganizationId),
+        inArray(schema.glossaries.id, [...glossaryIds]),
+        eq(schema.glossaries.source, "native"),
+        teamIds
+          ? and(
+              eq(schema.glossaries.controlLevel, "team"),
+              inArray(schema.glossaries.teamId, teamIds),
+            )
+          : undefined,
+      ),
+    );
+  const editableIds = new Set(editable.map(({ id }) => id));
+  return concepts.map((concept) =>
+    concept.conceptId && editableIds.has(concept.glossaryId)
+      ? { ...concept, canEdit: true }
+      : concept,
+  );
 }

@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { nearbyStringsFixture } from "./nearby-strings.fixture";
 import { useState } from "react";
 import { expect, fn, userEvent, within } from "storybook/test";
 
@@ -79,6 +80,10 @@ export const Default: Story = {
     await userEvent.click(await canvas.findByRole("button", { name: /^02/ }));
     await expect(canvas.getByRole("button", { name: "Load more" })).toBeVisible();
   },
+};
+
+export const NearbyStrings: Story = {
+  render: () => <Example nearbyStrings={nearbyStringsFixture("string-0", "string-1")} />,
 };
 
 export const Empty: Story = { render: () => <Example segments={[]} /> };

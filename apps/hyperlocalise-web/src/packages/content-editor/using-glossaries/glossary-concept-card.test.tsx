@@ -16,6 +16,7 @@ import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 
 import { renderWithIntl } from "@/packages/render-with-intl";
+import { defaultProjectIcon } from "@/packages/projects/choosing-project-icons/project-icon";
 import type { ContentEditorGlossaryConcept } from "@/packages/strings/describing-strings/string-types";
 
 import { ContentEditorGlossaryConceptCard } from "./glossary-concept-card";
@@ -57,5 +58,31 @@ describe("ContentEditorGlossaryConceptCard", () => {
     renderCard({ ...sourceOnlyGlossaryConceptFixture, note: "  \n" });
 
     expect(screen.queryByText("Note")).not.toBeInTheDocument();
+  });
+
+  it("shows the glossary's icon beside its name, or the automatic one of its id", () => {
+    const tile = (concept: ContentEditorGlossaryConcept) => {
+      renderCard({ ...concept, id: concept.glossaryId });
+      return screen
+        .getByText(concept.glossaryName)
+        .parentElement!.querySelector<HTMLElement>('[data-slot="project-icon-tile"]')!;
+    };
+    const brand = tile({
+      ...sourceOnlyGlossaryConceptFixture,
+      glossaryId: "glossary-brand",
+      glossaryName: "Brand",
+      glossaryIcon: { type: "emoji", emoji: "🎨", color: "blush" },
+    });
+    expect(brand.dataset.color).toBe("blush");
+    expect(brand.textContent).toBe("🎨");
+
+    // From a service that doesn't send icons yet.
+    const legal = tile({
+      ...sourceOnlyGlossaryConceptFixture,
+      glossaryId: "glossary-legal",
+      glossaryName: "Legal",
+      glossaryIcon: undefined,
+    });
+    expect(legal.dataset.color).toBe(defaultProjectIcon("glossary-legal").color);
   });
 });

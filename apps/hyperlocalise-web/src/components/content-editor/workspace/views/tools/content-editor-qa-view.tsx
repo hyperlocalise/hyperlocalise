@@ -81,7 +81,7 @@ const ContentEditorQaView = observer(function ContentEditorQaView() {
             onExplain={
               onExplainGuideline
                 ? (check: ContentEditorFormatCheck) => {
-                    attemptOnString(segment.id, failureMessages.explain, () =>
+                    void attemptOnString(segment.id, failureMessages.explain, () =>
                       onExplainGuideline(segment.id, check),
                     );
                   }

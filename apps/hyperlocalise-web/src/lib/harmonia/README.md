@@ -182,7 +182,11 @@ projects that someone follows once a second, in one query, and sends what differ
 only: over HTTP the page polls.
 
 `PROJECT_QUERIES` holds a project's queries and replies, for people who may read the whole project in a
-workspace whose plan has queries. Read them with `useSyncedQuery` and `useSyncedQueryList`. A synced
+workspace whose plan has queries. The app asks for `recentQueries`: the ones that are open, or changed in
+the last 30 days. An older one arrives with all its replies as soon as anything of it changes, so a query
+that is in the rows always has all its replies. Lists, search and counts come from REST, which has every
+query. For a query that is not in the rows, `repliesAfter` has only what the person just wrote
+(`hasAllReplies`), and `oldQueryDeletes` says when to read REST again. Read them with `useSyncedQuery` and `useSyncedQueryList`. A synced
 change shows at once, and each one also has the page read REST again, for what does not sync: activity,
 what the person may change, and which rows belong in a filtered list. Send a reply, a changed field
 (`queryChange`) or a column value with `sendQueryEdit` when `reads.canEditQueries(projectId)`, always
@@ -206,7 +210,8 @@ from the change log, so it also works over the HTTP fallback. None of these sign
 browser.
 
 `SyncedLists` also keeps what REST last answered for these lists (`saved-answers.ts`), and shows it on the
-next visit until REST answers again. To keep another query, add the first part of its key to
+next visit until REST answers again. It does the same for glossaries, memories, dictionaries, QA scans,
+queries, automations and reports, which have no signal, so their pages read them again when they open. To keep another query, add the first part of its key to
 `SAVED_QUERIES`, with the workspace's slug as the second part. Raise `SAVED_ANSWERS_VERSION` when the data
 of a kept query changes its shape: a browser can hold an answer from an older version of the app.
 A form that starts from a kept query must take over newer data that arrives while it is open, or send only

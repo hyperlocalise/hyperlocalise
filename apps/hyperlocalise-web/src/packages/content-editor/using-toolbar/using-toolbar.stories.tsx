@@ -15,6 +15,10 @@ import { useState } from "react";
 import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
 
 import { ViewToolbarStore } from "@/components/ui/view-toolbar-store";
+import {
+  contentEditorQueueSortValues,
+  type ContentEditorQueueSort,
+} from "@/packages/content-editor/filtering-strings/queue-filter";
 
 import { ContentEditorMoreMenu } from "./more-menu";
 import { ContentEditorStringsToolbar } from "./strings-toolbar";
@@ -34,6 +38,7 @@ function Toolbar({ selecting, oneTask, isImporting, onFindReplace, ...toolbar }:
   const [search, setSearch] = useState("");
   const [wholeWord, setWholeWord] = useState(false);
   const [selectionMode, setSelectionMode] = useState(selecting);
+  const [sort, setSort] = useState<ContentEditorQueueSort>("file_order");
   const [filesShown, setFilesShown] = useState(true);
   const [preference, setPreference] = useState<ContentEditorGroupingViewMode | null>(null);
   return (
@@ -55,8 +60,9 @@ function Toolbar({ selecting, oneTask, isImporting, onFindReplace, ...toolbar }:
       viewMenu={
         <ContentEditorDisplayMenu
           toolbar={store}
-          availableQueueSorts={["file_order", "key_asc"]}
-          onQueueSortChange={fn()}
+          queueSort={sort}
+          availableQueueSorts={contentEditorQueueSortValues}
+          onQueueSortChange={setSort}
           grouping={{ view: preference ?? "individual", preference, changeView: setPreference }}
           filesPanelShown={filesShown}
           onFilesPanelShownChange={setFilesShown}
@@ -120,6 +126,9 @@ export const ViewOptions: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "View options" }));
     const files = await screen.findByText(/^Files panel/);
     await waitFor(() => expect(files).toBeVisible());
+    const ordering = screen.getByRole("combobox", { name: "Ordering" });
+    await userEvent.selectOptions(ordering, "Longest translation first");
+    await expect(ordering).toHaveValue("target_length_desc");
   },
 };
 

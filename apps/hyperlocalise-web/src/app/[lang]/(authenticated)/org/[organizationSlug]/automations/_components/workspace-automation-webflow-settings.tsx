@@ -14,15 +14,9 @@
  */
 import { useMemo } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
+import { FolderIcon } from "@phosphor-icons/react";
 
-import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { List, ListItem } from "@/components/ui/list";
-import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
-import { Text } from "@/components/ui/typography";
-import { Spinner } from "@/components/ui/spinner";
 import type {
   WorkspaceAutomationFieldErrors,
   WorkspaceAutomationFormState,
@@ -30,11 +24,19 @@ import type {
 import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
 import type { WebflowConnectionSummary, WebflowLocale } from "@/lib/webflow/types";
 import { resolveWebflowLocaleKey } from "@/lib/webflow/webflow-locale";
+import { OptionCheckbox, OptionRow, OptionSection } from "@/components/ui/option-row";
+import { Language } from "@/components/ui/language";
+import { Box } from "@/components/ui/layout/box";
 import { ConnectionField } from "@/packages/automations/choosing-content/connection-field";
 import { ExistingTranslationsField } from "@/packages/automations/choosing-content/existing-translations-field";
+import { OptionNote } from "@/packages/automations/choosing-content/option-note";
+import { ContentPicker } from "@/packages/automations/choosing-content/content-picker";
+import { LanguageMatches } from "@/packages/automations/choosing-content/language-matches";
+import { choosingContentMessages } from "@/packages/automations/choosing-content/choosing-content.messages";
 
 import { applyWebflowConnection, useWebflowContent } from "./use-webflow-tool";
 import { connectorSettingsMessages } from "./workspace-automation-connector-settings.messages";
+import { toolValuesMessages } from "./workspace-automation-tool-values.messages";
 
 export function WorkspaceAutomationWebflowSettings({
   organizationSlug,
@@ -89,166 +91,113 @@ export function WorkspaceAutomationWebflowSettings({
     ];
   }, [discovery, primaryTag, projectSourceLocale, projectTargetLocales]);
 
-  function toggleCollection(collectionId: string) {
-    const selected = form.webflowCollectionIds.includes(collectionId);
-    onChange({
-      ...form,
-      webflowCollectionIds: selected
-        ? form.webflowCollectionIds.filter((id) => id !== collectionId)
-        : [...form.webflowCollectionIds, collectionId],
-    });
-  }
-
   return (
     <Rows spacing="2u">
-      <ConnectionField
-        id="webflow-connection"
-        value={form.webflowConnectionId}
-        connections={connections}
-        placeholder={intl.formatMessage(connectorSettingsMessages.selectWebflowConnection)}
-        emptyHint={<FormattedMessage {...connectorSettingsMessages.connectWebflowFirst} />}
-        error={errors.webflowConnectionId}
-        disabled={!webflowConnected}
-        onChange={(connectionId) => {
-          const connection = connections.find((entry) => entry.id === connectionId);
-          if (connection) {
-            onChange(applyWebflowConnection(form, connection, primaryTag));
+      <OptionSection title={<FormattedMessage {...choosingContentMessages.whatComesIn} />}>
+        <ConnectionField
+          value={form.webflowConnectionId}
+          connections={connections}
+          placeholder={intl.formatMessage(connectorSettingsMessages.selectWebflowConnection)}
+          emptyHint={<FormattedMessage {...connectorSettingsMessages.connectWebflowFirst} />}
+          error={errors.webflowConnectionId}
+          disabled={!webflowConnected}
+          onChange={(connectionId) => {
+            const connection = connections.find((entry) => entry.id === connectionId);
+            if (connection) onChange(applyWebflowConnection(form, connection, primaryTag));
+          }}
+        />
+        <ContentPicker
+          required
+          label={intl.formatMessage(connectorSettingsMessages.webflowCollections)}
+          icon={<FolderIcon />}
+          hint={<FormattedMessage {...connectorSettingsMessages.webflowCollectionsHint} />}
+          error={errors.webflowCollectionIds}
+          unavailable={
+            !form.webflowConnectionId ? (
+              <FormattedMessage {...connectorSettingsMessages.selectConnectionFirst} />
+            ) : discoverQuery.isSuccess && collections.length === 0 ? (
+              <FormattedMessage {...connectorSettingsMessages.noWebflowCollections} />
+            ) : null
           }
-        }}
-      />
-
-      <Rows spacing="1u">
-        <Label>
-          <FormattedMessage {...connectorSettingsMessages.webflowCollections} />
-        </Label>
-        {!form.webflowConnectionId ? (
-          <Text size="small" tone="subtle">
-            <FormattedMessage {...connectorSettingsMessages.selectConnectionFirst} />
-          </Text>
-        ) : isDiscovering ? (
-          <Row spacing="1u" alignY="center" textSize="small" textTone="subtle">
-            <Spinner />
-            <FormattedMessage {...connectorSettingsMessages.loadingCollections} />
-          </Row>
-        ) : discoverQuery.isError ? (
-          <Text size="small" tone="critical">
-            <FormattedMessage {...connectorSettingsMessages.webflowCollectionsLoadError} />
-          </Text>
-        ) : collections.length === 0 ? (
-          <Text size="small" tone="subtle">
-            <FormattedMessage {...connectorSettingsMessages.noWebflowCollections} />
-          </Text>
-        ) : (
-          <List spacing="1u">
-            {collections.map((collection) => {
-              const checked = form.webflowCollectionIds.includes(collection.id);
-              return (
-                <ListItem key={collection.id}>
-                  <label className="flex items-center gap-2 text-sm">
-                    <Checkbox
-                      checked={checked}
-                      disabled={!webflowConnected}
-                      onCheckedChange={() => toggleCollection(collection.id)}
-                    />
-                    <Text tagName="span" lineClamp={1} size="inherit">
-                      {collection.displayName || collection.slug}
-                    </Text>
-                  </label>
-                </ListItem>
-              );
-            })}
-          </List>
-        )}
-        {errors.webflowCollectionIds ? (
-          <Text data-slot="field-error" size="small" tone="critical">
-            {errors.webflowCollectionIds}
-          </Text>
-        ) : (
-          <Text size="small" tone="subtle">
-            <FormattedMessage {...connectorSettingsMessages.webflowCollectionsHint} />
-          </Text>
-        )}
-      </Rows>
-
-      <Rows spacing="1u">
-        <Label htmlFor="webflow-source-locale">
-          <FormattedMessage {...connectorSettingsMessages.webflowSourceLocale} />
-        </Label>
-        {!form.webflowConnectionId ? (
-          <Text size="small" tone="subtle">
-            <FormattedMessage {...connectorSettingsMessages.selectConnectionFirst} />
-          </Text>
-        ) : isDiscovering ? (
-          <Row spacing="1u" alignY="center" textSize="small" textTone="subtle">
-            <Spinner />
-            <FormattedMessage {...connectorSettingsMessages.loadingSiteLocales} />
-          </Row>
-        ) : discoverQuery.isError || !primaryTag ? (
-          <Text size="small" tone="critical">
-            <FormattedMessage {...connectorSettingsMessages.siteLocaleLoadError} />
-          </Text>
-        ) : (
-          <Input
-            id="webflow-source-locale"
-            value={formatLocaleOptionLabel(intl, primaryTag)}
-            disabled
-            readOnly
-            aria-invalid={Boolean(errors.webflowSourceLocale)}
-          />
-        )}
-        {errors.webflowSourceLocale ? (
-          <Text data-slot="field-error" size="small" tone="critical">
-            {errors.webflowSourceLocale}
-          </Text>
-        ) : (
-          <Text size="small" tone="subtle">
-            <FormattedMessage {...connectorSettingsMessages.webflowSourceLocaleHint} />
-          </Text>
-        )}
+          loading={isDiscovering}
+          loadError={
+            discoverQuery.isError ? (
+              <FormattedMessage {...connectorSettingsMessages.webflowCollectionsLoadError} />
+            ) : null
+          }
+          items={collections.map(({ id, displayName, slug }) => ({
+            id,
+            name: displayName || slug,
+          }))}
+          selectedIds={form.webflowCollectionIds}
+          emptyLabel={intl.formatMessage(toolValuesMessages.chooseCollections)}
+          disabled={!webflowConnected}
+          onChange={(webflowCollectionIds) => onChange({ ...form, webflowCollectionIds })}
+        />
+      </OptionSection>
+      <OptionSection title={<FormattedMessage {...choosingContentMessages.languagesTitle} />}>
+        <OptionRow
+          label={<FormattedMessage {...choosingContentMessages.sourceLocale} />}
+          help={<FormattedMessage {...connectorSettingsMessages.webflowSourceLocaleHint} />}
+          error={errors.webflowSourceLocale}
+        >
+          {!form.webflowConnectionId ? (
+            <OptionNote>
+              <FormattedMessage {...connectorSettingsMessages.selectConnectionFirst} />
+            </OptionNote>
+          ) : isDiscovering ? (
+            <OptionNote state="loading">
+              <FormattedMessage {...connectorSettingsMessages.loadingSiteLocales} />
+            </OptionNote>
+          ) : discoverQuery.isError || !primaryTag ? (
+            <OptionNote state="failed">
+              <FormattedMessage {...connectorSettingsMessages.siteLocaleLoadError} />
+            </OptionNote>
+          ) : (
+            <Box paddingX="1u">
+              <Language locale={primaryTag} />
+            </Box>
+          )}
+        </OptionRow>
         {localeMappingRows.length > 0 ? (
-          <List size="small" tone="subtle" spacing="0.5u">
-            {localeMappingRows.map((row) => (
-              <ListItem key={`${row.role}-${row.projectLocale}`}>
-                {row.role === "source"
-                  ? intl.formatMessage(connectorSettingsMessages.sourceLanguage, {
-                      language: formatLocaleOptionLabel(intl, row.projectLocale),
-                    })
-                  : formatLocaleOptionLabel(intl, row.projectLocale)}
-                {" → "}
-                {row.webflowLocale
-                  ? formatLocaleOptionLabel(intl, row.webflowLocale.tag)
-                  : intl.formatMessage(connectorSettingsMessages.unmappedSkipped)}
-              </ListItem>
-            ))}
-          </List>
+          <LanguageMatches
+            matches={localeMappingRows.map(({ projectLocale, webflowLocale }) =>
+              webflowLocale
+                ? {
+                    locale: projectLocale,
+                    match: formatLocaleOptionLabel(intl, webflowLocale.tag),
+                  }
+                : {
+                    locale: projectLocale,
+                    problem: intl.formatMessage(connectorSettingsMessages.unmappedSkipped),
+                  },
+            )}
+          />
         ) : null}
-      </Rows>
-
-      <ExistingTranslationsField
-        id="webflow-existing-translation-policy"
-        label={<FormattedMessage {...connectorSettingsMessages.existingWebflowTranslations} />}
-        hint={<FormattedMessage {...connectorSettingsMessages.existingWebflowTranslationsHint} />}
-        value={form.webflowExistingTranslationPolicy}
-        onChange={(policy) => onChange({ ...form, webflowExistingTranslationPolicy: policy })}
-      />
-
-      <Rows spacing="1u">
-        <label className="flex items-center gap-2 text-sm">
-          <Checkbox
+      </OptionSection>
+      <OptionSection
+        title={<FormattedMessage {...choosingContentMessages.whenTranslationExists} />}
+      >
+        <ExistingTranslationsField
+          hint={<FormattedMessage {...connectorSettingsMessages.existingWebflowTranslationsHint} />}
+          value={form.webflowExistingTranslationPolicy}
+          onChange={(webflowExistingTranslationPolicy) =>
+            onChange({ ...form, webflowExistingTranslationPolicy })
+          }
+        />
+        <OptionRow
+          label={<FormattedMessage {...choosingContentMessages.sendingBack} />}
+          help={<FormattedMessage {...connectorSettingsMessages.publishPushedLocalesHint} />}
+        >
+          <OptionCheckbox
             checked={form.webflowPublishOnPush}
             disabled={!webflowConnected}
-            onCheckedChange={(checked) =>
-              onChange({ ...form, webflowPublishOnPush: checked === true })
-            }
-          />
-          <Text tagName="span" size="inherit">
+            onCheckedChange={(webflowPublishOnPush) => onChange({ ...form, webflowPublishOnPush })}
+          >
             <FormattedMessage {...connectorSettingsMessages.publishPushedLocales} />
-          </Text>
-        </label>
-        <Text size="small" tone="subtle">
-          <FormattedMessage {...connectorSettingsMessages.publishPushedLocalesHint} />
-        </Text>
-      </Rows>
+          </OptionCheckbox>
+        </OptionRow>
+      </OptionSection>
     </Rows>
   );
 }

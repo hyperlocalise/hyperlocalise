@@ -39,7 +39,11 @@ import {
   createUploadRows,
   runProjectScreenshotUploads,
 } from "@/lib/visual-context/project-screenshot-uploads";
-import type { ProjectScreenshotUploadRow } from "@/packages/screenshots/describing-screenshots/screenshot";
+import {
+  screenshotUploadProgress,
+  type ProjectScreenshotUploadRow,
+} from "@/packages/screenshots/describing-screenshots/screenshot";
+import { useFollowUpload } from "@/components/app-shell/uploads/followed-uploads";
 import {
   PROJECT_SCREENSHOT_PAGE_SIZE,
   PROJECT_SCREENSHOT_ZIP_MAX,
@@ -116,6 +120,7 @@ export function ProjectScreenshotsPageContent({
     kind: "project",
   });
   const [tracked, setTracked] = useState<Record<string, TrackedMatch>>({});
+  const followUpload = useFollowUpload();
   const bulkRun = useBulkRun<"match" | "delete">();
   const bulkResult = useSelectionResult();
   /** What the last match of each screenshot found, on its card until it is matched again. */
@@ -351,15 +356,28 @@ export function ProjectScreenshotsPageContent({
   const onUploadFiles = (files: File[]) => {
     const rows = createUploadRows(files);
     setUploads((current) => [...current, ...rows]);
+    const follower = followUpload(
+      {
+        page: "screenshots",
+        href: `/org/${organizationSlug}/projects/${projectId}/screenshots?${new URLSearchParams({ branch })}`,
+        projectName: projectQuery.data?.name,
+      },
+      // Files that were refused right away are on this page already.
+      rows
+        .filter((row) => row.status === "queued")
+        .map(({ id, name, size }) => ({ key: id, name, size })),
+    );
     const match = matchAfterUpload ? matchScopeBody(matchAfterUploadScope) : undefined;
     void runProjectScreenshotUploads({
       rows,
       files,
-      onRowChange: (row) =>
-        setUploads((current) => current.map((item) => (item.id === row.id ? row : item))),
+      onRowChange: (row) => {
+        setUploads((current) => current.map((item) => (item.id === row.id ? row : item)));
+        follower.update(row.id, screenshotUploadProgress(row), row.message);
+      },
       errorMessage: (error) =>
         goSvcErrorMessage(error, intl.formatMessage(messages.uploadGenericError)),
-      upload: async (file) => {
+      upload: async (file, onSent) => {
         const result = await uploadVisualContextScreenshotFile({
           client,
           organizationSlug,
@@ -367,6 +385,7 @@ export function ProjectScreenshotsPageContent({
           file,
           match,
           branch,
+          onSent,
         });
         if (result.process) {
           const processId = result.process.id;
@@ -375,7 +394,10 @@ export function ProjectScreenshotsPageContent({
         }
         return { screenshotId: result.screenshot.id, processId: result.process?.id };
       },
-    }).then(() => invalidateList());
+    }).then(() => {
+      follower.end();
+      return invalidateList();
+    });
   };
 
   /** Screenshots an action finished with leave the selection; the ones it could not do stay. */

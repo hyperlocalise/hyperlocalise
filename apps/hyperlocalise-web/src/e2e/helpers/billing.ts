@@ -17,7 +17,10 @@ const AUTUMN_MOCK_URL = process.env.E2E_AUTUMN_MOCK_URL ?? "http://localhost:402
  * New workspaces are on Growth. public-api remembers for a minute whether a workspace has Queries,
  * so change the plan before the first call with one of its API keys.
  */
-export async function setWorkspacePlan(organizationId: string, planId: "free" | "growth") {
+export async function setWorkspacePlan(
+  organizationId: string,
+  planId: "free" | "growth" | "enterprise",
+) {
   const response = await fetch(`${AUTUMN_MOCK_URL}/v1/billing.attach`, {
     method: "POST",
     headers: { authorization: "Bearer e2e-mock", "content-type": "application/json" },
@@ -30,6 +33,16 @@ export async function setWorkspacePlan(organizationId: string, planId: "free" | 
 
 /** How much of a feature, such as `translation_jobs`, the Autumn mock has charged a workspace. */
 export async function readBilledUsage(organizationId: string, featureId: string) {
+  return (await readCustomer(organizationId)).balances[featureId]?.usage ?? 0;
+}
+
+/** The plan the Autumn mock has a workspace on, and when it was canceled, or null. */
+export async function readSubscription(organizationId: string) {
+  const [subscription] = (await readCustomer(organizationId)).subscriptions;
+  return { planId: subscription!.plan_id, canceledAt: subscription!.canceled_at };
+}
+
+async function readCustomer(organizationId: string) {
   const response = await fetch(`${AUTUMN_MOCK_URL}/v1/customers.get`, {
     method: "POST",
     headers: { authorization: "Bearer e2e-mock", "content-type": "application/json" },
@@ -38,8 +51,10 @@ export async function readBilledUsage(organizationId: string, featureId: string)
   if (!response.ok) {
     throw new Error(`The Autumn mock answered ${response.status}: ${await response.text()}`);
   }
-  const customer = (await response.json()) as { balances: Record<string, { usage: number }> };
-  return customer.balances[featureId]?.usage ?? 0;
+  return (await response.json()) as {
+    balances: Record<string, { usage: number }>;
+    subscriptions: { plan_id: string; canceled_at: number | null }[];
+  };
 }
 
 /** Spends all of a workspace's allowance of a feature, such as `guideline_checks`. */

@@ -15,6 +15,7 @@
  * translations back. Zendesk is docker/zendesk-mock-e2e, at addresses that Zendesk's own accounts have.
  */
 
+import { toolValuesMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-tool-values.messages";
 import { randomUUID } from "node:crypto";
 
 import type { Page } from "playwright";
@@ -39,6 +40,7 @@ import {
 import {
   addTool,
   changeToolSettings,
+  tickToolContent,
   chooseFormMenuItem,
   formButton,
   readAutomation,
@@ -243,7 +245,7 @@ describe("Zendesk", () => {
         .fill("Import the articles.");
       await addTool(page, uiText(formMessages.syncZendeskTitle));
       await changeToolSettings(page, uiText(formMessages.syncZendeskTitle), async () => {
-        await page.getByRole("checkbox", { name: "Orders" }).click({ timeout: UI_TIMEOUT_MS });
+        await tickToolContent(page, uiText(toolValuesMessages.sections), "Orders");
       });
       await formButton(page, uiText(newPageMessages.createAutomation)).click();
       await page.waitForURL(/\/automations\/[0-9a-f-]{36}$/, { timeout: 60_000 });

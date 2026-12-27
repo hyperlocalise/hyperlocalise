@@ -52,6 +52,28 @@ export const overviewStateMessages = defineMessages({
     description:
       "Overview subtitle sentence after the open job count; date is a weekday or a calendar date",
   },
+  dismiss: {
+    defaultMessage: "Dismiss",
+    id: "HH5u0YKDKf",
+    description:
+      "Button on a failed job under Needs your attention: takes it off this list for everyone in the workspace. The job itself stays.",
+  },
+  dismissed: {
+    defaultMessage: "Dismissed",
+    id: "d0x4INjdHy",
+    description:
+      "Shown on a failed job's row after it was dismissed for the whole workspace. An Undo button stands in the same row.",
+  },
+  dismissFailed: {
+    defaultMessage: "Couldn't dismiss the failure",
+    id: "xetvaC4vm4",
+    description: "Error on a failed job's row when dismissing it did not work",
+  },
+  undoDismissFailed: {
+    defaultMessage: "Couldn't bring the failure back",
+    id: "ZaHDJRsLMo",
+    description: "Error on a dismissed job's row when Undo did not work",
+  },
   attentionSummary: {
     defaultMessage: "{count, plural, one {# item needs} other {# items need}} your attention.",
     id: "RQAWi5FJI6",

@@ -345,7 +345,7 @@ describe("WorkspaceNewJobDialog", () => {
     expect(screen.getByRole("button", { name: /^Assignees:/ })).toHaveTextContent(
       "Hyperlocalise agent",
     );
-    expect(screen.getByRole("button", { name: /^Task type:/ })).toHaveTextContent("Translation");
+    expect(screen.getByRole("button", { name: /^Job type:/ })).toHaveTextContent("Translation");
     expect(screen.getByLabelText("Description")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Create job" })).toBeDisabled();
 
@@ -604,7 +604,7 @@ describe("WorkspaceNewJobDialog", () => {
 
     await user.type(screen.getByLabelText("Title"), "Release notes");
     await user.type(screen.getByLabelText("Description"), "Ship JP and KO first.");
-    await user.click(screen.getByRole("button", { name: /^Task type:/ }));
+    await user.click(screen.getByRole("button", { name: /^Job type:/ }));
     const taskTypeList = await screen.findByRole("listbox");
     await user.click(within(taskTypeList).getByRole("option", { name: /^Proofread/ }));
     await user.click(await screen.findByRole("checkbox", { name: "marketing/home.json" }));
@@ -694,15 +694,15 @@ describe("WorkspaceNewJobDialog", () => {
       }),
     });
 
-    expect(screen.getByRole("button", { name: /^Task type:/ })).toHaveTextContent("Translation");
+    expect(screen.getByRole("button", { name: /^Job type:/ })).toHaveTextContent("Translation");
     expect(screen.getByLabelText("Description")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^Assignees:/ })).toHaveTextContent("Assign people");
     expect(screen.queryByLabelText("Source language")).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: /^Task type:/ }));
+    await user.click(screen.getByRole("button", { name: /^Job type:/ }));
     const listbox = await screen.findByRole("listbox");
     await user.click(within(listbox).getByRole("option", { name: /^Proofread/ }));
-    expect(screen.getByRole("button", { name: /^Task type:/ })).toHaveTextContent("Proofread");
+    expect(screen.getByRole("button", { name: /^Job type:/ })).toHaveTextContent("Proofread");
   });
 
   it("creates Crowdin jobs with selected files, locales, and description", async () => {
@@ -882,7 +882,7 @@ describe("WorkspaceNewJobDialog", () => {
 
     await waitFor(() =>
       expect(apiMocks.toastInfo).toHaveBeenCalledWith(
-        "2 strings were left out: they are already in open tasks.",
+        "2 strings were left out: they are already in open jobs.",
       ),
     );
   });
@@ -1030,7 +1030,7 @@ describe("WorkspaceNewJobDialog", () => {
         expect(onCreated).toHaveBeenCalledWith(["job_a", "job_a_review", "job_b", "job_b_review"]),
       );
       expect(apiMocks.toastInfo).toHaveBeenCalledWith(
-        "3 strings were left out: they are already in open tasks.",
+        "3 strings were left out: they are already in open jobs.",
       );
       expect(apiMocks.nativeJobsPost).not.toHaveBeenCalled();
     });
@@ -1052,7 +1052,7 @@ describe("WorkspaceNewJobDialog", () => {
       apiMocks.createSplit.mockRejectedValue(
         new GoSvcClientError({
           code: "strings_in_active_task",
-          message: "Some strings are in an open task",
+          message: "Some strings are in an open job",
           status: 409,
           details: null,
         }),

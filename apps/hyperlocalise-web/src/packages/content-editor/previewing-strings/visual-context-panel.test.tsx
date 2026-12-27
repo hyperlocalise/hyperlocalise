@@ -77,7 +77,7 @@ describe("ContentEditorVisualContextPanel", () => {
     expect(input).toBeInstanceOf(HTMLInputElement);
     const file = new File(["png"], "checkout.png", { type: "image/png" });
     await user.upload(input as HTMLInputElement, file);
-    expect(onUpload).toHaveBeenCalledWith(file);
+    expect(onUpload).toHaveBeenCalledWith(file, expect.any(Function));
   });
 
   it("links a Figma-synced screenshot back to its frame", () => {
@@ -140,6 +140,6 @@ describe("ContentEditorVisualContextPanel", () => {
       dataTransfer: { files: [file] },
     });
 
-    expect(onUpload).toHaveBeenCalledWith(file);
+    expect(onUpload).toHaveBeenCalledWith(file, expect.any(Function));
   });
 });

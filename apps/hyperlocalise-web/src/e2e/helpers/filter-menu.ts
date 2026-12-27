@@ -23,7 +23,11 @@ export async function toggleFilter(page: Page, field: string, value: string | Re
     .click();
   // A field's name is followed by the value it has.
   await page.getByRole("menuitem", { name: new RegExp(`^${field}`) }).click();
-  await page.getByRole("menuitemradio", { name: value, exact: true }).click();
+  const option = { name: value, exact: true };
+  await page
+    .getByRole("menuitemradio", option)
+    .or(page.getByRole("menuitemcheckbox", option))
+    .click();
   await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
 }

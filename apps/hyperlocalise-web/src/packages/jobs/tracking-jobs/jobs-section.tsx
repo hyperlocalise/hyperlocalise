@@ -21,8 +21,12 @@ import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Title, TypographyP } from "@/components/ui/typography";
 
+import { FieldTableMenus } from "@/packages/custom-fields/listing-by-fields/field-table-menus";
+import type { FieldTableData } from "@/packages/custom-fields/listing-by-fields/field-table-view";
+
 import { JobBoard } from "./job-board";
 import { JobList, type JobListSelection } from "./job-list";
+import { JobTable } from "./job-table";
 import { jobsSectionMessages as messages } from "./jobs-section.messages";
 import type { JobsView } from "./jobs-view-switch";
 import type { JobLinkRenderer, TrackedJob } from "./tracked-job";
@@ -57,6 +61,17 @@ function BoardHeader({ title, description }: { title: string; description?: stri
         </TypographyP>
       ) : null}
     </Rows>
+  );
+}
+
+function TableTitle({ fields }: { fields: FieldTableData }) {
+  return (
+    <Row spacing="1u" alignX="spaceBetween" alignY="center" wrap="wrap" constrainChildren={false}>
+      <Title tagName="h2" typographyRole="card-title">
+        <FormattedMessage {...messages.allJobs} />
+      </Title>
+      <FieldTableMenus data={fields} />
+    </Row>
   );
 }
 
@@ -116,6 +131,8 @@ export function JobsSection({
   locales,
   selection,
   selectionBar,
+  fields,
+  notice,
   renderJobLink,
 }: {
   /** Shown above the board. The list has its own heading. */
@@ -140,9 +157,14 @@ export function JobsSection({
   selection?: JobListSelection;
   /** Shown under the jobs while some are selected. */
   selectionBar?: ReactNode;
+  /** The workspace's own fields, which the table needs. */
+  fields?: FieldTableData;
+  /** Why a value of the table was not saved. */
+  notice?: ReactNode;
   renderJobLink: JobLinkRenderer;
 }) {
   const intl = useIntl();
+  const table = view === "table" && fields ? fields : null;
   const collection = {
     emptyLabel: intl.formatMessage(messages.noMatches),
     isLoading,
@@ -155,7 +177,14 @@ export function JobsSection({
 
   return (
     <Rows spacing="1.5u">
-      {view === "kanban" ? <BoardHeader title={title} description={description} /> : <ListHeader />}
+      {view === "kanban" ? (
+        <BoardHeader title={title} description={description} />
+      ) : table ? (
+        <TableTitle fields={table} />
+      ) : (
+        <ListHeader />
+      )}
+      {table ? notice : null}
       {error ? (
         <Box
           borderRadius="panel"
@@ -171,6 +200,8 @@ export function JobsSection({
         <NoJobs fromTms={fromTms} locales={locales} />
       ) : view === "kanban" ? (
         <JobBoard {...collection} />
+      ) : table ? (
+        <JobTable {...collection} fields={table} selection={selection} />
       ) : (
         <JobList {...collection} selection={selection} />
       )}

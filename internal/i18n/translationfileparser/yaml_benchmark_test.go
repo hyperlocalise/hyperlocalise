@@ -28,7 +28,7 @@ cards:
 func BenchmarkYAMLParser_ParseLarge(b *testing.B) {
 	numEntries := 1000
 	var sb strings.Builder
-	for i := 0; i < numEntries; i++ {
+	for i := range numEntries {
 		fmt.Fprintf(&sb, "key_%d: \"value_%d\"\n", i, i)
 		fmt.Fprintf(&sb, "nested_%d:\n  inner: \"val\"\n", i)
 		fmt.Fprintf(&sb, "list_%d:\n  - item1\n  - item2\n", i)
@@ -66,7 +66,7 @@ func BenchmarkMarshalYAML_Large(b *testing.B) {
 	numEntries := 1000
 	var sb strings.Builder
 	values := make(map[string]string, numEntries*2)
-	for i := 0; i < numEntries; i++ {
+	for i := range numEntries {
 		key := fmt.Sprintf("key_%d", i)
 		fmt.Fprintf(&sb, "%s: \"value_%d\"\n", key, i)
 		values[key] = fmt.Sprintf("translated_%d", i)

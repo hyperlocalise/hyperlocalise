@@ -102,6 +102,11 @@ export const Excel: Story = {
       dialog.getByRole("textbox", { name: "Column for German (Germany)" }),
       "aa",
     );
+    await userEvent.click(
+      dialog.getByRole("checkbox", {
+        name: "Translate the text printed at the top and bottom of each page",
+      }),
+    );
     await save();
     await expect(args.onSave).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -111,6 +116,7 @@ export const Excel: Story = {
             source: 2,
             targets: { "fr-FR": 3, "de-DE": 26 },
           }),
+          headersFooters: true,
         }),
       }),
     );

@@ -53,7 +53,7 @@ var storeErrorResponses = []storeErrorResponse{
 	{errQAMustFixFailed, http.StatusUnprocessableEntity, "qa_must_fix_failed", "Translation fails a QA check the project requires fixing"},
 	{errApprovalForbidden, http.StatusForbidden, "forbidden", "Missing required permission: translations:approve"},
 	{errLocaleForbidden, http.StatusForbidden, "locale_forbidden", "This project is shared with you for other languages"},
-	{errOutsideAssignedTask, http.StatusForbidden, "outside_assigned_task", "This string is not part of an open task of yours in this language"},
+	{errOutsideAssignedTask, http.StatusForbidden, "outside_assigned_task", "This string is not part of an open job of yours in this language"},
 	{errProtectedBranch, http.StatusConflict, "protected_branch", "This branch is protected"},
 	{errTooManyCustomMetadata, http.StatusBadRequest, "invalid_custom_metadata", "A string can hold at most 50 customMetadata keys"},
 }
@@ -124,8 +124,6 @@ func (s apiServer) projectStrings(w http.ResponseWriter, r *http.Request) {
 		Tags:     values["tag"],
 		Search:   strings.TrimSpace(values.Get("search")),
 		FilePath: strings.TrimSpace(values.Get("filePath")),
-		Limit:    page.Limit,
-		Offset:   page.Offset,
 	}
 	includeHidden := values.Get("includeHidden")
 	filters.IncludeHidden = includeHidden == "true"
@@ -138,12 +136,18 @@ func (s apiServer) projectStrings(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid_query", "One or more query filters are invalid")
 		return
 	}
+	list := stringCursors(projectID, filters)
+	cursor, valid := list.parse(w, values.Get("cursor"), &page)
+	if !valid {
+		return
+	}
+	filters.Limit, filters.Offset, filters.Cursor = cursor.limit(page), page.Offset, cursor
 	items, total, err := s.store.listStrings(r.Context(), p, projectID, filters)
 	if err != nil {
 		writeStoreError(w, err, "list strings")
 		return
 	}
-	page.Total = total
+	items, page = list.finish(items, total, page, cursor)
 	writeJSON(w, http.StatusOK, struct {
 		Strings    []translationString `json:"strings"`
 		Pagination pagination          `json:"pagination"`
@@ -399,8 +403,6 @@ func (s apiServer) projectTranslations(w http.ResponseWriter, r *http.Request) {
 		Status: values.Get("status"),
 		Origin: values.Get("origin"),
 		Keys:   values["key"],
-		Limit:  page.Limit,
-		Offset: page.Offset,
 	}
 	includeHidden := values.Get("includeHidden")
 	filters.IncludeHidden = includeHidden == "true"
@@ -416,12 +418,18 @@ func (s apiServer) projectTranslations(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid_query", "One or more query filters are invalid")
 		return
 	}
+	list := translationCursors(projectID, filters)
+	cursor, valid := list.parse(w, values.Get("cursor"), &page)
+	if !valid {
+		return
+	}
+	filters.Limit, filters.Offset, filters.Cursor = cursor.limit(page), page.Offset, cursor
 	items, total, err := s.store.listTranslations(r.Context(), p, projectID, filters)
 	if err != nil {
 		writeStoreError(w, err, "list translations")
 		return
 	}
-	page.Total = total
+	items, page = list.finish(items, total, page, cursor)
 	writeJSON(w, http.StatusOK, struct {
 		Translations []translationRecord `json:"translations"`
 		Pagination   pagination          `json:"pagination"`
@@ -588,19 +596,23 @@ func (s apiServer) memoryEntries(w http.ResponseWriter, r *http.Request) {
 		SourceLocale: strings.TrimSpace(values.Get("sourceLocale")),
 		TargetLocale: strings.TrimSpace(values.Get("targetLocale")),
 		Search:       strings.TrimSpace(values.Get("search")),
-		Limit:        page.Limit,
-		Offset:       page.Offset,
 	}
 	if len(filters.SourceLocale) > maxLocaleLength || len(filters.TargetLocale) > maxLocaleLength || len(filters.Search) > 200 {
 		writeError(w, http.StatusBadRequest, "invalid_query", "One or more query filters are invalid")
 		return
 	}
+	list := memoryEntryCursors(memoryID, filters)
+	cursor, valid := list.parse(w, values.Get("cursor"), &page)
+	if !valid {
+		return
+	}
+	filters.Limit, filters.Offset, filters.Cursor = cursor.limit(page), page.Offset, cursor
 	items, total, err := s.store.listMemoryEntries(r.Context(), p, memoryID, filters)
 	if err != nil {
 		writeStoreError(w, err, "list translation memory entries")
 		return
 	}
-	page.Total = total
+	items, page = list.finish(items, total, page, cursor)
 	writeJSON(w, http.StatusOK, struct {
 		Entries    []memoryEntry `json:"entries"`
 		Pagination pagination    `json:"pagination"`

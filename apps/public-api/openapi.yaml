@@ -37,6 +37,11 @@ security:
 tags:
   - name: Identity
   - name: Projects
+  - name: Operations
+    description: >-
+      Actions that can take more than a few seconds. A request with `Prefer: respond-async` starts
+      one and gets its ID at once; read it until its status is `succeeded`, `failed` or `cancelled`.
+      Operations are kept for 30 days after they end.
   - name: Project templates
   - name: Custom fields
   - name: Queries
@@ -568,7 +573,7 @@ paths:
       description: Requires `custom-fields:read`, which every key with `files:read` or `projects:read` has.
       responses:
         "200":
-          description: The workspace's custom fields, by name, with their options.
+          description: The workspace's custom fields, in the order the app shows them, with their options.
           content:
             application/json:
               schema:
@@ -603,6 +608,8 @@ paths:
                 name: { type: string, minLength: 1, maxLength: 200 }
                 description: { type: string, maxLength: 2000 }
                 type: { $ref: "#/components/schemas/CustomFieldType" }
+                usedOn: { $ref: "#/components/schemas/CustomFieldUsedOn" }
+                required: { type: boolean, default: false, description: "Makes the app's forms ask for a value. The API never refuses a missing one." }
                 options:
                   type: array
                   maxItems: 500
@@ -650,12 +657,13 @@ paths:
     patch:
       operationId: updateCustomField
       tags: [Custom fields]
-      summary: Rename a custom field or change its options
+      summary: Change a custom field
       description: >-
         Requires `custom-fields:write`. `options` is the field's whole option list, in display
-        order: an entry with `id` keeps that option (renamed to `value`, so projects that chose it
-        keep it), an entry without `id` adds one, and options left out are removed, along with
-        every project's choice of them.
+        order: an entry with `id` keeps that option (renamed to `value`, so projects and jobs that
+        chose it keep it), an entry without `id` adds one, and options left out are removed, along
+        with every choice of them. A field no longer in `usedOn` for projects or jobs keeps its
+        values there, hidden until it is used there again.
       requestBody:
         required: true
         content:
@@ -667,6 +675,8 @@ paths:
               properties:
                 name: { type: string, minLength: 1, maxLength: 200 }
                 description: { type: string, maxLength: 2000 }
+                usedOn: { $ref: "#/components/schemas/CustomFieldUsedOn" }
+                required: { type: boolean }
                 options:
                   type: array
                   maxItems: 500
@@ -694,7 +704,7 @@ paths:
       operationId: deleteCustomField
       tags: [Custom fields]
       summary: Delete a custom field
-      description: Requires `custom-fields:write`. Removes every project's value for the field.
+      description: Requires `custom-fields:write`. Removes every project's and job's value for the field.
       responses:
         "204": { description: Deleted. }
         "401": { $ref: "#/components/responses/Unauthorized" }
@@ -738,7 +748,7 @@ paths:
           description: The project's values.
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/ProjectCustomFieldsResponse" }
+              schema: { $ref: "#/components/schemas/CustomFieldValuesResponse" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
@@ -765,7 +775,56 @@ paths:
           description: The project's values after the change.
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/ProjectCustomFieldsResponse" }
+              schema: { $ref: "#/components/schemas/CustomFieldValuesResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "413": { $ref: "#/components/responses/PayloadTooLarge" }
+        "415": { $ref: "#/components/responses/UnsupportedMediaType" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+  /v1/jobs/{jobId}/custom-fields:
+    parameters:
+      - $ref: "#/components/parameters/JobId"
+    get:
+      operationId: getJobCustomFields
+      tags: [Custom fields]
+      summary: Get a job's custom field values
+      description: Requires `jobs:read`. Lists only the fields set on the job.
+      responses:
+        "200":
+          description: The job's values.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CustomFieldValuesResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+    put:
+      operationId: setJobCustomFields
+      tags: [Custom fields]
+      summary: Set a job's custom field values
+      description: >-
+        Requires `jobs:write`. Sets the fields named in `customFields` and clears those set to
+        `null`; fields left out keep their values. Also works on a finished job.
+        Records `job_updated`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [customFields]
+              properties:
+                customFields: { $ref: "#/components/schemas/CustomFieldValuesInput" }
+      responses:
+        "200":
+          description: The job's values after the change.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CustomFieldValuesResponse" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
@@ -919,6 +978,7 @@ paths:
           schema: { type: boolean, default: false }
         - $ref: "#/components/parameters/Limit50"
         - $ref: "#/components/parameters/Offset"
+        - $ref: "#/components/parameters/Cursor"
       responses:
         "200":
           description: Project strings.
@@ -1090,6 +1150,7 @@ paths:
                 includeHidden: { type: boolean, default: false }
                 limit: { type: integer, minimum: 1, maximum: 1000, default: 100 }
                 offset: { type: integer, minimum: 0, maximum: 1000000, default: 0 }
+                cursor: { type: string, description: "`pagination.nextCursor` of the page before, to read the next one. Send the same filters, and no `offset`." }
       responses:
         "200":
           description: Matching strings.
@@ -1388,6 +1449,7 @@ paths:
           schema: { type: boolean, default: false }
         - $ref: "#/components/parameters/Limit50"
         - $ref: "#/components/parameters/Offset"
+        - $ref: "#/components/parameters/Cursor"
       responses:
         "200":
           description: Project translations.
@@ -3262,6 +3324,22 @@ paths:
         active child branches returns `409 has_child_branches`, and one that is already merged
         returns `409 cannot_merge_merged_branch`. When people keep saving strings on the two
         branches while they are merged, it returns `409 branch_busy` and merges nothing: try again.
+
+
+        Merging a large branch can take longer than the request may. Send `Prefer: respond-async`
+        to get `202` with an operation at once, and poll `GET /v1/operations/{operationId}`. Its
+        result is `{"branch": {"id", "name"}}`, the branch merged into. `branch_busy` is then the
+        operation's error. A server that cannot start one now answers `200` as usual, so handle both.
+      parameters:
+        - name: Prefer
+          in: header
+          schema: { type: string, enum: [respond-async] }
+        - name: Idempotency-Key
+          in: header
+          description: >-
+            Only with `Prefer: respond-async`. The same key returns the first request's operation
+            for 30 days instead of merging again.
+          schema: { type: string, minLength: 1, maxLength: 255 }
       requestBody:
         required: true
         content:
@@ -3288,11 +3366,76 @@ paths:
                 required: [branch]
                 properties:
                   branch: { $ref: "#/components/schemas/ProjectBranch" }
+        "202":
+          description: "The merge started, for a request with `Prefer: respond-async`."
+          headers:
+            Location:
+              description: Where to read the operation.
+              schema: { type: string }
+            Retry-After:
+              description: Seconds to wait before reading it.
+              schema: { type: integer }
+            Idempotent-Replayed:
+              description: '"true" when an earlier request with the same key started it.'
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OperationResponse" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
+        "422":
+          description: The `Idempotency-Key` belongs to a different request (`idempotency_key_reused`).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+  /v1/operations/{operationId}:
+    parameters:
+      - $ref: "#/components/parameters/OperationId"
+    get:
+      operationId: getOperation
+      tags: [Operations]
+      summary: Read an operation
+      description: >-
+        Requires `projects:read` and access to the operation's project. While it is `queued` or
+        `running`, wait the seconds in `Retry-After` before reading it again.
+      responses:
+        "200":
+          description: The operation as it is now.
+          headers:
+            Retry-After:
+              description: Seconds to wait before reading it again. Absent once it has ended.
+              schema: { type: integer }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OperationResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+  /v1/operations/{operationId}/cancel:
+    parameters:
+      - $ref: "#/components/parameters/OperationId"
+    post:
+      operationId: cancelOperation
+      tags: [Operations]
+      summary: Cancel an operation
+      description: >-
+        Requires `projects:write`. A queued operation is cancelled at once. A running one stops
+        within a few seconds and changes nothing, unless it finishes first, so read it until it has
+        ended. An operation that has ended stays as it is.
+      responses:
+        "200":
+          description: The operation as it is now.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OperationResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
         "503": { $ref: "#/components/responses/Unavailable" }
   /v1/projects/{projectId}/bilingual-file:
     parameters:
@@ -3438,7 +3581,7 @@ paths:
       summary: Create a job
       description: >-
         Requires `jobs:write`. Takes the same body and checks as `POST /api/v1/jobs` on the files and
-        jobs host. A `keys` job is a task for people on a native project's strings. It starts as
+        jobs host. A `keys` job is a job for people on a native project's strings. It starts as
         `waiting_for_review` and is ready to work in the editor. A `string` job, or a `file` job
         without `fileInput.step`, is AI translation: it is created by `POST /api/v1/jobs`, which
         reserves its usage and starts it, so it returns `queued` and moves on to `running` and
@@ -3447,20 +3590,22 @@ paths:
         An archived project returns `409 project_archived`. AI translation of a file whose source text
         all waits for review returns `409 source_review_pending`.
         Upload a file job's source with `POST /v1/files` first. A `file` job with
-        `fileInput.step` is a task for a person on that file instead: it starts as
+        `fileInput.step` is a job for a person on that file instead: it starts as
         `waiting_for_review`, or as `queued` when `fileInput.after` names a job of the same project
         that is not yet `succeeded` or `cancelled`, and opens when that job is
-        (`400 after_job_not_found` when no such job is in the project). A task for people created
+        (`400 after_job_not_found` when no such job is in the project). A job for people created
         here is not analysed for Reports until work is saved in it; one created with
         `POST /api/v1/jobs` is.
         Languages must be enabled on the project. A file job's `fileFormat` must match its source
         file's name (`400 source_file_format_mismatch` gives `details.expectedFileFormat`). A
-        workspace holds at most 50 open jobs, not counting tasks for people (`keys` jobs and file
-        jobs with a `step`), and creates at most 120 jobs an hour, tasks for people included
+        workspace holds at most 50 open jobs, not counting jobs for people (`keys` jobs and file
+        jobs with a `step`), and creates at most 120 jobs an hour, jobs for people included
         (`429 organization_job_budget_exceeded`). Send an `Idempotency-Key` header to
         retry safely. A repeat of the same request returns the first job with `200` and
         `Idempotent-Replayed: true`. The same key with a different body returns
-        `422 idempotency_key_reused`. Keys are shared with `POST /api/v1/jobs`.
+        `422 idempotency_key_reused`. Keys are shared with `POST /api/v1/jobs`. `customFields` sets
+        custom field values in the same request, as `PUT /v1/jobs/{jobId}/custom-fields` does; an
+        invalid value makes no job. `POST /api/v1/jobs` does not take them.
       parameters:
         - name: Idempotency-Key
           in: header
@@ -3489,11 +3634,12 @@ paths:
                   minItems: 1
                   maxItems: 50
                   description: >-
-                    For a file task with `fileInput.step`, instead of `ownerEmail`: the people (by
-                    email) and teams the task is for, each optionally narrowed to some workspace
+                    For a file job with `fileInput.step`, instead of `ownerEmail`: the people (by
+                    email) and teams the job is for, each optionally narrowed to some workspace
                     roles. The first of them to claim it owns it, unless `assignment.mode` is `auto`.
                   items: { $ref: "#/components/schemas/JobAssignee" }
                 assignment: { $ref: "#/components/schemas/JobAssignment" }
+                customFields: { $ref: "#/components/schemas/CustomFieldValuesInput" }
                 keysInput:
                   type: object
                   additionalProperties: false
@@ -3533,8 +3679,8 @@ paths:
                     branch: { type: string, minLength: 1, maxLength: 128, description: "The project version branch; `main` when left out." }
                     pretranslation:
                       $ref: "#/components/schemas/PretranslationInput"
-                    step: { type: string, enum: [translate, post_edit, proofread], description: "Makes the job a task for a person at this step, not AI work." }
-                    after: { type: string, minLength: 1, maxLength: 128, description: "With `step`: the id of a job in the same project that this task comes after. The task waits as `queued` until that job is marked done or cancelled." }
+                    step: { type: string, enum: [translate, post_edit, proofread], description: "Makes this a job for a person at this step, not AI work." }
+                    after: { type: string, minLength: 1, maxLength: 128, description: "With `step`: the id of a job in the same project that this job comes after. It waits as `queued` until that job is marked done or cancelled." }
       responses:
         "200":
           description: The job an earlier request with this Idempotency-Key created.
@@ -3708,9 +3854,9 @@ paths:
         Requires `jobs:write`. Adds the picked visible strings in the files of the job's project
         (hidden strings, strings in no file and strings on another branch than the job's are
         skipped). A tag picks the strings carrying it now. A job holds at most 5,000 strings.
-        Adding strings to a task for people that another unfinished task of the same step and
+        Adding strings to a job for people that another unfinished job of the same step and
         locale already holds is refused with `409 strings_in_active_task`; `details.jobIds` names
-        the tasks in the way.
+        the jobs in the way.
       requestBody:
         required: true
         content:
@@ -3787,9 +3933,9 @@ paths:
       summary: Add a locale to an open key job
       description: >-
         Requires `jobs:write`. The locale must be a project target locale. A job holds at most 40
-        locales. When another unfinished task for people of the same step already holds any of the
+        locales. When another unfinished job for people of the same step already holds any of the
         job's strings in this locale, the request fails with `409 strings_in_active_task`;
-        `details.jobIds` names the tasks in the way.
+        `details.jobIds` names the jobs in the way.
       requestBody:
         required: true
         content:
@@ -3850,7 +3996,7 @@ paths:
           `contributors`: each person's finished work by match and post-edit band, time logged and
           pay. Raw rows for your own calculations, by bar and any breakdowns (`groupBy`):
           `volume`: words, characters, strings and weighted words finished (or arrived), split by
-          the person who finished them; `delivery`: tasks with a due date, each on time, late,
+          the person who finished them; `delivery`: jobs with a due date, each on time, late,
           overdue or pending, with counts and the on-time rate; `mt-usage`: machine-translated
           characters and words, all translated characters, and finished words by machine and
           human, by MT engine and profile.
@@ -4100,19 +4246,19 @@ paths:
       - $ref: "#/components/parameters/ReportFormat"
       - name: rateCard
         in: query
-        description: The rate card the estimate falls back to when neither the task nor its project's budget names one.
+        description: The rate card the estimate falls back to when neither the job nor its project's budget names one.
         schema: { type: string, minLength: 1, maxLength: 100 }
     get:
       operationId: getJobReport
       tags: [Reports]
-      summary: Read a task's report
+      summary: Read a job's report
       description: >-
-        Requires `reports:read`. A native task's words and match bands per language and step, its
+        Requires `reports:read`. A native job's words and match bands per language and step, its
         post-edit bands, cost estimate, time logged and pricing, as its Report tab shows them. With
         `format=csv`, the step's words by language.
       responses:
         "200":
-          description: The task's report, or its CSV download.
+          description: The job's report, or its CSV download.
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ReportResponse" }
@@ -4130,12 +4276,12 @@ paths:
     post:
       operationId: completeJob
       tags: [Jobs]
-      summary: Complete an open task for people
+      summary: Complete an open job for people
       description: >-
         Requires `jobs:write`. Same rules as Mark done in the app. Only an open proofread or
-        post-edit task (`waiting_for_review`) for people can be completed, not one for an agent.
+        post-edit job (`waiting_for_review`) for people can be completed, not one for an agent.
         Reviewers, localization managers and admins can complete
-        any task. Anyone else can complete only a task they own, and gets `403 not_task_assignee`
+        any job. Anyone else can complete only a job they own, and gets `403 not_task_assignee`
         otherwise. Other jobs, and provider-backed jobs, return `409 job_action_unavailable`. The
         job moves to `succeeded` and its unfinished strings stay as they are.
       responses:
@@ -4155,16 +4301,16 @@ paths:
     post:
       operationId: claimJob
       tags: [Jobs]
-      summary: Claim a task given to several people and teams
+      summary: Claim a job given to several people and teams
       description: >-
         Requires `jobs:write`. Acts as the key's owner, with the same rules as Claim in the app.
-        A task nobody has yet goes to you when you are one of its assignees; a waiting task can be
+        A job nobody has yet goes to you when you are one of its assignees; a waiting job can be
         claimed before it opens. Returns `403 not_in_task_audience` when you are not one of them,
         `409 task_already_claimed` when someone else has it, and `409 job_action_unavailable` for
         any other job.
       responses:
         "200":
-          description: The claimed task.
+          description: The claimed job.
           content:
             application/json:
               schema: { $ref: "#/components/schemas/JobResponse" }
@@ -4179,15 +4325,15 @@ paths:
     post:
       operationId: releaseJob
       tags: [Jobs]
-      summary: Give back a task you hold
+      summary: Give back a job you hold
       description: >-
-        Requires `jobs:write`. Acts as the key's owner, as Give back in the app: a task given to
-        several people and teams that you hold goes back to them. A task assigned automatically
+        Requires `jobs:write`. Acts as the key's owner, as Give back in the app: a job given to
+        several people and teams that you hold goes back to them. A job assigned automatically
         then goes to someone else among them, leaving you out, within a minute. Returns
-        `404 job_not_found` when you don't hold the task.
+        `404 job_not_found` when you don't hold the job.
       responses:
         "200":
-          description: The task, back with its assignees.
+          description: The job, back with its assignees.
           content:
             application/json:
               schema: { $ref: "#/components/schemas/JobResponse" }
@@ -4797,6 +4943,7 @@ paths:
           schema: { type: string, maxLength: 200 }
         - $ref: "#/components/parameters/Limit50"
         - $ref: "#/components/parameters/Offset"
+        - $ref: "#/components/parameters/Cursor"
       responses:
         "200":
           description: Entries, most recently updated first.
@@ -5002,6 +5149,15 @@ components:
       name: offset
       in: query
       schema: { type: integer, minimum: 0, maximum: 1000000, default: 0 }
+    Cursor:
+      name: cursor
+      in: query
+      description: >-
+        `pagination.nextCursor` of the page before, to read the next one. Send the same filters, and
+        no `offset`. Use it to read a long list to the end: every page takes about the same time, and
+        there is no highest offset. Rows that are added, deleted or changed meanwhile do not move the
+        others to another page. Returns `invalid_cursor` for a cursor of other filters.
+      schema: { type: string }
     ProjectId:
       name: projectId
       in: path
@@ -5012,6 +5168,11 @@ components:
       in: path
       required: true
       schema: { type: string, minLength: 1, maxLength: 128 }
+    OperationId:
+      name: operationId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
     BranchName:
       name: branchName
       in: path
@@ -5080,7 +5241,7 @@ components:
       in: query
       description: >-
         Last day, inclusive (YYYY-MM-DD, UTC). Defaults to today. A later day counts as today, except
-        in `delivery` by due date, which then includes tasks still to come.
+        in `delivery` by due date, which then includes jobs still to come.
       schema: { type: string, format: date }
     ReportProjectId:
       name: projectId
@@ -5392,7 +5553,12 @@ components:
       properties:
         offset: { type: integer, minimum: 0 }
         limit: { type: integer, minimum: 1, maximum: 100 }
-        total: { type: integer, minimum: 0 }
+        total: { type: integer, minimum: 0, description: "Size of the list. With a `cursor`, its size when the first page was read." }
+        nextCursor:
+          type: string
+          description: >-
+            Send it as `cursor` for the next page. Only on lists that take a `cursor`, and absent on
+            the last page.
     Project:
       type: object
       required: [id, name, identifier, description, source, targetLocales, active, localeCodeMapping, createdAt, updatedAt]
@@ -5660,6 +5826,12 @@ components:
     CustomFieldType:
       type: string
       enum: [text, number, date, url, checkbox, single_select, multi_select]
+    CustomFieldUsedOn:
+      type: array
+      description: Where the field is used. Projects only when left out of a new field.
+      minItems: 1
+      maxItems: 2
+      items: { type: string, enum: [project, job] }
     CustomFieldOption:
       type: object
       required: [id, value]
@@ -5668,13 +5840,15 @@ components:
         value: { type: string }
     CustomField:
       type: object
-      required: [id, key, name, description, type, options, createdAt, updatedAt]
+      required: [id, key, name, description, type, usedOn, required, options, createdAt, updatedAt]
       properties:
         id: { type: string, format: uuid }
         key: { type: string }
         name: { type: string }
         description: { type: string }
         type: { $ref: "#/components/schemas/CustomFieldType" }
+        usedOn: { $ref: "#/components/schemas/CustomFieldUsedOn" }
+        required: { type: boolean }
         options:
           type: array
           items: { $ref: "#/components/schemas/CustomFieldOption" }
@@ -5701,7 +5875,7 @@ components:
           - type: boolean
           - type: array
             items: { type: string }
-    ProjectCustomFieldValue:
+    CustomFieldValue:
       type: object
       required: [fieldId, key, name, type, value]
       properties:
@@ -5718,13 +5892,13 @@ components:
             - $ref: "#/components/schemas/CustomFieldOption"
             - type: array
               items: { $ref: "#/components/schemas/CustomFieldOption" }
-    ProjectCustomFieldsResponse:
+    CustomFieldValuesResponse:
       type: object
       required: [customFields]
       properties:
         customFields:
           type: array
-          items: { $ref: "#/components/schemas/ProjectCustomFieldValue" }
+          items: { $ref: "#/components/schemas/CustomFieldValue" }
     Query:
       type: object
       required: [id, identifier, number, projectId, projectName, title, description, issueType, status, createdAt, updatedAt]
@@ -6155,7 +6329,7 @@ components:
           type: integer
           minimum: 1
           maximum: 720
-          description: Tell whoever made the task when nobody has it this many hours after it opened.
+          description: Tell whoever made the job when nobody has it this many hours after it opened.
     Job:
       type: object
       required: [id, projectId, kind, type, status, createdAt, updatedAt, completedAt, lastError, title, description, dueAt, ownerEmail, assignees, assignment, claimed, outputFiles, failedLocales, followUpJobId, sourceFile, sourceLocale, targetLocales, step, after, delivery]
@@ -6175,14 +6349,14 @@ components:
         ownerEmail: { type: [string, "null"] }
         assignees:
           type: array
-          description: The people and teams a task is for; empty for a task for one person.
+          description: The people and teams a job is for; empty for a job for one person.
           items: { $ref: "#/components/schemas/JobAssignee" }
         assignment:
           oneOf:
             - { $ref: "#/components/schemas/JobAssignment" }
             - { type: "null" }
-          description: How a task with assignees is given out; `null` for a task for one person.
-        claimed: { type: boolean, description: "`true` once someone has the task." }
+          description: How a job with assignees is given out; `null` for a job for one person.
+        claimed: { type: boolean, description: "`true` once someone has the job." }
         outputFiles:
           type: [array, "null"]
           description: Translated files of a finished file job.
@@ -6224,12 +6398,12 @@ components:
           type: [string, "null"]
           enum: [translate, post_edit, proofread, null]
           description: >-
-            The job's step as a task for people. `null` for AI jobs and for jobs synced from another
-            TMS. A post-edit task and a proofread task both have kind `proofread`.
+            The step people do in the job. `null` for AI jobs and for jobs synced from another
+            TMS. A post-edit job and a proofread job both have kind `proofread`.
         after:
           type: [string, "null"]
           description: >-
-            The job this task comes after. While that job is unfinished the task's status is
+            The earlier job this one comes after. While that job is unfinished this job's status is
             `queued`.
         delivery:
           type: [string, "null"]
@@ -6237,7 +6411,7 @@ components:
           description: >-
             Delivery against `dueAt`: finished by it (`on_time`), after it (`late`), still open past
             it (`overdue`) or before it (`pending`). `null` without a due date, and for a failed or
-            cancelled job. The `delivery` report counts it per task, language and step.
+            cancelled job. The `delivery` report counts it per job, language and step.
     JobResponse:
       type: object
       required: [job]
@@ -6284,6 +6458,47 @@ components:
           description: Format-specific import filters applied on upload (HTML, JSON, Excel), as the app stores them.
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
+    OperationResponse:
+      type: object
+      required: [operation]
+      properties:
+        operation: { $ref: "#/components/schemas/Operation" }
+    Operation:
+      type: object
+      required:
+        [id, type, status, progress, result, error, cancelRequested, createdAt, startedAt, completedAt]
+      properties:
+        id: { type: string, format: uuid }
+        type:
+          type: string
+          description: What it does, such as `branch.merge`. More types will be added.
+        status:
+          type: string
+          enum: [queued, running, succeeded, failed, cancelled]
+          description: The last three are final.
+        progress:
+          type: [object, "null"]
+          description: How far it is, or null for work that cannot tell.
+          properties:
+            done: { type: integer }
+            total: { type: integer }
+        result:
+          type: [object, "null"]
+          description: Set once it succeeded. Its shape depends on `type`.
+        error:
+          type: [object, "null"]
+          description: Set once it failed.
+          required: [code, message, retryable]
+          properties:
+            code: { type: string }
+            message: { type: string }
+            retryable:
+              type: boolean
+              description: Whether starting it again can help.
+        cancelRequested: { type: boolean }
+        createdAt: { type: string, format: date-time }
+        startedAt: { type: [string, "null"], format: date-time }
+        completedAt: { type: [string, "null"], format: date-time }
     ProjectBranch:
       type: object
       required: [id, projectId, name, title, baseBranchId, isDefault, isProtected, status, lastSyncedAt, createdByUserId, mergedAt, mergedIntoBranchId, createdAt, updatedAt, fileCount, keyCount]

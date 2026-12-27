@@ -65,7 +65,7 @@ func parseLiveJobID(raw string) (liveJobID, bool) {
 		return liveJobID{}, false
 	}
 	return liveJobID{
-		liveProjectID: liveProjectID{providerKind: project.providerKind, externalProjectID: externalProjectID},
+		providerKind: project.providerKind, externalProjectID: externalProjectID,
 		externalJobID: externalJobID,
 	}, true
 }
@@ -86,27 +86,29 @@ func liveTMSRequest(r *http.Request) bool {
 }
 
 type liveProjectRecord struct {
-	ID                   string         `json:"id"`
-	OrganizationID       string         `json:"organizationId"`
-	TeamID               *string        `json:"teamId"`
-	Name                 string         `json:"name"`
-	Identifier           *string        `json:"identifier"`
-	Description          *string        `json:"description"`
-	TranslationContext   *string        `json:"translationContext"`
-	Source               string         `json:"source"`
-	ExternalProviderKind string         `json:"externalProviderKind"`
-	ExternalProjectID    string         `json:"externalProjectId"`
-	SourceLocale         *string        `json:"sourceLocale"`
-	TargetLocales        []string       `json:"targetLocales"`
-	ExternalProjectURL   *string        `json:"externalProjectUrl"`
-	IsActive             bool           `json:"isActive"`
-	LogoURL              *string        `json:"logoUrl"`
-	LastActivityAt       *string        `json:"lastActivityAt"`
-	LastSyncedAt         *string        `json:"lastSyncedAt"`
-	CreatedAt            string         `json:"createdAt"`
-	UpdatedAt            string         `json:"updatedAt"`
-	OpenJobCount         int            `json:"openJobCount"`
-	Metadata             map[string]any `json:"metadata"`
+	ID                   string   `json:"id"`
+	OrganizationID       string   `json:"organizationId"`
+	TeamID               *string  `json:"teamId"`
+	Name                 string   `json:"name"`
+	Identifier           *string  `json:"identifier"`
+	Description          *string  `json:"description"`
+	TranslationContext   *string  `json:"translationContext"`
+	Source               string   `json:"source"`
+	ExternalProviderKind string   `json:"externalProviderKind"`
+	ExternalProjectID    string   `json:"externalProjectId"`
+	SourceLocale         *string  `json:"sourceLocale"`
+	TargetLocales        []string `json:"targetLocales"`
+	ExternalProjectURL   *string  `json:"externalProjectUrl"`
+	IsActive             bool     `json:"isActive"`
+	LogoURL              *string  `json:"logoUrl"`
+	LastActivityAt       *string  `json:"lastActivityAt"`
+	LastSyncedAt         *string  `json:"lastSyncedAt"`
+	CreatedAt            string   `json:"createdAt"`
+	UpdatedAt            string   `json:"updatedAt"`
+	OpenJobCount         int      `json:"openJobCount"`
+	// IsPinned is only set in the list.
+	IsPinned bool           `json:"isPinned,omitempty"`
+	Metadata map[string]any `json:"metadata"`
 }
 
 type liveFileProvider struct {
@@ -184,8 +186,7 @@ func (api *projectAPI) liveReader(ctx context.Context, actor projectActor, proje
 }
 
 func asProjectFailure(err error) error {
-	var failure *tmsFailure
-	if errors.As(err, &failure) {
+	if failure, ok := errors.AsType[*tmsFailure](err); ok {
 		return projectFailure(failure.status, failure.code, failure.message)
 	}
 	return err
@@ -279,12 +280,18 @@ func (api *projectAPI) liveProjectsHandler(r *http.Request, actor projectActor) 
 	if err != nil {
 		return nil, 0, liveProviderFailure(conn, err)
 	}
+	pinned, err := pinnedLiveProjectIDs(ctx, api.pool, actor)
+	if err != nil {
+		return nil, 0, err
+	}
 	records := []liveProjectRecord{}
 	for _, project := range projects {
 		if !project.IsActive {
 			continue
 		}
-		records = append(records, liveProject(actor.organizationID, conn.ProviderKind, project))
+		record := liveProject(actor.organizationID, conn.ProviderKind, project)
+		record.IsPinned = pinned[record.ID]
+		records = append(records, record)
 	}
 	return map[string]any{"projects": records}, http.StatusOK, nil
 }

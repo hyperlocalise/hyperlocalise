@@ -55,6 +55,8 @@ export type SlackMessage = {
   text: string;
   ts: string;
   files?: { name: string; url_private: string }[];
+  /** Rich text, such as the updates that the app sends to one person. */
+  blocks?: unknown[];
 };
 
 /** A file that a person adds to a message. */
@@ -181,6 +183,18 @@ export async function readSlackChannel(person: SlackPerson, channelId: string) {
     { channel: channelId },
   );
   return messages.toReversed();
+}
+
+/** The direct messages of this person, oldest first. They see no one else's. */
+export async function readSlackDirectMessages(person: SlackPerson) {
+  const { channels } = await callSlack<{ channels: { id: string }[] }>(
+    person,
+    "conversations.list",
+    { types: "im" },
+  );
+  const messages: SlackMessage[] = [];
+  for (const { id } of channels) messages.push(...(await readSlackChannel(person, id)));
+  return messages.toSorted((a, b) => Number(a.ts) - Number(b.ts));
 }
 
 /** Posts files with a message as this person, as Slack's apps do, and returns its `ts`. */

@@ -32,6 +32,10 @@ func (p existsBoolPool) Begin(context.Context) (pgx.Tx, error) {
 	return nil, errors.New("unexpected begin")
 }
 
+func (p existsBoolPool) SendBatch(_ context.Context, batch *pgx.Batch) pgx.BatchResults {
+	return pgx.FailedBatchResults(batch, errors.New("unexpected batch"))
+}
+
 type existsBoolRow struct{ exists bool }
 
 func (r existsBoolRow) Scan(dest ...any) error {
@@ -51,6 +55,10 @@ func (noRowsPool) Exec(context.Context, string, ...any) (pgconn.CommandTag, erro
 
 func (noRowsPool) Begin(context.Context) (pgx.Tx, error) {
 	return nil, errors.New("unexpected begin")
+}
+
+func (noRowsPool) SendBatch(_ context.Context, batch *pgx.Batch) pgx.BatchResults {
+	return pgx.FailedBatchResults(batch, errors.New("unexpected batch"))
 }
 
 type noRowsRow struct{}
@@ -200,8 +208,7 @@ func TestNativeProjectWorkflowActionsAllowTranslatorsToCreateJobs(t *testing.T) 
 	} {
 		_, _, err = fn(req, translator)
 		require.Error(t, err)
-		var failure *projectError
-		if errors.As(err, &failure) {
+		if failure, ok := errors.AsType[*projectError](err); ok {
 			require.NotEqual(t, http.StatusForbidden, failure.status)
 		}
 	}
@@ -306,15 +313,18 @@ func TestProjectFileActionsForwardWhatPeopleChose(t *testing.T) {
 		},
 		{
 			"a delete on a branch", http.MethodDelete, "/?sourcePath=en.json&branch=feature", "", "delete_file",
-			(*projectAPI).deleteFileHandler, map[string]any{"sourcePath": "en.json", "branch": "feature"},
+			(*projectAPI).deleteFileHandler,
+			map[string]any{"sourcePath": "en.json", "branch": "feature"},
 		},
 		{
 			"a delete on the default branch", http.MethodDelete, "/?sourcePath=en.json", "", "delete_file",
-			(*projectAPI).deleteFileHandler, map[string]any{"sourcePath": "en.json"},
+			(*projectAPI).deleteFileHandler,
+			map[string]any{"sourcePath": "en.json"},
 		},
 		{
 			"a move", http.MethodPost, "/", `{"sourcePath":"en.json","newSourcePath":"app/en.json"}`, "move_file",
-			(*projectAPI).moveFileHandler, map[string]any{"sourcePath": "en.json", "newSourcePath": "app/en.json"},
+			(*projectAPI).moveFileHandler,
+			map[string]any{"sourcePath": "en.json", "newSourcePath": "app/en.json"},
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

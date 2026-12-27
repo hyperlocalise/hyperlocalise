@@ -503,6 +503,7 @@ describe("inbox list", () => {
   );
 
   // @journey home.inbox.save
+  // @journey home.jobs.same
   it(
     "saves the filters as a view, and opens it again after a reload",
     async () => {

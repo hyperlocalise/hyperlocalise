@@ -8,7 +8,9 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/browserorigin"
 )
 
-const corsMaxAgeSeconds = "600"
+// The browser asks again for each URL, not once for the API. Chromium keeps an answer for two hours
+// at most, and Safari for ten minutes.
+const corsMaxAgeSeconds = "7200"
 
 func corsMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -27,8 +29,8 @@ func corsMiddleware(next http.Handler) http.Handler {
 			header.Set("Access-Control-Allow-Origin", origin)
 			header.Add("Vary", "Origin")
 			header.Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS")
-			header.Set("Access-Control-Allow-Headers", "Authorization, Content-Type, Accept, If-None-Match, Idempotency-Key, X-API-Key, X-Go-Svc-Research-Token, "+irisThreadIDHeader+", "+irisThreadTitleHeader)
-			header.Set("Access-Control-Expose-Headers", "Content-Disposition, Content-Type, ETag, Idempotent-Replayed, X-Export-Extension")
+			header.Set("Access-Control-Allow-Headers", "Authorization, Content-Type, Accept, If-None-Match, Idempotency-Key, Prefer, X-API-Key, X-Go-Svc-Research-Token, "+irisThreadIDHeader+", "+irisThreadTitleHeader)
+			header.Set("Access-Control-Expose-Headers", "Content-Disposition, Content-Type, ETag, Idempotent-Replayed, Location, Retry-After, X-Export-Extension")
 			header.Set("Access-Control-Max-Age", corsMaxAgeSeconds)
 			if strings.EqualFold(r.Header.Get("Access-Control-Request-Private-Network"), "true") {
 				header.Set("Access-Control-Allow-Private-Network", "true")

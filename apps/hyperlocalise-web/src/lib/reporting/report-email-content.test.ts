@@ -179,6 +179,6 @@ describe("how an email names its report", () => {
         { ...DEFAULT_REPORTS_STATE, targetLocale: "de-DE", jobId: "job_1" },
         "Web",
       ),
-    ).toEqual(["Web", "one task", "de-DE"]);
+    ).toEqual(["Web", "one job", "de-DE"]);
   });
 });

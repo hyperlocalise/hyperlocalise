@@ -12,11 +12,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, render, renderHook } from "@testing-library/react";
 import { IntlProvider } from "react-intl";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
-import { DueDate, type DueDateProps } from "./due-date";
+import { DueDate, type DueDateProps, usePassedDueDay } from "./due-date";
 
 const NOW = Date.parse("2026-06-10T12:00:00Z");
 
@@ -63,5 +63,28 @@ describe("DueDate", () => {
 
   it.each([null, undefined, "", "not a date"])("shows the fallback for %s", (value) => {
     expect(show({ value, fallback: "No due date" }).text).toBe("No due date");
+  });
+});
+
+describe("usePassedDueDay", () => {
+  const passed = (day: string, timeZone: string) =>
+    renderHook(() => usePassedDueDay(day, NOW), {
+      wrapper: ({ children }) => (
+        <IntlProvider locale="en" timeZone={timeZone} messages={{}}>
+          {children}
+        </IntlProvider>
+      ),
+    }).result.current;
+
+  it("warns from the day after, with the year, and not without a day", () => {
+    expect(passed("2026-06-09", "UTC")).toBe("The due date, Jun 9, 2026, has already passed.");
+    expect(passed("2026-06-10", "UTC")).toBeUndefined();
+    expect(passed("", "UTC")).toBeUndefined();
+  });
+
+  it("goes by the day in the person's time zone", () => {
+    // At this moment it is already June 11 in Kiritimati.
+    expect(passed("2026-06-10", "Pacific/Kiritimati")).toContain("Jun 10, 2026");
+    expect(passed("2026-06-10", "Pacific/Pago_Pago")).toBeUndefined();
   });
 });

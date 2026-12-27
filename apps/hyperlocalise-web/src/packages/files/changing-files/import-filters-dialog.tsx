@@ -177,7 +177,7 @@ export function ImportFiltersDialog({
 
   function checkboxRow(
     current: ImportSettingsDraft,
-    field: "htmlIcu" | "jsonIcu" | "jsonHtml",
+    field: "htmlIcu" | "jsonIcu" | "jsonHtml" | "headersFooters",
     label: typeof messages.icuSubfilterLabel,
     text: typeof messages.icuSubfilterHint,
   ) {
@@ -303,6 +303,15 @@ export function ImportFiltersDialog({
             }}
           />
         </OptionRow>
+        {/* A legacy .xls loses its headers when it is read, so there is nothing to translate. */}
+        {/\.xlsx$/i.test(sourcePath)
+          ? checkboxRow(
+              current,
+              "headersFooters",
+              messages.excelHeadersFootersLabel,
+              messages.excelHeadersFootersHint,
+            )
+          : null}
       </>
     );
   }

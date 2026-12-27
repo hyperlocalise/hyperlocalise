@@ -163,6 +163,7 @@ const eventTypeGroups: readonly EventTypeGroup[] = [
       "job_released",
       "job_accepted",
       "job_declined",
+      "job_reference_file_opened",
     ],
   },
   {
@@ -356,6 +357,7 @@ const eventTypeLabels = {
   job_released: messages.jobReleasedEventType,
   job_accepted: messages.jobAcceptedEventType,
   job_declined: messages.jobDeclinedEventType,
+  job_reference_file_opened: messages.jobReferenceFileOpenedEventType,
   automation_created: messages.automationCreatedEventType,
   automation_deleted: messages.automationDeletedEventType,
   automation_run_started: messages.automationRunStartedEventType,

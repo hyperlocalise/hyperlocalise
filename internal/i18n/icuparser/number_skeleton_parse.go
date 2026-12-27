@@ -190,8 +190,8 @@ var (
 )
 
 func icuUnitToEcma(unit string) string {
-	if i := strings.Index(unit, "-"); i >= 0 {
-		return unit[i+1:]
+	if _, after, ok := strings.Cut(unit, "-"); ok {
+		return after
 	}
 	return unit
 }

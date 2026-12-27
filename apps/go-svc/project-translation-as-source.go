@@ -94,9 +94,7 @@ func (api *projectAPI) useTranslationAsSourceHandler(r *http.Request, actor proj
 	}
 
 	version, maybeCommitted, err := api.recordSourceVersion(ctx, actor, sourceVersionInput{
-		NewSourceVersion: nativejob.NewSourceVersion{
-			ProjectID: destinationID, SourcePath: built.DestinationPath, UploadSurface: translationAsSourceSurface,
-		},
+		ProjectID: destinationID, SourcePath: built.DestinationPath, UploadSurface: translationAsSourceSurface,
 		file: file, importSettings: built.ImportSettings,
 		// A file may have arrived there while this one was being built.
 		check: func(ctx context.Context, tx pgx.Tx) error {

@@ -34,6 +34,7 @@ export function useViewAvailabilityContext(): ContentEditorViewAvailabilityConte
     fileFamily: selectFileFamily(store),
     canEditSourceText: selectCanEditSourceText(store, Boolean(sourceTextEditing?.canEdit)),
     hasQueries: selectHasQueries(store),
+    hasReferenceFiles: Boolean(store.viewInputs.inputs?.referenceFilesJobId),
     // A vendor's app does not know the workspace's plan.
     guidance: isVendor ? "none" : flags && (flags.knowledge ? "guideline" : "style-guide"),
   };

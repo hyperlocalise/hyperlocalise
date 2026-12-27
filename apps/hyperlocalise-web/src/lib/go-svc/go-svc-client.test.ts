@@ -156,18 +156,18 @@ describe("GoSvcClient", () => {
 
     await client.projectBranch.list("acme", "project-1");
     await client.projectBranch.pickerOptions("acme", "project-1");
-    await client.projectBranch.create("acme", "project-1", {
+    await client.projectBranch.createAndWait("acme", "project-1", {
       name: "feature/checkout",
       baseBranchName: "main",
     });
     await client.projectBranch.update("acme", "project-1", "feature/checkout", {
       isProtected: true,
     });
-    await client.projectBranch.sync("acme", "project-1", "feature/checkout", {
+    await client.projectBranch.syncAndWait("acme", "project-1", "feature/checkout", {
       strategy: "use_base",
     });
     await client.projectBranch.previewMerge("acme", "project-1", "feature/checkout");
-    await client.projectBranch.merge("acme", "project-1", "feature/checkout", {
+    await client.projectBranch.mergeAndWait("acme", "project-1", "feature/checkout", {
       strategy: "use_branch",
       propagateRemovals: true,
     });
@@ -271,7 +271,7 @@ describe("GoSvcClient", () => {
     );
     expect((fetchMock.mock.calls[9][1] as RequestInit).method).toBe("PATCH");
     expect(fetchMock.mock.calls[10][0]).toBe(
-      `${DEFAULT_GO_SVC_BASE_URL}/v1/orgs/acme/projects/project%2F1/files?limit=500&search=home`,
+      `${DEFAULT_GO_SVC_BASE_URL}/v1/orgs/acme/projects/project%2F1/files?limit=500&search=home&readiness=false`,
     );
     expect(fetchMock.mock.calls[11][0]).toBe(
       `${DEFAULT_GO_SVC_BASE_URL}/v1/orgs/acme/workspace-files?limit=100`,
@@ -694,7 +694,7 @@ describe("GoSvcClient", () => {
     });
 
     expect(fetchMock.mock.calls[0][0]).toBe(
-      `${DEFAULT_GO_SVC_BASE_URL}/v1/orgs/acme/activity-logs?eventTypes=project_created&eventTypes=project_deleted&range=30d`,
+      `${DEFAULT_GO_SVC_BASE_URL}/v1/orgs/acme/activity-logs?eventTypes=project_created&eventTypes=project_deleted&range=30d&newEventTypes=true`,
     );
   });
 
@@ -1315,6 +1315,7 @@ describe("GoSvcClient", () => {
       locale: "fr-FR",
       timezone: "Europe/Paris",
       hourCycle: "h23",
+      weekStart: "monday",
       editorDensity: "compact",
       editorOneLine: false,
       editorTextSize: 125,

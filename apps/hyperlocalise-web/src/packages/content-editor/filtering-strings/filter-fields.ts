@@ -76,6 +76,8 @@ export type ContentEditorQueueFilterField =
   | "added"
   | "updated"
   | "string_type"
+  | "repetitions"
+  | "numbers"
   | "translation_status"
   | "approval_status"
   | "screenshots"
@@ -95,6 +97,8 @@ const advancedKeys: Partial<
   added: ["addedFrom", "addedTo"],
   updated: ["updatedFrom", "updatedTo"],
   string_type: ["stringType"],
+  repetitions: ["repetitions"],
+  numbers: ["numbers"],
   translation_status: ["translationStatus"],
   approval_status: ["approvalStatus"],
   screenshots: ["screenshots"],
@@ -285,6 +289,8 @@ export function selectedQueueFilterValues(
     added: selectedDatePeriod({ from: advanced.addedFrom, to: advanced.addedTo }),
     updated: selectedDatePeriod({ from: advanced.updatedFrom, to: advanced.updatedTo }),
     string_type: one(advanced.stringType),
+    repetitions: one(advanced.repetitions),
+    numbers: one(advanced.numbers),
     translation_status: one(advanced.translationStatus),
     approval_status: one(advanced.approvalStatus),
     screenshots: one(advanced.screenshots),
@@ -357,6 +363,14 @@ export function toggleQueueFilterValue(
     case "string_type":
       return setAdvancedQueueFilter(filters, field, {
         stringType: value as ContentEditorAdvancedQueueFilter["stringType"],
+      });
+    case "repetitions":
+      return setAdvancedQueueFilter(filters, field, {
+        repetitions: value as ContentEditorAdvancedQueueFilter["repetitions"],
+      });
+    case "numbers":
+      return setAdvancedQueueFilter(filters, field, {
+        numbers: value as ContentEditorAdvancedQueueFilter["numbers"],
       });
     case "translation_status":
       return setAdvancedQueueFilter(filters, field, {

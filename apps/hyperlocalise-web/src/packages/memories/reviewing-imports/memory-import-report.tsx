@@ -16,6 +16,7 @@ import type { ReactElement } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import type { FileProgress } from "@/components/ui/file-progress";
 import { Button } from "@/components/ui/button";
 import { useFailureNotice, type FailureNoticeState } from "@/components/ui/failure-notice";
 import { Box } from "@/components/ui/layout/box";
@@ -53,6 +54,7 @@ export function MemoryImportReport({
   canImport,
   canConfirm,
   links,
+  correctedProgress,
   onPreview,
   onConfirm,
   onCancel,
@@ -69,6 +71,8 @@ export function MemoryImportReport({
   canImport: boolean;
   /** Whether they may also finish this import, which only the person who started it can. */
   canConfirm: boolean;
+  /** How far a corrected file is while `onImportCorrected` runs. */
+  correctedProgress?: FileProgress;
   links: {
     memory: ReactElement;
     /** The entries this import added or changed. */
@@ -202,6 +206,7 @@ export function MemoryImportReport({
           canImport={canImport}
           historyLink={links.history}
           downloading={downloading}
+          correctedProgress={correctedProgress}
           onImportCorrected={onImportCorrected}
           onDownloadSkipped={() => download.start({ run: onDownloadSkipped, failure: stepFailure })}
           failure={stepFailure}

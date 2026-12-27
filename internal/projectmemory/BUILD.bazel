@@ -23,6 +23,8 @@ go_integration_test(
     name = "projectmemory_test",
     srcs = [
         "approvals-at-once_test.go",
+        "draft-writes_benchmark_test.go",
+        "draft-writes_test.go",
         "projectmemory_test.go",
     ],
     embed = [":projectmemory"],

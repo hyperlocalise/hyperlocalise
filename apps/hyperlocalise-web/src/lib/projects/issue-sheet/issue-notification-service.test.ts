@@ -20,7 +20,10 @@ import { afterEach, beforeAll, describe, expect, it } from "vite-plus/test";
 import { createAuthTestFixture } from "@/api/test-auth.fixture";
 import { db, schema } from "@/lib/database/client";
 import { insertJobs } from "@/lib/job-change-events/job-writes";
-import { IssueNotificationService } from "@/lib/projects/issue-sheet/issue-notification-service";
+import {
+  commentExcerpt,
+  IssueNotificationService,
+} from "@/lib/projects/issue-sheet/issue-notification-service";
 import { IssueSheetCommentService } from "@/lib/projects/issue-sheet/issue-sheet-comment-service";
 import { IssueSheetService } from "@/lib/projects/issue-sheet/issue-sheet-service";
 import { IssueSubscriptionService } from "@/lib/projects/issue-sheet/issue-subscription-service";
@@ -89,6 +92,15 @@ async function createProjectWithAssignee() {
     project,
   };
 }
+
+describe("commentExcerpt", () => {
+  it("marks a picture, which would read as a file name", () => {
+    expect(commentExcerpt("Cut off:\n\n![checkout](/api/orgs/acme/files/file_1)")).toBe(
+      "Cut off: 🖼️ checkout",
+    );
+    expect(commentExcerpt("See [the docs](https://example.com)")).toBe("See the docs");
+  });
+});
 
 describe("IssueNotificationService", () => {
   it("skips the actor and notifies the assignee on assign", async () => {

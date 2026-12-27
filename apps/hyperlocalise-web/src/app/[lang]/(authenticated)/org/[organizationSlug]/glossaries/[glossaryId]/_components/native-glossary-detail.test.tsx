@@ -13,7 +13,7 @@
 // @vitest-environment happy-dom
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { IntlProvider } from "react-intl";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
@@ -24,6 +24,7 @@ import { NativeGlossaryDetail } from "./native-glossary-detail";
 
 const mocks = vi.hoisted(() => ({
   getGlossary: vi.fn(),
+  updateGlossary: vi.fn(),
   pageConcepts: vi.fn(),
   deleteConcept: vi.fn(),
   updateTerm: vi.fn(),
@@ -46,6 +47,7 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
     client: {
       glossary: {
         get: mocks.getGlossary,
+        update: mocks.updateGlossary,
         concepts: {
           page: mocks.pageConcepts,
           authors: async () => ({ authors: [] }),
@@ -128,6 +130,37 @@ describe("NativeGlossaryDetail", () => {
     expect(await screen.findByRole("table")).toBeTruthy();
     expect(screen.queryByText("Couldn't load concepts")).toBeNull();
     expect(mocks.pageConcepts).toHaveBeenCalledTimes(2);
+  });
+
+  it("puts the previous icon back when the one picked can't be saved", async () => {
+    const icon = { type: "emoji", emoji: "🎨", color: "blush" };
+    mocks.getGlossary.mockResolvedValue({
+      glossary: { ...nativeGlossary, icon },
+      canContribute: true,
+    });
+    mocks.pageConcepts.mockResolvedValue(conceptsPage);
+    let fail = (_error: Error) => {};
+    mocks.updateGlossary.mockReturnValueOnce(
+      new Promise((_resolve, reject) => {
+        fail = reject;
+      }),
+    );
+    renderDetail();
+
+    const button = await screen.findByRole("button", { name: "Change glossary icon" });
+    const color = () =>
+      button.querySelector<HTMLElement>('[data-slot="project-icon-tile"]')!.dataset.color;
+    expect(color()).toBe("blush");
+    await userEvent.click(button);
+    await userEvent.click(await screen.findByRole("radio", { name: "Mint" }));
+
+    await waitFor(() => expect(color()).toBe("mint"));
+    expect(mocks.updateGlossary).toHaveBeenCalledWith("acme", "glossary-1", {
+      icon: { ...icon, color: "mint" },
+    });
+    fail(outage());
+    expect(await screen.findByText("Couldn't save the glossary icon")).toBeTruthy();
+    expect(color()).toBe("blush");
   });
 
   it("offers a retry when only the concepts fail to load", async () => {

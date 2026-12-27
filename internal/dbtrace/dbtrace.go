@@ -138,6 +138,7 @@ type Pool interface {
 	QueryRow(context.Context, string, ...any) pgx.Row
 	Exec(context.Context, string, ...any) (pgconn.CommandTag, error)
 	Begin(context.Context) (pgx.Tx, error)
+	SendBatch(context.Context, *pgx.Batch) pgx.BatchResults
 }
 
 // Wrap returns inner with every failed query annotated as an *Error.
@@ -170,8 +171,46 @@ func (p tracedPool) Begin(ctx context.Context) (pgx.Tx, error) {
 	return tracedTx{Tx: tx}, nil
 }
 
+// SendBatch annotates the error of the query that failed. All of a batch's queries carry the call
+// site of SendBatch.
+func (p tracedPool) SendBatch(ctx context.Context, batch *pgx.Batch) pgx.BatchResults {
+	return traceBatch(dbCaller(2), batch, func() pgx.BatchResults { return p.inner.SendBatch(ctx, batch) })
+}
+
 type tracedTx struct {
 	pgx.Tx
+}
+
+func (t tracedTx) SendBatch(ctx context.Context, batch *pgx.Batch) pgx.BatchResults {
+	return traceBatch(dbCaller(2), batch, func() pgx.BatchResults { return t.Tx.SendBatch(ctx, batch) })
+}
+
+func traceBatch(caller string, batch *pgx.Batch, send func() pgx.BatchResults) pgx.BatchResults {
+	for _, query := range batch.QueuedQueries {
+		if read := query.Fn; read != nil {
+			meta := dbQueryMeta{caller: caller, sql: query.SQL, argCount: len(query.Arguments), placeholders: sqlPlaceholderCount(query.SQL)}
+			query.Fn = func(results pgx.BatchResults) error { return annotateDB(meta, read(results)) }
+		}
+	}
+	return tracedBatchResults{BatchResults: send(), caller: caller}
+}
+
+type tracedBatchResults struct {
+	pgx.BatchResults
+	caller string
+}
+
+// Close also reports a batch that failed before any query had an answer.
+func (r tracedBatchResults) Close() error {
+	return annotateDB(dbQueryMeta{caller: r.caller, sql: "batch"}, r.BatchResults.Close())
+}
+
+// Tx is the transaction that the batch began, or nil.
+func (r tracedBatchResults) Tx() pgx.Tx {
+	if tx := r.BatchResults.Tx(); tx != nil {
+		return tracedTx{Tx: tx}
+	}
+	return nil
 }
 
 func (t tracedTx) Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error) {

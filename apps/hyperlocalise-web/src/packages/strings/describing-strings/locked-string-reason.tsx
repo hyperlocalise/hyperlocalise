@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { FormattedDate, FormattedMessage } from "react-intl";
+import { useIntl, type IntlShape } from "react-intl";
 
 import { contentEditorLockedStringMessages } from "./locked-string.messages";
 import { contentEditorOutsideTaskMessages } from "./outside-task-badge.messages";
@@ -24,26 +24,43 @@ type ReadOnlySegment = Pick<
   "isLocked" | "lockedBy" | "outsideTask" | "sourceReviewPending"
 >;
 
-/** Why a string can't be translated now, and who locked it when we know. */
-export function LockedStringReason({ segment }: { segment: ReadOnlySegment }) {
+/**
+ * Why a string can't be translated now, as one sentence. A locked string says who locked it when
+ * we know, and otherwise who can unlock it.
+ */
+export function formatLockedStringReason(
+  intl: IntlShape,
+  segment: ReadOnlySegment,
+  canUnlock: boolean,
+): string {
   if (segment.isLocked && segment.lockedBy) {
-    return (
-      <FormattedMessage
-        {...contentEditorLockedStringMessages.lockedBy}
-        values={{
-          name: segment.lockedBy.name,
-          date: <FormattedDate value={segment.lockedBy.at} month="short" day="numeric" />,
-        }}
-      />
+    return intl.formatMessage(contentEditorLockedStringMessages.lockedBy, {
+      name: segment.lockedBy.name,
+      date: intl.formatDate(segment.lockedBy.at, { month: "short", day: "numeric" }),
+    });
+  }
+  if (segment.isLocked) {
+    return intl.formatMessage(
+      canUnlock
+        ? contentEditorLockedStringMessages.lockedBanner
+        : contentEditorLockedStringMessages.lockedAskToUnlock,
     );
   }
-  return (
-    <FormattedMessage
-      {...(segment.isLocked
-        ? contentEditorLockedStringMessages.lockedBanner
-        : segment.sourceReviewPending
-          ? contentEditorSourceReviewMessages.banner
-          : contentEditorOutsideTaskMessages.banner)}
-    />
+  return intl.formatMessage(
+    segment.sourceReviewPending
+      ? contentEditorSourceReviewMessages.banner
+      : contentEditorOutsideTaskMessages.banner,
   );
+}
+
+/** Why a string can't be translated now, and who locked it when we know. */
+export function LockedStringReason({
+  segment,
+  canUnlock = false,
+}: {
+  segment: ReadOnlySegment;
+  /** The person has an Unlock button beside this text. */
+  canUnlock?: boolean;
+}) {
+  return formatLockedStringReason(useIntl(), segment, canUnlock);
 }

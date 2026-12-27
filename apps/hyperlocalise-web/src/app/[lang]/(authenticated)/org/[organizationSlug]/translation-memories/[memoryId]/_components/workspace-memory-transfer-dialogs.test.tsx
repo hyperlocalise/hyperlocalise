@@ -18,6 +18,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { IntlProvider } from "react-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
+import { stubUploadRequests } from "@/test/mocks/stub-upload-requests";
+
 import { WorkspaceExportMemoryDialog } from "./workspace-export-memory-dialog";
 import { WorkspaceImportMemoryDialog } from "./workspace-import-memory-dialog";
 
@@ -130,16 +132,15 @@ function chooseImportFile() {
 }
 
 describe("the import and export dialogs of a memory", () => {
+  let uploads: ReturnType<typeof stubUploadRequests>;
+
   beforeEach(() => {
     vi.clearAllMocks();
     listEntriesMock.mockImplementation(async (_slug, _id, query) => ({
       memoryEntries: [],
       total: query.sourceLocale ? 1 : 1234,
     }));
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => new Response(null, { status: 200 })),
-    );
+    uploads = stubUploadRequests();
   });
 
   afterEach(() => {
@@ -200,7 +201,7 @@ describe("the import and export dialogs of a memory", () => {
       "memory-1",
       expect.objectContaining({ format: "xlsx", byteSize: bytes.length }),
     );
-    const body = vi.mocked(fetch).mock.calls[0]?.[1]?.body as ArrayBuffer;
+    const body = uploads[0]?.body as ArrayBuffer;
     expect(new Uint8Array(body)).toEqual(bytes);
   });
 

@@ -259,10 +259,10 @@ export const releaseReviewDialogMessages = defineMessages({
     description: "Why a string is left out: its translation is not approved",
   },
   reasonWaitingForReviews: {
-    defaultMessage: "Waiting for review tasks",
-    id: "xFqrIW5ctr",
+    defaultMessage: "Waiting for review jobs",
+    id: "NV6N3wz+Wk",
     description:
-      "Why a string is left out: it is approved, but the project also asks for finished review tasks",
+      "Why a string is left out: it is approved, but the project also asks for finished review jobs",
   },
   reasonSourceOutdated: {
     defaultMessage: "Source changed, needs review",

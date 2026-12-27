@@ -25,7 +25,8 @@ import (
 //     "Sheet1!B3".
 //
 // Formulas, numbers, dates, booleans, and cells without letters are never
-// entries. Hidden sheets are skipped.
+// entries. Hidden sheets are skipped. Page headers and footers are entries only
+// when import settings ask for them; see xlsx-headers-footers.go.
 
 const (
 	xlsxSheetSeparator = "!"
@@ -61,6 +62,8 @@ type XLSXEntry struct {
 	Cell      string
 	Comment   string
 	MaxLength int
+	// InlineTags names what each placeholder in Text stands for, in a page header or footer.
+	InlineTags map[string]string
 }
 
 // ParseXLSXLocale returns the entries stored for locale, with layouts chosen
@@ -108,7 +111,7 @@ func ParseXLSXIngestEntriesWithOptions(
 	out := make(map[string]IngestEntry, len(entries))
 	keys := make([]string, 0, len(entries))
 	for _, entry := range entries {
-		out[entry.Key] = IngestEntry{Text: entry.Text, MaxLength: entry.MaxLength, Context: entry.Comment}
+		out[entry.Key] = IngestEntry{Text: entry.Text, MaxLength: entry.MaxLength, Context: entry.Comment, InlineTags: entry.InlineTags}
 		keys = append(keys, entry.Key)
 	}
 	return applyPositionsByKeyOrder(out, keys), nil
@@ -147,6 +150,14 @@ func ReadXLSXEntriesWithOptions(
 			return nil, err
 		}
 		entries = append(entries, sheetEntries...)
+		if opts.HeadersFooters {
+			// A header has no column per language, so a translated copy holds it in place.
+			headerEntries, err := sheet.headerFooterEntries(workbook)
+			if err != nil {
+				return nil, err
+			}
+			entries = append(entries, headerEntries...)
+		}
 	}
 	return entries, nil
 }
@@ -329,11 +340,19 @@ func xlsxEntryRow(entry XLSXEntry) (int, bool) {
 
 // ParseXLSXLocaleWithOptions returns the targetLocale translations a workbook read through
 // opts holds, keyed as ReadXLSXEntriesWithOptions keys its source rows and read from the
-// column MarshalXLSXWithOptions writes targetLocale to. Without an active column scheme it
-// is ParseXLSXLocale.
+// column MarshalXLSXWithOptions writes targetLocale to. Without an active column scheme,
+// columns are found as in ParseXLSXLocale.
 func ParseXLSXLocaleWithOptions(content []byte, sourceLocale, targetLocale string, opts ExcelImportOptions) (map[string]string, error) {
 	if !opts.active() {
-		return ParseXLSXLocale(content, sourceLocale, targetLocale)
+		entries, err := ReadXLSXEntriesWithOptions(content, sourceLocale, targetLocale, opts)
+		if err != nil {
+			return nil, err
+		}
+		values := make(map[string]string, len(entries))
+		for _, entry := range entries {
+			values[entry.Key] = entry.Text
+		}
+		return values, nil
 	}
 	if strings.TrimSpace(sourceLocale) == "" {
 		sourceLocale = targetLocale
@@ -351,6 +370,15 @@ func ParseXLSXLocaleWithOptions(content []byte, sourceLocale, targetLocale strin
 	seenKeys := map[string]struct{}{}
 	out := map[string]string{}
 	for _, sheet := range sheets {
+		if opts.HeadersFooters {
+			entries, err := sheet.headerFooterEntries(workbook)
+			if err != nil {
+				return nil, err
+			}
+			for _, entry := range entries {
+				out[entry.Key] = entry.Text
+			}
+		}
 		entries, columns, err := sheet.entriesForLocale(workbook, sourceLocale, sourceLocale, opts, seenKeys)
 		if err != nil {
 			return nil, err
@@ -415,6 +443,11 @@ func MarshalXLSXWithOptions(
 	}
 	seenKeys := map[string]struct{}{}
 	for _, sheet := range sheets {
+		if opts.HeadersFooters {
+			if err := sheet.marshalHeaderFooter(workbook, values); err != nil {
+				return nil, err
+			}
+		}
 		if opts.active() {
 			if err := sheet.marshalMappedRows(workbook, values, sourceLocale, targetLocale, opts, seenKeys); err != nil {
 				return nil, err

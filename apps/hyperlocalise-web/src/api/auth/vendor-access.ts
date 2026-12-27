@@ -77,6 +77,8 @@ export const VENDOR_API_ROUTES: ReadonlySet<string> = new Set([
   // The file of an open task they own: as uploaded, and its translation in a task language.
   "GET /api/orgs/:organizationSlug/projects/:projectId/assets/:fileId",
   "GET /api/orgs/:organizationSlug/projects/:projectId/files/translations/download",
+  // A picture in the comments of an open task they own. The handler refuses every other file.
+  "GET /api/orgs/:organizationSlug/files/:fileId",
 ]);
 
 export function isVendorApiRoute(method: string, routePattern: string | undefined) {

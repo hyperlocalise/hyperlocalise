@@ -174,6 +174,7 @@ describe("notification settings", () => {
   useE2eBrowser();
 
   // @journey home.settings
+  // @journey home.settings.kind
   it(
     "stop notices about tasks to claim for one person of a team, until turned on again",
     async () => {

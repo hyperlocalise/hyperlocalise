@@ -31,7 +31,11 @@ import { ConnectAgentCard } from "@/packages/workspace/connecting-agents/connect
 import { DeveloperResources } from "@/packages/workspace/connecting-agents/developer-resources";
 
 import { OverviewAssignmentRows } from "./acting-on-work/assignment-rows";
-import { OverviewAttentionRows } from "./acting-on-work/attention-rows";
+import {
+  OverviewAttentionRows,
+  useFailureDismissal,
+  type OverviewFailureDismissal,
+} from "./acting-on-work/attention-rows";
 import { OverviewGetStartedSection } from "./acting-on-work/get-started";
 import { OverviewFigures, personalMetrics, teamMetrics } from "./counting-work/overview-figures";
 import { OverviewGreeting } from "./greeting-people/overview-greeting";
@@ -40,7 +44,7 @@ import { OverviewAutomationRow } from "./listing-work/automation-row";
 import { OverviewProjectRow } from "./listing-work/project-row";
 import { OverviewQueryRow } from "./listing-work/query-row";
 import { OverviewFeed, OverviewSectionHeader } from "./listing-work/section";
-import type { OverviewProjectItem, WorkspaceOverviewSnapshot } from "./overview";
+import type { OverviewProjectItem, OverviewRisk, WorkspaceOverviewSnapshot } from "./overview";
 import { countDueAssignments, formatNextDelivery } from "./overview-format";
 import type { OverviewJobNames, OverviewLinkRenderer, OverviewLinks } from "./overview-links";
 import {
@@ -51,6 +55,8 @@ import {
 } from "./overview-mode";
 import { overviewPageMessages as messages } from "./overview-page.messages";
 import { overviewStateMessages as stateMessages } from "./overview-state.messages";
+
+export type { OverviewFailureDismissal };
 
 const PROGRESS_UNAVAILABLE: OverviewProgressState = { status: "unavailable" };
 
@@ -146,6 +152,8 @@ function overviewSubtitle(mode: OverviewMode, now: number, intl: IntlShape): Rea
   }
 }
 
+const NO_RISKS: readonly OverviewRisk[] = [];
+
 export function OverviewPage({
   overview,
   adaptive,
@@ -157,6 +165,7 @@ export function OverviewPage({
   sectionStatus,
   onNewRequest,
   onHideGetStarted,
+  failureDismissal,
   qaAttentionCard,
   slackConnectCard,
   metricsBackground,
@@ -176,6 +185,8 @@ export function OverviewPage({
   sectionStatus?: OverviewSectionStatuses;
   onNewRequest: () => void;
   onHideGetStarted?: () => void;
+  /** Lets people dismiss a failed job. Left out, failures have no Dismiss button. */
+  failureDismissal?: OverviewFailureDismissal;
   qaAttentionCard?: ReactNode;
   slackConnectCard?: ReactNode;
   /** A picture that fills the space behind the numbers. */
@@ -189,6 +200,11 @@ export function OverviewPage({
 }) {
   const intl = useIntl();
   const { mode, now } = adaptive;
+  const dismissal = useFailureDismissal(
+    mode.kind === "attention" ? mode.risks.items : NO_RISKS,
+    failureDismissal,
+  );
+  const showsAttention = mode.kind === "attention" || dismissal.hasDismissed;
   const metricsStatus = resolveSectionStatus(sectionStatus?.metrics, isLoading, isError);
   const automationsMetricVisible =
     automationsEnabled && (metricsStatus.isLoading || overview.metrics.automations !== null);
@@ -434,7 +450,7 @@ export function OverviewPage({
         </>
       ) : null}
 
-      {mode.kind === "attention" || (mode.kind === "default" && mode.attentionFailed) ? (
+      {showsAttention || (mode.kind === "default" && mode.attentionFailed) ? (
         <Rows
           tagName="section"
           spacing="1.5u"
@@ -446,9 +462,9 @@ export function OverviewPage({
             hrefLabel={intl.formatMessage(messages.viewJobs)}
             renderLink={renderLink}
           />
-          {mode.kind === "attention" ? (
+          {showsAttention ? (
             <OverviewAttentionRows
-              risks={mode.risks.items}
+              dismissal={dismissal}
               canManageJobs={canManageJobs}
               now={now}
               jobNames={jobNames}

@@ -36,19 +36,19 @@ export const costsTabMessages = defineMessages({
     description: "Costs card and column: AI charged by Hyperlocalise",
   },
   aiDetail: {
-    id: "lBFv+UuzDN",
-    defaultMessage: "Charged AI calls, on tasks and outside them",
+    id: "dcf5Bp0amz",
+    defaultMessage: "Charged AI calls, on jobs and outside them",
     description: "Detail under the AI card",
   },
   aiOnTasks: {
-    id: "FLtvo0/uV8",
-    defaultMessage: "AI on tasks",
-    description: "Costs column: AI charged on tasks",
+    id: "7ZBA9L0cS8",
+    defaultMessage: "AI on jobs",
+    description: "Costs column: AI charged on jobs",
   },
   aiOutsideTasks: {
-    id: "xlxoUp+bTs",
-    defaultMessage: "AI outside tasks",
-    description: "Costs column: AI charged with no task, such as content editor suggestions",
+    id: "5DHeO/MvZb",
+    defaultMessage: "AI outside jobs",
+    description: "Costs column: AI charged with no job, such as content editor suggestions",
   },
   outsideProjects: {
     id: "+HCaUIpawr",

@@ -5,21 +5,40 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 )
 
-type memoryLookup struct {
-	releases map[string]*Release
+type release struct {
+	Manifest []byte
+	Contents map[string]map[string]string
+	Format   string
 }
 
-func (m memoryLookup) LatestUnrevoked(_ context.Context, hash string) (*Release, error) {
-	release, ok := m.releases[hash]
+type memoryLookup struct {
+	releases map[string]*release
+}
+
+func (m memoryLookup) Manifest(_ context.Context, hash string) ([]byte, error) {
+	found, ok := m.releases[hash]
 	if !ok {
 		return nil, ErrNotFound
 	}
-	return release, nil
+	return found.Manifest, nil
+}
+
+func (m memoryLookup) Content(_ context.Context, hash, locale, path string) (string, string, error) {
+	found, ok := m.releases[hash]
+	if !ok {
+		return "", "", ErrNotFound
+	}
+	body, ok := found.Contents[locale][path]
+	if !ok {
+		return "", "", ErrNotFound
+	}
+	return body, found.Format, nil
 }
 
 func TestServeManifestAndContent(t *testing.T) {
@@ -31,7 +50,7 @@ func TestServeManifestAndContent(t *testing.T) {
 		"languages":      []string{"fr-FR"},
 	})
 	require.NoError(t, err)
-	handler := NewHandler(memoryLookup{releases: map[string]*Release{
+	handler := NewHandler(memoryLookup{releases: map[string]*release{
 		hash: {
 			Manifest: manifest,
 			Format:   "json",
@@ -56,7 +75,7 @@ func TestServeManifestAndContent(t *testing.T) {
 }
 
 func TestUnknownHashIsNotFound(t *testing.T) {
-	handler := NewHandler(memoryLookup{releases: map[string]*Release{}})
+	handler := NewHandler(memoryLookup{releases: map[string]*release{}})
 	mux := http.NewServeMux()
 	handler.Register(mux)
 	rec := httptest.NewRecorder()
@@ -69,13 +88,15 @@ type errorLookup struct {
 	err error
 }
 
-func (e errorLookup) LatestUnrevoked(context.Context, string) (*Release, error) {
-	return nil, e.err
+func (e errorLookup) Manifest(context.Context, string) ([]byte, error) { return nil, e.err }
+
+func (e errorLookup) Content(context.Context, string, string, string) (string, string, error) {
+	return "", "", e.err
 }
 
 func TestServeOTAEdgeCases(t *testing.T) {
 	hash := "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-	handler := NewHandler(memoryLookup{releases: map[string]*Release{
+	handler := NewHandler(memoryLookup{releases: map[string]*release{
 		hash: {
 			Manifest: nil,
 			Format:   "android_xml",
@@ -151,4 +172,35 @@ func TestOTAContentType(t *testing.T) {
 	require.Equal(t, "application/xml; charset=utf-8", contentType("android-xml"))
 	require.Equal(t, "text/plain; charset=utf-8", contentType("ios_strings"))
 	require.Equal(t, "application/json; charset=utf-8", contentType("json"))
+}
+
+func TestOTASendsUnchangedFilesOnce(t *testing.T) {
+	hash := "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+	files := map[string]string{"a.json": `{"hi":"Bonjour"}`}
+	mux := http.NewServeMux()
+	NewHandler(memoryLookup{releases: map[string]*release{
+		hash: {Manifest: []byte(`{"files":[]}`), Format: "json", Contents: map[string]map[string]string{"fr-FR": files}},
+	}}).Register(mux)
+	get := func(path, ifNoneMatch string) *httptest.ResponseRecorder {
+		r := httptest.NewRequest(http.MethodGet, "/ota/"+hash+path, nil)
+		r.Header.Set("If-None-Match", ifNoneMatch)
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, r)
+		return rec
+	}
+	for _, path := range []string{"/manifest.json", "/content/fr-FR/a.json"} {
+		tag := get(path, `"other"`).Header().Get("ETag")
+		require.NotEmpty(t, tag)
+		for _, held := range []string{tag, `"other", ` + tag, strings.TrimPrefix(tag, "W/"), "*"} {
+			unchanged := get(path, held)
+			require.Equal(t, http.StatusNotModified, unchanged.Code, held)
+			require.Empty(t, unchanged.Body.String())
+			require.Equal(t, tag, unchanged.Header().Get("ETag"))
+		}
+	}
+	tag := get("/content/fr-FR/a.json", "").Header().Get("ETag")
+	files["a.json"] = `{"hi":"Salut"}`
+	changed := get("/content/fr-FR/a.json", tag)
+	require.Equal(t, http.StatusOK, changed.Code)
+	require.Equal(t, `{"hi":"Salut"}`, changed.Body.String())
 }

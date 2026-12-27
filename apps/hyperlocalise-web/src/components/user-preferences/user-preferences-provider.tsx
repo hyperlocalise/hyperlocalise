@@ -39,7 +39,7 @@ import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import {
   USER_PREFERENCES_QUERY_KEY,
   buildDefaultUserPreferences,
-  formattingLocaleForHourCycle,
+  formattingLocaleForPreferences,
   parseUserPreferences,
   type UserPreferences,
 } from "@/lib/user-preferences/user-preferences";
@@ -251,7 +251,7 @@ export function UserPreferencesProvider({ children }: { children: ReactNode }) {
 
   // Same locale as the parent I18nProvider (a locale change navigates), so reuse its catalog.
   const messagesCatalog = intl.messages;
-  const formattingLocale = formattingLocaleForHourCycle(locale, preferences.hourCycle);
+  const formattingLocale = formattingLocaleForPreferences(locale, preferences);
 
   return (
     <UserPreferencesContext.Provider value={value}>

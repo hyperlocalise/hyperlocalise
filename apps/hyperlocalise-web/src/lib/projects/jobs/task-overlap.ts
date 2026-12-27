@@ -50,7 +50,7 @@ export function stringsInActiveTaskError(jobIds: string[]): StringsInActiveTaskE
   return {
     code: STRINGS_IN_ACTIVE_TASK_CODE,
     message:
-      "Some of these strings are already in an unfinished task for the same step and language. Finish or cancel that task first.",
+      "Some of these strings are already in an unfinished job for the same step and language. Finish or cancel that job first.",
     details: { jobIds },
   };
 }

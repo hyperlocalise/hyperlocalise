@@ -54,8 +54,8 @@ export const availabilityMessages = defineMessages({
   },
   explanation: {
     defaultMessage:
-      "People in all your workspaces see this when they give out work. While you are away, no task is assigned to you automatically. The tasks you already have stay yours.",
-    id: "CX3T2Ncu7J",
+      "People in all your workspaces see this when they give out work. While you are away, no job is assigned to you automatically. The jobs you already have stay yours.",
+    id: "ciBxzBjKqJ",
     description: "Text under the title of the availability dialog",
   },
   kind: {

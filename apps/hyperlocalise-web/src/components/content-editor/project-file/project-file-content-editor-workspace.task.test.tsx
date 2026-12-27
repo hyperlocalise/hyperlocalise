@@ -12,6 +12,7 @@
  */
 // @vitest-environment happy-dom
 import { cleanup, waitFor } from "@testing-library/react";
+import type { ComponentProps } from "react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { useSegmentActivityOpener } from "@/packages/content-editor/viewing-activity/activity-opener";
@@ -32,82 +33,102 @@ import { ProjectFileContentEditorWorkspace } from "./project-file-content-editor
  * and records every other request, so a save that still asks for something closed fails here.
  */
 
-const { calls, closedCalls, goSvcClient, container, queueExtras, validated } = vi.hoisted(() => {
-  const calls: string[] = [];
-  const closedCalls: string[] = [];
-  const container: {
-    props: Record<string, never> | null;
-    hasHistory: boolean;
-    questions: ContentEditorStringQuestions | null;
-  } = {
-    props: null,
-    hasHistory: false,
-    questions: null,
-  };
-  const queueExtras: { value: Record<string, unknown> } = { value: {} };
-  const validated: { modes: string[] | null; maxLength?: number } = { modes: null };
-  type Query = { sourcePath: string; targetLocale: string; limit: number };
-  const open: Record<string, (...args: never[]) => Promise<unknown>> = {
-    "cat.queue": async (_organizationSlug: string, _projectId: string, query: Query) => ({
-      contentEditorQueue: {
-        sourcePath: query.sourcePath,
-        filename: query.sourcePath,
-        provider: null,
-        targetLocale: query.targetLocale,
-        canEditTranslations: true,
-        truncated: false,
-        segments: [
-          {
-            externalStringId: "a-1",
-            key: "key.a-1",
-            sourceText: "Source a-1",
-            context: null,
-            type: "text",
-            sourcePath: query.sourcePath,
+const { calls, closedCalls, goSvcClient, container, queueExtras, referenceFiles, validated } =
+  vi.hoisted(() => {
+    const calls: string[] = [];
+    const closedCalls: string[] = [];
+    const container: {
+      props: Record<string, never> | null;
+      hasHistory: boolean;
+      questions: ContentEditorStringQuestions | null;
+    } = {
+      props: null,
+      hasHistory: false,
+      questions: null,
+    };
+    const queueExtras: { value: Record<string, unknown> } = { value: {} };
+    const referenceFiles: { value: { id: string }[] } = { value: [] };
+    const validated: { modes: string[] | null; maxLength?: number } = { modes: null };
+    type Query = { sourcePath: string; targetLocale: string; limit: number };
+    const open: Record<string, (...args: never[]) => Promise<unknown>> = {
+      "cat.queue": async (_organizationSlug: string, _projectId: string, query: Query) => ({
+        contentEditorQueue: {
+          sourcePath: query.sourcePath,
+          filename: query.sourcePath,
+          provider: null,
+          targetLocale: query.targetLocale,
+          canEditTranslations: true,
+          truncated: false,
+          segments: [
+            {
+              externalStringId: "a-1",
+              key: "key.a-1",
+              sourceText: "Source a-1",
+              context: null,
+              type: "text",
+              sourcePath: query.sourcePath,
+            },
+          ],
+          pagination: {
+            offset: 0,
+            limit: query.limit,
+            returnedCount: 1,
+            totalCount: 1,
+            hasMore: false,
           },
-        ],
-        pagination: {
-          offset: 0,
-          limit: query.limit,
-          returnedCount: 1,
-          totalCount: 1,
-          hasMore: false,
+          ...queueExtras.value,
         },
-        ...queueExtras.value,
+      }),
+      "cat.targets": async () => ({ targets: [] }),
+      "cat.segmentQuestions": async () => ({ questions: [], canAsk: true }),
+      "cat.askQuestion": async (
+        _org: string,
+        _project: string,
+        segmentId: string,
+        body: never,
+      ) => ({
+        question: { ...(body as object), id: segmentId },
+      }),
+      "job.listReferenceFiles": async () => ({ files: referenceFiles.value }),
+      "cat.segmentComments": async () => ({ comments: [] }),
+      "cat.validateSegment": async (body: { modes: string[]; maxLength?: number }) => {
+        validated.modes = body.modes;
+        validated.maxLength = body.maxLength;
+        return { checks: [] };
       },
-    }),
-    "cat.targets": async () => ({ targets: [] }),
-    "cat.segmentQuestions": async () => ({ questions: [], canAsk: true }),
-    "cat.askQuestion": async (_org: string, _project: string, segmentId: string, body: never) => ({
-      question: { ...(body as object), id: segmentId },
-    }),
-    "cat.segmentComments": async () => ({ comments: [] }),
-    "cat.validateSegment": async (body: { modes: string[]; maxLength?: number }) => {
-      validated.modes = body.modes;
-      validated.maxLength = body.maxLength;
-      return { checks: [] };
-    },
-    "cat.saveTranslation": async (_organizationSlug: string, _projectId: string, body: never) => ({
-      translation: { ...(body as object), status: "draft" },
-    }),
-  };
-  const fake = (path: string[]): unknown =>
-    new Proxy(() => undefined, {
-      get: (_target, property) =>
-        typeof property === "string" ? fake([...path, property]) : undefined,
-      apply: (_target, _self, args) => {
-        const name = path.join(".");
-        calls.push(name);
-        const handler = open[name];
-        if (handler) {
-          return handler(...(args as never[]));
-        }
-        closedCalls.push(name);
-        return Promise.reject(new Error(`closed to a task owner: ${name}`));
-      },
-    });
-  return { calls, closedCalls, goSvcClient: fake([]), container, queueExtras, validated };
-});
+      "cat.saveTranslation": async (
+        _organizationSlug: string,
+        _projectId: string,
+        body: never,
+      ) => ({
+        translation: { ...(body as object), status: "draft" },
+      }),
+    };
+    const fake = (path: string[]): unknown =>
+      new Proxy(() => undefined, {
+        get: (_target, property) =>
+          typeof property === "string" ? fake([...path, property]) : undefined,
+        apply: (_target, _self, args) => {
+          const name = path.join(".");
+          calls.push(name);
+          const handler = open[name];
+          if (handler) {
+            return handler(...(args as never[]));
+          }
+          closedCalls.push(name);
+          return Promise.reject(new Error(`closed to a task owner: ${name}`));
+        },
+      });
+    return {
+      calls,
+      closedCalls,
+      goSvcClient: fake([]),
+      container,
+      queueExtras,
+      referenceFiles,
+      validated,
+    };
+  });
 
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
   useGoSvcClient: () => ({ client: goSvcClient, loading: false }),
@@ -145,7 +166,14 @@ type SaveTranslation = (
   text: string,
 ) => Promise<void>;
 
-async function openEditor(taskScoped: boolean, taskAiSuggestionAllowed = false) {
+async function openEditor(
+  taskScoped: boolean,
+  taskAiSuggestionAllowed = false,
+  from: Pick<
+    ComponentProps<typeof ProjectFileContentEditorWorkspace>,
+    "jobId" | "initialQueueAdvanced"
+  > = {},
+) {
   renderWithContentEditorProviders(
     <ContentEditorWorkspaceProvider
       initialState={createContentEditorLoadingWorkspaceState({
@@ -164,6 +192,7 @@ async function openEditor(taskScoped: boolean, taskAiSuggestionAllowed = false) 
         layout="fullscreen"
         taskScoped={taskScoped}
         taskAiSuggestionAllowed={taskAiSuggestionAllowed}
+        {...from}
       />
     </ContentEditorWorkspaceProvider>,
   );
@@ -182,6 +211,7 @@ afterEach(() => {
   container.hasHistory = false;
   container.questions = null;
   queueExtras.value = {};
+  referenceFiles.value = [];
   validated.modes = null;
   validated.maxLength = undefined;
 });
@@ -296,5 +326,37 @@ describe("the editor for someone here through a task", () => {
     ).rejects.toThrow();
     expect(closedCalls).toContain("qaReport.project.list");
     expect(calls).not.toContain("cat.saveTranslation");
+  });
+});
+
+describe("the reference files of the job the editor was opened from", () => {
+  it.each([
+    ["a task", true, { jobId: "job_1" }],
+    ["a job's page", false, { jobId: "job_1" }],
+    ["a job made of strings", false, { initialQueueAdvanced: { jobId: "job_1" } }],
+  ])("are there from %s", async (_name, taskScoped, from) => {
+    referenceFiles.value = [{ id: "file_1" }, { id: "file_2" }];
+    await openEditor(taskScoped, false, from);
+
+    await waitFor(() =>
+      expect(container.props).toMatchObject({
+        referenceFilesJobId: "job_1",
+        referenceFileCount: 2,
+      }),
+    );
+  });
+
+  it("have no panel when the job has none", async () => {
+    await openEditor(true, false, { jobId: "job_1" });
+
+    await waitFor(() => expect(calls).toContain("job.listReferenceFiles"));
+    expect(container.props).toMatchObject({ referenceFilesJobId: null });
+  });
+
+  it("are not asked for when the editor was opened from the project", async () => {
+    await openEditor(false);
+
+    expect(container.props).toMatchObject({ referenceFilesJobId: null });
+    expect(calls).not.toContain("job.listReferenceFiles");
   });
 });

@@ -184,7 +184,7 @@ describe("summarizeStep", () => {
     ]);
   });
 
-  it("says how an Assign task step divides its work and who gets it", () => {
+  it("says how an Assign job step divides its work and who gets it", () => {
     const task = {
       ...config("action.create_task"),
       scope: {
@@ -199,7 +199,7 @@ describe("summarizeStep", () => {
     expect(summarizeStep(intl, task, lookups()).rows).toEqual([
       { label: "Files", value: "From this run", needsChoice: false },
       { label: "Languages", value: "All languages", needsChoice: false },
-      { label: "One task for", value: "Each file" },
+      { label: "One job for", value: "Each file" },
       { label: "Assignee", value: "By rules" },
       { label: "Due", value: "No due date" },
     ]);

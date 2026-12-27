@@ -47,13 +47,13 @@ export const workScopeMessages = defineMessages({
   },
   verbPostEdit: {
     defaultMessage: "Post-edit",
-    id: "Mn5FxhdXFD",
-    description: "First word of the sentence saying what a post-editing task step works on",
+    id: "iNrfMh9lhO",
+    description: "First word of the sentence saying what a post-editing job step works on",
   },
   verbProofread: {
     defaultMessage: "Proofread",
-    id: "5sOj7ewPzh",
-    description: "First word of the sentence saying what a proofreading task step works on",
+    id: "Qr0mamEMTc",
+    description: "First word of the sentence saying what a proofreading job step works on",
   },
   verbCount: {
     defaultMessage: "Count",
@@ -66,8 +66,8 @@ export const workScopeMessages = defineMessages({
     description: "First word of the sentence saying what a QA step works on",
   },
   verbApplyTemplate: {
-    defaultMessage: "Make the template's tasks for",
-    id: "GMIfBmIlbV",
+    defaultMessage: "Make the template's jobs for",
+    id: "hBN8f4TxZF",
     description:
       "First words of the sentence saying what an Apply job template step works on, followed by the files and languages",
   },
@@ -753,104 +753,104 @@ export const workScopeMessages = defineMessages({
     description: "Hint beside the button that turns on the What line",
   },
   splitLabel: {
-    defaultMessage: "One task for",
-    id: "8rp9jhOphi",
+    defaultMessage: "One job for",
+    id: "aFgxdx9kR8",
     description:
-      "Label of the choice of how an Assign task step divides its work into tasks, and of that row on the step's card",
+      "Label of the choice of how an Assign job step divides its work into jobs, and of that row on the step's card",
   },
   splitLanguage: {
     defaultMessage: "Each language",
-    id: "pIQQajJI4J",
-    description: "How work is divided into tasks: one per language",
+    id: "H4vwNtDyUd",
+    description: "How work is divided into jobs: one per language",
   },
   splitFile: {
     defaultMessage: "Each file",
-    id: "pxtCiByluY",
-    description: "How work is divided into tasks: one per file",
+    id: "1k+EdkwQQr",
+    description: "How work is divided into jobs: one per file",
   },
   splitFileAndLanguage: {
     defaultMessage: "Each file and language",
-    id: "T7W/kLyECv",
-    description: "How work is divided into tasks: one per file in each language",
+    id: "RZcy/O3eAg",
+    description: "How work is divided into jobs: one per file in each language",
   },
   splitAll: {
     defaultMessage: "Everything together",
-    id: "np79uQ9FPd",
-    description: "How work is divided into tasks: a single task",
+    id: "R9qlER9Iux",
+    description: "How work is divided into jobs: a single job",
   },
   splitLanguageHint: {
-    defaultMessage: "One task per language holds all the files.",
-    id: "uxwrdXkar4",
-    description: "Explains one task per language",
+    defaultMessage: "One job per language holds all the files.",
+    id: "PpU6Yd7eOM",
+    description: "Explains one job per language",
   },
   splitFileHint: {
-    defaultMessage: "One task per file covers every chosen language.",
-    id: "NhI46ZfDT+",
-    description: "Explains one task per file",
+    defaultMessage: "One job per file covers every chosen language.",
+    id: "6GC2UwnZ2Q",
+    description: "Explains one job per file",
   },
   splitFileAndLanguageHint: {
-    defaultMessage: "One task for every file in every language.",
-    id: "DklD5SW2SF",
-    description: "Explains one task per file and language",
+    defaultMessage: "One job for every file in every language.",
+    id: "J6ydvjvswB",
+    description: "Explains one job per file and language",
   },
   splitAllHint: {
-    defaultMessage: "A single task for all of it.",
-    id: "7YAxyNolfZ",
-    description: "Explains one task for everything",
+    defaultMessage: "A single job for all of it.",
+    id: "SHufQYPN2j",
+    description: "Explains one job for everything",
   },
   makesTasks: {
     defaultMessage:
-      "{count, plural, =0 {Makes no tasks right now} one {Makes # task} other {Makes # tasks}}",
-    id: "5IZxInMMzn",
-    description: "How many tasks the step would make of what it covers now",
+      "{count, plural, =0 {Makes no jobs right now} one {Makes # job} other {Makes # jobs}}",
+    id: "gzbILS6s/8",
+    description: "How many jobs the step would make of what it covers now",
   },
   makesTasksAtMost: {
     defaultMessage:
-      "{count, plural, =0 {Makes no tasks right now} one {Makes up to # task} other {Makes up to # tasks}}",
-    id: "7SGV5ecsMm",
+      "{count, plural, =0 {Makes no jobs right now} one {Makes up to # job} other {Makes up to # jobs}}",
+    id: "hK14H8QiHN",
     description:
-      "How many tasks the step would make at most, when a file without chosen strings gets no task",
+      "How many jobs the step would make at most, when a file without chosen strings gets no job",
   },
   perFileVendor: {
-    defaultMessage: "Vendors get one task for each file.",
-    id: "7rC21JTCsD",
+    defaultMessage: "Vendors get one job for each file.",
+    id: "y5JWZkxxdN",
     description:
-      "Note under how an Assign task step divides work: a task for a vendor team or person is opened once per file",
+      "Note under how an Assign job step divides work: a job for a vendor team or person is opened once per file",
   },
   claimAccessNote: {
     defaultMessage:
-      "A task that covers several files can only be claimed by people who can work in the project.",
-    id: "PbURm+SrgT",
+      "A job that covers several files can only be claimed by people who can work in the project.",
+    id: "hx80qHOzdh",
     description:
-      "Note under who an Assign task step's tasks are for, when people claim them or one is picked",
+      "Note under who an Assign job step's jobs are for, when people claim them or one is picked",
   },
   modeRules: {
     defaultMessage: "Choose by rules",
-    id: "ZCWyHAwtR1",
+    id: "q8kS5bqqyO",
     description:
-      "Choice of who gets an Assign task step's tasks: a rule table picks a person per task",
+      "Choice of who gets an Assign job step's jobs: a rule table picks a person per job",
   },
   rulesLabel: {
-    defaultMessage: "Who gets which tasks",
-    id: "3j5ZAo53+F",
-    description: "Label of the rule table of an Assign task step",
+    defaultMessage: "Who gets which jobs",
+    id: "6DQjIFIrS2",
+    description: "Label of the rule table of an Assign job step",
   },
   rulesHint: {
     defaultMessage:
-      "For each task, the first rule that covers its languages gives it to one of its people.",
-    id: "GfTgHXIayD",
-    description: "Hint above the rule table of an Assign task step",
+      "For each job, the first rule that covers its languages gives it to one of its people.",
+    id: "3RDvDWtVtU",
+    description: "Hint above the rule table of an Assign job step",
   },
   rulesFallback: {
     defaultMessage: "Everyone else",
-    id: "QQVqcP+zex",
-    description: "Label of the people who get tasks no rule covers",
+    id: "tudcQq2gyJ",
+    description: "Label of the people who get jobs no rule covers",
   },
   rulesFallbackHint: {
     defaultMessage:
-      "Who gets a task that no rule covers. With nobody here, such a task stops the run.",
-    id: "4aFf6tJRr4",
-    description: "Hint for the people who get tasks no rule covers",
+      "Who gets a job that no rule covers. With nobody here, such a job stops the run.",
+    id: "nefk/++4VY",
+    description: "Hint for the people who get jobs no rule covers",
   },
   rulesStrategy: {
     defaultMessage: "When a rule has several people",
@@ -864,18 +864,18 @@ export const workScopeMessages = defineMessages({
   },
   afterLabel: {
     defaultMessage: "Opens after",
-    id: "uWPYG/w1aC",
-    description: "Label of the choice of what an Assign task step's tasks wait for",
+    id: "lpBkrkL/s6",
+    description: "Label of the choice of what an Assign job step's jobs wait for",
   },
   afterNone: {
     defaultMessage: "Straight away",
-    id: "VedB3EzeDo",
-    description: "Choice: the tasks open as soon as they are made",
+    id: "HylS4dU86R",
+    description: "Choice: the jobs open as soon as they are made",
   },
   afterStep: {
     defaultMessage: "After {step} is done",
-    id: "+qjb75f4Q4",
-    description: "Choice: the tasks open when an earlier step's work is done; step is its name",
+    id: "HWf5LqtDEb",
+    description: "Choice: the jobs open when an earlier step's work is done; step is its name",
   },
   afterStepHint: {
     defaultMessage: "After {step} is done, for the same file and language.",
@@ -884,33 +884,33 @@ export const workScopeMessages = defineMessages({
   },
   afterCustom: {
     defaultMessage: "Something else",
-    id: "5KEi/sAQt0",
-    description: "Choice: the tasks wait for a job named by a typed value",
+    id: "k8CTTAppK2",
+    description: "Choice: the jobs wait for a job named by a typed value",
   },
   afterNoneHint: {
-    defaultMessage: "Tasks open as soon as this step makes them.",
-    id: "0LpwRJra2i",
-    description: "Explains tasks opening straight away",
+    defaultMessage: "Jobs open as soon as this step makes them.",
+    id: "c5FQRxeC7D",
+    description: "Explains jobs opening straight away",
   },
   afterStepNamed: {
     defaultMessage: "{title} ({detail})",
-    id: "DC4C5UQhuw",
+    id: "0wumcMZTkd",
     description:
-      "An earlier step named with a detail that tells it apart, such as Assign task (Post-edit)",
+      "An earlier step named with a detail that tells it apart, such as Assign job (Post-edit)",
   },
   cardWhoRules: {
     defaultMessage: "By rules",
-    id: "N7TZf54mfg",
-    description: "Assignee row on an Assign task card when rules choose who",
+    id: "o9kZJpTTbf",
+    description: "Assignee row on an Assign job card when rules choose who",
   },
   cardWhoClaim: {
     defaultMessage: "Whoever claims it",
-    id: "ZMr3TKu5D9",
-    description: "Assignee row on an Assign task card when people claim the tasks",
+    id: "K1uQniZA38",
+    description: "Assignee row on an Assign job card when people claim the jobs",
   },
   cardWhoAuto: {
     defaultMessage: "Picked automatically",
-    id: "IZp2vXWu6P",
-    description: "Assignee row on an Assign task card when a person is picked from a group",
+    id: "c5UackhjSu",
+    description: "Assignee row on an Assign job card when a person is picked from a group",
   },
 });

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -20,6 +21,12 @@ const stringsPerFile = 100
 // with French and German translations. Every tenth string has no translation, and half of the
 // others are approved. Neighbouring files repeat some source texts, as real projects do.
 func seedLargeProject(tb testing.TB, scope *testenv.Scope, stringCount int) {
+	tb.Helper()
+	seedLargeProjectFiles(tb, scope, stringCount, stringsPerFile)
+}
+
+// seedLargeProjectFiles is seedLargeProject with another number of strings in each file.
+func seedLargeProjectFiles(tb testing.TB, scope *testenv.Scope, stringCount, stringsPerFile int) {
 	tb.Helper()
 	exec := func(sql string, args ...any) {
 		tb.Helper()
@@ -56,14 +63,21 @@ func seedLargeProject(tb testing.TB, scope *testenv.Scope, stringCount int) {
 // them. The entries are the same on every run.
 func seedLargeMemory(tb testing.TB, scope *testenv.Scope, entryCount int) string {
 	tb.Helper()
+	return seedMemoryOfWords(tb, scope, entryCount, 20_000)
+}
+
+// seedMemoryOfWords is seedLargeMemory with sources of about vocabulary different words. The fewer
+// there are, the more entries share words with a string.
+func seedMemoryOfWords(tb testing.TB, scope *testenv.Scope, entryCount, vocabulary int) string {
+	tb.Helper()
 	memoryID := scope.MustMemory(tb, "", "Large TM")
 	mustAttachMemory(tb, scope, scope.ProjectID, memoryID)
 	_, err := scope.Pool.Exec(tb.Context(), `
 		with vocabulary as materialized (
 			select rank, translate(left(md5(rank::text), 2 + least(9, ln(rank + 1)::int)), '0123456789', 'ghijklmnop') as word
-			from generate_series(0, 20000) rank
+			from generate_series(0, $4::int) rank
 		), picks as (
-			select n, i, floor(20000 * power((hashtext(n || ':' || i) & 1048575) / 1048576.0, 4))::int as rank
+			select n, i, floor($4::int * power((hashtext(n || ':' || i) & 1048575) / 1048576.0, 4))::int as rank
 			from generate_series(1, $3::int) n
 			cross join generate_series(1, 20) i
 			where i <= 4 + (n * 7919::bigint) % 17
@@ -77,7 +91,7 @@ func seedLargeMemory(tb testing.TB, scope *testenv.Scope, entryCount int) string
 			provenance, created_by_user_id, metadata
 		)
 		select $1, 'en', 'fr', source, source, 'x' || n, 'manual', $2, jsonb_build_object('segmentKey', 'key.' || n)
-		from sources`, memoryID, scope.UserID, entryCount)
+		from sources`, memoryID, scope.UserID, entryCount, vocabulary)
 	require.NoError(tb, err)
 	return memoryID
 }
@@ -91,8 +105,24 @@ var editorListRequests = []struct{ name, query string }{
 	{"search", "sourcePath=*&search=settings"},
 	{"sort by untranslated", "sourcePath=*&queueSort=untranslated_first"},
 	{"sort by last updated", "sourcePath=*&queueSort=updated_desc"},
+	{"sort by source text", "sourcePath=*&queueSort=source_text_asc"},
+	{"sort by translation", "sourcePath=*&queueSort=target_text_asc"},
+	{"sort by translation length", "sourcePath=*&queueSort=target_length_desc"},
+	{"group and sort by translation", "sourcePath=*&grouped=true&queueSort=target_text_asc"},
 	{"filter by untranslated", "sourcePath=*&queueFilter=untranslated"},
 	{"search whole words", "sourcePath=*&search=settings&queueAdvanced=" + url.QueryEscape(`{"wholeWord":true}`)},
+	{"filter by repeated", "sourcePath=*&queueAdvanced=" + url.QueryEscape(`{"repetitions":"repeated"}`)},
+	{"filter by not repeated", "sourcePath=*&queueAdvanced=" + url.QueryEscape(`{"repetitions":"not_repeated"}`)},
+	{"filter by only numbers", "sourcePath=*&queueAdvanced=" + url.QueryEscape(`{"numbers":"only"}`)},
+	{"filter by not only numbers", "sourcePath=*&queueAdvanced=" + url.QueryEscape(`{"numbers":"not_only"}`)},
+	{"match any filter", "sourcePath=*&queueFilter=untranslated&queueAdvanced=" + url.QueryEscape(`{"match":"any","comments":"with","statuses":["needs_review"],"qaIssues":"with"}`)},
+}
+
+// editorScrollRequests are lists that the editor reads on from the last string it has.
+var editorScrollRequests = []struct{ name, query string }{
+	{"all files", "sourcePath=*"},
+	{"search", "sourcePath=*&search=settings"},
+	{"filter by untranslated", "sourcePath=*&queueFilter=untranslated"},
 	{"match any filter", "sourcePath=*&queueFilter=untranslated&queueAdvanced=" + url.QueryEscape(`{"match":"any","comments":"with","statuses":["needs_review"],"qaIssues":"with"}`)},
 }
 
@@ -106,6 +136,61 @@ func editorListPath(scope *testenv.Scope, query string, stringCount int) string 
 // maxStatementsForARead is above what any request below needs, and below one query for each file
 // or for each string of a page.
 const maxStatementsForARead = 25
+
+// maxRoundTripsForAList is how often an unfiltered list waits for the database. The reads that do
+// not need each other's rows go together, because go-svc reaches the database across a network.
+const maxRoundTripsForAList = 9
+
+func TestOpeningAListTakesFewRoundTrips(t *testing.T) {
+	const stringCount = 2 * stringsPerFile
+	editor, scope := editorCatTestAPI(t, "admin")
+	seedLargeProject(t, scope, stringCount)
+	pool, statements := testenv.PoolWithConnections(t, goSvcMaxDBConns)
+	editor.Pool = pool
+	for _, query := range []string{"sourcePath=files/0.json", "sourcePath=*"} {
+		count := statements.During(func() {
+			rec := editorCatRequestScope(editor, scope, http.MethodGet, editorListPath(scope, query, stringCount), "")
+			require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		})
+		require.LessOrEqual(t, count.RoundTrips, maxRoundTripsForAList, query)
+	}
+}
+
+// A page far from the start is found another way, and must continue where the page before it ended.
+func TestDeepPageContinuesTheList(t *testing.T) {
+	const stringCount, overlap = editorCatDeepOffset + 30, 20
+	for _, shape := range []struct {
+		name, sourcePath string
+		inFile           int
+	}{
+		{"all files", "*", stringsPerFile},
+		{"one file", "files/0.json", stringCount},
+	} {
+		t.Run(shape.name, func(t *testing.T) {
+			editor, scope := editorCatTestAPI(t, "admin")
+			seedLargeProjectFiles(t, scope, stringCount, shape.inFile)
+			page := func(offset int) (keys []string, total int) {
+				rec := editorCatRequestScope(editor, scope, http.MethodGet,
+					editorListPath(scope, fmt.Sprintf("sourcePath=%s&limit=50&offset=%d", shape.sourcePath, offset), stringCount), "")
+				require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+				var body struct {
+					ContentEditorQueue editorCatQueueFile `json:"contentEditorQueue"`
+				}
+				require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+				for _, segment := range body.ContentEditorQueue.Segments {
+					keys = append(keys, segment.Key)
+				}
+				return keys, body.ContentEditorQueue.Pagination.TotalCount
+			}
+			before, total := page(editorCatDeepOffset - overlap)
+			require.Len(t, before, 50)
+			require.Equal(t, stringCount, total)
+			deep, total := page(editorCatDeepOffset)
+			require.Equal(t, before[overlap:], deep)
+			require.Equal(t, stringCount, total)
+		})
+	}
+}
 
 // One query for each string or file passes the other tests, and is slow only where each query
 // crosses a network.

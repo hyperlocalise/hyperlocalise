@@ -108,6 +108,48 @@ func (c *Client) Get(ctx context.Context, key string) (string, error) {
 	return value, err
 }
 
+// GetMany reads several keys in one round trip. The result has no entry for a missing key.
+func (c *Client) GetMany(ctx context.Context, keys ...string) (map[string]string, error) {
+	inner := c.Inner()
+	if inner == nil {
+		return nil, ErrNotConnected
+	}
+	commands := make(valkeygo.Commands, len(keys))
+	for i, key := range keys {
+		commands[i] = inner.B().Get().Key(key).Build()
+	}
+	values := make(map[string]string, len(keys))
+	for i, result := range inner.DoMulti(ctx, commands...) {
+		value, err := result.ToString()
+		if valkeygo.IsValkeyNil(err) {
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		values[keys[i]] = value
+	}
+	return values, nil
+}
+
+// Publish sends messages to a channel in one round trip.
+func (c *Client) Publish(ctx context.Context, channel string, messages ...string) error {
+	inner := c.Inner()
+	if inner == nil {
+		return ErrNotConnected
+	}
+	commands := make(valkeygo.Commands, len(messages))
+	for i, message := range messages {
+		commands[i] = inner.B().Publish().Channel(channel).Message(message).Build()
+	}
+	for _, result := range inner.DoMulti(ctx, commands...) {
+		if err := result.Error(); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // Set stores a cache value with an expiration in one command.
 func (c *Client) Set(ctx context.Context, key, value string, ttl time.Duration) error {
 	inner := c.Inner()

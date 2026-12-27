@@ -31,6 +31,7 @@ import {
   openRow,
   pluralField,
   SAVED,
+  saveDraft,
   typeTranslation,
 } from "../helpers/content-editor-fixture";
 import { figmaPlugin, signInPlugin } from "../helpers/design-plugins";
@@ -46,6 +47,7 @@ import { waitForImport } from "../helpers/project-files";
 import { BACKGROUND_WORK } from "../helpers/public-api";
 import {
   askFigma,
+  CHARACTER_WIDTH,
   FigmaFile,
   type FigmaPage,
   figmaPage,
@@ -137,7 +139,7 @@ describe("Translating designs with the Figma plugin", () => {
       const job = await translatePage(plugin, checkout);
       expect(job.lastError).toBeNull();
       const [checkoutStatus, profileStatus] = await plugin.statuses([checkout, profile], "fr-FR");
-      expect(checkoutStatus).toBe(job.status);
+      expect(checkoutStatus).toBe("waiting_for_review");
       expect(profileStatus).toBe("missing");
 
       await openContentEditor(page, project, checkoutPath);
@@ -520,4 +522,106 @@ describe("Translating designs with the Figma plugin", () => {
     },
     TEST_TIMEOUT_MS,
   );
+
+  // @journey connect.figma > connect.figma.check
+  it(
+    "says for each language how far the chosen pages are",
+    async () => {
+      const { page, project, accessToken } = await provisionPlugin(["fr-FR", "de-DE"]);
+      const checkout = figmaPage("Checkout", { Cart: { "Pay button": "Pay now" } });
+      const profile = figmaPage("Profile", { Header: { Name: "Your profile" } });
+      const pages = [checkout, profile];
+      const plugin = openFigmaPlugin(
+        new FigmaFile("Mobile app", pages),
+        { accessToken },
+        project.projectId,
+      );
+      const notStarted = { "fr-FR": "Not started", "de-DE": "Not started" };
+      expect(await plugin.languages(pages)).toEqual({ "en-US": "Not uploaded", ...notStarted });
+
+      const checkoutPath = await uploadPage(plugin, project, checkout);
+      expect(await plugin.languages(pages)).toEqual({
+        "en-US": "Uploaded on 1 of 2 pages",
+        ...notStarted,
+      });
+      expect((await translatePage(plugin, checkout)).lastError).toBeNull();
+      const profilePath = await uploadPage(plugin, project, profile);
+      expect(await plugin.languages(pages)).toEqual({
+        ...notStarted,
+        "en-US": "Uploaded",
+        "fr-FR": "Ready on 1 of 2 pages",
+      });
+
+      // A person translates the other page in the editor, without a job from the plugin.
+      await openContentEditor(page, project, profilePath);
+      const name = editorRow(page, "Your profile");
+      await saveDraft(page, name, "Votre profil");
+      const french = async (chosen: FigmaPage[]) => (await plugin.languages(chosen))["fr-FR"];
+      await vi.waitFor(async () => {
+        expect(await plugin.languages(pages)).toEqual({
+          "en-US": "Uploaded",
+          "fr-FR": "Ready · not reviewed",
+          "de-DE": "Not started",
+        });
+      }, SAVED);
+
+      // Only an approval makes a page ready, whether AI or a person wrote its text.
+      await approveTranslation(name);
+      await vi.waitFor(async () => expect(await french([profile])).toBe("Ready"), SAVED);
+      expect(await french([checkout])).toBe("Ready · not reviewed");
+      await openContentEditor(page, project, checkoutPath);
+      await approveTranslation(editorRow(page, "Pay now"));
+      await vi.waitFor(async () => expect(await french(pages)).toBe("Ready"), SAVED);
+
+      // A string the next upload adds has no translation yet.
+      const added = checkout.layer("Pay now").clone();
+      added.characters = "Cancel";
+      checkout.layer("Pay now").parent!.appendChild(added);
+      await waitForImport(project.projectId, checkoutPath, undefined, async () => {
+        await plugin.upload(checkout);
+      });
+      expect(await french([checkout])).toBe("Partly translated");
+      expect(await plugin.languages([checkout])).toMatchObject({ "de-DE": "Not started" });
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey connect.figma > connect.figma.check
+  it("tries longer text on a copy of a page, and names the layers it no longer fits", async () => {
+    const checkout = figmaPage("Checkout", {
+      Cart: { Title: "Your cart", Pay: "Pay now", Cancel: "Cancel", Total: "$12.00" },
+    });
+    const texts = checkout.texts();
+    // The title grows with its text. The two buttons do not: 9 letters fit in one, 12 in the other.
+    checkout.layer("Pay now").width = 9 * CHARACTER_WIDTH;
+    checkout.layer("Cancel").width = 12 * CHARACTER_WIDTH;
+    const file = new FigmaFile("Mobile app", [checkout]);
+    // It is all done in Figma, so it needs no project and no translation.
+    const plugin = openFigmaPlugin(file, { accessToken: "none" }, "none");
+
+    const longer = await plugin.pseudoLocalize(checkout);
+    expect(longer.copy.name).toBe("Checkout — Pseudo");
+    // A third longer, accented and in brackets, so that cut or untranslated text shows.
+    expect(longer.copy.texts().slice(0, 3)).toEqual([
+      "[Ýóóúúŕ çááŕţ]",
+      "[Þáááý ñóóŵ]",
+      "[Çáááñçééļ]",
+    ]);
+    expect(longer.tooLong).toEqual(["Pay"]);
+    expect(checkout.texts()).toEqual(texts);
+
+    // Trying again with other settings writes onto the same copy.
+    const longest = await plugin.pseudoLocalize(checkout, {
+      expansionPercent: 100,
+      accents: false,
+      brackets: false,
+    });
+    expect(longest.copy.id).toBe(longer.copy.id);
+    expect(longest.copy.layers()[2]!.characters).toHaveLength(12);
+    expect(longest.tooLong).toEqual(["Pay"]);
+    const twice = await plugin.pseudoLocalize(checkout, { expansionPercent: 100 });
+    expect(twice.tooLong).toEqual(["Pay", "Cancel"]);
+    expect(file.pages()).toHaveLength(2);
+    expect(checkout.texts()).toEqual(texts);
+  });
 });

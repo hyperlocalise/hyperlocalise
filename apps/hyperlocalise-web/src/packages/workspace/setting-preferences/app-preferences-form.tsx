@@ -46,6 +46,12 @@ import {
 } from "@/lib/agents/automation-time-zones";
 
 import {
+  languageWeekStart,
+  WEEK_DAYS,
+  weekDayName,
+  type WeekDay,
+} from "@/lib/primitives/week-start/week-start";
+import {
   CONTENT_EDITOR_TEXT_SIZES,
   isContentEditorTextSize,
   type ContentEditorTextSize,
@@ -77,6 +83,8 @@ export type AppPreferences = {
   theme: "system" | "light" | "dark";
   timezone: string;
   hourCycle: "h12" | "h23";
+  /** The first day of the week in calendars and Reports; "auto" is the language's own. */
+  weekStart: "auto" | WeekDay;
   /** Row size of the content editor grid and tool lists. */
   editorDensity: "comfortable" | "compact";
   /** Clip editor rows to one line, except the active row. */
@@ -156,6 +164,16 @@ export function AppPreferencesForm({
     { value: "system", label: intl.formatMessage(themeToggleMessages.system) },
     { value: "light", label: intl.formatMessage(themeToggleMessages.light) },
     { value: "dark", label: intl.formatMessage(themeToggleMessages.dark) },
+  ];
+
+  const weekStarts: { value: AppPreferences["weekStart"]; label: string }[] = [
+    {
+      value: "auto",
+      label: intl.formatMessage(messages.weekStartAuto, {
+        weekday: weekDayName(intl, languageWeekStart(intl.locale)),
+      }),
+    },
+    ...WEEK_DAYS.map((day) => ({ value: day, label: weekDayName(intl, day) })),
   ];
 
   const textSizes = CONTENT_EDITOR_TEXT_SIZES.map((size) => ({
@@ -368,6 +386,34 @@ export function AppPreferencesForm({
               <SelectItem value="h23" label={intl.formatMessage(messages.clock24)}>
                 <FormattedMessage {...messages.clock24} />
               </SelectItem>
+            </SelectContent>
+          </Select>
+        </SettingsItem>
+        <SettingsItem
+          label={intl.formatMessage(messages.weekStartLabel)}
+          description={intl.formatMessage(messages.weekStartHelp)}
+        >
+          <Select
+            value={preferences.weekStart}
+            items={weekStarts}
+            disabled={isSaving}
+            onValueChange={(value) => {
+              if (value) update({ weekStart: value });
+            }}
+          >
+            <SelectTrigger
+              variant="ghost"
+              tone="subtle"
+              aria-label={intl.formatMessage(messages.weekStartLabel)}
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {weekStarts.map(({ value, label }) => (
+                <SelectItem key={value} value={value} label={label}>
+                  {label}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
         </SettingsItem>

@@ -18,6 +18,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 
 import { useBulkRun } from "@/hooks/use-bulk-run";
+import { useFileProgress } from "@/hooks/use-file-progress";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import {
   inspectTranslationFile,
@@ -88,6 +89,7 @@ export function ImportTranslationsDialog({
   const { client: goSvcClient } = useGoSvcClient();
   const [imports, setImports] = useState<readonly StartedTranslationImport[]>([]);
   const startRun = useBulkRun<"start">();
+  const sending = useFileProgress<string>();
   const finishedRef = useRef(false);
 
   useEffect(() => {
@@ -203,22 +205,26 @@ export function ImportTranslationsDialog({
   };
 
   const startImports = async ({ files, status, protections }: TranslationImport) => {
+    sending.clear();
     const started = new Map<string, StartedTranslationImport>();
     const result = await startRun.run("start", {
       items: files,
       run: async ([{ file, ...target }]) => {
         try {
-          const { id } = await startTranslationImport(goSvcClient, {
-            organizationSlug,
-            projectId,
-            file,
-            sourcePath: target.sourcePath,
-            locale: target.locale,
-            status,
-            protections,
-            branch,
-            fallbackMessage: intl.formatMessage(messages.importFailed),
-          });
+          const { id } = await sending.track(target.key, (onSent) =>
+            startTranslationImport(goSvcClient, {
+              organizationSlug,
+              projectId,
+              file,
+              sourcePath: target.sourcePath,
+              locale: target.locale,
+              status,
+              protections,
+              branch,
+              fallbackMessage: intl.formatMessage(messages.importFailed),
+              onSent,
+            }),
+          );
           started.set(target.key, { ...target, importId: id, startError: null });
         } catch (error) {
           started.set(target.key, {
@@ -262,6 +268,7 @@ export function ImportTranslationsDialog({
             }
           : null
       }
+      sending={sending.progress}
       onImport={(chosen) => void startImports(chosen)}
       results={results}
       renderEditorLink={({ sourcePath, locale }) => (

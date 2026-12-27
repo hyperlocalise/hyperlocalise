@@ -34,8 +34,8 @@ export const workflowTemplateCardsMessages = defineMessages({
   },
   workflowTemplateMtpeDescription: {
     defaultMessage:
-      "Translates each uploaded file with AI, then assigns a post-edit task per language, due in two days, that opens when the translation is done.",
-    id: "aSP+9zPRje",
+      "Translates each uploaded file with AI, then assigns a post-edit job per language, due in two days, that opens when the translation is done.",
+    id: "F8e4o0VOoa",
     description: "What the MTPE workflow template does",
   },
   workflowTemplateTepTitle: {
@@ -46,8 +46,8 @@ export const workflowTemplateCardsMessages = defineMessages({
   },
   workflowTemplateTepDescription: {
     defaultMessage:
-      "For each language of an uploaded file, assigns translate, edit and proofread tasks. Each opens when the one before it is done.",
-    id: "sLaKcboN5o",
+      "For each language of an uploaded file, assigns translate, edit and proofread jobs. Each opens when the one before it is done.",
+    id: "Cgjwi0IxPE",
     description: "What the TEP workflow template does",
   },
   workflowTemplateTwoStepReviewTitle: {
@@ -58,20 +58,20 @@ export const workflowTemplateCardsMessages = defineMessages({
   },
   workflowTemplateTwoStepReviewDescription: {
     defaultMessage:
-      "Translates each uploaded file with AI, then assigns a first and a second review task per language. The second opens when the first is done, and goes to someone else.",
-    id: "zhTHYZsnMt",
+      "Translates each uploaded file with AI, then assigns a first and a second review job per language. The second opens when the first is done, and goes to someone else.",
+    id: "yY0/XQUMLl",
     description: "What the two-step review workflow template does",
   },
   workflowTemplateReviewDoneTitle: {
     defaultMessage: "Review done: QA, then fix or deliver",
-    id: "M5yyhs+NHe",
+    id: "DyczII0cSK",
     description:
-      "Title of the workflow template that runs QA when a post-edit or proofread task is finished",
+      "Title of the workflow template that runs QA when a post-edit or proofread job is finished",
   },
   workflowTemplateReviewDoneDescription: {
     defaultMessage:
-      "When a post-edit or proofread task is done, runs QA on its work. Passing work is announced; failing work goes back to the same person to fix.",
-    id: "gCwQoMqA0C",
+      "When a post-edit or proofread job is done, runs QA on its work. Passing work is announced; failing work goes back to the same person to fix.",
+    id: "9ems13IXxA",
     description: "What the review done workflow template does",
   },
   useTemplate: {
@@ -121,9 +121,9 @@ export const workflowTemplateCardsMessages = defineMessages({
       "Step in a featured workflow's flow: a second, different person reviews the translation",
   },
   stepTaskDone: {
-    defaultMessage: "Task done",
-    id: "nvJIFxM8Ts",
-    description: "Step in a featured workflow's flow: a review task is marked done",
+    defaultMessage: "Job done",
+    id: "a5NIBPO/uL",
+    description: "Step in a featured workflow's flow: a review job is marked done",
   },
   stepQa: {
     defaultMessage: "QA",
@@ -144,8 +144,8 @@ export const workflowTemplateCardsMessages = defineMessages({
   },
   workflowTemplateQaGateDescription: {
     defaultMessage:
-      "Translates each new source file with AI and runs QA. Work that passes ships; work QA or the quality estimate flags, or content in a domain that always needs review, gets a review task per language.",
-    id: "52MHdr6Qkq",
+      "Translates each new source file with AI and runs QA. Work that passes ships; work QA or the quality estimate flags, or content in a domain that always needs review, gets a review job per language.",
+    id: "G8H6Cih/G1",
     description: "What the QA gate workflow template does",
   },
   workflowTemplateRouteByContentTypeTitle: {

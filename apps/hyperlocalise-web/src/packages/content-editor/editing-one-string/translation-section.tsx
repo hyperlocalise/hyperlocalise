@@ -47,6 +47,7 @@ import { ContentEditorShortcutHint } from "@/packages/content-editor/using-short
 export const ContentEditorEditorTargetSection = observer(function ContentEditorEditorTargetSection({
   segment,
   canEditTarget,
+  canUnlock,
   isLoading = false,
   onTargetChange,
   pluralForms,
@@ -60,6 +61,8 @@ export const ContentEditorEditorTargetSection = observer(function ContentEditorE
 }: {
   segment: ContentEditorSegment;
   canEditTarget: boolean;
+  /** The person has an Unlock button for this string. */
+  canUnlock?: boolean;
   isLoading?: boolean;
   onTargetChange: (value: string) => void;
   /** The forms of an Android `<plurals>` (a key per form), edited as a card per form. */
@@ -105,7 +108,7 @@ export const ContentEditorEditorTargetSection = observer(function ContentEditorE
           <Row spacing="0.5u" alignY="center">
             <LockedIcon kind="locked" size="sm" />
             <Text tagName="p" size="xsmall">
-              <LockedStringReason segment={segment} />
+              <LockedStringReason segment={segment} canUnlock={canUnlock} />
             </Text>
           </Row>
         ) : null}

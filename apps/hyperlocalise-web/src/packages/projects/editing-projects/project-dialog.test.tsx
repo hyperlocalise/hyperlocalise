@@ -196,4 +196,21 @@ describe("ProjectDialog", () => {
     expect([day.getFullYear(), day.getMonth(), day.getDate()]).toEqual([2031, 2, 15]);
     expect([day.getHours(), day.getMinutes()]).toEqual([23, 59]);
   });
+
+  it("warns about a due date in the past only when it was picked here", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    const dueAt = "2020-03-15T12:00:00.000Z";
+    renderDialog({ values: { ...initialValues, name: "Launch", dueAt }, onSubmit });
+    const due = await screen.findByRole("button", { name: /^Due date/ });
+    expect(screen.queryByText(/has already passed/)).not.toBeInTheDocument();
+
+    await user.click(due);
+    const field = await screen.findByRole("textbox", { name: "Due date" });
+    await user.clear(field);
+    await user.type(field, "2020-04-20{Enter}");
+    expect(screen.getByText("The due date, Apr 20, 2020, has already passed.")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Create project" }));
+    expect(onSubmit).toHaveBeenCalledOnce();
+  });
 });

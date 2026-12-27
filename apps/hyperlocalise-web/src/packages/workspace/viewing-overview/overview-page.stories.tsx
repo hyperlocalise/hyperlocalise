@@ -21,6 +21,7 @@ import { OverviewPage } from "./overview-page";
 import {
   overviewAssignmentsFixture,
   overviewAttentionStateFixture,
+  overviewFailedJobsStateFixture,
   overviewCaughtUpSnapshotFixture,
   overviewCaughtUpStateFixture,
   overviewDefaultStateFixture,
@@ -107,6 +108,19 @@ export const AtRisk: Story = {
     ).toBeInTheDocument();
     await expect(canvas.getByRole("link", { name: /^Assign: Checkout/ })).toBeInTheDocument();
     await expect(canvas.getByText(/^Overdue, /)).toBeInTheDocument();
+  },
+};
+
+/** A dismissed failure stays in its place with Undo. */
+export const FailedJobs: Story = {
+  args: {
+    adaptive: overviewFailedJobsStateFixture,
+    failureDismissal: { onSetDismissed: async () => undefined, onReload: async () => undefined },
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: /^Dismiss: en-US.json/ }));
+    await expect(canvas.getByText("Dismissed")).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: /^Undo: en-US.json/ })).toBeInTheDocument();
   },
 };
 

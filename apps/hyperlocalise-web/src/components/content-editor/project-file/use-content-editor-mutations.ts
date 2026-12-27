@@ -29,6 +29,7 @@ import {
   type ProjectFileContentEditorTranslation,
 } from "@/api/routes/project/project.schema";
 import { readApiError, readApiResponseError } from "@/lib/api-error";
+import { fetchReportingSent, type SentBytes } from "@/lib/file-storage/fetch-reporting-sent";
 import { apiClient } from "@/lib/api-client-instance";
 import { withCatBranch } from "@/lib/go-svc/go-svc-cat-api";
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
@@ -505,13 +506,16 @@ export function useContentEditorMutations(input: {
   // Without live sync, an edit made offline waits for the network.
   const editOptions = liveSync ? LIVE_EDIT_OPTIONS : undefined;
 
-  /** A save adds a version, to the string's history and to what its translation is compared with. */
-  const refreshRevisions = () =>
-    void queryClient
-      .invalidateQueries({
-        queryKey: segmentRevisionsQueryKeyRoot(input.organizationSlug, input.projectId),
-      })
-      .catch(() => undefined);
+  /** A save adds to the string's history, and to what its translation is compared with. */
+  const refreshRevisions = () => {
+    const project = [input.organizationSlug, input.projectId] as const;
+    for (const queryKey of [
+      segmentRevisionsQueryKeyRoot(...project),
+      ["content-editor-activity-logs", ...project],
+    ]) {
+      void queryClient.invalidateQueries({ queryKey }).catch(() => undefined);
+    }
+  };
 
   /**
    * Says under a string why its save was refused, unless its field already shows the newer text
@@ -1171,6 +1175,72 @@ export function useContentEditorMutations(input: {
     },
   });
 
+  /**
+   * Stores a picture for a comment on the string, with the file and language the comment will be
+   * in. Fails with the codes that the markdown editor explains.
+   */
+  const uploadCommentImage = async (
+    image: File,
+    target: { externalStringId: string; targetLocale?: string },
+  ) => {
+    const { sourcePath } = resolveCatMutationFileIdentity(input, target.externalStringId, intl);
+    if (!input.goSvcClient) {
+      throw new Error("image_upload_failed");
+    }
+    try {
+      return await input.goSvcClient.cat.uploadCommentImage(
+        input.organizationSlug,
+        input.projectId,
+        image,
+        { sourcePath, targetLocale: target.targetLocale ?? input.targetLocale },
+        catOptions,
+      );
+    } catch (error) {
+      if (error instanceof GoSvcClientError && error.code === "file_upload_too_large") {
+        throw new Error("image_too_large", { cause: error });
+      }
+      if (error instanceof GoSvcClientError && error.code === "unsupported_image_type") {
+        throw new Error("unsupported_image_type", { cause: error });
+      }
+      throw error;
+    }
+  };
+
+  /** Following is per person, so it is not in the comments that everyone on the file shares. */
+  const listFollowedThreads = async (externalStringId: string, targetLocale?: string) => {
+    if (!input.goSvcClient) {
+      return [];
+    }
+    const { sourcePath } = resolveCatMutationFileIdentity(input, externalStringId, intl);
+    return input.goSvcClient.cat.followedThreads(
+      input.organizationSlug,
+      input.projectId,
+      externalStringId,
+      { sourcePath, targetLocale: targetLocale ?? input.targetLocale },
+      catOptions,
+    );
+  };
+
+  const setThreadFollowed = async (target: {
+    externalStringId: string;
+    externalCommentId: string;
+    following: boolean;
+    targetLocale?: string;
+  }) => {
+    if (!input.goSvcClient) {
+      throw new Error("thread_follow_failed");
+    }
+    const { sourcePath } = resolveCatMutationFileIdentity(input, target.externalStringId, intl);
+    await input.goSvcClient.cat.setThreadFollowed(
+      input.organizationSlug,
+      input.projectId,
+      target.externalCommentId,
+      target.following,
+      { sourcePath, targetLocale: target.targetLocale ?? input.targetLocale },
+      catOptions,
+    );
+  };
+
   const resolveCommentMutation = useMutation({
     ...editOptions,
     mutationFn: async (mutationInput: {
@@ -1484,6 +1554,7 @@ export function useContentEditorMutations(input: {
       force?: boolean;
       /** The file the person started from. See `storedFileIdFromAssetSrc`. */
       baseFileId?: string;
+      onSent?: SentBytes;
     }) => {
       const { sourcePath, externalResourceId } = resolveCatMutationFileIdentity(
         input,
@@ -1492,24 +1563,27 @@ export function useContentEditorMutations(input: {
       );
       const response = await apiClient.api.orgs[":organizationSlug"].projects[
         ":projectId"
-      ].files.detail.cat.images.upload.$post({
-        param: {
-          organizationSlug: input.organizationSlug,
-          projectId: input.projectId,
-        },
-        query: catOptions.query ?? {},
-        form: {
-          sourcePath,
-          targetLocale: input.targetLocale,
-          externalStringId: mutationInput.externalStringId,
-          file: mutationInput.file,
-          ...(mutationInput.force ? { force: "true" } : {}),
-          ...(mutationInput.baseFileId !== undefined
-            ? { baseFileId: mutationInput.baseFileId }
-            : {}),
-          ...(externalResourceId ? { externalResourceId } : {}),
-        },
-      } as never);
+      ].files.detail.cat.images.upload.$post(
+        {
+          param: {
+            organizationSlug: input.organizationSlug,
+            projectId: input.projectId,
+          },
+          query: catOptions.query ?? {},
+          form: {
+            sourcePath,
+            targetLocale: input.targetLocale,
+            externalStringId: mutationInput.externalStringId,
+            file: mutationInput.file,
+            ...(mutationInput.force ? { force: "true" } : {}),
+            ...(mutationInput.baseFileId !== undefined
+              ? { baseFileId: mutationInput.baseFileId }
+              : {}),
+            ...(externalResourceId ? { externalResourceId } : {}),
+          },
+        } as never,
+        mutationInput.onSent && { fetch: fetchReportingSent(mutationInput.onSent) },
+      );
 
       if (response.status === 409) {
         const theirsSrc = await readStaleFileSrc(response);
@@ -2327,6 +2401,9 @@ export function useContentEditorMutations(input: {
     saveTranslation,
     commentMutation,
     postComment,
+    uploadCommentImage,
+    listFollowedThreads,
+    setThreadFollowed,
     resolveCommentMutation,
     resolveComment,
     regenerateImageMutation,

@@ -43,6 +43,7 @@ const saved = (): RepositorySourceFileImportSettings => ({
   excel: {
     firstLineContainsHeader: false,
     columns: { identifier: 0, source: 2, context: null, maxLength: 27, targets: { "fr-FR": 5 } },
+    headersFooters: true,
   },
 });
 

@@ -83,7 +83,7 @@ func (rule editorScopeRule) allowsVendor() bool {
 
 func editorScopeDenied() error {
 	// Also what a person with another open task in the project gets once this one has ended.
-	return editorCatFailure(403, "forbidden", "This is not part of an open task of yours")
+	return editorCatFailure(403, "forbidden", "This is not part of an open job of yours")
 }
 
 // checkEditorTaskScope holds a task-scoped request to the task's file and languages. It also
@@ -200,6 +200,8 @@ var taskOwnerMetadataKeys = []string{"title", "description", "workflowTaskStep",
 // the job, how it ran and whatever its creator stored with it are not theirs to read.
 func redactJobForVendor(job *jobWithProjectRecord) {
 	job.CreatedByUserID = nil
+	// They may hold what a client pays or a purchase order.
+	job.CustomFieldValues = nil
 	// Who else may claim the task is the workspace's business.
 	job.Audience = json.RawMessage(`[]`)
 	job.DeclinedBy = nil

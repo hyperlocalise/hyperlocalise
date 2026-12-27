@@ -115,6 +115,10 @@ func ResolveAccessibleRecipients(ctx context.Context, db DB, organizationID, pro
 
 const CommentExcerptMaxLength = 160
 
+// commentExcerptPictureMark stands before the name of a picture. An excerpt is saved for readers of
+// any language, so it is a sign and not a word.
+const commentExcerptPictureMark = "🖼️"
+
 var (
 	commentExcerptFencedCode = regexp.MustCompile("(?s)```[\\w-]*\\n?(.*?)```")
 	commentExcerptImage      = regexp.MustCompile(`!\[([^\]]*)\]\(((?:[^()]|\([^()]*\))*)\)`)
@@ -133,7 +137,8 @@ var (
 
 func stripMarkdownForCommentExcerpt(markdown string) string {
 	text := commentExcerptFencedCode.ReplaceAllString(markdown, "$1")
-	text = commentExcerptImage.ReplaceAllString(text, "$1")
+	// Marked, or a comment that is only a picture would read as the file's name.
+	text = commentExcerptImage.ReplaceAllString(text, commentExcerptPictureMark+" $1")
 	text = commentExcerptLink.ReplaceAllStringFunc(text, func(match string) string {
 		parts := commentExcerptLink.FindStringSubmatch(match)
 		if len(parts) < 3 {

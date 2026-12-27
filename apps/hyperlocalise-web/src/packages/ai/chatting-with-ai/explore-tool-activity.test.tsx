@@ -14,14 +14,10 @@
 
 import { render, screen } from "@testing-library/react";
 import { IntlProvider } from "react-intl";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 
 import { ExploreToolActivity } from "./explore-tool-activity";
 import type { ToolPart } from "./tool-activity";
-
-vi.mock("dot-anime-react", () => ({
-  ScrambleText: ({ text }: { text: string }) => <span>{text}</span>,
-}));
 
 function toolPart(
   name: string,

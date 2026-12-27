@@ -10,10 +10,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { createIntl } from "react-intl";
 import { describe, expect, it } from "vite-plus/test";
 
 import { buildInboxIndexItems } from "./inbox-list-grouping";
-import { notificationSecondaryText } from "./inbox-notification-preview";
+import { notificationPreviewText, notificationSecondaryText } from "./inbox-notification-preview";
 import { inboxSelectionsEqual, resolveInboxSelection } from "./inbox-selection";
 import type { InboxIssueNotification } from "./inbox-notification";
 import type { Conversation } from "@/packages/inbox/following-conversations/conversation";
@@ -61,6 +62,21 @@ describe("notificationSecondaryText", () => {
 
   it("falls back to the preview when the excerpt is empty", () => {
     expect(notificationSecondaryText("  ", "Someone mentioned you")).toBe("Someone mentioned you");
+  });
+});
+
+describe("notificationPreviewText", () => {
+  it("says that comments were resolved instead of showing the first one like a new comment", () => {
+    const resolved = notification({
+      id: "n-1",
+      createdAt: "2026-01-01T00:00:00.000Z",
+      type: "comment_resolved",
+      payload: { issueTitle: "cart", projectId: "project", commentExcerpt: "Which cart?" },
+    });
+    const intl = createIntl({ locale: "en", onError: () => {} });
+    expect(notificationPreviewText(resolved, "Mia", intl)).toBe(
+      "Mia resolved the comments on string cart",
+    );
   });
 });
 

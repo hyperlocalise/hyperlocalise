@@ -96,6 +96,25 @@ export const Matches: Story = {};
 
 export const ReadOnly: Story = { args: { onUse: undefined, renderEditDialog: undefined } };
 
+/** The translation says something else than the exact match: the badge says so, the words show how. */
+export const DiffersFromTranslation: Story = {
+  args: {
+    currentTranslation: "Dashboard-Karte mit der Anzahl der Texte, die geprüft werden müssen.",
+    differentMatchIds: new Set(["exact"]),
+    targetLocale: "de-DE",
+  },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(canvas.getAllByText("Differs")).toHaveLength(1);
+    await expect(
+      [...canvasElement.querySelectorAll("li:first-child mark")].map((mark) => mark.textContent),
+    ).toEqual(["Zahl", "Übersetzungen"]);
+    await userEvent.hover(canvas.getByText("Differs"));
+    await waitFor(() =>
+      expect(screen.getByRole("tooltip")).toHaveTextContent("The memory has another translation"),
+    );
+  },
+};
+
 /** Changing the entry changes it for everyone who uses the memory. */
 export const EditEntry: Story = {
   render: () => (

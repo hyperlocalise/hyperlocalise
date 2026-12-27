@@ -88,7 +88,7 @@ const WORD_TASK_STEPS: Record<WordTaskStep, string> = {
   post_edit: "Post-edit",
   proofread: "Proofread",
   other: "Other",
-  no_task: "No task",
+  no_task: "No job",
 };
 
 const BUDGET_STATUSES: Record<BudgetStatus, string> = {
@@ -106,7 +106,7 @@ const AI_DIMENSIONS: Record<AiUsageDimension, string> = {
   channel: "Channel",
   key: "Key",
   project: "Project",
-  task: "Task",
+  task: "Job",
   automation: "Automation",
   member: "Member",
   thread: "Chat",
@@ -191,7 +191,7 @@ function wordRowName(row: WordCountRow, groupBy: WordCountsReport["groupBy"]): s
     case "project":
       return row.projectName ?? "Deleted project";
     case "task":
-      return row.jobId ? (row.jobTitle ?? "Deleted task") : "No task (content editor)";
+      return row.jobId ? (row.jobTitle ?? "Deleted job") : "No job (content editor)";
     case "week":
       return row.week ? `Week of ${formatReportDay(row.week)}` : "";
     case "task_step":
@@ -203,9 +203,9 @@ function wordRowName(row: WordCountRow, groupBy: WordCountsReport["groupBy"]): s
 
 const WORD_GROUPS: Record<WordCountsReport["groupBy"], string> = {
   project: "Project",
-  task: "Task",
+  task: "Job",
   week: "Week",
-  task_step: "Task step",
+  task_step: "Job step",
   language: "Language",
 };
 
@@ -271,12 +271,12 @@ function timeContent({ logged, period }: TimeReport) {
         change: changeOf(logged.totals.minutes, logged.previousMinutes, period, duration),
       },
       { label: "People", value: count(logged.totals.people), change: null },
-      { label: "Tasks", value: count(logged.totals.tasks), change: null },
+      { label: "Jobs", value: count(logged.totals.tasks), change: null },
     ],
     table: tableOf(
-      ["Task", "Language", "Time logged"],
+      ["Job", "Language", "Time logged"],
       logged.rows.map((row) => [
-        row.jobTitle ?? "Deleted task",
+        row.jobTitle ?? "Deleted job",
         row.targetLocale,
         duration(row.minutes),
       ]),
@@ -471,7 +471,7 @@ export function formatReportDates({ from, to }: { from: string; to: string }): s
 export function reportEmailFilters(state: ReportsUrlState, projectName: string | null): string[] {
   return [
     ...(projectName ? [projectName] : []),
-    ...(state.jobId ? ["one task"] : []),
+    ...(state.jobId ? ["one job"] : []),
     ...(state.targetLocale ? [state.targetLocale] : []),
     ...(state.person ? ["one person"] : []),
     ...(Object.keys(state.aiFilters).length > 0 ? ["filtered"] : []),

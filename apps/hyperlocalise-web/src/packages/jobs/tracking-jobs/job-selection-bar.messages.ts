@@ -16,10 +16,10 @@ import { defineMessages } from "react-intl";
 
 export const jobSelectionBarMessages = defineMessages({
   cancelLaterSteps: {
-    defaultMessage: "Also cancel the tasks that come after them",
-    id: "WgSiP2Wz8n",
+    defaultMessage: "Also cancel the jobs that come after them",
+    id: "kKyB8Lpt8H",
     description:
-      "Checkbox in the bulk cancel dialog: cancel every unfinished task that waits for a ticked job, instead of leaving it waiting",
+      "Checkbox in the bulk cancel dialog: cancel every unfinished job that waits for a ticked job, instead of leaving it waiting",
   },
   urgent: {
     defaultMessage: "Urgent",
@@ -85,6 +85,12 @@ export const jobSelectionBarMessages = defineMessages({
     defaultMessage: "Clear due date",
     id: "yQ7gALgbJe",
     description: "Removes the due date from every selected job",
+  },
+  dismissFailures: {
+    defaultMessage: "Dismiss failures",
+    id: "gh7OUlEO53",
+    description:
+      "Button that takes the failed jobs among the selected ones off Needs your attention for everyone. The jobs stay.",
   },
   cancelJobs: {
     defaultMessage: "Cancel jobs",

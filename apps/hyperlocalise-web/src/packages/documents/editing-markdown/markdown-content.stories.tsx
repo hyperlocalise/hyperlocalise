@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn, userEvent } from "storybook/test";
+import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
 
 import { Box } from "@/components/ui/layout/box";
 
@@ -53,6 +53,21 @@ export const Default: Story = {
     await expect(await canvas.findByRole("img", { name: "Launch banner" })).toBeInTheDocument();
     await userEvent.click(canvas.getByRole("link", { name: "@Mai" }));
     await expect(args.onOpenMention).toHaveBeenCalledOnce();
+  },
+};
+
+/** With `openImages`, a click on an image or Enter opens it at full size. */
+export const OpenImages: Story = {
+  args: { openImages: true },
+  play: async ({ canvas }) => {
+    const image = await canvas.findByRole("button", { name: "Open image: Launch banner" });
+    image.focus();
+    await userEvent.keyboard("{Enter}");
+    const viewer = await screen.findByRole("dialog", { name: "Launch banner" });
+    await waitFor(() => expect(viewer).toBeVisible());
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(viewer).not.toBeInTheDocument());
+    await expect(image).toHaveFocus();
   },
 };
 

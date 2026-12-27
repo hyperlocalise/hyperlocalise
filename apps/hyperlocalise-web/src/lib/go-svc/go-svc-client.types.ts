@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { CustomFieldValues } from "@/packages/custom-fields/defining-fields/custom-field";
 import type { AiDisabledBy } from "@/lib/ai/ai-policy";
 import type { MemoryInterchangeFormat } from "@/lib/memory/interchange-formats";
 import type { RepositorySourceFileImportSettings } from "@/lib/projects/files/source-file-import-settings-schema";
@@ -287,6 +288,8 @@ export type GlossaryRecord = {
   /** Languages every concept should have; concepts without one are counted, not refused. */
   requiredLocales?: string[];
   allowProposals?: boolean;
+  /** Null while the glossary keeps the automatic icon of its id. */
+  icon?: ProjectIcon | null;
   updatedByUserId?: string | null;
   updatedByName?: string | null;
   createdAt: string;
@@ -318,6 +321,8 @@ export type GlossaryUpdateBody = {
   defaultCaseSensitive?: boolean;
   requiredLocales?: string[];
   allowProposals?: boolean;
+  /** Null goes back to the automatic icon. */
+  icon?: ProjectIcon | null;
 };
 
 export type GlossaryProposalSource = "contributor" | "content_editor" | "qa_check" | "import";
@@ -492,6 +497,7 @@ export type GlossaryProject = {
     name: string;
     priority: number;
     localeCoverage: string[];
+    icon?: ProjectIcon | null;
   }[];
 };
 
@@ -1361,6 +1367,10 @@ export type ProjectRecord = {
   dueAt?: string | null;
   /** True once the project has strings, translations or source files; the source locale is fixed. */
   sourceLocaleLocked?: boolean;
+  /** By field ID. Left out by older go-svc builds. */
+  customFieldValues?: CustomFieldValues;
+  /** The person keeps it at the top of their own list. Only in lists. */
+  isPinned?: boolean;
 } & GoSvcRecord;
 
 export type CreateProjectBody = {
@@ -1378,6 +1388,8 @@ export type CreateProjectBody = {
   copyAccess?: boolean;
   /** When the whole project is due. */
   dueAt?: string;
+  /** Values of the workspace's own fields, by field ID. */
+  customFields?: CustomFieldValues;
 };
 
 /** A saved starting point for native projects. */

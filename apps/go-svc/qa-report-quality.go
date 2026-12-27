@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"math"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -255,12 +256,7 @@ func qaSameProblem(automatic, ai qaScoringFinding) bool {
 			}
 		}
 	}
-	for _, subcategory := range qaCheckSubcategories[automatic.CheckType] {
-		if subcategory == ai.MqmSubcategory {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(qaCheckSubcategories[automatic.CheckType], ai.MqmSubcategory)
 }
 
 // qaRepeatKey groups findings that are the same error. Wrong translated words repeat across

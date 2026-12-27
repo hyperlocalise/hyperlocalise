@@ -66,21 +66,79 @@ export const Default: Story = {
   },
 };
 
+const person = (name: string, openedAt: string | null, onJob = true) => ({
+  userId: name,
+  name,
+  avatarUrl: null,
+  onJob,
+  openedAt,
+});
+const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();
+
+/** What a manager sees: how many people on the job opened each file, and on click who hasn't. */
+export const WhoOpened: Story = {
+  args: {
+    files: [
+      {
+        ...brief,
+        opens: [
+          person("Rui Costa", null),
+          person("Tess Nguyen", hoursAgo(3)),
+          person("Ana Silva", hoursAgo(50), false),
+        ],
+      },
+      { ...layout, opens: [person("Tess Nguyen", hoursAgo(1)), person("Rui Costa", hoursAgo(2))] },
+      { ...layout, id: "file_3", filename: "tone-of-voice.docx", opens: [] },
+    ],
+  },
+  play: async ({ canvas, userEvent }) => {
+    await expect(canvas.getByText("Opened by everyone on this job")).toBeVisible();
+    await expect(canvas.getByText("Nobody has opened it yet")).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Opened by 1 of 2" }));
+    const list = await screen.findByRole("dialog", { name: "Who opened brief.pdf" });
+    const waiting = within(list).getByRole("group", { name: "Not opened yet" });
+    await expect(waiting).toHaveTextContent("Rui Costa");
+    await expect(within(list).getByRole("group", { name: "Opened" })).toHaveTextContent(
+      "Tess Nguyen",
+    );
+    await expect(
+      within(list).getByRole("group", { name: "Others who opened it" }),
+    ).toHaveTextContent("Ana Silva");
+  },
+};
+
 /** Only the button is there until the job has a file. */
 export const Empty: Story = { args: { files: [] } };
 
-/** What a vendor sees: files to download and nothing to change. */
+/** What a vendor sees: files to download, nothing to change, and that managers see who opened them. */
 export const ReadOnly: Story = {
-  args: { files: [{ ...brief, canRemove: false }, layout], canAdd: false },
+  args: {
+    files: [
+      { ...brief, canRemove: false, opens: null },
+      { ...layout, opens: null },
+    ],
+    canAdd: false,
+  },
 };
 
+const picked = (name: string, kilobytes: number) => new File(["x".repeat(kilobytes * 1024)], name);
+
+/** Each file shows how far it is. They stay until the list below has them. */
 export const Adding: Story = {
   args: {
     adding: {
+      files: [
+        { file: picked("glossary.xlsx", 80), progress: { state: "done" } },
+        { file: picked("home-page.png", 400), progress: { state: "sending", sent: 0.62 } },
+        { file: picked("tone-of-voice.pdf", 900), progress: { state: "waiting" } },
+      ],
       progress: { completed: 1, failed: 0, total: 3 },
       isStopping: false,
       onStop: fn(),
     },
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("248 KB of 400 KB \u00b7 62%")).toBeVisible();
   },
 };
 

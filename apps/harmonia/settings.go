@@ -17,7 +17,7 @@ import (
 
 const (
 	defaultPort       = "8082"
-	defaultMaxDBConns = 10
+	defaultMaxDBConns = 16
 )
 
 type settings struct {

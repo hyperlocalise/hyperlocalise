@@ -200,6 +200,13 @@ export function getNotificationListItemVisual(
         badgeClassName: inboxBadgeIconNeutral,
         tone: "neutral",
       };
+    case "comment_resolved":
+      return {
+        typeIcon: DoneIcon,
+        typeIconLabel: intl.formatMessage(inboxNotificationsMessages.commentResolvedType),
+        badgeClassName: inboxBadgeIconGreen,
+        tone: "green",
+      };
     case "status_changed":
       return {
         typeIcon: FlagIcon,

@@ -112,6 +112,8 @@ const ORIGIN_BY_SOURCE: Record<string, AiOrigin> = {
   // Automatic localisation reviews of a GitHub commit or pull request.
   github_repository_commit_review: "review_and_qa",
   github_pull_request_review: "review_and_qa",
+  // Judging the pages that a UX audit opened as visitors from its markets.
+  ux_audit: "review_and_qa",
   // Reading the text in an image or a video frame: a call with tokens, not an image made.
   image_text_extraction: "images_and_video",
   // Reading a scanned PDF, so that it can be translated.

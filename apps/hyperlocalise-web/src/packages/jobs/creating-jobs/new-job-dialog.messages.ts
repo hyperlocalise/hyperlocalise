@@ -15,6 +15,12 @@
 import { defineMessages } from "react-intl";
 
 export const createJobDialogMessages = defineMessages({
+  fieldsNotSaved: {
+    defaultMessage: "Couldn't save the custom fields of the new jobs",
+    id: "9RaL8OS4aB",
+    description:
+      "Shown when jobs were created but the values of the workspace's own fields were not",
+  },
   title: {
     defaultMessage: "New job",
     id: "yRg4x8kKbX",
@@ -224,10 +230,10 @@ export const createJobDialogMessages = defineMessages({
   },
   skippedStrings: {
     defaultMessage:
-      "{count, plural, one {# string was left out: it is already in an open task.} other {# strings were left out: they are already in open tasks.}}",
-    id: "Yxy5OZO+Rp",
+      "{count, plural, one {# string was left out: it is already in an open job.} other {# strings were left out: they are already in open jobs.}}",
+    id: "riCHVBfQFH",
     description:
-      "Notice after creating a job for the strings left to do, when some already belong to another unfinished task",
+      "Notice after creating a job for the strings left to do, when some already belong to another unfinished job",
   },
   summaryJobs: {
     defaultMessage: "{count, plural, one {# job} other {# jobs}}",

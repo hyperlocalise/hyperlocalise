@@ -26,6 +26,7 @@ import {
 } from "@/lib/agent-contracts/inbox-chat-message";
 import type { ChatPageContext } from "@/lib/agent-contracts/chat-page-context";
 import { compactToolOutput } from "@/lib/agent-contracts/tool-output-compaction";
+import { AGENT_REACTION_TOOL_NAME, agentReactionEmoji } from "@/lib/agent-contracts/agent-reaction";
 import type { ToolContext } from "@/lib/agent-contracts/tool-context";
 import {
   addAiTokenUsage,
@@ -51,6 +52,7 @@ import {
   type PrepareConversationAgentTurnResult,
 } from "@/lib/agent-runtime/loops/conversation-turn";
 import type { ResolvedAgentLanguageModel } from "@/lib/providers/language-model";
+import { safeErrorMessage } from "@/lib/safe-error-log-fields";
 
 type InboxChatChunk = InferUIMessageChunk<InboxChatUIMessage>;
 
@@ -161,7 +163,7 @@ async function driveConversationRun(input: {
     } catch (error) {
       console.error("[web-agent] Failed to save conversation run snapshot", {
         runId: input.runId,
-        err: error instanceof Error ? error.message : "unknown",
+        err: safeErrorMessage(error),
       });
     }
   };
@@ -189,7 +191,7 @@ async function driveConversationRun(input: {
     streamErrored = true;
     console.error("[web-agent] Conversation run stream failed", {
       runId: input.runId,
-      err: error instanceof Error ? error.message : "unknown",
+      err: safeErrorMessage(error),
     });
   } finally {
     clearInterval(timer);
@@ -218,7 +220,7 @@ async function driveConversationRun(input: {
     console.error("[web-agent] Failed to finish conversation run", {
       runId: input.runId,
       status,
-      err: error instanceof Error ? error.message : "unknown",
+      err: safeErrorMessage(error),
     });
   }
 }
@@ -450,7 +452,7 @@ export function createWebChatAgentUIStreamResponse(input: {
             console.error("[web-agent] Failed to track agent runtime usage", {
               organizationId: input.toolContext.organizationId,
               operationKey: usageOperationKey,
-              err: error instanceof Error ? error.message : "unknown",
+              err: safeErrorMessage(error),
             });
           }
         }
@@ -485,6 +487,11 @@ export function createWebChatAgentUIStreamResponse(input: {
   return createUIMessageStreamResponse({ stream: clientStream });
 }
 
+function reactionFromParts(parts: UIMessage["parts"]) {
+  const call = parts.findLast((part) => part.type === `tool-${AGENT_REACTION_TOOL_NAME}`);
+  return call && "input" in call ? agentReactionEmoji(call.input) : null;
+}
+
 /** Stores the reply, marking a stopped one, and returns its message id. */
 async function persistAssistantMessage(input: {
   conversationId: string;
@@ -511,7 +518,8 @@ async function persistAssistantMessage(input: {
     const message = await addInteractionMessage({
       interactionId: input.conversationId,
       senderType: "agent",
-      text: text || fallbackText,
+      // A reply that is only a reaction reads as its emoji in lists and in the model's history.
+      text: text || (input.interrupted ? null : reactionFromParts(parts)) || fallbackText,
       parts: storedParts,
     });
     const messageId = message?.id ?? null;
@@ -523,7 +531,7 @@ async function persistAssistantMessage(input: {
     console.error("[web-agent] Failed to persist assistant message", {
       conversationId: input.conversationId,
       organizationId: input.organizationId,
-      err: error instanceof Error ? error.message : "unknown",
+      err: safeErrorMessage(error),
     });
     return null;
   }

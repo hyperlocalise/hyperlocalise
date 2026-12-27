@@ -106,6 +106,7 @@ type handler struct {
 	reports               *reportingAPI
 	autumn                *autumn.Client
 	deepAudits            deepAuditStarter
+	uxAudits              uxAuditStarter
 	evalQueue             evals.Publisher
 	knowledgeMemories     *knowledgeMemoryAPI
 	guidelineDocuments    *guidelineDocumentAPI
@@ -224,6 +225,7 @@ func registerRoutes(mux *http.ServeMux, h *handler, verifier SessionVerifier) {
 		h.registerHyperlab(mux, verifier)
 		newEvalAPI(h.workspace.pool, h.evalQueue).register(mux, verifier, h)
 		(&linkedDomainAPI{workspace: h.workspace, research: h.research, autumn: h.autumn, deepAudits: h.deepAudits}).register(mux, verifier)
+		newUXAuditAPI(h.workspace, h.uxAudits, h.irisGeneration).register(mux, verifier)
 	}
 	if h.reports != nil {
 		h.reports.register(mux, verifier)

@@ -568,7 +568,7 @@ async function enqueuePendingTranslation(input: {
     });
 
     if (processedKeys.has(key)) {
-      log.info({ key }, "skipping duplicate translation");
+      log.info({ attachmentId: att.id }, "skipping duplicate translation");
       skippedDuplicateCount += 1;
       continue;
     }

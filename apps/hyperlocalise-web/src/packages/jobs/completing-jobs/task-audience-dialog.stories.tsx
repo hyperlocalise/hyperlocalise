@@ -25,7 +25,7 @@ import { FailureNotice } from "@/components/ui/failure-notice";
 import { TaskAudienceDialog } from "./task-audience-dialog";
 
 const meta = {
-  title: "Packages/Jobs/Completing jobs/Who does this task",
+  title: "Packages/Jobs/Completing jobs/Who does this job",
   component: TaskAudienceDialog,
   args: {
     open: true,
@@ -104,6 +104,6 @@ export const PickedAutomatically: Story = {
 export const CouldNotSave: Story = {
   args: {
     initial: { mode: "claim", audience: [{ kind: "team", id: "team_de", roles: null }] },
-    failure: <FailureNotice title="Couldn't change who does this task" />,
+    failure: <FailureNotice title="Couldn't change who does this job" />,
   },
 };

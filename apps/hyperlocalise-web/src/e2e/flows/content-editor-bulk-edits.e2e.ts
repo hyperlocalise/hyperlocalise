@@ -131,6 +131,7 @@ describe("editor changes that reach many strings", () => {
   );
 
   // @journey editor.replace
+  // @journey editor.replace.preview
   it(
     "previews a replace, skips locked and approved strings, and undoes it",
     async () => {

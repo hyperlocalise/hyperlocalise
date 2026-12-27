@@ -52,6 +52,7 @@ export type SyncRun = {
   errorCode: string | null;
   errorMessage: string | null;
   trigger: "manual" | "scheduled" | "push";
+  completedAt: string | null;
 };
 
 /** A project that syncs with a code host, and the page of someone who may change it. */

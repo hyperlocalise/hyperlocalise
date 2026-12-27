@@ -35,6 +35,7 @@ import {
   reuseFileTranslationMemoryEntries,
 } from "@/lib/translation/file-memory";
 import { EXACT_MEMORY_MATCH_SCORE } from "@/lib/translation/memory-match-score";
+import { safeErrorLogFields } from "@/lib/safe-error-log-fields";
 
 /**
  * How long the language's last step waits for fuzzy matching in all, so it ends within a workflow
@@ -138,7 +139,7 @@ export async function matchFileLocaleMemoryChunk(input: {
       jobId: input.jobId,
       targetLocale: input.targetLocale,
       chunk: input.chunk,
-      error,
+      ...safeErrorLogFields(error),
     });
     status = "unavailable";
     matches = [];
@@ -289,7 +290,7 @@ async function prepareLocale(
     console.warn("[file-translation-workflow] memory matching failed", {
       jobId: input.jobId,
       targetLocale: input.targetLocale,
-      error,
+      ...safeErrorLogFields(error),
     });
   }
 

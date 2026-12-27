@@ -30,6 +30,7 @@ import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
+import { MessageReaction } from "@/components/ui/message-reaction";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text, TypographyP } from "@/components/ui/typography";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
@@ -201,6 +202,17 @@ function IssueCommentBody({
             onOpenMention={actions.onOpenMention}
           />
         )}
+
+        {comment.agentReply?.status === "queued" || comment.agentReply?.status === "running" ? (
+          // The reply, or why it did not come, takes over from here.
+          <Box display="flex" paddingTop="0.5u">
+            <MessageReaction
+              reaction={comment.agentReply.status === "running" ? { emoji: "👀" } : null}
+              label={intl.formatMessage(messages.agentPickedUp)}
+              announce
+            />
+          </Box>
+        ) : null}
 
         {!isEditing && !deletedMark && (comment.canEdit || comment.canDelete) ? (
           <Box display="flex" alignY="center" spacing="0.25u" paddingTop="0.5u">

@@ -10,10 +10,37 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { asc, desc, sql } from "drizzle-orm";
+import { asc, desc, sql, type SQL } from "drizzle-orm";
 
 import type { ProjectFileContentEditorQueueSort } from "@/lib/projects/content-editor/queue-filter-schema";
 import * as schema from "@/lib/database/schema";
+
+/**
+ * The collations that fit a language, best first, as go-svc's `editorCatCollationNames` lists them.
+ * PostgreSQL names them after ICU's locales, which spell out the script where a language has
+ * several: zh-TW is zh-Hant-TW there. The last one is for languages with no order of their own.
+ */
+export function queueCollationNames(locale: string): string[] {
+  const names: string[] = [];
+  try {
+    const written = new Intl.Locale(locale.replaceAll("_", "-"));
+    const { language, script, region } = written.maximize();
+    if (!written.script) names.push(`${language}-${region}`);
+    names.push(`${language}-${script}-${region}`, `${language}-${script}`, language);
+  } catch {
+    // Not a language tag, so no language's own order fits.
+  }
+  return [...names, "und"].map((name) => `${name}-x-icu`);
+}
+
+/** Which language's alphabet a sort follows. Null when it is not by a text. */
+export function queueSortAlphabet(
+  queueSort: ProjectFileContentEditorQueueSort | undefined,
+): "source" | "target" | null {
+  if (queueSort === "source_text_asc" || queueSort === "source_text_desc") return "source";
+  if (queueSort === "target_text_asc" || queueSort === "target_text_desc") return "target";
+  return null;
+}
 
 export function translationKeysQueueOrderBy(input: {
   organizationId: string;
@@ -21,6 +48,8 @@ export function translationKeysQueueOrderBy(input: {
   targetLocale?: string;
   queueSort?: ProjectFileContentEditorQueueSort;
   includeSourcePath?: boolean;
+  /** The PostgreSQL collation a sort by text follows. Without one, capitals only are ignored. */
+  textCollation?: string | null;
 }) {
   // Keys in their file's order; keys whose format reports none (null sorts last) by key.
   const keyOrder = [
@@ -33,6 +62,21 @@ export function translationKeysQueueOrderBy(input: {
     : keyOrder;
 
   const sort = input.queueSort ?? "file_order";
+
+  const alphabetical = (text: SQL) =>
+    input.textCollation
+      ? sql`${text} collate ${sql.identifier(input.textCollation)}`
+      : sql`lower(${text})`;
+  // Null for a string with no translation, which these sorts put last in both directions.
+  const targetText = sql`(
+    select ${schema.projectTranslations.text}
+    from ${schema.projectTranslations}
+    where ${schema.projectTranslations.translationKeyId} = ${schema.projectTranslationKeys.id}
+      and ${schema.projectTranslations.organizationId} = ${input.organizationId}
+      and ${schema.projectTranslations.projectId} = ${input.projectId}
+      and ${schema.projectTranslations.targetLocale} = ${input.targetLocale}
+      and trim(${schema.projectTranslations.text}) != ''
+  )`;
 
   switch (sort) {
     case "file_order":
@@ -63,6 +107,30 @@ export function translationKeysQueueOrderBy(input: {
       return [sql`char_length(${schema.projectTranslationKeys.sourceText}) asc`, ...fileOrder];
     case "source_length_desc":
       return [sql`char_length(${schema.projectTranslationKeys.sourceText}) desc`, ...fileOrder];
+    case "source_text_asc":
+      return [
+        sql`${alphabetical(sql`${schema.projectTranslationKeys.sourceText}`)} asc`,
+        ...fileOrder,
+      ];
+    case "source_text_desc":
+      return [
+        sql`${alphabetical(sql`${schema.projectTranslationKeys.sourceText}`)} desc`,
+        ...fileOrder,
+      ];
+    case "target_text_asc":
+    case "target_text_desc":
+    case "target_length_asc":
+    case "target_length_desc": {
+      if (!input.targetLocale) {
+        return fileOrder;
+      }
+      const value =
+        queueSortAlphabet(sort) === "target"
+          ? alphabetical(targetText)
+          : sql`char_length(${targetText})`;
+      const direction = sort.endsWith("_desc") ? sql`desc` : sql`asc`;
+      return [sql`${value} ${direction} nulls last`, ...fileOrder];
+    }
     case "created_desc":
       return [desc(schema.projectTranslationKeys.createdAt), ...fileOrder];
     case "created_asc":

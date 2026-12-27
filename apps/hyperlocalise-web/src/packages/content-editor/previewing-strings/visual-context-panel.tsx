@@ -22,8 +22,9 @@ import { Box } from "@/components/ui/layout/box";
 import { Text, Title } from "@/components/ui/typography";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
+import { formatPercentDone, percentOf } from "@/lib/primitives/percent-done";
 import { cn } from "@/lib/primitives/cn";
-import { UploadDropzone } from "@/components/ui/upload-dropzone";
+import { UploadDropzone, type SentBytes } from "@/components/ui/upload-dropzone";
 import type {
   ContentEditorVisualContext,
   ContentEditorVisualContextScreenshot,
@@ -160,12 +161,13 @@ export function ContentEditorVisualContextAddRow({
   onUpload,
 }: {
   isUploading?: boolean;
-  onUpload: (file: File) => void | Promise<void>;
+  onUpload: (file: File, onSent?: SentBytes) => void | Promise<void>;
 }) {
   const intl = useIntl();
   const inputRef = useRef<HTMLInputElement>(null);
   const [isOver, setIsOver] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [sentPercent, setSentPercent] = useState<number | null>(null);
 
   function accept(file: File | undefined) {
     if (!file) {
@@ -180,7 +182,10 @@ export function ContentEditorVisualContextAddRow({
       return;
     }
     setError(null);
-    void Promise.resolve(onUpload(file)).catch(() =>
+    setSentPercent(null);
+    void Promise.resolve(
+      onUpload(file, (sent, total) => setSentPercent(percentOf(sent, total))),
+    ).catch(() =>
       setError(intl.formatMessage(contentEditorVisualContextPanelMessages.uploadFailed)),
     );
   }
@@ -212,7 +217,12 @@ export function ContentEditorVisualContextAddRow({
       >
         {isUploading ? <Spinner size="xs" /> : <PlusIcon className="size-3 shrink-0" aria-hidden />}
         <Text tagName="span" lineClamp={1} size="inherit">
-          {isUploading ? (
+          {isUploading && sentPercent !== null && sentPercent < 100 ? (
+            <FormattedMessage
+              {...contentEditorVisualContextPanelMessages.uploadingPercent}
+              values={{ percent: formatPercentDone(intl, sentPercent) }}
+            />
+          ) : isUploading ? (
             <FormattedMessage {...contentEditorVisualContextPanelMessages.uploading} />
           ) : (
             <FormattedMessage {...contentEditorVisualContextPanelMessages.addScreenshot} />
@@ -255,7 +265,7 @@ export function ContentEditorVisualContextPanel({
   showPanel?: boolean;
   canUpload?: boolean;
   isUploading?: boolean;
-  onUpload?: (file: File) => void | Promise<void>;
+  onUpload?: (file: File, onSent?: SentBytes) => void | Promise<void>;
   /**
    * Link to a screenshot's edit mode on the project Screenshots page. Pass it only to
    * people who may upload; linguists keep a read-only view here.

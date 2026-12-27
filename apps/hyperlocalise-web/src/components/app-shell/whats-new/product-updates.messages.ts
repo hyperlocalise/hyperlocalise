@@ -59,8 +59,9 @@ export const productUpdatesMessages = defineMessages({
     description: "Title of a product update about files that explain a job",
   },
   referenceFilesText: {
-    defaultMessage: "Download the brief, the layout or an older translation from the job's page.",
-    id: "ImaNrb/VMq",
+    defaultMessage:
+      "Read the brief or the layout beside your strings in the editor, or download it from the job's page.",
+    id: "DnF8lDXRcF",
     description: "Text of a product update about files that explain a job",
   },
   spellingTitle: {
@@ -72,6 +73,45 @@ export const productUpdatesMessages = defineMessages({
     defaultMessage: "Arabic, Czech, Danish, Greek, Ukrainian and more, with fewer wrong warnings.",
     id: "uzt+mDjcL2",
     description: "Text of a product update about spelling checks",
+  },
+  customFieldsTitle: {
+    defaultMessage: "Fields of your own on jobs and projects",
+    id: "OeWmCMizG3",
+    description: "Title of a product update about the workspace's own fields",
+  },
+  customFieldsText: {
+    defaultMessage:
+      "Track a client, a PO number or a budget. Ask for them in New job, then sort, group and filter the new Table view by them.",
+    id: "HJ1TEpV8Mc",
+    description: "Text of a product update about the workspace's own fields",
+  },
+  openCustomFields: {
+    defaultMessage: "Open Custom fields",
+    id: "CEVL9uYblf",
+    description:
+      "Link of a product update that opens the settings page with the workspace's own fields",
+  },
+  sampleCheckTitle: {
+    defaultMessage: "Check a random sample before you deliver",
+    id: "Gq7rsz+CWd",
+    description: "Title of a product update about checking a random sample of a finished job",
+  },
+  sampleCheckText: {
+    defaultMessage:
+      "Have a second person check some strings of a finished job. If the score is too low, send it back or have the rest reviewed.",
+    id: "A+YUpzOUHH",
+    description: "Text of a product update about checking a random sample of a finished job",
+  },
+  managerNotesTitle: {
+    defaultMessage: "Notes on a job that only managers see",
+    id: "DCZsXIDVdi",
+    description: "Title of a product update about notes for managers on a job",
+  },
+  managerNotesText: {
+    defaultMessage:
+      "Write down the budget or the real deadline under a job's description. Translators, reviewers and vendors never see it.",
+    id: "3QuIQRXdqs",
+    description: "Text of a product update about notes for managers on a job",
   },
   syncServicesTitle: {
     defaultMessage: "Sync your help center, CMS and marketing emails",

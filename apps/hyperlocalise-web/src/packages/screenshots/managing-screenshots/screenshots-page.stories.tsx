@@ -225,6 +225,7 @@ export const Uploading: Story = {
     await expect(canvas.getByText("1 of 4 uploaded")).toBeInTheDocument();
     await expect(canvas.getByText(/1 failed/)).toBeInTheDocument();
     await expect(canvas.getByText("Not a PNG, JPEG or WebP image")).toBeInTheDocument();
+    await expect(canvas.getByText(/· 61%$/)).toBeInTheDocument();
     await userEvent.click(canvas.getByRole("button", { name: "Upload screenshots" }));
     const dialog = await within(document.body).findByRole("dialog", { name: "Upload screenshots" });
     await expect(

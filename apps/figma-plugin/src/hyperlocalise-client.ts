@@ -228,6 +228,8 @@ export async function createFigmaJob(input: {
 export type FigmaLocalePageStatusResponse = {
   pageId: string;
   status: FigmaPageJob["status"] | "missing" | "idle";
+  stringCount?: number;
+  translatedCount?: number;
 };
 
 export type FigmaLocaleStatusResponse = {

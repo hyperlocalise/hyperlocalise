@@ -132,6 +132,11 @@ export const glossaries = pgTable(
       .default(sql`'[]'::jsonb`),
     // Whether members who cannot edit the glossary may propose terms for review.
     allowProposals: boolean("allow_proposals").notNull().default(true),
+    // The icon people picked: an icon or an emoji on a pastel color, as for a project. Null shows
+    // one picked from the glossary ID.
+    icon: jsonb("icon").$type<
+      import("@/packages/projects/choosing-project-icons/project-icon").ProjectIcon
+    >(),
     // Who last changed the glossary or its content. Null for provider syncs and older rows.
     updatedByUserId: uuid("updated_by_user_id").references(() => users.id, {
       onDelete: "set null",

@@ -39,8 +39,7 @@ func (h *handler) applyPlaintext(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, maxPlaintextApplyBodyBytes)
 	req, err := readPlaintextApplyRequest(r)
 	if err != nil {
-		var maxBytesErr *http.MaxBytesError
-		if errors.As(err, &maxBytesErr) {
+		if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
 			writePayloadTooLarge(w, r)
 			return
 		}
@@ -146,8 +145,7 @@ func (e plaintextApplyClientError) Error() string {
 var errPlaintextApplyTooLarge = errors.New("plaintext apply request too large")
 
 func writePlaintextApplyError(w http.ResponseWriter, r *http.Request, err error) {
-	var client plaintextApplyClientError
-	if errors.As(err, &client) {
+	if client, ok := errors.AsType[plaintextApplyClientError](err); ok {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": client.code, "message": client.message})
 		return
 	}

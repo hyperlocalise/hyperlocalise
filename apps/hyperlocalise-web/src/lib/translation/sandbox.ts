@@ -38,6 +38,7 @@ import {
   parseHlEntriesJson,
   type HlEntriesPayload,
 } from "@/lib/projects/files/hl-entries";
+import { safeErrorMessage } from "@/lib/safe-error-log-fields";
 
 export const sandboxTimeoutMs = 10 * 60 * 1000;
 export const sandboxTranslationCommandTimeoutMs = 4 * 60 * 1000 + 30 * 1000;
@@ -289,7 +290,7 @@ export class SandboxLifecycle {
       if (!isSandboxDisconnectError(error)) {
         console.warn("[sandbox] stop before resume failed", {
           sandboxId,
-          error: error instanceof Error ? error.message : "unknown",
+          error: safeErrorMessage(error),
         });
       }
     }
@@ -309,14 +310,14 @@ export class SandboxLifecycle {
         sandboxId,
         streamClosed: isSandboxStreamClosedError(error),
         transientNetwork: isSandboxTransientNetworkError(error),
-        error: error instanceof Error ? error.message : "unknown",
+        error: safeErrorMessage(error),
       });
       try {
         await this.recoverSession(sandboxId);
       } catch (recoverError) {
         console.warn("[sandbox] session recovery failed", {
           sandboxId,
-          error: recoverError instanceof Error ? recoverError.message : "unknown",
+          error: safeErrorMessage(recoverError),
         });
         throw error;
       }
@@ -387,7 +388,7 @@ export class SandboxLifecycle {
           cmdId: started.cmdId,
           streamClosed: isSandboxStreamClosedError(error),
           transientNetwork: isSandboxTransientNetworkError(error),
-          error: error instanceof Error ? error.message : "unknown",
+          error: safeErrorMessage(error),
         });
 
         if (isSandboxStreamClosedError(error)) {
@@ -404,7 +405,7 @@ export class SandboxLifecycle {
             console.warn("[sandbox] reconnect wait failed; recovering session", {
               sandboxId,
               cmdId: started.cmdId,
-              error: reconnectError instanceof Error ? reconnectError.message : "unknown",
+              error: safeErrorMessage(reconnectError),
             });
           }
 
@@ -413,7 +414,7 @@ export class SandboxLifecycle {
           } catch (recoverError) {
             console.warn("[sandbox] session recovery failed", {
               sandboxId,
-              error: recoverError instanceof Error ? recoverError.message : "unknown",
+              error: safeErrorMessage(recoverError),
             });
             throw error;
           }
@@ -443,14 +444,14 @@ export class SandboxLifecycle {
           sandboxId,
           streamClosed: isSandboxStreamClosedError(error),
           transientNetwork: isSandboxTransientNetworkError(error),
-          error: error instanceof Error ? error.message : "unknown",
+          error: safeErrorMessage(error),
         });
         try {
           await this.recoverSession(sandboxId);
         } catch (recoverError) {
           console.warn("[sandbox] session recovery failed", {
             sandboxId,
-            error: recoverError instanceof Error ? recoverError.message : "unknown",
+            error: safeErrorMessage(recoverError),
           });
           throw error;
         }
@@ -508,10 +509,9 @@ export class SandboxLifecycle {
       // back to the last snapshot and can discard output files from a just-finished run.
       console.warn("[sandbox] disconnect during sandbox read; retrying read", {
         sandboxId,
-        outputFile,
         streamClosed: isSandboxStreamClosedError(error),
         transientNetwork: isSandboxTransientNetworkError(error),
-        error: error instanceof Error ? error.message : "unknown",
+        error: safeErrorMessage(error),
       });
       return readOnce();
     }

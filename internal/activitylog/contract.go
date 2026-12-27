@@ -80,6 +80,7 @@ var implementedEventTypes = map[string]string{
 	"job_released":                           "job",
 	"job_accepted":                           "job",
 	"job_declined":                           "job",
+	"job_reference_file_opened":              "job",
 	"project_strings_updated":                "project",
 	"automation_created":                     "automation",
 	"automation_deleted":                     "automation",

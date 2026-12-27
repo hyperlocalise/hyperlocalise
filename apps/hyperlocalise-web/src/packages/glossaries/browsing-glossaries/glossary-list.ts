@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ProjectIcon } from "@/packages/projects/choosing-project-icons/project-icon";
 import type { ReactElement, ReactNode } from "react";
 
 /** One glossary in the list. */
@@ -18,6 +19,8 @@ export type GlossaryListRow = {
   /** Null for a glossary that can't be opened here. */
   detailId: string | null;
   name: string;
+  /** The icon people picked. Null while it keeps the automatic one of its id. */
+  icon: ProjectIcon | null;
   description: string;
   source: "native" | "external_tms";
   externalProviderKind: string | null;

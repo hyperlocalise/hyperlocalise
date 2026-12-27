@@ -10,8 +10,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
+
+import type { FileProgress } from "@/components/ui/file-progress";
 
 import { ImportTranslationsDialog, type ReadTranslationFile } from "./import-translations-dialog";
 import type { TranslationImportResult } from "./translation-import-results";
@@ -40,6 +43,7 @@ const READ: Record<string, readonly ReadTranslationFile[]> = {
     },
   ],
   "acme-checkout.pt.xliff": [{ ...NOTHING_FOUND, sourcePath: CHECKOUT, fileLocales: ["pt-BR"] }],
+  "checkout.es.xliff": [{ ...NOTHING_FOUND, sourcePath: CHECKOUT, locale: "es-ES" }],
   "home.json": [{ ...NOTHING_FOUND, sourcePath: "marketing/home.json" }],
   "Localizable.xcstrings": ["de-DE", "fr-FR"].map((locale) => ({
     ...NOTHING_FOUND,
@@ -206,8 +210,31 @@ export const NoTargetLocales: Story = {
   },
 };
 
+/** Each file shows how far it is, and one that waits for its turn says so. */
 export const Starting: Story = {
-  args: { starting: { completed: 3, total: 12, onStop: fn() } },
+  render: function StartingImports(args) {
+    const [sending, setSending] = useState<ReadonlyMap<string, FileProgress>>();
+    return (
+      <ImportTranslationsDialog
+        {...args}
+        starting={sending ? { completed: 0, total: 2, onStop: fn() } : null}
+        sending={sending}
+        onImport={({ files }) =>
+          setSending(new Map([[files[0]!.key, { state: "sending", sent: 0.5 }]]))
+        }
+      />
+    );
+  },
+  play: async () => {
+    await addFiles([
+      new File(["x".repeat(200 * 1024)], "acme-checkout.fr.xliff"),
+      new File(["x".repeat(20 * 1024)], "checkout.es.xliff"),
+    ]);
+    const submit = await screen.findByRole("button", { name: "Import 2 files" });
+    await userEvent.click(submit);
+    await expect(await screen.findByText("100 KB of 200 KB \u00b7 50%")).toBeInTheDocument();
+    await expect(screen.getByText("20 KB \u00b7 Waiting")).toBeInTheDocument();
+  },
 };
 
 export const Importing: Story = {

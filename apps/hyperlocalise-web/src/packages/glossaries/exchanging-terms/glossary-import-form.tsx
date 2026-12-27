@@ -17,7 +17,8 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { FileDropArea } from "@/components/ui/file-drop-area";
+import { FileDropArea, FileRow } from "@/components/ui/file-drop-area";
+import type { FileProgress } from "@/components/ui/file-progress";
 import { Label } from "@/components/ui/label";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -77,6 +78,7 @@ export const GlossaryImportForm = observer(function GlossaryImportForm({
   tmsGlossaries,
   tmsLoadError,
   onRetryTms,
+  uploadProgress,
   onUpload,
   onPreview,
 }: {
@@ -90,6 +92,8 @@ export const GlossaryImportForm = observer(function GlossaryImportForm({
   tmsGlossaries?: TmsGlossaries;
   tmsLoadError?: string;
   onRetryTms: () => void;
+  /** How far the file is while `onUpload` runs. */
+  uploadProgress?: FileProgress;
   /** Uploads and reads a file. Rejects with an error whose message says why. */
   onUpload: (
     file: File,
@@ -99,8 +103,7 @@ export const GlossaryImportForm = observer(function GlossaryImportForm({
   onPreview: () => Promise<void>;
 }) {
   const intl = useIntl();
-  /** The name of the file being uploaded. */
-  const [uploading, setUploading] = useState<string | null>(null);
+  const [uploading, setUploading] = useState<File | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
   // Stays true after a preview has started, so the choices are locked until its page opens.
   const [starting, setStarting] = useState(false);
@@ -116,9 +119,10 @@ export const GlossaryImportForm = observer(function GlossaryImportForm({
       );
       return;
     }
-    setUploading(file.name);
+    setUploading(file);
     try {
-      store.finishUpload(sequence, { filename: file.name, ...(await onUpload(file, format)) });
+      const read = await onUpload(file, format);
+      store.finishUpload(sequence, { filename: file.name, ...read });
     } catch (error) {
       setUploadError(
         error instanceof Error ? error.message : intl.formatMessage(messages.uploadFailed),
@@ -192,6 +196,7 @@ export const GlossaryImportForm = observer(function GlossaryImportForm({
             <FileStep
               disabled={starting}
               uploading={uploading}
+              progress={uploadProgress}
               store={store}
               error={uploadError}
               onFile={(file) => void upload(file)}
@@ -335,13 +340,15 @@ const FileStep = observer(function FileStep({
   store,
   disabled,
   uploading,
+  progress,
   error,
   onFile,
 }: {
   store: GlossaryImportStore;
   disabled: boolean;
-  /** The name of the file being uploaded. */
-  uploading: string | null;
+  /** The file being uploaded and read. */
+  uploading: File | null;
+  progress?: FileProgress;
   error: string | null;
   onFile: (file: File) => void;
 }) {
@@ -350,33 +357,33 @@ const FileStep = observer(function FileStep({
 
   return (
     <Box tagName="section" display="grid" spacing="2u">
-      <FileDropArea
-        accept={GLOSSARY_FILE_ACCEPT}
-        maxSize={MAX_FILE_BYTES}
-        size={upload ? "compact" : "default"}
-        disabled={disabled}
-        busy={uploading !== null}
-        title={
-          uploading !== null ? (
-            <FormattedMessage {...messages.readingFile} values={{ filename: uploading }} />
-          ) : (
-            upload?.filename
-          )
-        }
-        hint={
-          uploading !== null ? (
+      {uploading ? (
+        <Box display="grid" spacing="0.5u">
+          <FileRow file={uploading} progress={progress} />
+          <Text size="xsmall" tone="subtle">
             <OperationSlowHint />
-          ) : upload ? (
-            <FormattedMessage {...messages.chooseAnotherFile} />
-          ) : (
-            <FormattedMessage {...messages.importFormats} />
-          )
-        }
-        error={error}
-        onFiles={([file]) => {
-          if (file) onFile(file);
-        }}
-      />
+          </Text>
+        </Box>
+      ) : (
+        <FileDropArea
+          accept={GLOSSARY_FILE_ACCEPT}
+          maxSize={MAX_FILE_BYTES}
+          size={upload ? "compact" : "default"}
+          disabled={disabled}
+          title={upload?.filename}
+          hint={
+            upload ? (
+              <FormattedMessage {...messages.chooseAnotherFile} />
+            ) : (
+              <FormattedMessage {...messages.importFormats} />
+            )
+          }
+          error={error}
+          onFiles={([file]) => {
+            if (file) onFile(file);
+          }}
+        />
+      )}
       {upload && !store.needsMapping ? (
         <Box display="grid" spacing="0.5u">
           <Text size="small">

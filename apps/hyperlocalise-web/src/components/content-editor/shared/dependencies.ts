@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { SentBytes } from "@/lib/file-storage/fetch-reporting-sent";
 import type { ContentEditorImageEditInput } from "@/packages/content-editor/editing-images/image-edit-drawing";
 import type { ContentEditorMultilingualConfig } from "@/components/content-editor/multilingual/content-editor-multilingual-config";
 import type { ContentEditorVisualContext } from "@/packages/strings/describing-strings/visual-context";
@@ -36,7 +37,10 @@ import type {
 } from "@/packages/content-editor/working-together/file-save";
 import type { ContentEditorQueueFilter } from "@/packages/content-editor/filtering-strings/queue-filter";
 import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
-import type { CatStringScreenshotsResponse } from "@/lib/go-svc/go-svc-cat-api";
+import type {
+  CatNearbyStringsResponse,
+  CatStringScreenshotsResponse,
+} from "@/lib/go-svc/go-svc-cat-api";
 import type { QaMqmFormValues } from "@/packages/qa/reviewing-findings/qa-mqm-error-form";
 
 export interface ContentEditorAiRecommendationResult {
@@ -110,6 +114,7 @@ export interface ContentEditorWorkspaceEditing {
   onUploadVisualContext?: (
     segmentId: string,
     file: File,
+    onSent?: SentBytes,
   ) => void | Promise<void | ContentEditorVisualContext>;
 }
 
@@ -171,6 +176,13 @@ export type ContentEditorStringScreenshots = {
   load: (segmentIds: string[], signal: AbortSignal) => Promise<CatStringScreenshotsResponse>;
 };
 
+export type ContentEditorNearbyStrings = {
+  /** What the answers depend on besides the strings, such as the language and the branch. */
+  scope: readonly (string | null)[];
+  /** Loads the strings around up to 50 strings at a time. */
+  load: (segmentIds: string[], signal: AbortSignal) => Promise<CatNearbyStringsResponse>;
+};
+
 export interface ContentEditorWorkspaceServices {
   validateFormat?: (
     segment: ContentEditorSegment,
@@ -227,6 +239,8 @@ export interface ContentEditorWorkspaceServices {
   ) => Promise<ContentEditorSegmentVisualContextResult>;
   /** The first screenshot of each string, for the list's screenshot column. Native projects only. */
   stringScreenshots?: ContentEditorStringScreenshots;
+  /** The strings before and after each string in its file, for a filtered list. Native projects only. */
+  nearbyStrings?: ContentEditorNearbyStrings;
   /**
    * Downloads the sanitized bundle of a ready HTML capture revision, for the rendered preview.
    * Native projects only.
@@ -314,6 +328,9 @@ export interface ContentEditorWorkspaceViewProps {
   organizationSlug?: string;
   projectId?: string;
   nativeIssuesEnabled?: boolean;
+  /** The job the editor was opened from, when it has files for people to read. */
+  referenceFilesJobId?: string | null;
+  referenceFileCount?: number;
   onReloadConcordance?: (segmentId: string) => void;
   /** Loads an HTML capture revision for the rendered preview, through the intelligence controller. */
   onLoadVisualContextPreview?: ContentEditorVisualContextPreviewLoader;

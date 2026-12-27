@@ -13,9 +13,11 @@
  * Version 2.0 or later.
  */
 import { Calendar } from "@/components/ui/calendar";
+import { PassedDueDayAlert } from "@/components/ui/due-date";
 import { DateInput } from "@/components/ui/date-input";
 import { useState, type ReactNode } from "react";
 import {
+  BellSlashIcon,
   CalendarBlankIcon,
   MinusIcon,
   ProhibitIcon,
@@ -71,7 +73,9 @@ export type JobSelectionAction =
   /** `cascade` also cancels every unfinished task that comes after each selected job. */
   | { action: "cancel"; cascade: boolean }
   /** Only the jobs the dialog named. */
-  | { action: "delete"; jobIds: string[] };
+  | { action: "delete"; jobIds: string[] }
+  /** Only the jobs that can be dismissed. */
+  | { action: "dismiss_failures"; jobIds: string[] };
 
 export type JobSelectionConfirm = "cancel" | "delete";
 
@@ -81,6 +85,8 @@ export type SelectedJob = {
   locales: readonly string[];
   /** False for a job that is running or comes from a TMS. */
   deletable: boolean;
+  /** True for a failed job that still asks for attention. */
+  dismissable?: boolean;
 };
 
 /** Someone a job can be given to. */
@@ -106,6 +112,7 @@ export function JobSelectionBar({
   run,
   failure,
   result,
+  moreActions,
   onAction,
   onSelectAll,
   onClear,
@@ -138,6 +145,8 @@ export function JobSelectionBar({
   /** Why the last action failed. */
   failure: ReactNode;
   result: SelectionResultState;
+  /** Other buttons, before Cancel and Delete. */
+  moreActions?: ReactNode;
   onAction: (action: JobSelectionAction) => void;
   onSelectAll: () => void;
   onClear: () => void;
@@ -150,6 +159,7 @@ export function JobSelectionBar({
   // Cancel also cancels every unfinished task that comes after each selected job.
   const [cancelLaterSteps, setCancelLaterSteps] = useState(false);
   const going = jobs.filter((job) => job.deletable);
+  const dismissable = jobs.filter((job) => job.dismissable).map((job) => job.id);
   const staying = jobs.length - going.length;
   const isPending = run !== null;
   const pendingCount = run?.count ?? count;
@@ -280,6 +290,7 @@ export function JobSelectionBar({
               onValueChange={setDueDraft}
             />
             <Calendar value={dueDraft || null} onValueChange={setDueDraft} />
+            <PassedDueDayAlert day={dueDraft} />
             <Row spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
               <Button type="button" variant="ghost" size="sm" onClick={() => setDueAt(null)}>
                 <FormattedMessage {...messages.clearDueDate} />
@@ -317,6 +328,15 @@ export function JobSelectionBar({
           </DropdownMenuContent>
         </DropdownMenu>
 
+        {moreActions}
+        {dismissable.length > 0 ? (
+          <SelectionBarAction
+            icon={<BellSlashIcon />}
+            onClick={() => onAction({ action: "dismiss_failures", jobIds: dismissable })}
+          >
+            <FormattedMessage {...messages.dismissFailures} />
+          </SelectionBarAction>
+        ) : null}
         <SelectionBarAction
           icon={<ProhibitIcon />}
           tone="warning"

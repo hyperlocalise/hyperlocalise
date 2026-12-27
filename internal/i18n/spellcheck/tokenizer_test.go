@@ -18,6 +18,37 @@ func TestTokenize(t *testing.T) {
 		},
 
 		{
+			name: "Unreal plural forms",
+			in:   "Zostało: {Count} {Count}|plural(one=strzała, few=strzały,many=strzał,other=strzały)!",
+			want: []string{"Zostało", "strzała", "strzały", "strzał", "strzały"},
+		},
+		{
+			name: "Unreal ordinal with a nested argument and quoted text",
+			in:   `{N}|ordinal(one="{Name}, pierwsza (nowa)",other=inna) koniec`,
+			want: []string{"pierwsza", "nowa", "inna", "koniec"},
+		},
+		{
+			name: "Unreal gender has no names for its forms",
+			in:   "{Name}|gender(guerrier,guerrière) prêt",
+			want: []string{"guerrier", "guerrière", "prêt"},
+		},
+		{
+			name: "Unreal modifier without an end is text",
+			in:   "{Count}|plural(one=strzała",
+			want: []string{"plural", "one", "strzała"},
+		},
+		{
+			name: "Unity plural with placeholders in its forms",
+			in:   "{0:plural:{} klejnot|{} klejnoty|{} klejnotów} w torbie",
+			want: []string{"klejnot", "klejnoty", "klejnotów", "w", "torbie"},
+		},
+		{
+			name: "Unity choose with placeholders in its texts",
+			in:   "{gender:choose(male|female):{name} wszedł|{name} weszła} tu",
+			want: []string{"wszedł", "weszła", "tu"},
+		},
+
+		{
 			name: "punctuation-adjacent words",
 			in:   "Hello, world!",
 			want: []string{"Hello", "world"},

@@ -409,7 +409,7 @@ export async function runCreateTaskAction(
   if (!input.projectId || !input.sourceFileId) {
     return failure(
       "missing_task_config",
-      "Choose a project and a source file before assigning a task.",
+      "Choose a project and a source file before assigning a job.",
     );
   }
   const mode = input.assignmentMode ?? "direct";
@@ -419,7 +419,7 @@ export async function runCreateTaskAction(
     return failure("invalid_task_audience", audience.error);
   }
   if (claim && audience.entries.length === 0) {
-    return failure("missing_task_audience", "Choose the people or teams this task is for.");
+    return failure("missing_task_audience", "Choose the people or teams this job is for.");
   }
   const dueAt = resolveWorkflowDueAt(input);
   if (dueAt === undefined) return invalidDueDate();
@@ -429,17 +429,17 @@ export async function runCreateTaskAction(
   if (!project.sourceLocale || targetLocales.length === 0) {
     return failure(
       "missing_project_locales",
-      "Set the project's source and target locales before assigning a task.",
+      "Set the project's source and target locales before assigning a job.",
     );
   }
 
   const existing = await findJobForStep({ ...input, projectId: input.projectId });
   if (existing) {
     if (existing.status === "failed") {
-      return failure("task_job_failed", "The previous task for this step failed.");
+      return failure("task_job_failed", "The previous job for this step failed.");
     }
     if (existing.status === "cancelled") {
-      return failure("task_job_cancelled", "The previous task for this step was cancelled.");
+      return failure("task_job_cancelled", "The previous job for this step was cancelled.");
     }
     return {
       ok: true,

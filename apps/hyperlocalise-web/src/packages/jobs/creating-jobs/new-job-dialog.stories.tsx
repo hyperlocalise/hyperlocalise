@@ -14,7 +14,10 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { type ComponentProps, useState } from "react";
-import { expect, fn, screen, userEvent } from "storybook/test";
+import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
+
+import { jobFieldsFixture } from "@/packages/custom-fields/defining-fields/custom-fields.fixture";
+import { FieldRows } from "@/packages/custom-fields/filling-in-fields/field-rows";
 
 import { JobTemplateProperty } from "./job-template-property";
 import { NewJobDialog, type NewJobForm } from "./new-job-dialog";
@@ -165,4 +168,22 @@ export const Creating: Story = {
 
 export const Stopped: Story = {
   args: { stoppedNote: "2 of 5 jobs created. 3 files are left." },
+};
+
+/** The workspace's own fields come last. The job is not made while a required one is empty. */
+export const WithFields: Story = {
+  args: {
+    customFields: <FieldRows fields={jobFieldsFixture} draft={{}} tried={1} onChange={fn()} />,
+  },
+};
+
+/** A due date before today and a file in an open job warn together. Neither stops the job. */
+export const PastDueDate: Story = {
+  args: { form: { ...form, fileIds: ["home", "pricing"], dueDate: "2025-12-20" } },
+  play: async ({ args }) => {
+    const warning = await screen.findByText("The due date, Dec 20, 2025, has already passed.");
+    await waitFor(() => expect(warning).toBeVisible());
+    await userEvent.click(screen.getByRole("button", { name: "Create job" }));
+    await expect(args.onSubmit).toHaveBeenCalled();
+  },
 };

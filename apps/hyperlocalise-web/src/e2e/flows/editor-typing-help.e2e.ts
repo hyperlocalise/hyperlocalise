@@ -12,12 +12,13 @@
  */
 /**
  * Help while typing a translation: the list of keyboard shortcuts, characters a keyboard lacks,
- * characters that can't be seen, speaking instead of typing, and switching between small and capital
- * letters.
+ * characters that can't be seen, speaking instead of typing, switching between small and capital
+ * letters, and inserting the tags, placeholders and numbers of the source.
  */
 import type { Locator } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { contentEditorTargetEditorMessages } from "../../packages/content-editor/writing-translations/translation-field.messages";
 import { formatUnicodeCodePoint } from "@/packages/content-editor/inserting-characters/unicode-characters";
 import { contentEditorShortcutsDialogMessages } from "../../packages/content-editor/using-shortcuts/keyboard-shortcuts.messages";
 import { dictateButtonMessages } from "../../packages/content-editor/dictating-translations/dictate-button.messages";
@@ -293,6 +294,56 @@ describe("help while typing", () => {
       await vi.waitFor(async () => {
         expect((await readTranslations(project.projectId)).really).toEqual({
           text: "Mon iPhone {name}",
+          status: "draft",
+        });
+      }, SAVED);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey editor.type.tags
+  // @journey editor.type.tags-all
+  it(
+    "inserts the source's tags, placeholders and numbers with one key, and all tags at once",
+    async () => {
+      const { page, project, row } = await openString("<b>{name}</b> bought 3 seats for {event}");
+      const text = () => expect.poll(() => rowText(row), SAVED);
+      await rowTextBox(row).click();
+
+      // Each press inserts what comes next in the source.
+      await page.keyboard.press("F8");
+      await page.keyboard.press("F8");
+      await page.keyboard.press("F8");
+      await text().toBe("<b>{name}</b>");
+      await page.keyboard.type(" a acheté trois ");
+      // The number is written out: undo takes the 3 back, and the next press goes past it.
+      await page.keyboard.press("F8");
+      await text().toBe("<b>{name}</b> a acheté trois 3");
+      await page.keyboard.press("ControlOrMeta+z");
+      await text().toBe("<b>{name}</b> a acheté trois ");
+      // The keys for a Mac, where F8 is Play/Pause.
+      await page.keyboard.press("Alt+Shift+T");
+      await text().toBe("<b>{name}</b> a acheté trois {event}");
+
+      const button = (message: { defaultMessage: string; id: string }) =>
+        row.getByRole("button", { name: uiText(message), exact: true });
+      await button(contentEditorTargetEditorMessages.removeAllTagsAria).click();
+      await text().toBe("a acheté trois ");
+
+      // With words selected, the tags go around them.
+      await page.waitForTimeout(100);
+      await page.keyboard.press("ControlOrMeta+a");
+      await page.waitForTimeout(100);
+      await page.keyboard.press("F8");
+      await text().toBe("<b>a acheté trois </b>");
+      await page.keyboard.press("ControlOrMeta+Shift+F8");
+      const translation = "<b>a acheté trois </b>{name}{event}";
+      await text().toBe(translation);
+
+      expect((await saveRowDraft(page, row)).status()).toBe(200);
+      await vi.waitFor(async () => {
+        expect((await readTranslations(project.projectId)).really).toEqual({
+          text: translation,
           status: "draft",
         });
       }, SAVED);

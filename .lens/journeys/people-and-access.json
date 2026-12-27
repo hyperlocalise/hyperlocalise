@@ -37,6 +37,11 @@
               "id": "people.setup.closed",
               "title": "Setup is closed to people without access",
               "who": "Anyone"
+            },
+            {
+              "id": "people.setup.content",
+              "title": "Add files or sync a repository while setting up the workspace",
+              "who": "Manager"
             }
           ]
         },
@@ -190,7 +195,7 @@
             },
             {
               "id": "people.agency.sees",
-              "title": "A freelancer sees their tasks and nothing else",
+              "title": "A freelancer sees their jobs and nothing else",
               "who": "Agency"
             }
           ]
@@ -215,6 +220,11 @@
               "id": "people.role.last",
               "title": "The last admin can't leave or step down",
               "who": "Admin"
+            },
+            {
+              "id": "people.role.why",
+              "title": "See that something is locked, and who can change it",
+              "who": "Translator"
             }
           ]
         },
@@ -239,6 +249,16 @@
               "who": "Anyone"
             }
           ]
+        },
+        {
+          "id": "people.role.undo",
+          "title": "Take back a removed word, term or person with Undo",
+          "who": "Manager"
+        },
+        {
+          "id": "people.sso",
+          "title": "Set up company sign-in and user sync yourself",
+          "who": "Admin"
         }
       ]
     },

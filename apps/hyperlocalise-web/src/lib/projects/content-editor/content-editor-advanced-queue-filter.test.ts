@@ -21,6 +21,7 @@ import {
   advancedQueueTimeZoneParam,
   advancedQueueFilterSupportsScreenshots,
   advancedQueueFilterSupportsUnreviewedScreenshots,
+  besideChosenQuickFilter,
   withIncludedTag,
   advancedQueueFilterScope,
   withoutShownScope,
@@ -193,6 +194,18 @@ describe("tag filter helpers", () => {
       includeLabelMode: "include_all",
     });
     expect(withIncludedTag(withTag, "release-7")).toEqual(withTag);
+  });
+
+  it("drops the statuses and any-match for a quick filter that is chosen on its own", () => {
+    expect(
+      besideChosenQuickFilter({
+        statuses: ["needs_review", "reviewed"],
+        match: "any",
+        stringType: "plain",
+        jobId: "job_1",
+      }),
+    ).toEqual({ stringType: "plain", jobId: "job_1" });
+    expect(besideChosenQuickFilter({ statuses: ["reviewed"] })).toBeUndefined();
   });
 
   it("leaves out the task scope and, where shown as chips, the searched tags", () => {

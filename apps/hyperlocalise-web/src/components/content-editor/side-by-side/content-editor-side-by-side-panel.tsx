@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { UploadMediaFile } from "@/packages/content-editor/translating-media/upload-media-file";
 import { ContentEditorWorkspaceQueueEmptyState } from "@/components/content-editor/queue/content-editor-workspace-queue-filters";
 import { Skeleton } from "@/components/ui/skeleton";
 import { observer } from "mobx-react-lite";
@@ -40,6 +41,7 @@ import type {
   ContentEditorSegmentIntelligence,
   ContentEditorTranslationMemoryMatch,
 } from "@/packages/strings/describing-strings/string-types";
+import type { NearbyStrings } from "@/packages/content-editor/browsing-strings/nearby-strings";
 import type { StringScreenshot } from "@/packages/content-editor/previewing-strings/string-screenshot-thumbnail";
 import { isNativeContentEditorProviderKind } from "@/components/content-editor/shared/content-editor-native-project";
 import { ContentEditorWorkspaceNewStringsNotice } from "@/components/content-editor/queue/content-editor-new-strings-notice";
@@ -105,6 +107,7 @@ export const ContentEditorSideBySidePanelSkeleton = observer(
 
 export const ContentEditorSideBySidePanel = observer(function ContentEditorSideBySidePanel({
   segments,
+  nearbyStrings,
   focusedSegmentId,
   dirtySegmentIds,
   loadingSegmentIds,
@@ -169,6 +172,8 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
   className,
 }: {
   segments: ContentEditorSegment[];
+  /** The strings of the file around those that the filters keep. */
+  nearbyStrings?: NearbyStrings;
   focusedSegmentId: string;
   dirtySegmentIds?: ReadonlySet<string>;
   loadingSegmentIds?: ReadonlySet<string>;
@@ -228,7 +233,10 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
   onTreatAsImage?: (segmentId: string, treatAsImage: boolean) => void;
   onTreatAsVideo?: (segmentId: string, treatAsVideo: boolean) => void;
   onRegenerateImage?: (segmentId: string) => void;
-  onUploadImage?: (segmentId: string, file: File) => void;
+  onUploadImage?: (
+    segmentId: string,
+    ...upload: Parameters<UploadMediaFile>
+  ) => ReturnType<UploadMediaFile>;
   onToggleLocked?: (segmentId: string) => void | Promise<void>;
   onUseTmMatch?: (segmentId: string, match: ContentEditorTranslationMemoryMatch) => void;
   showTmMatchColumn?: boolean;
@@ -323,6 +331,7 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
           >
             <ContentEditorSideBySideVirtualList
               segments={segments}
+              nearbyStrings={nearbyStrings}
               focusedSegmentId={focusedSegmentId}
               dirtySegmentIds={dirtySegmentIds}
               canEdit={canEditTranslations}
@@ -376,6 +385,7 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
               tmMatchPercentBySegmentId={tmMatchPercentBySegmentId}
               showScreenshotColumn={screenshotBySegmentId !== undefined}
               screenshotBySegmentId={screenshotBySegmentId}
+              showContextNotes={store.ui.showContextNotes}
               renderRow={renderRow}
             />
           </ContentEditorPanelErrorBoundary>

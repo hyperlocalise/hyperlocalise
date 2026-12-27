@@ -14,9 +14,12 @@
  */
 import { observer } from "mobx-react-lite";
 
+import { isNativeContentEditorProviderKind } from "@/components/content-editor/shared/content-editor-native-project";
+import type { NearbyStrings } from "@/packages/content-editor/browsing-strings/nearby-strings";
 import { isQueueTagSearchEnabled } from "@/packages/content-editor/filtering-strings/queue-filter";
 import { ContentEditorWorkspaceQueuePanel } from "@/components/content-editor/queue/content-editor-workspace-queue-panel";
 
+import { useNearbyStringsOfList } from "../../use-nearby-strings";
 import { ContentEditorPanelErrorBoundary } from "../../content-editor-panel-error-boundary";
 import {
   useContentEditorQueueStore,
@@ -30,6 +33,24 @@ import {
 
 /** The list of strings in the open file. */
 const ContentEditorStringsView = observer(function ContentEditorStringsView() {
+  const store = useContentEditorWorkspace();
+  return store.ui.showNearbyStrings &&
+    isNativeContentEditorProviderKind(store.fileContext.providerKind) ? (
+    <ContentEditorStringsWithNearby />
+  ) : (
+    <ContentEditorStrings />
+  );
+});
+
+const ContentEditorStringsWithNearby = observer(function ContentEditorStringsWithNearby() {
+  return <ContentEditorStrings nearbyStrings={useNearbyStringsOfList()} />;
+});
+
+const ContentEditorStrings = observer(function ContentEditorStrings({
+  nearbyStrings,
+}: {
+  nearbyStrings?: NearbyStrings;
+}) {
   const store = useContentEditorWorkspace();
   const queue = useContentEditorQueueStore();
   const inputs = readViewInputs(store);
@@ -48,6 +69,7 @@ const ContentEditorStringsView = observer(function ContentEditorStringsView() {
     >
       <ContentEditorWorkspaceQueuePanel
         segments={queueSegments}
+        nearbyStrings={nearbyStrings}
         selectedSegmentId={selectedSegmentId}
         dirtySegmentIds={selectedSegment ? store.segments.dirtySegmentIds : undefined}
         onSelectSegment={(segmentId) => {

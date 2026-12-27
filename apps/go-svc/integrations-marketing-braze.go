@@ -55,12 +55,10 @@ func (api *pipesAPI) pingBraze(ctx context.Context, apiKey, endpoint string) err
 	statuses := make([]int, len(brazePermissionPings))
 	var wait sync.WaitGroup
 	for i, check := range brazePermissionPings {
-		wait.Add(1)
-		go func() {
-			defer wait.Done()
+		wait.Go(func() {
 			// A transport failure leaves the status at 0.
 			statuses[i], _, _ = client.get(ctx, check.path)
-		}()
+		})
 	}
 	wait.Wait()
 

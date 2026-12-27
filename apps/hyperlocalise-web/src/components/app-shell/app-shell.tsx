@@ -16,6 +16,7 @@ import { hasCapability, isWorkspaceOperatorRole } from "@/api/auth/policy";
 import { isInVendorTeam } from "@/api/auth/vendor-access";
 import { AppShellClient } from "@/components/app-shell/app-shell-client";
 import { ConnectionProvider } from "@/components/app-shell/connection/connection-provider";
+import { FollowedUploadsProvider } from "./uploads/followed-uploads";
 import { SyncedLists } from "@/components/app-shell/synced-lists";
 import { VendorShellClient } from "@/components/app-shell/vendor-shell-client";
 import {
@@ -65,7 +66,9 @@ export async function AppShell({
       sessionUserId={auth.sessionUser.id}
       organizationId={auth.activeOrganization.localOrganizationId}
     >
-      <ConnectionProvider>{shell}</ConnectionProvider>
+      <ConnectionProvider>
+        <FollowedUploadsProvider>{shell}</FollowedUploadsProvider>
+      </ConnectionProvider>
     </HarmoniaProvider>
   );
 

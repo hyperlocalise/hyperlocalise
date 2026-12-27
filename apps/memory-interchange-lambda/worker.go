@@ -1,14 +1,12 @@
 package main
 
 import (
-	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/hyperlocalise/hyperlocalise/internal/memoryentries"
 	"io"
 	"log/slog"
 	"net/url"
@@ -17,6 +15,7 @@ import (
 	"time"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryinterchange"
+	"github.com/hyperlocalise/hyperlocalise/internal/memoryentries"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
 	"github.com/jackc/pgx/v5"
@@ -114,6 +113,25 @@ func processMemoryInterchangeRun(ctx context.Context, pool *pgxpool.Pool, object
 		slog.WarnContext(ctx, "memory_interchange_run_status_not_saved", append([]any{"run_status", status}, servicelog.ErrorAttrs(err)...)...)
 	}
 	return runDone, runErr
+}
+
+// interruptedMessage is the failure of a run that never got to finish, in place of the text of a
+// context error.
+const interruptedMessage = "The file took too long to process. Try again, or split it into smaller files."
+
+// giveUpMemoryInterchangeRun marks a run as failed after its last delivery. Without this it would
+// stay queued or running for ever. A run that ended after all, because only the reply to its commit
+// was lost, is left alone.
+func giveUpMemoryInterchangeRun(ctx context.Context, pool *pgxpool.Pool, runID string, runErr error) {
+	message := safeFailureMessage(runErr)
+	if errors.Is(runErr, context.DeadlineExceeded) || errors.Is(runErr, context.Canceled) {
+		message = interruptedMessage
+	}
+	saveCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+	defer cancel()
+	if _, err := pool.Exec(saveCtx, `update memory_import_attempts set status='failed', processing_started_at=null, failure_code=$2, failure_message=$3, completed_at=now() where id=$1 and status in ('queued','running')`, runID, memoryinterchange.ImportFailureCode, message); err != nil {
+		slog.WarnContext(ctx, "memory_interchange_run_status_not_saved", append([]any{"run_status", "failed"}, servicelog.ErrorAttrs(err)...)...)
+	}
 }
 
 // unclaimedOutcome tells a run that has ended from one that is still marked as running.
@@ -428,44 +446,26 @@ func runMemoryExport(ctx context.Context, pool *pgxpool.Pool, objects *objectsto
 	if filter.EntryIDs, filter.Matching, err = exportSelection(options); err != nil {
 		return permanentMemoryInterchangeFailure("invalid_options", err)
 	}
-	query, args := memoryinterchange.ExportQuery(memoryID, filter)
-	rows, err := pool.Query(ctx, query, args...)
-	if err != nil {
-		return err
-	}
-	defer rows.Close()
-	entries := []memoryinterchange.Candidate{}
-	for rows.Next() {
-		row, err := memoryinterchange.ScanExportRow(rows)
-		if err != nil {
-			return err
-		}
-		entries = append(entries, row)
-	}
-	if err := rows.Err(); err != nil {
-		return err
-	}
 	format = strings.ToLower(strings.TrimSpace(format))
 	if format == "" {
-		format = "tmx"
+		format = memoryinterchange.FormatTMX
 	}
-	file, err := memoryinterchange.SerializeExport(format, entries, metadata)
-	var exportErr *memoryinterchange.ExportError
-	if errors.As(err, &exportErr) {
+	file, err := writeExport(ctx, pool, memoryID, format, filter, metadata)
+	if exportErr, ok := errors.AsType[*memoryinterchange.ExportError](err); ok {
 		return permanentMemoryInterchangeFailure(exportErr.Code, exportErr)
 	}
 	if err != nil {
 		return err
 	}
-	body, contentType, ext := file.Body, file.ContentType, file.Extension
-	key := fmt.Sprintf("memory-interchange/%s/%s/export/%s.%s", location, memoryID, attemptID, ext)
-	if _, _, err := objects.Put(ctx, objectstore.PutInput{Key: key, Body: bytes.NewReader(body), Size: int64(len(body)), ContentType: contentType}); err != nil {
+	defer file.remove()
+	key := fmt.Sprintf("memory-interchange/%s/%s/export/%s.%s", location, memoryID, attemptID, file.extension)
+	if _, _, err := objects.Put(ctx, objectstore.PutInput{Key: key, Body: file.body, Size: file.size, ContentType: file.contentType}); err != nil {
 		return err
 	}
-	filename := fmt.Sprintf("%s.%s", exportSlug(memoryName), ext)
-	servicelog.NoteContext(ctx, "entries", len(entries), "file_bytes", len(body))
-	counts, _ := json.Marshal(map[string]int{"entries": len(entries)})
-	_, err = pool.Exec(ctx, `update memory_import_attempts set status='completed', processing_started_at=null, result_object_location=$2, result_object_key=$3, result_filename=$4, result_content_type=$5, counts=$6::jsonb, completed_at=now() where id=$1`, attemptID, location, key, filename, contentType, counts)
+	filename := fmt.Sprintf("%s.%s", exportSlug(memoryName), file.extension)
+	servicelog.NoteContext(ctx, "entries", file.entries, "file_bytes", file.size)
+	counts, _ := json.Marshal(map[string]int{"entries": file.entries})
+	_, err = pool.Exec(ctx, `update memory_import_attempts set status='completed', processing_started_at=null, result_object_location=$2, result_object_key=$3, result_filename=$4, result_content_type=$5, counts=$6::jsonb, completed_at=now() where id=$1`, attemptID, location, key, filename, file.contentType, counts)
 	return err
 }
 

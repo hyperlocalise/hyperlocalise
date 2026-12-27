@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -162,10 +163,8 @@ func TestTaskIdentityCandidatesIncludeRelativeTargetPath(t *testing.T) {
 
 	identities := taskIdentityCandidates(task, projectDir)
 	want := taskIdentity("dist/fr/strings.json", "hello")
-	for _, identity := range identities {
-		if identity == want {
-			return
-		}
+	if slices.Contains(identities, want) {
+		return
 	}
 	t.Fatalf("taskIdentityCandidates() = %v, want to include %q", identities, want)
 }

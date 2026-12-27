@@ -21,6 +21,7 @@ import {
   isBilingualDocumentFilename,
   isXliffFilename,
 } from "@/lib/projects/files/bilingual-file-inspection";
+import { readsExcelHeadersFooters } from "@/lib/projects/files/source-file-import-settings-schema";
 import { NOT_UTF8_REASON } from "@/lib/projects/files/text-file-encoding";
 import { isYamlFilename, yamlLocaleRootAliases } from "@/lib/projects/files/yaml-locale-root";
 import type { TranslationFileImportState } from "@/lib/projects/files/translation-file-import-state";
@@ -30,13 +31,13 @@ import {
   createSourceIngestSandboxStep,
   getProjectSourceLocaleStep,
   getStoredFileMetadataStep,
+  extractWorkbookWithHeadersFootersStep,
   loadSourceFileImportSettingsByPathStep,
   prepareSourceIngestSandboxStep,
   stopSourceIngestSandboxStep,
   writeImportSettingsStep,
   writeSourceIngestFileStep,
 } from "./steps/source-file-ingest";
-import { getStoredFileContentStep } from "./steps/translation-job";
 import {
   enqueueFileTranslationsImportedActivityStep,
   extractTranslationImportEntriesStep,
@@ -161,19 +162,40 @@ async function extractAndImport(event: TranslationFileImportEventData) {
     return importAndRecord(event, entries);
   }
 
+  const importSettings = isXliffTranslation
+    ? null
+    : await loadSourceFileImportSettingsByPathStep({
+        organizationId: event.organizationId,
+        projectId: event.projectId,
+        sourcePath: event.sourcePath,
+        branchName: event.branchName,
+      });
+  if (importSettings && readsExcelHeadersFooters(parsePath, importSettings)) {
+    const workbookEntries = await extractWorkbookWithHeadersFootersStep({
+      organizationId: event.organizationId,
+      projectId: event.projectId,
+      storedFileId: event.storedFileId,
+      targetLocale: event.targetLocale,
+      importSettings,
+    });
+    const { entriesByStoredKey, hlEntriesPayloadToStringMap } =
+      await import("@/lib/projects/files/hl-entries");
+    return importAndRecord(event, entriesByStoredKey(hlEntriesPayloadToStringMap(workbookEntries)));
+  }
+
   let sandboxId: string | null = null;
 
   try {
-    const [storedFile, content] = await Promise.all([
-      getStoredFileMetadataStep(event.storedFileId, event.organizationId),
-      getStoredFileContentStep(event.storedFileId, event.organizationId),
-    ]);
+    const storedFile = await getStoredFileMetadataStep(event.storedFileId, event.organizationId);
 
     const inputFilename = sanitizeSandboxFilename(basename(parsePath) || storedFile.filename);
     ({ sandboxId } = await createSourceIngestSandboxStep());
 
     await prepareSourceIngestSandboxStep(sandboxId);
-    const written = await writeSourceIngestFileStep(sandboxId, inputFilename, content);
+    const written = await writeSourceIngestFileStep(sandboxId, inputFilename, {
+      id: event.storedFileId,
+      organizationId: event.organizationId,
+    });
 
     const sourceLocale = isSpreadsheet
       ? await getProjectSourceLocaleStep({
@@ -181,14 +203,6 @@ async function extractAndImport(event: TranslationFileImportEventData) {
           projectId: event.projectId,
         })
       : null;
-    const importSettings = isXliffTranslation
-      ? null
-      : await loadSourceFileImportSettingsByPathStep({
-          organizationId: event.organizationId,
-          projectId: event.projectId,
-          sourcePath: event.sourcePath,
-          branchName: event.branchName,
-        });
     const importSettingsPath = await writeImportSettingsStep(
       sandboxId,
       event.sourcePath,

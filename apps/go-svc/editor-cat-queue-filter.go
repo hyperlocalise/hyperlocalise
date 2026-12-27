@@ -29,12 +29,17 @@ type editorCatAdvancedFilter struct {
 	Statuses []string `json:"statuses"`
 	// WholeWord makes the queue's search match whole words only. parseEditorCatQueueQuery moves it
 	// to the query, because it is no filter of its own.
-	WholeWord         bool   `json:"wholeWord"`
-	AddedFrom         string `json:"addedFrom"`
-	AddedTo           string `json:"addedTo"`
-	UpdatedFrom       string `json:"updatedFrom"`
-	UpdatedTo         string `json:"updatedTo"`
-	StringType        string `json:"stringType"`
+	WholeWord   bool   `json:"wholeWord"`
+	AddedFrom   string `json:"addedFrom"`
+	AddedTo     string `json:"addedTo"`
+	UpdatedFrom string `json:"updatedFrom"`
+	UpdatedTo   string `json:"updatedTo"`
+	StringType  string `json:"stringType"`
+	// Repetitions is repeated for the strings whose source text is there more than once in the
+	// queue's files, and not_repeated for the others.
+	Repetitions string `json:"repetitions"`
+	// Numbers is only for the strings that are nothing but numbers, and not_only for the others.
+	Numbers           string `json:"numbers"`
 	TranslationStatus string `json:"translationStatus"`
 	ApprovalStatus    string `json:"approvalStatus"`
 	QaIssues          string `json:"qaIssues"`
@@ -252,6 +257,16 @@ func compactEditorCatAdvancedFilter(filter editorCatAdvancedFilter) *editorCatAd
 		out.StringType = filter.StringType
 		has = true
 	}
+	switch filter.Repetitions {
+	case editorCatRepeated, "not_repeated":
+		out.Repetitions = filter.Repetitions
+		has = true
+	}
+	switch filter.Numbers {
+	case "only", "not_only":
+		out.Numbers = filter.Numbers
+		has = true
+	}
 	switch filter.TranslationStatus {
 	case "translated", "untranslated", "partially_translated":
 		out.TranslationStatus = filter.TranslationStatus
@@ -434,6 +449,28 @@ func editorCatTranslationMatchSQL(orgN, projectN, localeN int) string {
 		` and t.project_id=$` + strconv.Itoa(projectN) + ` and t.target_locale=$` + strconv.Itoa(localeN)
 }
 
+// editorCatTranslationTest is SQL for whether a string has a translation t in the queue's language
+// that meets a condition.
+type editorCatTranslationTest func(condition string) string
+
+// editorCatTranslationTestSQL looks a string's translation up for each condition, which PostgreSQL
+// turns into one join. It can't when a string has to match any of several filters, and would look up
+// the translation of every string once for each of them. Those conditions read the translation that
+// editorCatMatchAnyJoinSQL adds.
+func editorCatTranslationTestSQL(filter *editorCatAdvancedFilter, orgN, projectN, localeN int) editorCatTranslationTest {
+	if filter.matchesAny() {
+		return func(condition string) string { return `(t.id is not null and ` + condition + `)` }
+	}
+	return func(condition string) string {
+		return `exists (select 1 from project_translations t where ` + editorCatTranslationMatchSQL(orgN, projectN, localeN) + ` and ` + condition + `)`
+	}
+}
+
+// editorCatMatchAnyJoinSQL adds each string's translation t. It never adds or removes a string.
+func editorCatMatchAnyJoinSQL(orgN, projectN, localeN int) string {
+	return ` left join project_translations t on ` + editorCatTranslationMatchSQL(orgN, projectN, localeN)
+}
+
 func editorCatQaIssuesSQL(orgN, projectN, localeN int, checkTypeN int) string {
 	checkTypeSQL := ""
 	if checkTypeN > 0 {
@@ -472,6 +509,10 @@ const editorCatShownCommentSQL = `(c.type = 'comment' or not exists (
             select 1 from issue_sheet_issues i where i.linked_comment_id = c.id
         ))`
 
+// editorCatCommentWordsSQL is a comment as people read it: without the addresses behind mentions and
+// pictures, which hold words such as the workspace's name.
+const editorCatCommentWordsSQL = `regexp_replace(c.text, '\]\((mention:|/api/orgs/)[^)]*\)', ']', 'g')`
+
 // searchEditorCatComments returns the keys with a comment or reply, open or resolved, that contains
 // the text in the queue's language. A project has far fewer comments than strings, so they are read
 // through the project's index. Like searchEditorCatKeys, it runs before the queue's own statement.
@@ -480,13 +521,64 @@ func searchEditorCatComments(ctx context.Context, tx pgx.Tx, organizationID, pro
         select distinct c.translation_key_id from project_translation_comments c
         where c.organization_id=$1 and c.project_id=$2 and c.target_locale=$3
           and c.translation_key_id is not null
-          and `+editorCatNFCTextSQL("c.text")+` ilike $4 escape '\'
+          and `+editorCatNFCTextSQL(editorCatCommentWordsSQL)+` ilike $4 escape '\'
           and `+editorCatShownCommentSQL,
 		organizationID, projectID, targetLocale, "%"+escapeEditorCatIlike(text)+"%")
 	if err != nil {
 		return nil, err
 	}
 	return pgx.CollectRows(rows, pgx.RowTo[pgtype.UUID])
+}
+
+// editorCatRepeated is the Repetitions of a filter for the strings that repeat.
+const editorCatRepeated = "repeated"
+
+// searchEditorCatRepetitions returns the keys whose source text is there more than once in the
+// queue's files, whatever else narrows the queue: the strings a grouped queue shows as one row. All
+// the copies are returned, the first one too. It reads the files once and runs before the queue's
+// own statement, as searchEditorCatKeys does.
+func searchEditorCatRepetitions(ctx context.Context, tx pgx.Tx, files editorCatQueueFiles, targetLocale string) ([]pgtype.UUID, error) {
+	where, args := files.ownStringsSQL(targetLocale)
+	rows, err := tx.Query(ctx, `
+        select unnest(array_agg(k.id))
+        from project_translation_keys k`+files.join+`
+        where `+where+`
+        group by `+editorCatGroupIdentitySQL("k")+`
+        having count(*) > 1`, args...)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[pgtype.UUID])
+}
+
+// editorCatNumbersOnlySQL is met by a source text with a digit and no letter, such as "1,200.50",
+// "25%" or "12:30". Tags around the number don't count, neither written out nor as the tokens that
+// stand for them. A text with a brace is left out: "{0}" is a placeholder. The characters are listed,
+// because what PostgreSQL takes for a letter depends on the database's locale. The native
+// TypeScript filter (native-content-editor-queue-filter.ts) has the same pattern.
+const editorCatNumbersOnlySQL = `k.source_text ~ '^(` + editorCatNumberPartPattern + `)*[` + editorCatDigits + `](` +
+	editorCatNumberPartPattern + `|[` + editorCatDigits + `])*$'`
+
+const (
+	// Western, Arabic, Persian, Devanagari, Bengali, Thai and full-width digits.
+	editorCatDigits = `0-9\u0660-\u0669\u06f0-\u06f9\u0966-\u096f\u09e6-\u09ef\u0e50-\u0e59\uff10-\uff19`
+	// What a number can have around or inside it: spaces, punctuation, currency and maths signs,
+	// fractions, superscript digits, arrows and other symbols, then a formatting token or a tag.
+	editorCatNumberPartPattern = `[\s!-/:-@[-` + "`" + `|~\u00a0-\u00a9\u00ab-\u00b4\u00b6-\u00b9\u00bb-\u00bf\u00d7\u00f7` +
+		`\u060c\u061c\u066a-\u066d\u2000-\u2070\u2074-\u207e\u2080-\u208e\u20a0-\u20cf\u2116\u2150-\u215f\u2190-\u27bf` +
+		`\u3000-\u3003\u3008-\u3011\ufe0f\uff01-\uff0f\uff1a-\uff20\uff3b-\uff40\uff5b-\uff65]` +
+		`|\u001eHL(MD|HT|OX)PH_[A-Za-z0-9]+_[0-9]+\u001f|</?[A-Za-z][^<>]*>`
+)
+
+func editorCatNumbersSQL(numbers string) string {
+	switch numbers {
+	case "only":
+		return ` and ` + editorCatNumbersOnlySQL
+	case "not_only":
+		return ` and not ` + editorCatNumbersOnlySQL
+	default:
+		return ""
+	}
 }
 
 // editorCatScreenshotsSQL keeps the keys in one visual-context coverage state. A manual
@@ -538,41 +630,39 @@ func editorCatHasIssuesSQL(orgN, projectN, localeN, issueTypeN int) string {
         )`
 }
 
-func editorCatMachineTranslatedSQL(orgN, projectN, localeN, provenanceN int) string {
+func editorCatMachineTranslatedSQL(has editorCatTranslationTest, provenanceN int) string {
 	provenanceSQL := ` and t.provenance in ('translation_job','agent','import')`
 	if provenanceN > 0 {
 		provenanceSQL = ` and t.provenance=$` + strconv.Itoa(provenanceN)
 	}
-	return `exists (select 1 from project_translations t where ` + editorCatTranslationMatchSQL(orgN, projectN, localeN) +
-		` and trim(t.text) != ''` + provenanceSQL + `)`
+	return has(`trim(t.text) != ''` + provenanceSQL)
 }
 
 // editorCatOriginSQL matches strings with a translation in the locale, narrowed to one origin
 // (machine, machine_post_edited, memory, human or unknown) when originN names its argument.
-func editorCatOriginSQL(orgN, projectN, localeN, originN int) string {
+func editorCatOriginSQL(has editorCatTranslationTest, originN int) string {
 	originSQL := ""
 	if originN > 0 {
 		originSQL = ` and t.origin::text=$` + strconv.Itoa(originN)
 	}
-	return `exists (select 1 from project_translations t where ` + editorCatTranslationMatchSQL(orgN, projectN, localeN) +
-		` and trim(t.text) != ''` + originSQL + `)`
+	return has(`trim(t.text) != ''` + originSQL)
 }
 
 func editorCatPresetFilterSQL(query editorCatQueueQuery, orgN, projectN, localeN int, args *[]any) string {
-	translationMatch := editorCatTranslationMatchSQL(orgN, projectN, localeN)
+	has := editorCatTranslationTestSQL(query.advancedFilter, orgN, projectN, localeN)
 	switch query.queueFilter {
 	case "untranslated":
-		sql := ` and not exists (select 1 from project_translations t where ` + translationMatch + ` and ` + editorCatTranslatedSQL + `)`
+		sql := ` and not ` + has(editorCatTranslatedSQL)
 		if !editorCatQueueShowsHidden(query) {
 			sql += ` and k.is_hidden = false`
 		}
 		return sql
 	case "reviewed":
-		return ` and exists (select 1 from project_translations t where ` + translationMatch + ` and t.status='approved')`
+		return ` and ` + has(`t.status='approved'`)
 	case "needs_review":
-		return ` and exists (select 1 from project_translations t where ` + translationMatch + ` and trim(t.text) != '' and t.status != 'approved')`
+		return ` and ` + has(`trim(t.text) != '' and t.status != 'approved'`)
 	case "source_changed":
-		return ` and exists (select 1 from project_translations t where ` + translationMatch + ` and t.source_outdated)`
+		return ` and ` + has(`t.source_outdated`)
 	case "source_review":
 		return ` and ` + sourcereview.AwaitsSQL("k")
 	case "changed_since_sync":
@@ -607,16 +697,16 @@ func editorCatPresetFilterSQL(query editorCatQueueQuery, orgN, projectN, localeN
 			*args = append(*args, query.queueFilterQualifier)
 			provenanceN = len(*args)
 		}
-		return ` and ` + editorCatMachineTranslatedSQL(orgN, projectN, localeN, provenanceN)
+		return ` and ` + editorCatMachineTranslatedSQL(has, provenanceN)
 	case "origin":
 		originN := 0
 		if translationorigin.Valid(query.queueFilterQualifier) {
 			*args = append(*args, query.queueFilterQualifier)
 			originN = len(*args)
 		}
-		return ` and ` + editorCatOriginSQL(orgN, projectN, localeN, originN)
+		return ` and ` + editorCatOriginSQL(has, originN)
 	case "translated_by":
-		return ` and ` + editorCatTranslatedBySQL(orgN, projectN, localeN, query.queueFilterQualifier, args)
+		return ` and ` + editorCatTranslatedBySQL(has, orgN, projectN, localeN, query.queueFilterQualifier, args)
 	case "with_comments":
 		return ` and ` + editorCatCommentsSQL(orgN, projectN, localeN, false)
 	default:
@@ -702,26 +792,27 @@ func editorCatAdvancedFilterSQL(filter *editorCatAdvancedFilter, orgN, projectN,
 	add(editorCatDateBoundSQL("k.created_at", filter.AddedFrom, filter.AddedTo, filter.TimeZone, args))
 	add(editorCatDateBoundSQL("k.updated_at", filter.UpdatedFrom, filter.UpdatedTo, filter.TimeZone, args))
 	add(editorCatStringTypeSQL(filter.StringType))
+	add(editorCatNumbersSQL(filter.Numbers))
 
-	translationMatch := editorCatTranslationMatchSQL(orgN, projectN, localeN)
+	has := editorCatTranslationTestSQL(filter, orgN, projectN, localeN)
 	switch filter.TranslationStatus {
 	case "untranslated":
-		untranslated := ` and not exists (select 1 from project_translations t where ` + translationMatch + ` and ` + editorCatTranslatedSQL + `)`
+		untranslated := ` and not ` + has(editorCatTranslatedSQL)
 		// Hidden strings are left out, as progress does, unless they are asked for.
 		if !showsHidden {
 			untranslated += ` and k.is_hidden = false`
 		}
 		add(untranslated)
 	case "translated":
-		add(` and exists (select 1 from project_translations t where ` + translationMatch + ` and ` + editorCatTranslatedSQL + `)`)
+		add(` and ` + has(editorCatTranslatedSQL))
 	case "partially_translated":
 		add(` and ` + editorCatPartialStatusSQL(orgN, projectN, false))
 	}
 	switch filter.ApprovalStatus {
 	case "approved":
-		add(` and exists (select 1 from project_translations t where ` + translationMatch + ` and t.status='approved')`)
+		add(` and ` + has(`t.status='approved'`))
 	case "not_approved":
-		add(` and exists (select 1 from project_translations t where ` + translationMatch + ` and trim(t.text) != '' and t.status != 'approved')`)
+		add(` and ` + has(`trim(t.text) != '' and t.status != 'approved'`))
 	case "partially_approved":
 		add(` and ` + editorCatPartialStatusSQL(orgN, projectN, true))
 	}
@@ -804,6 +895,14 @@ func appendEditorCatQueueFilterSQL(where string, args []any, query editorCatQueu
 			args = append(args, query.commentMatches)
 			filters = append(filters, ` and k.id = any($`+strconv.Itoa(len(args))+`::uuid[])`)
 		}
+		if advanced.Repetitions != "" {
+			args = append(args, query.repetitionMatches)
+			repeated := `k.id = any($` + strconv.Itoa(len(args)) + `::uuid[])`
+			if advanced.Repetitions != editorCatRepeated {
+				repeated = `not (` + repeated + `)`
+			}
+			filters = append(filters, ` and `+repeated)
+		}
 	}
 	for _, quick := range advanced.quickFilters() {
 		filters = append(filters, quickSQL(quick.name, quick.qualifier))
@@ -870,6 +969,9 @@ func editorCatWholeFileMatchesAdvanced(subject editorCatWholeFileSubject, filter
 	on, matched := 0, 0
 	for _, field := range []struct{ on, matches bool }{
 		{filter.StringType != "", editorCatWholeFileStringTypeMatches(subject.contentKind, filter.StringType)},
+		// A whole file is neither text that repeats nor a number.
+		{filter.Repetitions != "", filter.Repetitions != editorCatRepeated},
+		{filter.Numbers != "", filter.Numbers != "only"},
 		{filter.TranslationStatus != "", editorCatWholeFileTranslationMatches(subject.hasTarget, filter.TranslationStatus)},
 		{filter.ApprovalStatus != "", editorCatWholeFileApprovalMatches(subject.hasTarget, subject.status, filter.ApprovalStatus)},
 		{filter.QaIssues != "" || filter.QaIssueType != "", filter.QaIssues == "without" && filter.QaIssueType == ""},

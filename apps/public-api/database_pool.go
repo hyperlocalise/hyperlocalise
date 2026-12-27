@@ -6,13 +6,13 @@ import (
 	"log/slog"
 	"strconv"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/postgres"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// publicAPIMaxDBConns is the connection ceiling for one public-api task.
-// pgx otherwise uses max(4, runtime.NumCPU()). On Fargate, NumCPU is the host
-// size, so a 1 vCPU task can hold one connection per host CPU.
-const publicAPIMaxDBConns int32 = 4
+// publicAPIMaxDBConns is the number of connections one public-api task may open for the
+// authenticated API. They go to PgBouncer.
+const publicAPIMaxDBConns int32 = 16
 
 // publicConsumerMaxDBConns is the connection ceiling of the separate pool that serves
 // unauthenticated app traffic (OTA files and OFREP flags), so a spike there cannot take
@@ -52,13 +52,10 @@ func publicConsumerConnLimit(override string) (int32, error) {
 }
 
 func openCappedDatabase(ctx context.Context, databaseURL string, limit int32, name string) (*pgxpool.Pool, error) {
-	config, err := pgxpool.ParseConfig(databaseURL)
+	pool, err := postgres.NewPoolWithLimit(ctx, databaseURL, limit)
 	if err != nil {
 		return nil, err
 	}
-	if config.MaxConns > limit {
-		config.MaxConns = limit
-	}
-	slog.Info("postgres_pool_configured", "pool", name, "max_conns", config.MaxConns)
-	return pgxpool.NewWithConfig(ctx, config)
+	slog.Info("postgres_pool_configured", "pool", name, "max_conns", pool.Config().MaxConns)
+	return pool, nil
 }

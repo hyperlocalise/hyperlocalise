@@ -27,6 +27,8 @@ import {
   readContentEditorChangesBaseline,
   readContentEditorDensity,
   readContentEditorOneLine,
+  readContentEditorNearbyStrings,
+  readContentEditorContextNotes,
   readContentEditorScreenshotColumn,
   readContentEditorShowSpaces,
   readContentEditorSegmentNumbers,
@@ -37,6 +39,8 @@ import {
   writeContentEditorChangesBaseline,
   writeContentEditorDensity,
   writeContentEditorOneLine,
+  writeContentEditorNearbyStrings,
+  writeContentEditorContextNotes,
   writeContentEditorScreenshotColumn,
   writeContentEditorShowSpaces,
   writeContentEditorSegmentNumbers,
@@ -78,6 +82,8 @@ const DETAILS_TAB_VIEWS: Record<ContentEditorDetailsTab, ContentEditorViewId> = 
 export type ContentEditorWorkspaceUiStoreDeps = {
   /** The dockable layout; while its host is on screen, the panels live in its model. */
   layout?: ContentEditorLayoutStore;
+  /** Brings up the search box in a narrow workspace, which docks no panels. */
+  showCompactSearch?: () => void;
 };
 
 export class ContentEditorWorkspaceUiStore {
@@ -96,6 +102,7 @@ export class ContentEditorWorkspaceUiStore {
   /** Today's left file tree pane is collapsed to zero width. */
   private fixedFilesPanelCollapsed = readCatFilesPanelCollapsed();
   private readonly layout: ContentEditorLayoutStore | null;
+  private readonly showCompactSearch: (() => void) | null;
   /** Tab the Details panel shows when it is open. */
   detailsTab: ContentEditorDetailsTab = "details";
   /** Kinds of entry the Activity tab shows; kept while moving between strings. */
@@ -120,6 +127,10 @@ export class ContentEditorWorkspaceUiStore {
   showTmMatchColumn = readContentEditorTmMatchColumn();
   /** Show a small screenshot of each string in a column before the source. */
   showScreenshotColumn = readContentEditorScreenshotColumn();
+  /** A filtered list shows the strings before and after each string, for context. */
+  showNearbyStrings = readContentEditorNearbyStrings();
+  /** Show each string's context note under its source text. */
+  showContextNotes = readContentEditorContextNotes();
   /** Mark ordinary spaces and line breaks in the texts. Other hidden characters always are. */
   showSpaces = readContentEditorShowSpaces();
   /** Show what changed in the open string's translation, kept while moving between strings. */
@@ -151,7 +162,12 @@ export class ContentEditorWorkspaceUiStore {
 
   constructor(deps: ContentEditorWorkspaceUiStoreDeps = {}) {
     this.layout = deps.layout ?? null;
-    makeAutoObservable<this, "layout">(this, { layout: false }, { autoBind: true });
+    this.showCompactSearch = deps.showCompactSearch ?? null;
+    makeAutoObservable<this, "layout" | "showCompactSearch">(
+      this,
+      { layout: false, showCompactSearch: false },
+      { autoBind: true },
+    );
   }
 
   /** The docked layout while its host is on screen; the panels are its sidebars then. */
@@ -268,6 +284,24 @@ export class ContentEditorWorkspaceUiStore {
     writeContentEditorScreenshotColumn(show);
   }
 
+  setShowNearbyStrings(show: boolean) {
+    if (this.showNearbyStrings === show) {
+      return;
+    }
+
+    this.showNearbyStrings = show;
+    writeContentEditorNearbyStrings(show);
+  }
+
+  setShowContextNotes(show: boolean) {
+    if (this.showContextNotes === show) {
+      return;
+    }
+
+    this.showContextNotes = show;
+    writeContentEditorContextNotes(show);
+  }
+
   setTrackChanges(track: boolean) {
     if (this.trackChanges === track) {
       return;
@@ -319,6 +353,7 @@ export class ContentEditorWorkspaceUiStore {
   /** Opens the details panel on the translation memory search, prefilled with `query`. */
   requestTmSearch(query: string) {
     this.openDetailsTab("details");
+    this.showCompactSearch?.();
     this.tmSearchRequest = { query, nonce: (this.tmSearchRequest?.nonce ?? 0) + 1 };
   }
 

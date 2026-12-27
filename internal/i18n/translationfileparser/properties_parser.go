@@ -174,10 +174,7 @@ func propertiesEntryCapHint(text string) int {
 		return min(candidates, propertiesEntryCapHintMax)
 	}
 
-	estimated := int(int64(candidates) * int64(len(text)) / int64(len(sample)))
-	if estimated < candidates {
-		estimated = candidates
-	}
+	estimated := max(int(int64(candidates)*int64(len(text))/int64(len(sample))), candidates)
 	return min(estimated, propertiesEntryCapHintMax)
 }
 

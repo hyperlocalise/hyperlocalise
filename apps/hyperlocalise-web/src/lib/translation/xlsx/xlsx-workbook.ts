@@ -22,6 +22,8 @@ import {
   type Result,
 } from "@/lib/primitives/result/results";
 
+import { readXlsxHeadersFooters, type XlsxHeaderFooterEntry } from "./xlsx-headers-footers";
+import { worksheetPartsByName } from "./xlsx-parts";
 import {
   resolveXlsxHeaderColumns,
   sameXlsxLocale,
@@ -56,6 +58,8 @@ export type XlsxEntry = {
   cell: string;
   comment: string;
   maxLength: number;
+  /** What each placeholder in `text` stands for, in a page header or footer. */
+  inlineTags?: Record<string, string>;
 };
 
 export type XlsxCell = {
@@ -163,6 +167,8 @@ export type XlsxSheet = {
   columns: XlsxHeaderColumns;
   /** Multilingual row keys by zero-based row, from row 2 on. */
   rowKeys: ReadonlyMap<number, string>;
+  /** The text of the page headers and footers, when the workbook was loaded with them. */
+  headersFooters: readonly XlsxHeaderFooterEntry[];
 };
 
 export type XlsxWorkbook = {
@@ -173,6 +179,8 @@ export type XlsxWorkbook = {
 
 /** 0-based column scheme for multilingual sheets, including headerless ones. */
 export type XlsxImportOptions = {
+  /** Also read the text printed at the top and bottom of each page. */
+  headersFooters?: boolean;
   firstLineContainsHeader?: boolean | null;
   columns?: {
     identifier?: number | null;
@@ -353,9 +361,14 @@ export function isTranslatableXlsxCell(sheet: XlsxSheet, row: number, column: nu
   return Boolean(cell && cell.isText && !cell.hasFormula && LETTER_PATTERN.test(cell.value));
 }
 
-/** Parses a workbook into its visible sheets. Hidden and very hidden sheets are skipped. */
+/**
+ * Parses a workbook into its visible sheets. Hidden and very hidden sheets are skipped. Page
+ * headers and footers are read only with `headersFooters`: SheetJS does not give them, so the
+ * sheets' parts are opened a second time.
+ */
 export async function loadXlsxWorkbook(
   content: Uint8Array,
+  options?: Pick<XlsxImportOptions, "headersFooters">,
 ): Promise<Result<XlsxWorkbook, XlsxWorkbookError>> {
   const archive = await checkXlsxArchiveSize(content);
   if (isErr(archive)) {
@@ -396,9 +409,41 @@ export async function loadXlsxWorkbook(
       seenKeys.add(key);
       rowKeys.set(row, key);
     }
-    sheets.push({ name, rows, mergedCells, rowCount, columnCount, columns, rowKeys });
+    sheets.push({
+      name,
+      rows,
+      mergedCells,
+      rowCount,
+      columnCount,
+      columns,
+      rowKeys,
+      headersFooters: [],
+    });
   });
+  if (options?.headersFooters) {
+    const withHeaders = await fromThrowableAsync(loadHeadersFooters(archive.value, sheets));
+    if (isErr(withHeaders)) {
+      return err({ code: "invalid_xlsx" });
+    }
+    return ok({ sheets: withHeaders.value, archive: archive.value });
+  }
   return ok({ sheets, archive: archive.value });
+}
+
+async function loadHeadersFooters(
+  archive: JSZip,
+  sheets: readonly XlsxSheet[],
+): Promise<XlsxSheet[]> {
+  const parts = await worksheetPartsByName(archive);
+  const loaded: XlsxSheet[] = [];
+  for (const sheet of sheets) {
+    const partPath = parts.get(sheet.name);
+    const xml = partPath ? await archive.file(partPath)?.async("string") : undefined;
+    loaded.push(
+      xml ? { ...sheet, headersFooters: readXlsxHeadersFooters(xml, sheet.name) } : sheet,
+    );
+  }
+  return loaded;
 }
 
 function parseMaxLength(raw: string): number {
@@ -412,7 +457,9 @@ function parseMaxLength(raw: string): number {
 /**
  * Lists `locale` entries in sheet, row, and column order, with layouts chosen by
  * `sourceLocale`. Multilingual sheets read the locale column with source-derived keys;
- * a sheet without that column contributes nothing.
+ * a sheet without that column contributes nothing. With `headersFooters`, each sheet's page
+ * headers and footers follow its cells. They have no column per language, so they are read in
+ * place for any locale, from a workbook loaded with them.
  */
 export function readXlsxEntries(
   workbook: XlsxWorkbook,
@@ -421,62 +468,74 @@ export function readXlsxEntries(
   options?: XlsxImportOptions,
 ): XlsxEntry[] {
   const source = sourceLocale?.trim() ? sourceLocale : locale;
-  const entries: XlsxEntry[] = [];
   const seenKeys = new Set<string>();
-  for (const sheet of workbook.sheets) {
-    let sourceColumn = xlsxLocaleColumn(sheet.columns, source);
-    let keyColumn = sheet.columns.key;
-    let commentColumn = sheet.columns.comment;
-    let maxLengthColumn = sheet.columns.maxLength;
-    const scheme = xlsxSchemeActive(options);
-    if (options?.columns?.source != null) {
-      sourceColumn = options.columns.source;
-    }
-    if (options?.columns?.identifier != null) {
-      keyColumn = options.columns.identifier;
-    }
-    if (options?.columns?.context != null) {
-      commentColumn = options.columns.context;
-    }
-    if (options?.columns?.maxLength != null) {
-      maxLengthColumn = options.columns.maxLength;
-    }
-    if (sourceColumn < 0) {
-      entries.push(...cellLayoutEntries(sheet));
+  return workbook.sheets.flatMap((sheet) => {
+    const entries = sheetCellEntries(sheet, source, locale, options, seenKeys);
+    return options?.headersFooters
+      ? [...entries, ...sheet.headersFooters.map((entry) => ({ ...entry, cell: "" }))]
+      : entries;
+  });
+}
+
+function sheetCellEntries(
+  sheet: XlsxSheet,
+  source: string,
+  locale: string,
+  options: XlsxImportOptions | undefined,
+  seenKeys: Set<string>,
+): XlsxEntry[] {
+  let sourceColumn = xlsxLocaleColumn(sheet.columns, source);
+  let keyColumn = sheet.columns.key;
+  let commentColumn = sheet.columns.comment;
+  let maxLengthColumn = sheet.columns.maxLength;
+  const scheme = xlsxSchemeActive(options);
+  if (options?.columns?.source != null) {
+    sourceColumn = options.columns.source;
+  }
+  if (options?.columns?.identifier != null) {
+    keyColumn = options.columns.identifier;
+  }
+  if (options?.columns?.context != null) {
+    commentColumn = options.columns.context;
+  }
+  if (options?.columns?.maxLength != null) {
+    maxLengthColumn = options.columns.maxLength;
+  }
+  if (sourceColumn < 0) {
+    return cellLayoutEntries(sheet);
+  }
+  const column =
+    !scheme && !sameXlsxLocale(locale, source)
+      ? xlsxLocaleColumn(sheet.columns, locale, [sourceColumn])
+      : sourceColumn;
+  if (column < 0) {
+    return [];
+  }
+  const entries: XlsxEntry[] = [];
+  const firstRow =
+    scheme || options?.firstLineContainsHeader === false ? xlsxFirstDataRow(options) : 1;
+  for (let row = firstRow; row < sheet.rowCount; row += 1) {
+    if (!isTranslatableXlsxCell(sheet, row, column)) {
       continue;
     }
-    const column =
-      !scheme && !sameXlsxLocale(locale, source)
-        ? xlsxLocaleColumn(sheet.columns, locale, [sourceColumn])
-        : sourceColumn;
-    if (column < 0) {
-      continue;
-    }
-    const firstRow =
-      scheme || options?.firstLineContainsHeader === false ? xlsxFirstDataRow(options) : 1;
-    for (let row = firstRow; row < sheet.rowCount; row += 1) {
-      if (!isTranslatableXlsxCell(sheet, row, column)) {
-        continue;
+    let key = scheme ? "" : (sheet.rowKeys.get(row) ?? "");
+    if (!key) {
+      key = xlsxMetaValue(sheet.rows, sheet.mergedCells, row, keyColumn, firstRow).trim();
+      if (!key || seenKeys.has(key)) {
+        key = uniqueXlsxRowKey(seenKeys, sheet.name, row);
       }
-      let key = scheme ? "" : (sheet.rowKeys.get(row) ?? "");
-      if (!key) {
-        key = xlsxMetaValue(sheet.rows, sheet.mergedCells, row, keyColumn, firstRow).trim();
-        if (!key || seenKeys.has(key)) {
-          key = uniqueXlsxRowKey(seenKeys, sheet.name, row);
-        }
-        seenKeys.add(key);
-      }
-      entries.push({
-        key,
-        text: xlsxCellValue(sheet, row, column),
-        sheet: sheet.name,
-        cell: xlsxCellAddress(row, column),
-        comment: xlsxMetaValue(sheet.rows, sheet.mergedCells, row, commentColumn, firstRow).trim(),
-        maxLength: parseMaxLength(
-          xlsxMetaValue(sheet.rows, sheet.mergedCells, row, maxLengthColumn, firstRow),
-        ),
-      });
+      seenKeys.add(key);
     }
+    entries.push({
+      key,
+      text: xlsxCellValue(sheet, row, column),
+      sheet: sheet.name,
+      cell: xlsxCellAddress(row, column),
+      comment: xlsxMetaValue(sheet.rows, sheet.mergedCells, row, commentColumn, firstRow).trim(),
+      maxLength: parseMaxLength(
+        xlsxMetaValue(sheet.rows, sheet.mergedCells, row, maxLengthColumn, firstRow),
+      ),
+    });
   }
   return entries;
 }

@@ -272,6 +272,12 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Example: [`locked.stories.tsx`](apps/hyperlocalise-web/src/components/ui/locked.stories.tsx).
   <!-- 2026-12-25: chose "Build it, amber padlock on strings" from mock-ups for "Locked and read-only: one icon and a short reason why you can't edit" -->
 
+- **When two texts on a page have different readers, they stand one under the other, and each says at the end of its title row who reads it: the users icon and a short line, such as "Only managers see this" and "Everyone on this job sees this". People who can't read the private text see neither it nor the labels.**
+  This goes for every text with fewer readers than the one beside it, such as an internal comment, not only for notes on jobs.
+  Why: people look for the reader where they write, and a private note is easy to type into the wrong box.
+  Example: [`job-readers-label.tsx`](apps/hyperlocalise-web/src/packages/jobs/editing-jobs/job-readers-label.tsx), beside a job's description and its note for managers ([`job-manager-note.tsx`](apps/hyperlocalise-web/src/packages/jobs/editing-jobs/job-manager-note.tsx)).
+  <!-- 2026-12-26: "approve Paired", over a tab of dated notes and a line under the title; the reason and the reach were proposed, then approved with "Write all" -->
+
 - **A file is a colored tile for its kind, its name, where it is, and what is left to do. The tile is [`FileKindIcon`](apps/hyperlocalise-web/src/components/ui/file-kind-icon.tsx): app text, document, PDF, slides, spreadsheet, web page, subtitles, image or video. Lists of a project's files are [`ProjectFilesTree`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-tree.tsx), with two lines for each file. Where there is room, [`ProjectFilesTable`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-table.tsx) gives each file one line with columns. One file on its own, or a short list next to other facts, is [`FileLabel`](apps/hyperlocalise-web/src/components/ui/file-label.tsx), and a file people just chose is `FileRow`.**
   The second line is a status circle with a count of strings ("84 left", "3 to review"), or "Approved". Never a percentage alone: 0% is the same for one string and for nine thousand. A folder that holds a single file gets no row, and the file's row names the folder. A name that doesn't fit is cut in the middle.
   Why: translators ask what a file is and how much of it is left. Icons for file formats, code folders and version control states answer a developer's questions.
@@ -436,8 +442,15 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
 
 - **A field changes where it is shown, and each field appears once on a page. A side panel is never a read-only summary with the same fields repeated below it. People who may not change a field see the same row as plain text, with a `LockedNote` above that says why.**
   Why: people act where they look, and two copies of one field leave them to work out which one counts.
+  Not for: a workspace's own fields on a job or project, which the next rule covers.
   Example: [`issue-status-panel.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-status-panel.tsx) and [`job-properties-group.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-properties-group.tsx).
   <!-- 2026-12-23: "users should be able to update Status, People / Agent Links, don't need to repeat in Properties", approved with "write all" -->
+
+- **A workspace's own fields on a job or project show on one card, to read. Its Edit button opens one `FormDialog` with all of them and one Save. In a table, each value still changes in its cell.**
+  Why: a client or finance needs these details complete, so people fill them in together and see what is missing. In a table, people change one value on many rows.
+  Not for: built-in fields such as status, assignee and due date, or the custom fields of a query, which change where they are shown.
+  Example: [`custom-fields-card.tsx`](apps/hyperlocalise-web/src/packages/custom-fields/filling-in-fields/custom-fields-card.tsx) and [`field-table.tsx`](apps/hyperlocalise-web/src/packages/custom-fields/listing-by-fields/field-table.tsx).
+  <!-- 2026-12-26: "approve One form, with the table from Columns added to it", over "In place" and "Columns" in a prototype, approved with "write all" -->
 
 - **Built-in fields in a side panel show an icon and the value, with no name beside them, in a [`PropertyMenu`](apps/hyperlocalise-web/src/components/ui/property-menu.tsx) or `PropertyPill`. The pill fills in on hover, an empty field says what to do ("Assign", "Set priority"), and a list of values has search and number keys. Custom fields keep their names, and so do built-in ones whose value does not explain itself.**
   Why: short rows are quicker to scan, and the icon already says which field it is.
@@ -580,10 +593,19 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   | What reports back                                   | What to show                                                 | Props                 |
   | --------------------------------------------------- | ------------------------------------------------------------ | --------------------- |
   | Each item or batch, out of a known total            | Bar and count: "Deleting screenshots, 12 of 50"              | `completed`, `total`  |
+  | The bytes of an upload                              | Bar, sizes and percent for all files, and each file's own under its name: "7.5 MB of 11 MB · 68%" | `completed`, `total`, `unit="bytes"` |
   | Each batch, but the total is unknown or an estimate | Count only: "Approving entries, 4,000 so far"                | `completed`           |
   | One request for many items                          | The size in the label, no bar: "Updating 40 jobs"            | `label`               |
   | One slow request (publish, import preview, export)  | The work in the label, and a line after ten seconds          | `label`, `slowHint`   |
   | A page or list that is loading                      | `Skeleton` in the shape of the content, not this component   |                       |
+
+  An upload isn't over at 100%: once every byte is sent, say "Finishing" until the server has saved the file. `fetch` can't report bytes, so send the file with [`fetchReportingSent`](apps/hyperlocalise-web/src/lib/file-storage/fetch-reporting-sent.ts).
+
+  Each file carries its own upload around its icon, with [`FileProgressIcon`](apps/hyperlocalise-web/src/components/ui/file-progress-icon.tsx) (`progress` on `FileRow`): the outline fills with the bytes, turns while the server finishes, and becomes a check. Words under the name say the same. A file that failed stays in the list with its reason under its name, and when more files are picked than fit, say how many and which were left out.
+
+  Take files with [`FileDropArea`](apps/hyperlocalise-web/src/components/ui/file-drop-area.tsx). While files are held over it, it says how many and whether they can be added. It shakes once when it refuses a file, and the reason stays below it.
+
+  An upload that goes on after its page was left shows in the app's header, with [`UploadsSign`](apps/hyperlocalise-web/src/packages/files/following-uploads/uploads-sign.tsx). A page says what happens to its files with `useFollowUpload`. One that went well leaves by itself, and one with a failed file stays until the person clears it.
 
   Never move a bar on a timer or pass an estimate as `total`. To get a real count, send the work in batches or have the server report progress. When the server saves each item on its own, sending about ten at a time is enough: see the issue and job bulk actions.
   Why: "is it stuck?" is the question a spinner cannot answer, and a bar that lies once is not believed again.
@@ -594,6 +616,21 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Why: one signal that only agents use can be read at a glance, and it stops meaning anything once other loading borrows it.
   Example: [`job-activity-view.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-activity-view.tsx).
   <!-- 2026-12-23: "can we have the loading a bit more fun - rainbow like and reflect unicorn spirit", then "i like the custom loader and progress bar, can you add that to our design system components" -->
+
+- **The agent answers with small signs before it answers in words, and each sign has one meaning. Use [`MessageReaction`](apps/hyperlocalise-web/src/components/ui/message-reaction.tsx) for a mark on someone's message and [`AgentMessageHead`](apps/hyperlocalise-web/src/packages/ai/chatting-with-ai/agent-message-head.tsx) above the agent's reply.**
+
+  | Mark | It says | Who decides |
+  | --- | --- | --- |
+  | 👀 | The server has started. It leaves when the reply begins | The app |
+  | Flags | The agent took on these languages. More than four are three flags and a number | The app, from the job that was created |
+  | ❤️ | The message was only thanks. There is no written reply | The agent |
+  | 🎉 | Good news, such as a launch | The agent |
+
+  A message has one mark, and a new one replaces the old. The agent never uses hand signs, which are rude in some countries, or an emoji that looks like one of our statuses, such as ✅. It never puts an emoji on a problem, a complaint, a failure or a question about cost. A mark that was there when the chat opened doesn't move.
+  The unicorn that breathes while the agent works stays where it is and becomes the face above the reply. It hops once when a turn took longer than ten seconds. Words that say what the agent does fade ([`FadingLine`](apps/hyperlocalise-web/src/components/ui/fading-line.tsx)) and never scramble.
+  Why: people see at a glance that the agent has understood them, and for translators the flags say it better than any emoji. A sign that only decorates would soon be ignored.
+  Example: [`conversation-message-list.stories.tsx`](apps/hyperlocalise-web/src/packages/inbox/following-conversations/conversation-message-list.stories.tsx).
+  <!-- 2026-12-27: "Review the design language of agent, and have a look at way to make it more lively- claude and cursor add emoji reactions to user messages", then chose "Only the agent's side" (HL-2594) -->
 
 - **A page about one piece of work shows where it stands in a [`StatusPanel`](apps/hyperlocalise-web/src/components/ui/status-panel.tsx) beside the main content. The row's icon carries the only colour, and its text stays neutral. A row opens to its items only while someone needs to see them, such as a locale that failed. Each field has a small grey icon, so people can find one without reading them all; the same field has the same icon on every page. [Interaction](#interaction) says when a field also shows its name. Green means it went well, also when an agent did the work, as in the [status table](#surfaces).**
   Why: people come back to see what needs them, and a settled row that stays one line lets the open one stand out.
@@ -630,6 +667,9 @@ Token values are in [`DESIGN-TOKENS.md`](apps/hyperlocalise-web/DESIGN-TOKENS.md
   Lint: `hyperlocalise/motion-tokens` for smooth scrolling.
   Example: [`spinner.tsx`](apps/hyperlocalise-web/src/components/ui/spinner.tsx) and [`scroll-behavior.ts`](apps/hyperlocalise-web/src/lib/primitives/scroll-behavior.ts).
   <!-- 2026-12-23: proposed in the animation review, approved with "write all" -->
+- **Moving to another page fades the page area once, and a loading skeleton fades out over the page that replaces it. The header, rail and footer stay still, and pages never slide.** Filters, query-string tabs, refreshed data and the content editor change at once. `AppShellClient` and `loading.tsx` do this already, so a page adds nothing.
+  Why: people switch pages all day. A short fade softens the jump, and a slide would make each switch feel slower.
+  Example: [`page-transition.tsx`](apps/hyperlocalise-web/src/components/app-shell/page-transition.tsx). What floats over pages, such as the chat dock, needs the `above-view-transitions` class.
 - **Expandable sections always glide open and closed, except when opened from the keyboard. Use `Collapsible` or `Accordion`, which do both and put `className` on an element inside the panel, so padding never makes it jump.**
   Why: a section that pops open makes the content below it jump. Padding on the panel is part of its measured height, so it snaps at both ends.
   Example: [`collapsible.tsx`](apps/hyperlocalise-web/src/components/ui/collapsible.tsx).

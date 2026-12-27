@@ -32,6 +32,7 @@ import {
   SettingsIcon,
   SyncIcon,
   TranslationMemoriesIcon,
+  UxAuditIcon,
 } from "@/components/ui/app-icons";
 import type { Icon } from "@phosphor-icons/react";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
@@ -48,6 +49,7 @@ import {
   WORKSPACE_DOMAIN_SEARCH_DATA_FLAG,
   WORKSPACE_KNOWLEDGE_FLAG,
   WORKSPACE_QUERIES_BOARD_FLAG,
+  WORKSPACE_UX_AUDIT_FLAG,
 } from "@/lib/flags/workos-flag-entities";
 import { supportsContentEditorAllFilesProvider } from "@/lib/projects/content-editor-all-files";
 import { parseProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
@@ -82,6 +84,7 @@ export type NavigationItem = {
     | typeof WORKSPACE_DOMAIN_SEARCH_DATA_FLAG
     | typeof WORKSPACE_KNOWLEDGE_FLAG
     | typeof WORKSPACE_QUERIES_BOARD_FLAG
+    | typeof WORKSPACE_UX_AUDIT_FLAG
     | typeof RELEASE_CAT_ALL_FILES_FLAG;
   /** When true, the feature flag is off and the nav item links to a teaser page. */
   preview?: boolean;
@@ -285,6 +288,17 @@ export function buildGlobalNavigationGroups(
           href: org("qa"),
           shortcut: "g>c",
           icon: QaIcon,
+        },
+        {
+          label: intl.formatMessage({
+            defaultMessage: "UX audit",
+            id: "AZFm+vVXA5",
+            description:
+              "Sidebar navigation item for checking a website as visitors from several markets",
+          }),
+          href: org("ux-audit"),
+          icon: UxAuditIcon,
+          featureFlagKey: WORKSPACE_UX_AUDIT_FLAG,
         },
         {
           label: intl.formatMessage({

@@ -15,7 +15,7 @@ var notificationGroupTypes = map[string][]string{
 		"job_failed", "sent_back", "source_changed", "approval_requested", "approval_due_soon",
 	},
 	"claimable":  {"job_available"},
-	"mentions":   {"mentioned", "comment"},
+	"mentions":   {"mentioned", "comment", "comment_resolved"},
 	"queries":    {"assigned", "assignee_changed", "status_changed", "source_mistake_raised", "query_answered"},
 	"qa":         {"qa_errors_increased", "qa_scan_failed"},
 	"glossaries": {"glossary_proposal_approved", "glossary_proposal_rejected", "glossary_proposals_waiting", "guideline_source_failed"},

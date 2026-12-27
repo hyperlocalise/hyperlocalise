@@ -25,6 +25,7 @@ export {
   BellIcon as InboxIcon,
   BookBookmarkIcon as DictionariesIcon,
   BookOpenTextIcon as GlossariesIcon,
+  BrowsersIcon as UxAuditIcon,
   ChartBarIcon as ReportsIcon,
   DatabaseIcon as TranslationMemoriesIcon,
   ExamIcon as QaIcon,

@@ -97,17 +97,44 @@ export async function expireInvitation(invitationId: string) {
  * address at this domain can only sign in there. Returns the connection's id.
  */
 export async function requireSingleSignOn(organizationId: string, domain: string) {
+  await verifyCompanyDomain(organizationId, domain);
+  const id = await addConnection(organizationId, domain);
+  await emulatorControl(`/organizations/${organizationId}/require-sso`);
+  return id;
+}
+
+/** Names a company's domain, which its admin has yet to verify. */
+export async function addCompanyDomain(organizationId: string, domain: string) {
+  await emulatorRequest("POST", "/organization_domains", {
+    organization_id: organizationId,
+    domain,
+  });
+}
+
+/** Makes this the company's only domain, with its DNS record found. */
+export async function verifyCompanyDomain(organizationId: string, domain: string) {
   await createEmulatorWorkosClient().organizations.updateOrganization({
     organization: organizationId,
     domainData: [{ domain, state: DomainDataState.Verified }],
   });
+}
+
+/**
+ * Adds a connection to a company's identity provider. Nobody has signed in through it yet, so its
+ * setup is not finished: `switchConnection` ends it. Returns the connection's id.
+ */
+export async function addConnection(organizationId: string, domain: string) {
   const { id } = await emulatorRequest<{ id: string }>("POST", "/connections", {
     organization_id: organizationId,
     connection_type: "OktaSAML",
     saml_options: { idp_metadata_url: `https://${domain}/saml/metadata` },
   });
-  await emulatorControl(`/organizations/${organizationId}/require-sso`);
   return id;
+}
+
+/** Connects a company's directory, so that its people come from there. */
+export async function connectDirectory(organizationId: string) {
+  await emulatorControl(`/organizations/${organizationId}/connect-directory`);
 }
 
 /** Switches a connection to an identity provider off or on, as an admin does in WorkOS. */

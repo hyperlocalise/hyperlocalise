@@ -88,6 +88,31 @@ describe("WorkspaceJobReferenceFiles", () => {
     expect(screen.getAllByRole("button")).toHaveLength(1);
   });
 
+  it("tells people who do the job that managers see who opened a file, and not who did", async () => {
+    mocks.listReferenceFiles.mockResolvedValue({ files: [{ ...brief, opens: null }] });
+    renderFiles(false);
+
+    expect(await screen.findByText(/Managers see who opened a file\./)).toBeTruthy();
+    expect(screen.queryByText(/Opened by|Nobody has opened/)).toBeNull();
+  });
+
+  it("tells a manager who opened a file and who on the job hasn't", async () => {
+    const person = { avatarUrl: null, onJob: true, openedAt: null };
+    const opens = [
+      { ...person, userId: "u2", name: "Rui Reviewer" },
+      { ...person, userId: "u3", name: "Tess Translator", openedAt: "2026-12-25T00:00:00Z" },
+    ];
+    mocks.listReferenceFiles.mockResolvedValue({ files: [{ ...brief, opens }] });
+    renderFiles(true);
+
+    await userEvent.click(await screen.findByRole("button", { name: "Opened by 1 of 2" }));
+    expect(await screen.findByRole("group", { name: "Not opened yet" })).toHaveTextContent(
+      "Rui Reviewer",
+    );
+    expect(screen.getByRole("group", { name: "Opened" })).toHaveTextContent("Tess Translator");
+    expect(screen.queryByText(/Managers see who opened/)).toBeNull();
+  });
+
   it("shows nothing when there are no files and the person can't add any", async () => {
     mocks.listReferenceFiles.mockResolvedValue({ files: [] });
     const { container } = renderFiles(false);

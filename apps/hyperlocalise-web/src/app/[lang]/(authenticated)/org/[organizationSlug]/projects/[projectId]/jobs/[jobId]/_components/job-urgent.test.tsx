@@ -32,6 +32,9 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
       job: {
         get: mocks.getJob,
         setUrgent: mocks.setUrgent,
+        managerNote: vi.fn().mockResolvedValue({
+          note: { text: "", version: 0, updatedAt: null, updatedBy: null },
+        }),
         listEvents: vi.fn().mockResolvedValue({ events: [] }),
         assignableOwners: vi.fn().mockResolvedValue({ members: [] }),
       },

@@ -16,7 +16,11 @@
  */
 
 const MAX_MESSAGE_LENGTH = 500;
+/** Longer text is cut before the patterns below run over it. */
+const MAX_SCANNED_LENGTH = 4_000;
 const MAX_STACK_FRAMES = 8;
+/** Causes can point back at each other. */
+const MAX_CAUSE_DEPTH = 3;
 
 /** Errors whose message quotes the text or value that could not be read. */
 const MESSAGE_QUOTES_INPUT = new Set([
@@ -36,7 +40,6 @@ export type SafeErrorLogFields = {
   causeName?: string;
   causeMessage?: string;
   causeCode?: string;
-  /** Where it was thrown, without the first line, which repeats the message. */
   errorStack?: string;
 };
 
@@ -50,13 +53,59 @@ function isPostgresError(error: Error) {
   return typeof code === "string" && /^[0-9A-Z]{5}$/.test(code) && field(error, "severity") != null;
 }
 
+/**
+ * An error message without the parts that are known to hold customers' data: Drizzle's query
+ * parameters, the text JSON.parse quotes, email addresses, and links, which carry workspace and
+ * repository names.
+ */
+export function safeLogText(text: string): string {
+  const cleaned = text
+    .split("\nparams:")[0]!
+    .slice(0, MAX_SCANNED_LENGTH)
+    .replace(/"[^]*"(?:\.\.\.)? is not valid JSON/, "the text is not valid JSON")
+    .replace(/https?:\/\/[^\s"'<>)]+/g, "<url>")
+    .replace(/[^\s@<>"'(]+@[^\s@<>"')]+\.[a-z]{2,}/gi, "<email>");
+  return cleaned.length > MAX_MESSAGE_LENGTH ? `${cleaned.slice(0, MAX_MESSAGE_LENGTH)}…` : cleaned;
+}
+
 function safeMessage(error: Error): string | undefined {
   if (MESSAGE_QUOTES_INPUT.has(error.name) || isPostgresError(error)) {
     return undefined;
   }
-  // Drizzle's message is the query followed by its parameters, which hold customers' text.
-  const message = "params" in error ? error.message.split("\nparams:")[0]! : error.message;
-  return message.length > MAX_MESSAGE_LENGTH ? `${message.slice(0, MAX_MESSAGE_LENGTH)}…` : message;
+  return safeLogText(error.message);
+}
+
+/**
+ * One line that says why something failed: the message, or the error's name when its message
+ * quotes customers' text.
+ */
+export function safeErrorMessage(error: unknown): string {
+  if (error instanceof Error) {
+    return safeMessage(error) ?? [error.name, errorCode(error)].filter(Boolean).join(" ");
+  }
+  return typeof error === "string" ? safeLogText(error) : "unknown error";
+}
+
+/** Where an error was thrown, without the first line, which repeats the message. */
+export function safeStack(error: Error): string | undefined {
+  return (
+    error.stack
+      ?.split("\n")
+      .filter((line) => /^\s+at /.test(line))
+      .slice(0, MAX_STACK_FRAMES)
+      .join("\n") || undefined
+  );
+}
+
+/** A copy of an error that a library can log as it is. */
+export function safeErrorForLog(error: Error, causeDepth = 0): Error {
+  const safe = new Error(safeErrorMessage(error));
+  safe.name = error.name;
+  safe.stack = [`${safe.name}: ${safe.message}`, safeStack(error)].filter(Boolean).join("\n");
+  if (error.cause instanceof Error && causeDepth < MAX_CAUSE_DEPTH) {
+    safe.cause = safeErrorForLog(error.cause, causeDepth + 1);
+  }
+  return safe;
 }
 
 function errorCode(error: Error): string | undefined {
@@ -78,12 +127,7 @@ export function safeErrorLogFields(error: unknown): SafeErrorLogFields {
     errorMessage: safeMessage(error),
     errorCode: errorCode(error),
     errorStatus: typeof status === "number" ? status : undefined,
-    errorStack:
-      error.stack
-        ?.split("\n")
-        .filter((line) => /^\s+at /.test(line))
-        .slice(0, MAX_STACK_FRAMES)
-        .join("\n") || undefined,
+    errorStack: safeStack(error),
   };
   if (error.cause instanceof Error) {
     fields.causeName = error.cause.name;

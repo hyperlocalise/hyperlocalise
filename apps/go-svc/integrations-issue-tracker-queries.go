@@ -97,8 +97,7 @@ func (api *pipesAPI) loadTrackerQuery(ctx context.Context, actor pipesActor, tra
 	unavailable := pipesFailure(http.StatusBadRequest, tracker.slug+"_query_unavailable", "This query isn't open in a project you can access.")
 	project, err := (&issueSheetAPI{pool: api.pool}).readableProject(ctx,
 		issueSheetActor{userID: actor.userID, organizationID: actor.organizationID, role: actor.role}, rawProjectID)
-	var refused *contenteditor.Error
-	if errors.As(err, &refused) {
+	if _, ok := errors.AsType[*contenteditor.Error](err); ok {
 		return trackerQuery{}, "", unavailable
 	}
 	if err != nil {

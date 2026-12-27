@@ -23,7 +23,7 @@ import (
 
 // A task's own rate card, else its project budget's card, else the card chosen on the page. The
 // first card found prices every language: a language it has no line for has no rate.
-const reportingPricingOrder = "task's rate card, then the project budget's rate card, then the chosen card"
+const reportingPricingOrder = "job's rate card, then the project budget's rate card, then the chosen card"
 
 var (
 	reportingRateBases    = []string{"word", "character", "character_with_spaces", "hour"}

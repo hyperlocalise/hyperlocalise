@@ -45,6 +45,17 @@ export const glossaryHeaderMessages = defineMessages({
     id: "8Pm5sD+4i4",
     description: "Accessible label for editing the glossary name",
   },
+  changeIcon: {
+    defaultMessage: "Change glossary icon",
+    id: "W/C8Y4ARjC",
+    description:
+      "Accessible label for the button beside a glossary's name that opens the icon picker",
+  },
+  updateGlossaryIconFailed: {
+    defaultMessage: "Couldn't save the glossary icon",
+    id: "+y3a9FXa9h",
+    description: "Shown under a glossary's name when saving the icon picked for it fails",
+  },
   moreActions: {
     defaultMessage: "More actions",
     id: "eBdsauAtw2",

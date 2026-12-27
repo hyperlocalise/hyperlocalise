@@ -15,6 +15,7 @@
 import type { ComponentProps } from "react";
 
 import { ShortcutHint } from "@/components/ui/shortcuts/shortcut";
+import { useIsMac } from "@/hooks/use-is-mac";
 
 import { getCatShortcutBinding, type ContentEditorShortcutId } from "./keyboard-shortcuts";
 
@@ -23,9 +24,10 @@ export function ContentEditorShortcutHint({
   shortcut,
   ...props
 }: Omit<ComponentProps<typeof ShortcutHint>, "keys"> & { shortcut: ContentEditorShortcutId }) {
+  const isMac = useIsMac();
   return (
     <ShortcutHint
-      keys={getCatShortcutBinding(shortcut)}
+      keys={getCatShortcutBinding(isMac, shortcut)}
       data-content-editor-shortcut-hint={shortcut}
       {...props}
     />

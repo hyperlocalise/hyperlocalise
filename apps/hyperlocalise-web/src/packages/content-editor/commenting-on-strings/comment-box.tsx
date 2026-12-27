@@ -14,15 +14,19 @@
  */
 
 import { MarkdownEditor } from "@/packages/documents/editing-markdown/markdown-editor";
+import type { MarkdownImages } from "@/packages/documents/editing-markdown/markdown-editor.types";
 import type { MarkdownMentions } from "@/packages/documents/editing-markdown/mention-links";
 import { cn } from "@/lib/primitives/cn";
 
 /**
- * Comment box for native string comments: typing @ suggests people in the project. Mentions are
+ * Comment box for native string comments: typing @ suggests people in the project, and pictures
+ * can be picked, pasted or dropped. Mentions are
  * written into the text as mention links; read them back with extractMentionIdsFromMarkdown.
  */
 export function ContentEditorCommentMentionComposer({
   mentions,
+  images,
+  onUploadingChange,
   value,
   onChange,
   placeholder,
@@ -32,6 +36,10 @@ export function ContentEditorCommentMentionComposer({
 }: {
   /** Finds the people to mention. */
   mentions: MarkdownMentions;
+  /** Lets people add pictures. */
+  images?: MarkdownImages;
+  /** The comment can't be sent while a picture is uploading, or it would go without it. */
+  onUploadingChange?: (isUploading: boolean) => void;
   value: string;
   onChange: (value: string) => void;
   placeholder: string;
@@ -51,9 +59,12 @@ export function ContentEditorCommentMentionComposer({
         disabled={disabled}
         variant="compact"
         mentions={mentions}
+        images={images}
+        imageButton
+        onUploadingChange={onUploadingChange}
         placeholder={placeholder}
         ariaLabel={placeholder}
-        className="min-h-14 border-0 bg-transparent p-0 text-sm shadow-none"
+        className="min-h-14 border-0 bg-transparent p-0 text-sm shadow-none [&_img]:max-h-40 [&_img]:w-auto"
       />
     </div>
   );

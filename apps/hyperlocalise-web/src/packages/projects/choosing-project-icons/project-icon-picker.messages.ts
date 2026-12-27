@@ -12,7 +12,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { defineMessages } from "react-intl";
+import { defineMessages, type MessageDescriptor } from "react-intl";
+
+import type { ProjectIconColor } from "./project-icon";
 
 export const projectIconPickerMessages = defineMessages({
   triggerLabel: {
@@ -148,3 +150,16 @@ export const projectIconPickerMessages = defineMessages({
     description: "Name of a pastel warm gray color for project icons",
   },
 });
+
+export const PROJECT_ICON_COLOR_MESSAGES: Record<ProjectIconColor, MessageDescriptor> = {
+  rose: projectIconPickerMessages.colorRose,
+  peach: projectIconPickerMessages.colorPeach,
+  butter: projectIconPickerMessages.colorButter,
+  mint: projectIconPickerMessages.colorMint,
+  sage: projectIconPickerMessages.colorSage,
+  sky: projectIconPickerMessages.colorSky,
+  periwinkle: projectIconPickerMessages.colorPeriwinkle,
+  lavender: projectIconPickerMessages.colorLavender,
+  blush: projectIconPickerMessages.colorBlush,
+  stone: projectIconPickerMessages.colorStone,
+};

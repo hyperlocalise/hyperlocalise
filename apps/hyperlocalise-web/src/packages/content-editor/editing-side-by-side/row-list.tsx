@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { UploadMediaFile } from "@/packages/content-editor/translating-media/upload-media-file";
 import {
   EDITOR_LIST_PREFETCH_ROWS,
   useNearEndPagination,
@@ -43,6 +44,14 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { loadingMoreMessages } from "@/packages/content-editor/browsing-strings/loading-more.messages";
 import {
+  NEARBY_STRINGS_ATTRIBUTE,
+  NearbyStringRows,
+} from "@/packages/content-editor/browsing-strings/nearby-string-rows";
+import {
+  arrangeNearbyStrings,
+  type NearbyStrings,
+} from "@/packages/content-editor/browsing-strings/nearby-strings";
+import {
   sideBySideRowEstimate,
   type ContentEditorDensity,
 } from "@/packages/content-editor/browsing-strings/row-density";
@@ -70,7 +79,7 @@ import {
 
 const NO_FORMAT_CHECKS: ContentEditorFormatCheck[] = [];
 
-const ROW_GESTURE_IGNORE_SELECTOR = `input, textarea, select, button:not([${CONTENT_EDITOR_ROW_PREVIEW_ATTRIBUTE}]), a, label, [contenteditable="true"], [contenteditable=""], [role="menuitem"]`;
+const ROW_GESTURE_IGNORE_SELECTOR = `input, textarea, select, button:not([${CONTENT_EDITOR_ROW_PREVIEW_ATTRIBUTE}]), a, label, [contenteditable="true"], [contenteditable=""], [role="menuitem"], [${NEARBY_STRINGS_ATTRIBUTE}]`;
 
 /** Cmd-click (Ctrl-click off Apple) ticks a row; Shift-click ticks a range. */
 function rowSelectGesture(
@@ -103,7 +112,10 @@ type SideBySideRowActionProps = {
   onTreatAsImage?: (segmentId: string, treatAsImage: boolean) => void;
   onTreatAsVideo?: (segmentId: string, treatAsVideo: boolean) => void;
   onRegenerateImage?: (segmentId: string) => void;
-  onUploadImage?: (segmentId: string, file: File) => void;
+  onUploadImage?: (
+    segmentId: string,
+    ...upload: Parameters<UploadMediaFile>
+  ) => ReturnType<UploadMediaFile>;
   onToggleLocked?: (segmentId: string) => void | Promise<void>;
   onToggleSegmentChecked?: ContentEditorSegmentCheckHandler;
 };
@@ -131,7 +143,8 @@ function createSideBySideRowActions(latest: { readonly current: SideBySideRowAct
     treatAsVideo: (segmentId: string, treatAsVideo: boolean) =>
       latest.current.onTreatAsVideo?.(segmentId, treatAsVideo),
     regenerateImage: (segmentId: string) => latest.current.onRegenerateImage?.(segmentId),
-    uploadImage: (segmentId: string, file: File) => latest.current.onUploadImage?.(segmentId, file),
+    uploadImage: (segmentId: string, ...upload: Parameters<UploadMediaFile>) =>
+      latest.current.onUploadImage?.(segmentId, ...upload),
     toggleLocked: (segmentId: string) => latest.current.onToggleLocked?.(segmentId),
     toggleChecked: (segmentId: string, checked: boolean, extendRange: boolean) =>
       latest.current.onToggleSegmentChecked?.(segmentId, checked, extendRange),
@@ -291,7 +304,9 @@ const SideBySideVirtualRow = observer(function SideBySideVirtualRow({
       ? (treatAsVideo) => actions.treatAsVideo(id, treatAsVideo)
       : undefined,
     onRegenerateImage: available.regenerateImage ? () => actions.regenerateImage(id) : undefined,
-    onUploadImage: available.uploadImage ? (file) => actions.uploadImage(id, file) : undefined,
+    onUploadImage: available.uploadImage
+      ? (...upload) => actions.uploadImage(id, ...upload)
+      : undefined,
     onToggleLocked: available.toggleLocked ? () => actions.toggleLocked(id) : undefined,
     onCheckedChange: selectable
       ? (checked, extendRange) => actions.toggleChecked(id, checked, extendRange)
@@ -303,6 +318,7 @@ const SideBySideVirtualRow = observer(function SideBySideVirtualRow({
 export const ContentEditorSideBySideVirtualList = observer(
   function ContentEditorSideBySideVirtualList({
     segments,
+    nearbyStrings,
     focusedSegmentId,
     dirtySegmentIds,
     canEdit,
@@ -356,10 +372,13 @@ export const ContentEditorSideBySideVirtualList = observer(
     tmMatchPercentBySegmentId,
     showScreenshotColumn = false,
     screenshotBySegmentId,
+    showContextNotes = false,
     className,
     renderRow = renderPlainRow,
   }: {
     segments: ContentEditorSegment[];
+    /** The strings of the file around those that the filters keep. */
+    nearbyStrings?: NearbyStrings;
     focusedSegmentId: string;
     dirtySegmentIds?: ReadonlySet<string>;
     canEdit: boolean;
@@ -399,7 +418,10 @@ export const ContentEditorSideBySideVirtualList = observer(
     onTreatAsImage?: (segmentId: string, treatAsImage: boolean) => void;
     onTreatAsVideo?: (segmentId: string, treatAsVideo: boolean) => void;
     onRegenerateImage?: (segmentId: string) => void;
-    onUploadImage?: (segmentId: string, file: File) => void;
+    onUploadImage?: (
+      segmentId: string,
+      ...upload: Parameters<UploadMediaFile>
+    ) => ReturnType<UploadMediaFile>;
     onToggleLocked?: (segmentId: string) => void | Promise<void>;
     checkedSegmentIds?: ReadonlySet<string>;
     showSelection?: boolean;
@@ -424,6 +446,8 @@ export const ContentEditorSideBySideVirtualList = observer(
     showScreenshotColumn?: boolean;
     /** Where each string appears, per segment ID. Strings without a screenshot are left out. */
     screenshotBySegmentId?: ReadonlyMap<string, StringScreenshot>;
+    /** Rows show the context note of their string under its source. */
+    showContextNotes?: boolean;
     className?: string;
     /** The row, for an app that adds to it. Keep it the same function, or every row draws again. */
     renderRow?: RenderSideBySideRow;
@@ -431,6 +455,10 @@ export const ContentEditorSideBySideVirtualList = observer(
     const parentRef = useRef<HTMLDivElement>(null);
     // Forms of an Android <plurals> (a key per form) share one row (HL-1374).
     const items = useMemo(() => groupSideBySidePluralForms(segments), [segments]);
+    const nearbyOfRows = useMemo(
+      () => arrangeNearbyStrings(items.map(sideBySideListItemSegmentIds), nearbyStrings),
+      [items, nearbyStrings],
+    );
     // Rows are memoised: hand them one stable set of handlers that reads the latest
     // props, so focusing a row or typing in it does not re-render every row.
     const latestActions = useRef<SideBySideRowActionProps>({});
@@ -560,10 +588,11 @@ export const ContentEditorSideBySideVirtualList = observer(
     const previousSelectedId = useRef<string | null>(null);
     const getItemKey = useCallback((index: number) => items[index]?.segment.id ?? index, [items]);
 
+    const rowEstimate = sideBySideRowEstimate(density, oneLine, textSize, showContextNotes);
     const virtualizer = useVirtualizer({
       count: items.length,
       getScrollElement: () => parentRef.current,
-      estimateSize: () => sideBySideRowEstimate(density, oneLine, textSize),
+      estimateSize: () => rowEstimate,
       overscan: 6,
       getItemKey,
       onChange: (instance) => {
@@ -577,14 +606,14 @@ export const ContentEditorSideBySideVirtualList = observer(
       },
     });
 
-    // Rows change height with density, text size and One line per segment: drop the old
-    // measurements and estimates, then measure the rows on screen again. Their resize
+    // Rows change height with density, text size, context notes and One line per segment: drop
+    // the old measurements and estimates, then measure the rows on screen again. Their resize
     // observer reports only changes, so a row whose height stayed the same (the open
     // one, which is never clipped) would otherwise keep the new, shorter estimate and
     // the rows below would draw over it.
-    const measuredRowSize = useRef(`${density}:${oneLine}:${textSize}`);
+    const measuredRowSize = useRef(`${density}:${oneLine}:${textSize}:${showContextNotes}`);
     useLayoutEffect(() => {
-      const rowSize = `${density}:${oneLine}:${textSize}`;
+      const rowSize = `${density}:${oneLine}:${textSize}:${showContextNotes}`;
       if (measuredRowSize.current === rowSize) return;
       measuredRowSize.current = rowSize;
       virtualizer.measure();
@@ -594,7 +623,7 @@ export const ContentEditorSideBySideVirtualList = observer(
           .forEach((row) => virtualizer.measureElement(row));
       });
       return () => cancelAnimationFrame(frame);
-    }, [density, oneLine, textSize, virtualizer]);
+    }, [density, oneLine, showContextNotes, textSize, virtualizer]);
 
     useEffect(() => {
       if (previousSelectedId.current === focusedSegmentId) return;
@@ -639,6 +668,19 @@ export const ContentEditorSideBySideVirtualList = observer(
             const segment =
               pluralForms?.find((form) => form.id === focusedSegmentId) ?? item.segment;
             const isFocused = segment.id === focusedSegmentId;
+            const nearby = nearbyOfRows[virtualRow.index];
+            const nearbyProps = {
+              segment,
+              linkTo: nearbyStrings?.linkTo,
+              inTabOrder: isFocused,
+              density,
+              columns: {
+                selection: showSelection && Boolean(onToggleSegmentChecked),
+                index: showSegmentNumbers,
+                match: showTmMatchColumn,
+                screenshot: showScreenshotColumn,
+              },
+            };
 
             return (
               <div
@@ -670,6 +712,9 @@ export const ContentEditorSideBySideVirtualList = observer(
                     : undefined
                 }
               >
+                {nearby ? (
+                  <NearbyStringRows side="before" strings={nearby.before} {...nearbyProps} />
+                ) : null}
                 <RowMenuAreaOrFragment
                   controller={rowMenuSelection ? rowMenu : null}
                   segmentId={segment.id}
@@ -720,21 +765,21 @@ export const ContentEditorSideBySideVirtualList = observer(
                     tmMatchPercent={tmMatchPercentBySegmentId?.get(segment.id)}
                     showScreenshot={showScreenshotColumn}
                     screenshot={screenshotOfRow(screenshotBySegmentId, segment, pluralForms)}
+                    showContextNote={showContextNotes}
                     selectable={showSelection && Boolean(onToggleSegmentChecked)}
                     actions={rowActions}
                     available={availableActions}
                     renderRow={renderRow}
                   />
                 </RowMenuAreaOrFragment>
+                {nearby ? (
+                  <NearbyStringRows side="after" strings={nearby.after} {...nearbyProps} />
+                ) : null}
               </div>
             );
           })}
         </div>
-        {hasMore ? (
-          <SideBySideMoreRowsPlaceholder
-            height={sideBySideRowEstimate(density, oneLine, textSize)}
-          />
-        ) : null}
+        {hasMore ? <SideBySideMoreRowsPlaceholder height={rowEstimate} /> : null}
         {rowMenuSelection ? (
           <ContentEditorRowContextMenu
             controller={rowMenu}

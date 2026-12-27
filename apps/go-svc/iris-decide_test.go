@@ -240,7 +240,7 @@ func TestEditorCatVideoFrameTextGate(t *testing.T) {
 		t.Setenv("EDITOR_CAT_FRAME_TEXT_GATE", "1")
 		api, scope := editorCatTestAPI(t, "translator")
 		meter := &stubIrisMeter{features: true, tokens: true}
-		text := &stubIrisDecidingText{stubIrisText: stubIrisText{reply: reply}, hasText: 0.03}
+		text := &stubIrisDecidingText{reply: reply, hasText: 0.03}
 		api.ai = &irisGenerationAPI{text: text, meter: meter, pool: api.Pool}
 		fileID := mustEditorCatProjectAsset(t, api, scope, scope.ProjectID, "clip.mp4", "video/mp4", []byte("mp4"))
 
@@ -258,7 +258,7 @@ func TestEditorCatVideoFrameTextGate(t *testing.T) {
 		t.Setenv("EDITOR_CAT_FRAME_TEXT_GATE", "1")
 		api, scope := editorCatTestAPI(t, "translator")
 		meter := &stubIrisMeter{features: true, tokens: true}
-		text := &stubIrisDecidingText{stubIrisText: stubIrisText{reply: reply}, hasText: 0.97}
+		text := &stubIrisDecidingText{reply: reply, hasText: 0.97}
 		api.ai = &irisGenerationAPI{text: text, meter: meter, pool: api.Pool}
 		fileID := mustEditorCatProjectAsset(t, api, scope, scope.ProjectID, "clip.mp4", "video/mp4", []byte("mp4"))
 
@@ -273,7 +273,7 @@ func TestEditorCatVideoFrameTextGate(t *testing.T) {
 		t.Setenv("EDITOR_CAT_FRAME_TEXT_GATE", "1")
 		api, scope := editorCatTestAPI(t, "translator")
 		meter := &stubIrisMeter{features: true, tokens: true}
-		text := &stubIrisDecidingText{stubIrisText: stubIrisText{reply: reply}, decideErr: errors.New("gateway down")}
+		text := &stubIrisDecidingText{reply: reply, decideErr: errors.New("gateway down")}
 		api.ai = &irisGenerationAPI{text: text, meter: meter, pool: api.Pool}
 		fileID := mustEditorCatProjectAsset(t, api, scope, scope.ProjectID, "clip.mp4", "video/mp4", []byte("mp4"))
 
@@ -287,7 +287,7 @@ func TestEditorCatVideoFrameTextGate(t *testing.T) {
 	t.Run("the gate is off without the flag", func(t *testing.T) {
 		api, scope := editorCatTestAPI(t, "translator")
 		meter := &stubIrisMeter{features: true, tokens: true}
-		text := &stubIrisDecidingText{stubIrisText: stubIrisText{reply: reply}, hasText: 0.01}
+		text := &stubIrisDecidingText{reply: reply, hasText: 0.01}
 		api.ai = &irisGenerationAPI{text: text, meter: meter, pool: api.Pool}
 		fileID := mustEditorCatProjectAsset(t, api, scope, scope.ProjectID, "clip.mp4", "video/mp4", []byte("mp4"))
 

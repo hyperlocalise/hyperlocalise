@@ -60,6 +60,7 @@ describe("isStringComment", () => {
     ["comment", { jobId: null, translationCommentId: "comment_1" }, true],
     ["comment", { jobId: "job_1" }, true],
     ["mentioned", { jobId: "job_1" }, true],
+    ["comment_resolved", { jobId: "job_1" }, true],
     ["comment", { jobId: null }, false],
     ["job_assigned", { jobId: "job_1" }, false],
   ])("%s with %j: %s", (type, about, expected) => {

@@ -51,6 +51,37 @@ export const contentEditorCommentThreadsMessages = defineMessages({
     id: "JwQPKUnHQn",
     description: "Button that reopens a resolved string comment thread",
   },
+  follow: {
+    defaultMessage: "Follow",
+    id: "b4JVXmUGpB",
+    description:
+      "Button that follows a string comment thread without writing in it, to hear of replies",
+  },
+  unfollow: {
+    defaultMessage: "Unfollow",
+    id: "gZh7eoR0KO",
+    description: "Button that stops following a string comment thread",
+  },
+  followHint: {
+    defaultMessage: "Get replies in your Inbox, and hear when this is resolved",
+    id: "0g8spvZM8E",
+    description: "Tooltip of the button that follows a string comment thread",
+  },
+  unfollowHint: {
+    defaultMessage: "Stop getting its replies. A mention still reaches you",
+    id: "5WIfKGueZU",
+    description: "Tooltip of the button that stops following a string comment thread",
+  },
+  followFailed: {
+    defaultMessage: "Couldn't follow the thread. Try again.",
+    id: "FnkGMpL7id",
+    description: "Error when following a string comment thread fails",
+  },
+  unfollowFailed: {
+    defaultMessage: "Couldn't unfollow the thread. Try again.",
+    id: "DDjwIQHrpS",
+    description: "Error when leaving a string comment thread fails",
+  },
   resolved: {
     defaultMessage: "Resolved",
     id: "EKWzH0tIjT",

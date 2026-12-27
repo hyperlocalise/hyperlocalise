@@ -281,6 +281,20 @@ describe("queue filter fields", () => {
     });
   });
 
+  it("filters by repetitions and numbers, one value of each", () => {
+    const filters = choose(
+      ["repetitions", "repeated"],
+      ["numbers", "only"],
+      ["numbers", "not_only"],
+    );
+    expect(filters.advanced).toEqual({ repetitions: "repeated", numbers: "not_only" });
+    expect(on(filters)).toEqual({ repetitions: ["repeated"], numbers: ["not_only"] });
+    expect(countQueueFilterFields(filters)).toBe(2);
+    expect(on(toggleQueueFilterValue(filters, "repetitions", "repeated"))).toEqual({
+      numbers: ["not_only"],
+    });
+  });
+
   it("keeps the strings of a task when filters are cleared", () => {
     const filters: ContentEditorQueueFilters = {
       filter: "hidden",

@@ -24,9 +24,9 @@ export const writingEmailsMessages = defineMessages({
   },
   variableTitle: {
     defaultMessage: "What it is about",
-    id: "1+eZxPUh8/",
+    id: "HaEMWiaD5r",
     description:
-      "Something filled in for each notification email: the name of the task, query, project or other thing the email is about. Shown as a chip inside the text",
+      "Something filled in for each notification email: the name of the job, query, project or other thing the email is about. Shown as a chip inside the text",
   },
   variableActor: {
     defaultMessage: "Who did it",
@@ -80,9 +80,9 @@ export const writingEmailsMessages = defineMessages({
   },
   editNamed: {
     defaultMessage: "Edit {email}",
-    id: "nMbApE75uA",
+    id: "11iskSYoLE",
     description:
-      "Name of the button that opens a notification email, for screen readers. email is its name, such as Task assigned",
+      "Name of the button that opens a notification email, for screen readers. email is its name, such as Job assigned",
   },
   ownWords: {
     defaultMessage: "Your words",

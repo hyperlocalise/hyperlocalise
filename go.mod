@@ -4,6 +4,8 @@ go 1.27.3
 
 replace github.com/crowdin/crowdin-api-client-go => ./third_party/crowdin-api-client-go
 
+replace gopkg.in/yaml.v3 => ./third_party/yaml.v3
+
 require (
 	charm.land/bubbles/v2 v2.2.2
 	charm.land/bubbletea/v2 v2.4.1
@@ -40,6 +42,7 @@ require (
 	github.com/google/uuid v1.6.0
 	github.com/invopop/jsonschema v0.14.0
 	github.com/jackc/pgx/v5 v5.13.0
+	github.com/klauspost/compress v1.20.3
 	github.com/klippa-app/go-pdfium v1.22.0
 	github.com/mattn/go-isatty v0.0.24
 	github.com/openai/openai-go/v4 v4.15.0
@@ -238,7 +241,6 @@ require (
 	github.com/karamaru-alpha/copyloopvar v1.2.2 // indirect
 	github.com/kisielk/errcheck v1.30.0 // indirect
 	github.com/kkHAIKE/contextcheck v1.1.6 // indirect
-	github.com/klauspost/compress v1.20.3 // indirect
 	github.com/klauspost/cpuid/v2 v2.4.1 // indirect
 	github.com/kulti/thelper v0.7.1 // indirect
 	github.com/kunwardeep/paralleltest v1.0.16 // indirect

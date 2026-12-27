@@ -2000,9 +2000,9 @@ func TestRunWritesMachineReadableArtifact(t *testing.T) {
 			PlannedTotal:    2,
 			ExecutableTotal: 2,
 			Succeeded:       2,
-			TokenUsage:      runsvc.TokenUsage{PromptTokens: 123, CompletionTokens: 45, TotalTokens: 168},
-			LocaleUsage:     map[string]runsvc.TokenUsage{"fr": {PromptTokens: 100, CompletionTokens: 30, TotalTokens: 130}},
-			Batches:         []runsvc.BatchUsage{{TargetLocale: "fr", TargetPath: "dist/fr/strings.json", EntryKey: "hello", TokenUsage: runsvc.TokenUsage{PromptTokens: 100, CompletionTokens: 30, TotalTokens: 130}}},
+			PromptTokens:    123, CompletionTokens: 45, TotalTokens: 168,
+			LocaleUsage: map[string]runsvc.TokenUsage{"fr": {PromptTokens: 100, CompletionTokens: 30, TotalTokens: 130}},
+			Batches:     []runsvc.BatchUsage{{TargetLocale: "fr", TargetPath: "dist/fr/strings.json", EntryKey: "hello", PromptTokens: 100, CompletionTokens: 30, TotalTokens: 130}},
 		}, nil
 	}
 
@@ -2053,16 +2053,16 @@ func TestRunWritesMachineReadableArtifactIncludesMTUsage(t *testing.T) {
 			PlannedTotal:    2,
 			ExecutableTotal: 2,
 			Succeeded:       2,
-			TokenUsage:      runsvc.TokenUsage{PromptTokens: 100, CompletionTokens: 30, TotalTokens: 130},
-			LocaleUsage:     map[string]runsvc.TokenUsage{"fr": {PromptTokens: 100, CompletionTokens: 30, TotalTokens: 130}},
-			MTUsage:         runsvc.MTUsage{SourceChars: 40, TranslatedChars: 44, RequestCount: 2, DurationMillis: 150},
-			LocaleMTUsage:   map[string]runsvc.MTUsage{"de": {SourceChars: 40, TranslatedChars: 44, RequestCount: 2, DurationMillis: 150}},
+			PromptTokens:    100, CompletionTokens: 30, TotalTokens: 130,
+			LocaleUsage: map[string]runsvc.TokenUsage{"fr": {PromptTokens: 100, CompletionTokens: 30, TotalTokens: 130}},
+			SourceChars: 40, TranslatedChars: 44, RequestCount: 2, DurationMillis: 150,
+			LocaleMTUsage: map[string]runsvc.MTUsage{"de": {SourceChars: 40, TranslatedChars: 44, RequestCount: 2, DurationMillis: 150}},
 			MTUsageByProfile: map[string]runsvc.MTProfileUsage{
 				"google-default": {Provider: "google", MTUsage: runsvc.MTUsage{SourceChars: 40, TranslatedChars: 44, RequestCount: 2, DurationMillis: 150}},
 			},
 			Batches: []runsvc.BatchUsage{
-				{TargetLocale: "fr", TargetPath: "dist/fr/strings.json", EntryKey: "hello", TranslationType: "llm", TokenUsage: runsvc.TokenUsage{PromptTokens: 100, CompletionTokens: 30, TotalTokens: 130}},
-				{TargetLocale: "de", TargetPath: "dist/de/strings.json", EntryKey: "hello", TranslationType: "mt", MTUsage: runsvc.MTUsage{SourceChars: 40, TranslatedChars: 44}},
+				{TargetLocale: "fr", TargetPath: "dist/fr/strings.json", EntryKey: "hello", TranslationType: "llm", PromptTokens: 100, CompletionTokens: 30, TotalTokens: 130},
+				{TargetLocale: "de", TargetPath: "dist/de/strings.json", EntryKey: "hello", TranslationType: "mt", SourceChars: 40, TranslatedChars: 44},
 			},
 		}, nil
 	}
@@ -2112,7 +2112,7 @@ func TestWriteRunReportIncludesRichTokenLineOnlyWhenRelevant(t *testing.T) {
 
 	legacyOnly := bytes.NewBuffer(nil)
 	if err := writeRunReport(legacyOnly, runsvc.Report{
-		TokenUsage: runsvc.TokenUsage{PromptTokens: 10, CompletionTokens: 4, TotalTokens: 14},
+		PromptTokens: 10, CompletionTokens: 4, TotalTokens: 14,
 	}, false); err != nil {
 		t.Fatal(err)
 	}
@@ -2125,15 +2125,13 @@ func TestWriteRunReportIncludesRichTokenLineOnlyWhenRelevant(t *testing.T) {
 
 	rich := bytes.NewBuffer(nil)
 	if err := writeRunReport(rich, runsvc.Report{
-		TokenUsage: runsvc.TokenUsage{
-			InputTokens:       10,
-			OutputTokens:      4,
-			TotalTokens:       14,
-			PromptTokens:      10,
-			CompletionTokens:  4,
-			CachedInputTokens: 2,
-			ReasoningTokens:   1,
-		},
+		InputTokens:       10,
+		OutputTokens:      4,
+		TotalTokens:       14,
+		PromptTokens:      10,
+		CompletionTokens:  4,
+		CachedInputTokens: 2,
+		ReasoningTokens:   1,
 	}, false); err != nil {
 		t.Fatal(err)
 	}
@@ -2156,8 +2154,8 @@ func TestRunWritesFullArtifactIncludesBatches(t *testing.T) {
 			PlannedTotal:    2,
 			ExecutableTotal: 2,
 			Batches: []runsvc.BatchUsage{
-				{TargetLocale: "fr", TargetPath: "/t.json", EntryKey: "k", TranslationType: "llm", TokenUsage: runsvc.TokenUsage{PromptTokens: 1, CompletionTokens: 2, TotalTokens: 3}},
-				{TargetLocale: "de", TargetPath: "/u.json", EntryKey: "k2", TranslationType: "mt", MTUsage: runsvc.MTUsage{SourceChars: 5, TranslatedChars: 6}},
+				{TargetLocale: "fr", TargetPath: "/t.json", EntryKey: "k", TranslationType: "llm", PromptTokens: 1, CompletionTokens: 2, TotalTokens: 3},
+				{TargetLocale: "de", TargetPath: "/u.json", EntryKey: "k2", TranslationType: "mt", SourceChars: 5, TranslatedChars: 6},
 			},
 		}, nil
 	}
@@ -2227,7 +2225,7 @@ func TestRunWritesSummaryArtifactOmitsHeavyFields(t *testing.T) {
 			Executable: []runsvc.Task{
 				{SourceLocale: "en", TargetLocale: "fr", SourcePath: "/s.json", TargetPath: "/t.json", EntryKey: "k", SourceText: "SECRET_SOURCE_BODY", ProfileName: "p"},
 			},
-			Batches:         []runsvc.BatchUsage{{TargetLocale: "fr", TargetPath: "/t.json", EntryKey: "k", TokenUsage: runsvc.TokenUsage{PromptTokens: 1, CompletionTokens: 2, TotalTokens: 3}}},
+			Batches:         []runsvc.BatchUsage{{TargetLocale: "fr", TargetPath: "/t.json", EntryKey: "k", PromptTokens: 1, CompletionTokens: 2, TotalTokens: 3}},
 			PruneCandidates: []runsvc.PruneCandidate{{TargetPath: "/stale.json", EntryKey: "old"}},
 		}, nil
 	}

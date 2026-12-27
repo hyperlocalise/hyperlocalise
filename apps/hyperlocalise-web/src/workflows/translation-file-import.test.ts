@@ -14,6 +14,7 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const ingestSteps = vi.hoisted(() => ({
   createSourceIngestSandboxStep: vi.fn(),
+  extractWorkbookWithHeadersFootersStep: vi.fn(),
   getProjectSourceLocaleStep: vi.fn(),
   getStoredFileMetadataStep: vi.fn(),
   loadSourceFileImportSettingsByPathStep: vi.fn(),
@@ -39,9 +40,6 @@ const workflowRuntime = vi.hoisted(() => ({ sleep: vi.fn() }));
 vi.mock("workflow", () => workflowRuntime);
 vi.mock("./steps/source-file-ingest", () => ingestSteps);
 vi.mock("./steps/translation-file-import", () => importSteps);
-vi.mock("./steps/translation-job", () => ({
-  getStoredFileContentStep: vi.fn(async () => Buffer.from("workbook")),
-}));
 vi.mock("@/lib/translation/sandbox-cli-version", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/translation/sandbox-cli-version")>()),
   sandboxCliParsesOffice: () => cliRelease.parsesOffice,
@@ -332,6 +330,24 @@ describe("translationFileImportWorkflow workbooks", () => {
     expect(importSteps.importTranslationsFromEntriesStep).toHaveBeenCalledWith(
       expect.objectContaining({ entries: { Hello: "Bonjour\n" } }),
     );
+  });
+
+  it("reads the page headers and footers of a workbook whose import settings translate them", async () => {
+    cliRelease.parsesOffice = true;
+    const importSettings = { excel: { columns: {}, headersFooters: true } };
+    ingestSteps.loadSourceFileImportSettingsByPathStep.mockResolvedValue(importSettings);
+    ingestSteps.extractWorkbookWithHeadersFootersStep.mockResolvedValue({
+      "Sheet1!header:left": { text: "Rapport" },
+    });
+
+    await translationFileImportWorkflow(event);
+    expect(ingestSteps.extractWorkbookWithHeadersFootersStep).toHaveBeenCalledWith(
+      expect.objectContaining({ storedFileId: "stored", targetLocale: "fr-FR", importSettings }),
+    );
+    expect(importSteps.importTranslationsFromEntriesStep).toHaveBeenCalledWith(
+      expect.objectContaining({ entries: { "Sheet1!header:left": "Rapport" } }),
+    );
+    expect(ingestSteps.createSourceIngestSandboxStep).not.toHaveBeenCalled();
   });
 
   it("reads an XLIFF upload for a workbook source in the sandbox, not as a workbook", async () => {

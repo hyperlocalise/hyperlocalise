@@ -14,7 +14,10 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { ContentEditorLayoutPersistenceController } from "../controllers/content-editor-layout-persistence-controller";
 import { createContentEditorLayoutPreset } from "@/packages/content-editor/arranging-panels/starting-layouts";
-import { findLayoutViewTabset } from "@/packages/content-editor/arranging-panels/layout-slots";
+import {
+  findLayoutViewTabset,
+  replaceLayoutTabsets,
+} from "@/packages/content-editor/arranging-panels/layout-slots";
 import {
   createDefaultContentEditorLayout,
   hideContentEditorLayoutView,
@@ -39,6 +42,51 @@ function withRightCollapsed(model: ContentEditorLayoutModel, collapsed: boolean)
 
 const userChange = (reason: string) => ({ reason, isUserInteraction: true });
 const setModel = { reason: "set-model", isUserInteraction: false };
+
+describe("a side panel that widens to read a file", () => {
+  function openReading() {
+    const layout = new ContentEditorLayoutStore({ readSavedLayout: () => null });
+    layout.openFamily("strings");
+    // Stands in for the workspace host, which reports each model it was asked to show.
+    const apply = () => {
+      while (layout.pendingModel) layout.handleModelChanged(layout.pendingModel, setModel);
+    };
+    const leftSize = (model = layout.model!) =>
+      findLayoutViewTabset(model, "reference-files")?.size;
+    layout.openView("reference-files");
+    apply();
+    layout.startReading("reference-files", 480.4);
+    apply();
+    return { layout, apply, leftSize };
+  }
+
+  it("goes back to its width, and is never saved wide", () => {
+    const { layout, apply, leftSize } = openReading();
+    expect(leftSize()).toBe("480px");
+    expect(leftSize(layout.savedModel!)).toBe("16rem");
+    expect(layout.canUndo).toBe(false);
+
+    layout.endReading();
+    apply();
+    expect(leftSize()).toBe("16rem");
+  });
+
+  it("keeps a width someone gave it, also for the next file", () => {
+    const { layout, apply, leftSize } = openReading();
+    const dragged = replaceLayoutTabsets(layout.model!, (tabset) =>
+      tabset.id === "left" ? { ...tabset, size: 24 } : tabset,
+    );
+    layout.handleModelChanged(dragged, userChange("resize"));
+    expect(leftSize(layout.savedModel!)).toBe(24);
+
+    layout.endReading();
+    apply();
+    expect(leftSize()).toBe(24);
+    layout.startReading("reference-files", 480);
+    apply();
+    expect(leftSize()).toBe(24);
+  });
+});
 
 describe("ContentEditorLayoutStore", () => {
   it("starts a family without a saved layout from its default preset", () => {

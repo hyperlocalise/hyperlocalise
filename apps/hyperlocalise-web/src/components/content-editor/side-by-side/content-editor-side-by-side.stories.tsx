@@ -20,7 +20,10 @@ import { ContentEditorLiveSyncProvider } from "@/components/content-editor/proje
 import { ContentEditorEditsStore } from "@/components/content-editor/project-file/live-sync/content-editor-edits-store";
 import { ContentEditorPresenceStore } from "@/packages/content-editor/working-together/presence-store";
 import { segmentKeyText } from "@/packages/strings/describing-strings/string-key-text.story-helpers";
-import type { ContentEditorStringScreenshots } from "@/components/content-editor/shared/dependencies";
+import type {
+  ContentEditorNearbyStrings,
+  ContentEditorStringScreenshots,
+} from "@/components/content-editor/shared/dependencies";
 import { Box } from "@/components/ui/layout/box";
 import { ContentEditorWorkspaceContainer } from "@/components/content-editor/workspace/content-editor-workspace-container";
 import {
@@ -33,6 +36,7 @@ import type { ContentEditorSegment } from "@/packages/strings/describing-strings
 import { toQueueSegment } from "@/components/content-editor/workspace/store/content-editor-segment-view";
 import { markContentEditorFirstRunSeen } from "@/components/content-editor/workspace/store/content-editor-guidance-store.fixture";
 import {
+  CONTENT_EDITOR_NEARBY_STRINGS_STORAGE_KEY,
   CONTENT_EDITOR_SCREENSHOT_COLUMN_STORAGE_KEY,
   CONTENT_EDITOR_SEGMENT_NUMBERS_STORAGE_KEY,
   DEFAULT_CONTENT_EDITOR_DENSITY,
@@ -53,6 +57,7 @@ const meta = {
   beforeEach: () => {
     markContentEditorFirstRunSeen();
     window.localStorage.removeItem(CONTENT_EDITOR_SCREENSHOT_COLUMN_STORAGE_KEY);
+    window.localStorage.removeItem(CONTENT_EDITOR_NEARBY_STRINGS_STORAGE_KEY);
   },
   decorators: [
     (Story) => {
@@ -460,6 +465,61 @@ export const CompactScreenshotColumn: Story = {
       name: /^Open screenshot/,
     });
     await expect(rowPlace(canvasElement)).toEqual(empty);
+  },
+};
+
+/** Every string has the same string before it. */
+const nearbyStrings: ContentEditorNearbyStrings = {
+  scope: ["story"],
+  load: async (externalStringIds) => ({
+    nearby: [
+      {
+        externalStringId: "nearby",
+        key: "review.heading",
+        sourceText: "Your reviews",
+        targetText: "Đánh giá của bạn",
+        targetStatus: "approved",
+      },
+    ],
+    strings: externalStringIds.map((externalStringId) => ({
+      externalStringId,
+      before: ["nearby"],
+      after: [],
+    })),
+  }),
+};
+
+/** Turned on under View options, nearby strings show only while something narrows the list. */
+export const CompactNearbyStrings: Story = {
+  args: {
+    ...sideBySideArgs,
+    services: { ...sideBySideArgs.services, nearbyStrings },
+  },
+  render: function Searchable(args) {
+    const [queueSearch, setQueueSearch] = useState("");
+    return (
+      <ContentEditorWorkspaceContainer
+        {...args}
+        queueSearch={queueSearch}
+        onQueueSearchChange={setQueueSearch}
+      />
+    );
+  },
+  decorators: CompactDensity.decorators,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await waitFor(() => expect(sideBySideRows(canvasElement).length).toBeGreaterThan(1));
+    await userEvent.click(canvas.getByRole("button", { name: "View options" }));
+    await userEvent.click(await screen.findByRole("switch", { name: "Nearby strings" }));
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(sideBySideRows(canvasElement).length).toBeGreaterThan(1));
+    await expect(canvas.queryByText("Your reviews")).toBeNull();
+
+    const search = canvas.getByRole("searchbox");
+    await userEvent.type(search, "review");
+    await waitFor(() => expect(canvas.getAllByText("Your reviews").length).toBeGreaterThan(0));
+    await userEvent.clear(search);
+    await waitFor(() => expect(canvas.queryByText("Your reviews")).toBeNull());
   },
 };
 

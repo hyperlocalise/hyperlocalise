@@ -106,6 +106,7 @@ export type InboxUpdateKind =
   | "declined"
   | "mentioned"
   | "commented"
+  | "commentsResolved"
   | "queryAssigned"
   | "statusChanged"
   | "assigneeChanged"
@@ -165,6 +166,7 @@ const KIND_BY_TYPE: Record<string, InboxUpdateKind | undefined> = {
   job_completed: "done",
   mentioned: "mentioned",
   comment: "commented",
+  comment_resolved: "commentsResolved",
   assigned: "queryAssigned",
   status_changed: "statusChanged",
   assignee_changed: "assigneeChanged",
@@ -198,7 +200,9 @@ const KIND_BY_APPROVAL: Record<ApprovalStatus, InboxUpdateKind> = {
 };
 
 /** News about words, which stays what it is when the task it came from moves on. */
-const ABOUT_WORDS = new Set(["query_answered", "mentioned", "comment"]);
+const ABOUT_WORDS = new Set(["query_answered", "mentioned", "comment", "comment_resolved"]);
+
+const COMMENT_TYPES = new Set(["comment", "comment_resolved", "mentioned"]);
 
 /**
  * A comment on a string, or a mention in one. For someone who reaches the string only through their
@@ -209,7 +213,7 @@ export function isStringComment({
   jobId,
   translationCommentId,
 }: Pick<InboxNotification, "type" | "jobId" | "translationCommentId">): boolean {
-  return Boolean(translationCommentId || (jobId && (type === "comment" || type === "mentioned")));
+  return Boolean(translationCommentId || (jobId && COMMENT_TYPES.has(type)));
 }
 
 const DUE_TYPES = new Set(["job_due_soon", "job_overdue", "job_due_changed", "job_late"]);
@@ -304,7 +308,12 @@ const UNTIL_READ: ReadonlySet<InboxUpdateKind> = new Set([
   "webhookStopped",
   "contentSyncFailed",
 ]);
-const REPLIES: ReadonlySet<InboxUpdateKind> = new Set(["answered", "mentioned", "commented"]);
+const REPLIES: ReadonlySet<InboxUpdateKind> = new Set([
+  "answered",
+  "mentioned",
+  "commented",
+  "commentsResolved",
+]);
 
 const NONE: ReadonlySet<string> = new Set();
 

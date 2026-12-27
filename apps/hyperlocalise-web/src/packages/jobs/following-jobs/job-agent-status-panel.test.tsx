@@ -80,7 +80,7 @@ describe("the status panel of an agent's job", () => {
 
     expect(row("Hyperlocalise agent").textContent).toContain("Translating");
     expect(row("Job running").dataset.status).toBe("working");
-    expect(row("Next step").textContent).toContain("2 tasks");
+    expect(row("Next step").textContent).toContain("2 jobs");
     expect(row("Languages").textContent).toContain("1 of 3");
     expect(
       within(row("Languages")).getByRole("img", {

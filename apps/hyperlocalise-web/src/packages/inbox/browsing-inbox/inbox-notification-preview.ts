@@ -223,6 +223,12 @@ export function notificationPreviewText(
       return formatSyncFailed(notification.payload, intl);
     case "guideline_source_failed":
       return intl.formatMessage(inboxBellMessages.guidelineSourceFailed);
+    // The comment alone would read as a new one.
+    case "comment_resolved":
+      return intl.formatMessage(inboxNotificationsMessages.stringCommentsResolved, {
+        actor: actorName,
+        key: notification.payload.issueTitle,
+      });
     default:
       if (isStringComment(notification)) {
         return notificationSecondaryText(

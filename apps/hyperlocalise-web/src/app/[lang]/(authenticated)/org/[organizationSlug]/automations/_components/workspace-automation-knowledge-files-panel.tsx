@@ -21,6 +21,7 @@ import {
   type WorkspaceAutomationKnowledgeFileSummary,
 } from "@/lib/agents/workspace-automation-knowledge-constants";
 import { createApiClient } from "@/lib/api-client";
+import { fetchReportingSent, type SentBytes } from "@/lib/file-storage/fetch-reporting-sent";
 import { isApiResponseErrorCode, readApiResponseError } from "@/lib/api-error";
 import {
   KnowledgeFiles,
@@ -83,13 +84,13 @@ function SavedKnowledgeFiles({
 
   const filesQuery = useKnowledgeFiles(organizationSlug, automationId);
 
-  const uploadFile = async (file: File) => {
+  const uploadFile = async (file: File, onSent: SentBytes) => {
     if (file.size > WORKSPACE_AUTOMATION_KNOWLEDGE_MAX_BYTES) {
       throw new Error("knowledge_file_too_large");
     }
     const formData = new FormData();
     formData.set("file", file);
-    const response = await fetch(
+    const response = await fetchReportingSent(onSent)(
       `/api/orgs/${encodeURIComponent(organizationSlug)}/automations/${encodeURIComponent(automationId)}/knowledge-files`,
       { method: "POST", body: formData },
     );

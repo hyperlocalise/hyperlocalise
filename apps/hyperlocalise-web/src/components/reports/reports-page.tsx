@@ -19,6 +19,8 @@ import { useIntl } from "react-intl";
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
 import { Box } from "@/components/ui/layout/box";
 import { PageHeaderTitle } from "@/components/ui/page-header";
+import { useOptionalUserPreferences } from "@/components/user-preferences/user-preferences-provider";
+import { reportWeekStart } from "@/lib/user-preferences/user-preferences";
 import { isReportEmailReport } from "@/packages/reports/emailing-reports/report-email-view";
 import {
   MEMBER_TABS,
@@ -64,9 +66,11 @@ export function ReportsPage({
   const intl = useIntl();
   const { state, update: updateUrl } = useReportsUrlState();
   const settings = useReportSettings(organizationSlug);
+  const account = useOptionalUserPreferences();
   const [ratesOpen, setRatesOpen] = useState(false);
 
-  if (settings.isPending)
+  // The weeks of some reports start on a day from the account, so it loads before they are read.
+  if (settings.isPending || account?.isLoading)
     return (
       <Box tagName="main" display="flex" width="full" flexDirection="column" spacing="3u">
         <PageHeaderTitle visibility="shell">{intl.formatMessage(messages.title)}</PageHeaderTitle>
@@ -87,11 +91,13 @@ export function ReportsPage({
   const tabs = data.financial ? REPORTS_TABS : MEMBER_TABS;
   const tab = tabs.includes(state.tab) ? state.tab : tabs[0];
   const effective = { ...state, tab, projectId: projectId ?? state.projectId };
+  const weekStart = account ? reportWeekStart(account.preferences.weekStart) : undefined;
   const input = {
     organizationSlug,
     state: effective,
     today: data.today,
     startedDay: data.startedDay,
+    weekStart,
   };
   const update = (change: Partial<ReportsUrlState>) =>
     updateUrl(withProjectLanguage(effective, change, data.projects));
@@ -179,6 +185,7 @@ export function ReportsPage({
             state={effective}
             settings={data}
             fixedProjectId={projectId}
+            weekStart={weekStart}
             onChange={update}
             onOpenRates={() => setRatesOpen(true)}
             leading={leading}

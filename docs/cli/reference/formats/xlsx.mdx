@@ -144,6 +144,12 @@ hyperlocalise run
   limit columns are never written, and rows without a translation keep their
   existing target cell.
 
+- `"headersFooters": true` under `excel` also reads the page headers and footers
+  of each visible sheet, one entry per left, center, and right part, such as
+  `Sheet1!header:left`. Page numbers, dates, and other codes become
+  placeholders. A header or footer that would pass Excel's limit of 255
+  characters keeps its source text. This needs a CLI newer than 1.21.0.
+
 - A key, comment or length limit merged over several rows applies to every row
   the merge covers.
 

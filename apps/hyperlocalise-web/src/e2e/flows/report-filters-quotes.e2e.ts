@@ -203,6 +203,7 @@ describe.skipIf(!REPORTS_ENABLED)("report filters and quotes", () => {
   );
 
   // @journey report.filter.save
+  // @journey home.jobs.same
   it(
     "saves a report with its dates and filters as a view, and opens it from another report",
     async () => {

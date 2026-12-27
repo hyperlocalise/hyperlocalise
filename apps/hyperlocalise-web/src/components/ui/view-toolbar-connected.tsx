@@ -171,10 +171,12 @@ export const ViewToolbarExtensionActiveFilters = observer(
   function ViewToolbarExtensionActiveFilters({
     store,
     trailing,
+    clearKeys,
     variant,
   }: {
     store: ViewToolbarStore;
     trailing?: ReactNode;
+    clearKeys?: string;
     variant?: ViewToolbarVariant;
   }) {
     return (
@@ -187,6 +189,7 @@ export const ViewToolbarExtensionActiveFilters = observer(
         onToggleValue={(field, value) => store.toggleFilterValue(field, value)}
         match={store.filterMatch}
         trailing={trailing}
+        clearKeys={clearKeys}
         variant={variant}
       />
     );

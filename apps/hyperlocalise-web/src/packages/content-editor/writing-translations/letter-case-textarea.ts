@@ -19,22 +19,12 @@ import {
   type LetterCaseRun,
 } from "./changing-case/letter-case";
 import { isLetterCaseKey } from "./changing-case/letter-case-key";
+import { replaceBoxText } from "./replace-box-text";
 
 type LastPress = { value: string; from: number; to: number; run: LetterCaseRun };
 
 /** Each box's last press. The next one goes on from it when nothing changed in between. */
 const lastPresses = new WeakMap<HTMLTextAreaElement, LastPress>();
-
-/** Puts `text` in place of a part of the box, so that Undo takes it back and React hears of it. */
-function replaceText(box: HTMLTextAreaElement, start: number, end: number, text: string) {
-  box.setSelectionRange(start, end);
-  if (box.ownerDocument.execCommand?.("insertText", false, text)) return;
-  // Without the browser's own command there is no undo, but the text still changes.
-  // The prototype's setter: React keeps its own on the box, and would see no change.
-  const value = box.value.slice(0, start) + text + box.value.slice(end);
-  Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set?.call(box, value);
-  box.dispatchEvent(new Event("input", { bubbles: true }));
-}
 
 /**
  * Switches the letter case in a plain text box, for its `onKeyDown`. Returns whether the key was
@@ -65,7 +55,7 @@ export function switchLetterCaseOnKey(
     text += value.slice(copied, edit.start) + edit.text;
     copied = edit.end;
   }
-  replaceText(box, first, end, text);
+  replaceBoxText(box, first, end, text);
 
   const after = {
     from: offsetAfterEdits(edits, from),

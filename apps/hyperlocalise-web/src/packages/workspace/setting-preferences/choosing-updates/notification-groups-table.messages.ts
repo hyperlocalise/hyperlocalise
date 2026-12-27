@@ -48,25 +48,25 @@ export const notificationGroupsTableMessages = defineMessages({
       "Name of a checkbox that turns a group of updates on in a channel, such as Queries: Email",
   },
   tasks: {
-    defaultMessage: "Tasks and approvals",
-    id: "8jEyPCMJD3",
+    defaultMessage: "Jobs and approvals",
+    id: "/rGdFALrJI",
     description: "Row of the notification settings: group name",
   },
   tasksDescription: {
     defaultMessage:
       "Given to you, ready to start, sent back, due soon, late, waiting for your approval",
-    id: "lqydg1lFqm",
-    description: "Row of the notification settings: what Tasks and approvals holds",
+    id: "zo1caBpH7f",
+    description: "Row of the notification settings: what Jobs and approvals holds",
   },
   claimable: {
-    defaultMessage: "Tasks you can claim",
-    id: "g7z0S0DQ5L",
+    defaultMessage: "Jobs you can claim",
+    id: "UMy0n8e8Z7",
     description: "Row of the notification settings: group name",
   },
   claimableDescription: {
     defaultMessage: "Offered to your team or group, until someone claims them",
-    id: "GNDodPP8tC",
-    description: "Row of the notification settings: what Tasks you can claim holds",
+    id: "QfT+pCI8rJ",
+    description: "Row of the notification settings: what Jobs you can claim holds",
   },
   mentions: {
     defaultMessage: "Mentions and comments",

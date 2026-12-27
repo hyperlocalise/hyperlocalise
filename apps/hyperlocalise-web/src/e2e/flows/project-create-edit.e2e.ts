@@ -23,9 +23,11 @@ import { projectDialogMessages } from "@/packages/projects/editing-projects/proj
 import { createJobDialogMessages } from "@/packages/jobs/creating-jobs/new-job-dialog.messages";
 import { projectDueDateMessages } from "@/packages/projects/tracking-projects/project-due-date.messages";
 import { projectFormMessages } from "@/packages/projects/editing-projects/project-form.messages";
+import { projectPinButtonMessages } from "@/packages/projects/tracking-projects/project-pin-button.messages";
 import { projectsPageViewMessages } from "@/packages/projects/tracking-projects/projects-page-view.messages";
 import { projectsTableMessages } from "@/packages/projects/tracking-projects/projects-table.messages";
 import { dateInputMessages } from "@/components/ui/date-input.messages";
+import { dueDateMessages } from "@/components/ui/due-date.messages";
 import { formDialogMessages } from "@/components/ui/form-dialog.messages";
 import { propertyMenuMessages } from "@/components/ui/property-menu.messages";
 import { db, schema } from "@/lib/database/client";
@@ -48,7 +50,7 @@ import {
   seedSourceFile,
   signInMember,
 } from "../helpers/content-editor-fixture";
-import { fillTitle, pickLocales } from "../helpers/create-job-dialog";
+import { fillTitle, pickDueDate, pickLocales } from "../helpers/create-job-dialog";
 import { openCreateJobDialog, submitCreateJob } from "../helpers/job-template-fixture";
 import { attachGlossary } from "../helpers/glossary-access-fixture";
 import {
@@ -433,6 +435,66 @@ describe("creating, editing and finding projects", () => {
           .first()
           .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       }
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey project.find.pin
+  it(
+    "keeps a pinned project at the top for the person who pinned it only",
+    async () => {
+      const { page, identity, slug } = await signInNewAdmin();
+      const apple = await provisionNativeProjectFixture(identity, "Apple E2E");
+      const banana = await provisionNativeProjectFixture(identity, "Banana E2E");
+      const pinnedGroup = () =>
+        page
+          .getByTestId("page-projects")
+          .getByRole("rowgroup")
+          .filter({ hasText: uiText(projectsPageViewMessages.pinned) });
+      const pinButton = (projectName: string) =>
+        page.getByRole("button", {
+          name: uiText(projectPinButtonMessages.pinProject, { projectName }),
+          exact: true,
+        });
+      const pinSaved = () =>
+        page.waitForResponse(
+          (response) => response.url().endsWith("/pin") && response.request().method() === "PUT",
+        );
+
+      await openProjects(page, slug);
+      await projectLink(page, apple.projectName).waitFor({
+        state: "visible",
+        timeout: UI_TIMEOUT_MS,
+      });
+      for (const { projectName } of [banana, apple]) {
+        const saved = pinSaved();
+        await pinButton(projectName).click();
+        expect((await saved).status()).toBe(200);
+      }
+
+      // The pins are saved for the account, not in this page. They sort by name.
+      await openProjects(page, slug);
+      await pinnedGroup().waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      expect(
+        await pinnedGroup().getByRole("rowheader").getByRole("link").allTextContents(),
+      ).toEqual([apple.projectName, banana.projectName]);
+
+      const saved = pinSaved();
+      await pinButton(apple.projectName).click();
+      expect((await saved).status()).toBe(200);
+      await openProjects(page, slug);
+      await pinnedGroup().waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      expect(
+        await pinnedGroup().getByRole("rowheader").getByRole("link").allTextContents(),
+      ).toEqual([banana.projectName]);
+
+      await signInMember(page, identity, "localization_manager");
+      await openProjects(page, slug);
+      await projectLink(page, banana.projectName).waitFor({
+        state: "visible",
+        timeout: UI_TIMEOUT_MS,
+      });
+      expect(await pinnedGroup().count()).toBe(0);
     },
     TEST_TIMEOUT_MS,
   );
@@ -841,6 +903,63 @@ describe("creating, editing and finding projects", () => {
         .filter({ hasText: project.projectName })
         .locator('[data-slot="due-date"][data-urgency="overdue"]')
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey project.due.passed > manage.due.passed
+  it(
+    "warns about a due date in the past on a project and a new job, and saves both",
+    async () => {
+      const { page, identity, slug } = await signInNewAdmin();
+      const project = await provisionNativeProjectFixture(identity, "Late E2E", {
+        sourceLocale: "en-US",
+        targetLocales: ["fr-FR"],
+      });
+      const { projectId } = project;
+      await seedSourceFile(project, "app.json", [{ key: "hello", sourceText: "Hello", text: "" }]);
+      const passed = (date: string) => uiText(dueDateMessages.passed, { date });
+
+      await openPage(
+        page,
+        `${organizationProjectsPath(slug)}/${projectId}`,
+        "page-project-overview",
+      );
+      await waitForSettledPage(page);
+      await page
+        .getByRole("button", { name: new RegExp(uiText(projectDueDateMessages.set)) })
+        .click();
+      const field = page.getByRole("textbox", {
+        name: uiText(projectDueDateMessages.label),
+        exact: true,
+      });
+      await field.fill("2025-03-15");
+      await field.press("Enter");
+      await page
+        .getByText(passed("Mar 15, 2025"), { exact: true })
+        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      const [saved] = await db
+        .select({ dueAt: schema.projects.dueAt })
+        .from(schema.projects)
+        .where(eq(schema.projects.id, projectId));
+      expect(saved!.dueAt?.toISOString()).toMatch(/^2025-03-1[56]T/);
+
+      // A new job doesn't take over a date that has passed.
+      const dialog = await openCreateJobDialog(page, project, ["app.json"]);
+      await fillTitle(dialog, "Already late");
+      await pickLocales(page, dialog, ["fr-FR"]);
+      await pickDueDate(page, dialog, "2025-04-20");
+      await dialog
+        .getByText(passed("Apr 20, 2025"), { exact: true })
+        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      await submitCreateJob(dialog);
+      await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+      const jobs = await db
+        .select({ dueAt: schema.jobs.dueAt })
+        .from(schema.jobs)
+        .where(eq(schema.jobs.projectId, projectId));
+      expect(jobs).toHaveLength(1);
+      expect(jobs[0]!.dueAt?.toISOString()).toMatch(/^2025-04-2[01]T/);
     },
     TEST_TIMEOUT_MS,
   );

@@ -99,6 +99,7 @@ Follow the official Hono best-practices guide for this app: [Best Practices](htt
 
 - Do not log PII, credentials, secrets, raw request bodies, email addresses, file contents, user-supplied text, repository names, organization names, or other customer-identifying values.
 - Prefer stable opaque identifiers, counts, statuses, and event names. If customer-identifying context is needed for debugging, log the internal database ID or provider ID instead of display names or free-form content.
+- `@/lib/log` cleans error messages and redacts fields that name a customer, such as `organizationSlug` and `sourcePath`. That is a safety net: still log an ID. `console.*` has no such net, so give it `safeErrorLogFields(error)` or `safeErrorMessage(error)` from `@/lib/safe-error-log-fields`, never an error or its message.
 - Do not assume every emitted log has a trace ID. Bind a safe correlation ID such as a request ID, webhook delivery ID, job ID, or provider event ID when logging work that may need cross-event debugging.
 
 ## Testing
@@ -463,4 +464,4 @@ For GitHub Actions, consider using [`voidzero-dev/setup-vp`](https://github.com/
 - When `vp` is unavailable in agent shells, run E2E with `vp run test:e2e` after fixing PATH, or invoke vitest through the project's `vite-plus` dependency with `--config vite.e2e.config.ts`.
 - Reports reads and writes are in go-svc; do not re-add them to Hono. The web app only records the work, refreshes the daily summary and keeps the MCP `get_report` tool's input checks.
 - Reports: any write to `reporting_analyses` or `reporting_activity` must mark its strings for the daily summary in the same transaction (`markSummaryStrings`, or `MarkSummaryStrings` in Go), or the Reports page silently goes stale. See [`docs/adr/2026-12-22-reports-changed-strings-design.md`](../../docs/adr/2026-12-22-reports-changed-strings-design.md).
-- `next build` / Vercel type-check omit `*.test.*`, `*.fixture.ts`, `*.stories.*`, `*-msw-handlers.ts`, and `*.story-view.*` (see `.vercelignore` and `tsconfig.build.json`). Never import a fixture from a file that is not one of those suffixes.
+- `next build` / Vercel type-check omit `*.test.*`, `*.fixture.ts(x)`, `*.stories.*`, `*-msw-handlers.ts`, and `*.story-view.*` (see `.vercelignore` and `tsconfig.build.json`). Never import a fixture from a file that is not one of those suffixes.

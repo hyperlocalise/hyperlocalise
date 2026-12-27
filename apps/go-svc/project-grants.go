@@ -287,7 +287,7 @@ func (api *teamAPI) createProjectGrantHandler(r *http.Request, actor teamActor) 
 			return nil, 0, err
 		}
 		if isVendor {
-			return nil, 0, teamFailureWithMessage(409, "vendor_team_not_allowed", "Vendor teams reach only the tasks given to them, so a project cannot be shared with one.")
+			return nil, 0, teamFailureWithMessage(409, "vendor_team_not_allowed", "Vendor teams reach only the jobs given to them, so a project cannot be shared with one.")
 		}
 		if (project.teamID != nil && *project.teamID == id) || (project.teamID == nil && slug == "default") {
 			return nil, 0, teamFailureWithMessage(409, "owning_team_grant", "This team already owns the project.")
@@ -311,7 +311,7 @@ func (api *teamAPI) createProjectGrantHandler(r *http.Request, actor teamActor) 
 			return nil, 0, err
 		}
 		if inVendor {
-			return nil, 0, teamFailureWithMessage(409, "vendor_member_not_allowed", "People in vendor teams reach only the tasks given to them, so a project cannot be shared with them.")
+			return nil, 0, teamFailureWithMessage(409, "vendor_member_not_allowed", "People in vendor teams reach only the jobs given to them, so a project cannot be shared with them.")
 		}
 		userID = &id
 	}

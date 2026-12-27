@@ -44,8 +44,8 @@ export const jobListMessages = defineMessages({
   older: { defaultMessage: "Older", id: "i7jUi/9j+f", description: "Jobs list label for Older" },
   kindWithTaskId: {
     defaultMessage: "{kind} · {taskId}",
-    id: "Ckw9uq26zb",
-    description: "Job kind and task identifier shown under the job name",
+    id: "vUUjqYuJEY",
+    description: "Job kind and job identifier shown under the job name",
   },
   workspaceFallback: {
     defaultMessage: "Workspace",

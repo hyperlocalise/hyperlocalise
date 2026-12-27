@@ -26,6 +26,10 @@ export class GoSvcActivityLogApi {
       activityLogs: ActivityLogItem[];
       actors: GoSvcRecord[];
       nextCursor?: string | null;
-    }>(orgPath(organizationSlug, "activity-logs"), { query, ...options });
+    }>(orgPath(organizationSlug, "activity-logs"), {
+      // The list has words for event types it doesn't know. go-svc keeps some from clients without.
+      query: { ...query, newEventTypes: true },
+      ...options,
+    });
   }
 }

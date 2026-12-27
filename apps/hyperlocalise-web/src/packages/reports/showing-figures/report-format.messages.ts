@@ -16,35 +16,35 @@ import { defineMessages } from "react-intl";
 
 export const reportFormatMessages = defineMessages({
   stepTranslation: {
-    id: "fZ3nfBt9mP",
+    id: "hF9L5/BuF+",
     defaultMessage: "Translation",
-    description: "The translation step of a task",
+    description: "The translation step of a job",
   },
   stepReview: {
-    id: "RyeyBYrwhA",
+    id: "Dx3pyxEA9s",
     defaultMessage: "Review",
-    description: "The review step of a task",
+    description: "The review step of a job",
   },
   taskStepTranslate: {
-    id: "1sNrHSCdFv",
+    id: "S2+tToW9FT",
     defaultMessage: "Translate",
-    description: "What a task is for: translating from scratch",
+    description: "What a job is for: translating from scratch",
   },
   taskStepPostEdit: {
-    id: "xEggMJ8I+h",
+    id: "v/CALff/Hp",
     defaultMessage: "Post-edit",
-    description: "What a task is for: editing machine translation",
+    description: "What a job is for: editing machine translation",
   },
   taskStepProofread: {
-    id: "cCr/fhUFwD",
+    id: "KgAw6q2zyV",
     defaultMessage: "Proofread",
-    description: "What a task is for: proofreading translations",
+    description: "What a job is for: proofreading translations",
   },
   taskStepOther: {
-    id: "4Y+Gg4iSBv",
+    id: "W+4TF5uR66",
     defaultMessage: "Other",
     description:
-      "What a task is for when it is not translating, post-editing or proofreading, such as research or syncing",
+      "What a job is for when it is not translating, post-editing or proofreading, such as research or syncing",
   },
   unitWords: {
     id: "1lT931wc3f",

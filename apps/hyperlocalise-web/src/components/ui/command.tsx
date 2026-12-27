@@ -17,6 +17,7 @@ import * as SDK from "@ui-sdk/react/command";
 import { CheckIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
 
+import { Checkbox } from "@/components/ui/checkbox";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { commandMenuMessages } from "@/components/ui/command-menu/command-menu.messages";
 import {
@@ -252,6 +253,7 @@ function CommandItem({
   children,
   value,
   checked,
+  checkPosition = "end",
   disabled,
   trailing,
   ...props
@@ -260,6 +262,8 @@ function CommandItem({
   value: string;
   /** For rows that are on or off. Keeps room for the check mark while off. */
   checked?: boolean;
+  /** `start` shows a checkbox before the row, for a list where people tick several rows. */
+  checkPosition?: "start" | "end";
   /** At the end of the row, after the check mark. */
   trailing?: React.ReactNode;
 }) {
@@ -283,8 +287,11 @@ function CommandItem({
       aria-checked={checked}
       className="group/command-item relative flex cursor-default items-center gap-2 rounded-lg px-3 py-2 text-sm outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 data-highlighted:bg-accent data-highlighted:text-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 data-highlighted:*:[svg]:text-foreground"
     >
+      {checked !== undefined && checkPosition === "start" ? (
+        <Checkbox decorative checked={checked} tabIndex={-1} />
+      ) : null}
       {children}
-      {checked === undefined ? null : (
+      {checked === undefined || checkPosition === "start" ? null : (
         <CheckIcon aria-hidden className={cn("ms-auto", !checked && "invisible")} />
       )}
       {trailing}

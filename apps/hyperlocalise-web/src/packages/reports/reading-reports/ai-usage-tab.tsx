@@ -14,15 +14,16 @@
 
 import { NoValue } from "@/components/ui/no-value";
 import { RemovableChip } from "@/components/ui/removable-chip";
-import { Fragment, type ReactElement, type ReactNode } from "react";
+import { Fragment, type ReactElement, type ReactNode, type RefObject, useRef } from "react";
 import { useIntl } from "react-intl";
 
 import { BarChart } from "@/components/ui/bar-chart";
 import { seriesColor } from "@/components/ui/chart-color";
-import { List } from "@/components/ui/list";
 import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
+import { useFocusAfterRemoval } from "@/components/ui/use-focus-after-removal";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import {
   Table,
@@ -180,9 +181,11 @@ export function AiUsageTab({
   onDownload: () => Promise<ReportFile>;
   onChange: (change: Partial<ReportsUrlState>) => void;
 }) {
+  const tabRef = useRef<HTMLDivElement>(null);
   return (
-    <Rows spacing="5u">
+    <Rows ref={tabRef} tabIndex={-1} spacing="5u">
       <AiFilterChips
+        focusWhenGone={tabRef}
         state={view.state}
         modelName={modelName}
         names={{
@@ -230,6 +233,7 @@ function AiFilterChips({
   names,
   loading,
   modelName,
+  focusWhenGone,
   onChange,
 }: {
   state: ReportsUrlState;
@@ -237,19 +241,29 @@ function AiFilterChips({
   /** A name comes with the usage, so a new choice has none until it loads. */
   loading: boolean;
   modelName: ModelName;
+  /** Gets focus when the last chip is removed. */
+  focusWhenGone: RefObject<HTMLElement | null>;
   onChange: (change: Partial<ReportsUrlState>) => void;
 }) {
   const intl = useIntl();
+  const listRef = useRef<HTMLUListElement>(null);
   const chosen = (
     ["feature", "model", "provider", "automation", "member", "thread"] as const
   ).flatMap((dimension) => {
     const key = state.aiFilters[dimension];
     return key ? [{ dimension, key }] : [];
   });
+  const focusAfterRemoval = useFocusAfterRemoval({
+    listRef,
+    buttonSelector: "[data-slot=removable-chip-remove]",
+    count: chosen.length,
+    fallback: focusWhenGone,
+  });
   if (chosen.length === 0) return null;
   return (
-    <List direction="row" spacing="1u">
-      {chosen.map(({ dimension, key }) => {
+    // Lines lie far enough apart for the touch areas of the remove buttons not to overlap.
+    <Row tagName="ul" ref={listRef} spacing="1u" spacingY="3u" wrap="wrap">
+      {chosen.map(({ dimension, key }, index) => {
         const label = dimensionLabel(intl, dimension);
         const { [dimension]: _dropped, ...rest } = state.aiFilters;
         return (
@@ -257,7 +271,10 @@ function AiFilterChips({
             <RemovableChip
               label={label}
               removeLabel={intl.formatMessage(messages.removeFilter, { dimension: label })}
-              onRemove={() => onChange({ aiFilters: rest })}
+              onRemove={() => {
+                focusAfterRemoval(index);
+                onChange({ aiFilters: rest });
+              }}
             >
               {isNamedFilter(dimension) && !names[dimension] && loading
                 ? "…"
@@ -271,7 +288,7 @@ function AiFilterChips({
           </Box>
         );
       })}
-    </List>
+    </Row>
   );
 }
 

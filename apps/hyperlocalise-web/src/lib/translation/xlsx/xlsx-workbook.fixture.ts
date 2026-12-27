@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import JSZip from "jszip";
 import * as XLSX from "xlsx";
 
 type FixtureCell = string | number | { formula: string; cached: string | number };
@@ -58,6 +59,25 @@ export function buildXlsxFixture(
       bookSST: options.sharedStrings ?? false,
     }) as ArrayBuffer,
   );
+}
+
+/** Gives every sheet of a workbook page headers and footers, which SheetJS cannot write. */
+export async function withXlsxHeadersFooters(
+  content: Uint8Array,
+  fields: { oddHeader?: string; oddFooter?: string },
+): Promise<Uint8Array> {
+  const zip = await JSZip.loadAsync(content);
+  const elements = Object.entries(fields)
+    .map(([name, text]) => `<${name}>${text.replaceAll("&", "&amp;")}</${name}>`)
+    .join("");
+  for (const file of zip.file(/^xl\/worksheets\/[^/]+\.xml$/)) {
+    const xml = await file.async("string");
+    zip.file(
+      file.name,
+      xml.replace("</worksheet>", `<headerFooter>${elements}</headerFooter></worksheet>`),
+    );
+  }
+  return zip.generateAsync({ type: "uint8array" });
 }
 
 export function multilingualXlsxFixture(options: { sharedStrings?: boolean } = {}) {

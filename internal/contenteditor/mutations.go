@@ -4,8 +4,11 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
+	"maps"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -261,19 +264,11 @@ func (api *Editor) ApplyTranslation(r *http.Request, actor Actor, project Projec
 	if body.Group != nil && (Trim(body.Group.SourcePath) == "" || len(body.Group.SourcePaths) > MaxGroupSaveOccurrences || len(body.Group.OccurrenceIDs) > MaxGroupSaveOccurrences) {
 		return nil, 0, Failure(400, "invalid_project_payload", "Invalid CAT payload")
 	}
-	if body.Group == nil {
-		if err := api.RejectIfLocked(r, actor, project, targetLocale, []string{Trim(body.ExternalStringID)}); err != nil {
-			return nil, 0, err
-		}
-	}
 	keyID, err := api.RequireTranslationKey(r, actor, project, sourcePath, body.ExternalStringID)
 	if err != nil {
 		if catErr, ok := errors.AsType[*Error](err); ok && catErr.Code == "cat_segment_not_found" {
 			return nil, 0, Failure(400, "translation_key_not_found", "Translation key not found")
 		}
-		return nil, 0, err
-	}
-	if err := api.RejectProtectedKey(r.Context(), project.ID, keyID); err != nil {
 		return nil, 0, err
 	}
 	tx, err := api.Pool.Begin(r.Context())
@@ -302,36 +297,37 @@ func (api *Editor) ApplyTranslation(r *http.Request, actor Actor, project Projec
 			keyIDs = []string{keyID}
 		}
 	}
-	if err := RejectProtectedKeys(r.Context(), tx, project.ID, keyIDs); err != nil {
+	guards, err := readSaveGuards(r.Context(), tx, actor.OrganizationID, project.ID, targetLocale, keyID, keyIDs)
+	if err != nil {
 		return nil, 0, err
+	}
+	lockedIDs := guards.locked
+	if body.Group == nil && lockedIDs[CanonicalID(keyID)] {
+		return nil, 0, Failure(409, "cat_segment_locked", "This string is locked")
+	}
+	if guards.isProtected {
+		return nil, 0, protectedBranchFailure()
 	}
 	// A translator changes only the strings their open tasks give them, in those languages.
 	keyIDs, err = HoldTranslatorSaveToTasks(r.Context(), tx, actor, project.ID, targetLocale, keyID, keyIDs)
 	if err != nil {
 		return nil, 0, err
 	}
-	lockedIDs, err := LockedKeyIDs(r, tx, actor, project, targetLocale, keyIDs)
-	if err != nil {
-		return nil, 0, err
-	}
-	if body.Group == nil && lockedIDs[CanonicalID(keyID)] {
-		return nil, 0, Failure(409, "cat_segment_locked", "Segment is locked")
-	}
 	// A string is translated once its source text is approved. Copies that wait are left alone.
-	waiting, err := sourcereview.Awaiting(r.Context(), tx, project.ID, keyIDs)
-	if err != nil {
-		return nil, 0, err
-	}
-	if waiting[CanonicalID(keyID)] {
+	if guards.waiting[CanonicalID(keyID)] {
 		return nil, 0, Failure(409, sourcereview.PendingCode, sourcereview.PendingMessage)
 	}
-	for id := range waiting {
+	for id := range guards.waiting {
 		lockedIDs[id] = true
 	}
 	// Before the translation's version: a source change also bumps that, by marking it outdated.
-	if err = rejectChangedSource(r.Context(), tx, keyID, body.BaseSourceText); err != nil {
+	if err = sourceChange(guards.sourceText, body.BaseSourceText); err != nil {
 		return nil, 0, err
 	}
+	if guards.groupID == "" {
+		return nil, 0, fmt.Errorf("find the group of string %s: %w", keyID, pgx.ErrNoRows)
+	}
+	groupID, qaPolicy := guards.groupID, guards.qaPolicy
 	var stale staleCopies
 	status := "draft"
 	var reviewedAt *time.Time
@@ -342,10 +338,6 @@ func (api *Editor) ApplyTranslation(r *http.Request, actor Actor, project Projec
 		reviewedAt = &now
 		reviewedBy = &actor.UserID
 	}
-	groupID, err := QueryGroupID(r.Context(), tx, actor.OrganizationID, project.ID, keyID)
-	if err != nil {
-		return nil, 0, err
-	}
 	operationID := ""
 	if len(keyIDs) > 1 {
 		operationID = uuid.NewString()
@@ -354,51 +346,21 @@ func (api *Editor) ApplyTranslation(r *http.Request, actor Actor, project Projec
 	if operationID != "" {
 		tags = tags.WithOperation(operationID)
 	}
-	if err = synctag.Tag(r.Context(), tx, tags); err != nil {
-		return nil, 0, err
-	}
-	qaPolicy, err := LoadQaPolicy(r.Context(), tx, actor.OrganizationID, project.ID)
-	if err != nil {
-		return nil, 0, err
-	}
 	qaTrigger := "editor_save"
 	if body.Approve != nil && *body.Approve {
 		qaTrigger = "editor_approve"
 	}
-	var saved Translation
+	keyIDs = slices.DeleteFunc(keyIDs, func(id string) bool { return lockedIDs[CanonicalID(id)] })
+	copies, err := readCopies(r.Context(), tx, actor.OrganizationID, project.ID, targetLocale, sourcePath, keyIDs)
+	if err != nil {
+		return nil, 0, err
+	}
+	approving := body.Approve != nil && *body.Approve
 	skippedApproved := false
-	savedIDs := make([]string, 0, len(keyIDs))
-	activities := make([]ActivityRow, 0, len(keyIDs))
-	savedPaths := make([]string, 0, len(keyIDs))
-	approvedTranslationIDs := []string{}
-	for _, occurrenceID := range keyIDs {
-		if lockedIDs[CanonicalID(occurrenceID)] {
-			continue
-		}
-		var occurrenceSourceText, occurrencePath, occurrenceMessageFormat string
-		var occurrenceMaxLength *int
-		var occurrencePlaceholderPatterns []string
-		err = tx.QueryRow(r.Context(), `
-            select k.source_text, coalesce(f.source_path, $4), k.max_length, coalesce(f.message_format, 'auto'), `+segmentvalidate.EffectivePlaceholderPatternsSQL("f.placeholder_patterns", "k.project_id")+`
-            from project_translation_keys k
-            left join repository_source_files f on f.id=k.repository_source_file_id
-                and f.organization_id=k.organization_id and f.project_id=k.project_id
-            where k.organization_id=$1 and k.project_id=$2 and k.id=$3`,
-			actor.OrganizationID, project.ID, occurrenceID, sourcePath,
-		).Scan(&occurrenceSourceText, &occurrencePath, &occurrenceMaxLength, &occurrenceMessageFormat, &occurrencePlaceholderPatterns)
-		if err != nil {
-			return nil, 0, err
-		}
-		validation := ValidationInput{
-			SourceText:    occurrenceSourceText,
-			SourcePath:    occurrencePath,
-			TargetText:    body.Text,
-			TargetLocale:  targetLocale,
-			MaxLength:     occurrenceMaxLength,
-			MessageFormat: occurrenceMessageFormat,
-
-			PlaceholderPatterns: occurrencePlaceholderPatterns,
-		}
+	saves := make([]*copySave, 0, len(keyIDs))
+	for i, occurrenceID := range keyIDs {
+		validation := copies[i].validation
+		validation.TargetText = body.Text
 		if body.Group != nil {
 			if err = validateTargetText(validation, body.QA != nil && body.QA.Overridden); err != nil {
 				return nil, 0, err
@@ -407,22 +369,19 @@ func (api *Editor) ApplyTranslation(r *http.Request, actor Actor, project Projec
 		if err = RejectMustFix(qaPolicy, validation); err != nil {
 			return nil, 0, err
 		}
-		if body.Approve != nil && *body.Approve {
+		if approving {
 			if err = RejectMissingPluralForms(validation); err != nil {
 				return nil, 0, err
 			}
 		}
-		qaCheck := RunQaCheck(QaCheckInput{
+		save := &copySave{keyID: occurrenceID, before: copies[i].before, sourcePath: validation.SourcePath}
+		save.qaCheck = RunQaCheck(QaCheckInput{
 			Validation: validation,
 			Policy:     qaPolicy,
 			Trigger:    qaTrigger,
 			Report:     body.QA,
 		})
-		var before *TranslationSnapshot
-		before, err = LockTranslation(r.Context(), tx, actor.OrganizationID, occurrenceID, targetLocale)
-		if err != nil {
-			return nil, 0, err
-		}
+		before := save.before
 		if base := body.BaseVersion; base != nil && (body.Group == nil || occurrenceID == keyID) {
 			if before == nil && *base != 0 {
 				return nil, 0, Failure(404, "translation_key_not_found", "Translation deleted")
@@ -432,15 +391,11 @@ func (api *Editor) ApplyTranslation(r *http.Request, actor Actor, project Projec
 				continue
 			}
 		}
-		approving := body.Approve != nil && *body.Approve
 		switch saveOverExisting(before, body.Text, approving, actor.CanApproveLocale(targetLocale)) {
 		case saveUnchanged:
 			// Identical text: keep the row, its status and its review as they are.
-			savedIDs = append(savedIDs, occurrenceID)
-			savedPaths = append(savedPaths, occurrencePath)
-			if occurrenceID == keyID || saved.ExternalTranslationID == nil {
-				saved = translationFromSnapshot(before)
-			}
+			save.unchanged = true
+			saves = append(saves, save)
 			continue
 		case saveApprovedRefused:
 			if body.Group != nil {
@@ -454,71 +409,73 @@ func (api *Editor) ApplyTranslation(r *http.Request, actor Actor, project Projec
 			stale.add(occurrenceID, before)
 			continue
 		}
-		var written manualTranslationRow
-		written, err = WriteManualTranslation(r.Context(), tx, ManualTranslationWrite{
-			OrganizationID: actor.OrganizationID,
-			ProjectID:      project.ID,
-			KeyID:          occurrenceID,
-			TargetLocale:   targetLocale,
-			Text:           body.Text,
-			Status:         status,
-			ReviewedBy:     reviewedBy,
-			ReviewedAt:     reviewedAt,
-			SourcePath:     sourcePath,
-			Before:         before,
-		})
-		if err != nil {
-			return nil, 0, err
-		}
-		id, text, savedStatus, afterVersion := written.ID, written.Text, written.Status, written.Version
-		occurrencePath = written.SourcePath
-		var revisionID string
-		revisionID, err = RecordRevision(r.Context(), tx, actor.OrganizationID, RevisionWrite{
-			TranslationID: id,
-			Before:        before,
-			AfterText:     text,
-			AfterStatus:   savedStatus,
-			ActorUserID:   actor.UserID,
-			OperationID:   operationID,
-			QaCheck:       EncodeRevisionQaCheck(qaCheck),
-		})
-		if err != nil {
-			return nil, 0, err
-		}
-		payload := map[string]any{
-			"projectId": project.ID, "segmentId": occurrenceID, "sourcePath": occurrencePath, "targetLocale": targetLocale,
-			"groupId": groupID, "nextStatus": savedStatus,
-		}
-		AddVersionFields(payload, before, afterVersion)
-		if revisionID != "" {
-			payload["revisionId"] = revisionID
-			qaCheck.QaActivityFields(payload)
-		}
-		activities = append(activities, ActivityRow{SegmentID: occurrenceID, Payload: payload})
-		if savedStatus == "approved" {
-			approvedTranslationIDs = append(approvedTranslationIDs, id)
-		}
-		savedIDs = append(savedIDs, occurrenceID)
-		savedPaths = append(savedPaths, occurrencePath)
-		if occurrenceID == keyID || saved.ExternalTranslationID == nil {
-			saved = Translation{
-				Text:                  text,
-				ExternalTranslationID: &id,
-				IsApproved:            savedStatus == "approved",
-				Status:                savedStatus,
-			}
-			saved.SetVersion(afterVersion)
-		}
+		saves = append(saves, save)
 	}
 	if stale.count > 0 {
 		// Nothing is kept of a group save that would replace a text the person has not seen.
-		return nil, 0, stale.failure(r.Context(), tx, targetLocale, len(savedIDs)+stale.count)
+		return nil, 0, stale.failure(r.Context(), tx, targetLocale, len(saves)+stale.count)
 	}
-	if len(savedIDs) == 0 {
+	if len(saves) == 0 {
 		if skippedApproved {
 			return nil, 0, Failure(409, "cat_translation_approved", "These translations are approved or locked. Ask a reviewer for this language to change them.")
 		}
 		return nil, 0, Failure(409, "cat_segment_locked", "Segment is locked")
+	}
+	if err = writeCopies(r.Context(), tx, tags, ManualTranslationWrite{
+		OrganizationID: actor.OrganizationID,
+		ProjectID:      project.ID,
+		TargetLocale:   targetLocale,
+		Text:           body.Text,
+		Status:         status,
+		ReviewedBy:     reviewedBy,
+		ReviewedAt:     reviewedAt,
+		SourcePath:     sourcePath,
+	}, actor.UserID, operationID, saves); err != nil {
+		return nil, 0, err
+	}
+	var saved Translation
+	activities := make([]ActivityRow, 0, len(saves))
+	approvals := make([]ActivityRow, 0, len(saves))
+	approvedTranslationIDs := []string{}
+	for _, save := range saves {
+		if approving {
+			approvals = append(approvals, ActivityRow{SegmentID: save.keyID, Payload: segmentActivityPayload(project, SegmentActivity{
+				SegmentID:    save.keyID,
+				SourcePath:   save.sourcePath,
+				TargetLocale: targetLocale,
+				extra:        map[string]any{"groupId": groupID}, // copies are in one group
+			})})
+		}
+		isShown := save.keyID == keyID || saved.ExternalTranslationID == nil
+		if save.unchanged {
+			if isShown {
+				saved = translationFromSnapshot(save.before)
+			}
+			continue
+		}
+		written := save.written
+		payload := map[string]any{
+			"projectId": project.ID, "segmentId": save.keyID, "sourcePath": written.SourcePath, "targetLocale": targetLocale,
+			"groupId": groupID, "nextStatus": written.Status,
+		}
+		AddVersionFields(payload, save.before, written.Version)
+		if save.revisionID != "" {
+			payload["revisionId"] = save.revisionID
+			save.qaCheck.QaActivityFields(payload)
+		}
+		activities = append(activities, ActivityRow{SegmentID: save.keyID, Payload: payload})
+		if written.Status == "approved" {
+			approvedTranslationIDs = append(approvedTranslationIDs, written.ID)
+		}
+		if isShown {
+			saved = Translation{
+				Text:                  written.Text,
+				ExternalTranslationID: &written.ID,
+				IsApproved:            written.Status == "approved",
+				Status:                written.Status,
+			}
+			saved.SetVersion(written.Version)
+		}
 	}
 	// Each event carries the operation's size, not its members: undo finds them through
 	// revisions.operation_id, and a list on every event would grow with the square of the count.
@@ -535,18 +492,9 @@ func (api *Editor) ApplyTranslation(r *http.Request, actor Actor, project Projec
 	if err = tx.Commit(r.Context()); err != nil {
 		return nil, 0, err
 	}
-	if body.Approve != nil && *body.Approve {
-		for i, occurrenceID := range savedIDs {
-			api.RecordSegmentActivity(r, actor, project, SegmentActivity{
-				EventType:    "string_segment_approved",
-				SegmentID:    occurrenceID,
-				SourcePath:   savedPaths[i],
-				TargetLocale: targetLocale,
-			})
-		}
-	}
-	servicelog.Note(r, "target_locale", targetLocale, "translation_status", saved.Status, "occurrences", len(savedIDs))
-	return map[string]any{"translation": saved, "updatedCount": len(savedIDs)}, 200, nil
+	InsertActivities(r.Context(), api.Pool, actor, "string_segment_approved", approvals)
+	servicelog.Note(r, "target_locale", targetLocale, "translation_status", saved.Status, "occurrences", len(saves))
+	return map[string]any{"translation": saved, "updatedCount": len(saves)}, 200, nil
 }
 
 type StatusInput struct {
@@ -778,6 +726,14 @@ func (api *Editor) ApplyComment(r *http.Request, actor Actor, project Project, b
 	var created time.Time
 	var locale string
 	err = synctag.InTx(r.Context(), api.Pool, actor.syncTags(), func(tx pgx.Tx) error {
+		if parentID != nil {
+			// Someone who left the thread and writes in it again follows it again.
+			if _, err := tx.Exec(r.Context(), `
+                delete from project_translation_comment_followers
+                where comment_id = $1 and user_id = $2 and not following`, *parentID, actor.UserID); err != nil {
+				return err
+			}
+		}
 		return tx.QueryRow(r.Context(), `
             insert into project_translation_comments (
                 organization_id, project_id, translation_key_id, target_locale, type, status, text, author_user_id,
@@ -863,27 +819,7 @@ type SegmentActivity struct {
 }
 
 func (api *Editor) RecordSegmentActivity(r *http.Request, actor Actor, project Project, activity SegmentActivity) {
-	sourcePath := Trim(activity.SourcePath)
-	fileName := FilenameFromSourcePath(sourcePath)
-	payload := map[string]any{
-		"fileName":   fileName,
-		"name":       fileName,
-		"projectId":  project.ID,
-		"segmentId":  activity.SegmentID,
-		"sourcePath": sourcePath,
-	}
-	if locale := Trim(activity.TargetLocale); locale != "" {
-		payload["targetLocale"] = locale
-	}
-	if activity.ItemCount > 1 {
-		payload["itemCount"] = activity.ItemCount
-	}
-	if len(activity.SegmentIDs) > 1 {
-		payload["segmentIds"] = activity.SegmentIDs
-	}
-	for key, value := range activity.extra {
-		payload[key] = value
-	}
+	payload := segmentActivityPayload(project, activity)
 	if groupID, err := QueryGroupID(r.Context(), api.Pool, actor.OrganizationID, project.ID, activity.SegmentID); err == nil && groupID != "" {
 		payload["groupId"] = groupID
 	} else if err != nil && !errors.Is(err, pgx.ErrNoRows) { // A whole file is in no group.
@@ -903,6 +839,29 @@ func (api *Editor) RecordSegmentActivity(r *http.Request, actor Actor, project P
 	if err != nil {
 		slog.ErrorContext(r.Context(), "editor_cat_activity_insert_failed", "event_type", activity.EventType)
 	}
+}
+
+func segmentActivityPayload(project Project, activity SegmentActivity) map[string]any {
+	sourcePath := Trim(activity.SourcePath)
+	fileName := FilenameFromSourcePath(sourcePath)
+	payload := map[string]any{
+		"fileName":   fileName,
+		"name":       fileName,
+		"projectId":  project.ID,
+		"segmentId":  activity.SegmentID,
+		"sourcePath": sourcePath,
+	}
+	if locale := Trim(activity.TargetLocale); locale != "" {
+		payload["targetLocale"] = locale
+	}
+	if activity.ItemCount > 1 {
+		payload["itemCount"] = activity.ItemCount
+	}
+	if len(activity.SegmentIDs) > 1 {
+		payload["segmentIds"] = activity.SegmentIDs
+	}
+	maps.Copy(payload, activity.extra)
+	return payload
 }
 
 func UniqueIDs(values []string, max int) []string {
@@ -934,7 +893,14 @@ func RejectProtectedKeys(ctx context.Context, db DB, projectID string, keyIDs []
 		return nil
 	}
 	var protected bool
-	err := db.QueryRow(ctx, `
+	err := db.QueryRow(ctx, protectedKeysSQL, projectID, keyIDs).Scan(&protected)
+	if err != nil || !protected {
+		return err
+	}
+	return protectedBranchFailure()
+}
+
+const protectedKeysSQL = `
 		select exists (
 			select 1
 			from project_translation_keys k
@@ -942,10 +908,9 @@ func RejectProtectedKeys(ctx context.Context, db DB, projectID string, keyIDs []
 				on b.project_id = k.project_id and b.name = k.branch_name
 				and b.status = 'active' and b.is_protected
 			where k.project_id = $1 and k.id = any($2::uuid[])
-		)`, projectID, keyIDs).Scan(&protected)
-	if err != nil || !protected {
-		return err
-	}
+		)`
+
+func protectedBranchFailure() error {
 	return Failure(http.StatusConflict, "protected_branch", "This branch is protected.")
 }
 
@@ -970,7 +935,11 @@ type manualTranslationRow struct {
 // LockTranslation and records the revision.
 func WriteManualTranslation(ctx context.Context, tx pgx.Tx, write ManualTranslationWrite) (manualTranslationRow, error) {
 	var row manualTranslationRow
-	err := tx.QueryRow(ctx, `
+	err := tx.QueryRow(ctx, manualTranslationSQL, write.args()...).Scan(row.fields()...)
+	return row, err
+}
+
+const manualTranslationSQL = `
             with saved as (
                 insert into project_translations (
                     organization_id, project_id, translation_key_id, target_locale, text, status, provenance,
@@ -990,12 +959,18 @@ func WriteManualTranslation(ctx context.Context, tx pgx.Tx, write ManualTranslat
             select saved.id, saved.text, saved.status, saved.version, coalesce(f.source_path, $9)
             from saved
             join project_translation_keys k on k.id=$3
-            left join repository_source_files f on f.id=k.repository_source_file_id`,
+            left join repository_source_files f on f.id=k.repository_source_file_id`
+
+func (write ManualTranslationWrite) args() []any {
+	return []any{
 		write.OrganizationID, write.ProjectID, write.KeyID, write.TargetLocale, write.Text, write.Status,
 		write.ReviewedBy, write.ReviewedAt, write.SourcePath,
 		translationorigin.Next(write.Before.originPrevious(), translationorigin.WriterPerson, write.Text),
-	).Scan(&row.ID, &row.Text, &row.Status, &row.Version, &row.SourcePath)
-	return row, err
+	}
+}
+
+func (row *manualTranslationRow) fields() []any {
+	return []any{&row.ID, &row.Text, &row.Status, &row.Version, &row.SourcePath}
 }
 
 type saveDecision int

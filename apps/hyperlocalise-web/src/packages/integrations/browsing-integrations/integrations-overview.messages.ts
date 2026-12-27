@@ -41,6 +41,13 @@ export const integrationsOverviewMessages = defineMessages({
     id: "vUSz8MWNIo",
     description: "Shown on the Integrations page when no product is connected",
   },
+  workspaceConnectionsHidden: {
+    defaultMessage:
+      "You haven't connected a tool with your own account. Admins, localization managers and developers can see what the workspace has connected.",
+    id: "1SIn/RZbF7",
+    description:
+      "Shown on the Integrations page in place of the connected products, to people who may not see the workspace's connections",
+  },
   comingSoon: {
     defaultMessage: "Coming soon",
     id: "mvvHPzvDC/",

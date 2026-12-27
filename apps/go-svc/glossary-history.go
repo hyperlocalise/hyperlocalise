@@ -6,6 +6,7 @@ import (
 	"encoding/csv"
 	"encoding/json"
 	"errors"
+	"maps"
 	"net/http"
 	"net/url"
 	"reflect"
@@ -112,6 +113,9 @@ func normalizeHistoryScalar(v any) any {
 		}
 		return *s
 	}
+	if icon, ok := v.(*projectIcon); ok && icon == nil {
+		return nil
+	}
 	return v
 }
 
@@ -151,9 +155,7 @@ func (event glossaryHistoryInput) encode() (encodedGlossaryHistory, error) {
 			attributes[change.Field] = value
 		}
 	}
-	for key, value := range event.attributes {
-		attributes[key] = value
-	}
+	maps.Copy(attributes, event.attributes)
 	if event.cascade {
 		attributes["cascade"] = true
 	}

@@ -68,8 +68,9 @@ func TestSlowJoinDoesNotHoldBackTheOthers(t *testing.T) {
 		}
 		return []Change{{ProjectID: s.filter.ProjectID}}, nil
 	}
-	require.Equal(t, 0, feed.admit(t.Context(), 2))
-	require.Equal(t, 1, feed.admit(t.Context(), 2), "the quick one goes first now")
+	require.Equal(t, 1, feed.admit(t.Context(), 2), "the quick one joins while the slow one is read")
+	require.Equal(t, []*Subscription{slow}, feed.joining)
+	require.Equal(t, 0, feed.admit(t.Context(), 1))
 	batch := <-quick.C()
 	require.Len(t, batch.Changes, 1)
 	require.Equal(t, "10:10:", batch.Cursor)
@@ -82,7 +83,7 @@ func TestSlowJoinDoesNotHoldBackTheOthers(t *testing.T) {
 }
 
 func TestReconnectBurstIsSpreadOverPolls(t *testing.T) {
-	projects := make([]string, 20)
+	projects := make([]string, 15*joinReaders)
 	feed, _ := joiningFeed(projects...)
 	feed.pollTimeout = time.Second
 	feed.readBacklog = func(context.Context, *Subscription, string) ([]Change, error) {

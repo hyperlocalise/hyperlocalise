@@ -14,26 +14,26 @@
  */
 import { useMemo } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
+import { FolderIcon } from "@phosphor-icons/react";
 
-import { Checkbox } from "@/components/ui/checkbox";
-import { Label } from "@/components/ui/label";
-import { List, ListItem } from "@/components/ui/list";
-import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
-import { Text } from "@/components/ui/typography";
-import { Spinner } from "@/components/ui/spinner";
-import { Language } from "@/components/ui/language";
 import type {
   WorkspaceAutomationFieldErrors,
   WorkspaceAutomationFormState,
 } from "@/lib/agents/workspace-automation-view-model";
 import { resolveStoryblokLanguage } from "@/lib/storyblok/storyblok-locale";
 import type { StoryblokConnectionSummary } from "@/lib/storyblok/types";
+import { OptionRow, OptionSection } from "@/components/ui/option-row";
 import { ConnectionField } from "@/packages/automations/choosing-content/connection-field";
 import { ExistingTranslationsField } from "@/packages/automations/choosing-content/existing-translations-field";
+import { OptionNote } from "@/packages/automations/choosing-content/option-note";
+import { ContentPicker } from "@/packages/automations/choosing-content/content-picker";
+import { LanguageMatches } from "@/packages/automations/choosing-content/language-matches";
+import { choosingContentMessages } from "@/packages/automations/choosing-content/choosing-content.messages";
 
 import { useStoryblokContent } from "./use-storyblok-tool";
 import { connectorSettingsMessages } from "./workspace-automation-connector-settings.messages";
+import { toolValuesMessages } from "./workspace-automation-tool-values.messages";
 
 export function WorkspaceAutomationStoryblokSettings({
   organizationSlug,
@@ -67,128 +67,97 @@ export function WorkspaceAutomationStoryblokSettings({
     [languages, projectTargetLocales],
   );
 
-  function toggleFolder(fullSlug: string) {
-    const selected = form.storyblokFolderSlugs.includes(fullSlug);
-    onChange({
-      ...form,
-      storyblokFolderSlugs: selected
-        ? form.storyblokFolderSlugs.filter((slug) => slug !== fullSlug)
-        : [...form.storyblokFolderSlugs, fullSlug],
-    });
-  }
-
   return (
     <Rows spacing="2u">
-      <ConnectionField
-        id="storyblok-connection"
-        value={form.storyblokConnectionId}
-        connections={connections}
-        placeholder={intl.formatMessage(connectorSettingsMessages.selectStoryblokConnection)}
-        emptyHint={<FormattedMessage {...connectorSettingsMessages.connectStoryblokFirst} />}
-        error={errors.storyblokConnectionId}
-        disabled={!storyblokConnected}
-        onChange={(connectionId) =>
-          onChange({ ...form, storyblokConnectionId: connectionId, storyblokFolderSlugs: [] })
-        }
-      />
-
-      <Rows spacing="1u">
-        <Label>
-          <FormattedMessage {...connectorSettingsMessages.folders} />
-        </Label>
-        {!selectedConnection ? (
-          <Text size="small" tone="subtle">
-            <FormattedMessage {...connectorSettingsMessages.selectConnectionFirst} />
-          </Text>
-        ) : isDiscovering ? (
-          <Row spacing="1u" alignY="center" textSize="small" textTone="subtle">
-            <Spinner />
-            <FormattedMessage {...connectorSettingsMessages.loadingFolders} />
-          </Row>
-        ) : discoverQuery.isError ? (
-          <Text size="small" tone="critical">
-            <FormattedMessage {...connectorSettingsMessages.storyblokSpaceLoadError} />
-          </Text>
-        ) : folders.length === 0 ? (
-          <Text size="small" tone="subtle">
-            <FormattedMessage {...connectorSettingsMessages.noFolders} />
-          </Text>
-        ) : (
-          <List spacing="1u">
-            {folders.map((folder) => (
-              <ListItem key={folder.id}>
-                <label className="flex items-center gap-2 text-sm">
-                  <Checkbox
-                    checked={form.storyblokFolderSlugs.includes(folder.fullSlug)}
-                    disabled={!storyblokConnected}
-                    onCheckedChange={() => toggleFolder(folder.fullSlug)}
-                  />
-                  <Text tagName="span" lineClamp={1} size="inherit">
-                    {folder.name}{" "}
-                    <Text tagName="span" tone="subtle" size="inherit">
-                      ({folder.fullSlug})
-                    </Text>
-                  </Text>
-                </label>
-              </ListItem>
-            ))}
-          </List>
-        )}
-        <Text size="small" tone="subtle">
-          <FormattedMessage {...connectorSettingsMessages.foldersHint} />
-        </Text>
-      </Rows>
-
-      <Rows spacing="1u">
-        <Label>
-          <FormattedMessage {...connectorSettingsMessages.languages} />
-        </Label>
-        {!selectedConnection ? (
-          <Text size="small" tone="subtle">
-            <FormattedMessage {...connectorSettingsMessages.selectConnectionFirst} />
-          </Text>
-        ) : isDiscovering ? (
-          <Row spacing="1u" alignY="center" textSize="small" textTone="subtle">
-            <Spinner />
-            <FormattedMessage {...connectorSettingsMessages.loadingLanguages} />
-          </Row>
-        ) : languages.length === 0 ? (
-          <Text size="small" tone="critical">
-            <FormattedMessage {...connectorSettingsMessages.noStoryblokLanguages} />
-          </Text>
-        ) : localeMappingRows.length > 0 ? (
-          <List size="small" tone="subtle" spacing="0.5u">
-            {localeMappingRows.map((row) => (
-              <ListItem key={row.projectLocale}>
-                <Language locale={row.projectLocale} />
-                {" → "}
-                {row.language
-                  ? `${row.language.name || row.language.code} (${row.language.code})`
-                  : intl.formatMessage(connectorSettingsMessages.noMatchingStoryblokLanguage)}
-              </ListItem>
-            ))}
-          </List>
-        ) : (
-          <Text size="small" tone="subtle">
-            <FormattedMessage {...connectorSettingsMessages.pickProjectWithTargets} />
-          </Text>
-        )}
-        <Text size="small" tone="subtle">
-          <FormattedMessage {...connectorSettingsMessages.storyblokSourceHint} />
-        </Text>
-      </Rows>
-
-      <ExistingTranslationsField
-        id="storyblok-existing-translation-policy"
-        label={<FormattedMessage {...connectorSettingsMessages.existingStoryblokTranslations} />}
-        hint={<FormattedMessage {...connectorSettingsMessages.existingStoryblokTranslationsHint} />}
-        value={form.storyblokExistingTranslationPolicy}
-        onChange={(policy) => onChange({ ...form, storyblokExistingTranslationPolicy: policy })}
-      />
-
-      <Text size="small" tone="subtle">
-        <FormattedMessage {...connectorSettingsMessages.storyblokPushHint} />
-      </Text>
+      <OptionSection title={<FormattedMessage {...choosingContentMessages.whatComesIn} />}>
+        <ConnectionField
+          value={form.storyblokConnectionId}
+          connections={connections}
+          placeholder={intl.formatMessage(connectorSettingsMessages.selectStoryblokConnection)}
+          emptyHint={<FormattedMessage {...connectorSettingsMessages.connectStoryblokFirst} />}
+          error={errors.storyblokConnectionId}
+          disabled={!storyblokConnected}
+          onChange={(storyblokConnectionId) =>
+            onChange({ ...form, storyblokConnectionId, storyblokFolderSlugs: [] })
+          }
+        />
+        <ContentPicker
+          label={intl.formatMessage(connectorSettingsMessages.folders)}
+          icon={<FolderIcon />}
+          hint={<FormattedMessage {...connectorSettingsMessages.foldersHint} />}
+          unavailable={
+            !selectedConnection ? (
+              <FormattedMessage {...connectorSettingsMessages.selectConnectionFirst} />
+            ) : discoverQuery.isSuccess && folders.length === 0 ? (
+              <FormattedMessage {...connectorSettingsMessages.noFolders} />
+            ) : null
+          }
+          loading={isDiscovering}
+          loadError={
+            discoverQuery.isError ? (
+              <FormattedMessage {...connectorSettingsMessages.storyblokSpaceLoadError} />
+            ) : null
+          }
+          items={folders.map(({ fullSlug, name }) => ({ id: fullSlug, name, detail: fullSlug }))}
+          selectedIds={form.storyblokFolderSlugs}
+          emptyLabel={intl.formatMessage(toolValuesMessages.allFolders)}
+          disabled={!storyblokConnected}
+          onChange={(storyblokFolderSlugs) => onChange({ ...form, storyblokFolderSlugs })}
+        />
+      </OptionSection>
+      <OptionSection title={<FormattedMessage {...choosingContentMessages.languagesTitle} />}>
+        <LanguageMatches
+          matches={localeMappingRows.map(({ projectLocale, language }) =>
+            language
+              ? {
+                  locale: projectLocale,
+                  match: `${language.name || language.code} (${language.code})`,
+                }
+              : {
+                  locale: projectLocale,
+                  problem: intl.formatMessage(
+                    connectorSettingsMessages.noMatchingStoryblokLanguage,
+                  ),
+                },
+          )}
+          hint={<FormattedMessage {...connectorSettingsMessages.storyblokSourceHint} />}
+          error={
+            selectedConnection && !isDiscovering && languages.length === 0 ? (
+              <FormattedMessage {...connectorSettingsMessages.noStoryblokLanguages} />
+            ) : null
+          }
+          loading={
+            isDiscovering ? (
+              <FormattedMessage {...connectorSettingsMessages.loadingLanguages} />
+            ) : null
+          }
+          unavailable={
+            !selectedConnection ? (
+              <FormattedMessage {...connectorSettingsMessages.selectConnectionFirst} />
+            ) : localeMappingRows.length === 0 ? (
+              <FormattedMessage {...connectorSettingsMessages.pickProjectWithTargets} />
+            ) : null
+          }
+        />
+      </OptionSection>
+      <OptionSection
+        title={<FormattedMessage {...choosingContentMessages.whenTranslationExists} />}
+      >
+        <ExistingTranslationsField
+          hint={
+            <FormattedMessage {...connectorSettingsMessages.existingStoryblokTranslationsHint} />
+          }
+          value={form.storyblokExistingTranslationPolicy}
+          onChange={(storyblokExistingTranslationPolicy) =>
+            onChange({ ...form, storyblokExistingTranslationPolicy })
+          }
+        />
+        <OptionRow label={<FormattedMessage {...choosingContentMessages.sendingBack} />}>
+          <OptionNote>
+            <FormattedMessage {...connectorSettingsMessages.storyblokPushHint} />
+          </OptionNote>
+        </OptionRow>
+      </OptionSection>
     </Rows>
   );
 }

@@ -3,10 +3,11 @@ package main
 import (
 	"context"
 	"encoding/json"
-	"log/slog"
+	"maps"
 	"net/http"
 	"strings"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/branchops"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 )
 
@@ -50,17 +51,23 @@ func (api *projectAPI) createBranchHandler(r *http.Request, actor projectActor) 
 	if err := nativeproject.EnsureDefaultBranch(r.Context(), api.pool, actor.organizationID, projectID, actor.userID); err != nil {
 		return nil, 0, err
 	}
-	branch, err := nativeproject.CreateBranch(r.Context(), api.pool, nativeproject.CreateBranchInput{
-		OrganizationID:  actor.organizationID,
-		ProjectID:       projectID,
-		Name:            body.Name,
-		Title:           body.Title,
-		BaseBranchName:  body.BaseBranchName,
-		CreatedByUserID: actor.userID,
-		Clone:           body.Clone,
-	})
+	request, asked, err := branchOperationRequest(r, actor, projectID)
 	if err != nil {
-		return nil, 0, branchFailure(err)
+		return nil, 0, err
+	}
+	input := branchops.Create{
+		Name: body.Name, Title: body.Title, BaseBranchName: body.BaseBranchName, Clone: body.Clone,
+	}
+	if asked && api.operations != nil {
+		operation, replayed, err := branchops.StartCreate(r.Context(), api.pool, api.operations, request, input)
+		return operationStarted(r, operation, replayed, branchFailure(err))
+	}
+	branch, earlier, err := branchops.CreateNow(r.Context(), api.pool, request, input)
+	if err != nil {
+		return nil, 0, operationFailure(branchFailure(err))
+	}
+	if earlier != nil {
+		return operationStarted(r, *earlier, true, nil)
 	}
 	api.publishBranchActivity(r.Context(), actor, "project_branch_created", projectID, body.Name, nil)
 	return map[string]any{"branch": branch}, http.StatusCreated, nil
@@ -185,20 +192,26 @@ func (api *projectAPI) mergeBranchHandler(r *http.Request, actor projectActor) (
 	if !nativeproject.ValidStrategy(body.Strategy) {
 		return nil, 0, projectFailure(http.StatusBadRequest, "invalid_project_branch_payload", "Invalid merge")
 	}
-	branch, removed, err := nativeproject.MergeBranch(r.Context(), api.pool, nativeproject.MergeBranchInput{
-		ProjectID:   projectID,
-		SourceName:  name,
-		TargetName:  body.TargetName,
-		Strategy:    body.Strategy,
-		DeleteAfter: body.DeleteAfter,
-
-		PropagateRemovals: body.PropagateRemovals,
-		ActorUserID:       actor.userID,
-	})
+	request, asked, err := branchOperationRequest(r, actor, projectID)
 	if err != nil {
-		return nil, 0, branchFailure(err)
+		return nil, 0, err
 	}
+	input := branchops.Merge{
+		SourceName: name, TargetName: body.TargetName, Strategy: body.Strategy,
+		DeleteAfter: body.DeleteAfter, PropagateRemovals: body.PropagateRemovals,
+	}
+	if asked && api.operations != nil {
+		operation, replayed, err := branchops.StartMerge(r.Context(), api.pool, api.operations, request, input)
+		return operationStarted(r, operation, replayed, branchFailure(err))
+	}
+	branch, removed, earlier, err := branchops.MergeNow(r.Context(), api.pool, request, input)
 	api.deleteScreenshotObjects(r.Context(), removed)
+	if err != nil {
+		return nil, 0, operationFailure(branchFailure(err))
+	}
+	if earlier != nil {
+		return operationStarted(r, *earlier, true, nil)
+	}
 	var mergeExtra map[string]any
 	if body.TargetName != nil && strings.TrimSpace(*body.TargetName) != "" {
 		mergeExtra = map[string]any{"targetBranchName": nativeproject.NormalizeBranchName(*body.TargetName)}
@@ -224,9 +237,21 @@ func (api *projectAPI) syncBranchHandler(r *http.Request, actor projectActor) (a
 	if !nativeproject.ValidStrategy(body.Strategy) {
 		return nil, 0, projectFailure(http.StatusBadRequest, "invalid_project_branch_payload", "Invalid sync")
 	}
-	branch, err := nativeproject.SyncBranch(r.Context(), api.pool, projectID, name, body.Strategy)
+	request, asked, err := branchOperationRequest(r, actor, projectID)
 	if err != nil {
-		return nil, 0, branchFailure(err)
+		return nil, 0, err
+	}
+	input := branchops.Sync{Name: name, Strategy: body.Strategy}
+	if asked && api.operations != nil {
+		operation, replayed, err := branchops.StartSync(r.Context(), api.pool, api.operations, request, input)
+		return operationStarted(r, operation, replayed, branchFailure(err))
+	}
+	branch, earlier, err := branchops.SyncNow(r.Context(), api.pool, request, input)
+	if err != nil {
+		return nil, 0, operationFailure(branchFailure(err))
+	}
+	if earlier != nil {
+		return operationStarted(r, *earlier, true, nil)
 	}
 	api.publishBranchActivity(r.Context(), actor, "project_branch_synced", projectID, name, nil)
 	return map[string]any{"branch": branch}, http.StatusOK, nil
@@ -235,18 +260,7 @@ func (api *projectAPI) syncBranchHandler(r *http.Request, actor projectActor) (a
 // deleteScreenshotObjects removes images no screenshot points at any more. A failure leaves an
 // orphaned object behind, which is logged and does not fail the branch change.
 func (api *projectAPI) deleteScreenshotObjects(ctx context.Context, objects []nativeproject.ScreenshotObject) {
-	if api.objects == nil {
-		return
-	}
-	for _, object := range objects {
-		store, err := api.objects.Resolve(object.Location)
-		if err == nil {
-			err = store.Delete(ctx, object.Key)
-		}
-		if err != nil {
-			slog.WarnContext(ctx, "visual_context_object_delete_failed", "object_location", object.Location, "error", err)
-		}
-	}
+	branchops.DeleteScreenshots(ctx, api.objects, objects)
 }
 
 func (api *projectAPI) readableBranchProject(r *http.Request, actor projectActor) (string, error) {
@@ -296,36 +310,16 @@ func branchFailure(err error) error {
 	if !ok {
 		return err
 	}
+	status := http.StatusConflict
 	switch code {
-	case "invalid_branch_name":
-		return projectFailure(http.StatusBadRequest, code, "Enter a valid branch name.")
-	case "invalid_branch_title":
-		return projectFailure(http.StatusBadRequest, code, "Title must be 256 characters or fewer.")
 	case "branch_not_found":
-		return projectFailure(http.StatusNotFound, code, "Branch not found.")
-	case "branch_name_taken":
-		return projectFailure(http.StatusConflict, code, "A branch with this name already exists.")
-	case "default_branch_required":
-		return projectFailure(http.StatusBadRequest, code, "The default branch is required.")
-	case "protected_branch":
-		return projectFailure(http.StatusConflict, code, "This branch is protected.")
-	case nativeproject.ArchivedCode:
-		return projectFailure(http.StatusConflict, code, nativeproject.ArchivedMessage)
-	case "cannot_delete_default":
-		return projectFailure(http.StatusConflict, code, "The default branch cannot be deleted.")
-	case "cannot_delete_with_children":
-		return projectFailure(http.StatusConflict, code, "Delete or merge child branches first.")
-	case "cannot_merge_into_self":
-		return projectFailure(http.StatusBadRequest, code, "Choose a different branch to merge into.")
-	case "cannot_merge_merged_branch":
-		return projectFailure(http.StatusConflict, code, "This branch is already merged.")
-	case "branch_busy":
-		return projectFailure(http.StatusConflict, code, "People are saving strings on these branches. Nothing was changed. Try again in a moment.")
-	case "has_child_branches":
-		return projectFailure(http.StatusConflict, code, "Merge or delete child branches first.")
+		status = http.StatusNotFound
+	case "branch_name_taken", "protected_branch", nativeproject.ArchivedCode, "cannot_delete_default",
+		"cannot_delete_with_children", "cannot_merge_merged_branch", "branch_busy", "has_child_branches":
 	default:
-		return projectFailure(http.StatusBadRequest, code, "Invalid branch")
+		status = http.StatusBadRequest
 	}
+	return projectFailure(status, code, nativeproject.BranchErrorMessage(code))
 }
 
 func (api *projectAPI) assertProjectBranchWritable(r *http.Request, actor projectActor, projectID, branch string) error {
@@ -389,9 +383,7 @@ func (api *projectAPI) publishBranchActivity(ctx context.Context, actor projectA
 		"branchName": nativeproject.NormalizeBranchName(branchName),
 		"projectId":  projectID,
 	}
-	for key, value := range extra {
-		payload[key] = value
-	}
+	maps.Copy(payload, extra)
 	api.publishActivity(ctx, activityLogEventInput{
 		ActorUserID:    actor.userID,
 		EventType:      eventType,

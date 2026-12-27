@@ -28,9 +28,9 @@ func generateLargeJSON(n int) []byte {
 	var sb strings.Builder
 	sb.WriteString("{\n")
 	sections := (n + 9) / 10
-	for s := 0; s < sections; s++ {
+	for s := range sections {
 		fmt.Fprintf(&sb, "  \"section%d\": {\n", s)
-		for k := 0; k < 10; k++ {
+		for k := range 10 {
 			i := s*10 + k
 			sep := ","
 			if k == 9 {

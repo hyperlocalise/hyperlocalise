@@ -86,8 +86,12 @@ function timeBucket(now = new Date(), windowMs = STATUS_DEDUPE_WINDOW_MS): numbe
   return Math.floor(now.getTime() / windowMs);
 }
 
-function commentExcerpt(body: string): string {
-  const trimmed = stripMarkdown(body);
+/**
+ * Pictures are marked with a sign, or a comment that is only a picture would read as the file's
+ * name. go-svc writes the same excerpt in `internal/contenteditor/issue-org-notify.go`.
+ */
+export function commentExcerpt(body: string): string {
+  const trimmed = stripMarkdown(body.replace(/!\[[^\]]*\]\(/g, "🖼️ $&"));
   if (trimmed.length <= COMMENT_EXCERPT_MAX_LENGTH) {
     return trimmed;
   }

@@ -22,8 +22,8 @@ export const jobTemplatesPageContentMessages = defineMessages({
   },
   pageDescription: {
     defaultMessage:
-      "Saved chains of post-edit and proofread steps. Apply one when you create a job to make a task for each step, each opening when the one before it is done.",
-    id: "Pl7OnBCYYo",
+      "Saved chains of post-edit and proofread steps. Apply one to create a job for each step, each opening when the one before it is done.",
+    id: "mMqBY9bzre",
     description: "Description of the job templates settings page",
   },
   addButton: {

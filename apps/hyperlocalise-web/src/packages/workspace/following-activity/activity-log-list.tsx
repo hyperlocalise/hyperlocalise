@@ -141,6 +141,7 @@ const eventActions = {
   job_released: messages.jobReleasedAction,
   job_accepted: messages.jobAcceptedAction,
   job_declined: messages.jobDeclinedAction,
+  job_reference_file_opened: messages.jobReferenceFileOpenedAction,
   automation_created: messages.automationCreatedAction,
   automation_deleted: messages.automationDeletedAction,
   automation_run_started: messages.automationRunStartedAction,
@@ -422,7 +423,9 @@ function activityActionMessage({ eventType, payload }: ActivityLogItem): Message
   ) {
     return AI_SWITCH_ACTIONS[eventType][payload.aiDisabled ? "off" : "on"];
   }
-  return eventActions[eventType];
+  // A newer go-svc can send an event type that this web app doesn't know yet.
+  const known: Partial<Record<string, MessageDescriptor>> = eventActions;
+  return known[eventType] ?? messages.unknownEventAction;
 }
 
 function DetailRow({

@@ -23,6 +23,7 @@ export const CONTENT_EDITOR_VIEW_MODULES: Record<
   () => Promise<ContentEditorViewModule>
 > = {
   files: () => import("./surfaces/content-editor-files-view"),
+  "reference-files": () => import("./tools/content-editor-reference-files-view"),
   strings: () => import("./surfaces/content-editor-strings-view"),
   segment: () => import("./surfaces/content-editor-segment-view"),
   grid: () => import("./surfaces/content-editor-grid-view"),

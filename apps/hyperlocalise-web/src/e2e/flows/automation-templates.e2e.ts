@@ -15,6 +15,7 @@
  * chooses the project and what to import, and one run imports it and has the AI translate it. How each
  * service is synced is in its own flow. The one for web research is in automation-setup.
  */
+import { toolValuesMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-tool-values.messages";
 import { randomUUID } from "node:crypto";
 
 import type { Page } from "playwright";
@@ -32,6 +33,7 @@ import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import {
   createAutomation,
   changeToolSettings,
+  tickToolContent,
   chooseToolValue,
   formButton,
   readAutomation,
@@ -101,12 +103,6 @@ type ImportTemplate = {
 
 const checkbox = (page: Page, name: string) => page.getByRole("checkbox", { name, exact: true });
 
-async function chooseInList(page: Page, label: string, item: string) {
-  await page.getByLabel(label).click(UI);
-  await page.getByRole("option", { name: item, exact: true }).click(UI);
-  await page.keyboard.press("Escape");
-}
-
 const TEMPLATES: ImportTemplate[] = [
   {
     card: "Translate Intercom Help Center articles",
@@ -122,11 +118,7 @@ const TEMPLATES: ImportTemplate[] = [
         },
       ]),
     tool: formMessages.syncIntercomTitle,
-    choose: async (page) => {
-      await page.locator("#intercom-collections").click(UI);
-      await page.getByRole("option").filter({ hasText: "Visits" }).click(UI);
-      await page.keyboard.press("Escape");
-    },
+    choose: (page) => tickToolContent(page, uiText(toolValuesMessages.collections), "Visits"),
   },
   {
     card: "Translate Webflow CMS items",
@@ -142,10 +134,7 @@ const TEMPLATES: ImportTemplate[] = [
       ),
     // The form ticks every collection of the site.
     tool: formMessages.syncWebflowTitle,
-    choose: async (page) => {
-      await checkbox(page, "Authors").click(UI);
-      expect(await checkbox(page, "Authors").isChecked()).toBe(false);
-    },
+    choose: (page) => tickToolContent(page, uiText(toolValuesMessages.collections), "Authors"),
   },
   {
     card: "Translate Storyblok stories",
@@ -164,7 +153,7 @@ const TEMPLATES: ImportTemplate[] = [
         ]),
       ),
     tool: formMessages.syncStoryblokTitle,
-    choose: (page) => page.getByRole("checkbox", { name: "news" }).click(UI),
+    choose: (page) => tickToolContent(page, uiText(toolValuesMessages.folders), "news"),
   },
   {
     card: "Translate Zendesk articles",
@@ -187,7 +176,7 @@ const TEMPLATES: ImportTemplate[] = [
         ]),
       ),
     tool: formMessages.syncZendeskTitle,
-    choose: (page) => page.getByRole("checkbox", { name: "Orders" }).click(UI),
+    choose: (page) => tickToolContent(page, uiText(toolValuesMessages.sections), "Orders"),
   },
   {
     card: "Translate Sanity documents",
@@ -209,13 +198,9 @@ const TEMPLATES: ImportTemplate[] = [
       ),
     tool: formMessages.syncSanityTitle,
     choose: async (page) => {
-      await page.locator("#sanity-dataset").click(UI);
+      await page.getByRole("combobox", { name: uiText(toolValuesMessages.dataset) }).click(UI);
       await page.getByRole("option", { name: SANITY_PROJECT.dataset }).click(UI);
-      await page
-        .getByRole("combobox", { name: uiText(connectorSettingsMessages.searchDocumentTypes) })
-        .click(UI);
-      await page.getByRole("option").filter({ hasText: "Page" }).click(UI);
-      await page.keyboard.press("Escape");
+      await tickToolContent(page, uiText(toolValuesMessages.documentTypes), "Page");
     },
   },
   {
@@ -235,7 +220,7 @@ const TEMPLATES: ImportTemplate[] = [
     },
     tool: formMessages.syncBrazeCampaignsTitle,
     choose: (page) =>
-      chooseInList(page, uiText(connectorSettingsMessages.brazeCampaigns), "Launch"),
+      tickToolContent(page, uiText(connectorSettingsMessages.brazeCampaigns), "Launch"),
   },
   {
     card: "Translate Iterable Templates & Snippets",
@@ -258,7 +243,7 @@ const TEMPLATES: ImportTemplate[] = [
     },
     tool: formMessages.syncIterableTitle,
     choose: (page) =>
-      chooseInList(page, uiText(connectorSettingsMessages.iterableTemplates), "Ferry welcome"),
+      tickToolContent(page, uiText(connectorSettingsMessages.iterableTemplates), "Ferry welcome"),
   },
   {
     card: "Translate Customer.io Campaigns, Broadcasts, Newsletters & Transactional",

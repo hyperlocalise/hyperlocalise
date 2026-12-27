@@ -8,6 +8,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math/rand/v2"
 	"strings"
 	"sync"
 	"time"
@@ -20,15 +21,17 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translator"
 )
 
-// These follow `hl run`, so an answer here is checked and corrected the same way as in the
-// sandbox: up to three calls per answer, and up to two corrections after a failed check.
 const (
-	translationAPIMaxAttempts = 3
-	// MaxValidationAttempts is how many answers a string may get that break the format's checks.
-	MaxValidationAttempts     = 3
-	translationRetryBaseDelay = 250 * time.Millisecond
-	translationRetryMaxDelay  = 5 * time.Second
-	maxEntryKeyLength         = 200
+	// translationAPIMaxAttempts and the delays below wait out a provider that is busy or down for a
+	// few seconds: 1, 2, 4 and 8 seconds between five calls, each with some jitter. No other job
+	// takes over the strings that fail, so this waits longer than `hl run` does.
+	translationAPIMaxAttempts = 5
+	translationRetryBaseDelay = time.Second
+	translationRetryMaxDelay  = 8 * time.Second
+	// MaxValidationAttempts is how many answers a string may get that break the format's checks. It
+	// follows `hl run`, so an answer is corrected the same way as in the sandbox.
+	MaxValidationAttempts = 3
+	maxEntryKeyLength     = 200
 )
 
 // Func calls the model, as translator.Tool.Translate does; tests replace it.
@@ -119,6 +122,7 @@ func translateChunk(ctx context.Context, translate Func, work Work, systemPrompt
 		concurrency = 1
 	}
 	var mu sync.Mutex
+	var notAsked []string
 	sem := make(chan struct{}, concurrency)
 	var wg sync.WaitGroup
 	for _, item := range items {
@@ -129,7 +133,7 @@ func translateChunk(ctx context.Context, translate Func, work Work, systemPrompt
 			case sem <- struct{}{}:
 			case <-ctx.Done():
 				mu.Lock()
-				answers.Unanswered[item.Key] = string(translator.FailureTimeout)
+				notAsked = append(notAsked, item.Key)
 				mu.Unlock()
 				return
 			}
@@ -171,6 +175,15 @@ func translateChunk(ctx context.Context, translate Func, work Work, systemPrompt
 		}(item)
 	}
 	wg.Wait()
+	// Strings still in line when time ran out are waiting for the same provider: when it is busy or
+	// down, that is why they have no answer.
+	code := translator.FailureTimeout
+	if answers.Failure.Transient() {
+		code = answers.Failure.Code
+	}
+	for _, key := range notAsked {
+		answers.Unanswered[key] = string(code)
+	}
 	return answers
 }
 
@@ -218,7 +231,7 @@ func translateString(ctx context.Context, translate Func, request translator.Req
 	baseRuntime := strings.TrimSpace(request.RuntimeContext)
 	var lastErr error
 	var lastOut string
-	for attempt := 0; attempt < MaxValidationAttempts; attempt++ {
+	for attempt := range MaxValidationAttempts {
 		req := request
 		if attempt > 0 {
 			req.RuntimeContext = validationFixContext(baseRuntime, lastErr, lastOut)
@@ -249,9 +262,16 @@ func validationFixContext(baseRuntime string, validationErr error, previous stri
 	return strings.TrimSpace(b.String())
 }
 
+// retryDelay is the wait after a failed attempt, counted from 0: it doubles each time, and up to a
+// quarter is taken off so that strings that failed together do not ask again together.
+func retryDelay(attempt int) time.Duration {
+	delay := min(translationRetryBaseDelay<<attempt, translationRetryMaxDelay)
+	return delay - rand.N(delay/4)
+}
+
 func translateWithAPIRetries(ctx context.Context, translate Func, request translator.Request) (string, error) {
 	var lastErr error
-	for attempt := 0; attempt < translationAPIMaxAttempts; attempt++ {
+	for attempt := range translationAPIMaxAttempts {
 		translated, err := translate(ctx, request)
 		if err == nil {
 			return translated, nil
@@ -260,11 +280,7 @@ func translateWithAPIRetries(ctx context.Context, translate Func, request transl
 		if !translator.ClassifyFailure(err).Transient() || attempt+1 >= translationAPIMaxAttempts {
 			break
 		}
-		delay := translationRetryBaseDelay << attempt
-		if delay > translationRetryMaxDelay {
-			delay = translationRetryMaxDelay
-		}
-		if Sleep(ctx, delay) != nil {
+		if Sleep(ctx, retryDelay(attempt)) != nil {
 			// Out of time while waiting: the model's last error says why, not the deadline.
 			break
 		}

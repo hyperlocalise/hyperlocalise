@@ -67,6 +67,10 @@ import {
   ContentEditorRowPreferencesSync,
   ContentEditorTextSizeShortcuts,
 } from "./content-editor-row-preferences";
+import {
+  ContentEditorLastStringSync,
+  type ContentEditorLastStringInput,
+} from "./content-editor-last-string-sync";
 import { ContentEditorFirstStrings } from "./content-editor-first-strings";
 import { ContentEditorTipsSync } from "./content-editor-tips-sync";
 import {
@@ -136,6 +140,8 @@ export interface ContentEditorWorkspaceContainerProps {
   onPageLimitChange?: (pageLimit: number) => void;
   pageNavigationGuardRef?: ContentEditorPageNavigationGuardRef;
   nativeIssuesEnabled?: boolean;
+  referenceFilesJobId?: ContentEditorWorkspaceViewProps["referenceFilesJobId"];
+  referenceFileCount?: number;
   onDownloadFilteredView?: (format: ContentEditorFilteredExportFormat) => void;
   isDownloadingFilteredView?: boolean;
   onImportBilingualFile?: CatBilingualImportHandler;
@@ -143,6 +149,8 @@ export interface ContentEditorWorkspaceContainerProps {
   findReplace?: ContentEditorFindReplaceHandlers;
   /** Stable identity for the open file/locale. Changing this resets workspace data only. */
   fileScopeKey?: string;
+  /** Opens the file on the string that was open last. Left out where nothing is remembered. */
+  lastString?: ContentEditorLastStringInput;
 }
 
 const ContentEditorWorkspaceContainerObserver = observer(
@@ -189,12 +197,15 @@ const ContentEditorWorkspaceContainerObserver = observer(
     canLookupFreshContext,
     onPageLimitChange,
     nativeIssuesEnabled = false,
+    referenceFilesJobId,
+    referenceFileCount,
     onDownloadFilteredView,
     isDownloadingFilteredView = false,
     onImportBilingualFile,
     isImportingBilingualFile = false,
     findReplace,
     fileScopeKey,
+    lastString,
   }: ContentEditorWorkspaceContainerProps & { store: ContentEditorWorkspaceOrchestrator }) {
     const userPreferences = useOptionalUserPreferences();
     const controller = useContentEditorWorkspaceRuntime({
@@ -366,6 +377,9 @@ const ContentEditorWorkspaceContainerObserver = observer(
           snapshot={queueSnapshot ?? null}
           initialSegmentKeyOrId={initialSegmentKeyOrId}
         />
+        {lastString ? (
+          <ContentEditorLastStringSync {...lastString} fileScopeKey={fileScopeKey} />
+        ) : null}
         {lazySegment ? (
           <ContentEditorWorkspaceLazySegmentSync
             {...lazySegment}
@@ -481,6 +495,8 @@ const ContentEditorWorkspaceContainerObserver = observer(
               organizationSlug={lazySegment?.organizationSlug}
               projectId={lazySegment?.projectId}
               nativeIssuesEnabled={nativeIssuesEnabled}
+              referenceFilesJobId={referenceFilesJobId}
+              referenceFileCount={referenceFileCount}
               onReloadConcordance={(segmentId) => {
                 void controller.handleReloadConcordance(segmentId);
               }}

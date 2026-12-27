@@ -57,7 +57,7 @@ const save = fn();
 const saved = fn();
 
 const meta = {
-  title: "App/Project/Jobs/Who does this task",
+  title: "App/Project/Jobs/Who does this job",
   component: WorkspaceTaskAudienceDialog,
   parameters: {
     msw: {
@@ -160,7 +160,7 @@ export const CouldNotSave: Story = {
     await expect(await dialog.findByText("German team")).toBeInTheDocument();
     await userEvent.click(dialog.getByRole("button", { name: "Save" }));
     await expect(await dialog.findByRole("alert")).toHaveTextContent(
-      "Couldn't change who does this task",
+      "Couldn't change who does this job",
     );
   },
 };

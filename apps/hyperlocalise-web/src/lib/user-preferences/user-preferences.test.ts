@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { firstDayOfWeek } from "@ui-sdk/react/date";
 import { describe, expect, it } from "vite-plus/test";
 
 import { USER_EDITOR_TEXT_SIZES } from "@/lib/database/schema/user-preferences";
@@ -19,7 +20,9 @@ import {
   buildDefaultUserPreferences,
   defaultHourCycleForLocale,
   formattingLocaleForHourCycle,
+  formattingLocaleForPreferences,
   parseUserPreferences,
+  reportWeekStart,
 } from "./user-preferences";
 
 describe("user preferences", () => {
@@ -30,6 +33,7 @@ describe("user preferences", () => {
         locale: "fr-FR",
         timezone: "Europe/Paris",
         hourCycle: "h23",
+        weekStart: "monday",
         editorDensity: "compact",
         editorOneLine: true,
         editorTextSize: 150,
@@ -40,6 +44,7 @@ describe("user preferences", () => {
       locale: "fr-FR",
       timezone: "Europe/Paris",
       hourCycle: "h23",
+      weekStart: "monday",
       editorDensity: "compact",
       editorOneLine: true,
       editorTextSize: 150,
@@ -53,6 +58,30 @@ describe("user preferences", () => {
     for (const editorTextSize of [130, 0, "150", null]) {
       expect(parseUserPreferences({ ...bundle, editorTextSize })?.editorTextSize).toBe(100);
     }
+  });
+
+  it("leaves the first day of the week on automatic when the bundle has none, or not a day", () => {
+    const bundle = { theme: "light", locale: "en", timezone: "UTC", hourCycle: "h12" };
+    for (const weekStart of [undefined, "funday", 1]) {
+      expect(parseUserPreferences({ ...bundle, weekStart })?.weekStart).toBe("auto");
+    }
+  });
+
+  it("puts a chosen first day of the week in the formatting locale, for every calendar", () => {
+    const locale = (weekStart: "auto" | "monday" | "saturday") =>
+      formattingLocaleForPreferences("en", { hourCycle: "h12", weekStart });
+    expect(firstDayOfWeek(locale("auto"))).toBe(0);
+    expect(firstDayOfWeek(locale("monday"))).toBe(1);
+    expect(firstDayOfWeek(locale("saturday"))).toBe(6);
+    // The clock stays as chosen.
+    expect(
+      new Intl.DateTimeFormat(locale("monday"), { hour: "numeric" }).resolvedOptions().hourCycle,
+    ).toBe("h12");
+  });
+
+  it("moves the weeks of Reports only for a chosen day", () => {
+    expect(reportWeekStart("auto")).toBeUndefined();
+    expect(reportWeekStart("sunday")).toBe("sunday");
   });
 
   it("offers the same text sizes in the editor as the account can save", () => {

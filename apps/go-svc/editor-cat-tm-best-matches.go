@@ -17,7 +17,7 @@ const editorCatTmBestMatchMaxSegments = 50
 
 // editorCatTmBestMatchCandidateLimit is how many memory entries each string's best match is
 // chosen from.
-const editorCatTmBestMatchCandidateLimit = 50
+const editorCatTmBestMatchCandidateLimit = memorymatch.EnoughCandidates
 
 // bestFuzzyMatchScore is the most memoryinterchange.MatchScore gives a source that is not
 // identical to the string's.
@@ -218,25 +218,26 @@ func (api *editorCatAPI) scoreTmFuzzyMatches(ctx context.Context, memories edito
 		sources[i] = segment.source
 		lengths[i] = int32(utf8.RuneCountInString(segment.source))
 	}
-	queries, err := memorymatch.LoadWordQueries(ctx, api.Pool, sources)
+	queries, err := memorymatch.LoadWordQueries(ctx, api.Pool, memories.ids, sources)
 	if err != nil {
 		return err
 	}
 	return api.scoreTmCandidates(ctx, memories, segments, `
         with requested as (
-            select r.position, r.search::tsquery, r.rank::tsquery, r.length
-            from unnest($4::int[], $5::text[], $6::text[], $7::int[]) as r(position, search, rank, length)
+            select r.position, r.close::tsquery, r.search::tsquery, r.rank::tsquery, r.length
+            from unnest($4::int[], $5::text[], $6::text[], $7::text[], $8::int[]) as r(position, close, search, rank, length)
         )
         select r.position, candidate.memory_id::text, candidate.source_text, candidate.context_key
         from requested r
-        cross join lateral (
+        cross join lateral (`+memorymatch.CloseFirstSQL("r.close", "r.search", func(query string) string {
+		return `
             select e.memory_id, e.source_text, e.context_key
-            `+editorCatTmBestMatchEntriesSQL+`
-              and `+memorymatch.WordCandidateSQL("r.search", "r.length")+`
+            ` + editorCatTmBestMatchEntriesSQL + `
+              and ` + memorymatch.WordCandidateSQL(query, "r.length") + `
             order by ts_rank(e.search_vector, r.rank) desc, e.updated_at desc, e.id
-            limit $8
-        ) candidate`, memories.ids, sourceLocale, targetLocale,
-		positions, queries.Search, queries.Rank, lengths, editorCatTmBestMatchCandidateLimit)
+            limit $9`
+	})+`) candidate`, memories.ids, sourceLocale, targetLocale,
+		positions, queries.Close, queries.Search, queries.Rank, lengths, editorCatTmBestMatchCandidateLimit)
 }
 
 // scoreTmCandidates runs a query returning candidate entries as (index into segments, memory

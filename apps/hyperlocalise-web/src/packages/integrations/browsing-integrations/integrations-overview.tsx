@@ -81,9 +81,12 @@ function InUseSkeleton() {
  */
 export function IntegrationsOverview({
   categories,
+  hidesConnections = false,
   failure,
 }: {
   categories: readonly IntegrationCategory[];
+  /** The person may not see what the workspace has connected, so the page can't say it is nothing. */
+  hidesConnections?: boolean;
   /** Why connecting a product did not work, for people who come back from it. */
   failure?: { title: string; description: string } | null;
 }) {
@@ -160,7 +163,11 @@ export function IntegrationsOverview({
                 </ItemGroup>
               ) : isSettled ? (
                 <Text size="small" tone="subtle">
-                  <FormattedMessage {...messages.nothingInUse} />
+                  <FormattedMessage
+                    {...(hidesConnections
+                      ? messages.workspaceConnectionsHidden
+                      : messages.nothingInUse)}
+                  />
                 </Text>
               ) : (
                 <InUseSkeleton />

@@ -58,12 +58,12 @@ func TestDataset_Validate_AssertionEdgeCases(t *testing.T) {
 		},
 		{
 			name:        "judge assertion negative threshold",
-			assertion:   Assertion{Type: "judge.g_eval", Threshold: float64Ptr(-0.1)},
+			assertion:   Assertion{Type: "judge.g_eval", Threshold: new(-0.1)},
 			errContains: "threshold: must be within [0,1]",
 		},
 		{
 			name:        "judge assertion threshold above 1",
-			assertion:   Assertion{Type: "judge.translation_quality", Threshold: float64Ptr(1.05)},
+			assertion:   Assertion{Type: "judge.translation_quality", Threshold: new(1.05)},
 			errContains: "threshold: must be within [0,1]",
 		},
 	}
@@ -132,7 +132,7 @@ func TestDataset_Validate_SupportedAssertionTypes(t *testing.T) {
 			if kind == "contains" || kind == "not_contains" || kind == "equals" {
 				ast.Value = "expected"
 			} else {
-				ast.Threshold = float64Ptr(0.8)
+				ast.Threshold = new(0.8)
 			}
 
 			ds := &Dataset{
@@ -259,8 +259,4 @@ func TestDataset_Validate_JudgeConfigEdgeCases(t *testing.T) {
 			t.Fatalf("expected error containing 'judge.assertions[0]: must not be empty', got %q", err.Error())
 		}
 	})
-}
-
-func float64Ptr(v float64) *float64 {
-	return &v
 }

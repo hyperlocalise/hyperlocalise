@@ -39,6 +39,8 @@ export type ImportSettingsDraft = {
   columns: Record<ExcelColumn, string>;
   targets: { locale: string; column: string }[];
   firstLineContainsHeader: boolean | null | undefined;
+  /** The text at the top and bottom of each printed page of an Excel file. */
+  headersFooters: boolean;
   htmlIcu: boolean;
   jsonHtml: boolean;
   jsonIcu: boolean;
@@ -105,6 +107,7 @@ export function importSettingsDraft(
       column: columnLetters(index),
     })),
     firstLineContainsHeader: excel.firstLineContainsHeader,
+    headersFooters: excel.headersFooters ?? false,
     htmlIcu: html.icuSubfilter,
     jsonHtml: json.htmlSubfilter,
     jsonIcu: json.icuSubfilter,
@@ -160,6 +163,7 @@ export function readImportSettingsDraft(
         context: column("context"),
         maxLength: column("maxLength"),
       },
+      ...(draft.headersFooters ? { headersFooters: true } : {}),
     },
   };
 

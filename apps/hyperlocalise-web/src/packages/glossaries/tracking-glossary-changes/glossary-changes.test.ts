@@ -94,6 +94,13 @@ describe("glossaryFieldValue", () => {
     expect(glossaryFieldValue("caseSensitive", true, intl)).toBe("On");
     expect(glossaryFieldValue("note", "", intl)).not.toBe("");
   });
+
+  it("names a glossary's icon and its color", () => {
+    const value = (icon: unknown) => glossaryFieldValue("icon", icon, intl);
+    expect(value({ type: "icon", name: "book-open", color: "sky" })).toBe("book open (Sky)");
+    expect(value({ type: "emoji", emoji: "🚀", color: "mint" })).toBe("🚀 (Mint)");
+    expect(value(null)).toBe("Automatic");
+  });
 });
 
 describe("history grouping", () => {

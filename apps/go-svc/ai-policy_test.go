@@ -85,7 +85,7 @@ func TestSwitchAIOffForProject(t *testing.T) {
 		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
 		return body.Behavior
 	}
-	require.Equal(t, state{AIDisabled: true, AIDisabledBy: stringPointer("project")}, patch(true))
+	require.Equal(t, state{AIDisabled: true, AIDisabledBy: new("project")}, patch(true))
 	patch(true)
 	require.Len(t, publisher.recorded(), 1, "nothing changed the second time")
 	require.Equal(t, "project_settings_changed", publisher.recorded()[0].EventType)
@@ -97,7 +97,7 @@ func TestSwitchAIOffForProject(t *testing.T) {
 
 	// A project cannot switch on what its workspace has off.
 	switchAIOff(t, scope, aipolicy.Workspace)
-	require.Equal(t, state{AIDisabledBy: stringPointer("workspace")}, patch(false))
+	require.Equal(t, state{AIDisabledBy: new("workspace")}, patch(false))
 }
 
 func TestAIOffHoldsAtEveryLevel(t *testing.T) {

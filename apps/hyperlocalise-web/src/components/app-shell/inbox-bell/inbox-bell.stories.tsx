@@ -111,6 +111,15 @@ const DAY = [
     actor: MIA,
     hoursAgo: 6,
   }),
+  update("comment_resolved", {
+    title: "checkout.summary.total",
+    answer: "Does the total include tax?",
+    task: null,
+    translationCommentId: "comment_2",
+    actor: MIA,
+    hoursAgo: 7,
+    read: true,
+  }),
   update("qa_errors_increased", {
     title: "Acme Website",
     task: null,
@@ -196,7 +205,7 @@ export const Default: Story = {
     await expect(rows[3]).toHaveTextContent("Waits for your approval, 6 hours left");
     await expect(rows[4]).toHaveTextContent("Jonas Weber is late by 1 day · 🇫🇷French (France)");
     await expect(rows[5]).toHaveTextContent("Failed: open it to see why");
-    await expect(rows[6]).toHaveTextContent("Jonas Weber declined this task · 🇩🇪German (Germany)");
+    await expect(rows[6]).toHaveTextContent("Jonas Weber declined this job · 🇩🇪German (Germany)");
     await expect(rows[6]).toHaveTextContent("I'm away until Monday");
     await expect(rows[9]).toHaveTextContent("@Minh can “Place order” stay in English");
     await expect(within(rows[9]!).getByRole("link")).toHaveAttribute(
@@ -212,7 +221,8 @@ export const Other: Story = {
     const inbox = await openInbox(canvas, "Inbox, 13 unread");
     await userEvent.click(await inbox.findByRole("radio", { name: "Other unread" }));
     const replies = within(inbox.getByRole("region", { name: "Replies and comments" }));
-    await expect(replies.getAllByRole("listitem")).toHaveLength(2);
+    await expect(replies.getAllByRole("listitem")).toHaveLength(3);
+    await expect(replies.getByText("Mia Tanaka resolved the comments")).toBeInTheDocument();
     const news = within(inbox.getByRole("region", { name: "Updates" }));
     await expect(news.getByText(/^Now due .+, was .+/)).toBeInTheDocument();
     await waitFor(() => expect(news.getByText("12 more QA errors")).toBeVisible());

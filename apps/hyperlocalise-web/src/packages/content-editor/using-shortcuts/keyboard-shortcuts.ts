@@ -85,6 +85,27 @@ export const CONTENT_EDITOR_SHORTCUTS = {
     label: messages.switchLetterCase,
     group: "editing",
   },
+  // On a Mac, F8 is Play/Pause unless you hold Fn. Chrome on Windows moves to its
+  // toolbar with Alt+Shift+T, so only Macs show it.
+  insertNextTag: {
+    hotkey: "f8, alt+shift+t",
+    keys: ["F8"],
+    macKeys: ["alt", "shift", "T"],
+    label: messages.insertNextTag,
+    group: "editing",
+  },
+  insertAllTags: {
+    hotkey: "mod+shift+f8",
+    keys: ["mod", "shift", "F8"],
+    label: messages.insertAllTags,
+    group: "editing",
+  },
+  removeAllTags: {
+    hotkey: "mod+f8",
+    keys: ["mod", "F8"],
+    label: messages.removeAllTags,
+    group: "editing",
+  },
   // Alt+Shift: the browser keeps ⌘D for bookmarks.
   dictate: {
     hotkey: "alt+shift+d",
@@ -178,6 +199,13 @@ export const CONTENT_EDITOR_SHORTCUTS = {
     hotkey: "slash",
     keys: ["/"],
     label: messages.searchStrings,
+    group: "workspace",
+  },
+  // Not Ctrl+Shift+F, which searches translations.
+  clearFilters: {
+    hotkey: "alt+shift+f",
+    keys: ["alt", "shift", "F"],
+    label: messages.clearFilters,
     group: "workspace",
   },
   findReplace: {
@@ -279,8 +307,8 @@ export function getCatShortcutLabel(isMac: boolean, shortcut: ContentEditorShort
 }
 
 /** The keys in the form the shared shortcut components read, such as `"mod+shift+V"`. */
-export function getCatShortcutBinding(shortcut: ContentEditorShortcutId): string {
-  return CONTENT_EDITOR_SHORTCUTS[shortcut].keys.join("+");
+export function getCatShortcutBinding(isMac: boolean, shortcut: ContentEditorShortcutId): string {
+  return shownKeys(CONTENT_EDITOR_SHORTCUTS[shortcut], isMac).join("+");
 }
 
 const ARIA_KEY_NAMES: Record<string, string> = {

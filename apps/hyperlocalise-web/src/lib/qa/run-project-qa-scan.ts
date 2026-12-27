@@ -16,6 +16,7 @@ import { and, asc, eq, gt, inArray, lt, ne, sql } from "drizzle-orm";
 import { readAiDisabledBy } from "@/lib/ai/ai-policy";
 import { env } from "@/lib/env";
 import { trackAiCallTokenUsage } from "@/lib/billing/agent-runtime-usage";
+import { AI_CREDIT_EXHAUSTED_CODE, ensureAiFeaturesAllowed } from "@/lib/billing/ai-features";
 import { db, schema, type DatabaseTransaction } from "@/lib/database/client";
 import { effectivePlaceholderPatternsSql } from "@/lib/projects/files/effective-placeholder-patterns";
 import type {
@@ -1189,7 +1190,7 @@ export async function estimateTranslationQaQualityPage(input: {
   const storedById = new Map(stored.map((row) => [row.translationId, row]));
 
   const estimates = new Map<string, QeEstimate>();
-  const misses: Array<(typeof rows)[number] & { id: string }> = [];
+  let misses: Array<(typeof rows)[number] & { id: string }> = [];
   let incomplete = false;
   for (const row of rows) {
     const previous = storedById.get(row.translationId);
@@ -1213,8 +1214,49 @@ export async function estimateTranslationQaQualityPage(input: {
     }
   }
 
+  const cachedCount = rows.length - misses.length;
+
+  const reviewer =
+    !input.generate && misses.length
+      ? await resolveHyperlocaliseAgentLanguageModel({
+          organizationId: input.organizationId,
+          projectId: input.projectId,
+          capability: "proofreading",
+        })
+      : null;
+  const ownModel = reviewer !== null && reviewer.source !== "gateway";
+  let classifierAllowed = true;
+  if (misses.length > 0) {
+    const allowed = await ensureAiFeaturesAllowed({
+      organizationId: input.organizationId,
+      projectId: input.projectId,
+      modelSource: "managed",
+    });
+    if (!allowed.ok) {
+      classifierAllowed = false;
+      const useOwnModel = ownModel && allowed.error.code === AI_CREDIT_EXHAUSTED_CODE;
+      logger.warn(
+        {
+          runId: input.runId,
+          projectId: input.projectId,
+          code: allowed.error.code,
+          segmentCount: misses.length,
+          useOwnModel,
+        },
+        "translation qa scan may not use AI credit for quality estimates",
+      );
+      // Only the classifier spends AI credit when the workspace pays its own provider, so its
+      // model scores the strings alone. Otherwise the page keeps the estimates it has.
+      if (!useOwnModel) {
+        misses = [];
+        incomplete = true;
+      }
+    }
+  }
+
   // Bound screenshots go with the classifier only where the workspace turned it on.
   const visualByKey =
+    classifierAllowed &&
     misses.length > 0 &&
     (await (input.visualContextEnabled ?? resolveWorkspaceQeVisualContextFlag)({
       organizationId: input.organizationId,
@@ -1225,14 +1267,6 @@ export async function estimateTranslationQaQualityPage(input: {
           translationKeyIds: [...new Set(misses.map((miss) => miss.translationKeyId))],
         })
       : new Map<string, QeVisualContext>();
-  const reviewer =
-    !input.generate && misses.length
-      ? await resolveHyperlocaliseAgentLanguageModel({
-          organizationId: input.organizationId,
-          projectId: input.projectId,
-          capability: "proofreading",
-        })
-      : null;
   const pipeline = await estimateQualityClassifyThenExplain({
     sourceLocale: project.sourceLocale,
     domain,
@@ -1241,7 +1275,7 @@ export async function estimateTranslationQaQualityPage(input: {
       ...miss,
       visual: visualByKey.get(miss.translationKeyId) ?? null,
     })),
-    decide: input.decide,
+    decide: classifierAllowed ? input.decide : null,
     generate: reviewer ? qualityGenerator(reviewer.model) : input.generate,
   });
   const fresh = new Map<string, QeEstimate>();
@@ -1269,7 +1303,7 @@ export async function estimateTranslationQaQualityPage(input: {
     source: "translation_qa_quality_estimate",
     tokenUsage: pipeline.generateUsage,
     modelId: reviewer?.modelId ?? hyperlocaliseManagedGatewayModelId,
-    credentialSource: reviewer && reviewer.source !== "gateway" ? "byok" : "gateway",
+    credentialSource: ownModel ? "byok" : "gateway",
     projectId: input.projectId,
   });
   for (const [modelId, tokenUsage] of pipeline.decisionUsage) {
@@ -1408,7 +1442,7 @@ export async function estimateTranslationQaQualityPage(input: {
       segmentCount: pageRows.length,
       grammarCheckedCount: grammar.askedCount,
       grammarFindingCount: grammar.findings.length,
-      cachedCount: rows.length - misses.length,
+      cachedCount,
       estimatedCount: fresh.size,
       findingCount: findings.length,
       incomplete,

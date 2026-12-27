@@ -186,7 +186,7 @@ async function notifyFailedRuns(
 }
 
 /** The start of the message. Postgres refuses an emoji cut in half, so what is left of it goes. */
-function excerptOf(error: string): string {
+export function excerptOf(error: string): string {
   return error.slice(0, MAX_ERROR_LENGTH).replace(/[\uD800-\uDBFF]$/, "");
 }
 

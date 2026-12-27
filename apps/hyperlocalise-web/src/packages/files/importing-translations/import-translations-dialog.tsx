@@ -18,6 +18,8 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { LocaleMenu } from "@/components/locale-menu/locale-menu";
 import { FileDropArea, FileRow, filePathInFolder } from "@/components/ui/file-drop-area";
+import type { FileProgress } from "@/components/ui/file-progress";
+import { FileProgressText, isOnItsWay } from "@/components/ui/file-progress-text";
 import { FileKindIcon } from "@/components/ui/file-kind-icon";
 import { FormDialog } from "@/components/ui/form-dialog";
 import { LanguageList } from "@/components/ui/language";
@@ -104,6 +106,8 @@ type ImportTranslationsDialogProps = {
   canApprove?: boolean;
   /** Set while the imports are being started. */
   starting?: Omit<ComponentProps<typeof OperationProgress>, "label"> | null;
+  /** How far each file is, by its key in `TranslationImport`, while `starting` is set. */
+  sending?: ReadonlyMap<string, FileProgress>;
   onImport: (translationImport: TranslationImport) => void;
   /** The imports that were started. The dialog then shows how they go. */
   results: readonly TranslationImportResult[];
@@ -130,6 +134,7 @@ export function ImportTranslationsDialog({
   canBelongTo,
   canApprove = true,
   starting = null,
+  sending,
   onImport,
   results,
   renderEditorLink,
@@ -291,6 +296,11 @@ export function ImportTranslationsDialog({
                   row={row}
                   sourcePaths={sourcePaths}
                   targetLocales={targetLocales}
+                  progress={
+                    isStarting
+                      ? (sending?.get(row.key) ?? { state: "waiting" })
+                      : { state: "picked" }
+                  }
                   disabled={isStarting}
                   onChange={(choice) => updateRow(row.key, choice)}
                   onRemove={() =>
@@ -345,6 +355,7 @@ function ImportFileRowItem({
   row,
   sourcePaths,
   targetLocales,
+  progress,
   disabled,
   onChange,
   onRemove,
@@ -352,6 +363,7 @@ function ImportFileRowItem({
   row: ImportFileRow;
   sourcePaths: readonly string[];
   targetLocales: readonly string[];
+  progress: FileProgress;
   disabled: boolean;
   onChange: (choice: Partial<Pick<ImportFileRow, "sourcePath" | "locale">>) => void;
   onRemove: () => void;
@@ -364,6 +376,7 @@ function ImportFileRowItem({
         file={row.file}
         path={row.path}
         frame="none"
+        progress={progress}
         disabled={disabled}
         onRemove={onRemove}
         problem={rowNeedsChoice(row) ? <RowProblem row={row} /> : null}
@@ -399,7 +412,9 @@ function ImportFileRowItem({
           />
         }
         detail={
-          row.totalUnits && row.translatedUnits !== null ? (
+          isOnItsWay(progress) ? (
+            <FileProgressText size={row.file.size} progress={progress} />
+          ) : row.totalUnits && row.translatedUnits !== null ? (
             <FormattedMessage
               {...(row.countedIn === "strings"
                 ? messages.stringsTranslated

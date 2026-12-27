@@ -57,6 +57,25 @@ func TestEditorCatQueueFindsStringsByCommentText(t *testing.T) {
 	require.Equal(t, 1, total)
 }
 
+func TestEditorCatCommentTextSkipsAddresses(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "translator")
+	fileID := mustEditorCatSourceFile(t, scope, "a.json")
+	keyID := mustEditorCatKey(t, scope, fileID, "asked", "Refund")
+	mustEditorCatComment(t, scope, keyID, "fr", "comment", "unresolved",
+		"[@Mai](mention:user:0b7c) see ![checkout](/api/orgs/acme/files/file_1) and [our site](https://example.com/pricing)")
+	find := func(text string) []string {
+		t.Helper()
+		keys, _ := editorCatSearchQueue(t, api, scope, editorCatCommentTextQuery("a.json", "fr", text).Encode())
+		return keys
+	}
+	for _, shown := range []string{"@mai", "checkout", "pricing"} {
+		require.Equal(t, []string{"asked"}, find(shown), shown)
+	}
+	for _, hidden := range []string{"acme", "files", "mention:"} {
+		require.Empty(t, find(hidden), hidden)
+	}
+}
+
 func TestEditorCatCommentTextSkipsCommentsShownAsQueries(t *testing.T) {
 	api, scope := editorCatTestAPI(t, "translator")
 	fileID := mustEditorCatSourceFile(t, scope, "a.json")

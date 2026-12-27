@@ -28,6 +28,7 @@ import {
   GlobeIcon,
   KeyIcon,
   ShareNetworkIcon,
+  TextboxIcon,
   SlidersHorizontalIcon,
   UserIcon,
 } from "@phosphor-icons/react";
@@ -52,6 +53,7 @@ export const settingsItemIcons = {
   "sign-in": FingerprintIcon,
   "project-templates": ProjectsIcon,
   "job-templates": ArticleIcon,
+  "custom-fields": TextboxIcon,
   "notification-emails": EnvelopeIcon,
   billing: CreditCardIcon,
   "activity-logs": ActivityIcon,
@@ -67,6 +69,7 @@ export const settingsItemMessages = {
   general: messages.general,
   "project-templates": messages.projectTemplates,
   "job-templates": messages.jobTemplates,
+  "custom-fields": messages.customFields,
   "notification-emails": messages.notificationEmails,
   members: messages.members,
   "sign-in": messages.signIn,

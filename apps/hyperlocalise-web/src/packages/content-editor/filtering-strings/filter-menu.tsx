@@ -19,6 +19,8 @@ import {
   CircleDashedIcon,
   ClockCounterClockwiseIcon,
   EyeIcon,
+  HashIcon,
+  RepeatIcon,
   TagIcon,
   TextTIcon,
   TranslateIcon,
@@ -30,6 +32,8 @@ import { observer } from "mobx-react-lite";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
+import { hasOpenShortcutModal, useHotkeys } from "@/hooks/use-hotkeys";
+import { getCatShortcutHotkey } from "@/packages/content-editor/using-shortcuts/keyboard-shortcuts";
 import { personFilterOption } from "@/components/ui/view-toolbar-person-option";
 import { AgentAvatar } from "@/components/unicorn-icon/agent-avatar";
 import { filterNameMessages } from "./filter-names.messages";
@@ -51,6 +55,7 @@ import {
   advancedQueueFilterSupportsLabels,
   advancedQueueFilterSupportsPartialStatuses,
   advancedQueueFilterSupportsScreenshots,
+  advancedQueueFilterSupportsSourceText,
   advancedQueueFilterSupportsUnreviewedScreenshots,
   browserTimeZone,
   contentEditorAdvancedQueueFilterLabelLimit,
@@ -79,6 +84,7 @@ import {
   COMMENT_TEXT_VALUE,
   clearQueueFilterField,
   clearQueueFilters,
+  countQueueFilterFields,
   NO_LABEL_VALUE,
   queueFilterMatch,
   selectedQueueFilterValues,
@@ -458,6 +464,30 @@ function buildFields({
       { value: "asset", label: text(advancedMessages.typeAsset) },
     ],
   });
+  add(advancedQueueFilterSupportsSourceText(providerKind), {
+    id: "repetitions",
+    label: text(messages.repetitions),
+    icon: <RepeatIcon className="size-4" aria-hidden />,
+    choice: "one",
+    operator: "none",
+    secondary: true,
+    options: [
+      { value: "repeated", label: text(messages.repeated) },
+      { value: "not_repeated", label: text(messages.notRepeated) },
+    ],
+  });
+  add(advancedQueueFilterSupportsSourceText(providerKind), {
+    id: "numbers",
+    label: text(messages.numbers),
+    icon: <HashIcon className="size-4" aria-hidden />,
+    choice: "one",
+    operator: "none",
+    secondary: true,
+    options: [
+      { value: "only", label: text(messages.onlyNumbers) },
+      { value: "not_only", label: text(messages.notOnlyNumbers) },
+    ],
+  });
   add(supportsAdvanced && advancedQueueFilterSupportsScreenshots(providerKind), {
     id: "screenshots",
     label: text(advancedMessages.screenshots),
@@ -606,6 +636,22 @@ export const ContentEditorQueueFilterRegistration = observer(
       translatedBy,
     ]);
     useViewToolbarExtension(toolbar, extension);
+
+    const clearFilters = () => {
+      if (countQueueFilterFields(filters) > 0) onChange(clearQueueFilters(filters));
+    };
+    // Also while typing a translation. Without a filter, the key still types nothing on a Mac.
+    useHotkeys(
+      getCatShortcutHotkey("clearFilters"),
+      clearFilters,
+      {
+        enableOnFormTags: true,
+        enableOnContentEditable: true,
+        preventDefault: true,
+        ignoreEventWhen: () => hasOpenShortcutModal(),
+      },
+      [clearFilters],
+    );
 
     if (!translatedBy.wanted) return null;
     return renderTranslatedByOptions?.((options, isLoading) => (

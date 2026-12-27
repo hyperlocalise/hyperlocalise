@@ -10,12 +10,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { UserWeekStart } from "@/lib/database/schema/user-preferences";
 import type { AiUsageDimension } from "@/packages/reports/measuring-work/ai-usage-origins";
 import type {
   RateBasis,
   RatePricing,
   ReportStep,
   ReportUnit,
+  ReportWeekStart,
   TaskAnalysisStatus,
   TaskRunStage,
   TaskStep,
@@ -44,6 +46,8 @@ export type ReportPeriod = {
   previousTo: string;
   interval: "day" | "week";
   hasEarlierData: boolean;
+  /** The day weeks start on, left out for Monday. */
+  weekStart?: ReportWeekStart;
 };
 
 export type ReportSummaryFreshness = { pendingDays: number; oldestMarkedAt: string | null };
@@ -567,6 +571,8 @@ export type DueReportEmail = {
   to: string;
   /** With `id`, names this one email however often it is tried. */
   runAt: string;
+  /** The first day of the week the person chose; missing from a go-svc older than the setting. */
+  weekStart?: UserWeekStart;
   /** The project in `view`; null without one, or when it no longer exists. */
   projectName: string | null;
 };

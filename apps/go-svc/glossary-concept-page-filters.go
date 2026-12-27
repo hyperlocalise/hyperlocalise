@@ -5,10 +5,12 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
-	"github.com/hyperlocalise/hyperlocalise/internal/memoryentries"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
+
+	"github.com/hyperlocalise/hyperlocalise/internal/memoryentries"
 )
 
 type glossaryConceptPageFilters struct {
@@ -209,10 +211,8 @@ func glossaryQueryOneOf(value string, allowed []string) error {
 	if value == "" {
 		return nil
 	}
-	for _, item := range allowed {
-		if value == item {
-			return nil
-		}
+	if slices.Contains(allowed, value) {
+		return nil
 	}
 	return invalidGlossary()
 }

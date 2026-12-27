@@ -11,7 +11,10 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn, screen } from "storybook/test";
+import { expect, fn, screen, waitFor } from "storybook/test";
+
+import { fieldsUsedOn } from "@/packages/custom-fields/defining-fields/custom-field";
+import { customFieldsFixture } from "@/packages/custom-fields/defining-fields/custom-fields.fixture";
 
 import { ProjectDialog } from "./project-dialog";
 import { createEmptyProjectForm, type ProjectTemplateChoice } from "./project-form";
@@ -96,5 +99,33 @@ export const MissingFields: Story = {
     await userEvent.click(await screen.findByRole("button", { name: "Create project" }));
     await screen.findByText("Select at least one valid target language.");
     await expect(args.onSubmit).not.toHaveBeenCalled();
+  },
+};
+
+/** The project is not made while a required field is empty. */
+export const WithFields: Story = {
+  args: {
+    initialValues: {
+      ...createEmptyProjectForm(),
+      name: "Marketing site launch",
+      sourceLocale: "en-US",
+      targetLocales: ["fr-FR"],
+    },
+    fields: fieldsUsedOn(customFieldsFixture, "project"),
+  },
+  play: async ({ args, userEvent }) => {
+    const create = await screen.findByRole("button", { name: "Create project" });
+    await userEvent.click(create);
+    await waitFor(() => expect(screen.getByText("Choose one.")).toBeVisible());
+    await expect(args.onSubmit).not.toHaveBeenCalled();
+    const picker = screen.getByRole("button", { name: /^Client/ });
+    await expect(picker).toHaveFocus();
+    await userEvent.click(picker);
+    await userEvent.click(await screen.findByRole("option", { name: "Northwind" }));
+    await userEvent.click(create);
+    const [client] = customFieldsFixture;
+    await expect(args.onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ customFields: { [client!.id]: client!.options[0]!.id } }),
+    );
   },
 };

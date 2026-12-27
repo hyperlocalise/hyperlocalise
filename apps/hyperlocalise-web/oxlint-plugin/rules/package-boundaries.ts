@@ -40,7 +40,7 @@ const FOUNDATION = [
   /^src\/components\/locale-menu\//,
   /^src\/components\/projects-menu\//,
   /^src\/components\/people-menu\//,
-  /^src\/hooks\/use-(action|after-reload|bulk-run|hotkeys|is-mac|mobile|range-selection|removed-row|stable-set)$/,
+  /^src\/hooks\/use-(action|after-reload|bulk-run|file-progress|hotkeys|is-mac|mobile|range-selection|removed-row|stable-set)$/,
   /^src\/lib\/primitives\//,
   // The `lang` of a text, and which languages need it larger.
   /^src\/lib\/i18n\/content-language$/,
@@ -55,6 +55,8 @@ const FOUNDATION = [
   /^src\/lib\/projects\/pretranslation-policy$/,
   // Which folders and language file paths a content sync takes, by the same rules as the server.
   /^src\/lib\/agents\/content-sync\/content-sync-(paths|types)$/,
+  // Which emoji the agent may put on a message, shared with the tool that offers them.
+  /^src\/lib\/agent-contracts\/agent-reaction$/,
   // Which addresses from outside are safe to link to.
   /^src\/lib\/security\/safe-external-url$/,
   // The text of a message, also where there is no page around it.

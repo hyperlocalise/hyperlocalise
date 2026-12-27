@@ -4,6 +4,7 @@ import (
 	"net/url"
 	"path"
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -94,12 +95,7 @@ func (r *resolver) resolve(raw, from, baseDir string, allowed []fileKind, allowF
 }
 
 func kindAllowed(kind fileKind, allowed []fileKind) bool {
-	for _, candidate := range allowed {
-		if candidate == kind {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(allowed, kind)
 }
 
 // describeURL names an external URL in a warning without echoing all of it: data URLs

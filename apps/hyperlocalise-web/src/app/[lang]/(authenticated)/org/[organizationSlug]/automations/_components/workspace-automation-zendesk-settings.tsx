@@ -10,30 +10,29 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useMemo, type ReactNode } from "react";
+import { useMemo } from "react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
+import { FolderIcon } from "@phosphor-icons/react";
 
-import { Checkbox } from "@/components/ui/checkbox";
-import { Label } from "@/components/ui/label";
 import { Box } from "@/components/ui/layout/box";
-import { Row } from "@/components/ui/layout/row";
-import { Rows } from "@/components/ui/layout/rows";
-import { List, ListItem } from "@/components/ui/list";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { Spinner } from "@/components/ui/spinner";
 import { Text } from "@/components/ui/typography";
-import { Language } from "@/components/ui/language";
+import { Rows } from "@/components/ui/layout/rows";
 import type {
   WorkspaceAutomationFieldErrors,
   WorkspaceAutomationFormState,
 } from "@/lib/agents/workspace-automation-view-model";
 import type { ZendeskConnectionSummary } from "@/lib/zendesk/types";
 import { mapProjectLocalesToZendesk, type ZendeskLocaleTarget } from "@/lib/zendesk/zendesk-locale";
+import { OptionCheckbox, OptionRow, OptionSection } from "@/components/ui/option-row";
 import { ConnectionField } from "@/packages/automations/choosing-content/connection-field";
 import { ExistingTranslationsField } from "@/packages/automations/choosing-content/existing-translations-field";
+import { ContentPicker } from "@/packages/automations/choosing-content/content-picker";
+import { LanguageMatches } from "@/packages/automations/choosing-content/language-matches";
+import { choosingContentMessages } from "@/packages/automations/choosing-content/choosing-content.messages";
 
 import { useZendeskContent } from "./use-zendesk-tool";
 import { connectorSettingsMessages } from "./workspace-automation-connector-settings.messages";
+import { toolValuesMessages } from "./workspace-automation-tool-values.messages";
 
 const SKIPPED_LABELS: Record<
   NonNullable<ZendeskLocaleTarget["skippedReason"]>,
@@ -43,6 +42,19 @@ const SKIPPED_LABELS: Record<
   target_locale_shared: connectorSettingsMessages.sharedZendeskLanguage,
   target_locale_is_source: connectorSettingsMessages.sharedZendeskLanguage,
 };
+
+const SEND_BACK_OPTIONS = [
+  {
+    field: "zendeskPublishTranslations",
+    label: connectorSettingsMessages.zendeskPublish,
+    hint: connectorSettingsMessages.zendeskPublishHint,
+  },
+  {
+    field: "zendeskOverwriteRemoteChanges",
+    label: connectorSettingsMessages.zendeskOverwrite,
+    hint: connectorSettingsMessages.zendeskOverwriteHint,
+  },
+] as const;
 
 export function WorkspaceAutomationZendeskSettings({
   organizationSlug,
@@ -82,177 +94,117 @@ export function WorkspaceAutomationZendeskSettings({
     [helpCenter, projectSourceLocale, projectTargetLocales],
   );
 
-  function toggleSection(sectionId: string) {
-    const selected = form.zendeskSectionIds;
-    onChange({
-      ...form,
-      zendeskSectionIds: selected.includes(sectionId)
-        ? selected.filter((id) => id !== sectionId)
-        : [...selected, sectionId],
-    });
-  }
-
-  /** What stands in for the sections or languages until the help center has loaded. */
-  function renderHelpCenter(loading: MessageDescriptor, content: () => ReactNode) {
-    if (!selectedConnection) {
-      return (
-        <Text size="small" tone="subtle">
-          <FormattedMessage {...connectorSettingsMessages.selectConnectionFirst} />
-        </Text>
-      );
-    }
-    if (helpCenterQuery.isPending) {
-      return (
-        <Row spacing="1u" alignY="center" textSize="small" textTone="subtle">
-          <Spinner />
-          <FormattedMessage {...loading} />
-        </Row>
-      );
-    }
-    return helpCenterQuery.isError ? null : content();
-  }
-
   return (
     <Rows spacing="2u">
-      <ConnectionField
-        id="zendesk-connection"
-        value={form.zendeskConnectionId}
-        connections={connections}
-        placeholder={intl.formatMessage(connectorSettingsMessages.selectZendeskConnection)}
-        emptyHint={<FormattedMessage {...connectorSettingsMessages.connectZendeskFirst} />}
-        error={errors.zendeskConnectionId}
-        loadError={
-          helpCenterQuery.isError ? (
-            <FormattedMessage {...connectorSettingsMessages.zendeskLoadError} />
-          ) : null
-        }
-        disabled={!zendeskConnected}
-        onChange={(connectionId) =>
-          onChange({ ...form, zendeskConnectionId: connectionId, zendeskSectionIds: [] })
-        }
-      />
-
-      <Rows spacing="1u">
-        <Label>
-          <FormattedMessage {...connectorSettingsMessages.zendeskSections} />
-        </Label>
-        {renderHelpCenter(connectorSettingsMessages.loadingZendeskSections, () =>
-          helpCenter?.sections.length ? (
-            <ScrollArea overscroll="contain" maxHeight="small" frame="outline">
-              <Box display="flex" flexDirection="column" spacing="1u" padding="1.5u">
-                {helpCenter.sections.map((section) => (
-                  <label key={section.id} className="flex items-center gap-2 text-sm">
-                    <Checkbox
-                      checked={form.zendeskSectionIds.includes(section.id)}
-                      onCheckedChange={() => toggleSection(section.id)}
-                    />
-                    <Text tagName="span" lineClamp={1} size="inherit">
-                      {section.name}{" "}
-                      {section.categoryName ? (
-                        <Text tagName="span" tone="subtle" size="inherit">
-                          ({section.categoryName})
-                        </Text>
-                      ) : null}
-                    </Text>
-                  </label>
-                ))}
-              </Box>
-            </ScrollArea>
-          ) : (
-            <Text size="small" tone="subtle">
+      <OptionSection title={<FormattedMessage {...choosingContentMessages.whatComesIn} />}>
+        <ConnectionField
+          value={form.zendeskConnectionId}
+          connections={connections}
+          placeholder={intl.formatMessage(connectorSettingsMessages.selectZendeskConnection)}
+          emptyHint={<FormattedMessage {...connectorSettingsMessages.connectZendeskFirst} />}
+          error={
+            helpCenterQuery.isError ? (
+              <FormattedMessage {...connectorSettingsMessages.zendeskLoadError} />
+            ) : (
+              errors.zendeskConnectionId
+            )
+          }
+          disabled={!zendeskConnected}
+          onChange={(zendeskConnectionId) =>
+            onChange({ ...form, zendeskConnectionId, zendeskSectionIds: [] })
+          }
+        />
+        <ContentPicker
+          label={intl.formatMessage(connectorSettingsMessages.zendeskSections)}
+          icon={<FolderIcon />}
+          hint={<FormattedMessage {...connectorSettingsMessages.zendeskSectionsHint} />}
+          unavailable={
+            !selectedConnection ? (
+              <FormattedMessage {...connectorSettingsMessages.selectConnectionFirst} />
+            ) : helpCenter?.sections.length === 0 ? (
               <FormattedMessage {...connectorSettingsMessages.noZendeskSections} />
-            </Text>
-          ),
-        )}
-        <Text size="small" tone="subtle">
-          <FormattedMessage {...connectorSettingsMessages.zendeskSectionsHint} />
-        </Text>
-      </Rows>
-
-      <SettingCheckbox
-        label={connectorSettingsMessages.zendeskIncludeDrafts}
-        checked={form.zendeskIncludeDrafts}
-        onChange={(checked) => onChange({ ...form, zendeskIncludeDrafts: checked })}
-      />
-
-      <Rows spacing="1u">
-        <Label>
-          <FormattedMessage {...connectorSettingsMessages.languages} />
-        </Label>
-        {renderHelpCenter(connectorSettingsMessages.loadingLanguages, () =>
-          mapping && !mapping.sourceLocale ? (
-            <Text size="small" tone="critical">
+            ) : null
+          }
+          loading={helpCenterQuery.isPending}
+          items={(helpCenter?.sections ?? []).map(({ id, name, categoryName }) => ({
+            id,
+            name,
+            detail: categoryName ?? undefined,
+          }))}
+          selectedIds={form.zendeskSectionIds}
+          emptyLabel={intl.formatMessage(toolValuesMessages.allSections)}
+          disabled={!zendeskConnected}
+          onChange={(zendeskSectionIds) => onChange({ ...form, zendeskSectionIds })}
+        />
+        <OptionRow label={<FormattedMessage {...choosingContentMessages.drafts} />}>
+          <OptionCheckbox
+            checked={form.zendeskIncludeDrafts}
+            onCheckedChange={(zendeskIncludeDrafts) => onChange({ ...form, zendeskIncludeDrafts })}
+          >
+            <FormattedMessage {...connectorSettingsMessages.zendeskIncludeDrafts} />
+          </OptionCheckbox>
+        </OptionRow>
+      </OptionSection>
+      <OptionSection title={<FormattedMessage {...choosingContentMessages.languagesTitle} />}>
+        <LanguageMatches
+          matches={(mapping?.targets ?? []).map((target) =>
+            target.zendeskLocale === null
+              ? {
+                  locale: target.projectLocale,
+                  problem: intl.formatMessage(SKIPPED_LABELS[target.skippedReason]),
+                }
+              : { locale: target.projectLocale, match: target.zendeskLocale },
+          )}
+          hint={<FormattedMessage {...connectorSettingsMessages.zendeskLanguagesHint} />}
+          error={
+            mapping && !mapping.sourceLocale ? (
               <FormattedMessage {...connectorSettingsMessages.zendeskSourceMissing} />
-            </Text>
-          ) : mapping?.targets.length ? (
-            <List size="small" tone="subtle" spacing="0.5u">
-              {mapping.targets.map((target) => (
-                <ListItem key={target.projectLocale}>
-                  <Language locale={target.projectLocale} />
-                  {" → "}
-                  {target.zendeskLocale === null
-                    ? intl.formatMessage(SKIPPED_LABELS[target.skippedReason])
-                    : target.zendeskLocale}
-                </ListItem>
-              ))}
-            </List>
-          ) : (
-            <Text size="small" tone="subtle">
+            ) : null
+          }
+          loading={
+            selectedConnection && helpCenterQuery.isPending ? (
+              <FormattedMessage {...connectorSettingsMessages.loadingLanguages} />
+            ) : null
+          }
+          unavailable={
+            !selectedConnection ? (
+              <FormattedMessage {...connectorSettingsMessages.selectConnectionFirst} />
+            ) : mapping?.sourceLocale && mapping.targets.length === 0 ? (
               <FormattedMessage {...connectorSettingsMessages.pickProjectWithTargets} />
-            </Text>
-          ),
-        )}
-        <Text size="small" tone="subtle">
-          <FormattedMessage {...connectorSettingsMessages.zendeskLanguagesHint} />
-        </Text>
-      </Rows>
-
-      <ExistingTranslationsField
-        id="zendesk-existing-translation-policy"
-        label={<FormattedMessage {...connectorSettingsMessages.existingZendeskTranslations} />}
-        hint={<FormattedMessage {...connectorSettingsMessages.existingZendeskTranslationsHint} />}
-        value={form.zendeskExistingTranslationPolicy}
-        onChange={(policy) => onChange({ ...form, zendeskExistingTranslationPolicy: policy })}
-      />
-
-      <SettingCheckbox
-        label={connectorSettingsMessages.zendeskPublish}
-        hint={connectorSettingsMessages.zendeskPublishHint}
-        checked={form.zendeskPublishTranslations}
-        onChange={(checked) => onChange({ ...form, zendeskPublishTranslations: checked })}
-      />
-      <SettingCheckbox
-        label={connectorSettingsMessages.zendeskOverwrite}
-        hint={connectorSettingsMessages.zendeskOverwriteHint}
-        checked={form.zendeskOverwriteRemoteChanges}
-        onChange={(checked) => onChange({ ...form, zendeskOverwriteRemoteChanges: checked })}
-      />
-    </Rows>
-  );
-}
-
-function SettingCheckbox({
-  label,
-  hint,
-  checked,
-  onChange,
-}: {
-  label: MessageDescriptor;
-  hint?: MessageDescriptor;
-  checked: boolean;
-  onChange: (checked: boolean) => void;
-}) {
-  return (
-    <Rows spacing="1u">
-      <label className="flex items-center gap-2 text-sm">
-        <Checkbox checked={checked} onCheckedChange={(next) => onChange(next === true)} />
-        <FormattedMessage {...label} />
-      </label>
-      {hint ? (
-        <Text size="small" tone="subtle">
-          <FormattedMessage {...hint} />
-        </Text>
-      ) : null}
+            ) : null
+          }
+        />
+      </OptionSection>
+      <OptionSection
+        title={<FormattedMessage {...choosingContentMessages.whenTranslationExists} />}
+      >
+        <ExistingTranslationsField
+          hint={<FormattedMessage {...connectorSettingsMessages.existingZendeskTranslationsHint} />}
+          value={form.zendeskExistingTranslationPolicy}
+          onChange={(zendeskExistingTranslationPolicy) =>
+            onChange({ ...form, zendeskExistingTranslationPolicy })
+          }
+        />
+        <OptionRow label={<FormattedMessage {...choosingContentMessages.sendingBack} />}>
+          <Rows spacing="1u">
+            {SEND_BACK_OPTIONS.map(({ field, label, hint }) => (
+              <Rows key={field} spacing="0">
+                <OptionCheckbox
+                  checked={form[field]}
+                  onCheckedChange={(checked) => onChange({ ...form, [field]: checked })}
+                >
+                  <FormattedMessage {...label} />
+                </OptionCheckbox>
+                <Box paddingX="1u">
+                  <Text size="xsmall" tone="subtle" wrapStyle="pretty">
+                    <FormattedMessage {...hint} />
+                  </Text>
+                </Box>
+              </Rows>
+            ))}
+          </Rows>
+        </OptionRow>
+      </OptionSection>
     </Rows>
   );
 }

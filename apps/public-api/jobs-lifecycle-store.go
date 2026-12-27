@@ -8,6 +8,7 @@ import (
 	"log/slog"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/authz"
+	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/joblifecycle"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativejob"
 	"github.com/jackc/pgx/v5"
 )
@@ -202,7 +203,16 @@ func (s *postgresStore) transitionJob(ctx context.Context, actor principal, jobI
 			return errJobActionUnavailable
 		}
 
-		outcome, err := json.Marshal(t.Outcome)
+		values := map[string]any{}
+		for key, value := range t.Outcome {
+			values[key] = value
+		}
+		if t.ToStatus == "cancelled" {
+			if err := joblifecycle.KeepFilesOnCancel(ctx, tx, jobID, values); err != nil {
+				return err
+			}
+		}
+		outcome, err := json.Marshal(values)
 		if err != nil {
 			return fmt.Errorf("marshal job outcome: %w", err)
 		}
@@ -265,7 +275,7 @@ func (s *postgresStore) transitionJob(ctx context.Context, actor principal, jobI
 // after_job_id forward, and records each one as a cancel does. It returns their ids.
 func cancelLaterJobs(ctx context.Context, tx pgx.Tx, actor principal, jobID string) ([]string, error) {
 	outcome, err := json.Marshal(map[string]string{
-		"code": "cancelled_with_earlier_step", "message": "Cancelled with a task it came after",
+		"code": "cancelled_with_earlier_step", "message": "Cancelled with a job it came after",
 	})
 	if err != nil {
 		return nil, fmt.Errorf("marshal job outcome: %w", err)

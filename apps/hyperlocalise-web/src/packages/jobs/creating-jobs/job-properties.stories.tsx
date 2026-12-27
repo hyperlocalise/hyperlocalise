@@ -77,10 +77,8 @@ export const Disabled: Story = { args: { disabled: true } };
 /** Each choice in a menu says what it does. */
 export const ChooseATaskType: Story = {
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: /^Task type:/ }));
+    await userEvent.click(canvas.getByRole("button", { name: /^Job type:/ }));
     await userEvent.click(await screen.findByRole("option", { name: /^Proofread/ }));
-    await expect(canvas.getByRole("button", { name: /^Task type:/ })).toHaveTextContent(
-      "Proofread",
-    );
+    await expect(canvas.getByRole("button", { name: /^Job type:/ })).toHaveTextContent("Proofread");
   },
 };

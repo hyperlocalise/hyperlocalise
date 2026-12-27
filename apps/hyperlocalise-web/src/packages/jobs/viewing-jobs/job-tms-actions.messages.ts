@@ -30,8 +30,8 @@ export const jobTmsActionsMessages = defineMessages({
   },
   deleting: {
     defaultMessage: "Deleting…",
-    id: "puXgWXUT2y",
-    description: "Button label while deleting a live provider task",
+    id: "8iYpnx47+D",
+    description: "Button label while deleting a live provider job",
   },
   deleteTask: {
     defaultMessage: "Delete task",

@@ -13,6 +13,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/harmoniagateway"
 	"github.com/hyperlocalise/hyperlocalise/internal/harmoniaservice"
 	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	pb "github.com/hyperlocalise/hyperlocalise/proto/harmonia/v1"
 	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/require"
@@ -86,7 +87,7 @@ func TestHarmoniaSaveMatchesREST(t *testing.T) {
 	tx, err := f.scope.Pool.Begin(ctx)
 	require.NoError(t, err)
 	defer func() { _ = tx.Rollback(ctx) }()
-	api := editorCatAPI{editorCatCore: editorCatCore{Pool: tx}}
+	api := editorCatAPI{Pool: tx}
 	actor := editorCatActor{UserID: f.scope.UserID, OrganizationID: f.scope.OrganizationID, Role: "admin"}
 	project := editorCatProject{ID: f.scope.ProjectID, Source: "native"}
 	body := `{"sourcePath":"` + f.path + `","externalStringId":"` + f.keyID + `","targetLocale":"fr","text":"Bonjour"}`
@@ -235,7 +236,7 @@ func TestHarmoniaGroupSaveUndoesAsOneOperation(t *testing.T) {
         where translation_key_id=any($1::uuid[])`, []string{f.keyID, copyID}).Scan(&operations, &revisions, &operationID))
 	require.Equal(t, []int{1, 2}, []int{operations, revisions})
 
-	api := editorCatAPI{editorCatCore: editorCatCore{Pool: f.scope.Pool}}
+	api := editorCatAPI{Pool: f.scope.Pool}
 	actor := editorCatActor{UserID: f.scope.UserID, OrganizationID: f.scope.OrganizationID, Role: "admin"}
 	r := httptest.NewRequest("POST", "/", nil)
 	r.SetPathValue("operationId", operationID)
@@ -305,4 +306,26 @@ func TestHarmoniaMutationLogs(t *testing.T) {
 	require.Equal(t, float64(1), rejected["current_version"])
 	require.Equal(t, true, lines[2]["replayed"])
 	require.Equal(t, true, lines[3]["replayed"])
+}
+
+// Each trip holds one of the few database connections, so the number of saves a node can take at once
+// depends on how many a save makes.
+func TestHarmoniaSaveMakesFewRoundTrips(t *testing.T) {
+	f := newTaskFixture(t, "admin")
+	pool, statements := testenv.PoolWithConnections(t, 1)
+	m := harmoniaservice.Mutator{Pool: pool, Membership: f.scope.Membership("admin")}
+	save := func(text string, counter uint64, base int64) (*pb.Applied, int) {
+		var applied *pb.Applied
+		used := statements.During(func() {
+			result, err := m.Push(t.Context(), f.identity(), &pb.ClientInfo{ClientId: "laptop"},
+				&pb.Push{Mutations: []*pb.Mutation{syncSave(f.keyID, text, counter, base)}})
+			require.NoError(t, err)
+			applied = result.Results[0].GetApplied()
+			require.NotNil(t, applied, result.String())
+		})
+		return applied, used.RoundTrips
+	}
+	first, _ := save("Bonjour", 1, 0)
+	_, trips := save("Salut", 2, first.GetVersion())
+	require.LessOrEqual(t, trips, 22)
 }

@@ -955,6 +955,9 @@ func updateReconciledGlossaryTerm(
 		return existing, nil, nil
 	}
 	updated, err := scanGlossaryTerm(db.QueryRow(ctx, `update glossary_terms as t set locale=$4, term=$5, source_term=$5, target_term=$5, description=$6, note=$7, part_of_speech=$8, gender=$9, term_type=$10, url=$11, lemma=$12, pronunciation=$13, status=$14, case_sensitive=$15, forbidden=$16, modified_by_user_id=$17, include_word_forms=$18, version=version+1, updated_at=now() where id=$1 and concept_id=$2 and glossary_id=$3 and archived_at is null returning `+glossaryTermColumns, existing.ID, existing.ConceptID, g.ID, locale, text, description, note, pos, gender, termType, urlVal, lemma, pronunciation, status, caseSensitive, forbidden, userID, includeWordForms), g.SourceLocale)
+	if isUniqueViolation(err) {
+		return existing, nil, glossaryFailure(409, "duplicate_glossary_concept_term", "This concept already has this term in this language")
+	}
 	return updated, changes, err
 }
 

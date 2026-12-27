@@ -290,7 +290,7 @@ function mtpeOnUpload(options: VisualWorkflowTemplateOptions) {
       },
       notifySlack(
         "notify_slack",
-        `{{ trigger.count }} files are being translated with AI. {{ nodes.create_task.count }} post-edit tasks open when it is done:\n${TASK_LINES}`,
+        `{{ trigger.count }} files are being translated with AI. {{ nodes.create_task.count }} post-edit jobs open when it is done:\n${TASK_LINES}`,
         [3, 0],
       ),
     ],
@@ -366,7 +366,7 @@ function tepOnUpload(options: VisualWorkflowTemplateOptions) {
       ),
       notifySlack(
         "notify_slack",
-        `{{ trigger.count }} files are ready for translation. Translate, edit and proofread tasks are open to claim:\n${TASK_LINES}`,
+        `{{ trigger.count }} files are ready for translation. Translate, edit and proofread jobs are open to claim:\n${TASK_LINES}`,
         [4, 0],
       ),
     ],
@@ -461,7 +461,7 @@ function reviewDoneQa(options: VisualWorkflowTemplateOptions) {
       },
       notifySlack(
         "notify_slack",
-        "A review task is done and its translations passed QA ({{ nodes.run_qa.warningCount }} warnings). They are ready to ship.",
+        "A review job is done and its translations passed QA ({{ nodes.run_qa.warningCount }} warnings). They are ready to ship.",
         [3, 0],
       ),
       {
@@ -482,7 +482,7 @@ function reviewDoneQa(options: VisualWorkflowTemplateOptions) {
       },
       notifySlack(
         "notify_slack_2",
-        "QA found {{ nodes.run_qa.errorCount }} errors in a finished review task. It went back to the reviewer to fix.",
+        "QA found {{ nodes.run_qa.errorCount }} errors in a finished review job. It went back to the reviewer to fix.",
         [4, 1],
       ),
     ],
@@ -579,7 +579,7 @@ function aiTranslateQaGate(options: VisualWorkflowTemplateOptions) {
       },
       notifySlack(
         "notify_slack_2",
-        "{{ trigger.sourcePath }} is translated with AI and needs human review ({{ nodes.run_qa.reviewSegmentCount }} segments flagged by the quality estimate, {{ nodes.run_qa.errorCount }} QA errors). Review tasks are assigned for {{ nodes.for_each.count }} languages.",
+        "{{ trigger.sourcePath }} is translated with AI and needs human review ({{ nodes.run_qa.reviewSegmentCount }} segments flagged by the quality estimate, {{ nodes.run_qa.errorCount }} QA errors). Review jobs are assigned for {{ nodes.for_each.count }} languages.",
         [7, 1],
       ),
       notifySlack(

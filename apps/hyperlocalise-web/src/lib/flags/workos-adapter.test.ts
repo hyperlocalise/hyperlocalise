@@ -16,6 +16,7 @@ import type { IntlShape } from "react-intl";
 
 import { buildGlobalNavigationGroups } from "@/components/app-shell/navigation-config";
 import {
+  DISABLED_WORKSPACE_FEATURE_FLAGS,
   WORKSPACE_AUTOMATIONS_FLAG,
   WORKSPACE_KNOWLEDGE_FLAG,
 } from "@/lib/flags/workos-flag-entities";
@@ -223,6 +224,7 @@ describe("annotateNavigationByWorkspaceFlags", () => {
       queriesBoard: false,
       domainSearchData: false,
       glossarySearch: false,
+      uxAudit: false,
     });
 
     const queriesItem = annotated
@@ -244,6 +246,17 @@ describe("annotateNavigationByWorkspaceFlags", () => {
     expect(automationsItem?.preview).toBe(true);
   });
 
+  it("leaves UX audit out until its flag is on", () => {
+    const groups = buildGlobalNavigationGroups("acme", intl);
+    const labels = (uxAudit: boolean) =>
+      annotateNavigationByWorkspaceFlags(groups, { ...DISABLED_WORKSPACE_FEATURE_FLAGS, uxAudit })
+        .flatMap((group) => group.items)
+        .map((item) => item.label);
+
+    expect(labels(false)).not.toContain("UX audit");
+    expect(labels(true)).toContain("UX audit");
+  });
+
   it("clears preview badges when workspace flags are enabled", () => {
     const groups = buildGlobalNavigationGroups("acme", intl);
     const annotated = annotateNavigationByWorkspaceFlags(groups, {
@@ -256,6 +269,7 @@ describe("annotateNavigationByWorkspaceFlags", () => {
       queriesBoard: true,
       domainSearchData: true,
       glossarySearch: true,
+      uxAudit: true,
     });
 
     const flaggedItems = annotated
@@ -279,6 +293,7 @@ describe("filterNavigationByWorkspaceFlags", () => {
       queriesBoard: false,
       domainSearchData: false,
       glossarySearch: false,
+      uxAudit: false,
     });
 
     const itemLabels = filtered.flatMap((group) => group.items.map((item) => item.label));
@@ -306,6 +321,7 @@ describe("filterNavigationByWorkspaceFlags", () => {
       queriesBoard: true,
       domainSearchData: true,
       glossarySearch: true,
+      uxAudit: true,
     });
 
     const itemLabels = filtered.flatMap((group) => group.items.map((item) => item.label));
@@ -332,6 +348,7 @@ describe("groupPreviewNavigationGroups", () => {
       queriesBoard: false,
       domainSearchData: false,
       glossarySearch: false,
+      uxAudit: false,
     });
     const grouped = groupPreviewNavigationGroups(groups, "Try");
 
@@ -364,6 +381,7 @@ describe("groupPreviewNavigationGroups", () => {
       queriesBoard: true,
       domainSearchData: true,
       glossarySearch: true,
+      uxAudit: true,
     });
     const grouped = groupPreviewNavigationGroups(groups, "Try");
 

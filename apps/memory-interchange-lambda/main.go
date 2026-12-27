@@ -4,9 +4,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryinterchange"
 	"log/slog"
 	"os"
+	"runtime/debug"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -15,6 +16,7 @@ import (
 	"github.com/aws/aws-lambda-go/lambda"
 	"github.com/aws/aws-sdk-go-v2/config"
 	awssecretsmanager "github.com/aws/aws-sdk-go-v2/service/secretsmanager"
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryinterchange"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore/s3compat"
 	secretstore "github.com/hyperlocalise/hyperlocalise/internal/secretsmanager"
@@ -50,6 +52,11 @@ const (
 	databaseConnectionTimeout     = 5 * time.Second
 	databaseInitializationTimeout = 10 * time.Second
 	interchangeTimeout            = 14 * time.Minute
+	// saveFailureTime is what a run leaves of the function's time, so that a run that took too long
+	// can still be marked as failed.
+	saveFailureTime = 15 * time.Second
+	// maxReceives matches the queue's max_receive_count: nothing delivers the message after that.
+	maxReceives = 5
 )
 
 func (h *memoryInterchangeHandler) Handle(ctx context.Context, event events.SQSEvent) (batchResponse, error) {
@@ -83,8 +90,15 @@ func (h *memoryInterchangeHandler) interchangeRecord(ctx context.Context, pool *
 
 	runCtx, cancel := context.WithTimeout(ctx, interchangeTimeout)
 	defer cancel()
+	if deadline, ok := ctx.Deadline(); ok {
+		runCtx, cancel = context.WithDeadline(runCtx, deadline.Add(-saveFailureTime))
+		defer cancel()
+	}
 	outcome, err := processMemoryInterchangeRun(runCtx, pool, h.objects, message)
 	if err != nil {
+		if lambdalog.ReceiveCount(record) >= maxReceives && !isPermanentMemoryInterchangeFailure(err) {
+			giveUpMemoryInterchangeRun(ctx, pool, message.AttemptID, err)
+		}
 		return runFailure(err)
 	}
 	switch outcome {
@@ -188,8 +202,18 @@ func newRegistry(ctx context.Context) (*objectstore.Registry, error) {
 	return objectstore.NewRegistry(location, map[string]objectstore.Store{location: store})
 }
 
+// limitMemory makes Go free memory before the function reaches its limit, where Lambda would kill it.
+// Reading a large file otherwise lets the heap grow to twice what is in use. megabytes is what
+// Lambda gives the function; a tenth stays free for memory that Go does not count.
+func limitMemory(megabytes string) {
+	if limit, err := strconv.ParseInt(megabytes, 10, 64); err == nil && limit > 0 {
+		debug.SetMemoryLimit(limit << 20 / 10 * 9)
+	}
+}
+
 func main() {
 	logger := lambdalog.Setup("memory-interchange-lambda")
+	limitMemory(os.Getenv("AWS_LAMBDA_FUNCTION_MEMORY_SIZE"))
 	secretConfig, err := secretstore.ConfigFromEnv()
 	if err != nil {
 		lambdalog.Fatal("load_secret_configuration", err)

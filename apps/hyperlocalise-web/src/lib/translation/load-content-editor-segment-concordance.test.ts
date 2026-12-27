@@ -33,6 +33,7 @@ vi.mock("@/lib/providers/capabilities/live-concordance", () => ({
 
 import { err, ok } from "@/lib/primitives/result/results";
 import { TmsProviderLiveError } from "@/lib/providers/jobs/tms-provider-live-error";
+import { defaultProjectIcon } from "@/packages/projects/choosing-project-icons/project-icon";
 import { loadContentEditorSegmentConcordance } from "./content-editor-core";
 
 describe("loadContentEditorSegmentConcordance", () => {
@@ -165,6 +166,8 @@ describe("loadContentEditorSegmentConcordance", () => {
         id: "7:c1",
         glossaryId: "7",
         glossaryName: "Product terms",
+        // The automatic icon the glossary has in the list of glossaries.
+        glossaryIcon: defaultProjectIcon("crowdin:glossary:7"),
         glossaryUrl: "/org/test-glossary/glossaries/crowdin:glossary:7",
         conceptUrl: "/org/test-glossary/glossaries/crowdin:glossary:7/concepts/c1",
         primaryTerm: "workspace",

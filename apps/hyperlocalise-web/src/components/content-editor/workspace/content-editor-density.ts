@@ -54,6 +54,12 @@ export const CONTENT_EDITOR_TM_MATCH_COLUMN_STORAGE_KEY = "content-editor-tm-mat
 export const CONTENT_EDITOR_SCREENSHOT_COLUMN_STORAGE_KEY = "content-editor-screenshot-column:v1";
 
 /**
+ * This browser's choice to show the strings before and after each string of a filtered list. Off by
+ * default.
+ */
+export const CONTENT_EDITOR_NEARBY_STRINGS_STORAGE_KEY = "content-editor-nearby-strings:v1";
+
+/**
  * Where the "try Compact rows" card was remembered before the guidance store
  * (`density_prompt`), which still counts it as seen.
  */
@@ -123,6 +129,14 @@ export function writeContentEditorScreenshotColumn(show: boolean) {
   writeBrowserLocalStorageItem(CONTENT_EDITOR_SCREENSHOT_COLUMN_STORAGE_KEY, String(show));
 }
 
+export function readContentEditorNearbyStrings(): boolean {
+  return readBrowserLocalStorageItem(CONTENT_EDITOR_NEARBY_STRINGS_STORAGE_KEY) === "true";
+}
+
+export function writeContentEditorNearbyStrings(show: boolean) {
+  writeBrowserLocalStorageItem(CONTENT_EDITOR_NEARBY_STRINGS_STORAGE_KEY, String(show));
+}
+
 /** This browser's choice to mark ordinary spaces and line breaks in the texts. Off by default. */
 export const CONTENT_EDITOR_SHOW_SPACES_STORAGE_KEY = "content-editor-show-spaces:v1";
 
@@ -155,4 +169,15 @@ export function readContentEditorChangesBaseline(): ContentEditorChangesBaseline
 
 export function writeContentEditorChangesBaseline(baseline: ContentEditorChangesBaseline) {
   writeBrowserLocalStorageItem(CONTENT_EDITOR_CHANGES_BASELINE_STORAGE_KEY, baseline);
+}
+
+/** This browser's choice to show each string's context note in its row. Off by default. */
+export const CONTENT_EDITOR_CONTEXT_NOTES_STORAGE_KEY = "content-editor-context-notes:v1";
+
+export function readContentEditorContextNotes(): boolean {
+  return readBrowserLocalStorageItem(CONTENT_EDITOR_CONTEXT_NOTES_STORAGE_KEY) === "true";
+}
+
+export function writeContentEditorContextNotes(show: boolean) {
+  writeBrowserLocalStorageItem(CONTENT_EDITOR_CONTEXT_NOTES_STORAGE_KEY, String(show));
 }

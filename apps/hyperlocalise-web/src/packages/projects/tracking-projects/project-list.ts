@@ -12,6 +12,7 @@
  */
 import type { ComponentProps, ReactElement } from "react";
 
+import type { CustomFieldValues } from "@/packages/custom-fields/defining-fields/custom-field";
 import type { ProjectIcon } from "@/packages/projects/choosing-project-icons/project-icon";
 
 /** One project in the list, ours or a TMS's. */
@@ -48,8 +49,12 @@ export type ProjectListRow = {
   icon?: ProjectIcon | null;
   /** When the whole project is due, as ISO. Native projects only. */
   dueAt?: string | null;
+  /** The person keeps it at the top of their own list. */
+  isPinned?: boolean;
   /** True once the project has strings, translations or source files; the source locale is fixed. */
   sourceLocaleLocked?: boolean;
+  /** Values of the workspace's own fields, by field ID. Native projects only. */
+  customFieldValues?: CustomFieldValues;
 };
 
 /** How loading one of the lists goes. */

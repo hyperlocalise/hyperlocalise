@@ -42,6 +42,8 @@ export const ContentEditorRowSizeMenu = observer(function ContentEditorRowSizeMe
       onOneLineChange={setOneLine}
       showSpaces={store.ui.showSpaces}
       onShowSpacesChange={(shown) => store.ui.setShowSpaces(shown)}
+      showContextNotes={store.ui.showContextNotes}
+      onShowContextNotesChange={(shown) => store.ui.setShowContextNotes(shown)}
       matchColumn={
         isNativeProject
           ? {
@@ -55,6 +57,14 @@ export const ContentEditorRowSizeMenu = observer(function ContentEditorRowSizeMe
           ? {
               shown: store.ui.showScreenshotColumn,
               onChange: (shown) => store.ui.setShowScreenshotColumn(shown),
+            }
+          : undefined
+      }
+      nearbyStrings={
+        isNativeProject
+          ? {
+              shown: store.ui.showNearbyStrings,
+              onChange: (shown) => store.ui.setShowNearbyStrings(shown),
             }
           : undefined
       }

@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PROJECT_ICON_COLOR_MESSAGES } from "@/packages/projects/choosing-project-icons/project-icon-picker.messages";
+import { parseProjectIcon } from "@/packages/projects/choosing-project-icons/project-icon";
 import type { SemanticIntent } from "@/components/ui/semantic-intent";
 import type { IntlShape, MessageDescriptor } from "react-intl";
 
@@ -105,6 +107,7 @@ const FIELD_MESSAGES: Record<string, MessageDescriptor> = {
   defaultCaseSensitive: messages.fieldDefaultCaseSensitive,
   requiredLocales: messages.fieldRequiredLocales,
   allowProposals: messages.fieldAllowProposals,
+  icon: messages.fieldIcon,
 };
 
 const ENUM_FIELDS = new Set([
@@ -124,8 +127,19 @@ export function glossaryFieldLabel(field: string, intl: IntlShape) {
   return message ? intl.formatMessage(message) : field;
 }
 
+/** An icon by its name, as the icon picker names it, or its emoji, with its color. */
+function iconValue(value: unknown, intl: IntlShape) {
+  const icon = parseProjectIcon(value);
+  if (!icon) return intl.formatMessage(messages.valueAutomaticIcon);
+  return intl.formatMessage(messages.valueIcon, {
+    icon: icon.type === "emoji" ? icon.emoji : icon.name.replaceAll("-", " "),
+    color: intl.formatMessage(PROJECT_ICON_COLOR_MESSAGES[icon.color]),
+  });
+}
+
 /** A field value as people read it: languages by name, switches as On and Off. */
 export function glossaryFieldValue(field: string, value: unknown, intl: IntlShape): string {
+  if (field === "icon") return iconValue(value, intl);
   if (value === null || value === undefined || value === "") {
     return intl.formatMessage(messages.valueEmpty);
   }

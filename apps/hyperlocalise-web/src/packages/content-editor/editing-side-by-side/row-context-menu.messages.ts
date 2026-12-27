@@ -53,10 +53,10 @@ export const contentEditorRowContextMenuMessages = defineMessages({
       "Right-click menu item that opens the dialog to edit the labels of the selected strings",
   },
   createTask: {
-    defaultMessage: "Create task…",
-    id: "fdf6860g1t",
+    defaultMessage: "Create job…",
+    id: "VmxK6jyKhq",
     description:
-      "Right-click menu item that opens the dialog to create a task for the selected strings",
+      "Right-click menu item that opens the dialog to create a job for the selected strings",
   },
   clearSelection: {
     defaultMessage: "Clear selection",

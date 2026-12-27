@@ -115,7 +115,7 @@ export async function importSanityTargetTranslations(input: {
         skippedLocales.push(projectLocale);
       }
     } catch (error) {
-      logger.warn({ projectLocale, sourcePath: input.sourcePath, error }, "sanity_seed_failed");
+      logger.warn({ projectId: input.projectId, projectLocale, error }, "sanity_seed_failed");
       failedLocales.push(projectLocale);
     }
   }

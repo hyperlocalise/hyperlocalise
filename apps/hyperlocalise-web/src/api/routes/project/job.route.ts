@@ -356,7 +356,7 @@ export function createJobRoutes(options: CreateJobRoutesOptions) {
         return badRequestResponse(
           c,
           "invalid_job_assignees",
-          "A proofread task is for people, not the agent",
+          "A proofread job is for people, not the agent",
         );
       }
       const forAgent = jobKind === "translation" && payload.assignToAgent === true;
@@ -372,14 +372,14 @@ export function createJobRoutes(options: CreateJobRoutesOptions) {
         return badRequestResponse(
           c,
           "invalid_job_payload",
-          "A translate task for people is on a file or on chosen strings",
+          "A translate job for people is on a file or on chosen strings",
         );
       }
       if (isTranslateTask && pretranslation && Object.keys(pretranslation).length > 0) {
         return badRequestResponse(
           c,
           "invalid_pretranslation",
-          "A task for people has no pre-translation",
+          "A job for people has no pre-translation",
         );
       }
 
@@ -388,7 +388,7 @@ export function createJobRoutes(options: CreateJobRoutesOptions) {
         return badRequestResponse(
           c,
           "translate_task_cannot_wait",
-          "Only a proofread task can come after another job",
+          "Only a proofread job can come after another job",
         );
       }
 
@@ -452,14 +452,14 @@ export function createJobRoutes(options: CreateJobRoutesOptions) {
         return badRequestResponse(
           c,
           "invalid_job_assignees",
-          "Name the assignees to give the task to",
+          "Name the assignees to give the job to",
         );
       }
       if (payload.assignees && payload.ownerWorkosUserId) {
         return badRequestResponse(
           c,
           "invalid_job_assignees",
-          "Give the task an owner or assignees, not both",
+          "Give the job an owner or assignees, not both",
         );
       }
       let audience: TaskAudienceEntryInput[] | null = null;
@@ -468,7 +468,7 @@ export function createJobRoutes(options: CreateJobRoutesOptions) {
           return badRequestResponse(
             c,
             "invalid_job_assignees",
-            "Only a post-edit or proofread task on a file can be given to several people",
+            "Only a post-edit or proofread job on a file can be given to several people",
           );
         }
         const validated = await validateTaskAudience({
@@ -530,7 +530,7 @@ export function createJobRoutes(options: CreateJobRoutesOptions) {
           return badRequestResponse(
             c,
             "assignee_same_as_previous_review",
-            "The assignee owns an earlier task this one comes after. Choose someone else.",
+            "The assignee owns an earlier job this one comes after. Choose someone else.",
           );
         }
       }

@@ -150,7 +150,7 @@ func docxParts(pkg *ooxmlPackage) ([]docxPart, error) {
 	if !ok {
 		return nil, errors.New("docx: package has no main document")
 	}
-	parts := []docxPart{{ooxmlPart: ooxmlPart{name: mainName, content: content}, location: "Word body"}}
+	parts := []docxPart{{name: mainName, content: content, location: "Word body"}}
 
 	type secondary struct {
 		name     string
@@ -188,7 +188,7 @@ func docxParts(pkg *ooxmlPackage) ([]docxPart, error) {
 			return nil, err
 		}
 		if ok {
-			parts = append(parts, docxPart{ooxmlPart: ooxmlPart{name: other.name, content: content}, location: other.location})
+			parts = append(parts, docxPart{name: other.name, content: content, location: other.location})
 		}
 	}
 	return parts, nil

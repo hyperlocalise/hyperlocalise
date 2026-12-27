@@ -44,11 +44,14 @@ import {
   normalizeContentEditorLayout,
   openContentEditorLayoutView,
   placeContentEditorLayoutViewBeside,
+  readContentEditorLayoutSideSizes,
+  resizeContentEditorLayoutSide,
   selectVisibleLayoutViews,
   toggleContentEditorLayoutCenterMaximized,
   type ContentEditorLayoutCollapsedSidebars,
   type ContentEditorLayoutFamily,
   type ContentEditorLayoutModel,
+  type ContentEditorLayoutSideSizes,
   type ContentEditorLayoutTabset,
 } from "./layout-model";
 import {
@@ -98,6 +101,19 @@ export function isContentEditorLayoutChangeBlockedByLock(reason: string) {
 
 /** An entry on the undo stack; toasts undo their own change only, by id. */
 type UndoEntry = { id: number; model: ContentEditorLayoutModel };
+
+type LayoutReading = {
+  view: ContentEditorViewId;
+  before: ContentEditorLayoutSideSizes;
+  /** The size it was given. Another one means that someone changed it. */
+  side: string;
+};
+
+function endLayoutReading(model: ContentEditorLayoutModel, reading: LayoutReading) {
+  return readContentEditorLayoutSideSizes(model, reading.view)?.side === reading.side
+    ? resizeContentEditorLayoutSide(model, reading.view, reading.before)
+    : model;
+}
 
 export type ContentEditorLayoutLastChange = {
   id: number;
@@ -225,6 +241,10 @@ export class ContentEditorLayoutStore {
   unavailableViews: ReadonlySet<ContentEditorViewId> = new Set();
   /** Starting layouts picked in this visit, by family; saved for later visits. */
   readonly pickedPresets = new Map<ContentEditorLayoutFamily, ContentEditorLayoutPresetId>();
+  /** The side area that is wider while someone reads a file in it. */
+  private reading: LayoutReading | null = null;
+  /** Someone changed the width while they were reading, so it is theirs from then on. */
+  private readingWidthIsOwn = false;
   private undoStack: UndoEntry[] = [];
   private nextUndoId = 1;
   private applyingUndo = false;
@@ -247,6 +267,8 @@ export class ContentEditorLayoutStore {
     makeAutoObservable<
       this,
       | "undoStack"
+      | "reading"
+      | "readingWidthIsOwn"
       | "nextUndoId"
       | "applyingUndo"
       | "pendingOwn"
@@ -262,6 +284,8 @@ export class ContentEditorLayoutStore {
         unavailableViews: observableRef,
         lastChange: observableRef,
         undoStack: observableRef,
+        reading: observableRef,
+        readingWidthIsOwn: false,
         nextUndoId: false,
         applyingUndo: false,
         pendingOwn: false,
@@ -458,9 +482,11 @@ export class ContentEditorLayoutStore {
     this.tuckUnavailableAreas();
   }
 
-  /** The layout as it is saved: without the areas tucked away for the open file. */
+  /** The layout as it is saved: without the areas tucked away, or widened, for the open file. */
   get savedModel() {
-    return this.model ? untuckContentEditorLayoutAreas(this.model) : null;
+    if (!this.model) return null;
+    const model = untuckContentEditorLayoutAreas(this.model);
+    return this.reading ? endLayoutReading(model, this.reading) : model;
   }
 
   /** Tucking follows the open file, not someone's choice: it isn't saved to the account. */
@@ -636,6 +662,44 @@ export class ContentEditorLayoutStore {
       view,
       neighbor,
     });
+  }
+
+  /**
+   * Gives a side panel `width` pixels to read something in, until `endReading`. Someone who has set
+   * the width themselves since keeps it.
+   */
+  startReading(id: ContentEditorViewId, width: number) {
+    const base = this.baseModel;
+    const before = base && readContentEditorLayoutSideSizes(base, id);
+    if (!before || this.reading || this.readingWidthIsOwn || this.isInPopout(id)) {
+      return;
+    }
+    this.reading = { view: id, before, side: `${Math.round(width)}px` };
+    this.requestReadingChange((model) =>
+      resizeContentEditorLayoutSide(model, id, {
+        side: `${Math.round(width)}px`,
+        center: undefined,
+      }),
+    );
+  }
+
+  /** The side goes back to the width it had. */
+  endReading() {
+    const { reading, baseModel } = this;
+    if (!reading || !baseModel) {
+      return;
+    }
+    if (readContentEditorLayoutSideSizes(baseModel, reading.view)?.side !== reading.side) {
+      this.readingWidthIsOwn = true;
+    }
+    this.requestReadingChange((model) => endLayoutReading(model, reading));
+    this.reading = null;
+  }
+
+  private requestReadingChange(
+    change: (model: ContentEditorLayoutModel) => ContentEditorLayoutModel,
+  ) {
+    this.requestChange(change, null, { undoable: false, own: false });
   }
 
   /** Replaces the layout with a starting layout. */

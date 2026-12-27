@@ -15,6 +15,8 @@
 import { NoValue } from "@/components/ui/no-value";
 import { useIntl } from "react-intl";
 
+import { weekDayName } from "@/lib/primitives/week-start/week-start";
+
 import { resolvePeriod } from "@/packages/reports/measuring-work/report-period";
 import {
   BAND_TIER_OF,
@@ -171,6 +173,7 @@ function chartDetail(intl: Intl, data: WordSeriesReport) {
       : null,
     intl.formatMessage(
       { day: messages.chartDays, week: messages.chartWeeks, month: messages.chartMonths }[data.per],
+      { weekday: weekDayName(intl, data.period.weekStart ?? "monday") },
     ),
     partial ? intl.formatMessage(messages.chartPartial) : null,
   ]);

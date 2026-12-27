@@ -16,21 +16,20 @@ import { defineMessages } from "react-intl";
 
 export const taskReportMessages = defineMessages({
   intro: {
-    id: "dnUl0UTxhs",
+    id: "Tp0pXKmYsc",
     defaultMessage:
-      "This whole task, whatever its dates. Days use UTC. Counts update about every 15 minutes.",
-    description: "Line at the top of a task's Report tab",
+      "This whole job, whatever its dates. Days use UTC. Counts update about every 15 minutes.",
+    description: "Line at the top of a job's Report tab",
   },
   openInReports: {
-    id: "9ZWYVTYF71",
+    id: "XRp2gNORh4",
     defaultMessage: "Open in Reports",
-    description: "Link from a task's Report tab to the project's Reports page",
+    description: "Link from a job's Report tab to the project's Reports page",
   },
   unitsToTranslate: {
-    id: "6pyhkYjHro",
+    id: "yM4p5a3T+j",
     defaultMessage: "{unit} to translate",
-    description:
-      "Task report card: the task's units in the chosen step, such as Words to translate",
+    description: "Job report card: the job's units in the chosen step, such as Words to translate",
   },
   unitsDetail: {
     id: "XfEzga7XIQ",
@@ -39,20 +38,20 @@ export const taskReportMessages = defineMessages({
       "Detail under the units card: how many of the units are unique source text, then how many languages, already worded",
   },
   languagesCount: {
-    id: "7b3bUzw34w",
+    id: "TDpdU9cX39",
     defaultMessage: "{count, plural, one {# language} other {# languages}}",
-    description: "How many languages a task goes into",
+    description: "How many languages a job goes into",
   },
   unitsToReview: {
-    id: "dalTb90IqB",
+    id: "8bTmASCSp0",
     defaultMessage: "{unit} to review",
     description:
-      "Task report card on the review step: the task's units to review, such as Words to review",
+      "Job report card on the review step: the job's units to review, such as Words to review",
   },
   finished: {
-    id: "TL04QkH28w",
+    id: "i1khZvNWZ/",
     defaultMessage: "Finished",
-    description: "Task report card: the task's units finished in the chosen step",
+    description: "Job report card: the job's units finished in the chosen step",
   },
   finishedDetail: {
     id: "Lt16Kw/AJE",
@@ -60,29 +59,29 @@ export const taskReportMessages = defineMessages({
     description: "Detail under the finished card: the step, such as Translation step",
   },
   progress: {
-    id: "tMUuz8k4Pc",
+    id: "acH/xRGgaB",
     defaultMessage: "Progress",
-    description: "Task report card: the share of the task's units finished in the chosen step",
+    description: "Job report card: the share of the job's units finished in the chosen step",
   },
   progressDetail: {
-    id: "/QQ5IDxhHM",
-    defaultMessage: "Of this task's work in the step",
+    id: "JgN2yIWRO1",
+    defaultMessage: "Of this job's work in the step",
     description: "Detail under the progress card",
   },
   approved: {
-    id: "8M2cZz0BGF",
+    id: "7JdAyMrDe3",
     defaultMessage: "Approved",
-    description: "Task report card: the share of the task's translated units that were reviewed",
+    description: "Job report card: the share of the job's translated units that were reviewed",
   },
   approvedDetail: {
-    id: "JTOY/bF8Zd",
-    defaultMessage: "Of this task's strings sent for review",
+    id: "03rrLWXxWp",
+    defaultMessage: "Of this job's strings sent for review",
     description: "Detail under the approved card",
   },
   estimatedCost: {
-    id: "pcsA03IbFY",
+    id: "lc5nZSBnif",
     defaultMessage: "Estimated cost",
-    description: "Task report card: what the task costs, finished or not",
+    description: "Job report card: what the job costs, finished or not",
   },
   stillToCome: {
     id: "xxQx2WVSK6",
@@ -102,40 +101,40 @@ export const taskReportMessages = defineMessages({
       "Part of the estimated cost card's detail: one step's cost, e.g. '$12.86 translation'",
   },
   notPriced: {
-    id: "sH5sdN1MjD",
+    id: "lUdEYSWIv7",
     defaultMessage: "Not priced",
-    description: "Shown instead of a cost when no rate applies to any of the task's work",
+    description: "Shown instead of a cost when no rate applies to any of the job's work",
   },
   noRate: {
-    id: "vlAdHtlrgV",
+    id: "TYsPY0QXhj",
     defaultMessage: "No rate",
-    description: "Rate cell of a language the task's card and its budget's card have no line for",
+    description: "Rate cell of a language the job's card and its budget's card have no line for",
   },
   rateColumn: {
-    id: "jwMRWjUt93",
+    id: "e058Ku4ma7",
     defaultMessage: "Rate",
-    description: "Column heading: the rate that prices a language's work on the task",
+    description: "Column heading: the rate that prices a language's work on the job",
   },
   noEstimateNote: {
-    id: "r99fAqUjlQ",
+    id: "oRGYu0s9C5",
     defaultMessage:
-      "A language is priced by the hour and the task has no time estimate, so its cost is missing.",
-    description: "Note under a task's match analysis when an hourly line has no time estimate",
+      "A language is priced by the hour and the job has no time estimate, so its cost is missing.",
+    description: "Note under a job's match analysis when an hourly line has no time estimate",
   },
   matchAnalysis: {
-    id: "bFTGBp2Z2N",
+    id: "jWs736e05/",
     defaultMessage: "Match analysis",
-    description: "Title of the task's table of units by match band",
+    description: "Title of the job's table of units by match band",
   },
   matchAnalysisDetail: {
-    id: "HYnuNjkGYZ",
+    id: "p6L5ZMWx/L",
     defaultMessage: "Bands show how much the translation memory covered when the work arrived.",
-    description: "Subtitle of the task's match analysis table",
+    description: "Subtitle of the job's match analysis table",
   },
   tableLabel: {
-    id: "oMl/P0Q7Cn",
-    defaultMessage: "Task match analysis",
-    description: "Accessible name of the task's match analysis table",
+    id: "OwQX0EUzke",
+    defaultMessage: "Job match analysis",
+    description: "Accessible name of the job's match analysis table",
   },
   stepSwitch: {
     id: "z5AXV2MPvj",
@@ -168,39 +167,39 @@ export const taskReportMessages = defineMessages({
     description: "Column heading: what a language costs",
   },
   noWords: {
-    id: "MvmRtuuYu/",
-    defaultMessage: "Reports has nothing for this step of the task yet.",
-    description: "Shown when the task has no units in the chosen step",
+    id: "DGzDjW5Gn8",
+    defaultMessage: "Reports has nothing for this step of the job yet.",
+    description: "Shown when the job has no units in the chosen step",
   },
   counting: {
-    id: "ZAlY6S77fZ",
+    id: "c/n7wHfkIK",
     defaultMessage:
-      "Reports is still counting this task's strings. They usually show within a minute.",
-    description: "Shown on a new task's Report tab until its strings have been counted",
+      "Reports is still counting this job's strings. They usually show within a minute.",
+    description: "Shown on a new job's Report tab until its strings have been counted",
   },
   countingFailed: {
-    id: "H2ko+fdimq",
+    id: "iLD8f0HNzI",
     defaultMessage:
-      "Couldn't count this task's strings. Its words and estimate are missing until a later count succeeds.",
-    description: "Shown on a task's Report tab when counting its strings failed",
+      "Couldn't count this job's strings. Its words and estimate are missing until a later count succeeds.",
+    description: "Shown on a job's Report tab when counting its strings failed",
   },
   bandsMissing: {
-    id: "tWQwVvoNl3",
+    id: "Zr0jTWZ8bO",
     defaultMessage:
       "Some strings have no match band: the translation memory couldn't be read when they were counted. They are priced as new work.",
     description:
-      "Note under a task's match analysis when some strings were counted without a match band",
+      "Note under a job's match analysis when some strings were counted without a match band",
   },
   timeLogged: {
-    id: "G8T1FYb+cF",
+    id: "ah676/iTxZ",
     defaultMessage: "Time logged",
-    description: "Title of the task's logged time",
+    description: "Title of the job's logged time",
   },
   timeSummary: {
-    id: "okaDHZhLas",
+    id: "eUWJ/5uWKk",
     defaultMessage: "{duration} by {people}",
     description:
-      "Subtitle of the task's logged time: the total, then how many people, already worded",
+      "Subtitle of the job's logged time: the total, then how many people, already worded",
   },
   peopleCount: {
     id: "PatbUgdWQn",
@@ -213,14 +212,14 @@ export const taskReportMessages = defineMessages({
     description: "Note under the time table for roles that see only their own time",
   },
   logTime: {
-    id: "U6kaIagNF5",
+    id: "ue7ZmkP6+W",
     defaultMessage: "Log time",
-    description: "Button that opens the dialog for logging time on the task",
+    description: "Button that opens the dialog for logging time on the job",
   },
   timeLabel: {
-    id: "MDlLc8yxwW",
-    defaultMessage: "Time logged on this task",
-    description: "Accessible name of the task's time table",
+    id: "/wLuKOqHtH",
+    defaultMessage: "Time logged on this job",
+    description: "Accessible name of the job's time table",
   },
   dayColumn: {
     id: "wbsC74Hb0J",
@@ -263,30 +262,30 @@ export const taskReportMessages = defineMessages({
     description: "Accessible name of the edit button for a time entry",
   },
   noTime: {
-    id: "iM52fc7v5d",
-    defaultMessage: "No time logged on this task yet.",
-    description: "Shown when the task has no time entries",
+    id: "ltUgp5U+dJ",
+    defaultMessage: "No time logged on this job yet.",
+    description: "Shown when the job has no time entries",
   },
   pricing: {
-    id: "MjtckoPZCo",
-    defaultMessage: "Task pricing",
-    description: "Title of the task's own rate card, time estimate and fixed fee for each step",
+    id: "ubBlUvd0ZM",
+    defaultMessage: "Job pricing",
+    description: "Title of the job's own rate card, time estimate and fixed fee for each step",
   },
   pricingDetail: {
-    id: "zRtUSUXrCq",
+    id: "Apg0fSNb0e",
     defaultMessage:
-      "This task's own rate card, time estimate or fixed fee. A step without a card of its own is priced by its project budget's card. Each step's pricing can change until work on it starts.",
-    description: "Subtitle of the task pricing section",
+      "This job's own rate card, time estimate or fixed fee. A step without a card of its own is priced by its project budget's card. Each step's pricing can change until work on it starts.",
+    description: "Subtitle of the job pricing section",
   },
   pricingLabel: {
-    id: "JyAN3jZyUj",
-    defaultMessage: "Task pricing by step",
-    description: "Accessible name of the task pricing table",
+    id: "cgVHcC+sSB",
+    defaultMessage: "Job pricing by step",
+    description: "Accessible name of the job pricing table",
   },
   rateCardColumn: {
-    id: "mfAngcgq0w",
+    id: "pVaTp7jcY+",
     defaultMessage: "Rate card",
-    description: "Column heading: the task's own rate card for the step",
+    description: "Column heading: the job's own rate card for the step",
   },
   estimateColumn: {
     id: "i4A8tgsl1c",
@@ -304,20 +303,20 @@ export const taskReportMessages = defineMessages({
     description: "Rate card cell: the card's name, then the day its prices were taken",
   },
   ended: {
-    id: "Ln7uhbB78F",
-    defaultMessage: "Task ended",
+    id: "degIrrbTJJ",
+    defaultMessage: "Job ended",
     description:
-      "Shown instead of the edit button when the task has ended, so its pricing can no longer change",
+      "Shown instead of the edit button when the job has ended, so its pricing can no longer change",
   },
   fixedFeeCell: {
-    id: "nSql9wAeyC",
+    id: "o9I/4jb96w",
     defaultMessage: "Fixed fee",
-    description: "Cost cell of a language whose step is priced at a fixed fee for the whole task",
+    description: "Cost cell of a language whose step is priced at a fixed fee for the whole job",
   },
   fixedFeeNote: {
-    id: "EXZ7+kRFEu",
+    id: "8XVncESK3f",
     defaultMessage:
-      "This step has a fixed fee of {amount} for the whole task, counted in the total.",
+      "This step has a fixed fee of {amount} for the whole job, counted in the total.",
     description: "Note under the match analysis when the step is priced at a fixed fee",
   },
   locked: {

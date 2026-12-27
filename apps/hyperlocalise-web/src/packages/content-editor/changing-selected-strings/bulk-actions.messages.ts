@@ -70,9 +70,9 @@ export const bulkActionMessages = defineMessages({
     description: "Bulk action that adds or removes tags on the selected strings",
   },
   bulkCreateTask: {
-    defaultMessage: "Add to a task…",
-    id: "8DTgncaRKl",
-    description: "Bulk action that puts the selected strings into a new or open task for people",
+    defaultMessage: "Add to a job…",
+    id: "wVvdf3Ige1",
+    description: "Bulk action that puts the selected strings into a new or open job for people",
   },
   bulkClearSelection: {
     defaultMessage: "Clear selection",

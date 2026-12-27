@@ -798,7 +798,7 @@ export async function runScopedCreateTaskAction(
   },
 ): Promise<VisualWorkflowNodeExecutionResult> {
   if (!input.projectId) {
-    return failure("missing_task_config", "Choose a project before assigning a task.");
+    return failure("missing_task_config", "Choose a project before assigning a job.");
   }
   const mode = input.assignmentMode ?? "direct";
   const differentReviewer = normalizeDifferentReviewer(input.differentReviewer);
@@ -806,7 +806,7 @@ export async function runScopedCreateTaskAction(
   const audience = claim ? readTaskAudienceRows(input.assignTo ?? []) : { entries: [] };
   if ("error" in audience) return failure("invalid_task_audience", audience.error);
   if (claim && audience.entries.length === 0) {
-    return failure("missing_task_audience", "Choose the people or teams this task is for.");
+    return failure("missing_task_audience", "Choose the people or teams this job is for.");
   }
   const rules = input.rules ?? [];
   const fallbackAssigneeIds = input.fallbackAssigneeIds ?? [];
@@ -831,7 +831,7 @@ export async function runScopedCreateTaskAction(
   if (afterJobIds.length > 0 && input.step === "translate") {
     return failure(
       "translate_task_cannot_wait",
-      "Only a post-edit or proofread task can come after another task.",
+      "Only a post-edit or proofread job can come after another job.",
     );
   }
 
@@ -841,7 +841,7 @@ export async function runScopedCreateTaskAction(
   if (!work.sourceLocale) {
     return failure(
       "missing_project_locales",
-      "Set the project's source and target locales before assigning a task.",
+      "Set the project's source and target locales before assigning a job.",
     );
   }
   const units = await planTaskUnits(input, work, input.split ?? "language");
@@ -849,10 +849,10 @@ export async function runScopedCreateTaskAction(
   const existing = await findJobsForStep(input);
   for (const job of existing.values()) {
     if (job.status === "failed") {
-      return failure("task_job_failed", "A previous task for this step failed.");
+      return failure("task_job_failed", "A previous job for this step failed.");
     }
     if (job.status === "cancelled") {
-      return failure("task_job_cancelled", "A previous task for this step was cancelled.");
+      return failure("task_job_cancelled", "A previous job for this step was cancelled.");
     }
   }
 
@@ -860,7 +860,7 @@ export async function runScopedCreateTaskAction(
   // language to wait for, so a chain of steps runs side by side for every file and language.
   const earlier = await loadEarlierJobs(input.organizationId, afterJobIds);
   if (afterJobIds.length > 0 && earlier.length === 0) {
-    return failure("after_job_not_found", "The task this one comes after was not found.");
+    return failure("after_job_not_found", "The job this one comes after was not found.");
   }
   const excluded = workflowIdList(input.excludeAssigneeIds);
   const coverage = await loadStepJobCoverage(input.organizationId, existing, work);
@@ -1015,7 +1015,7 @@ export async function runScopedCreateTaskAction(
         if (owner && ownersRuledOut(after, differentReviewer).includes(owner.workosUserId)) {
           return failure(
             "assignee_same_as_previous_review",
-            "The assignee owns an earlier task this one comes after. Choose someone else.",
+            "The assignee owns an earlier job this one comes after. Choose someone else.",
           );
         }
         const stepKey = jobStepKey(input, partKey);

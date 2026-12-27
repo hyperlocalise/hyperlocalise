@@ -48,6 +48,7 @@ import type {
   ContentEditorWorkspaceState,
 } from "@/packages/strings/describing-strings/string-types";
 import { mapSegmentComments } from "@/components/content-editor/project-file/project-file-content-editor-mapper";
+import { OpenReferenceFileStore } from "@/components/content-editor/reference-files/open-reference-file-store";
 import { ContentEditorPageStore } from "@/components/content-editor/page/content-editor-page-store";
 
 import { resolveCatFileViewCapabilities } from "./content-editor-file-view-capabilities";
@@ -180,6 +181,8 @@ export class ContentEditorWorkspaceOrchestrator {
   readonly viewInputs = new ContentEditorWorkspaceViewInputsStore();
   /** The dockable workspace's layout; see {@link ContentEditorLayoutStore}. */
   readonly layout: ContentEditorLayoutStore;
+  /** The job's reference file people have open; see {@link OpenReferenceFileStore}. */
+  readonly referenceFile = new OpenReferenceFileStore();
   /** Tips seen, the layout tour and nudges; see {@link ContentEditorGuidanceStore}. */
   readonly guidance: ContentEditorGuidanceStore = createContentEditorGuidanceStore();
   /** A new translator's first steps; the workspace reports each one as it happens. */
@@ -226,7 +229,10 @@ export class ContentEditorWorkspaceOrchestrator {
     this.layout = new ContentEditorLayoutStore(
       options?.layoutPreset ? fixedContentEditorLayoutDeps(options.layoutPreset) : undefined,
     );
-    this.ui = new ContentEditorWorkspaceUiStore({ layout: this.layout });
+    this.ui = new ContentEditorWorkspaceUiStore({
+      layout: this.layout,
+      showCompactSearch: () => this.showCompactSearch(),
+    });
     this.segmentQueries = new ContentEditorSegmentQueryController(this);
     this.queue.filter = options?.initialQueueFilter ?? "all";
     this.queue.sort = options?.initialQueueSort ?? "file_order";
@@ -332,6 +338,7 @@ export class ContentEditorWorkspaceOrchestrator {
       controller.dispose();
     }
     this.segmentQueries.dispose();
+    this.referenceFile.close();
     this.imageGenerationController.dispose();
   }
 
@@ -656,6 +663,22 @@ export class ContentEditorWorkspaceOrchestrator {
     } else {
       this.layout.openView(view);
     }
+  }
+
+  /**
+   * Shows the search box in the narrow workspace: in its AI tab, or in a sheet over a file
+   * preview, which has no tabs. A wide workspace docks the box, so nothing happens there.
+   */
+  private showCompactSearch() {
+    if (!this.viewInputs.isCompact) {
+      return;
+    }
+    if (this.compactShowsFilePane) {
+      this.viewInputs.setCompactTool("tm");
+      return;
+    }
+    this.viewInputs.setCompactTool(null);
+    this.viewInputs.showCompactPanel("ai");
   }
 
   /** The grid of strings is on screen; it only docks, so narrow workspaces never show it. */

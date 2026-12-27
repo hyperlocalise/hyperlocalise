@@ -67,8 +67,8 @@ export const qaSettingsDialogMessages = defineMessages({
   },
   legendMustFix: {
     defaultMessage:
-      "It can't be saved past or ignored, and its task stays open. Managers can still ignore it.",
-    id: "Z16MqJC3fh",
+      "It can't be saved past or ignored, and its job stays open. Managers can still ignore it.",
+    id: "jjFE4+WrMN",
     description: "Explains the Must fix level of a QA check, below its name in a list",
   },
   resetDefaults: {

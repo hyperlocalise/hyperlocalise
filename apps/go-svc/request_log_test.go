@@ -307,7 +307,7 @@ func TestRequestLogCarriesHandlerOutcome(t *testing.T) {
 
 func findLogEntryPrefix(t *testing.T, buf *bytes.Buffer, prefix string) map[string]any {
 	t.Helper()
-	for _, line := range strings.Split(strings.TrimSpace(buf.String()), "\n") {
+	for line := range strings.SplitSeq(strings.TrimSpace(buf.String()), "\n") {
 		if line == "" {
 			continue
 		}
@@ -361,4 +361,41 @@ func TestRequestLogNamesTheOrganizationAndProject(t *testing.T) {
 	require.Equal(t, "org-1", entry["organization_id"])
 	require.Equal(t, projectID, entry["project_id"])
 	require.Equal(t, "workos-user-1", entry["user_id"])
+}
+
+func TestWriteJSONNamesTheErrorOnTheAccessLine(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		status int
+		body   any
+		noted  string
+		want   any
+	}{
+		{name: "code", status: 503, body: map[string]string{"error": "service_unavailable", "message": "Anna"}, want: "service_unavailable"},
+		{name: "code beside other fields", status: 409, body: map[string]any{"error": "conflict", "count": 2}, want: "conflict"},
+		{name: "code the handler noted", status: 500, body: map[string]string{"error": "internal_error"}, noted: "disk_full", want: "disk_full"},
+		{name: "success", status: 200, body: map[string]string{"error": "none"}, want: nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			buf := captureAccessLog(t)
+			requestLogMiddleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if tc.noted != "" {
+					noteRequest(r, "code", tc.noted)
+				}
+				writeJSON(w, tc.status, tc.body)
+			})).ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/v1/orgs/acme/iris/models", nil))
+
+			require.Equal(t, tc.want, decodeLogLine(t, buf)["code"])
+			require.NotContains(t, buf.String(), "Anna")
+		})
+	}
+}
+
+func captureAccessLog(t *testing.T) *bytes.Buffer {
+	t.Helper()
+	var buf bytes.Buffer
+	previous := slog.Default()
+	slog.SetDefault(slog.New(slog.NewJSONHandler(&buf, nil)))
+	t.Cleanup(func() { slog.SetDefault(previous) })
+	return &buf
 }

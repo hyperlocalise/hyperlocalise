@@ -32,7 +32,7 @@ func parseManifestDictionaries(markdown string) (map[string]DictionaryFiles, err
 	var haveDeclaredCount bool
 	inTable := false
 
-	for _, line := range strings.Split(markdown, "\n") {
+	for line := range strings.SplitSeq(markdown, "\n") {
 		if m := manifestHeadingPattern.FindStringSubmatch(line); m != nil {
 			if _, err := fmt.Sscanf(m[1], "%d", &declaredCount); err != nil {
 				return nil, fmt.Errorf("parse declared locale count from heading %q: %w", line, err)

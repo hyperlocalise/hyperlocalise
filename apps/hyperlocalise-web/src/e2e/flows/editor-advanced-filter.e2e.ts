@@ -865,6 +865,69 @@ describe("advanced filter in the editor", () => {
     TIMEOUT,
   );
 
+  // @journey editor.find.repetitions
+  // @journey editor.find.numbers
+  it(
+    "finds strings that repeat, and strings that are only numbers",
+    async () => {
+      const { page, identity } = await signIn();
+      const withTexts = (prefix: string, texts: readonly string[]) =>
+        plainStrings(prefix, texts.length).map((string, index) => ({
+          ...string,
+          sourceText: texts[index]!,
+        }));
+      const strings = withTexts("texts", [
+        "Save",
+        "Save",
+        "save",
+        "Cancel",
+        "1,200.50",
+        "25%",
+        "25%",
+        "10 kg",
+        "{0}",
+      ]);
+      const { project, file } = await provisionFilterFixture(identity, strings);
+      // Cancel is in another file too, which only the list of all files counts.
+      await seedFilterFile(project, "locales/other.json", withTexts("other", ["Cancel"]));
+      const api = await editorApi(page, () => openEditor(page, project, file.sourcePath));
+
+      const saves = ["texts.s1", "texts.s2"];
+      const [lower, cancel, price, percent, percentAgain, weight, placeholder] = [
+        "texts.s3",
+        "texts.s4",
+        "texts.s5",
+        "texts.s6",
+        "texts.s7",
+        "texts.s8",
+        "texts.s9",
+      ] as const;
+      const cases: [ContentEditorAdvancedQueueFilter, string[]][] = [
+        // Every copy, the first one too.
+        [{ repetitions: "repeated" }, [...saves, percent, percentAgain]],
+        [{ repetitions: "not_repeated" }, [lower, cancel, price, weight, placeholder]],
+        [{ numbers: "only" }, [price, percent, percentAgain]],
+        [{ numbers: "not_only" }, [...saves, lower, cancel, weight, placeholder]],
+        [
+          { repetitions: "not_repeated", numbers: "not_only" },
+          [lower, cancel, weight, placeholder],
+        ],
+      ];
+      for (const [filter, expected] of cases) {
+        await expectShown(page, await applyFilter(page, filter), expected);
+        expect(advancedInUrl(page)).toEqual(filter);
+      }
+
+      expect(
+        await apiKeys(api, {
+          sourcePath: "*",
+          queueAdvanced: JSON.stringify({ repetitions: "repeated" }),
+        }),
+      ).toEqual(["other.s1", ...saves, cancel, percent, percentAgain]);
+    },
+    TIMEOUT,
+  );
+
   // @journey editor.find.advanced.link
   it(
     "stops at the label limit and survives a label that no string has any more",

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ProjectIcon } from "@/packages/projects/choosing-project-icons/project-icon";
 import { createContext, useContext } from "react";
 
 /** Which side of an entry to look in. */
@@ -32,6 +33,10 @@ export type ContentEditorTmSearchEntry = {
 export type ContentEditorGlossarySearchTerm = {
   conceptId: string;
   glossaryName: string;
+  /** Left out by older services. */
+  glossaryId?: string;
+  /** Left out while the glossary keeps the automatic icon of its id. */
+  glossaryIcon?: ProjectIcon;
   sourceTerm: string;
   targetTerm: string;
   forbidden: boolean;

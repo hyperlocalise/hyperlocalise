@@ -35,6 +35,8 @@ type jobReferenceFile struct {
 	// AddedBy is left out for a vendor, who does not see who works in the workspace.
 	AddedBy   *jobReferenceFileAdder `json:"addedBy"`
 	CanRemove bool                   `json:"canRemove"`
+	// Opens is null for everyone who may not manage the job.
+	Opens []jobReferenceFileOpen `json:"opens"`
 }
 
 type jobReferenceFileAdder struct {
@@ -100,6 +102,11 @@ func (api *projectAPI) jobReferenceFilesHandler(r *http.Request, actor projectAc
 	if err != nil {
 		return nil, 0, fmt.Errorf("read job reference files: %w", err)
 	}
+	if actor.mayManageJob(createdBy) {
+		if err := api.addJobReferenceFileOpens(r.Context(), actor.organizationID, jobID, files); err != nil {
+			return nil, 0, err
+		}
+	}
 	return map[string]any{"files": files}, http.StatusOK, nil
 }
 
@@ -130,7 +137,12 @@ func (api *projectAPI) jobReferenceFileDownloadHandler(r *http.Request, actor pr
 	if err != nil {
 		return nil, 0, err
 	}
-	return api.storedFileLink(r.Context(), record, 0)
+	link, status, err := api.storedFileLink(r.Context(), record, 0)
+	if err != nil {
+		return nil, 0, err
+	}
+	api.logJobReferenceFileOpen(r.Context(), actor, jobID, record)
+	return link, status, nil
 }
 
 // projectJobReferenceFilesAddHandler puts one uploaded file on jobs of a project, and on the steps

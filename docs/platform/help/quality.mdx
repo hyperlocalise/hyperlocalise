@@ -91,7 +91,7 @@ Marking, reclassifying, ignoring or reopening a finding updates the latest scan'
 
 The **Estimated quality** check has AI score every translated segment from 0 to 100 for how ready it is to publish without edits, with a one-line reason. Turn it on in **Check settings** and set its severity. Segments scored below the **Estimate threshold** (70 by default) become findings, so they count toward the quality score and can send work to review.
 
-A scan only re-scores a segment when its source text, translation or content domain changed; unchanged segments keep their earlier score. Empty translations and very long segments are not scored. If the estimator stops part-way, the scan keeps the estimates it made, leaves older estimate findings open, and notes that estimates were incomplete. The QA overview shows the average estimate and how many segments fell below the threshold.
+A scan only re-scores a segment when its source text, translation or content domain changed; unchanged segments keep their earlier score. Empty translations and very long segments are not scored. Estimates use AI credit. A scan checks that you have some left before it scores new or changed segments; without it, the scan keeps earlier estimates and asks AI nothing. If your workspace uses its own model key for **Proofreading**, that model still scores them. If the estimator stops part-way, the scan keeps the estimates it made, leaves older estimate findings open, and notes that estimates were incomplete. The QA overview shows the average estimate and how many segments fell below the threshold.
 
 ### Content domain
 

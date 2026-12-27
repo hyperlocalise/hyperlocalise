@@ -22,6 +22,7 @@ import { Box } from "@/components/ui/layout/box";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/primitives/cn";
 
+import { AddImageButton } from "./adding-images/add-image-button";
 import { addingImagesMessages } from "./adding-images/adding-images.messages";
 import { useImageUploads } from "./adding-images/use-image-uploads";
 import { EditorToolbar } from "./formatting/editor-toolbar";
@@ -107,6 +108,8 @@ export function MarkdownEditor({
   variant = "default",
   mentions = null,
   images = null,
+  imageButton = false,
+  onUploadingChange,
 }: {
   id?: string;
   value: string;
@@ -128,6 +131,10 @@ export function MarkdownEditor({
   mentions?: MarkdownMentions | null;
   /** Lets people paste, drop and upload images. */
   images?: MarkdownImages | null;
+  /** Shows a button below the text to add an image, for a variant without a toolbar. */
+  imageButton?: boolean;
+  /** Tells when an upload starts and ends. Text sent before that would miss the image. */
+  onUploadingChange?: (isUploading: boolean) => void;
 }) {
   const intl = useIntl();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -140,6 +147,15 @@ export function MarkdownEditor({
     takeImages,
     uploadImageFiles,
   } = useImageUploads(images);
+  const onUploadingChangeRef = useRef(onUploadingChange);
+  onUploadingChangeRef.current = onUploadingChange;
+  useEffect(() => {
+    if (!isUploading) {
+      return;
+    }
+    onUploadingChangeRef.current?.(true);
+    return () => onUploadingChangeRef.current?.(false);
+  }, [isUploading]);
   const onBlurRef = useRef(onBlur);
   onBlurRef.current = onBlur;
   const slashConfigRef = useRef<MarkdownSlashCommandConfig>({
@@ -329,6 +345,12 @@ export function MarkdownEditor({
             : "max-h-[32rem] min-h-[8rem] resize-y overflow-auto",
         )}
       />
+      {images && imageButton ? (
+        <AddImageButton
+          disabled={disabled || isUploading}
+          onFiles={(files) => void uploadImageFiles(editor, files)}
+        />
+      ) : null}
       {uploadFailure ? <Box padding="1u">{uploadFailure}</Box> : null}
       {isUploading ? (
         <div

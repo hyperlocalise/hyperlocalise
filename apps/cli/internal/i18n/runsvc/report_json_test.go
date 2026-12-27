@@ -28,17 +28,15 @@ func TestNormalizeReportJSONDetail(t *testing.T) {
 
 func TestSummaryJSONReportFromIsAggregateOnly(t *testing.T) {
 	r := Report{
-		PlannedTotal:    1,
-		ExecutableTotal: 1,
-		TokenUsage: TokenUsage{
-			InputTokens:       10,
-			OutputTokens:      4,
-			TotalTokens:       14,
-			PromptTokens:      10,
-			CompletionTokens:  4,
-			CachedInputTokens: 2,
-			RawProviderUsage:  json.RawMessage(`{"provider":"raw"}`),
-		},
+		PlannedTotal:      1,
+		ExecutableTotal:   1,
+		InputTokens:       10,
+		OutputTokens:      4,
+		TotalTokens:       14,
+		PromptTokens:      10,
+		CompletionTokens:  4,
+		CachedInputTokens: 2,
+		RawProviderUsage:  json.RawMessage(`{"provider":"raw"}`),
 		LocaleUsage: map[string]TokenUsage{
 			"fr": {
 				InputTokens:      10,
@@ -101,15 +99,11 @@ func TestSummaryJSONReportIncludesMTAggregatesWithoutPerBatchDetail(t *testing.T
 	r := Report{
 		PlannedTotal:    2,
 		ExecutableTotal: 2,
-		TokenUsage: TokenUsage{
-			InputTokens: 10, OutputTokens: 4, TotalTokens: 14,
-		},
+		InputTokens:     10, OutputTokens: 4, TotalTokens: 14,
 		LocaleUsage: map[string]TokenUsage{
 			"fr": {InputTokens: 10, OutputTokens: 4, TotalTokens: 14},
 		},
-		MTUsage: MTUsage{
-			SourceChars: 40, TranslatedChars: 44, RequestCount: 3, DurationMillis: 120,
-		},
+		SourceChars: 40, TranslatedChars: 44, RequestCount: 3, DurationMillis: 120,
 		LocaleMTUsage: map[string]MTUsage{
 			"de": {SourceChars: 40, TranslatedChars: 44, RequestCount: 3, DurationMillis: 120},
 		},
@@ -117,7 +111,7 @@ func TestSummaryJSONReportIncludesMTAggregatesWithoutPerBatchDetail(t *testing.T
 			"google-default": {Provider: "google", MTUsage: MTUsage{SourceChars: 40, TranslatedChars: 44, RequestCount: 3, DurationMillis: 120}},
 		},
 		Batches: []BatchUsage{
-			{TargetLocale: "de", TargetPath: "/out.json", EntryKey: "k", TranslationType: "mt", MTUsage: MTUsage{SourceChars: 40, TranslatedChars: 44}},
+			{TargetLocale: "de", TargetPath: "/out.json", EntryKey: "k", TranslationType: "mt", SourceChars: 40, TranslatedChars: 44},
 		},
 	}
 

@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { fetchReportingSent, type SentBytes } from "@/lib/file-storage/fetch-reporting-sent";
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import {
   uploadFileThroughGoSvc,
@@ -33,8 +34,10 @@ export async function uploadProjectFile(
     /** Shown instead of the storage client's own error text, which is not user copy. */
     fallbackMessage: string;
     signal?: AbortSignal;
+    /** Called as the bytes leave the browser. */
+    onSent?: SentBytes;
   },
-  fetchImpl?: typeof fetch,
+  fetchImpl: typeof fetch | undefined = input.onSent && fetchReportingSent(input.onSent),
 ): Promise<string> {
   try {
     return await uploadFileThroughGoSvc(

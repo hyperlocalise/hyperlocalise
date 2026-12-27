@@ -58,6 +58,23 @@ export const projectFilesPageContentMessages = defineMessages({
     description:
       "Above the list of files to upload when some of them did not upload. The next line names the first one and why",
   },
+  uploadLimit: {
+    defaultMessage: "Couldn't add {count, plural, one {# file} other {# files}}",
+    id: "MLyGEQ/ebI",
+    description: "Above the list of files to upload, when more were picked than one upload takes",
+  },
+  uploadLimitHelp: {
+    defaultMessage:
+      "One upload takes up to {max, number} files. Upload these first, then add {names}.",
+    id: "tgjDVxvHWT",
+    description:
+      "Under Couldn't add 3 files. {names} lists the files that were left out, such as home.json, menu.json and 4 more",
+  },
+  uploadLimitMore: {
+    defaultMessage: "{count, plural, one {# more} other {# more}}",
+    id: "UsF6XaiiI7",
+    description: "Ends a list of file names that is too long to show, such as home.json and 4 more",
+  },
   uploadStopped: {
     defaultMessage:
       "Upload stopped. {count, plural, one {# file is still in the list.} other {# files are still in the list.}}",

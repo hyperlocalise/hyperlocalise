@@ -98,7 +98,7 @@ func (s *Service) translateWithValidationStrategy(ctx context.Context, request t
 	var lastValErr error
 	var lastOut string
 
-	for valAttempt := 0; valAttempt < translationValidationMaxAttempts; valAttempt++ {
+	for valAttempt := range translationValidationMaxAttempts {
 		req := baseReq
 		if valAttempt == 0 {
 			req.RuntimeContext = baseRuntime
@@ -137,7 +137,7 @@ func buildValidationFixRuntimeContext(baseRuntime string, valErr error, previous
 }
 
 func (s *Service) translateWithAPIRetries(ctx context.Context, request translator.Request) (string, error) {
-	for attempt := 0; attempt < translationAPIMaxAttempts; attempt++ {
+	for attempt := range translationAPIMaxAttempts {
 		translated, err := s.translate(ctx, request)
 		if err == nil {
 			return translated, nil
@@ -187,8 +187,7 @@ func isRetryableTranslateError(err error) bool {
 		return failure.Transient()
 	}
 
-	var netErr net.Error
-	if errors.As(err, &netErr) {
+	if netErr, ok := errors.AsType[net.Error](err); ok {
 		if netErr.Timeout() {
 			return true
 		}

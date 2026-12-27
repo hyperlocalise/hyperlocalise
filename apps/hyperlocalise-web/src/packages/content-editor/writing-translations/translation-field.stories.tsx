@@ -12,7 +12,7 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState } from "react";
-import { expect, within } from "storybook/test";
+import { expect, userEvent, within } from "storybook/test";
 
 import { Box } from "@/components/ui/layout/box";
 
@@ -53,6 +53,29 @@ export const WithPlaceholders: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(await canvas.findByText("Required tokens")).toBeVisible();
+  },
+};
+
+/** F8 inserts what the translation still lacks, or puts tags around the selected words. */
+export const InsertTags: Story = {
+  args: {
+    sourceText: "<b>{name}</b> bought 3 tickets for {event}",
+    value: "",
+    messageFormat: "icu",
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const field = await canvas.findByRole("textbox");
+    await userEvent.click(field);
+    await userEvent.keyboard("{F8}{F8}{F8}");
+    await expect(field).toHaveTextContent("<b>{name}</b>");
+    await expect(
+      canvas.getByRole("button", { name: "Insert all missing tags and placeholders" }),
+    ).toBeEnabled();
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Insert all missing tags and placeholders" }),
+    );
+    await expect(field).toHaveTextContent("<b>{name}</b>{event}");
   },
 };
 

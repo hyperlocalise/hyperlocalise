@@ -43,6 +43,10 @@ export const markdownTextStyles = cn(
 
 export const minimalMarkdownTextStyles = cn(markdownTextStyles, "px-0 py-1 text-foreground");
 
+/** For images that open at full size: see `image-buttons.ts`. */
+export const imageButtonStyles =
+  "[&_img]:cursor-zoom-in [&_img]:focus-visible:outline-2 [&_img]:focus-visible:-outline-offset-2 [&_img]:focus-visible:outline-ring";
+
 export const markdownPlaceholderStyles = cn(
   "[&_.tiptap_p.is-editor-empty:first-child::before]:pointer-events-none",
   "[&_.tiptap_p.is-editor-empty:first-child::before]:float-left",
