@@ -10,11 +10,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useState, type ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn } from "storybook/test";
 import { PlugIcon } from "@phosphor-icons/react";
 
-import { Table } from "@/components/ui/table";
+import type { TableSort } from "@/components/ui/table-column-layout";
+import { useTableLayout } from "@/components/ui/use-table-layout";
 
 import {
   createProjectListRow,
@@ -22,9 +24,23 @@ import {
   projectLinksFixture,
   tmsProjectsFixture,
 } from "./projects.fixture";
-import { ProjectsTable, ProjectsTableHeader } from "./projects-table";
+import { ProjectsTable, ProjectsTableFrame } from "./projects-table";
 
 const loaded = { isLoading: false, isError: false, isSuccess: true, error: null };
+
+function ProjectsList({ children }: { children: ReactNode }) {
+  const [sort, setSort] = useState<TableSort | null>(null);
+  return (
+    <ProjectsTableFrame
+      label="Projects"
+      table={useTableLayout("projects")}
+      sort={sort}
+      onSortChange={setSort}
+    >
+      {children}
+    </ProjectsTableFrame>
+  );
+}
 
 const meta = {
   title: "Packages/Projects/Tracking projects/Table",
@@ -40,6 +56,11 @@ const meta = {
     onEditProject: fn(),
     onDeleteProject: fn(),
   },
+  render: (args) => (
+    <ProjectsList>
+      <ProjectsTable {...args} />
+    </ProjectsList>
+  ),
 } satisfies Meta<typeof ProjectsTable>;
 
 export default meta;
@@ -50,17 +71,10 @@ export const Default: Story = {};
 /** One table with a group for each source. */
 export const Grouped: Story = {
   render: (args) => (
-    <Table layout="fixed" minWidth="xlarge" frame="outline" aria-label="Projects">
-      <ProjectsTableHeader />
-      <ProjectsTable {...args} grouped groupLabel="Hyperlocalise" />
-      <ProjectsTable
-        {...args}
-        grouped
-        groupLabel="Crowdin"
-        variant="tms"
-        projects={tmsProjectsFixture}
-      />
-    </Table>
+    <ProjectsList>
+      <ProjectsTable {...args} groupLabel="Hyperlocalise" />
+      <ProjectsTable {...args} groupLabel="Crowdin" variant="tms" projects={tmsProjectsFixture} />
+    </ProjectsList>
   ),
 };
 

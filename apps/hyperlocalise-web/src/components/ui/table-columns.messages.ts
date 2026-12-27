@@ -60,6 +60,28 @@ export const tableColumnsMessages = defineMessages({
     id: "4S1gy9Or8f",
     description: "In the menu of a table column with statuses: sorts what is done first",
   },
+  choiceUp: {
+    defaultMessage: "First choice first",
+    id: "ASqilTWGoY",
+    description:
+      "In the menu of a table column with choices, such as a list of clients: sorts them in the order the choices have",
+  },
+  choiceDown: {
+    defaultMessage: "Last choice first",
+    id: "yIkuV+AG2Y",
+    description:
+      "In the menu of a table column with choices, such as a list of clients: sorts them in the opposite order",
+  },
+  yesNoUp: {
+    defaultMessage: "Not ticked first",
+    id: "uYtsfYWN34",
+    description: "In the menu of a table column with ticks: sorts what isn't ticked first",
+  },
+  yesNoDown: {
+    defaultMessage: "Ticked first",
+    id: "ZQQeq7mFCK",
+    description: "In the menu of a table column with ticks: sorts what is ticked first",
+  },
   fit: {
     defaultMessage: "Fit to content",
     id: "HvTLGjaEfu",

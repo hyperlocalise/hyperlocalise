@@ -128,11 +128,6 @@ export const projectsTableMessages = defineMessages({
     id: "DBBFqQ55km",
     description: "Description when the TMS projects list is empty",
   },
-  loadingProjects: {
-    defaultMessage: "Loading projects",
-    id: "vGGfZ3wAHV",
-    description: "Accessible label while project cards are loading",
-  },
   loadFailedTitle: {
     defaultMessage: "Couldn't load projects.",
     id: "Jype4d8end",

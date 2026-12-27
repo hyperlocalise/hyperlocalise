@@ -131,6 +131,7 @@ export function useDictionariesTableColumns(
       id: "locales",
       label: intl.formatMessage(dictionariesTableMessages.localesColumn),
       width: "wide",
+      kind: "number",
       sortValue: (dictionary) => dictionary.locales?.length ?? 0,
       cell: (dictionary) => (
         <LanguageList

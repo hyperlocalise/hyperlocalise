@@ -12,23 +12,28 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { PlusIcon, RowsIcon, SlidersHorizontalIcon } from "@phosphor-icons/react";
+import { PlusIcon, RowsIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
 import { PropertyMenu } from "@/components/ui/property-menu";
+import { TableColumnsMenu } from "@/components/ui/table-columns-menu";
 import type { CustomField } from "@/packages/custom-fields/defining-fields/custom-field";
 import { fieldTypes } from "@/packages/custom-fields/defining-fields/field-type";
 
-import type { FieldTableData } from "./field-table-view";
+import { fieldTableColumns, type FieldTableColumn } from "./field-table-columns";
+import type { FieldTableData, FieldTableRow } from "./field-table-view";
 import { listingByFieldsMessages as messages } from "./listing-by-fields.messages";
 
-/** What to group the list by and which fields to show, above a `FieldTable`. */
-export function FieldTableMenus({
-  data: { fields, view, onViewChange, columnActions },
+/** What to group the list by, which columns to show and the row size, above a `FieldTable`. */
+export function FieldTableMenus<T extends FieldTableRow>({
+  columns,
+  data: { fields, view, table, onViewChange, columnActions },
 }: {
-  data: Pick<FieldTableData, "fields" | "view" | "onViewChange" | "columnActions">;
+  /** The same as those of the `FieldTable`. */
+  columns: readonly FieldTableColumn<T>[];
+  data: Pick<FieldTableData, "fields" | "view" | "table" | "onViewChange" | "columnActions">;
 }) {
   const intl = useIntl();
   const groupable = fields.filter((field) => field.type === "single_select");
@@ -62,33 +67,11 @@ export function FieldTableMenus({
           ]}
         />
       ) : null}
-      {fields.length > 0 ? (
-        <PropertyMenu
-          name={intl.formatMessage(messages.columns)}
-          value={intl.formatMessage(messages.columns)}
-          icon={<SlidersHorizontalIcon />}
-          searchPlaceholder={intl.formatMessage(messages.columnsSearch)}
-          multiple
-          groups={[
-            {
-              id: "fields",
-              options: fields.map((field) => {
-                const hidden = view.hiddenFieldIds.includes(field.id);
-                return {
-                  ...option(field),
-                  checked: !hidden,
-                  onSelect: () =>
-                    onViewChange({
-                      hiddenFieldIds: hidden
-                        ? view.hiddenFieldIds.filter((id) => id !== field.id)
-                        : [...view.hiddenFieldIds, field.id],
-                    }),
-                };
-              }),
-            },
-          ]}
-        />
-      ) : null}
+      <TableColumnsMenu
+        columns={fieldTableColumns(columns, fields)}
+        table={table}
+        look="property"
+      />
       {columnActions ? (
         <Button type="button" size="sm" variant="outline" onClick={columnActions.onAdd}>
           <PlusIcon data-icon="inline-start" />

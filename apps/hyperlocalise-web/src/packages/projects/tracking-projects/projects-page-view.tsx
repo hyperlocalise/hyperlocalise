@@ -33,7 +33,8 @@ import { PageHeader } from "@/components/ui/page-header";
 import { PageShell } from "@/components/ui/page-shell";
 import { SearchField } from "@/components/ui/search-field";
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
-import { Table } from "@/components/ui/table";
+import { TableColumnsMenu } from "@/components/ui/table-columns-menu";
+import { useTableLayout } from "@/components/ui/use-table-layout";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Text, TypographyP } from "@/components/ui/typography";
 import { useAction } from "@/hooks/use-action";
@@ -43,10 +44,7 @@ import {
   NO_CUSTOM_FIELD_VALUES,
   type CustomFieldValues,
 } from "@/packages/custom-fields/defining-fields/custom-field";
-import {
-  fieldSearchText,
-  sortByField,
-} from "@/packages/custom-fields/listing-by-fields/field-list";
+import { fieldSearchText } from "@/packages/custom-fields/listing-by-fields/field-list";
 import { FieldTableMenus } from "@/packages/custom-fields/listing-by-fields/field-table-menus";
 import type { FieldTableData } from "@/packages/custom-fields/listing-by-fields/field-table-view";
 import { DeleteProjectDialog } from "@/packages/projects/editing-projects/delete-project-dialog";
@@ -64,12 +62,18 @@ import { SaveAsTemplateDialog } from "@/packages/projects/editing-projects/save-
 import { splitPinned } from "./pinned-projects";
 import { ProjectAvatar } from "./project-avatar";
 import type { ProjectListLinks, ProjectListQuery, ProjectListRow } from "./project-list";
-import { ProjectFieldTable } from "./project-field-table";
+import { ProjectFieldTable, useProjectFieldTableColumns } from "./project-field-table";
 import type { ProjectPinning } from "./project-pin-button";
 import { ProjectsEmptyState, ProjectsEmptyStateReadOnly } from "./projects-empty-state";
 import type { ProjectsPageStore, ProjectSourceFilter } from "./projects-page-store";
 import { projectsPageViewMessages } from "./projects-page-view.messages";
-import { ProjectsTable, ProjectsTableHeader, type ProjectProviderDisplay } from "./projects-table";
+import { sortProjects } from "./project-order";
+import {
+  ProjectsTable,
+  ProjectsTableFrame,
+  useProjectsTableColumns,
+  type ProjectProviderDisplay,
+} from "./projects-table";
 import { projectsTableMessages } from "./projects-table.messages";
 
 /** The pinned projects come from lists that are in. */
@@ -238,6 +242,10 @@ export const ProjectsPageView = observer(function ProjectsPageView({
   onReload: () => Promise<readonly ProjectListRow[]>;
 }) {
   const intl = useIntl();
+  const tableColumns = useProjectFieldTableColumns(links);
+  const listColumns = useProjectsTableColumns();
+  // The list and the table share their columns, and so their widths.
+  const listLayout = useTableLayout("projects");
   const projectFailure = useFailureNotice();
   const templateFailure = useFailureNotice();
   const deleteFailure = useFailureNotice();
@@ -338,27 +346,25 @@ export const ProjectsPageView = observer(function ProjectsPageView({
   // Only our own projects have the workspace's fields.
   const canShowTable = Boolean(fields?.isUseful) && pageStore.sourceFilter !== "tms";
   const table = canShowTable && pageStore.view === "table" ? fields : undefined;
+  // The list has no columns for fields, so it can't show that it is sorted by one.
+  const { sort } = pageStore.tableView;
+  const listSort = sort && listColumns.some(({ id }) => id === sort.fieldId) ? sort : null;
+  const sortList = (projects: readonly ProjectListRow[]) =>
+    sortProjects(projects, { fields: [], view: { sort: listSort } }, intl);
   const nativePins = splitPinned(filteredNativeProjects);
   const tmsPins = splitPinned(filteredTmsProjects);
   // The table is one list, so pinned projects come first there until people sort it.
   const listedNativeProjects = table
-    ? sortByField(
-        [...nativePins.pinned, ...nativePins.others].map((project) => ({
-          project,
-          values: project.customFieldValues ?? NO_CUSTOM_FIELD_VALUES,
-        })),
-        table.fields,
-        table.view.sort,
-        intl,
-      ).map(({ project }) => project)
-    : nativePins.others;
+    ? sortProjects([...nativePins.pinned, ...nativePins.others], table, intl)
+    : sortList(nativePins.others);
   const visibleNativeProjects = listedNativeProjects.slice(0, pageStore.nativeVisibleCount);
-  const visibleTmsProjects = tmsPins.others.slice(0, pageStore.tmsVisibleCount);
+  const visibleTmsProjects = sortList(tmsPins.others).slice(0, pageStore.tmsVisibleCount);
   const removed = useRemovedRow(visibleNativeProjects, projectKey, pageStore.searchQuery);
-  const pinnedProjects = splitPinned([
+  const { pinned } = splitPinned([
     ...(pageStore.sourceFilter === "tms" ? [] : nativePins.pinned),
     ...(pageStore.sourceFilter === "native" ? [] : tmsPins.pinned),
-  ]).pinned;
+  ]);
+  const pinnedProjects = sortList(pinned);
   const removedPinned = useRemovedRow(pinnedProjects, projectKey, pageStore.searchQuery);
   const hasMoreNativeProjects = visibleNativeProjects.length < listedNativeProjects.length;
   const hasMoreTmsProjects = visibleTmsProjects.length < tmsPins.others.length;
@@ -475,7 +481,6 @@ export const ProjectsPageView = observer(function ProjectsPageView({
 
   const tmsSection = showTmsSection ? (
     <ProjectsTable
-      grouped
       groupLabel={tmsProviderName}
       totalCount={tmsPins.others.length}
       suppressEmpty={Boolean(pageStore.searchQuery.trim())}
@@ -513,7 +518,6 @@ export const ProjectsPageView = observer(function ProjectsPageView({
   const pinnedSection =
     removedPinned.rows.length > 0 ? (
       <ProjectsTable
-        grouped
         groupLabel={intl.formatMessage(projectsPageViewMessages.pinned)}
         totalCount={pinnedProjects.length}
         projects={removedPinned.rows}
@@ -539,7 +543,6 @@ export const ProjectsPageView = observer(function ProjectsPageView({
   const nativeSection = showNativeSection ? (
     <ProjectsTable
       loadingRows={loadingRows}
-      grouped
       groupLabel={intl.formatMessage(projectsPageViewMessages.filterHyperlocalise)}
       totalCount={nativePins.others.length}
       suppressEmpty={Boolean(pageStore.searchQuery.trim())}
@@ -742,6 +745,12 @@ export const ProjectsPageView = observer(function ProjectsPageView({
                 </TabsList>
               </Tabs>
             ) : null}
+            {table ? null : (
+              // On phones the rows have no columns.
+              <Box hideBelow="small">
+                <TableColumnsMenu columns={listColumns} table={listLayout} />
+              </Box>
+            )}
           </Row>
         </Row>
       ) : null}
@@ -796,7 +805,7 @@ export const ProjectsPageView = observer(function ProjectsPageView({
           {table ? (
             <Rows spacing="1.5u">
               <Row spacing="0" alignX="end">
-                <FieldTableMenus data={table} />
+                <FieldTableMenus columns={tableColumns} data={table} />
               </Row>
               {table.notice}
               <ProjectFieldTable
@@ -825,19 +834,20 @@ export const ProjectsPageView = observer(function ProjectsPageView({
               ) : null}
             </Rows>
           ) : (
-            <Table
-              stackBelow="small"
-              layout="fixed"
-              minWidth="xlarge"
-              frame="outline"
-              rowHover
-              aria-label={intl.formatMessage(projectsPageViewMessages.pageTitle)}
+            <ProjectsTableFrame
+              label={intl.formatMessage(projectsPageViewMessages.pageTitle)}
+              table={listLayout}
+              sort={listSort && { columnId: listSort.fieldId, descending: listSort.descending }}
+              onSortChange={(next) =>
+                pageStore.setTableView({
+                  sort: next && { fieldId: next.columnId, descending: next.descending },
+                })
+              }
             >
-              <ProjectsTableHeader />
               {pinnedSection}
               {nativeSection}
               {tmsSection}
-            </Table>
+            </ProjectsTableFrame>
           )}
           {connectTmsSection}
         </>

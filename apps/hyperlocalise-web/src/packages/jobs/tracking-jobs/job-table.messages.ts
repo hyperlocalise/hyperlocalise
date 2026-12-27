@@ -23,6 +23,21 @@ export const jobTableMessages = defineMessages({
     id: "dqIct29RaL",
     description: "Column heading for the project of a job",
   },
+  assignees: {
+    defaultMessage: "Assigned to",
+    id: "hFH2XlM9ko",
+    description: "Column heading for the people who work on a job",
+  },
+  updated: {
+    defaultMessage: "Updated",
+    id: "ZbfvPf0x4a",
+    description: "Column heading for when a job last changed",
+  },
+  actions: {
+    defaultMessage: "Actions",
+    id: "5QX6mX7q1z",
+    description: "Column heading, for screen readers, over the button that opens a job's editor",
+  },
   languages: {
     defaultMessage: "Languages",
     id: "+qNdR1AuHI",

@@ -17,7 +17,7 @@ import {
   customFieldsFixture,
   customFieldValuesFixture,
 } from "@/packages/custom-fields/defining-fields/custom-fields.fixture";
-import { DEFAULT_FIELD_TABLE_VIEW } from "@/packages/custom-fields/listing-by-fields/field-table-view";
+import { fieldTableDataFixture } from "@/packages/custom-fields/listing-by-fields/field-table.fixture";
 
 import { ProjectFieldTable } from "./project-field-table";
 import { nativeProjectsFixture, projectLinksFixture } from "./projects.fixture";
@@ -31,12 +31,10 @@ const meta = {
       index === 0 ? { ...project, customFieldValues: customFieldValuesFixture } : project,
     ),
     fields: {
+      ...fieldTableDataFixture,
       fields: customFieldsFixture.filter(({ usedOn }) =>
         (usedOn as readonly string[]).includes("project"),
       ),
-      view: DEFAULT_FIELD_TABLE_VIEW,
-      onViewChange: fn(),
-      onChange: fn(),
     },
     links: projectLinksFixture,
     canEdit: true,
