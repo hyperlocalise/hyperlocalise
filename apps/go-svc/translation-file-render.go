@@ -15,10 +15,10 @@ import (
 )
 
 const (
-	// The source file matches the project upload limit. Translations and sentence source
+	// The source file matches the largest project upload. Translations and sentence source
 	// texts sit outside that budget, since a fully translated catalog roughly doubles it.
-	maxTranslationFileRenderSourceBytes   = 25 << 20
-	maxTranslationFileRenderRequestBytes  = 64 << 20
+	maxTranslationFileRenderSourceBytes   = largeStringFileMaxBytes
+	maxTranslationFileRenderRequestBytes  = 128 << 20
 	maxTranslationFileRenderOverheadBytes = 1 << 20
 	maxTranslationFileRenderBodyBytes     = maxTranslationFileRenderSourceBytes +
 		maxTranslationFileRenderRequestBytes +
@@ -53,6 +53,11 @@ var (
 func (h *handler) renderTranslationFile(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	r.Body = http.MaxBytesReader(w, r.Body, maxTranslationFileRenderBodyBytes)
+	release, ok := admitTranslationFile(w, r)
+	if !ok {
+		return
+	}
+	defer release()
 	source, req, err := readTranslationFileRenderRequest(r)
 	if err != nil {
 		var maxBytesErr *http.MaxBytesError
