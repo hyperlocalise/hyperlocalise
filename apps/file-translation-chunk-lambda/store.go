@@ -170,11 +170,25 @@ func (s *postgresStore) MarkReceived(ctx context.Context, chunkID string) error 
 	return pipeline.MarkChunkReceived(ctx, s.pool, chunkID)
 }
 
+// While a new job is translating, PostgreSQL has no statistics for it and expects each part of the
+// job to be one row. A plain join then walks every string of the job to find the chunk's few. This
+// starts from the chunk's index whatever the statistics say: only the chunk's ID is in the
+// materialized part, and `offset 0` keeps the source text a lookup for each string found.
 const pendingStringsSQL = `
+with chunk_segments as materialized (
+  select job_id, locale, key, status, attempts, glossary_retried
+  from file_translation_segments
+  where chunk_id = $3::uuid
+)
 select s.key, st.source_text, s.attempts, s.glossary_retried
-from file_translation_segments s
-join file_translation_strings st on st.job_id = s.job_id and st.key = s.key
-where s.job_id = $1 and s.locale = $2 and s.chunk_id = $3::uuid and s.status = 'pending'
+from chunk_segments s
+cross join lateral (
+  select ordinal, source_text
+  from file_translation_strings
+  where job_id = s.job_id and key = s.key
+  offset 0
+) st
+where s.job_id = $1 and s.locale = $2 and s.status = 'pending'
 order by st.ordinal`
 
 func (s *postgresStore) PendingStrings(ctx context.Context, work chunkWork) ([]pendingString, error) {
