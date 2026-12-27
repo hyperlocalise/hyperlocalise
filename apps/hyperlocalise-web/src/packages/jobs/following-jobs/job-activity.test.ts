@@ -190,7 +190,7 @@ describe("buildJobActivity", () => {
       kind: "action",
       type: "job_details_changed",
       actorUserId: "user-1",
-      field: "due_date",
+      change: { field: "due_date" },
     });
   });
 

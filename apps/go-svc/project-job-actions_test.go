@@ -45,6 +45,9 @@ func TestProjectJobActions(t *testing.T) {
 		requireAction(t, f.jobAction(job, map[string]any{"action": "assign", "assigneeUserId": nil}), map[string]any{"id": job, "action": "assign"})
 		require.Nil(t, jobOwner(t, f.scope, job))
 		require.Equal(t, 2, jobChangeCount(t, f.scope, job, "job.assignee_changed"))
+		changes := jobDetailChanges(t, f.scope, job)
+		require.Equal(t, map[string]any{"field": "assignee", "from": map[string]any{"kind": "user", "userId": other}, "to": nil},
+			changes[len(changes)-1])
 	})
 
 	t.Run("sets and clears a due date", func(t *testing.T) {
@@ -61,6 +64,11 @@ func TestProjectJobActions(t *testing.T) {
 		require.Equal(t, time.Date(2027, 3, 4, 7, 30, 0, 0, time.UTC), dueAt().UTC())
 		requireAction(t, f.jobAction(job, map[string]any{"action": "due", "dueAt": nil}), map[string]any{"id": job, "action": "due"})
 		require.Nil(t, dueAt())
+		require.Equal(t, []map[string]any{
+			{"field": "due_date", "from": nil, "to": "2027-03-04T00:00:00.000Z"},
+			{"field": "due_date", "from": "2027-03-04T00:00:00.000Z", "to": "2027-03-04T07:30:00.000Z"},
+			{"field": "due_date", "from": "2027-03-04T07:30:00.000Z", "to": nil},
+		}, jobDetailChanges(t, f.scope, job))
 	})
 
 	t.Run("renames a job and changes its description, also once it is done", func(t *testing.T) {

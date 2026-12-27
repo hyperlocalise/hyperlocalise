@@ -12,35 +12,30 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { CancelledIcon, DoneIcon, FailedIcon } from "@/components/ui/app-icons";
 import { List } from "@/components/ui/list";
 import { useState, type ReactNode } from "react";
-import {
-  ArrowClockwiseIcon,
-  ArrowCounterClockwiseIcon,
-  PencilSimpleIcon,
-  UserCircleIcon,
-} from "@phosphor-icons/react";
-import { FormattedMessage, useIntl } from "react-intl";
+import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 
 import { Rows } from "@/components/ui/layout/rows";
 import { AgentProgress, AgentProgressFinish } from "@/components/ui/agent-progress";
-import { Column } from "@/components/ui/layout/column";
+import { ChangedText } from "@/components/ui/changed-text";
 import { Box } from "@/components/ui/layout/box";
-import { Row } from "@/components/ui/layout/row";
 import { Progress } from "@/components/ui/progress";
-import { Skeleton } from "@/components/ui/skeleton";
 import { StatusIcon, type StatusPanelStatus } from "@/components/ui/status-panel";
+import {
+  Timeline,
+  TimelineEntry,
+  TimelineSkeleton,
+  type TimelineAction,
+} from "@/components/ui/timeline";
 import { Text, Title } from "@/components/ui/typography";
-import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { unicornDoneWord } from "@/lib/i18n/unicorn-words";
 import { cn } from "@/lib/primitives/cn";
 
-import type { JobDetailField, JobRetryPlan } from "./job-event";
+import type { JobAssignee, JobDetailField, JobEventNames, JobRetryPlan } from "./job-event";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
-import { RelativeTime } from "@/components/ui/relative-time";
 import { Language } from "@/components/ui/language";
 import { formatRelativeTimestamp } from "@/lib/time-zone/format-timestamp";
 import { percentOf } from "@/lib/primitives/percent-done";
@@ -69,116 +64,180 @@ export type JobActivityViewProps = {
   explainedRunId?: string | null;
   createdAt: string;
   createdByName: string | null;
+  createdByUserId?: string | null;
+  /** Names the people and teams that assignee changes point to. */
+  names?: JobEventNames;
   resolveActorName: (userId: string | null) => string | null;
   renderJobLink: JobLinkRenderer;
   loadFailed: boolean;
   now: number;
 };
 
-function TimelineRow({
-  icon,
-  children,
-  date,
-  now,
-}: {
-  icon: ReactNode;
-  children: ReactNode;
-  date: string;
-  now: number;
-}) {
-  return (
-    <Box
-      tagName="li"
-      position="relative"
-      display="flex"
-      alignY="center"
-      spacing="1.5u"
-      textSize="small"
-      textTone="subtle"
-    >
-      <TimelineIcon>{icon}</TimelineIcon>
-      <Box tagName="span" minWidth="0">
-        {children}
-        <Text tagName="span" size="inherit" aria-hidden>
-          {" "}
-          ·{" "}
-        </Text>
-        <RelativeTime value={date} now={now} />
-      </Box>
-    </Box>
-  );
-}
+type ResolveName = (userId: string | null) => string | null;
 
-const DETAIL_CHANGED = {
+const ACTION_MESSAGE = {
+  job_cancelled: messages.jobCancelled,
+  job_retried: messages.jobRetried,
+  job_marked_failed: messages.jobMarkedFailed,
+  job_marked_done: messages.jobMarkedDone,
+  job_reopened: messages.jobReopened,
+} as const satisfies Record<Exclude<JobActivityAction["type"], "job_details_changed">, unknown>;
+
+const ACTION_KIND = {
+  job_cancelled: "cancel",
+  job_retried: "retry",
+  job_marked_failed: "fail",
+  job_marked_done: "done",
+  job_reopened: "restore",
+} as const satisfies Record<
+  Exclude<JobActivityAction["type"], "job_details_changed">,
+  TimelineAction
+>;
+
+const DETAIL_MESSAGE = {
   title: messages.jobTitleChanged,
   description: messages.jobDescriptionChanged,
   due_date: messages.jobDueDateChanged,
   assignee: messages.jobAssigneeChanged,
 } as const satisfies Record<JobDetailField, unknown>;
 
-function ActionRow({
+const DETAIL_KIND = {
+  title: "edit",
+  description: "edit",
+  due_date: "date",
+  assignee: "assign",
+} as const satisfies Record<JobDetailField, TimelineAction>;
+
+function assigneeName(
+  assignee: JobAssignee | null | undefined,
+  names: JobEventNames | undefined,
+  resolveActorName: ResolveName,
+  intl: IntlShape,
+): string | null {
+  if (!assignee) return null;
+  const person = (userId: string) =>
+    names?.users[userId] ?? resolveActorName(userId) ?? intl.formatMessage(messages.someone);
+  switch (assignee.kind) {
+    case "user":
+      return person(assignee.userId);
+    case "agent":
+      return intl.formatMessage(messages.agentName);
+    case "audience":
+      return intl.formatList(
+        [
+          ...(assignee.teamIds ?? []).map(
+            (teamId) => names?.teams[teamId] ?? intl.formatMessage(messages.deletedTeam),
+          ),
+          ...(assignee.userIds ?? []).map(person),
+        ],
+        { type: "disjunction" },
+      );
+    default:
+      return assertNever(assignee);
+  }
+}
+
+/** What the field was and is. Rows from before the values were saved have nothing to show. */
+function DetailChange({
+  change,
+  names,
+  resolveActorName,
+}: {
+  change: NonNullable<JobActivityAction["change"]>;
+  names?: JobEventNames;
+  resolveActorName: ResolveName;
+}) {
+  const intl = useIntl();
+  if (change.field === "description" || (change.from == null && change.to == null)) return null;
+  switch (change.field) {
+    case "title":
+      return (
+        <Text tagName="span" size="inherit" dir="auto" lang="">
+          <ChangedText before={change.from} after={change.to} />
+        </Text>
+      );
+    case "due_date": {
+      const date = (value: string | null | undefined) =>
+        value ? formatDueDay(value, change.from, change.to, intl) : null;
+      return <ChangedText whole before={date(change.from)} after={date(change.to)} />;
+    }
+    case "assignee":
+      return (
+        <ChangedText
+          whole
+          before={assigneeName(change.from, names, resolveActorName, intl)}
+          after={assigneeName(change.to, names, resolveActorName, intl)}
+        />
+      );
+    default:
+      return assertNever(change);
+  }
+}
+
+/** The day alone, with its time only when both are on the same day. */
+function formatDueDay(
+  value: string,
+  from: string | null | undefined,
+  to: string | null | undefined,
+  intl: IntlShape,
+) {
+  const day = (time: string) => intl.formatDate(time, { dateStyle: "medium" });
+  return from && to && day(from) === day(to)
+    ? intl.formatDate(value, { dateStyle: "medium", timeStyle: "short" })
+    : day(value);
+}
+
+function ActionEntry({
   action,
   name,
-  now,
+  names,
+  resolveActorName,
 }: {
   action: JobActivityAction;
   name: string;
-  now: number;
+  names?: JobEventNames;
+  resolveActorName: ResolveName;
 }) {
   const intl = useIntl();
-  const strong = (
-    <Text tagName="span" weight="medium" tone="content" size="inherit">
-      {name}
-    </Text>
-  );
-  let icon: ReactNode;
-  let message: ReactNode;
-  switch (action.type) {
-    case "job_cancelled":
-      icon = <CancelledIcon className="size-4" />;
-      message = <FormattedMessage {...messages.jobCancelled} values={{ name: strong }} />;
-      break;
-    case "job_retried":
-      icon = <ArrowClockwiseIcon className="size-4" />;
-      message = action.locales ? (
-        <FormattedMessage
-          {...messages.jobRetriedLanguages}
-          values={{
-            name: strong,
-            languages: intl.formatList(
-              action.locales.map((locale) => formatLocaleDisplayName(intl, locale)),
-            ),
-          }}
-        />
-      ) : (
-        <FormattedMessage {...messages.jobRetried} values={{ name: strong }} />
-      );
-      break;
-    case "job_marked_failed":
-      icon = <FailedIcon className="size-4" />;
-      message = <FormattedMessage {...messages.jobMarkedFailed} values={{ name: strong }} />;
-      break;
-    case "job_marked_done":
-      icon = <DoneIcon className="size-4" />;
-      message = <FormattedMessage {...messages.jobMarkedDone} values={{ name: strong }} />;
-      break;
-    case "job_reopened":
-      icon = <ArrowCounterClockwiseIcon className="size-4" />;
-      message = <FormattedMessage {...messages.jobReopened} values={{ name: strong }} />;
-      break;
-    case "job_details_changed":
-      icon = <PencilSimpleIcon className="size-4" />;
-      message = action.field ? (
-        <FormattedMessage {...DETAIL_CHANGED[action.field]} values={{ name: strong }} />
-      ) : null;
-      break;
-    default:
-      assertNever(action.type);
+  const actor = { kind: "user", name, userId: action.actorUserId } as const;
+  if (action.type === "job_details_changed") {
+    const { change } = action;
+    if (!change) return null;
+    return (
+      <TimelineEntry
+        actor={actor}
+        action={DETAIL_KIND[change.field]}
+        at={action.createdAt}
+        title={(who) => (
+          <FormattedMessage {...DETAIL_MESSAGE[change.field]} values={{ name: who }} />
+        )}
+      >
+        <DetailChange change={change} names={names} resolveActorName={resolveActorName} />
+      </TimelineEntry>
+    );
   }
+  const { type, locales } = action;
   return (
-    <TimelineRow icon={icon} date={action.createdAt} now={now}>
-      {message}
-    </TimelineRow>
+    <TimelineEntry
+      actor={actor}
+      action={ACTION_KIND[type]}
+      at={action.createdAt}
+      title={(who) =>
+        locales ? (
+          <FormattedMessage
+            {...messages.jobRetriedLanguages}
+            values={{
+              name: who,
+              languages: intl.formatList(
+                locales.map((locale) => formatLocaleDisplayName(intl, locale)),
+              ),
+            }}
+          />
+        ) : (
+          <FormattedMessage {...ACTION_MESSAGE[type]} values={{ name: who }} />
+        )
+      }
+    />
   );
 }
 
@@ -377,7 +436,7 @@ function LocaleRow({
   return (
     <li
       className={cn(
-        "relative flex min-h-7 items-center gap-x-2 text-sm before:absolute before:-start-5.5 before:top-0 before:h-3.5 before:w-4 before:rounded-es-md before:border-s before:border-b before:border-border",
+        "flex min-h-7 items-center gap-x-2 text-sm",
         // The note takes a line of its own, and the first line keeps its height.
         waitingRetry && "flex-wrap",
       )}
@@ -454,7 +513,24 @@ function LocaleRow({
   );
 }
 
-function RunCard({
+const RUN_TITLE = {
+  preparing: messages.runPreparing,
+  translating: messages.runTranslating,
+  succeeded: messages.runSucceeded,
+  failed: messages.runFailed,
+  stopped: messages.runStopped,
+} as const satisfies Record<JobActivityRunStage, unknown>;
+
+/** None while it works: the row says that, and its progress shows it. */
+const RUN_KIND = {
+  preparing: undefined,
+  translating: undefined,
+  succeeded: "done",
+  failed: "fail",
+  stopped: "cancel",
+} as const satisfies Record<JobActivityRunStage, TimelineAction | undefined>;
+
+function RunEntry({
   run,
   selectedId,
   onSelect,
@@ -475,7 +551,6 @@ function RunCard({
 }) {
   const intl = useIntl();
   const [open, setOpen] = useState(false);
-  const showStart = open && run.steps.some((event) => event.type === "job_started");
   const live = isRunActive(run.stage) && !stale;
   const withUnicorn = new Set(
     run.locales
@@ -485,83 +560,49 @@ function RunCard({
   );
 
   return (
-    <Box tagName="li" position="relative" display="flex" spacing="1.5u">
-      <TimelineIcon>
-        <StatusIcon status={runStatus(run, live)} />
-      </TimelineIcon>
-      <Column
-        tagName="section"
-        aria-label={intl.formatMessage(messages.agentName) + " · " + run.id}
-      >
-        <Row tagName="header" spacing="1u" alignY="center">
-          <UnicornIcon className="size-4.5 shrink-0" />
-          <Text minWidth="0" lineClamp={1} size="small" tone="subtle">
-            <FormattedMessage
-              {...(showStart ? messages.expandedStart : messages.runStarted)}
-              values={{
-                agent: (
-                  <Text tagName="span" weight="medium" tone="content" size="inherit">
-                    {intl.formatMessage(messages.agentName)}
-                  </Text>
-                ),
-                time: showStart
-                  ? intl.formatTime(run.startedAt, {
-                      timeZone: "UTC",
-                      timeStyle: "medium",
-                      hour12: false,
-                    })
-                  : formatRelativeTimestamp(run.startedAt, intl, now),
-              }}
-            />
-          </Text>
-          <Row tagName="span" spacing="0" width="auto" pushToEnd>
-            <Text tagName="span" size="xsmall" tone="subtle" flexSize="fixed">
-              <FormattedMessage {...STAGE_LABEL[run.stage]} />
-            </Text>
-          </Row>
-        </Row>
-
-        <Text size="small" tone="subtle">
+    <TimelineEntry
+      actor={{ kind: "agent" }}
+      action={RUN_KIND[run.stage]}
+      at={runTime(run)}
+      title={(name) => <FormattedMessage {...RUN_TITLE[run.stage]} values={{ name }} />}
+      details={
+        <Text tagName="span" size="small" tone="subtle">
           <RunSummary run={run} explained={explained} />
         </Text>
-
+      }
+    >
+      <Rows spacing="1u">
         {live && run.stage === "preparing" ? (
-          <Box paddingY="0.5u">
-            <AgentProgress value={null} aria-label={intl.formatMessage(messages.stagePreparing)} />
-          </Box>
+          <AgentProgress value={null} aria-label={intl.formatMessage(messages.stagePreparing)} />
         ) : null}
 
         {run.locales.length > 0 ? (
-          <Box paddingTop="0.5u">
-            <List spacing="0">
-              {run.locales.map((locale) => (
-                <LocaleRow
-                  key={locale.locale}
-                  locale={locale}
-                  live={live}
-                  unicorn={withUnicorn.has(locale.locale)}
-                  now={now}
-                />
-              ))}
-            </List>
-          </Box>
+          <List spacing="0">
+            {run.locales.map((locale) => (
+              <LocaleRow
+                key={locale.locale}
+                locale={locale}
+                live={live}
+                unicorn={withUnicorn.has(locale.locale)}
+                now={now}
+              />
+            ))}
+          </List>
         ) : null}
 
         {run.followUpJobId ? (
-          <Box paddingTop="1u">
-            <Text size="small">
-              {renderJobLink({
-                jobId: run.followUpJobId,
-                children: (
-                  <FormattedMessage
-                    {...(run.locales.some((locale) => locale.status === "completed")
-                      ? messages.followUpLink
-                      : messages.followUpRetryLink)}
-                  />
-                ),
-              })}
-            </Text>
-          </Box>
+          <Text size="small">
+            {renderJobLink({
+              jobId: run.followUpJobId,
+              children: (
+                <FormattedMessage
+                  {...(run.locales.some((locale) => locale.status === "completed")
+                    ? messages.followUpLink
+                    : messages.followUpRetryLink)}
+                />
+              ),
+            })}
+          </Text>
         ) : null}
 
         <JobRunTimeline
@@ -572,9 +613,32 @@ function RunCard({
           selectedId={selectedId}
           onSelect={onSelect}
         />
-      </Column>
-    </Box>
+      </Rows>
+    </TimelineEntry>
   );
+}
+
+/** When a run ended, or when it began while it still works. */
+function runTime(run: JobActivityRun) {
+  return run.endedAt ?? run.stoppedAt ?? run.startedAt;
+}
+
+type HistoryItem = JobActivityItem | { kind: "created"; id: "created"; createdAt: string };
+
+/** Newest first. A run at work stays on top, whatever people change meanwhile. */
+function newestFirst(items: readonly JobActivityItem[], createdAt: string): HistoryItem[] {
+  const isLive = (item: JobActivityItem) => item.kind === "run" && isRunActive(item.stage);
+  const time = (item: JobActivityItem) =>
+    Date.parse(item.kind === "run" ? runTime(item) : item.createdAt);
+  const past = items
+    .filter((item) => !isLive(item))
+    .toReversed()
+    .sort((a, b) => time(b) - time(a));
+  return [
+    ...items.filter(isLive).toReversed(),
+    ...past,
+    { kind: "created", id: "created", createdAt },
+  ];
 }
 
 export function JobActivityView({
@@ -582,6 +646,8 @@ export function JobActivityView({
   explainedRunId = null,
   createdAt,
   createdByName,
+  createdByUserId,
+  names,
   resolveActorName,
   renderJobLink,
   loadFailed,
@@ -597,52 +663,68 @@ export function JobActivityView({
         <FormattedMessage {...messages.heading} />
       </Title>
 
-      <ol className="relative space-y-4 before:absolute before:inset-y-2 before:start-2.5 before:w-px before:bg-border">
-        <TimelineRow icon={<UserCircleIcon className="size-4" />} date={createdAt} now={now}>
-          {createdByName ? (
-            <FormattedMessage
-              {...messages.jobCreatedBy}
-              values={{
-                name: (
-                  <Text tagName="span" weight="medium" tone="content" size="inherit">
-                    {createdByName}
-                  </Text>
-                ),
-              }}
-            />
-          ) : (
-            <FormattedMessage {...messages.jobCreated} />
-          )}
-        </TimelineRow>
+      {items === null && !loadFailed ? <TimelineSkeleton rows={1} /> : null}
 
-        {items === null && !loadFailed ? (
-          <Box tagName="li" paddingStart="4u">
-            <Skeleton shape="control" height={28} width="full" />
-          </Box>
-        ) : null}
-
-        {items?.map((item) =>
-          item.kind === "run" ? (
-            <RunCard
-              selectedId={selectedId}
-              onSelect={onSelect}
-              key={item.id}
-              run={item}
-              renderJobLink={renderJobLink}
-              explained={item.id === explainedRunId}
-              stale={loadFailed}
-              now={now}
-            />
-          ) : (
-            <ActionRow
-              key={item.id}
-              action={item}
-              name={resolveActorName(item.actorUserId) ?? fallbackName}
-              now={now}
-            />
-          ),
-        )}
-      </ol>
+      <Timeline
+        items={newestFirst(items ?? [], createdAt)}
+        keyOf={(item) => item.id}
+        // A run at work belongs to today, also when it began yesterday.
+        timeOf={(item) =>
+          item.kind !== "run"
+            ? item.createdAt
+            : isRunActive(item.stage)
+              ? new Date(now).toISOString()
+              : runTime(item)
+        }
+        now={now}
+      >
+        {(item) => {
+          switch (item.kind) {
+            case "run":
+              return (
+                <RunEntry
+                  selectedId={selectedId}
+                  onSelect={onSelect}
+                  run={item}
+                  renderJobLink={renderJobLink}
+                  explained={item.id === explainedRunId}
+                  stale={loadFailed}
+                  now={now}
+                />
+              );
+            case "action":
+              return (
+                <ActionEntry
+                  action={item}
+                  name={resolveActorName(item.actorUserId) ?? fallbackName}
+                  names={names}
+                  resolveActorName={resolveActorName}
+                />
+              );
+            case "created":
+              return (
+                <TimelineEntry
+                  actor={
+                    createdByName
+                      ? { kind: "user", name: createdByName, userId: createdByUserId }
+                      : { kind: "system", name: "" }
+                  }
+                  action="add"
+                  at={item.createdAt}
+                  title={(name) =>
+                    createdByName ? (
+                      <FormattedMessage {...messages.jobCreatedBy} values={{ name }} />
+                    ) : (
+                      <FormattedMessage {...messages.jobCreated} />
+                    )
+                  }
+                />
+              );
+            default:
+              return assertNever(item);
+          }
+        }}
+      </Timeline>
 
       {loadFailed ? (
         <Text role="status" size="small" tone="critical">
@@ -650,14 +732,5 @@ export function JobActivityView({
         </Text>
       ) : null}
     </Rows>
-  );
-}
-
-/** Covers the timeline's line behind the icon. */
-function TimelineIcon({ children }: { children: ReactNode }) {
-  return (
-    <span className="flex size-5 shrink-0 items-center justify-center bg-background">
-      {children}
-    </span>
   );
 }
