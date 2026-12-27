@@ -33,7 +33,6 @@ export function VideoStage({
   title,
   locale,
   className,
-  action,
   isLoading = false,
   isMuted,
   startTime,
@@ -52,7 +51,6 @@ export function VideoStage({
   title: string;
   locale: string;
   className?: string;
-  action?: ReactNode;
   isLoading?: boolean;
   isMuted: boolean;
   /** Where the video starts once it has loaded, in seconds. */
@@ -91,7 +89,6 @@ export function VideoStage({
             <Language locale={locale} />
           </Text>
         </Title>
-        {action}
       </Box>
       {isLoading ? (
         <Skeleton

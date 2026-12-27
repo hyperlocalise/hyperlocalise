@@ -143,7 +143,7 @@ describe("video refinement workspace", () => {
     fireEvent.change(screen.getByRole("slider", { name: "Video playhead" }), {
       target: { value: "8" },
     });
-    await user.click(screen.getByRole("button", { name: "Text 1, at 00:03.5: Not checked" }));
+    await user.click(screen.getByRole("button", { name: "Text 1, at 0:03.5: Not checked" }));
     expect(screen.getByRole("slider", { name: "Video playhead" })).toHaveValue("3.5");
   });
   it("saves for one language, and loads what was saved", async () => {
