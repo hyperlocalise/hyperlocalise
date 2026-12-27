@@ -26,8 +26,10 @@ go_integration_test(
     embed = [":branchops"],
     deps = [
         "//internal/nativeproject",
+        "//internal/objectstore",
         "//internal/operations",
         "//internal/testenv",
+        "@com_github_jackc_pgx_v5//:pgx",
         "@com_github_jackc_pgx_v5//pgxpool",
         "@com_github_stretchr_testify//require",
     ],

@@ -29,6 +29,9 @@ const (
 	TypeMerge  = "branch.merge"
 )
 
+// deleteTimeout limits the removal of images when the work itself has no limit.
+const deleteTimeout = time.Minute
+
 // Actor is who started an operation. The activity log names them.
 type Actor struct {
 	UserID string `json:"userId"`
@@ -120,16 +123,83 @@ func StartMerge(ctx context.Context, db operations.DB, queue operations.Publishe
 	})
 }
 
-func start[T any](ctx context.Context, db operations.DB, queue operations.Publisher, request Request, operationType string, input T, check func() (accepted, error)) (operations.Operation, bool, error) {
+// CreateNow makes a branch in the request, for a service that cannot start operations. With an
+// idempotency key it is done once: a repeated request gets the operation that stands for the first
+// one, and no branch.
+func CreateNow(ctx context.Context, pool nativeproject.Pool, request Request, input Create) (nativeproject.BranchRecord, *operations.Operation, error) {
+	var branch nativeproject.BranchRecord
+	earlier, err := once(ctx, pool, request, TypeCreate, input, func(record nativeproject.BranchHook) error {
+		create := request.createInput(input)
+		create.BeforeCommit = record
+		var err error
+		branch, err = nativeproject.CreateBranch(ctx, pool, create)
+		return err
+	})
+	return branch, earlier, err
+}
+
+// MergeNow merges a branch in the request, as CreateNow makes one. The caller deletes the removed
+// images, also when there is an error.
+func MergeNow(ctx context.Context, pool nativeproject.Pool, request Request, input Merge) (branch nativeproject.BranchRecord, removed []nativeproject.ScreenshotObject, earlier *operations.Operation, err error) {
+	earlier, err = once(ctx, pool, request, TypeMerge, input, func(record nativeproject.BranchHook) error {
+		merge := request.mergeInput(input)
+		merge.BeforeCommit = record
+		var err error
+		branch, removed, err = nativeproject.MergeBranch(ctx, pool, merge)
+		return err
+	})
+	return branch, removed, earlier, err
+}
+
+// once does the work unless an earlier request with the same idempotency key did, and returns that
+// one's operation if so. do must run record in the transaction that makes the change.
+func once[T any](ctx context.Context, db operations.DB, request Request, operationType string, input T, do func(record nativeproject.BranchHook) error) (*operations.Operation, error) {
+	if request.IdempotencyKey == "" {
+		return nil, do(nil)
+	}
+	recording, err := startInput(request, operationType, input)
+	if err != nil {
+		return nil, err
+	}
+	earlier, err := operations.FindRepeated(ctx, db, recording)
+	if err == nil {
+		return &earlier, nil
+	}
+	if !errors.Is(err, operations.ErrNotFound) {
+		return nil, err
+	}
+	recording.Params = params[T]{Actor: request.Actor, Input: input}
+	err = do(func(ctx context.Context, tx pgx.Tx, branchID, name string) error {
+		return operations.Record(ctx, tx, recording, Result{Branch: BranchRef{ID: branchID, Name: name}})
+	})
+	if err == nil {
+		return nil, nil
+	}
+	// The first request may have ended while this one ran, which is then refused: the name is taken,
+	// or the branch is merged.
+	if earlier, findErr := operations.FindRepeated(ctx, db, recording); findErr == nil {
+		return &earlier, nil
+	}
+	return nil, err
+}
+
+func startInput(request Request, operationType string, input any) (operations.StartInput, error) {
 	body, err := json.Marshal([]any{operationType, request.ProjectID, input})
 	if err != nil {
-		return operations.Operation{}, false, fmt.Errorf("marshal branch request: %w", err)
+		return operations.StartInput{}, fmt.Errorf("marshal branch request: %w", err)
 	}
 	hash := sha256.Sum256(body)
-	starting := operations.StartInput{
+	return operations.StartInput{
 		OrganizationID: request.OrganizationID, ProjectID: request.ProjectID, Type: operationType,
 		CreatedByUserID: request.Actor.UserID,
 		IdempotencyKey:  request.IdempotencyKey, RequestHash: hex.EncodeToString(hash[:]),
+	}, nil
+}
+
+func start[T any](ctx context.Context, db operations.DB, queue operations.Publisher, request Request, operationType string, input T, check func() (accepted, error)) (operations.Operation, bool, error) {
+	starting, err := startInput(request, operationType, input)
+	if err != nil {
+		return operations.Operation{}, false, err
 	}
 	earlier, err := operations.FindRepeated(ctx, db, starting)
 	if !errors.Is(err, operations.ErrNotFound) {
@@ -170,11 +240,8 @@ func Handlers(pool *pgxpool.Pool, objects *objectstore.Registry) map[string]oper
 			merge.SourceID, merge.TargetID = branches.SourceID, branches.TargetID
 			merge.BeforeCommit = finish(run, request.Actor, "project_branch_merged", input.SourceName, extra)
 			_, removed, err := nativeproject.MergeBranch(ctx, pool, merge)
-			if err != nil {
-				return failure(err)
-			}
 			DeleteScreenshots(ctx, objects, removed)
-			return nil
+			return failure(err)
 		},
 	}
 }
@@ -238,10 +305,19 @@ func failure(err error) error {
 
 // DeleteScreenshots removes images no screenshot points at any more. A failure leaves an orphaned
 // object behind, which is logged and does not fail the branch change.
+//
+// The change is saved by now and nothing else remembers the images, so they are removed also when ctx
+// is cancelled. That happens to an operation as soon as its next beat finds that it has ended.
 func DeleteScreenshots(ctx context.Context, objects *objectstore.Registry, screenshots []nativeproject.ScreenshotObject) {
-	if objects == nil {
+	if objects == nil || len(screenshots) == 0 {
 		return
 	}
+	deadline, ok := ctx.Deadline()
+	if !ok {
+		deadline = time.Now().Add(deleteTimeout)
+	}
+	ctx, cancel := context.WithDeadline(context.WithoutCancel(ctx), deadline)
+	defer cancel()
 	for _, object := range screenshots {
 		store, err := objects.Resolve(object.Location)
 		if err == nil {

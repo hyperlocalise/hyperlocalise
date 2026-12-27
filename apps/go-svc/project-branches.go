@@ -51,27 +51,23 @@ func (api *projectAPI) createBranchHandler(r *http.Request, actor projectActor) 
 	if err := nativeproject.EnsureDefaultBranch(r.Context(), api.pool, actor.organizationID, projectID, actor.userID); err != nil {
 		return nil, 0, err
 	}
-	if api.startsOperation(r) {
-		request, err := branchOperationRequest(r, actor, projectID)
-		if err != nil {
-			return nil, 0, err
-		}
-		operation, replayed, err := branchops.StartCreate(r.Context(), api.pool, api.operations, request, branchops.Create{
-			Name: body.Name, Title: body.Title, BaseBranchName: body.BaseBranchName, Clone: body.Clone,
-		})
+	request, asked, err := branchOperationRequest(r, actor, projectID)
+	if err != nil {
+		return nil, 0, err
+	}
+	input := branchops.Create{
+		Name: body.Name, Title: body.Title, BaseBranchName: body.BaseBranchName, Clone: body.Clone,
+	}
+	if asked && api.operations != nil {
+		operation, replayed, err := branchops.StartCreate(r.Context(), api.pool, api.operations, request, input)
 		return operationStarted(r, operation, replayed, branchFailure(err))
 	}
-	branch, err := nativeproject.CreateBranch(r.Context(), api.pool, nativeproject.CreateBranchInput{
-		OrganizationID:  actor.organizationID,
-		ProjectID:       projectID,
-		Name:            body.Name,
-		Title:           body.Title,
-		BaseBranchName:  body.BaseBranchName,
-		CreatedByUserID: actor.userID,
-		Clone:           body.Clone,
-	})
+	branch, earlier, err := branchops.CreateNow(r.Context(), api.pool, request, input)
 	if err != nil {
-		return nil, 0, branchFailure(err)
+		return nil, 0, operationFailure(branchFailure(err))
+	}
+	if earlier != nil {
+		return operationStarted(r, *earlier, true, nil)
 	}
 	api.publishBranchActivity(r.Context(), actor, "project_branch_created", projectID, body.Name, nil)
 	return map[string]any{"branch": branch}, http.StatusCreated, nil
@@ -196,31 +192,26 @@ func (api *projectAPI) mergeBranchHandler(r *http.Request, actor projectActor) (
 	if !nativeproject.ValidStrategy(body.Strategy) {
 		return nil, 0, projectFailure(http.StatusBadRequest, "invalid_project_branch_payload", "Invalid merge")
 	}
-	if api.startsOperation(r) {
-		request, err := branchOperationRequest(r, actor, projectID)
-		if err != nil {
-			return nil, 0, err
-		}
-		operation, replayed, err := branchops.StartMerge(r.Context(), api.pool, api.operations, request, branchops.Merge{
-			SourceName: name, TargetName: body.TargetName, Strategy: body.Strategy,
-			DeleteAfter: body.DeleteAfter, PropagateRemovals: body.PropagateRemovals,
-		})
+	request, asked, err := branchOperationRequest(r, actor, projectID)
+	if err != nil {
+		return nil, 0, err
+	}
+	input := branchops.Merge{
+		SourceName: name, TargetName: body.TargetName, Strategy: body.Strategy,
+		DeleteAfter: body.DeleteAfter, PropagateRemovals: body.PropagateRemovals,
+	}
+	if asked && api.operations != nil {
+		operation, replayed, err := branchops.StartMerge(r.Context(), api.pool, api.operations, request, input)
 		return operationStarted(r, operation, replayed, branchFailure(err))
 	}
-	branch, removed, err := nativeproject.MergeBranch(r.Context(), api.pool, nativeproject.MergeBranchInput{
-		ProjectID:   projectID,
-		SourceName:  name,
-		TargetName:  body.TargetName,
-		Strategy:    body.Strategy,
-		DeleteAfter: body.DeleteAfter,
-
-		PropagateRemovals: body.PropagateRemovals,
-		ActorUserID:       actor.userID,
-	})
-	if err != nil {
-		return nil, 0, branchFailure(err)
-	}
+	branch, removed, earlier, err := branchops.MergeNow(r.Context(), api.pool, request, input)
 	api.deleteScreenshotObjects(r.Context(), removed)
+	if err != nil {
+		return nil, 0, operationFailure(branchFailure(err))
+	}
+	if earlier != nil {
+		return operationStarted(r, *earlier, true, nil)
+	}
 	var mergeExtra map[string]any
 	if body.TargetName != nil && strings.TrimSpace(*body.TargetName) != "" {
 		mergeExtra = map[string]any{"targetBranchName": nativeproject.NormalizeBranchName(*body.TargetName)}

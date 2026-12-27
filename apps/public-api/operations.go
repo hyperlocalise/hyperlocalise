@@ -91,13 +91,27 @@ func (s *postgresStore) startBranchMerge(ctx context.Context, actor principal, p
 	if err != nil {
 		return operations.Operation{}, false, err
 	}
-	return branchops.StartMerge(ctx, s.pool, s.operations, branchops.Request{
-		OrganizationID: actor.OrganizationID, ProjectID: id, IdempotencyKey: idempotencyKey,
+	request, input := branchMergeRequest(actor, id, name, merge, idempotencyKey)
+	return branchops.StartMerge(ctx, s.pool, s.operations, request, input)
+}
+
+func branchMergeRequest(actor principal, projectID, name string, merge branchMerge, idempotencyKey string) (branchops.Request, branchops.Merge) {
+	return branchops.Request{
+		OrganizationID: actor.OrganizationID, ProjectID: projectID, IdempotencyKey: idempotencyKey,
 		Actor: branchops.Actor{UserID: actor.UserID, CredentialID: actor.TokenID, CredentialKind: "api_key"},
 	}, branchops.Merge{
 		SourceName: name, TargetName: merge.TargetName, Strategy: merge.Strategy,
 		DeleteAfter: merge.DeleteAfter, PropagateRemovals: merge.PropagateRemovals,
-	})
+	}
+}
+
+// writeBranchMergeError answers a merge that was refused or failed.
+func writeBranchMergeError(w http.ResponseWriter, err error, action string) {
+	if errors.Is(err, operations.ErrKeyReused) {
+		writeError(w, http.StatusUnprocessableEntity, "idempotency_key_reused", "Idempotency-Key was already used with a different request")
+		return
+	}
+	writeBranchStoreError(w, err, action)
 }
 
 // getOperation reads an operation of a project that the token's owner can open.
