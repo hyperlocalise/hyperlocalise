@@ -21,6 +21,8 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ prefetch }),
 }));
 
+import { setPageCodeLoader } from "@/lib/navigation/page-code";
+
 import { OrgNavLink } from "./org-nav-link";
 
 const wait = (ms: number) => {
@@ -40,11 +42,15 @@ describe("OrgNavLink", () => {
   });
 
   it("fetches the whole page once the pointer rests on the link", () => {
+    const loadCode = vi.fn();
+    setPageCodeLoader(loadCode);
     render(<OrgNavLink href="/org/acme/projects">Projects</OrgNavLink>);
     fireEvent.pointerEnter(screen.getByRole("link"));
     expect(prefetch).not.toHaveBeenCalled();
     wait(100);
     expect(prefetch).toHaveBeenCalledExactlyOnceWith("/en/org/acme/projects", { kind: "full" });
+    expect(loadCode).toHaveBeenCalledExactlyOnceWith("/en/org/acme/projects");
+    setPageCodeLoader(undefined);
   });
 
   it("fetches nothing when the pointer only passes, or when the click comes first", () => {

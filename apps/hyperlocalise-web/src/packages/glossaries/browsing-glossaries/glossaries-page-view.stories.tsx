@@ -23,6 +23,7 @@ import {
   glossariesFixture,
   glossaryLinksFixture,
 } from "./glossaries.fixture";
+import { expectToLoadInPlace, LoadsInPlace } from "@/lib/primitives/loads-in-place/loads-in-place";
 import { GlossariesPageView } from "./glossaries-page-view";
 
 const nativeGlossaries = glossariesFixture.filter((glossary) => glossary.source === "native");
@@ -164,9 +165,8 @@ export const Loading: Story = {
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("table", { name: "Glossaries" })).toBeInTheDocument();
-    await expect(canvas.getByText("Hyperlocalise")).toBeInTheDocument();
-    await expect(canvas.getByText("Phrase")).toBeInTheDocument();
-    await expect(canvas.getByText("Crowdin")).toBeInTheDocument();
+    // One list from the start, as it is once it has loaded.
+    await expect(canvas.getAllByRole("table")).toHaveLength(1);
   },
 };
 
@@ -411,5 +411,20 @@ export const LoadMore: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Load more" }));
     await expect(args.onNativeLoadMore).toHaveBeenCalledTimes(1);
     await expect(args.onExternalLoadMore).not.toHaveBeenCalled();
+  },
+};
+
+/** What shows while the page loads stays where it is once the data is there. */
+export const LoadsWithoutJumps: Story = {
+  render: (args) => (
+    <LoadsInPlace>
+      {(isLoading) => <GlossariesPageView {...args} {...(isLoading ? Loading.args : null)} />}
+    </LoadsInPlace>
+  ),
+  play: async ({ canvasElement }) => {
+    await expectToLoadInPlace(canvasElement, {
+      selectors: ["h1", "[data-slot=page-header]", "thead", "tbody tr:nth-child(2)"],
+      loadedText: "Phrase",
+    });
   },
 };

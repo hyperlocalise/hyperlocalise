@@ -125,6 +125,7 @@ export function DictionariesTable({
       id: "name",
       label: intl.formatMessage(dictionariesTableMessages.nameColumn),
       primary: true,
+      loadingShape: "identity",
       cell: (dictionary) => (
         <ResourceIdentity
           id={dictionary.id}

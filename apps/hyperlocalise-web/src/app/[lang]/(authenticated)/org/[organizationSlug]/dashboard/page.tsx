@@ -10,9 +10,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { hasCapability, isWorkspaceOperatorRole } from "@/api/auth/policy";
 import { autumnFeatureIds } from "@/lib/billing/autumn-ids";
 import { getAutumnWorkspaceBooleanFeatureEnabled } from "@/lib/flags/workspace-flags";
+import { pageAccess } from "../_components/page-access";
 import { requireAppAuthContext } from "@/lib/workos/app-auth";
 import { generateAuthenticatedPageMetadata } from "@/lib/seo/authenticated-page-metadata";
 
@@ -41,23 +41,15 @@ async function OrganizationDashboardPageContent({
     getAutumnWorkspaceBooleanFeatureEnabled(autumnFeatureIds.automations, auth),
     getAutumnWorkspaceBooleanFeatureEnabled(autumnFeatureIds.queriesBoard, auth),
   ]);
-  const { role } = auth.membership;
+  const viewer = pageAccess.dashboard(auth.membership.role);
 
   return (
     <DashboardPageContent
       organizationSlug={organizationSlug}
       userId={auth.user.localUserId}
-      automationsEnabled={hasAutomations && isWorkspaceOperatorRole(role)}
+      automationsEnabled={hasAutomations && viewer.canManageJobs}
       queriesEnabled={hasQueries}
-      viewer={{
-        isContributor: role === "translator" || role === "reviewer",
-        canManageJobs: isWorkspaceOperatorRole(role),
-        canCreateProject: hasCapability(role, "projects:create"),
-        canAddContent: hasCapability(role, "projects:write"),
-        canInviteMembers: hasCapability(role, "members:invite"),
-        canImportLanguageAssets:
-          hasCapability(role, "memories:write") && hasCapability(role, "glossaries:write"),
-      }}
+      viewer={viewer}
     />
   );
 }

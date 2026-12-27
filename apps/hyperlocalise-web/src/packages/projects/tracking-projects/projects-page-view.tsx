@@ -12,9 +12,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useLastRecentProjectCount } from "./recent-projects";
+import { useLoadingRows } from "@/lib/primitives/last-visit/use-last-visit";
 import { ValueLoadError } from "@/components/ui/no-value";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useEffect, useMemo, type ReactNode } from "react";
+import { useLayoutEffect, useMemo, type ReactNode } from "react";
 import { ListIcon, PlusIcon, TableIcon } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -140,6 +142,22 @@ function RecentProjectsStrip({
               {project.name}
             </Text>
           </Button>
+        ))}
+      </Row>
+    </Rows>
+  );
+}
+
+/** Holds the place of the strip, which needs the names of the projects. */
+function RecentProjectsLoading({ count }: { count: number }) {
+  return (
+    <Rows tagName="section" spacing="1u" aria-hidden>
+      <TypographyP capitalization="label" size="xsmall" weight="medium" tone="subtle">
+        <FormattedMessage {...projectsPageViewMessages.recentlyOpened} />
+      </TypographyP>
+      <Row spacing="1u" wrap="wrap" constrainChildren={false}>
+        {Array.from({ length: count }, (_, index) => (
+          <Skeleton key={index} shape="control" height={8} width={32} />
         ))}
       </Row>
     </Rows>
@@ -345,7 +363,8 @@ export const ProjectsPageView = observer(function ProjectsPageView({
   const hasMoreNativeProjects = visibleNativeProjects.length < listedNativeProjects.length;
   const hasMoreTmsProjects = visibleTmsProjects.length < tmsPins.others.length;
 
-  useEffect(() => {
+  // Before the browser paints, so the strip comes in one step with the projects.
+  useLayoutEffect(() => {
     pageStore.syncRecentProjects(allProjects);
   }, [allProjects, pageStore]);
 
@@ -391,6 +410,7 @@ export const ProjectsPageView = observer(function ProjectsPageView({
     removedPinned.hasRemoved ||
     nativeProjects.length > 0 ||
     tmsProjects.length > 0;
+  const isLoadingProjects = !hasAnyProjects && nativeQuery.isLoading;
   const isTmsProjectsLoading = tms.query.isLoading || tms.isFetching;
   // A group whose projects are all pinned has nothing to show, and is not empty either.
   const isTmsAllPinned = tmsPins.pinned.length > 0 && tmsPins.others.length === 0;
@@ -511,8 +531,14 @@ export const ProjectsPageView = observer(function ProjectsPageView({
       />
     ) : null;
 
+  const loadingRows = useLoadingRows(
+    `projects:${pageStore.organizationSlug}`,
+    nativeQuery.isSuccess ? nativePins.others.length : null,
+  );
+  const lastRecentCount = useLastRecentProjectCount(pageStore.organizationSlug);
   const nativeSection = showNativeSection ? (
     <ProjectsTable
+      loadingRows={loadingRows}
       grouped
       groupLabel={intl.formatMessage(projectsPageViewMessages.filterHyperlocalise)}
       totalCount={nativePins.others.length}
@@ -667,7 +693,7 @@ export const ProjectsPageView = observer(function ProjectsPageView({
         </dl>
       )}
 
-      {hasAnyProjects ? (
+      {hasAnyProjects || isLoadingProjects ? (
         <Row
           spacing="2u"
           alignY="center"
@@ -720,7 +746,9 @@ export const ProjectsPageView = observer(function ProjectsPageView({
         </Row>
       ) : null}
 
-      {hasAnyProjects ? (
+      {isLoadingProjects && lastRecentCount > 0 ? (
+        <RecentProjectsLoading count={lastRecentCount} />
+      ) : hasAnyProjects ? (
         <RecentProjectsStrip
           links={links}
           projects={pageStore.recentProjects}
