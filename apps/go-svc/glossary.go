@@ -140,6 +140,7 @@ func (api *glossaryAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	route("GET "+g+"/{glossaryId}/concepts/history/export", bindActor(api, (*glossaryAPI).exportGlossaryHistoryRoute))
 	route("GET "+g+"/{glossaryId}/concepts/{conceptId}/history/{eventId}/snapshot", owned((*glossaryAPI).glossaryConceptSnapshotHandler))
 	route("POST "+g+"/{glossaryId}/concepts/{conceptId}/history/{eventId}/restore", owned((*glossaryAPI).restoreGlossaryHistoryHandler))
+	route("POST "+g+"/{glossaryId}/concepts/{conceptId}/history/{eventId}/restore-version", owned((*glossaryAPI).restoreGlossaryVersionHandler))
 	route("GET "+g+"/{glossaryId}/proposals", owned((*glossaryAPI).listGlossaryProposals))
 	route("POST "+g+"/{glossaryId}/proposals", owned((*glossaryAPI).createGlossaryProposal))
 	route("POST "+g+"/{glossaryId}/proposals/review", owned((*glossaryAPI).reviewGlossaryProposals))

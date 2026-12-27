@@ -45,6 +45,7 @@ const meta = {
     canRestore: true,
     onRestore: fn(async () => {}),
     onCompare: fn(),
+    now: Date.parse("2026-08-19T15:00:00.000Z"),
   },
 } satisfies Meta<typeof Example>;
 
@@ -53,9 +54,17 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
   play: async ({ args, canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Show 4 more changes" }));
-    await userEvent.click(canvas.getAllByRole("button", { name: /^Restore/ })[0]!);
-    await waitFor(() => expect(args.onRestore).toHaveBeenCalledWith("event-status"));
+    // The newest change of each thing has Undo. The ones it replaced can come back.
+    await userEvent.click(canvas.getAllByRole("button", { name: "Undo" })[0]!);
+    await waitFor(() => expect(args.onRestore).toHaveBeenCalledWith("event-status", "undo"));
+    const restore = canvas.getAllByRole("button", { name: "Restore this version" });
+    await expect(restore).toHaveLength(5);
+    await waitFor(() => expect(restore[0]).toBeEnabled());
+    await userEvent.click(restore[0]!);
+    await waitFor(() =>
+      expect(args.onRestore).toHaveBeenCalledWith("event-definition-1", "version"),
+    );
+    await expect(canvas.getByRole("button", { name: "Restore the term" })).toBeVisible();
   },
 };
 
@@ -67,9 +76,10 @@ export const NotRestored: Story = {
     }),
   },
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getAllByRole("button", { name: /^Restore/ })[0]!);
+    const [undo] = canvas.getAllByRole("button", { name: "Undo" });
+    await userEvent.click(undo!);
     const failure = await canvas.findByRole("alert");
-    await expect(canvas.getAllByRole("article")[0]).toContainElement(failure);
+    await expect(undo!.closest("li")).toContainElement(failure);
   },
 };
 
