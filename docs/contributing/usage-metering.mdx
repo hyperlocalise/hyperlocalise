@@ -3,7 +3,11 @@ title: "Usage metering"
 description: "Record billable usage, and move a call site from the old charges to the meter."
 ---
 
-Product code records what was used. A private billing service works out the price and charges for it. This repository is public, so never add a price, cost, markup or margin here.
+Product code records what was used. A private billing service works out the price and charges for it.
+
+<Warning>
+This repository is public. Never commit a cost, markup, margin or rate-card value to it, in code, tests, docs, ADRs, commit messages or pull requests. They belong in the private billing service.
+</Warning>
 
 1. The work finishes, and the same transaction adds a row to `usage_outbox`.
 2. A worker in go-svc sends the row to the billing service.
