@@ -34,11 +34,6 @@ type ExampleSearch struct {
 	LeaveOut []string
 }
 
-type scoredExample struct {
-	promptctx.TranslationExample
-	score int
-}
-
 // SimilarTranslations finds the approved memory entries closest to each text, closest first, among
 // the memories a job of the project may search. An entry must reach the lowest band the editor
 // shows as a match. The answer has one list per text, in the order asked.
@@ -92,7 +87,7 @@ cross join lateral (`+memorymatch.CloseFirstSQL("r.close", "r.search", func(quer
 	if err != nil {
 		return nil, fmt.Errorf("search memories: %w", err)
 	}
-	scored := make([][]scoredExample, len(search.Texts))
+	scored := make([][]promptctx.TranslationExample, len(search.Texts))
 	var position int32
 	var memoryID, source, target string
 	if _, err := pgx.ForEachRow(rows, []any{&position, &memoryID, &source, &target}, func() error {
@@ -101,18 +96,20 @@ cross join lateral (`+memorymatch.CloseFirstSQL("r.close", "r.search", func(quer
 		}
 		score := memoryinterchange.PenalizedMatchScore(memoryinterchange.MatchScore(search.Texts[position], source), penalties[memoryID])
 		if score >= memoryinterchange.LowestBandScore {
-			scored[position] = append(scored[position], scoredExample{promptctx.TranslationExample{Source: source, Target: target}, score})
+			scored[position] = append(scored[position], promptctx.TranslationExample{Source: source, Target: target, Score: score})
 		}
 		return nil
 	}); err != nil {
 		return nil, fmt.Errorf("search memories: %w", err)
 	}
 	for i, examples := range scored {
-		slices.SortStableFunc(examples, func(a, b scoredExample) int { return cmp.Compare(b.score, a.score) })
+		slices.SortStableFunc(examples, func(a, b promptctx.TranslationExample) int { return cmp.Compare(b.Score, a.Score) })
 		for _, e := range examples {
 			// Several memories may hold the same pair.
-			if len(found[i]) < search.Limit && !slices.Contains(found[i], e.TranslationExample) {
-				found[i] = append(found[i], e.TranslationExample)
+			if len(found[i]) < search.Limit && !slices.ContainsFunc(found[i], func(kept promptctx.TranslationExample) bool {
+				return kept.Source == e.Source && kept.Target == e.Target
+			}) {
+				found[i] = append(found[i], e)
 			}
 		}
 	}

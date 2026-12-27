@@ -109,6 +109,8 @@ type chunkStore interface {
 	PendingStrings(ctx context.Context, work chunkWork) ([]pendingString, error)
 	// Examples are approved translations similar to each string, in the order of items.
 	Examples(ctx context.Context, work chunkWork, items []pendingString) ([][]promptctx.TranslationExample, error)
+	// SaveExamples keeps the examples each string is translated with, so the editor can show them.
+	SaveExamples(ctx context.Context, work chunkWork, items []pendingString) error
 	// AIDisabledBy reads the switches again, before each call to the model.
 	AIDisabledBy(ctx context.Context, work chunkWork) (aipolicy.DisabledBy, error)
 	Settle(ctx context.Context, outcome chunkOutcome) (settleResult, error)
@@ -212,6 +214,33 @@ func (s *postgresStore) Examples(ctx context.Context, work chunkWork, items []pe
 		ProjectID: work.ProjectID, SourceLocale: work.SourceLocale, TargetLocale: work.Locale,
 		Texts: texts, Limit: projecttm.JobExamples,
 	})
+}
+
+func (s *postgresStore) SaveExamples(ctx context.Context, work chunkWork, items []pendingString) error {
+	type row struct {
+		Key      string                         `json:"key"`
+		Examples []promptctx.TranslationExample `json:"examples"`
+	}
+	rows := make([]row, 0, len(items))
+	for _, item := range items {
+		if len(item.Examples) > 0 {
+			rows = append(rows, row{Key: item.Key, Examples: item.Examples})
+		}
+	}
+	if len(rows) == 0 {
+		return nil
+	}
+	payload, err := json.Marshal(rows)
+	if err != nil {
+		return err
+	}
+	_, err = s.pool.Exec(ctx, `
+update file_translation_segments s
+set examples = u.examples
+from jsonb_to_recordset($4::jsonb) as u(key text, examples jsonb)
+where s.job_id = $1 and s.locale = $2 and s.chunk_id = $3::uuid and s.key = u.key and s.status = 'pending'`,
+		work.JobID, work.Locale, work.ChunkID, payload)
+	return err
 }
 
 type decisionRow struct {

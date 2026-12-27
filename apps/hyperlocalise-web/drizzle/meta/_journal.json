@@ -2619,6 +2619,13 @@
       "when": 1798371520709,
       "tag": "0374_job_failure_dismissed",
       "breakpoints": true
+    },
+    {
+      "idx": 375,
+      "version": "7",
+      "when": 1798407756533,
+      "tag": "0375_translation_job_key_inputs",
+      "breakpoints": true
     }
   ]
 }

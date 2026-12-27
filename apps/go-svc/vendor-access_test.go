@@ -1219,6 +1219,7 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 		// Which of those comment threads the person follows.
 		"GET cat/segments/{externalStringId}/comments/following",
 		// The person's own questions about a string of the task, and the answers.
+		"GET cat/segments/{externalStringId}/how-translated",
 		"GET cat/segments/{externalStringId}/questions",
 		"GET cat/segments/{externalStringId}/revisions",
 		"GET cat/segments/{externalStringId}/target",
@@ -1242,6 +1243,7 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 		"POST cat/comments/images",
 		// Speak a translation of the task and get it back as text. Nothing is written.
 		"POST cat/dictation",
+		"POST cat/how-translated",
 		// Undo of the person's own operation, when every string it wrote is in the task.
 		"POST cat/operations/{operationId}/undo",
 		// The strings before and after strings of the task's file.
