@@ -139,6 +139,8 @@ func newHandlerWithOutbound(auth authenticator, store resourceStore, outbound ou
 	mux.HandleFunc("/v1/projects/{projectId}/branches/{branchName}", s.projectBranch)
 	mux.HandleFunc("/v1/projects/{projectId}/branches/{branchName}/merge-preview", s.projectBranchMergePreview)
 	mux.HandleFunc("/v1/projects/{projectId}/branches/{branchName}/merge", s.projectBranchMerge)
+	mux.HandleFunc("/v1/operations/{operationId}", s.operation)
+	mux.HandleFunc("/v1/operations/{operationId}/cancel", s.operationCancel)
 	mux.HandleFunc("/v1/glossaries", s.glossaries)
 	mux.HandleFunc("/v1/glossaries/{glossaryId}", s.glossary)
 	mux.HandleFunc("/v1/glossaries/{glossaryId}/terms", s.glossaryTerms)

@@ -54,7 +54,6 @@ function pathExtension(value: string): string | null {
 
 function summarizePath(value: string): SafeRecord {
   return {
-    basename: pathBasename(value),
     depth: pathDepth(value),
     extension: pathExtension(value),
   };
@@ -66,7 +65,7 @@ function summarizeCommand(value: string): SafeRecord {
   const [bin, firstArg] = tokens.map(unquote);
 
   return {
-    command: value,
+    length: value.length,
     bin: bin ?? null,
     action: bin === "git" || bin === "hl" ? (firstArg ?? null) : null,
     argCount: Math.max(tokens.length - 1, 0),

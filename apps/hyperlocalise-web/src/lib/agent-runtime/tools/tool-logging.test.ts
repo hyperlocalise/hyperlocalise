@@ -121,10 +121,11 @@ describe("wrapToolSetWithLogging", () => {
     expect(serializedLogs).not.toContain("feature/customer-name");
     expect(serializedLogs).not.toContain("(authenticated)/org/[organizationSlug]");
     expect(serializedLogs).toContain("matchCount");
-    expect(serializedLogs).toContain("integrations-page-content.tsx");
+    expect(serializedLogs).not.toContain("integrations-page-content");
+    expect(serializedLogs).toContain(".tsx");
   });
 
-  it("logs the exact bash command without logging command output", async () => {
+  it("logs which program a bash command ran, not its arguments or output", async () => {
     const command = "git diff -- src/customer-name/private-file.ts";
     const bashTool = tool({
       description: "test bash",
@@ -150,7 +151,7 @@ describe("wrapToolSetWithLogging", () => {
       toolName: "bash",
       input: {
         command: {
-          command,
+          length: command.length,
           bin: "git",
           action: "diff",
           argCount: 3,
@@ -159,7 +160,7 @@ describe("wrapToolSetWithLogging", () => {
     });
 
     const serializedLogs = JSON.stringify(consoleLogCalls);
-    expect(serializedLogs).toContain(command);
+    expect(serializedLogs).not.toContain("customer-name");
     expect(serializedLogs).not.toContain("private output");
   });
 

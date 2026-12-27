@@ -19,6 +19,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/customfield"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
+	"github.com/hyperlocalise/hyperlocalise/internal/operations"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -43,6 +44,9 @@ type projectAPI struct {
 	storedFiles *storedFileService
 	// objects deletes the screenshot images a branch merge or delete leaves behind.
 	objects *objectstore.Registry
+	// operations is nil until its queue is configured. Slow requests then answer when their work is
+	// done, also for a client that prefers an operation.
+	operations operations.Publisher
 
 	// savingWordCounts is true while word counts are saved after a progress request answered.
 	savingWordCounts atomic.Bool
@@ -176,6 +180,7 @@ func (api *projectAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	routeWholeBranch := func(pattern string, fn func(*http.Request, projectActor) (any, int, error)) {
 		registerAuthenticated(mux, verifier, pattern, api.handleWith(fn, false, projectBodyLimit, projectBranchTimeout))
 	}
+	api.registerOperations(mux, verifier)
 	route("GET "+projects, bindActor(api, (*projectAPI).listHandler))
 	route("POST "+projects, bindActor(api, (*projectAPI).createHandler))
 	api.registerTemplates(route)
@@ -336,6 +341,7 @@ func (api *projectAPI) handleWith(
 		if liveTMSRequest(r) {
 			timeout = tmsLiveRequestTimeout
 		}
+		extendWriteDeadline(w, timeout)
 		ctx, cancel := context.WithTimeout(r.Context(), timeout)
 		defer cancel()
 		r = r.WithContext(ctx)
@@ -592,6 +598,9 @@ type projectFilesQuery struct {
 	empty         bool
 	locale        string
 	branch        string
+	// skipReadiness leaves localeReadiness out: counting it reads every translation of the listed
+	// files. Older Iris versions still read it, so it is there unless a client opts out.
+	skipReadiness bool
 }
 
 func parseProjectFilesQuery(values url.Values) (projectFilesQuery, error) {
@@ -629,6 +638,13 @@ func parseProjectFilesQuery(values url.Values) (projectFilesQuery, error) {
 	validProviderKind := map[string]bool{"": true, "all": true, "crowdin": true, "smartling": true, "phrase": true, "lokalise": true}
 	if !validOrigin[origin] || !validResourceType[resourceType] || !validProviderKind[providerKind] ||
 		len(syncState) > 64 || len(branch) > 256 || (values.Has("branch") && branch == "") {
+		return invalid()
+	}
+	switch strings.TrimSpace(values.Get("readiness")) {
+	case "", "true":
+	case "false":
+		query.skipReadiness = true
+	default:
 		return invalid()
 	}
 	query.branch = branch
@@ -676,6 +692,18 @@ func (api *projectAPI) files(ctx context.Context, actor projectActor, projectID 
 	args = append(args, query.limit, query.offset)
 	limitPosition := len(args) - 1
 	offsetPosition := len(args)
+
+	readinessCTEs := `file_locale_readiness as (
+			select null::uuid as file_id, null::jsonb as locale_readiness where false
+		)`
+	hasReadinessSQL := "false"
+	if !query.skipReadiness {
+		readinessCTEs = nativeFileLocaleReadinessCTEs(`
+			select s.repository_source_file_id as file_id, p.id as project_id, p.target_locales
+			from selected s
+			cross join project p`, "$2")
+		hasReadinessSQL = "jsonb_array_length(p.target_locales) > 0"
+	}
 
 	statement := `
 		with project as (
@@ -747,10 +775,7 @@ func (api *projectAPI) files(ctx context.Context, actor projectActor, projectID 
 			group by k.repository_source_file_id
 			having bool_and(k.is_hidden)
 		),
-		` + nativeFileLocaleReadinessCTEs(`
-			select s.repository_source_file_id as file_id, p.id as project_id, p.target_locales
-			from selected s
-			cross join project p`, "$2") + `
+		` + readinessCTEs + `
 		select exists(select 1 from project),
 			coalesce((
 				select jsonb_agg(
@@ -784,10 +809,10 @@ func (api *projectAPI) files(ctx context.Context, actor projectActor, projectID 
 							where o.repository_source_file_id = s.repository_source_file_id
 						)
 					) || case
-						when jsonb_array_length(p.target_locales) = 0 then '{}'::jsonb
-						else jsonb_build_object(
+						when ` + hasReadinessSQL + ` then jsonb_build_object(
 							'localeReadiness', coalesce(r.locale_readiness, '{}'::jsonb)
 						)
+						else '{}'::jsonb
 					end
 					order by s.source_path
 				)

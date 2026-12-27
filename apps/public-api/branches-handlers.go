@@ -1,10 +1,12 @@
 package main
 
 import (
+	"errors"
 	"net/http"
 	"strings"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
+	"github.com/hyperlocalise/hyperlocalise/internal/operations"
 )
 
 // branchErrorResponses maps nativeproject branch error codes, with the same statuses as go-svc's
@@ -180,15 +182,37 @@ func (s apiServer) projectBranchMerge(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid_branch_name", "Enter a valid branch name")
 		return
 	}
-	branch, err := s.store.mergeProjectBranch(r.Context(), p, projectID, name, branchMerge{
+	merge := branchMerge{
 		TargetName:  target,
 		Strategy:    body.Strategy,
 		DeleteAfter: body.DeleteAfter,
 
 		PropagateRemovals: body.PropagateRemovals,
-	})
+	}
+	// The key counts only for a client that asks for an operation, because a repeated request is
+	// answered with one.
+	key := ""
+	if operations.Asked(r) {
+		if key, ok = operationKey(w, r); !ok {
+			return
+		}
+		operation, replayed, err := s.store.startBranchMerge(r.Context(), p, projectID, name, merge, key)
+		switch {
+		case err == nil:
+			writeOperationStarted(w, operation, replayed)
+			return
+		case !errors.Is(err, errNoOperations):
+			writeBranchMergeError(w, err, "start branch merge")
+			return
+		}
+	}
+	branch, earlier, err := s.store.mergeProjectBranch(r.Context(), p, projectID, name, merge, key)
 	if err != nil {
-		writeBranchStoreError(w, err, "merge branch")
+		writeBranchMergeError(w, err, "merge branch")
+		return
+	}
+	if earlier != nil {
+		writeOperationStarted(w, *earlier, true)
 		return
 	}
 	writeJSON(w, http.StatusOK, struct {

@@ -53,6 +53,10 @@ message Scope {
   ScopeKind kind = 6;
   // Person tasks only.
   string user_id = 7;
+  // Project queries only. The snapshot leaves out queries that were closed long
+  // ago, with their replies. One of those comes with all its replies when any of
+  // it changes, so a query that the client has always has all its replies.
+  bool recent_queries = 8;
 }
 
 // Subscribe starts a subscription. Without a cursor the server sends a

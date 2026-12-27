@@ -100,6 +100,7 @@ function view(input: {
     scans: new Map(),
     imports: new Map(),
     queries: new Map(),
+    oldQueryDeletes: 0,
     queryReplies: new Map(),
     pending: [],
   };

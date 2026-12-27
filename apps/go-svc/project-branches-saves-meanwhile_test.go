@@ -148,6 +148,25 @@ func TestBranchSyncKeepsWhatIsSavedMeanwhile(t *testing.T) {
 	require.Equal(t, "Branche", m.french("feature", "changed"))
 }
 
+// A save on the parent does not hold up a sync, and is not lost: the next sync brings it if this one
+// does not.
+func TestBranchSyncBringsWhatIsSavedOnTheParentMeanwhile(t *testing.T) {
+	m := newMeanwhile(t)
+	m.save("main", "changed", "Principal")
+	pool := testenv.PoolWithHook(t, afterComparing, 1, func(*pgx.Conn) {
+		m.save("main", "changed", "Principal encore")
+		m.save("main", "same", "Principal")
+		m.add("main", "new")
+	})
+	for range 2 {
+		_, err := nativeproject.SyncBranch(t.Context(), pool, m.scope.ProjectID, "feature", "use_base")
+		require.NoError(t, err)
+	}
+	require.Equal(t, "Principal encore", m.french("feature", "changed"))
+	require.Equal(t, "Principal", m.french("feature", "same"))
+	require.Equal(t, "Ancien", m.french("feature", "new"))
+}
+
 // beforeBeginPool calls before each time a transaction begins.
 type beforeBeginPool struct {
 	nativeproject.Pool

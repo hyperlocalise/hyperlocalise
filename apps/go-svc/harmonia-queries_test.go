@@ -263,3 +263,73 @@ func TestHarmoniaCreatedQueryIsInTheActivityLog(t *testing.T) {
 	require.Equal(t, query, payload["queryId"])
 	require.Equal(t, "manual", payload["source"])
 }
+
+// A scope of recent queries leaves out the ones closed long ago, until something of one changes. Then
+// the whole query comes, because a client that has only a part of its replies would show only those.
+func TestHarmoniaRecentQueries(t *testing.T) {
+	f := newTaskFixture(t, "admin")
+	ctx := t.Context()
+	open, closed, old := uuid.NewString(), uuid.NewString(), uuid.NewString()
+	first, second, recent, asked, answered := uuid.NewString(), uuid.NewString(), uuid.NewString(), uuid.NewString(), uuid.NewString()
+	for _, result := range f.pushQueries(t, "admin",
+		createQuery(f.scope.ProjectID, open, 1, "fr"),
+		createQuery(f.scope.ProjectID, closed, 2, "fr"),
+		createQuery(f.scope.ProjectID, old, 3, "fr"),
+		addQueryReply(old, first, "", "First", 4),
+		addQueryReply(old, second, first, "Second", 5),
+		addQueryReply(closed, recent, "", "Recent", 6),
+		setQueryStatus(closed, "resolved", 7),
+		setQueryStatus(old, "resolved", 8),
+		addQueryReply(open, asked, "", "Asked", 9),
+		addQueryReply(open, answered, asked, "Answered", 10),
+	).Results {
+		require.NotNil(t, result.GetApplied(), result.String())
+	}
+	// An open query stays, however old it is.
+	_, err := f.scope.Pool.Exec(ctx, `update issue_sheet_issues set created_at = now() - interval '90 days', updated_at = now() - interval '60 days'
+        where id = any($1::uuid[])`, []string{open, old})
+	require.NoError(t, err)
+
+	store := harmoniaservice.QueryStore{Pool: f.scope.Pool}
+	idOf := func(record *pb.Record) string {
+		return record.GetQuery().GetId() + record.GetQueryReply().GetId()
+	}
+	snapshot := func(scope *pb.Scope) (ids []string) {
+		_, err := store.Snapshot(ctx, scope, 2, func(page []*pb.Record) error {
+			for _, record := range page {
+				ids = append(ids, idOf(record))
+			}
+			return nil
+		})
+		require.NoError(t, err)
+		return ids
+	}
+	changed := func(scope *pb.Scope, changes ...harmoniafeed.Change) (ids []string) {
+		out, err := store.Changes(ctx, scope, changes)
+		require.NoError(t, err)
+		for _, change := range out {
+			ids = append(ids, idOf(change.GetUpsert())+change.GetTombstone().GetId())
+		}
+		return ids
+	}
+	scope := f.queriesScope()
+	require.ElementsMatch(t, []string{open, closed, old, first, second, recent, asked, answered}, snapshot(scope), "an older app asks for all of them")
+	reply := harmoniafeed.Change{Kind: harmoniafeed.KindQueryReply, EntityID: second}
+	require.Equal(t, []string{second}, changed(scope, reply))
+
+	scope.RecentQueries = true
+	require.ElementsMatch(t, []string{open, closed, recent, asked, answered}, snapshot(scope))
+	require.Equal(t, []string{old, first, second, second}, changed(scope, reply))
+	require.Equal(t, []string{old, first, second, old}, changed(scope, harmoniafeed.Change{Kind: harmoniafeed.KindQuery, EntityID: old}))
+	require.Equal(t, []string{recent}, changed(scope, harmoniafeed.Change{Kind: harmoniafeed.KindQueryReply, EntityID: recent}), "every client has it")
+	require.Equal(t, []string{first}, changed(scope, harmoniafeed.Change{Kind: harmoniafeed.KindQueryReply, EntityID: first, Deleted: true}))
+
+	// Every client has an open query, so a reply to it comes alone. A change to the query itself may
+	// have just opened it again, and then clients lack its replies.
+	answer := harmoniafeed.Change{Kind: harmoniafeed.KindQueryReply, EntityID: answered}
+	reopened := harmoniafeed.Change{Kind: harmoniafeed.KindQuery, EntityID: open}
+	require.Equal(t, []string{answered}, changed(scope, answer))
+	require.Equal(t, []string{open, asked, answered, open}, changed(scope, reopened))
+	require.Equal(t, []string{open, asked, answered, answered, open}, changed(scope, answer, reopened))
+	require.Equal(t, []string{old, first, second, answered, second}, changed(scope, answer, reply), "only the closed one comes whole")
+}

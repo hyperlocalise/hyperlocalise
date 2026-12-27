@@ -168,6 +168,12 @@ Evals use the shared `internal/evals` package, as go-svc does; `apps/eval-lambda
 Starting one needs `EVAL_QUEUE_URL` (otherwise `503 evals_unavailable`) and the WorkOS flag
 `workspace-evals` for the workspace or the token's owner (`403 feature_unavailable`).
 
+Slow actions can run as operations (`internal/operations`, done by `apps/operations-lambda`).
+`POST /v1/projects/{projectId}/branches/{branchName}/merge` with `Prefer: respond-async` answers
+`202` with one, which `GET /v1/operations/{operationId}` reads (`projects:read`) and
+`POST /v1/operations/{operationId}/cancel` stops (`projects:write`). Without `OPERATIONS_QUEUE_URL`
+the merge runs in the request.
+
 Project lists and nested string routes treat unassigned projects as belonging to
 the workspace default team, matching go-svc. A project shared with a person, or
 with a team they are in, opens to them through its share as in go-svc: the

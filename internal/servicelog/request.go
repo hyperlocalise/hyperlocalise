@@ -2,6 +2,8 @@ package servicelog
 
 import (
 	"cmp"
+	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -13,6 +15,10 @@ import (
 const (
 	// UnmatchedRoute names a request no route claims, so its path is not logged as given.
 	UnmatchedRoute = "unmatched"
+
+	// StatusClientClosedRequest is recorded in place of a 5xx when the client left before the
+	// answer. The number is nginx's. The client never reads it.
+	StatusClientClosedRequest = 499
 
 	healthPath = "/health"
 )
@@ -39,6 +45,16 @@ func Note(r *http.Request, attrs ...any) {
 type accessWriter struct {
 	*ResponseRecorder
 	request *http.Request
+}
+
+// WriteHeader keeps a request the client gave up on from counting as a server error: leaving
+// cancels the handler's queries, and the handler reports that as a 5xx. A deadline is not a client
+// leaving, so it keeps its status.
+func (w *accessWriter) WriteHeader(code int) {
+	if code >= http.StatusInternalServerError && errors.Is(w.request.Context().Err(), context.Canceled) {
+		code = StatusClientClosedRequest
+	}
+	w.ResponseRecorder.WriteHeader(code)
 }
 
 // NoteCode records the error code a response carries. It does nothing outside Middleware.

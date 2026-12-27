@@ -27,17 +27,19 @@ func TestExportDocumentMatchesTheWholeFile(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
-			wholeCSV, err := SerializeCSV(test.rows)
-			require.NoError(t, err)
-			for format, whole := range map[string][]byte{FormatCSV: wholeCSV, FormatTMX: SerializeTMX(test.rows)} {
-				document := ExportDocument{Format: format, SourceLocale: test.sourceLocale}
-				got := document.Start()
-				for page := range slices.Chunk(test.rows, 2) {
-					entries, err := document.Entries(page)
+			for _, metadata := range []*ExportMetadata{nil, {}, {Keys: true, Context: true, Project: true, Author: true, Dates: true}} {
+				for _, format := range []string{FormatCSV, FormatTMX} {
+					whole, err := SerializeExport(format, test.rows, metadata)
 					require.NoError(t, err)
-					got = append(got, entries...)
+					document := ExportDocument{Format: format, SourceLocale: test.sourceLocale, Metadata: metadata}
+					got := document.Start()
+					for page := range slices.Chunk(test.rows, 2) {
+						entries, err := document.Entries(page)
+						require.NoError(t, err)
+						got = append(got, entries...)
+					}
+					require.Equal(t, string(whole.Body), string(append(got, document.End()...)), format)
 				}
-				require.Equal(t, string(whole), string(append(got, document.End()...)), format)
 			}
 		})
 	}

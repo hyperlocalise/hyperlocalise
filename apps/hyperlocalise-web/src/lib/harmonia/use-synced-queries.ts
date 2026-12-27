@@ -46,14 +46,20 @@ export type SyncedQuery = {
   isLive: boolean;
   /** The query, when it is newer than a REST answer from this time. */
   queryAfter: (restReadAt: number) => Query | undefined;
-  /** All replies to the query, when they are newer than a REST answer from this time. */
+  /** The synced replies to the query, when they are newer than a REST answer from this time. */
   repliesAfter: (restReadAt: number) => readonly QueryReply[] | undefined;
+  /**
+   * Whether the synced replies are all there are. A query that was closed long ago does not sync until
+   * it changes, and until then there are only the replies that the person just wrote.
+   */
+  hasAllReplies: boolean;
 };
 
 const NOT_SYNCED: SyncedQuery = {
   isLive: false,
   queryAfter: () => undefined,
   repliesAfter: () => undefined,
+  hasAllReplies: false,
 };
 
 /**
@@ -97,6 +103,11 @@ export function useSyncedQuery({
       const unsent = view.pending.filter((edit) => editedQueryId(edit) === id);
       const isLive = view.status === "live";
       const isFirstLive = isLive && previous?.view.status !== "live";
+      const isOldDeleted =
+        !query &&
+        isLive &&
+        previous !== undefined &&
+        previous.view.oldQueryDeletes !== view.oldQueryDeletes;
       const canChange = isNews(previous?.view, view, previous?.hadUnsent ?? false);
       const isQueryChanged = canChange && previous?.query !== query;
       const areRepliesChanged =
@@ -116,10 +127,13 @@ export function useSyncedQuery({
           queryAfter: (readAt) => (isNewer(hasUnsentChange, queryAt, readAt) ? query : undefined),
           repliesAfter: (readAt) =>
             isNewer(hasUnsentReply, repliesAt, readAt) ? replies : undefined,
+          hasAllReplies: query !== undefined,
         });
       // REST has nothing new to say about an edit that the server does not have.
-      if ((isFirstLive || isQueryChanged) && !hasUnsentChange) latest.current("query");
-      if ((isFirstLive || areRepliesChanged) && !hasUnsentReply) latest.current("replies");
+      if ((isFirstLive || isQueryChanged || isOldDeleted) && !hasUnsentChange)
+        latest.current("query");
+      if ((isFirstLive || areRepliesChanged || isOldDeleted) && !hasUnsentReply)
+        latest.current("replies");
     });
     return () => {
       unsubscribe();
@@ -177,6 +191,7 @@ export function useSyncedQueryList({
         }
         if (isNews(previous, view, false))
           for (const id of previous.queries.keys()) if (!view.queries.has(id)) isChanged = true;
+        if (previous.oldQueryDeletes !== view.oldQueryDeletes) isChanged = true;
       }
       const hadUnsent = (previous?.pending.length ?? 0) > 0;
       previous = view;

@@ -10,6 +10,7 @@ go_library(
     srcs = [
         "activity_log.go",
         "contract.go",
+        "export-file.go",
         "import-batch.go",
         "import-report.go",
         "import_apply.go",
@@ -22,6 +23,7 @@ go_library(
     deps = [
         "//internal/activitylog",
         "//internal/i18n/barelocale",
+        "//internal/i18n/editor-export",
         "//internal/i18n/memoryinterchange",
         "//internal/memoryentries",
         "//internal/objectstore",
@@ -57,6 +59,7 @@ go_integration_test(
         "import-batch_test.go",
         "import-report_test.go",
         "integration_test.go",
+        "large-memory_test.go",
         "log_test.go",
         "lost-connection_test.go",
         "regional-locales_test.go",

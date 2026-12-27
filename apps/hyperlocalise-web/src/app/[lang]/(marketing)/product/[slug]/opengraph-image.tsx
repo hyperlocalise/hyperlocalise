@@ -11,7 +11,6 @@
  * Version 2.0 or later.
  */
 import { productPagesBySlug } from "@/components/marketing/product/product-page-content";
-import { productPageMessages } from "@/components/marketing/product/product-page-content.messages";
 import { getIntlShape } from "@/lib/app-i18n/intl";
 import {
   createMarketingOgImage,
@@ -79,7 +78,7 @@ export default async function Image({ params }: ProductOgImageProps) {
     description: metadata.description,
     locale: lang,
     variant: "feature",
-    eyebrow: intl.formatMessage(productPageMessages[content.hero.eyebrowKey]),
+    eyebrow: metadata.eyebrow,
     ...art,
   });
 }

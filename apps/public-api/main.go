@@ -15,6 +15,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/evals"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore/s3compat"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore/vercelblob"
+	"github.com/hyperlocalise/hyperlocalise/internal/operations"
 	"github.com/hyperlocalise/hyperlocalise/internal/postgres"
 	"github.com/hyperlocalise/hyperlocalise/internal/publicauth"
 	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
@@ -27,9 +28,11 @@ const (
 	readHeaderTimeout = 5 * time.Second
 	readTimeout       = 10 * time.Second
 	writeTimeout      = 15 * time.Second
-	idleTimeout       = 60 * time.Second
-	shutdownTimeout   = 10 * time.Second
-	maxHeaderBytes    = 16 * 1024
+	// idleTimeout is longer than the load balancer keeps an unused connection. Otherwise a request it
+	// sends just as this closes the connection is answered with a 502.
+	idleTimeout     = 180 * time.Second
+	shutdownTimeout = 10 * time.Second
+	maxHeaderBytes  = 16 * 1024
 )
 
 func main() {
@@ -121,6 +124,12 @@ func run(ctx context.Context) error {
 	requestsPerMinute, err := requestsPerMinuteFromEnv(os.Getenv(requestsPerMinuteEnv))
 	if err != nil {
 		return err
+	}
+	if store.operations, err = operations.PublisherFromEnv(ctx); err != nil {
+		return fmt.Errorf("configure operations queue: %w", err)
+	}
+	if store.operations == nil {
+		slog.Warn("operations disabled", "reason", operations.QueueURLEnv+" not configured")
 	}
 	evalQueue, err := evals.PublisherFromEnv(ctx)
 	if err != nil {

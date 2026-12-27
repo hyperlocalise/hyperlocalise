@@ -108,6 +108,14 @@ func (m ExportMetadata) selectFields(row Candidate) Candidate {
 	return row
 }
 
+func (m ExportMetadata) selectRows(rows []Candidate) []Candidate {
+	selected := make([]Candidate, len(rows))
+	for i, row := range rows {
+		selected[i] = m.selectFields(row)
+	}
+	return selected
+}
+
 // ExportError is an export the chosen format cannot hold. Its message is for the user.
 type ExportError struct {
 	Code    string
@@ -141,10 +149,7 @@ func SerializeExport(format string, rows []Candidate, metadata *ExportMetadata) 
 		}
 		metadata = &ExportMetadata{}
 	}
-	selected := make([]Candidate, len(rows))
-	for i, row := range rows {
-		selected[i] = metadata.selectFields(row)
-	}
+	selected := metadata.selectRows(rows)
 	var file ExportFile
 	var err error
 	switch format {

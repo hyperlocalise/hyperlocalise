@@ -1,0 +1,16 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "httpcompress",
+    srcs = ["httpcompress.go"],
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/httpcompress",
+    visibility = ["//:__subpackages__"],
+    deps = ["@com_github_klauspost_compress//gzhttp"],
+)
+
+go_test(
+    name = "httpcompress_test",
+    srcs = ["httpcompress_test.go"],
+    embed = [":httpcompress"],
+    deps = ["@com_github_stretchr_testify//require"],
+)

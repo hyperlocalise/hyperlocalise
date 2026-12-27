@@ -185,6 +185,12 @@ export const env = createEnv({
     /** Optional Autumn API URL override, for a local stand-in. */
     AUTUMN_API_URL: z.url().optional(),
 
+    /**
+     * How long pages remember whether a plan has a feature. Defaults to a minute. The e2e stack
+     * sets 0, so a test that changes the plan sees it on the next page.
+     */
+    AUTUMN_PLAN_CHECK_CACHE_MS: z.coerce.number().int().nonnegative().optional(),
+
     /** Which call sites report usage to the meter, such as `web-chat=shadow`. See `meter-modes.ts`. */
     USAGE_METER_MODES: z
       .string()
@@ -498,6 +504,7 @@ export const env = createEnv({
     SLACK_CONNECT_CHANNEL_PREFIX: process.env.SLACK_CONNECT_CHANNEL_PREFIX,
     AUTUMN_API_KEY: process.env.AUTUMN_API_KEY,
     AUTUMN_API_URL: process.env.AUTUMN_API_URL,
+    AUTUMN_PLAN_CHECK_CACHE_MS: process.env.AUTUMN_PLAN_CHECK_CACHE_MS,
     USAGE_METER_MODES: process.env.USAGE_METER_MODES ?? "",
     AI_CREDIT_IMAGE_MODEL_ID:
       process.env.AI_CREDIT_IMAGE_MODEL_ID ?? "custom/hyperlocalise-gpt-image-2",

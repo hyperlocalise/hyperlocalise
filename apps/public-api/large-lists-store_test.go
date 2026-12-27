@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"net/http/httptest"
 	"testing"
 	"time"
 
@@ -61,6 +62,18 @@ func TestLargeListsPageAsSmallOnes(t *testing.T) {
 					}
 				}
 			}
+			for _, limit := range []int{1, 3, 1000} {
+				for _, store := range []*postgresStore{&small, &large} {
+					filters := filters
+					filters.Limit, filters.Offset = 0, 0
+					followed := followCursors(t, stringCursors(f.project, filters), limit, func(page pagination, cursor *listCursor) ([]translationString, int, error) {
+						filters := filters
+						filters.Limit, filters.Offset, filters.Cursor = cursor.limit(page), page.Offset, cursor
+						return store.listStrings(ctx, f.actor, f.project, filters)
+					})
+					require.Equal(t, whole, followed, "limit %d", limit)
+				}
+			}
 		})
 	}
 
@@ -88,6 +101,18 @@ func TestLargeListsPageAsSmallOnes(t *testing.T) {
 						require.Equal(t, total, pageTotal)
 						require.Equal(t, listSlice(whole, limit, offset), page, "%s list, limit %d offset %d", list, limit, offset)
 					}
+				}
+			}
+			for _, limit := range []int{1, 3, 1000} {
+				for _, store := range []*postgresStore{&small, &large} {
+					filters := filters
+					filters.Limit, filters.Offset = 0, 0
+					followed := followCursors(t, translationCursors(f.project, filters), limit, func(page pagination, cursor *listCursor) ([]translationRecord, int, error) {
+						filters := filters
+						filters.Limit, filters.Offset, filters.Cursor = cursor.limit(page), page.Offset, cursor
+						return store.listTranslations(ctx, f.actor, f.project, filters)
+					})
+					require.Equal(t, whole, followed, "limit %d", limit)
 				}
 			}
 		})
@@ -124,9 +149,42 @@ func TestMemoryEntryPages(t *testing.T) {
 		require.Equal(t, total, pageTotal)
 		require.Equal(t, listSlice(whole, 3, offset), page, fmt.Sprintf("offset %d", offset))
 	}
+	for _, limit := range []int{1, 3, 100} {
+		followed := followCursors(t, memoryEntryCursors(memoryID, memoryEntryFilters{}), limit, func(page pagination, cursor *listCursor) ([]memoryEntry, int, error) {
+			return f.store.listMemoryEntries(ctx, f.actor, memoryID, memoryEntryFilters{Limit: cursor.limit(page), Offset: page.Offset, Cursor: cursor})
+		})
+		require.Equal(t, whole, followed)
+	}
 }
 
 func listSlice[T any](whole []T, limit, offset int) []T {
 	start := min(offset, len(whole))
 	return append([]T{}, whole[start:min(start+limit, len(whole))]...)
+}
+
+// followCursors reads a list to its end, sending each page's cursor back as a client does.
+func followCursors[T any](t *testing.T, list cursorList[T], limit int, read func(pagination, *listCursor) ([]T, int, error)) []T {
+	t.Helper()
+	all := []T{}
+	next, size := "", -1
+	for {
+		page := pagination{Limit: limit}
+		w := httptest.NewRecorder()
+		cursor, ok := list.parse(w, next, &page)
+		require.True(t, ok, w.Body.String())
+		require.Equal(t, len(all), page.Offset)
+		items, total, err := read(page, cursor)
+		require.NoError(t, err)
+		if size < 0 {
+			size = total
+		}
+		items, page = list.finish(items, total, page, cursor)
+		require.LessOrEqual(t, len(items), limit)
+		require.Equal(t, size, page.Total)
+		all = append(all, items...)
+		if next = page.NextCursor; next == "" {
+			require.Len(t, all, size)
+			return all
+		}
+	}
 }

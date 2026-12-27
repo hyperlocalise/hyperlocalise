@@ -414,7 +414,7 @@ A test that claims or audits a website makes one. `newWebsiteDomain` in `helpers
 `web`, go-svc, public-api, harmonia and the worker Lambdas query Postgres through PgBouncer in transaction mode, so a query that such a pooler breaks fails a test. The settings are in `docker/pgbouncer-e2e/pgbouncer.ini`.
 
 - **What breaks:** whatever outlives a transaction, such as a named prepared statement, `SET`, `LISTEN`, a temporary table or a session advisory lock. In production it is lost only when another connection takes the next transaction. Here PgBouncer clears the connection every time, so the mistake always shows.
-- **What connects directly:** migrations, the seed, the tests, the installations the Slack bot keeps, and the lock of `file-translation-finish`.
+- **What connects directly:** migrations, the seed, the tests, the installations the Slack bot keeps, the lock of `file-translation-finish`, and the work of `operations`.
 - **Who is connected:** each service gives its name. PgBouncer's console lists them:
 
   ```bash

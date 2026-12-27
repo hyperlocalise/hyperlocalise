@@ -1359,7 +1359,7 @@ func TestProjectBranchSyncKeepsWorkOnBothSides(t *testing.T) {
 		require.Equal(t, []string{"total"}, branchKeys(t, f))
 	})
 
-	t.Run("an edit on the parent while the sync reads it comes whole with the next one", func(t *testing.T) {
+	t.Run("an edit on the parent while the sync reads it comes whole", func(t *testing.T) {
 		f := setup(t)
 		reword(f)
 		read := func() (source, text string) {
@@ -1384,8 +1384,9 @@ func TestProjectBranchSyncKeepsWorkOnBothSides(t *testing.T) {
 		require.NoError(t, err)
 		require.True(t, edited)
 		source, text := read()
-		require.Equal(t, "Order total", source)
-		require.Equal(t, "Total fr", text)
+		// The sync read the string after the edit. Its source text and translation are from that one read.
+		require.Equal(t, "Grand total", source)
+		require.Equal(t, "Total final", text)
 
 		f.post("sync")
 		source, text = read()

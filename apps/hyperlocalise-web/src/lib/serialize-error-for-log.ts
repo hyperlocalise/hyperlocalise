@@ -10,23 +10,40 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { safeErrorMessage, safeLogText, safeStack } from "@/lib/safe-error-log-fields";
+
+/** Causes can point back at each other. */
+const MAX_CAUSE_DEPTH = 3;
+
 type SerializedLogError = Record<string, unknown>;
 
 export function isError(value: unknown): value is Error {
   return value instanceof Error;
 }
 
-export function errorToLogObject(error: Error): SerializedLogError {
+/** The rest of an address can name a repository, a workspace or a file. */
+function urlHost(url: string | undefined): string | undefined {
+  return url && URL.canParse(url) ? new URL(url).host : undefined;
+}
+
+/**
+ * An error as log fields. Its message is cleaned of customers' data, and the provider's answer is
+ * left out.
+ */
+export function errorToLogObject(error: Error, causeDepth = 0): SerializedLogError {
   const details: SerializedLogError = {
     name: error.name,
-    message: error.message,
-    stack: error.stack,
-    cause: error.cause,
+    message: safeErrorMessage(error),
+    stack: safeStack(error),
+    // Anything else thrown as a cause can hold a request or an answer.
+    cause:
+      error.cause instanceof Error && causeDepth < MAX_CAUSE_DEPTH
+        ? errorToLogObject(error.cause, causeDepth + 1)
+        : undefined,
   };
 
   const maybeApiError = error as Error & {
     response?: { status?: number; statusText?: string; url?: string };
-    json?: unknown;
     sandboxId?: string;
     command?: string;
     argCount?: number;
@@ -41,10 +58,7 @@ export function errorToLogObject(error: Error): SerializedLogError {
   if (maybeApiError.response) {
     details.responseStatus = maybeApiError.response.status;
     details.responseStatusText = maybeApiError.response.statusText;
-    details.responseUrl = maybeApiError.response.url;
-  }
-  if (maybeApiError.json !== undefined) {
-    details.responseJson = maybeApiError.json;
+    details.responseHost = urlHost(maybeApiError.response.url);
   }
   if (maybeApiError.sandboxId !== undefined) {
     details.sandboxId = maybeApiError.sandboxId;
@@ -65,13 +79,13 @@ export function errorToLogObject(error: Error): SerializedLogError {
     details.responseStatusText = maybeApiError.responseStatusText;
   }
   if (maybeApiError.responseUrl !== undefined) {
-    details.responseUrl = maybeApiError.responseUrl;
+    details.responseHost = urlHost(maybeApiError.responseUrl);
   }
   if (maybeApiError.providerErrorCode !== undefined) {
     details.providerErrorCode = maybeApiError.providerErrorCode;
   }
   if (maybeApiError.providerErrorMessage !== undefined) {
-    details.providerErrorMessage = maybeApiError.providerErrorMessage;
+    details.providerErrorMessage = safeLogText(maybeApiError.providerErrorMessage);
   }
   if (maybeApiError.providerRequestId !== undefined) {
     details.providerRequestId = maybeApiError.providerRequestId;
@@ -82,7 +96,12 @@ export function errorToLogObject(error: Error): SerializedLogError {
 
 export function serializeErrorForLog(error: unknown): SerializedLogError {
   if (!isError(error)) {
-    return { error };
+    const { code, status } = (error ?? {}) as { code?: unknown; status?: unknown };
+    return {
+      error: safeErrorMessage(error),
+      code: typeof code === "string" || typeof code === "number" ? code : undefined,
+      status: typeof status === "number" ? status : undefined,
+    };
   }
 
   return errorToLogObject(error);

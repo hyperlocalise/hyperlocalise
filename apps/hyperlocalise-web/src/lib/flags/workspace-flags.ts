@@ -20,6 +20,7 @@ import {
   isAutumnBooleanFeatureEnabled,
   type AutumnBooleanFeatureId,
 } from "@/lib/billing/autumn-boolean-feature-access";
+import { isAutumnBooleanFeatureShown } from "@/lib/billing/autumn-boolean-feature-cache";
 import { db, schema } from "@/lib/database/client";
 import type { AppAuthContext } from "@/lib/workos/app-auth";
 
@@ -171,25 +172,25 @@ export async function evaluateWorkspaceFeatureFlags(
     aiDisabledBy,
     uxAudit,
   ] = await Promise.all([
-    isAutumnBooleanFeatureEnabled({
+    isAutumnBooleanFeatureShown({
       organizationId,
       featureId: autumnFeatureIds.aiFeatures,
     }),
-    isAutumnBooleanFeatureEnabled({
+    isAutumnBooleanFeatureShown({
       organizationId,
       featureId: autumnFeatureIds.automations,
     }),
-    isAutumnBooleanFeatureEnabled({
+    isAutumnBooleanFeatureShown({
       organizationId,
       featureId: autumnFeatureIds.guidelines,
     }),
     workspaceVisualMockFlag.run({ identify }),
     workspaceGlossarySearchFlag.run({ identify }),
-    isAutumnBooleanFeatureEnabled({
+    isAutumnBooleanFeatureShown({
       organizationId,
       featureId: autumnFeatureIds.automationWorkflow,
     }),
-    isAutumnBooleanFeatureEnabled({
+    isAutumnBooleanFeatureShown({
       organizationId,
       featureId: autumnFeatureIds.queriesBoard,
     }),
@@ -212,11 +213,12 @@ export async function evaluateWorkspaceFeatureFlags(
   };
 }
 
+/** For pages: the answer can be up to a minute old. Anything that enforces the plan asks Autumn. */
 export async function getAutumnWorkspaceBooleanFeatureEnabled(
   featureId: AutumnBooleanFeatureId,
   auth: Pick<AppAuthContext, "activeOrganization" | "user">,
 ): Promise<boolean> {
-  return isAutumnBooleanFeatureEnabled({
+  return isAutumnBooleanFeatureShown({
     organizationId: auth.activeOrganization.localOrganizationId,
     featureId,
   });
