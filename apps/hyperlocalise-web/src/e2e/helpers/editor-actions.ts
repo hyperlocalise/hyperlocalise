@@ -42,6 +42,7 @@ import { suggestionsMessages } from "../../packages/content-editor/suggesting-tr
 import { rowChecksMessages } from "../../packages/content-editor/showing-checks/row-checks.messages";
 import { lengthLimitMessages } from "../../packages/content-editor/changing-strings/length-limit.messages";
 import { contentEditorSourceTextEditorMessages } from "@/packages/content-editor/changing-strings/source-text-editor.messages";
+import { stringHistoryMessages } from "@/packages/content-editor/viewing-activity/string-history.messages";
 import { contentEditorViewTitleMessages } from "@/packages/content-editor/arranging-panels/panels.messages";
 import { db, schema } from "@/lib/database/client";
 
@@ -80,6 +81,7 @@ function escapeRegExp(text: string) {
 
 export type EditorPanel =
   | "comments"
+  | "queries"
   | "visual"
   | "key"
   | "source"
@@ -98,6 +100,23 @@ export async function openPanel(page: Page, id: EditorPanel) {
       !element.closest("[data-tabset-id]")?.hasAttribute("data-tabset-collapsed"),
   );
   if (!isOpen) await tab.click({ timeout: UI_TIMEOUT_MS });
+}
+
+/**
+ * On the open Activity tab, undoes the newest save, job or import in every string that it changed.
+ * The button counts the strings when the string's activity knows how many there were.
+ */
+export async function undoChangeEverywhere(page: Page) {
+  const counted = uiText(stringHistoryMessages.undoCount, { count: 2 }).replace("2", "\\d+");
+  const uncounted = escapeRegExp(uiText(stringHistoryMessages.undo));
+  await page
+    .getByRole("button", { name: new RegExp(`^(?:${counted}|${uncounted})$`) })
+    .first()
+    .click({ timeout: UI_TIMEOUT_MS });
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: uiText(stringHistoryMessages.undoConfirm), exact: true })
+    .click({ timeout: UI_TIMEOUT_MS });
 }
 
 // ---------------------------------------------------------------------------------------------

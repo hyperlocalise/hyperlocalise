@@ -238,7 +238,7 @@ export function AutomationsPageView({
       ) : (
         <Rows tagName="section" spacing="1.5u">
           {renderSavedViews?.({ filters, onOpen: setFilters })}
-          {isLoading || error ? null : <AutomationStatusFilter {...toolbar} />}
+          {error ? null : <AutomationStatusFilter {...toolbar} isLoading={isLoading} />}
           <AutomationActiveFilters {...toolbar} />
           <AutomationList
             automations={visibleAutomations}

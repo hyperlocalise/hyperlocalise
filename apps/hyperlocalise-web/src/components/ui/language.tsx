@@ -23,6 +23,7 @@ import { identityTintClass } from "@/lib/primitives/identity-visuals";
 
 import { languageMessages } from "./language.messages";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./tooltip";
+import { useTableRowSize } from "./use-table-layout";
 import { VisuallyHidden } from "./visually-hidden";
 
 /**
@@ -161,6 +162,8 @@ export function LanguageList({
   /** What to say when there are none, such as "All languages". */
   empty?: ReactNode;
 }) {
+  // A compact row has one line.
+  const isOneLine = useTableRowSize() === "compact";
   if (locales.length === 0) {
     return empty ? <span data-slot="language-list">{empty}</span> : null;
   }
@@ -181,7 +184,10 @@ export function LanguageList({
     return (
       <span
         data-slot="language-list"
-        className="inline-flex max-w-full min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 align-bottom"
+        className={cn(
+          "inline-flex max-w-full min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 align-bottom",
+          isOneLine && "sm:flex-nowrap",
+        )}
       >
         {items}
       </span>
@@ -198,6 +204,7 @@ export function LanguageList({
               show === "flag" ? "gap-x-1" : "gap-x-2",
               // Names can be cut off, but "f…" is no code.
               limit === undefined || isShort ? "flex-wrap" : "overflow-hidden",
+              isOneLine && "sm:flex-nowrap",
             )}
           />
         }

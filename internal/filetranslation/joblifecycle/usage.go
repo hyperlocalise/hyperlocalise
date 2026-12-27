@@ -555,8 +555,11 @@ type BillableUsageInput struct {
 	TokenUsage *TokenUsage
 	// OtherModelUsage is the tokens of the other models, each charged apart.
 	OtherModelUsage []TokenUsage
-	JobID           string
-	InteractionID   string
+	// RunKey tells the runs of a retried operation apart: the operation counts once, but each run
+	// is charged for its own tokens. Empty for an operation that ran once.
+	RunKey        string
+	JobID         string
+	InteractionID string
 	// AICreditSource is the AI credit row's source. Empty means ai_token_usage.
 	AICreditSource string
 	Dimensions     map[string]any
@@ -577,6 +580,11 @@ func (s *Store) CompleteAndTrackBillableUsage(ctx context.Context, db DB, input 
 	for _, usage := range input.OtherModelUsage {
 		if usage.TotalTokens > 0 {
 			charges = append(charges, charge{usage: usage, suffix: modelUsageKeySuffix(usage)})
+		}
+	}
+	if input.RunKey != "" {
+		for i := range charges {
+			charges[i].suffix = strings.TrimSuffix("run:"+input.RunKey+":"+charges[i].suffix, ":")
 		}
 	}
 	unit := input.Unit
@@ -601,10 +609,19 @@ func (s *Store) CompleteAndTrackBillableUsage(ctx context.Context, db DB, input 
 		dimensions["input_tokens"] = inputTokens
 		dimensions["output_tokens"] = outputTokens
 	}
-	if err := markUsageEventSucceeded(ctx, db, input.OperationKey, 1, dimensions); err != nil {
+	reserved, err := readUsageEvent(ctx, db, input.OperationKey)
+	if err != nil {
 		return "", err
 	}
-	status, trackErr := s.TrackUsageEvent(ctx, db, input.OperationKey)
+	// Marking the row succeeded clears that it was counted: a retried operation counts only once.
+	status := TrackAlreadyTracked
+	var trackErr error
+	if reserved.status != TrackSucceeded {
+		if err := markUsageEventSucceeded(ctx, db, input.OperationKey, 1, dimensions); err != nil {
+			return "", err
+		}
+		status, trackErr = s.TrackUsageEvent(ctx, db, input.OperationKey)
+	}
 	source := input.AICreditSource
 	if source == "" {
 		source = "ai_token_usage"

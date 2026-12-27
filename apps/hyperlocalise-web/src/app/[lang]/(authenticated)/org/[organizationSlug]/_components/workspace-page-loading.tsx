@@ -19,6 +19,7 @@ import {
   parseContentEditorRoute,
   parseProjectRoute,
 } from "@/components/app-shell/navigation-config";
+import { SkeletonTransition } from "@/components/app-shell/page-transition";
 import { PageShell } from "@/components/ui/page-shell";
 import { ContentEditorCompactWorkspaceSkeleton } from "@/packages/content-editor/arranging-panels/panel-skeletons";
 import { SettingsLayoutFrame } from "@/packages/workspace/browsing-settings/settings-layout";
@@ -28,12 +29,14 @@ import {
   SettingsPageSkeleton,
 } from "@/packages/workspace/loading-pages/page-skeleton";
 
+import { EarlyPage } from "./early-page";
+
 /**
  * What every `loading.tsx` under the workspace shows as soon as a link is clicked.
  *
  * Next.js shows the `loading.tsx` of the folder in which the two pages part, so a folder needs its
  * own when people move between the pages in it. That file does not know which page opens, so the
- * address decides the shape here.
+ * address decides here: the page itself in its loading state (`EarlyPage`), or a shape close to it.
  */
 export function WorkspacePageLoading() {
   const pathname = usePathname();
@@ -46,6 +49,23 @@ export function WorkspacePageLoading() {
     );
   }
 
+  return (
+    <SkeletonTransition>
+      <PageSkeleton pathname={pathname} />
+    </SkeletonTransition>
+  );
+}
+
+/** What the `loading.tsx` files between two settings pages show. The menu stays in place. */
+export function SettingsPageLoading() {
+  return (
+    <SkeletonTransition>
+      <SettingsPageSkeleton />
+    </SkeletonTransition>
+  );
+}
+
+function PageSkeleton({ pathname }: { pathname: string }) {
   // The app shell leaves the menu, padding and scrolling of settings pages to them.
   if (isOrganizationSettingsPath(pathname)) {
     return (
@@ -63,5 +83,5 @@ export function WorkspacePageLoading() {
     );
   }
 
-  return <ListPageSkeleton />;
+  return <EarlyPage fallback={<ListPageSkeleton />} />;
 }

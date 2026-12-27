@@ -290,13 +290,13 @@ describe("translated videos", () => {
       const id = randomUUID().slice(0, 8);
       const start = {
         seconds: 1,
-        time: "00:01.0",
+        time: "0:01.0",
         source: `Welcome ${id}`,
         translation: `Bienvenue ${id}`,
       };
       const last = {
         seconds: 3,
-        time: "00:03.0",
+        time: "0:03.0",
         source: `Goodbye ${id}`,
         translation: `Au revoir ${id}`,
       };

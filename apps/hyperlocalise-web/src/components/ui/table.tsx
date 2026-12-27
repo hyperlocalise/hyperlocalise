@@ -20,6 +20,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { TypographyP } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
 
+import { useTableRowSize } from "./use-table-layout";
+
 /*
  * Tables stay native `<table>` markup: ui-sdk has no table primitive, and the browser already
  * gives rows, columns and headers their semantics. Styling goes through typed props, so none of
@@ -32,7 +34,7 @@ type TableElementProps<Tag extends keyof React.JSX.IntrinsicElements> = Omit<
   StyledProps | "align" | "width" | "height" | "frame"
 >;
 
-export type TableDensity = "compact" | "default" | "comfortable";
+export type TableDensity = "compact" | "default" | "comfortable" | "one-line" | "two-lines";
 export type TableAlign = "start" | "center" | "end";
 export type TableColumnWidth = keyof typeof COLUMN_WIDTH_CLASS_NAMES;
 export type TableTone = keyof typeof TONE_CLASS_NAMES;
@@ -47,6 +49,11 @@ const DENSITY_CLASS_NAMES = {
     "[--table-cell-px:--spacing(3)] [--table-cell-py:--spacing(2.5)] [--table-head-py:--spacing(2)] [--table-row-height:auto]",
   comfortable:
     "[--table-cell-px:--spacing(4)] [--table-cell-py:--spacing(3)] [--table-head-py:--spacing(2.5)] [--table-row-height:auto]",
+  // For a list on a page: rows of 36px, or of 56px with a second line under the name.
+  "one-line":
+    "[--table-cell-px:--spacing(3)] [--table-cell-py:--spacing(1)] [--table-head-py:--spacing(1.5)] [--table-row-height:--spacing(9)]",
+  "two-lines":
+    "[--table-cell-px:--spacing(3)] [--table-cell-py:--spacing(1.5)] [--table-head-py:--spacing(1.5)] [--table-row-height:--spacing(14)]",
 } as const satisfies Record<TableDensity, string>;
 
 const MIN_WIDTH_CLASS_NAMES = {
@@ -244,6 +251,24 @@ const STICKY_AT_EVERY_WIDTH_CLASS_NAMES = {
   },
 } as const;
 
+/* The same from 640px, for lists whose rows stack on phones. Only the first column can stay. */
+const STICKY_ABOVE_PHONES_CLASS_NAMES = {
+  container: cn(
+    "sm:ltr:data-more-end:mask-r-from-[calc(100%-2rem)]",
+    "sm:rtl:data-more-end:mask-l-from-[calc(100%-2rem)]",
+  ),
+  table: cn(
+    "sm:[&>*>tr>:first-child:not([colspan])]:sticky sm:[&>*>tr>:first-child:not([colspan])]:start-0 sm:[&>*>tr>:first-child:not([colspan])]:z-1",
+    // The row's own tint, over the page's color.
+    "sm:[&>*>tr>:first-child:not([colspan])]:bg-linear-to-r sm:[&>*>tr>:first-child:not([colspan])]:from-(--table-row-tint,transparent) sm:[&>*>tr>:first-child:not([colspan])]:to-(--table-row-tint,transparent)",
+    "sm:[&>tbody>tr:hover>:first-child:not([colspan])]:from-(--table-row-tint,var(--table-row-hover)) sm:[&>tbody>tr:hover>:first-child:not([colspan])]:to-(--table-row-tint,var(--table-row-hover))",
+  ),
+  background: {
+    page: "sm:[&>*>tr>:first-child:not([colspan])]:bg-background",
+    card: "sm:[&>*>tr>:first-child:not([colspan])]:bg-card",
+  },
+} as const;
+
 /*
  * Browsers drop the table semantics of `<table>`, `<tr>` and `<td>` once their `display` changes,
  * so the parts of a table that can stack state their roles.
@@ -325,8 +350,13 @@ export type TableProps = TableElementProps<"table"> & {
    * which names the row when the first one holds a checkbox.
    */
   stickyFirstColumn?: boolean | "after-checkbox";
-  /** Where `stickyFirstColumn` works: on phones, or at every width for a table with many columns. */
-  stickyOn?: "phones" | "all";
+  /**
+   * Where `stickyFirstColumn` works: on phones, or at every width for a table with many columns.
+   * `above-phones` goes with `stackBelow`.
+   */
+  stickyOn?: "phones" | "all" | "above-phones";
+  /** What the table lies on, for the cells that stay in place. A `card` frame sets it. */
+  surface?: "page" | "card";
   /** The table scrolls inside this height. Pair with `stickyHeader`. */
   maxHeight?: keyof typeof MAX_HEIGHT_CLASS_NAMES;
   /** The element that scrolls, for keeping its position or finding a row in it. */
@@ -352,6 +382,7 @@ function Table({
   stackBelow,
   stickyFirstColumn = false,
   stickyOn = "phones",
+  surface = "page",
   maxHeight = "none",
   scrollRef,
   stickyHeader = false,
@@ -366,7 +397,8 @@ function Table({
   useMoreAtEnd(containerRef, stickyFirstColumn !== false);
   const stickyColumn = stickyFirstColumn === "after-checkbox" ? "second" : "first";
   const stickyEverywhere = stickyFirstColumn !== false && stickyOn === "all";
-  const stickyOnPhones = stickyEverywhere ? false : stickyFirstColumn;
+  const stickyAbovePhones = stickyFirstColumn !== false && stickyOn === "above-phones";
+  const stickyOnPhones = stickyEverywhere || stickyAbovePhones ? false : stickyFirstColumn;
   const label = props["aria-label"];
   const labelledBy = props["aria-labelledby"];
   const named = Boolean(label || labelledBy);
@@ -386,6 +418,7 @@ function Table({
           MAX_HEIGHT_CLASS_NAMES[maxHeight],
           stickyOnPhones && STICKY_FIRST_COLUMN_CLASS_NAMES.container,
           stickyEverywhere && STICKY_AT_EVERY_WIDTH_CLASS_NAMES.container,
+          stickyAbovePhones && STICKY_ABOVE_PHONES_CLASS_NAMES.container,
         )}
       >
         <table
@@ -419,6 +452,10 @@ function Table({
             stickyOnPhones === true && STICKY_CELL_BACKGROUND_CLASS_NAMES[frame],
             stickyOnPhones === "after-checkbox" && STICKY_SECOND_COLUMN_CLASS_NAMES,
             stickyOnPhones === "after-checkbox" && STICKY_SECOND_CELL_BACKGROUND_CLASS_NAMES[frame],
+            stickyAbovePhones && [
+              STICKY_ABOVE_PHONES_CLASS_NAMES.table,
+              STICKY_ABOVE_PHONES_CLASS_NAMES.background[frame === "card" ? "card" : surface],
+            ],
             stickyEverywhere && [
               STICKY_AT_EVERY_WIDTH_CLASS_NAMES.groupLabel,
               STICKY_AT_EVERY_WIDTH_CLASS_NAMES[stickyColumn],
@@ -442,6 +479,7 @@ function TableHeader({
       {...props}
       data-slot="table-header"
       className={cn(
+        "[--table-row-hover:transparent]",
         background === "muted" && "bg-muted-faint [--table-row-tint:var(--muted-faint)]",
       )}
     />
@@ -927,7 +965,10 @@ function TableStateRow({
 export type TableLoadingColumn = Pick<
   TableColumnProps,
   "align" | "numeric" | "width" | "hideBelow"
->;
+> & {
+  /** An icon tile beside a name and its description, as `ResourceIdentity` draws them. */
+  loadingShape?: "identity";
+};
 
 /**
  * Placeholder rows that match the table's columns, so nothing moves when the rows arrive. Set
@@ -943,17 +984,25 @@ function TableLoadingRows({
 }) {
   const shapes: readonly TableLoadingColumn[] =
     typeof columns === "number" ? Array.from({ length: columns }, () => ({})) : columns;
+  const isCompact = useTableRowSize() === "compact";
 
   return Array.from({ length: rows }, (_, rowIndex) => (
     <TableRow key={rowIndex} aria-hidden="true">
-      {shapes.map(({ align, numeric, width, hideBelow }, columnIndex) => {
+      {shapes.map(({ align, numeric, width, hideBelow, loadingShape }, columnIndex) => {
         const resolvedAlign = align ?? (numeric ? "end" : "start");
         return (
           <TableCell key={columnIndex} align={resolvedAlign} width={width} hideBelow={hideBelow}>
-            {/* As tall as a line of text, so a loaded row is the same height. */}
-            <div className="py-0.5">
-              <Skeleton height={4} width={24} maxWidth="full" align={resolvedAlign} />
-            </div>
+            {loadingShape === "identity" ? (
+              <div className={cn("flex h-9 items-center gap-2", isCompact && "sm:h-6")}>
+                <Skeleton shape="tile" height={isCompact ? 5 : 8} width={isCompact ? 5 : 8} />
+                <Skeleton height={4} width={24} maxWidth="full" />
+              </div>
+            ) : (
+              // As tall as a line of text, so a loaded row is the same height.
+              <div className="py-0.5">
+                <Skeleton height={4} width={24} maxWidth="full" align={resolvedAlign} />
+              </div>
+            )}
           </TableCell>
         );
       })}

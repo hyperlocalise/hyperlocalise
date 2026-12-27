@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { SoundPeaks } from "@/lib/primitives/media/sound-peaks";
 import {
   MAX_VIDEO_TEXT_ELEMENTS,
   type VideoRefinements,
@@ -136,3 +137,29 @@ export const crowdedVideoRefinements: VideoRefinements = {
     ),
   ),
 };
+
+/** Speech as it looks in a wave: syllables, and silence between the sentences. */
+export function sampleSpeech(
+  duration: number,
+  sentences: readonly (readonly [start: number, end: number])[],
+): SoundPeaks {
+  const peaks = Array.from({ length: Math.ceil(duration * 50) }, (_, index) => {
+    const time = index / 50;
+    if (!sentences.some(([start, end]) => time >= start && time < end)) return 0;
+    const syllable = Math.abs(Math.sin(time * 9.4));
+    const stress = 0.55 + 0.45 * Math.sin(time * 2.3 + 1);
+    return 0.08 + 0.9 * syllable * stress;
+  });
+  return { peaks, duration };
+}
+
+export const SAMPLE_SPEECH_EN = sampleSpeech(12, [
+  [0.7, 3],
+  [4.5, 8.2],
+  [8.7, 11.1],
+]);
+export const SAMPLE_SPEECH_DE = sampleSpeech(12, [
+  [0.7, 3.2],
+  [4.5, 7.9],
+  [8.7, 11.9],
+]);

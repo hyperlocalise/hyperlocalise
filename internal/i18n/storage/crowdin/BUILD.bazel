@@ -29,7 +29,7 @@ go_library(
         "//internal/tmsapi",
         "//third_party/crowdin-api-client-go/crowdin",
         "//third_party/crowdin-api-client-go/crowdin/model",
-        "@in_gopkg_yaml_v3//:yaml_v3",
+        "//third_party/yaml.v3:yaml_v3",
     ],
 )
 

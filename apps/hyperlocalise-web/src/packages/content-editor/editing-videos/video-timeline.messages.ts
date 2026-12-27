@@ -40,6 +40,17 @@ export const videoTimelineMessages = defineMessages({
     id: "v6Jrok8g1R",
     description: "Button below a video that shows it on the whole screen",
   },
+  language: {
+    defaultMessage: "What you see and hear",
+    id: "jKHbYqFM41",
+    description: "Names the switch between the original video and its translation, below the video",
+  },
+  tooLong: {
+    defaultMessage: "Sound runs {length} too long",
+    id: "BkHJLNcnCh",
+    description:
+      "Warning below a translated video whose speech goes on after the original has ended. length is such as 1.8s or 2:55",
+  },
   markOfOne: {
     defaultMessage: "Text {index}, at {time}",
     id: "mNhlyTtN9u",

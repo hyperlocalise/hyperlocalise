@@ -38,6 +38,8 @@ export function useGlossariesTableColumns(
       id: "name",
       label: intl.formatMessage(glossariesTableMessages.nameColumn),
       primary: true,
+      sortValue: (glossary) => glossary.name,
+      loadingShape: "identity",
       cell: (glossary) => <GlossaryNameCell glossary={glossary} renderLink={links.glossary} />,
     },
     {
@@ -64,18 +66,11 @@ export function useGlossariesTableColumns(
       ),
     },
     {
-      id: "terms",
-      label: intl.formatMessage(glossariesTableMessages.termsLabel),
-      width: "narrow",
-      numeric: true,
-      cell: (glossary) => glossary.termCountLabel,
-    },
-    {
       id: "languages",
       label: intl.formatMessage(glossariesTableMessages.languagesLabel),
       width: "wide",
       cell: (glossary) => (
-        <LanguageList locales={glossaryLocales(glossary)} show="code" limit={3} />
+        <LanguageList locales={glossaryLocales(glossary)} show="code" limit={2} />
       ),
     },
     {
@@ -94,18 +89,34 @@ export function useGlossariesTableColumns(
       },
     },
     {
+      id: "terms",
+      label: intl.formatMessage(glossariesTableMessages.termsLabel),
+      width: "narrow",
+      numeric: true,
+      cell: (glossary) => glossary.termCountLabel,
+    },
+    {
       id: "updated",
       label: intl.formatMessage(glossariesTableMessages.updatedColumn),
+      kind: "date",
       width: "medium",
       cell: (glossary) => {
         if (!glossary.updatedAtIso) return null;
         const time = <RelativeTime value={glossary.updatedAtIso} />;
         if (!glossary.updatedBy) return time;
-        return (
+        const updatedBy = (
           <FormattedMessage
             {...glossariesTableMessages.updatedBy}
             values={{ time, name: glossary.updatedBy }}
           />
+        );
+        return (
+          <Tooltip whenTruncated>
+            <TooltipTrigger render={<Text tagName="span" size="inherit" lineClamp={1} />}>
+              {updatedBy}
+            </TooltipTrigger>
+            <TooltipContent>{updatedBy}</TooltipContent>
+          </Tooltip>
         );
       },
     },

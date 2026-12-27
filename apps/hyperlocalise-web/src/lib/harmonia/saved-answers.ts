@@ -23,7 +23,7 @@ import { SavedLists } from "./saved-lists";
  * hold from before is then never shown to code that does not expect it.
  */
 const SAVED_ANSWERS_VERSION = 1;
-export const MAX_SAVED_ANSWERS = 100;
+export const MAX_SAVED_ANSWERS = 200;
 
 /** The queries whose answers are kept, by the first part of their key. The workspace is the second. */
 const SAVED_QUERIES: ReadonlySet<unknown> = new Set([
@@ -40,6 +40,32 @@ const SAVED_QUERIES: ReadonlySet<unknown> = new Set([
   "guideline-document-assignments",
   "guideline-assignment-projects",
   "content-editor-guidance",
+  "native-glossaries",
+  "translation-memories",
+  "spellcheck-dictionaries",
+  "workspace-qa-reports",
+  "project-qa-reports",
+  "organization-issues",
+  "workspace-automations",
+  "visual-workflows",
+  "reports",
+]);
+
+/**
+ * The parts of `reports` that are only looked at. Rate cards, budgets and emails are not here: their
+ * forms start from what is shown and save all of it.
+ */
+const SAVED_REPORTS: ReadonlySet<unknown> = new Set([
+  "settings",
+  "activity",
+  "step-times",
+  "ai-usage",
+  "word-series",
+  "words",
+  "time",
+  "contributors",
+  "costs",
+  "jobs",
 ]);
 
 /**
@@ -48,7 +74,11 @@ const SAVED_QUERIES: ReadonlySet<unknown> = new Set([
  */
 export function isProviderQuery(queryKey: QueryKey) {
   const part = queryKey[2];
-  return part === "tms-live" || (typeof part === "string" && parseProviderProjectId(part) !== null);
+  return (
+    part === "tms-live" ||
+    part === "live" ||
+    (typeof part === "string" && parseProviderProjectId(part) !== null)
+  );
 }
 
 export type SavedAnswer = { data: unknown };
@@ -97,6 +127,7 @@ export function keepAnswers({
   let isStopped = false;
   const isKept = ({ queryKey }: Query) =>
     SAVED_QUERIES.has(queryKey[0]) &&
+    (queryKey[0] !== "reports" || SAVED_REPORTS.has(queryKey[2])) &&
     queryKey[1] === organizationSlug &&
     !isProviderQuery(queryKey);
   const answerId = (query: Query) =>

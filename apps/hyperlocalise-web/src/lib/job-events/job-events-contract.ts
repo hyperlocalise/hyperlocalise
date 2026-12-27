@@ -14,6 +14,23 @@
 /** A job field a person can change on the job page (`update-native-job.ts`). */
 export type JobDetailField = "title" | "description" | "due_date" | "assignee";
 
+/** Who has a job, or who may take it when it waits for one of several people. */
+export type JobAssignee =
+  | { kind: "user"; userId: string }
+  | { kind: "agent" }
+  | { kind: "audience"; userIds?: string[]; teamIds?: string[] };
+
+/**
+ * What a person changed, and what it was. `null` is nothing there. Rows from before the values
+ * were saved have neither `from` nor `to`. A description can be a page long, so only that it
+ * changed is saved. go-svc writes the same in `job-detail-changes.go`.
+ */
+export type JobDetailChange =
+  | { field: "title"; from?: string | null; to?: string }
+  | { field: "description" }
+  | { field: "due_date"; from?: string | null; to?: string | null }
+  | { field: "assignee"; from?: JobAssignee | null; to?: JobAssignee | null };
+
 /**
  * Why strings or a run failed; see `failure-cause.ts` for the codes. Runs from before it was
  * recorded, and image and video jobs, leave it out.
@@ -40,7 +57,7 @@ export type JobRetryPlan = {
 };
 
 /**
- * Payloads hold counts, locale codes, error codes, IDs, and guideline titles.
+ * Payloads hold counts, locale codes, error codes, IDs, dates, and the titles of guidelines and jobs.
  * Never store source text, translations, passage text, or filenames here.
  */
 export type JobEventPayloads = {
@@ -106,6 +123,8 @@ export type JobEventPayloads = {
   job_retried: {
     /** The languages a retry of the ones left covered. Missing when the whole job ran again. */
     targetLocales?: string[];
+    /** Set when the job had succeeded without these languages. If the retry fails, it does again. */
+    previousStatus?: "succeeded";
   };
   job_marked_failed: Record<string, never>;
   job_marked_done: Record<string, never>;
@@ -115,8 +134,11 @@ export type JobEventPayloads = {
    * A person changed one of the job's fields. go-svc lists these only when asked with
    * `include=details`: Iris reads every other type as a workflow run.
    */
-  job_details_changed: { field: JobDetailField };
+  job_details_changed: JobDetailChange;
 };
+
+/** The people and teams that assignee changes point to, by id. */
+export type JobEventNames = { users: Record<string, string>; teams: Record<string, string> };
 
 export type JobEventType = keyof JobEventPayloads;
 

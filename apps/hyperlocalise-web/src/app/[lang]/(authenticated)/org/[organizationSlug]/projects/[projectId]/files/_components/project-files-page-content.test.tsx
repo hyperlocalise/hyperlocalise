@@ -94,6 +94,7 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({
     push: routerPushMock,
     replace: routerReplaceMock,
+    prefetch: () => {},
   }),
   useSearchParams: () => new URLSearchParams(searchParamsMock()),
 }));

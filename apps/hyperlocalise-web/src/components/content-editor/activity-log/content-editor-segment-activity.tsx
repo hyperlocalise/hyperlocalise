@@ -16,7 +16,7 @@ import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { LoadError } from "@/components/ui/load-error";
-import { useContentEditorTaskScope } from "@/components/content-editor/shared/content-editor-task-scope-context";
+import { Timeline, TimelineEntry, TimelineSkeleton } from "@/components/ui/timeline";
 import {
   SegmentActivityOpenerContext,
   type SegmentActivitySelection,
@@ -33,9 +33,8 @@ import {
   SheetDescription,
 } from "@/components/ui/sheet";
 import { Language } from "@/components/ui/language";
-import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
-import type { CatRevisionActorKind } from "@/lib/go-svc/go-svc-cat-revisions.types";
+import type { ActivityLogItem } from "@/packages/workspace/following-activity/activity-log-list";
 import { fetchProjectFileContentEditorSegmentTarget } from "../project-file/use-content-editor-segment-target";
 import { projectFileCatSegmentTargetQueryKey } from "../project-file/content-editor-segment-target-key";
 import {
@@ -44,11 +43,17 @@ import {
   type ActivityFilters,
 } from "@/packages/content-editor/viewing-activity/activity-filters";
 import {
-  RevisionActor,
-  VersionStatus,
-} from "@/packages/content-editor/viewing-activity/string-versions";
-import { SegmentRevisions } from "./content-editor-segment-revisions";
-import { contentEditorSegmentRevisionsMessages as revisionMessages } from "@/packages/content-editor/viewing-activity/string-versions.messages";
+  classifySegmentActivity,
+  type SegmentActivityFilter,
+} from "@/packages/content-editor/viewing-activity/activity-kinds";
+import {
+  historyActor,
+  historyEventAction,
+  historyEventTitle,
+} from "@/packages/content-editor/viewing-activity/string-history";
+import { stringHistoryMessages } from "@/packages/content-editor/viewing-activity/string-history.messages";
+import { VersionStatus } from "@/packages/content-editor/viewing-activity/version-status";
+import { ContentEditorStringHistory } from "./content-editor-string-history";
 
 type Scope = {
   client: GoSvcClient;
@@ -56,13 +61,6 @@ type Scope = {
   projectId: string;
   sourcePath: string;
   targetLocale: string;
-};
-type Activity = {
-  id: string;
-  eventType: string;
-  createdAt: string;
-  actor: { displayName: string; kind: CatRevisionActorKind; userId?: string | null };
-  payload: Record<string, unknown>;
 };
 export function SegmentActivityProvider({ children, ...scope }: Scope & { children: ReactNode }) {
   const [selection, setSelection] = useState<SegmentActivitySelection | null>(null);
@@ -92,147 +90,13 @@ function ActivityPanel({
   scope: Scope;
   selection: SegmentActivitySelection;
 }) {
-  const intl = useIntl();
-  // Someone here through a task sees a string's versions; the activity log is closed to them.
-  const { taskScoped } = useContentEditorTaskScope();
   const [occurrence, setOccurrence] = useState<{ id: string; sourcePath?: string } | undefined>(
     selection.segmentId ? { id: selection.segmentId, sourcePath: selection.sourcePath } : undefined,
   );
-  const [filters, setFilters] = useState<ActivityFilters>({});
-  const segmentId = occurrence?.id;
-  const query = {
-    sourcePath: selection.sourcePath ?? scope.sourcePath,
-    sourcePaths: selection.sourcePaths,
-    targetLocale: selection.targetLocale ?? scope.targetLocale,
-    segmentId,
-    groupId: selection.groupId,
-    limit: 50,
-    ...activityFilterQuery(filters),
-  };
-  const occurrenceSourcePath = occurrence?.sourcePath ?? query.sourcePath;
-  const logs = useInfiniteQuery({
-    queryKey: ["content-editor-activity-logs", scope.organizationSlug, scope.projectId, query],
-    initialPageParam: undefined as string | undefined,
-    queryFn: async ({ pageParam, signal }) =>
-      scope.client.cat.activityLogs(
-        scope.organizationSlug,
-        scope.projectId,
-        { ...query, cursor: pageParam },
-        { signal },
-      ),
-    getNextPageParam: (page) => page.nextCursor ?? undefined,
-    enabled: !taskScoped,
-  });
-  const events = (logs.data?.pages.flatMap((page) => page.activityLogs) ??
-    []) as unknown as Activity[];
-  const operations = new Map<string, Activity[]>();
-  for (const event of events) {
-    const key =
-      typeof event.payload.operationId === "string" ? event.payload.operationId : event.id;
-    const entries = operations.get(key) ?? [];
-    entries.push(event);
-    operations.set(key, entries);
-  }
-  const action = (type: string) => {
-    switch (type) {
-      case "string_segment_translation_updated":
-        return intl.formatMessage({
-          defaultMessage: "Updated translation",
-          id: "Kn81SOzCXT",
-          description: "Activity action",
-        });
-      case "string_segment_approved":
-        return intl.formatMessage({
-          defaultMessage: "Approved translation",
-          id: "tqBVZwkSoj",
-          description: "Activity action",
-        });
-      case "string_segment_source_approved":
-        return intl.formatMessage({
-          defaultMessage: "Approved source text",
-          id: "T/9lA0Ztyk",
-          description: "Activity action",
-        });
-      case "string_segment_source_review_requested":
-        return intl.formatMessage({
-          defaultMessage: "Sent source text back to review",
-          id: "Hn1NvYDVPn",
-          description: "Activity action",
-        });
-      case "string_segment_locked":
-        return intl.formatMessage({
-          defaultMessage: "Locked occurrence",
-          id: "n8Z1u75jlR",
-          description: "Activity action",
-        });
-      case "string_segment_unlocked":
-        return intl.formatMessage({
-          defaultMessage: "Unlocked occurrence",
-          id: "drd4ZLYQ5x",
-          description: "Activity action",
-        });
-      case "string_segment_qa_finding_ignored":
-        return intl.formatMessage({
-          defaultMessage: "Ignored a QA issue",
-          id: "w5bYY/1Eqo",
-          description: "Activity action",
-        });
-      case "string_segment_qa_finding_reopened":
-        return intl.formatMessage({
-          defaultMessage: "Reopened a QA issue",
-          id: "Gfs5V3M5Qe",
-          description: "Activity action",
-        });
-      case "string_segment_qa_error_marked":
-        return intl.formatMessage({
-          defaultMessage: "Marked a QA error",
-          id: "LkRbVZfzF+",
-          description: "Activity action",
-        });
-      case "string_segment_qa_error_removed":
-        return intl.formatMessage({
-          defaultMessage: "Removed a marked QA error",
-          id: "GPeqfxfqIH",
-          description: "Activity action",
-        });
-      case "string_segment_qa_finding_reclassified":
-        return intl.formatMessage({
-          defaultMessage: "Reclassified a QA issue",
-          id: "iL/3xTby4e",
-          description: "Activity action",
-        });
-      case "string_segment_commented":
-        return intl.formatMessage({
-          defaultMessage: "Added a comment",
-          id: "H2zytAspiB",
-          description: "Activity action",
-        });
-      case "string_segment_hidden":
-        return intl.formatMessage({
-          defaultMessage: "Hid occurrence",
-          id: "Ybuu2P0L4t",
-          description: "Activity action",
-        });
-      case "string_segment_unhidden":
-        return intl.formatMessage({
-          defaultMessage: "Unhid occurrence",
-          id: "FLx49NPlCh",
-          description: "Activity action",
-        });
-      case "string_segment_status_changed":
-        return intl.formatMessage({
-          defaultMessage: "Changed status",
-          id: "pydxPv6nE3",
-          description: "Activity action",
-        });
-      default:
-        return intl.formatMessage({
-          defaultMessage: "Updated file",
-          id: "vD5zGexbZO",
-          description: "Activity fallback action",
-        });
-    }
-  };
+  const [filter, setFilter] = useState<SegmentActivityFilter>("all");
+  const targetLocale = selection.targetLocale ?? scope.targetLocale;
+  const sourcePath = occurrence?.sourcePath ?? selection.sourcePath ?? scope.sourcePath;
+
   return (
     <>
       <SheetHeader>
@@ -244,21 +108,11 @@ function ActivityPanel({
           />
         </SheetTitle>
         <SheetDescription>
-          {selection.label} · <Language locale={query.targetLocale} show="name" />
+          {selection.label} · <Language locale={targetLocale} show="name" />
         </SheetDescription>
       </SheetHeader>
-      <Box display="flex" flexDirection="column" spacing="1.5u" paddingX="3u" paddingBottom="3u">
-        {segmentId && occurrenceSourcePath !== "*" ? (
-          <SegmentRevisions
-            key={`${segmentId}:${occurrenceSourcePath}`}
-            scope={scope}
-            segmentId={segmentId}
-            sourcePath={occurrenceSourcePath}
-            targetLocale={query.targetLocale}
-          />
-        ) : null}
-        {taskScoped ? null : <ActivityFilterBar filters={filters} onChange={setFilters} />}
-        {selection.groupId && segmentId ? (
+      <Box display="flex" flexDirection="column" spacing="2u" paddingX="3u" paddingBottom="3u">
+        {selection.groupId && occurrence ? (
           <Button variant="outline" onClick={() => setOccurrence(undefined)}>
             <FormattedMessage
               defaultMessage="All occurrences"
@@ -267,141 +121,211 @@ function ActivityPanel({
             />
           </Button>
         ) : null}
-        {taskScoped ? null : logs.isPending ? (
-          <Text size="inherit" role="status">
-            <FormattedMessage
-              defaultMessage="Loading activity…"
-              id="WnNUs2UJBw"
-              description="Activity loading"
-            />
-          </Text>
-        ) : logs.isError ? (
-          <LoadError
-            size="compact"
-            title={
-              <FormattedMessage
-                defaultMessage="Couldn't load activity."
-                id="gcdMIUwSgq"
-                description="Activity load error"
-              />
-            }
-            onRetry={() => void logs.refetch()}
+        {occurrence ? (
+          <ContentEditorStringHistory
+            key={`${occurrence.id}:${sourcePath}`}
+            scope={scope}
+            segmentId={occurrence.id}
+            sourcePath={sourcePath}
+            targetLocale={targetLocale}
+            filter={filter}
+            onFilterChange={setFilter}
           />
-        ) : events.length === 0 ? (
-          <Text size="inherit">
-            <FormattedMessage
-              defaultMessage="No recorded activity for this occurrence and language."
-              id="7ZwRKXo+Jx"
-              description="Empty segment history"
-            />
-          </Text>
-        ) : null}
-        {Array.from(operations.entries()).map(([key, entries]) => {
-          const event = entries[0];
-          const count =
-            typeof event.payload.operationMemberCount === "number"
-              ? event.payload.operationMemberCount
-              : Array.isArray(event.payload.operationMemberIds)
-                ? event.payload.operationMemberIds.length
-                : entries.length;
-          return (
-            <Box tagName="article" key={key} border="bottom" paddingY="1.5u">
-              <Row
-                tagName="p"
-                spacing="1u"
-                alignY="center"
-                wrap="wrap"
-                constrainChildren={false}
-                textWeight="medium"
-              >
-                <RevisionActor actor={event.actor} /> · {action(event.eventType)}
-              </Row>
-              {typeof event.payload.restoredFromRevisionId === "string" ? (
-                <Text size="xsmall" tone="subtle">
-                  <FormattedMessage {...revisionMessages.restoredLabel} />
-                </Text>
-              ) : typeof event.payload.operationId === "string" &&
-                event.payload.operationId.startsWith("undo:") ? (
-                <Text size="xsmall" tone="subtle">
-                  <FormattedMessage {...revisionMessages.undoneLabel} />
-                </Text>
-              ) : null}
-              {event.payload.qaOverridden === true ? (
-                <Text size="xsmall" tone="warn">
-                  <FormattedMessage
-                    defaultMessage="Saved past QA warnings"
-                    id="mqP6p6j5+K"
-                    description="Activity note on a translation someone saved despite QA warnings"
-                  />
-                </Text>
-              ) : null}
-              <Text size="xsmall" tone="subtle">
-                {formatTimestamp(event.createdAt, intl)}
-              </Text>
-              {event.payload.operationId ? (
-                <Text size="xsmall">
-                  <FormattedMessage
-                    defaultMessage="Bulk apply · {count, plural, one {# occurrence} other {# occurrences}}"
-                    id="yEa9N0HEcy"
-                    description="Activity bulk operation size"
-                    values={{ count }}
-                  />
-                </Text>
-              ) : null}
-              {entries.map((entry) => (
-                <Box key={entry.id} paddingTop="1.5u">
-                  <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
-                    <Text tagName="span" breakBehavior="anywhere" size="xsmall">
-                      {typeof entry.payload.sourcePath === "string" ? entry.payload.sourcePath : ""}
-                    </Text>
-                    {selection.groupId &&
-                    !segmentId &&
-                    typeof entry.payload.segmentId === "string" ? (
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() =>
-                          setOccurrence({
-                            id: String(entry.payload.segmentId),
-                            sourcePath:
-                              typeof entry.payload.sourcePath === "string"
-                                ? entry.payload.sourcePath
-                                : undefined,
-                          })
-                        }
-                      >
-                        <FormattedMessage
-                          defaultMessage="This occurrence"
-                          id="ggh8otefhT"
-                          description="Filter activity to an occurrence"
-                        />
-                      </Button>
-                    ) : null}
-                  </Row>
-                  <ActivityTranslationPreview scope={scope} entry={entry} />
-                  {typeof entry.payload.nextStatus === "string" ? (
-                    <VersionStatus status={entry.payload.nextStatus} />
-                  ) : null}
-                </Box>
-              ))}
-            </Box>
-          );
-        })}
-        {logs.hasNextPage ? (
-          <Button disabled={logs.isFetchingNextPage} onClick={() => void logs.fetchNextPage()}>
-            <FormattedMessage
-              defaultMessage="Load more"
-              id="dvLFHYhBkY"
-              description="Load more segment activity"
-            />
-          </Button>
-        ) : null}
+        ) : (
+          <GroupHistory
+            scope={scope}
+            selection={selection}
+            sourcePath={sourcePath}
+            targetLocale={targetLocale}
+            onOpenOccurrence={setOccurrence}
+          />
+        )}
       </Box>
     </>
   );
 }
 
-function ActivityTranslationPreview({ scope, entry }: { scope: Scope; entry: Activity }) {
+/** What happened to a group of identical strings. A change to several of them is one row. */
+function GroupHistory({
+  scope,
+  selection,
+  sourcePath,
+  targetLocale,
+  onOpenOccurrence,
+}: {
+  scope: Scope;
+  selection: SegmentActivitySelection;
+  sourcePath: string;
+  targetLocale: string;
+  onOpenOccurrence: (occurrence: { id: string; sourcePath?: string }) => void;
+}) {
+  const [filters, setFilters] = useState<ActivityFilters>({});
+  const query = {
+    sourcePath,
+    sourcePaths: selection.sourcePaths,
+    targetLocale,
+    groupId: selection.groupId,
+    limit: 50,
+    ...activityFilterQuery(filters),
+  };
+  const logs = useInfiniteQuery({
+    queryKey: ["content-editor-activity-logs", scope.organizationSlug, scope.projectId, query],
+    initialPageParam: undefined as string | undefined,
+    queryFn: async ({ pageParam, signal }) =>
+      scope.client.cat.activityLogs(
+        scope.organizationSlug,
+        scope.projectId,
+        { ...query, cursor: pageParam },
+        { signal },
+      ),
+    getNextPageParam: (page) => page.nextCursor ?? undefined,
+  });
+  const events = (logs.data?.pages.flatMap((page) => page.activityLogs) ??
+    []) as unknown as ActivityLogItem[];
+  const operations = new Map<string, ActivityLogItem[]>();
+  for (const event of events) {
+    const key =
+      typeof event.payload.operationId === "string" ? event.payload.operationId : event.id;
+    const entries = operations.get(key) ?? [];
+    entries.push(event);
+    operations.set(key, entries);
+  }
+
+  return (
+    <>
+      <ActivityFilterBar filters={filters} onChange={setFilters} />
+      {logs.isPending ? (
+        <TimelineSkeleton />
+      ) : logs.isError && !logs.data ? (
+        <LoadError
+          size="compact"
+          title={
+            <FormattedMessage
+              defaultMessage="Couldn't load activity."
+              id="gcdMIUwSgq"
+              description="Activity load error"
+            />
+          }
+          onRetry={() => void logs.refetch()}
+        />
+      ) : events.length === 0 ? (
+        <Text size="small" tone="subtle">
+          <FormattedMessage {...stringHistoryMessages.empty} />
+        </Text>
+      ) : (
+        <Timeline
+          items={[...operations.entries()]}
+          keyOf={([key]) => key}
+          timeOf={([, entries]) => entries[0]!.createdAt}
+        >
+          {([, entries]) => (
+            <GroupHistoryRow scope={scope} entries={entries} onOpenOccurrence={onOpenOccurrence} />
+          )}
+        </Timeline>
+      )}
+      {logs.hasNextPage ? (
+        <Row spacing="1u">
+          <Button
+            size="sm"
+            variant="outline"
+            pending={logs.isFetchingNextPage}
+            onClick={() => void logs.fetchNextPage()}
+          >
+            <FormattedMessage {...stringHistoryMessages.older} />
+          </Button>
+        </Row>
+      ) : null}
+    </>
+  );
+}
+
+function GroupHistoryRow({
+  scope,
+  entries,
+  onOpenOccurrence,
+}: {
+  scope: Scope;
+  /** One change, once for each string that it reached. */
+  entries: ActivityLogItem[];
+  onOpenOccurrence: (occurrence: { id: string; sourcePath?: string }) => void;
+}) {
+  const event = entries[0]!;
+  const { payload } = event;
+  const kind = classifySegmentActivity(event);
+  const isUndo = typeof payload.operationId === "string" && payload.operationId.startsWith("undo:");
+  const isRestore = typeof payload.restoredFromRevisionId === "string";
+  const title = isRestore
+    ? stringHistoryMessages.restored
+    : isUndo
+      ? stringHistoryMessages.undone
+      : historyEventTitle(event);
+  const count =
+    typeof payload.operationMemberCount === "number"
+      ? payload.operationMemberCount
+      : Array.isArray(payload.operationMemberIds)
+        ? payload.operationMemberIds.length
+        : entries.length;
+
+  return (
+    <TimelineEntry
+      actor={historyActor(event.actor)}
+      action={isRestore || isUndo ? "restore" : historyEventAction(kind)}
+      at={event.createdAt}
+      data-activity-kind={kind}
+      title={(name) => <FormattedMessage {...title} values={{ name }} />}
+      details={
+        <>
+          {typeof payload.nextStatus === "string" ? (
+            <VersionStatus status={payload.nextStatus} />
+          ) : null}
+          {payload.operationId ? (
+            <FormattedMessage
+              defaultMessage="Bulk apply · {count, plural, one {# occurrence} other {# occurrences}}"
+              id="yEa9N0HEcy"
+              description="Activity bulk operation size"
+              values={{ count }}
+            />
+          ) : null}
+          {payload.qaOverridden === true ? (
+            <Text tagName="span" size="inherit" tone="warn">
+              <FormattedMessage {...stringHistoryMessages.savedPastQa} />
+            </Text>
+          ) : null}
+        </>
+      }
+    >
+      {entries.map((entry) => {
+        const { segmentId, sourcePath } = entry.payload;
+        const path = typeof sourcePath === "string" ? sourcePath : undefined;
+        return (
+          <Box key={entry.id} paddingTop="0.5u">
+            <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
+              <Text tagName="span" breakBehavior="anywhere" size="xsmall">
+                {path}
+              </Text>
+              {typeof segmentId === "string" ? (
+                <Button
+                  size="xs"
+                  variant="ghost"
+                  onClick={() => onOpenOccurrence({ id: segmentId, sourcePath: path })}
+                >
+                  <FormattedMessage
+                    defaultMessage="This occurrence"
+                    id="ggh8otefhT"
+                    description="Filter activity to an occurrence"
+                  />
+                </Button>
+              ) : null}
+            </Row>
+            <ActivityTranslationPreview scope={scope} entry={entry} />
+          </Box>
+        );
+      })}
+    </TimelineEntry>
+  );
+}
+
+function ActivityTranslationPreview({ scope, entry }: { scope: Scope; entry: ActivityLogItem }) {
   const [open, setOpen] = useState(false);
   if (entry.eventType !== "string_segment_translation_updated") {
     return null;

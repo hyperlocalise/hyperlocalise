@@ -96,7 +96,7 @@ func (api *overviewAPI) listJobRisks(ctx context.Context, actor overviewActor, n
             where `+overviewJobsVisibleSQL()+`
               and `+overviewSyncedJobVisibleSQL()+`
               and (
-                  `+jobFailureUnsettledSQL+`
+                  `+jobFailureUnsettledSQL("f.organization_id = $1")+`
                   or (j.status in (`+overviewOpenJobStatusesSQL+`) and coalesce(e.due_date, j.due_at) <= $5)
               )
         ), ranked as (

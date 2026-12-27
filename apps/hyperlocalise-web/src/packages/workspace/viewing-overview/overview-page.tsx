@@ -39,6 +39,7 @@ import {
 import { OverviewGetStartedSection } from "./acting-on-work/get-started";
 import { OverviewFigures, personalMetrics, teamMetrics } from "./counting-work/overview-figures";
 import { OverviewGreeting } from "./greeting-people/overview-greeting";
+import { KeptRoom } from "./kept-room";
 import { OverviewActivityRow } from "./listing-work/activity-row";
 import { OverviewAutomationRow } from "./listing-work/automation-row";
 import { OverviewProjectRow } from "./listing-work/project-row";
@@ -90,6 +91,7 @@ function overviewSubtitle(mode: OverviewMode, now: number, intl: IntlShape): Rea
       return (
         <span
           aria-hidden
+          data-slot="skeleton"
           // oxlint-disable-next-line hyperlocalise/motion-tokens -- Skeleton is a block, and this stands in a sentence.
           className="inline-block h-4 w-64 max-w-full animate-pulse rounded-sm bg-skeleton align-middle"
         />
@@ -205,6 +207,7 @@ export function OverviewPage({
     failureDismissal,
   );
   const showsAttention = mode.kind === "attention" || dismissal.hasDismissed;
+  const showsAttentionSection = showsAttention || (mode.kind === "default" && mode.attentionFailed);
   const metricsStatus = resolveSectionStatus(sectionStatus?.metrics, isLoading, isError);
   const automationsMetricVisible =
     automationsEnabled && (metricsStatus.isLoading || overview.metrics.automations !== null);
@@ -214,9 +217,13 @@ export function OverviewPage({
   const isSetup = mode.kind === "setup";
 
   // Until the state is known, an empty list may still turn out to be a new workspace.
-  const feedStatus = (section: OverviewSectionStatus | undefined, count: number) => {
-    const status = resolveSectionStatus(section, isLoading, isError);
+  const feedStatus = (
+    section: "activity" | "projects" | "board" | "automations",
+    count: number,
+  ) => {
+    const status = resolveSectionStatus(sectionStatus?.[section], isLoading, isError);
     return {
+      id: `overview:${links.jobs}:${section}`,
       isLoading: status.isLoading || (mode.kind === "loading" && count === 0 && !status.isError),
       isError: status.isError,
       isEmpty: count === 0,
@@ -234,7 +241,7 @@ export function OverviewPage({
         renderLink={renderLink}
       />
       <OverviewFeed
-        {...feedStatus(sectionStatus?.activity, overview.activity.length)}
+        {...feedStatus("activity", overview.activity.length)}
         emptyMessage={intl.formatMessage(messages.activityEmpty)}
       >
         <ItemGroup frame="outline">
@@ -267,7 +274,7 @@ export function OverviewPage({
         renderLink={renderLink}
       />
       <OverviewFeed
-        {...feedStatus(sectionStatus?.projects, overview.projects.length)}
+        {...feedStatus("projects", overview.projects.length)}
         emptyMessage={intl.formatMessage(messages.projectsEmpty)}
       >
         <ItemGroup frame="outline">
@@ -311,7 +318,7 @@ export function OverviewPage({
           renderLink={renderLink}
         />
         <OverviewFeed
-          {...feedStatus(sectionStatus?.board, overview.board.length)}
+          {...feedStatus("board", overview.board.length)}
           emptyMessage={intl.formatMessage(messages.boardEmpty)}
         >
           {overview.board.map((issue) => (
@@ -337,7 +344,7 @@ export function OverviewPage({
         renderLink={renderLink}
       />
       <OverviewFeed
-        {...feedStatus(sectionStatus?.automations, overview.automations.length)}
+        {...feedStatus("automations", overview.automations.length)}
         emptyMessage={intl.formatMessage(messages.automationsEmpty)}
       >
         <ItemGroup frame="outline">
@@ -362,6 +369,7 @@ export function OverviewPage({
           <LoadError size="compact" title={errorMessage} onRetry={adaptive.retryPersonal} />
         ) : (
           <OverviewFeed
+            id={`overview:${links.jobs}:waiting`}
             isLoading={adaptive.personal.isLoading}
             isEmpty={!adaptive.personal.data?.waiting.length}
             emptyMessage={intl.formatMessage(stateMessages.waitingEmpty)}
@@ -450,79 +458,85 @@ export function OverviewPage({
         </>
       ) : null}
 
-      {showsAttention || (mode.kind === "default" && mode.attentionFailed) ? (
-        <Rows
-          tagName="section"
-          spacing="1.5u"
-          aria-label={intl.formatMessage(stateMessages.attentionLabel)}
-        >
-          <OverviewSectionHeader
-            label={intl.formatMessage(stateMessages.attentionLabel)}
-            href={links.jobs}
-            hrefLabel={intl.formatMessage(messages.viewJobs)}
-            renderLink={renderLink}
-          />
-          {showsAttention ? (
-            <OverviewAttentionRows
-              dismissal={dismissal}
-              canManageJobs={canManageJobs}
-              now={now}
-              jobNames={jobNames}
+      <KeptRoom
+        id={`overview:${links.jobs}`}
+        isLoading={mode.kind === "loading"}
+        isEmpty={!showsAttentionSection && !isPersonal && (isSetup || !getStartedSection)}
+      >
+        {showsAttentionSection ? (
+          <Rows
+            tagName="section"
+            spacing="1.5u"
+            aria-label={intl.formatMessage(stateMessages.attentionLabel)}
+          >
+            <OverviewSectionHeader
+              label={intl.formatMessage(stateMessages.attentionLabel)}
+              href={links.jobs}
+              hrefLabel={intl.formatMessage(messages.viewJobs)}
               renderLink={renderLink}
             />
-          ) : (
-            <LoadError
-              size="compact"
-              title={intl.formatMessage(stateMessages.attentionError)}
-              onRetry={adaptive.retryAttention}
-            />
-          )}
-        </Rows>
-      ) : null}
+            {showsAttention ? (
+              <OverviewAttentionRows
+                dismissal={dismissal}
+                canManageJobs={canManageJobs}
+                now={now}
+                jobNames={jobNames}
+                renderLink={renderLink}
+              />
+            ) : (
+              <LoadError
+                size="compact"
+                title={intl.formatMessage(stateMessages.attentionError)}
+                onRetry={adaptive.retryAttention}
+              />
+            )}
+          </Rows>
+        ) : null}
 
-      {isPersonal ? (
-        <Rows
-          tagName="section"
-          spacing="1.5u"
-          aria-label={intl.formatMessage(stateMessages.assignedLabel)}
-        >
-          <OverviewSectionHeader
-            label={intl.formatMessage(stateMessages.assignedLabel)}
-            href={links.myJobs}
-            hrefLabel={intl.formatMessage(stateMessages.viewMyJobs)}
-            renderLink={renderLink}
-          />
-          {mode.assignments.length > 0 ? (
-            <OverviewAssignmentRows
-              assignments={mode.assignments.slice(0, OVERVIEW_ASSIGNMENT_LIMIT)}
-              now={now}
+        {isPersonal ? (
+          <Rows
+            tagName="section"
+            spacing="1.5u"
+            aria-label={intl.formatMessage(stateMessages.assignedLabel)}
+          >
+            <OverviewSectionHeader
+              label={intl.formatMessage(stateMessages.assignedLabel)}
+              href={links.myJobs}
+              hrefLabel={intl.formatMessage(stateMessages.viewMyJobs)}
               renderLink={renderLink}
             />
-          ) : null}
-          {mode.isPartial || mode.isOutdated ? (
-            <LoadError
-              size="compact"
-              title={intl.formatMessage(
-                !mode.isPartial
-                  ? stateMessages.assignmentsOutdated
-                  : mode.assignments.length > 0
-                    ? stateMessages.assignmentsPartial
-                    : stateMessages.assignmentsError,
-              )}
-              onRetry={adaptive.retryAssignments}
-            />
-          ) : null}
-          {mode.isCapped ? (
-            <Text size="small" tone="subtle">
-              {intl.formatMessage(stateMessages.assignmentsCapped)}
-            </Text>
-          ) : null}
-        </Rows>
-      ) : null}
+            {mode.assignments.length > 0 ? (
+              <OverviewAssignmentRows
+                assignments={mode.assignments.slice(0, OVERVIEW_ASSIGNMENT_LIMIT)}
+                now={now}
+                renderLink={renderLink}
+              />
+            ) : null}
+            {mode.isPartial || mode.isOutdated ? (
+              <LoadError
+                size="compact"
+                title={intl.formatMessage(
+                  !mode.isPartial
+                    ? stateMessages.assignmentsOutdated
+                    : mode.assignments.length > 0
+                      ? stateMessages.assignmentsPartial
+                      : stateMessages.assignmentsError,
+                )}
+                onRetry={adaptive.retryAssignments}
+              />
+            ) : null}
+            {mode.isCapped ? (
+              <Text size="small" tone="subtle">
+                {intl.formatMessage(stateMessages.assignmentsCapped)}
+              </Text>
+            ) : null}
+          </Rows>
+        ) : null}
+        {isSetup ? null : getStartedSection}
+      </KeptRoom>
 
       {isSetup ? null : (
         <>
-          {getStartedSection}
           {qaAttentionCard}
           <Row tagName="section" spacing="2u" alignY="start" collapseBelow="large">
             {isPersonal ? waitingSection : activitySection}

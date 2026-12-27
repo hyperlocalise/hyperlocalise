@@ -2229,8 +2229,15 @@ describe("workspace job update", () => {
     const events = await readDetailEvents();
     expect(events).toEqual(
       expect.arrayContaining([
-        { actorUserId: user.id, payload: { field: "title" } },
+        {
+          actorUserId: user.id,
+          payload: { field: "title", from: null, to: "Updated launch copy" },
+        },
         { actorUserId: user.id, payload: { field: "description" } },
+        {
+          actorUserId: user.id,
+          payload: { field: "assignee", from: null, to: { kind: "user", userId: user.id } },
+        },
       ]),
     );
 
@@ -2296,6 +2303,16 @@ describe("workspace job update", () => {
     expect(clearDue.status).toBe(200);
     const clearedBody = (await clearDue.json()) as { job: { dueAt: string | null } };
     expect(clearedBody.job.dueAt).toBeNull();
+
+    const changes = await db
+      .select({ payload: schema.jobEvents.payload })
+      .from(schema.jobEvents)
+      .where(eq(schema.jobEvents.jobId, job.id))
+      .orderBy(schema.jobEvents.createdAt);
+    expect(changes.map(({ payload }) => payload)).toEqual([
+      { field: "due_date", from: null, to: dueAt },
+      { field: "due_date", from: dueAt, to: null },
+    ]);
   });
 
   it("rejects a due date that is not an offset datetime", async () => {

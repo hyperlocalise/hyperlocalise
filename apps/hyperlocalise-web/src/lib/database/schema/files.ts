@@ -40,7 +40,10 @@ import { jobs } from "./jobs";
 import { organizationApiKeys } from "./integrations";
 import type { RepositorySourceFileSegmentationSettings } from "@/lib/projects/files/source-file-segmentation-schema";
 import type { RepositorySourceFileImportSettings } from "@/lib/projects/files/source-file-import-settings-schema";
-import type { SourceFileSyncReport } from "@/lib/projects/files/source-file-sync-report";
+import type {
+  SourceFileStringChanges,
+  SourceFileSyncReport,
+} from "@/lib/projects/files/source-file-sync-report";
 import type { MessageFormat } from "@/lib/i18n/message-format";
 import type { SegmentEdit } from "@/lib/projects/files/segment-edits";
 
@@ -323,6 +326,11 @@ export const repositorySourceFileVersions = pgTable(
     sourceReviewHold: jsonb("source_review_hold").$type<{ targetAutomationId?: string }>(),
     /** What a repository sync's ingest could not settle on its own: see `SourceFileSyncReport`. */
     syncReport: jsonb("sync_report").$type<SourceFileSyncReport>(),
+    /**
+     * How many strings this version added, changed and removed when it was first read, for the
+     * file's history. Null until then, and for versions from before they were counted.
+     */
+    stringChanges: jsonb("string_changes").$type<SourceFileStringChanges>(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [

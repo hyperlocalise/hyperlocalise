@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { JobDetailField, JobEventRecord, JobRetryPlan } from "./job-event";
+import type { JobDetailChange, JobEventNames, JobEventRecord, JobRetryPlan } from "./job-event";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 
 export type JobActivityLocaleStatus =
@@ -69,8 +69,8 @@ export type JobActivityAction = {
     | "job_details_changed";
   actorUserId: string | null;
   createdAt: string;
-  /** The field a `job_details_changed` row names. */
-  field?: JobDetailField;
+  /** What a `job_details_changed` row says is different now. */
+  change?: JobDetailChange;
   /** The languages a `job_retried` row covered, when it was not the whole job. */
   locales?: string[];
 };
@@ -81,6 +81,8 @@ export type JobActivityItem = JobActivityRun | JobActivityAction;
 export type JobActivity = {
   /** `null` while the first load is in flight. */
   items: JobActivityItem[] | null;
+  /** Names the people and teams that assignee changes point to. */
+  names?: JobEventNames;
   /** The job changed and its new events are still loading, so these are the ones from before. */
   isPrevious: boolean;
   /** Nothing loaded, or a run is going and the last refresh failed, so it is no longer live. */
@@ -328,7 +330,7 @@ export function buildJobActivity(
         type: event.type,
         actorUserId: event.actorUserId,
         createdAt: event.createdAt,
-        field: event.payload.field,
+        change: event.payload,
       });
       continue;
     }

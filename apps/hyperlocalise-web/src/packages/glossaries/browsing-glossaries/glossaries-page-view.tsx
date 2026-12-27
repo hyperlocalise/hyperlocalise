@@ -16,6 +16,7 @@ import type { ReactNode } from "react";
 import { PlusIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { useLoadingRows } from "@/lib/primitives/last-visit/use-last-visit";
 import { Empty, EmptyContent, EmptyDescription } from "@/components/ui/empty";
 import { Button } from "@/components/ui/button";
 import { WorkspaceListHeader } from "@/components/workspace-list-header";
@@ -23,6 +24,9 @@ import { Row } from "@/components/ui/layout/row";
 
 import { groupByTmsProvider } from "./listing-glossaries/provider-groups";
 import { GroupedTable } from "@/components/ui/grouped-table";
+import { TableColumnsMenu } from "@/components/ui/table-columns-menu";
+import type { TableSort } from "@/components/ui/table-column-layout";
+import { useTableLayout } from "@/components/ui/use-table-layout";
 import { PageShell } from "@/components/ui/page-shell";
 
 import {
@@ -45,6 +49,21 @@ import { GlossariesEmptyState } from "./glossaries-empty-state";
 import { useGlossariesTableColumns } from "./listing-glossaries/glossaries-table";
 import { ConnectProviderButton } from "./connect-provider-button";
 import { glossariesPageViewMessages } from "./glossaries-page-view.messages";
+
+/** The orders of the server that belong to a column. */
+const COLUMN_SORTS: Partial<Record<GlossarySort, TableSort>> = {
+  name_asc: { columnId: "name", descending: false },
+  name_desc: { columnId: "name", descending: true },
+  updated_asc: { columnId: "updated", descending: false },
+  updated_desc: { columnId: "updated", descending: true },
+};
+const DEFAULT_SORT: GlossarySort = "updated_desc";
+
+function sortOfColumn(sort: TableSort | null): GlossarySort {
+  if (sort?.columnId === "name") return sort.descending ? "name_desc" : "name_asc";
+  if (sort?.columnId === "updated") return sort.descending ? "updated_desc" : "updated_asc";
+  return DEFAULT_SORT;
+}
 
 /** The glossaries of the workspace and of a connected TMS, or what one is for while there are none. */
 export function GlossariesPageView({
@@ -135,6 +154,13 @@ export function GlossariesPageView({
 }) {
   const intl = useIntl();
   const columns = useGlossariesTableColumns(links);
+  const table = useTableLayout("glossaries");
+  const loadingRows = useLoadingRows(
+    "glossaries",
+    nativeQuery.isSuccess && externalQuery.isSuccess
+      ? nativeGlossaries.length + externalGlossaries.length
+      : null,
+  );
   const liveProjectSelectionRequired =
     useLiveProviderGlossaries && !useLiveCrowdinGlossaries && !isProviderProjectChosen;
   const nativeEmptyTitle = allowCreateGlossaries
@@ -156,6 +182,9 @@ export function GlossariesPageView({
   const groupNoResults = {
     title: intl.formatMessage(glossariesPageViewMessages.groupNoFilterMatches),
   };
+  // One list from the start for people who get one, so that the rows stay in place.
+  const showsOneList =
+    allowCreateGlossaries && (hasAnyResults || nativeQuery.isLoading || externalQuery.isLoading);
   const queriesHaveNoResults = nativeQuery.isSuccess && externalQuery.isSuccess && !hasAnyResults;
   // Live non-Crowdin glossaries are listed per TMS project, so an empty list
   // there needs the project picker rather than the first-run explainer.
@@ -264,6 +293,7 @@ export function GlossariesPageView({
           onFilterChange={onFilterChange}
           onClearAll={onClearFilters}
           onSortChange={onSortChange}
+          columnsMenu={showTable ? <TableColumnsMenu columns={columns} table={table} /> : null}
         />
       )}
 
@@ -297,9 +327,15 @@ export function GlossariesPageView({
         <GroupedTable
           ariaLabel={intl.formatMessage(glossariesPageViewMessages.pageTitle)}
           columns={columns}
+          table={table}
+          serverSort={{
+            columnIds: ["name", "updated"],
+            sort: COLUMN_SORTS[sort] ?? null,
+            onSortChange: (next) => onSortChange(sortOfColumn(next)),
+          }}
           getRowId={(glossary) => glossary.id}
           groups={
-            allowCreateGlossaries && hasAnyResults
+            showsOneList
               ? [unifiedGroup]
               : [
                   {
@@ -381,7 +417,8 @@ export function GlossariesPageView({
                       : group.id !== "hyperlocalise"),
                 )
           }
-          showGroupHeaders={!(allowCreateGlossaries && hasAnyResults)}
+          showGroupHeaders={!showsOneList}
+          loadingRows={loadingRows}
         />
       ) : null}
 

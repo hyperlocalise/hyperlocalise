@@ -80,6 +80,17 @@ describe("saved answers", () => {
     expect(shown(page)).toEqual(["Website", "App"]);
   });
 
+  it.each([
+    [["native-glossaries", "acme", "", null, null, "name"]],
+    [["translation-memories", "acme", "library", { search: "" }]],
+    [["reports", "acme", "words", { from: "2026-12-01" }]],
+  ])("keeps %j", async (queryKey) => {
+    await visit(queryKey);
+    const page = openPage();
+    waitForRest(page, queryKey);
+    await vi.waitFor(() => expect(shown(page, queryKey)).toEqual(["Website"]));
+  });
+
   it("shows a list that was asked for before it started", async () => {
     await visit();
     const queryClient = new QueryClient();
@@ -126,6 +137,8 @@ describe("saved answers", () => {
     ["other workspaces", ["translation-projects", "zoo", "native"]],
     ["another system's projects", ["translation-projects", "acme", "tms-live"]],
     ["another system's files", ["project-files", "acme", "ext:crowdin:7"]],
+    ["another system's memories", ["translation-memories", "acme", "live", "7", "crowdin"]],
+    ["what a report's form starts from", ["reports", "acme", "rate-cards"]],
   ])("does not keep %s", async (_, queryKey) => {
     await visit(queryKey);
     const page = openPage();

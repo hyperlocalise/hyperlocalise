@@ -11,7 +11,7 @@ FROM ${GO_IMAGE} AS builder
 WORKDIR /repo
 
 # Module inputs only. third_party is here because go.mod replaces
-# crowdin-api-client-go with ./third_party/crowdin-api-client-go.
+# crowdin-api-client-go and yaml.v3 with the copies there.
 COPY go.mod go.sum orchestrion.tool.go ./
 COPY third_party ./third_party
 RUN go mod download
