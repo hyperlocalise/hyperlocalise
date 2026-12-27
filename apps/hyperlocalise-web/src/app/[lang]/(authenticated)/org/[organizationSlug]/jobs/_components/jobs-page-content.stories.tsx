@@ -666,7 +666,9 @@ export const SavedViewWithColumns: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Columns" }));
     await userEvent.click(await screen.findByRole("menuitemcheckbox", { name: "Languages" }));
     await userEvent.keyboard("{Escape}");
-    await expect(await canvas.findByRole("button", { name: /^Planning ?, changed$/ })).toBeVisible();
+    await expect(
+      await canvas.findByRole("button", { name: /^Planning ?, changed$/ }),
+    ).toBeVisible();
 
     await userEvent.click(canvas.getByRole("button", { name: "Remove Status filter" }));
     await waitFor(() => expect(headings()).toEqual(usual));
