@@ -25,6 +25,7 @@ import { env } from "@/lib/env";
 import { localeDirection } from "@/lib/i18n/locales";
 import { withAuth } from "@/lib/workos/server-auth";
 
+import { InputModality } from "./input-modality";
 import { PostHogIdentity } from "./posthog-identity";
 import { RootDocumentLocale } from "./root-document-locale";
 
@@ -38,6 +39,7 @@ export async function RootLayoutProviders({ children }: RootLayoutProvidersProps
   return (
     <>
       <RootDocumentLocale locale={locale} />
+      <InputModality />
       {/*
         No session check on tab focus: it calls an AuthKit server action, and a tab left open
         across a deploy sends a stale action id ("Failed to find Server Action"). API routes
