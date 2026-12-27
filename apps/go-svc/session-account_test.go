@@ -201,6 +201,54 @@ func TestSessionAccountPatchWeekStart(t *testing.T) {
 	require.Equal(t, http.StatusBadRequest, bad.Code)
 }
 
+func TestSessionAccountPatchTableLayouts(t *testing.T) {
+	scope := testenv.Seed(t, testenv.Options{Role: "admin"})
+	api := &sessionAccountAPI{pool: scope.Pool}
+	claims := AuthClaims{UserID: scope.WorkOSUserID}
+	base := `"theme":"light","locale":"en","timezone":"UTC","hourCycle":"h12"`
+	save := func(t *testing.T, extra string) userAppearancePreferences {
+		t.Helper()
+		rec := sessionAccountRequest(api, claims, http.MethodPatch, "/v1/me/preferences", `{`+base+extra+`}`)
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		var body sessionAccount
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+		require.NotNil(t, body.Preferences)
+		return *body.Preferences
+	}
+
+	first := save(t, "")
+	require.Nil(t, first.TableRowSize, "nothing is picked yet")
+	require.Empty(t, first.TableLayouts)
+
+	jobs := userTableLayout{Order: []string{"due", "status"}, Widths: map[string]float64{"name": 320.5}, Hidden: []string{}}
+	saved := save(t, `,"tableRowSize":"comfortable","tableLayouts":{"jobs":{"order":["due","status"],"widths":{"name":320.5},"hidden":[]}}`)
+	require.Equal(t, "comfortable", *saved.TableRowSize)
+	require.Equal(t, map[string]userTableLayout{"jobs": jobs}, saved.TableLayouts)
+
+	saved = save(t, `,"tableLayouts":{"projects":{"order":[],"widths":{},"hidden":["due"]}}`)
+	require.Equal(t, jobs, saved.TableLayouts["jobs"], "a list that is not named keeps its columns")
+	require.Equal(t, []string{"due"}, saved.TableLayouts["projects"].Hidden)
+
+	saved = save(t, "")
+	require.Len(t, saved.TableLayouts, 2, "a client that predates the setting keeps them")
+	require.Equal(t, "comfortable", *saved.TableRowSize)
+
+	saved = save(t, `,"tableLayouts":{"jobs":{"order":[],"widths":{},"hidden":[]}}`)
+	require.Contains(t, saved.TableLayouts, "jobs", "a list that was reset stays, so other browsers reset it too")
+	require.Empty(t, saved.TableLayouts["jobs"].Order)
+
+	for name, extra := range map[string]string{
+		"row size":  `,"tableRowSize":"huge"`,
+		"width":     `,"tableLayouts":{"jobs":{"widths":{"name":-1}}}`,
+		"list id":   `,"tableLayouts":{"":{}}`,
+		"column id": `,"tableLayouts":{"jobs":{"order":[""]}}`,
+		"shape":     `,"tableLayouts":{"jobs":[]}`,
+	} {
+		bad := sessionAccountRequest(api, claims, http.MethodPatch, "/v1/me/preferences", `{`+base+extra+`}`)
+		require.Equal(t, http.StatusBadRequest, bad.Code, name)
+	}
+}
+
 func TestSessionAccountPatchAppearancePreferencesFromIris(t *testing.T) {
 	scope := testenv.Seed(t, testenv.Options{Role: "admin"})
 	api := &sessionAccountAPI{pool: scope.Pool}
