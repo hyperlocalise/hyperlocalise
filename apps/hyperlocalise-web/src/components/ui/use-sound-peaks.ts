@@ -12,10 +12,11 @@
  */
 import { useEffect, useState } from "react";
 
-import type { WaveSound } from "@/components/ui/sound-wave";
 import { readSoundPeaks } from "@/lib/primitives/media/sound-peaks";
 
-/** The sound of a video, to draw it. `none` when there is no video, or none that can be read. */
+import type { WaveSound } from "./sound-wave";
+
+/** The sound of a video, to draw it. This downloads the whole file. `none` when there is no video, or none that can be read. */
 export function useSoundPeaks(src: string | null): WaveSound {
   const [read, setRead] = useState<{ src: string; sound: WaveSound } | null>(null);
   useEffect(() => {

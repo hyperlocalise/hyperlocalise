@@ -532,6 +532,7 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
 
 - **Sound looks the same everywhere: the original above a line and its translation below it, on one time scale ([`SoundWave`](apps/hyperlocalise-web/src/components/ui/sound-wave.tsx)). The original is grey and the translation has its speaker's color. What people hear is strong and the other is pale. Amber is what is still heard after the original has ended, with the length in words beside it. A sound on its own is on both sides of the line.**
   Why: translators check whether the new speech starts, pauses and ends with the original, and two waves on one line show that before they press Play.
+  - A video on its own is a [`VideoPlayer`](apps/hyperlocalise-web/src/components/ui/video-player.tsx), never the browser's own controls. Other players call `claimPlayback` first.
   - Nothing starts by itself, and one sound plays at a time. Changing the language keeps the moment and goes on playing. Holding S gives the original.
   - Times are `mediaTime`: 0:12.3 in editors and 0:12 elsewhere. Waves, marks and times run left to right in right-to-left languages too.
   - Every wave that people can move through is a slider, so the arrow keys work and screen readers say the time.

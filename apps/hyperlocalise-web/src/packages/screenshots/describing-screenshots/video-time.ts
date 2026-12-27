@@ -10,16 +10,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-/** `m:ss.t`, or `h:mm:ss.t` from an hour on. The tenth is left out when it is zero. */
+import { mediaTime } from "@/lib/primitives/media/media-time";
+
+/** Such as 0:12.3, which `parseVideoTime` reads back. */
 export function formatVideoTime(ms: number) {
-  const tenths = Math.max(0, Math.floor(ms / 100));
-  const seconds = Math.floor(tenths / 10);
-  const pad = (value: number) => String(value).padStart(2, "0");
-  const hours = Math.floor(seconds / 3600);
-  const minutes = Math.floor(seconds / 60) % 60;
-  const head = hours > 0 ? `${hours}:${pad(minutes)}` : `${minutes}`;
-  const tenth = tenths % 10;
-  return `${head}:${pad(seconds % 60)}${tenth ? `.${tenth}` : ""}`;
+  return mediaTime(ms / 1000, { tenths: true });
 }
 
 /** Reads `ss`, `m:ss` or `h:mm:ss`, each with an optional fraction. Null when it is not a time. */
