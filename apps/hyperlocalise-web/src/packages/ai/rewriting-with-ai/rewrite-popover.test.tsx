@@ -74,6 +74,7 @@ describe("RewritePopover", () => {
         selectedText: "**selected**",
         documentContext: "Before **selected** after",
         instruction: expect.stringContaining("Preserve Markdown formatting"),
+        rewrite: false,
       }),
     );
     await user.click(await screen.findByRole("button", { name: "Replace" }));
@@ -95,6 +96,7 @@ describe("RewritePopover", () => {
       expect.objectContaining({
         selectedText: "selected",
         documentContext: "Before selected after",
+        rewrite: true,
       }),
     );
     expect(editor.getText()).toBe("Before selected after");

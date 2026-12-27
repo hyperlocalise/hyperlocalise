@@ -114,6 +114,20 @@ describe("generateContentEditorAiRecommendation metering", () => {
     );
   });
 
+  it("records a rewrite as AI tokens", async () => {
+    generateTextMock.mockResolvedValue({
+      output: { suggestion: "Speichern", reasoning: "Shorter." },
+      usage: { inputTokens: 1200, outputTokens: 30, totalTokens: 1230 },
+    });
+
+    await generateContentEditorAiRecommendation({ ...meteringInput, rewrite: true });
+
+    expect(trackAiCallTokenUsageMock).toHaveBeenCalledWith(
+      expect.objectContaining({ lineItemId: "ai.agent.tokens" }),
+      { defer: undefined },
+    );
+  });
+
   it("still records tokens when the suggestion is rejected after the call", async () => {
     generateTextMock.mockResolvedValue({
       output: { suggestion: "Einstellungen speichern", reasoning: "Too long." },

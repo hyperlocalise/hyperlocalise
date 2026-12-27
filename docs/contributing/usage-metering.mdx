@@ -48,6 +48,22 @@ const recorded = await recordUsage(tx, {
 
 An invalid record writes nothing and leaves the transaction usable: Go returns `ErrInvalidRecord`, and TypeScript returns an `invalid_usage_record` error. A database error fails the transaction.
 
+### Which line item an AI call has
+
+| AI action | Line item |
+| --- | --- |
+| Translation jobs, and suggestions in the editor | `ai.translate.tokens` |
+| Guideline, grammar and custom AI checks, and estimated quality | `ai.check.tokens` |
+| Rewriting a passage, reading scanned documents and text in images, agents and automations | `ai.agent.tokens` |
+| Chat | `ai.chat.tokens` |
+| Dictating a translation | `media.transcription` |
+| Making or translating an image | `media.image` |
+| Translating a video | `media.video` |
+
+`ai-call-sites.test.ts` lists every file in the web app that calls a model, with its line item.
+
+Gemini speech and transcription are priced per token, but AI Gateway does not report their tokens. go-svc adds an estimate from the length of the audio, for when the cost of the generation is not known.
+
 ### Lara translations
 
 Lara is billed per source character, for each target language, as `mt.lara.characters`. Lara Think has its own price, so each effort has its own line item, such as `mt.lara_think.low.characters`; [`lara-engines.ts`](https://github.com/hyperlocalise/hyperlocalise/blob/main/apps/hyperlocalise-web/src/lib/providers/lara/lara-engines.ts) lists them. Use `addLaraCharacters` (`lara-characters.ts`) and `recordLaraUsage` in [`src/lib/billing/lara-usage.ts`](https://github.com/hyperlocalise/hyperlocalise/blob/main/apps/hyperlocalise-web/src/lib/billing/lara-usage.ts).
@@ -89,7 +105,7 @@ In the web app, all of this is in `trackAiCreditUsageInAutumn`. A new AI call on
 
 In go-svc, it is in `usageCharger`. Add `Records` to the charge, made with `irisTokenRecords` for tokens or `irisGenerationRecords` for a generation. A charge without records is always taken the old way. Set `MeterRowOnly` for work that had no `usage_events` row before the meter, such as guideline checks, which use the plan's weekly allowance while the flag is off. A new Iris model needs a line item in `irisMeterLineItem`.
 
-The file translation Lambdas do it in `joblifecycle.TrackAICredit`.
+The file translation Lambdas do it in `joblifecycle.TrackAICredit`. The guideline ingest Lambda records the scans it reads in the transaction that saves their text. go-svc sends it `metered` with the message.
 
 ## Delivery
 

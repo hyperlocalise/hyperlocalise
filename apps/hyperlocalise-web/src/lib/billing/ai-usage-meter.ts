@@ -29,7 +29,11 @@ import { recordUsage, type InvalidUsageRecordError } from "./meter";
 /** Turns the usage of one AI charge into records for the meter. */
 
 /** Line items billed per token. The names come from `proto/billing/v1/line-items.json`. */
-export type AiTokenLineItemId = "ai.translate.tokens" | "ai.chat.tokens" | "ai.agent.tokens";
+export type AiTokenLineItemId =
+  | "ai.translate.tokens"
+  | "ai.chat.tokens"
+  | "ai.agent.tokens"
+  | "ai.check.tokens";
 
 /** Media is recorded by what was made, and not by the made-up token counts the old charge sends. */
 export type AiMediaUsage = {

@@ -20,6 +20,7 @@ import (
 const (
 	meterAgentTokens     = "ai.agent.tokens"
 	meterChatTokens      = "ai.chat.tokens"
+	meterCheckTokens     = "ai.check.tokens"
 	meterTranslateTokens = "ai.translate.tokens"
 	meterAudio           = "media.audio"
 	meterDubbing         = "media.dubbing"
@@ -207,7 +208,11 @@ func irisGenerationRecords(req irisProviderRequest, outputs []irisProviderOutput
 		record.Quantity = strconv.Itoa(irisVideoSeconds(req, outputs))
 		record.Media = irisVideoMedia(record.ModelId, outputs[0].Bytes)
 	case meterSpeech:
-		record.Quantity = strconv.Itoa(irisSpokenCharacters(req, outputs))
+		characters := irisSpokenCharacters(req, outputs)
+		record.Quantity = strconv.Itoa(characters)
+		if irisPricedByAudioToken(record.ModelId) {
+			record.Tokens = irisSpeechTokens(characters, irisOutputSeconds(req, outputs, meterDefaultSeconds))
+		}
 	case meterAudio:
 		if req.Model.Kind == irisKindAudio {
 			record.Quantity = meterDecimal(irisOutputSeconds(req, outputs, meterDefaultSeconds))
@@ -217,9 +222,40 @@ func irisGenerationRecords(req irisProviderRequest, outputs []irisProviderOutput
 	case meterLipsync:
 		record.Quantity = meterDecimal(irisOutputSeconds(req, outputs, meterDefaultInputSeconds) / 60)
 	default:
-		record.Quantity = meterDecimal(irisInputSeconds(req) / 60)
+		seconds := irisInputSeconds(req)
+		record.Quantity = meterDecimal(seconds / 60)
+		if irisPricedByAudioToken(record.ModelId) {
+			record.Tokens = irisTranscriptionTokens(seconds)
+		}
 	}
 	return []*billingv1.RecordRequest{record}
+}
+
+// Google's published rates for turning audio into tokens, and what it estimates for a transcript.
+// https://ai.google.dev/gemini-api/docs/pricing
+const (
+	geminiAudioTokensPerSecond       = 25
+	geminiTranscriptTokensPerMinute  = 175
+	geminiTextCharactersPerTextToken = 4
+)
+
+// irisPricedByAudioToken tells the speech and transcription models that have a price per token only.
+// AI Gateway does not report their tokens, so they are worked out from the length of the audio. The
+// billing service uses them when it cannot get the cost of the generation.
+func irisPricedByAudioToken(modelID string) bool { return strings.HasPrefix(modelID, "google/gemini-") }
+
+func irisSpeechTokens(characters int, seconds float64) *billingv1.TokenUsage {
+	return &billingv1.TokenUsage{
+		InputTokens:       int64(math.Ceil(float64(characters) / geminiTextCharactersPerTextToken)),
+		AudioOutputTokens: int64(math.Ceil(seconds * geminiAudioTokensPerSecond)),
+	}
+}
+
+func irisTranscriptionTokens(seconds float64) *billingv1.TokenUsage {
+	return &billingv1.TokenUsage{
+		AudioInputTokens: int64(math.Ceil(seconds * geminiAudioTokensPerSecond)),
+		OutputTokens:     int64(math.Ceil(seconds / 60 * geminiTranscriptTokensPerMinute)),
+	}
 }
 
 // meterDecimal writes a quantity with at most four decimals.

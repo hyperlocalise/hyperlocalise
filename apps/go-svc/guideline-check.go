@@ -441,7 +441,7 @@ func (api *guidelineCheckAPI) chargeCheck(ctx context.Context, organizationID, p
 		Source:       guidelineCheckSource,
 		Track:        autumn.TrackTokensRequest{ModelID: usage.Model, InputTokens: usage.InputTokens, OutputTokens: usage.OutputTokens},
 		Dimensions:   dimensions,
-		Records:      meterForProject(projectID, "", "", irisTokenRecords(meterAgentTokens, usage)),
+		Records:      meterForProject(projectID, "", "", irisTokenRecords(meterCheckTokens, usage)),
 		MeterRowOnly: true,
 	}
 	if len(charge.Records) == 0 {
@@ -484,7 +484,7 @@ func (api *guidelineCheckAPI) chargeExplain(ctx context.Context, organizationID,
 			Properties:   map[string]any{"feature": guidelineExplainSource},
 		},
 		Dimensions:   dimensions,
-		Records:      meterForProject(projectID, "", "", irisTokenRecords(meterAgentTokens, usage)),
+		Records:      meterForProject(projectID, "", "", irisTokenRecords(meterCheckTokens, usage)),
 		MeterRowOnly: true,
 	})
 }

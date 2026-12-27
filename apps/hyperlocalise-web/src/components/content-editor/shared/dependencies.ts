@@ -263,6 +263,8 @@ export interface ContentEditorWorkspaceServices {
     options?: {
       /** The segment's source text only needs translating, which Lara can do. */
       acceptsMachineTranslation?: boolean;
+      /** Changes a passage that is already translated, which is billed as AI tokens. */
+      rewrite?: boolean;
     },
   ) => Promise<ContentEditorAiRecommendationResult>;
 }

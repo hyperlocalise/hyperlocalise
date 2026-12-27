@@ -356,6 +356,7 @@ func main() {
 	if workosClient != nil && servicePool != nil {
 		flag := newWorkosUsageBillingFlag(dbtrace.Wrap(servicePool), workosClient)
 		h.guidelineCheck.usageBilling = flag
+		h.guidelineDocuments.usageBilling = flag
 		if h.irisGeneration != nil {
 			h.irisGeneration.usageBilling = flag
 		}

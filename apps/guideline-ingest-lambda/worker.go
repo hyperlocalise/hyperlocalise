@@ -41,7 +41,8 @@ type documentStore interface {
 	Load(ctx context.Context, organizationID, documentID string) (storedDocument, bool, error)
 	// MarkReady and MarkFailed apply only while the row is still processing
 	// revisionID, so a newer upload is never overwritten.
-	MarkReady(ctx context.Context, documentID, revisionID, content string, truncated bool) (bool, error)
+	// MarkReady saves usage with the text, so that work is billed once and only when it is kept.
+	MarkReady(ctx context.Context, documentID, revisionID, content string, truncated bool, usage *scanUsage) (bool, error)
 	MarkFailed(ctx context.Context, documentID, revisionID, errorCode string) error
 	MarkIndexed(ctx context.Context, documentID, revisionID string) error
 	// AIDisabled tells whether AI is switched off for the workspace, or for every project the
@@ -123,7 +124,7 @@ func (p *processor) extractIndex(ctx context.Context, message ingest.Message) (o
 	}
 	switch doc.Status {
 	case statusProcessing:
-		content, truncated, code, err := p.extract(ctx, doc)
+		extracted, code, err := p.extract(ctx, doc)
 		if err != nil {
 			return "", err
 		}
@@ -134,14 +135,18 @@ func (p *processor) extractIndex(ctx context.Context, message ingest.Message) (o
 			}
 			return outcomeFailed, nil
 		}
-		updated, err := p.store.MarkReady(ctx, doc.ID, doc.RevisionID, content, truncated)
+		var usage *scanUsage
+		if message.Metered && extracted.VisionUsage != nil {
+			usage = &scanUsage{organizationID: doc.OrganizationID, projectID: doc.ProjectID, tokens: *extracted.VisionUsage}
+		}
+		updated, err := p.store.MarkReady(ctx, doc.ID, doc.RevisionID, extracted.Text, extracted.Truncated, usage)
 		if err != nil {
 			return "", err
 		}
 		if !updated {
 			return outcomeStale, nil
 		}
-		doc.Content = content
+		doc.Content = extracted.Text
 	case statusReady:
 	default:
 		return outcomeStale, nil
@@ -173,27 +178,27 @@ func (p *processor) extractIndex(ctx context.Context, message ingest.Message) (o
 
 // extract returns a permanent error code for documents that cannot succeed on
 // retry, and an error for transient failures.
-func (p *processor) extract(ctx context.Context, doc storedDocument) (string, bool, string, error) {
+func (p *processor) extract(ctx context.Context, doc storedDocument) (textextract.Result, string, error) {
 	aiDisabled, err := p.store.AIDisabled(ctx, doc.OrganizationID, doc.ID)
 	if err != nil {
-		return "", false, "", err
+		return textextract.Result{}, "", err
 	}
 	body, err := p.objects.Open(ctx, doc.StorageLocationID, doc.StorageKey)
 	if errors.Is(err, objectstore.ErrNotFound) {
-		return "", false, "file_missing", nil
+		return textextract.Result{}, "file_missing", nil
 	}
 	if err != nil {
-		return "", false, "", fmt.Errorf("open guideline object: %w", err)
+		return textextract.Result{}, "", fmt.Errorf("open guideline object: %w", err)
 	}
 	defer func() { _ = body.Close() }()
 	result, err := p.extractor.Extract(ctx, textextract.Input{Filename: doc.Filename, ContentType: doc.ContentType, Body: body, NoVision: aiDisabled})
 	if code := permanentExtractionCode(err); code != "" {
-		return "", false, code, nil
+		return textextract.Result{}, code, nil
 	}
 	if err != nil {
-		return "", false, "", fmt.Errorf("extract guideline: %w", err)
+		return textextract.Result{}, "", fmt.Errorf("extract guideline: %w", err)
 	}
-	return result.Text, result.Truncated, "", nil
+	return result, "", nil
 }
 
 func permanentExtractionCode(err error) string {

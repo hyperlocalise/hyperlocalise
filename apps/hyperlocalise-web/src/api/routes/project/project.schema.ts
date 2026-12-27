@@ -835,6 +835,8 @@ export const projectFileCatRecommendationBodySchema = z.object({
   maxLength: z.number().int().positive().optional(),
   /** A plain translation of `sourceText` will do, so a workspace on Lara gets Lara's. */
   acceptsMachineTranslation: z.boolean().optional(),
+  /** Changes `sourceText`, a passage already translated, so it is billed as AI tokens. */
+  rewrite: z.boolean().optional(),
   glossaryTerms: z
     .array(
       z.object({

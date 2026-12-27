@@ -5,6 +5,9 @@
   "ai.chat.tokens": {
     "unit": "token"
   },
+  "ai.check.tokens": {
+    "unit": "token"
+  },
   "ai.translate.tokens": {
     "unit": "token"
   },

@@ -115,6 +115,8 @@ const ORIGIN_BY_SOURCE: Record<string, AiOrigin> = {
   // Whether a translation breaks a guideline, and why.
   guideline_check: "review_and_qa",
   guideline_explain: "review_and_qa",
+  // Reading a scanned guideline document.
+  guideline_scan_text: "review_and_qa",
   // Judging the pages that a UX audit opened as visitors from its markets.
   ux_audit: "review_and_qa",
   // Reading the text in an image or a video frame: a call with tokens, not an image made.

@@ -33,7 +33,7 @@ func TestEveryIrisModelHasALineItem(t *testing.T) {
 		require.Contains(t, lineItems, lineItem, model.ID)
 		require.Equal(t, lineItems[lineItem].Unit, unit, model.ID)
 	}
-	for _, lineItem := range []string{meterAgentTokens, meterChatTokens, meterTranslateTokens} {
+	for _, lineItem := range []string{meterAgentTokens, meterChatTokens, meterCheckTokens, meterTranslateTokens} {
 		require.Equal(t, "token", lineItems[lineItem].Unit, lineItem)
 	}
 }
@@ -164,8 +164,11 @@ func TestIrisGenerationRecords(t *testing.T) {
 			},
 		},
 		"speech": {
-			model: "gemini-3.8-flash-tts", req: irisProviderRequest{Prompt: "Xin chào"}, outputs: []irisProviderOutput{{}},
-			want: &billingv1.RecordRequest{LineItemId: "media.speech", Unit: "character", Quantity: "8", ModelId: "google/gemini-3.8-flash-tts"},
+			model: "gemini-3.8-flash-tts", req: irisProviderRequest{Prompt: "Xin chào"}, outputs: []irisProviderOutput{{Bytes: meterTestWAV(4)}},
+			want: &billingv1.RecordRequest{
+				LineItemId: "media.speech", Unit: "character", Quantity: "8", ModelId: "google/gemini-3.8-flash-tts",
+				Tokens: &billingv1.TokenUsage{InputTokens: 2, AudioOutputTokens: 100},
+			},
 		},
 		"dialogue": {
 			model: "elevenlabs-dialogue",
@@ -192,7 +195,7 @@ func TestIrisGenerationRecords(t *testing.T) {
 		},
 		"transcript": {
 			model: "universal-3.5-pro", req: irisProviderRequest{Inputs: audio("audio", meterTestWAV(100))}, outputs: []irisProviderOutput{{}},
-			want: &billingv1.RecordRequest{LineItemId: "media.transcription", Unit: "minute", Quantity: "1.6667", ModelId: "google/gemini-3.5-transcribe"},
+			want: &billingv1.RecordRequest{LineItemId: "media.transcription", Unit: "minute", Quantity: "1.6667", ModelId: "google/gemini-3.5-transcribe", Tokens: &billingv1.TokenUsage{AudioInputTokens: 2500, OutputTokens: 292}},
 		},
 		"dub of a video": {
 			model: "elevenlabs-dubbing", req: irisProviderRequest{Inputs: audio("media", meterTestMP4(90, 1280, 720))},
@@ -489,7 +492,7 @@ func TestGuidelineExplanationHasALedgerRowOnlyWithTheMeter(t *testing.T) {
 			require.Equal(t, *test.row, rows[0])
 			require.Len(t, records, 1)
 			require.Equal(t, rows[0].Key, records[0].GetOperationKey())
-			require.Equal(t, "ai.agent.tokens", records[0].GetLineItemId())
+			require.Equal(t, "ai.check.tokens", records[0].GetLineItemId())
 			require.Equal(t, "100", records[0].GetQuantity())
 			require.Equal(t, scope.ProjectID, records[0].GetProjectId())
 			require.Equal(t, "gen_7", records[0].GetProviderGenerationId())
@@ -541,7 +544,7 @@ func TestGuidelineCheckIsChargedPerTokenOnlyWithTheNewBilling(t *testing.T) {
 			}
 			require.Len(t, records, test.records)
 			for _, record := range records {
-				require.Equal(t, "ai.agent.tokens", record.GetLineItemId())
+				require.Equal(t, "ai.check.tokens", record.GetLineItemId())
 				require.Equal(t, "typesafe-ai/jev", record.GetModelId())
 				require.Equal(t, "900", record.GetQuantity())
 			}

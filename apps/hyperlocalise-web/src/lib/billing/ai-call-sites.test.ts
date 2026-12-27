@@ -114,11 +114,11 @@ const AI_CALL_SITES: Record<string, AiCallSite> = {
     billed: "agent run and image tokens",
   },
   "lib/agents/image-text-extraction.ts": {
-    lineItemId: "ai.translate.tokens",
+    lineItemId: "ai.agent.tokens",
     billed: "agent run and tokens",
   },
   "lib/agents/scanned-pdf-text.ts": {
-    lineItemId: "ai.translate.tokens",
+    lineItemId: "ai.agent.tokens",
     billed: "agent run and tokens, per part of a scanned PDF",
   },
   "lib/agents/slack/image-attachments.ts": {
@@ -148,17 +148,17 @@ const AI_CALL_SITES: Record<string, AiCallSite> = {
     billed: "AI credit tokens",
   },
   "lib/qa/grammar-check.ts": {
-    lineItemId: "ai.translate.tokens",
+    lineItemId: "ai.check.tokens",
     billed: "AI credit tokens, per page in lib/qa/grammar-page.ts",
   },
   "lib/qa/quality-estimation.ts": {
-    lineItemId: "ai.translate.tokens",
+    lineItemId: "ai.check.tokens",
     billed: "AI credit tokens, per QE page in lib/qa/run-project-qa-scan.ts",
   },
   "lib/translation/generation.ts": {
     lineItemId: "ai.translate.tokens",
     billed:
-      "tokens returned to callers (translation jobs, chat translate_string, Contentful fields, editor suggestions), which bill them",
+      "tokens returned to callers (translation jobs, chat translate_string, Contentful fields, editor suggestions), which bill them; editor rewrites are ai.agent.tokens, in lib/translation/content-editor-core.ts",
   },
   "lib/ux-audit/judge-pages.ts": {
     lineItemId: "ai.agent.tokens",

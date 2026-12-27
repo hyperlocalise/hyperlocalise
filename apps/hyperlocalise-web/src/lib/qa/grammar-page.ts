@@ -115,7 +115,7 @@ export async function checkGrammarPage(input: {
       await trackAiCallTokenUsage({
         organizationId: input.organizationId,
         source: "translation_qa_grammar",
-        lineItemId: "ai.translate.tokens",
+        lineItemId: "ai.check.tokens",
         tokenUsage: result.tokenUsage,
         modelId: hyperlocaliseManagedGatewayModelId,
         credentialSource: "gateway",

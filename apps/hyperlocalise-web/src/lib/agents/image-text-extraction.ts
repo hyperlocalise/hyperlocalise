@@ -80,7 +80,7 @@ export async function extractImageText(input: {
           steps: result.steps,
         };
       },
-      meter: { lineItemId: "ai.translate.tokens" },
+      meter: { lineItemId: "ai.agent.tokens" },
       extractTokenUsage: extractGenerateResultTokenUsage,
       aiCreditModelId: hyperlocaliseManagedGatewayModelId,
       aiCreditCredentialSource: "gateway",
