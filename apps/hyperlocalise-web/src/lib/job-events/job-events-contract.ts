@@ -135,6 +135,8 @@ export type JobEventPayloads = {
    * `include=details`: Iris reads every other type as a workflow run.
    */
   job_details_changed: JobDetailChange;
+  /** A manager put back the translations the job wrote. go-svc lists it only with `include=undone`. */
+  job_undone: { restoredCount: number; skippedCount: number };
 };
 
 /** The people and teams that assignee changes point to, by id. */
@@ -160,6 +162,7 @@ export const JOB_EVENT_TYPES = [
   "job_marked_done",
   "job_reopened",
   "job_details_changed",
+  "job_undone",
 ] as const satisfies readonly JobEventType[];
 
 export type JobEventInput = {

@@ -159,6 +159,7 @@ func (api *editorCatAPI) register(mux *http.ServeMux, verifier SessionVerifier) 
 	// Undo names the replace's file and language in the query; the handler also holds every
 	// string the operation wrote to the task.
 	taskRoute("POST "+cat+"/operations/{operationId}/undo", editorScopeQuery, api.undoOperation)
+	route("GET "+cat+"/operations/{operationId}", api.getOperation)
 	taskRoute("POST "+cat+"/translations", editorScopeBody, api.saveTranslation)
 	taskRouteWithLimits("POST "+cat+"/dictation", editorCatDictationBodyLimit, editorCatDictationTimeout, editorScopeBody, api.dictateTranslation)
 	taskRoute("POST "+cat+"/replace/preview", editorScopeBody, api.previewReplace)
