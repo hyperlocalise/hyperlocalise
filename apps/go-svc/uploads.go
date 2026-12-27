@@ -99,15 +99,14 @@ var uploadPurposeRules = map[string]uploadPurposeRule{
 }
 
 // largeStringFileExtensions are the string files that stay cheap to read and write at
-// largeStringFileMaxBytes. YAML and String Catalogs are left out because writing one of that size
-// needs over 2 GB of memory. Documents, images and videos are left out because later steps have
-// their own 25 MB limits.
+// largeStringFileMaxBytes. YAML is left out because writing one of that size needs over 2 GB of
+// memory. Documents, images and videos are left out because later steps have their own 25 MB limits.
 var largeStringFileExtensions = map[string]struct{}{
 	".json": {}, ".jsonc": {}, ".arb": {},
 	".xlf": {}, ".xlif": {}, ".xliff": {},
 	".po": {}, ".pot": {},
 	".csv": {}, ".tsv": {},
-	".strings": {}, ".xml": {}, ".resx": {}, ".resw": {},
+	".strings": {}, ".xcstrings": {}, ".xml": {}, ".resx": {}, ".resw": {},
 	".properties": {}, ".toml": {}, ".ini": {}, ".php": {}, ".ftl": {},
 }
 

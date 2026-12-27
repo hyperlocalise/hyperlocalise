@@ -140,7 +140,7 @@ func TestStartUploadHandler(t *testing.T) {
 			{uploadPurposeProjectSource, "EN.XLIFF", 50 << 20},
 			{uploadPurposeTranslationImport, "fr.po", 50 << 20},
 			{uploadPurposeProjectSource, "en.yaml", 25 << 20},
-			{uploadPurposeProjectSource, "Localizable.xcstrings", 25 << 20},
+			{uploadPurposeProjectSource, "Localizable.xcstrings", 50 << 20},
 			{uploadPurposeProjectSource, "guide.docx", 25 << 20},
 			{uploadPurposeProjectSource, "json", 25 << 20},
 			{uploadPurposeBilingualImport, "fr.xliff", 25 << 20},
