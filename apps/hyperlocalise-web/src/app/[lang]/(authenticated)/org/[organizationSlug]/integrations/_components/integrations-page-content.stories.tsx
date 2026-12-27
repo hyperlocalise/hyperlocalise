@@ -133,23 +133,19 @@ export const Default: Story = {
 export const TmsOff: Story = {
   parameters: { externalTms: false, msw: { handlers: integrationsConnectedMswHandlers } },
   play: async ({ canvas, userEvent }) => {
-    const link = await canvas.findByRole("link", { name: "Ask us to connect it" });
+    const crowdin = within(await canvas.findByRole("group", { name: "Crowdin" }));
+    const link = crowdin.getByRole("link", { name: "Ask us to connect Crowdin" });
+    await expect(link).toHaveTextContent("Ask us");
     await expect(link.getAttribute("href")).toContain(`mailto:${SUPPORT_EMAIL}?`);
+    await expect(link.getAttribute("href")).toContain("Crowdin");
     await expect(link.getAttribute("href")).toContain(integrationsOrganizationSlug);
-    await expect(
-      canvas.queryByRole("heading", { name: "Translation Management System" }),
-    ).not.toBeInTheDocument();
-    await expect(canvas.queryByRole("group", { name: "Crowdin" })).not.toBeInTheDocument();
+    await expect(crowdin.queryByRole("button")).not.toBeInTheDocument();
+    await expect(canvas.getAllByRole("link", { name: /^Ask us to connect/ })).toHaveLength(4);
 
     const field = canvas.getByRole("searchbox", { name: "Search integrations" });
-    await userEvent.type(field, "github");
-    await waitFor(() => expect(link).not.toBeInTheDocument());
-    await userEvent.clear(field);
     await userEvent.type(field, "crowd");
-    await expect(
-      await canvas.findByRole("link", { name: "Ask us to connect it" }),
-    ).toBeInTheDocument();
-    await expect(canvas.queryByText(/No integration matches/)).not.toBeInTheDocument();
+    await waitFor(() => expect(canvas.queryByText("Semrush")).not.toBeInTheDocument());
+    await expect(canvas.getByRole("group", { name: "Crowdin" })).toBeInTheDocument();
     await userEvent.clear(field);
   },
 };
@@ -165,13 +161,15 @@ export const TmsOffFromLink: Story = {
   },
 };
 
-/** Only people who can connect a service are told that they can ask. */
+/** Only people who can connect a service can ask us. */
 export const TmsOffMember: Story = {
   args: { membershipRole: "member" },
   parameters: { externalTms: false, msw: { handlers: integrationsConnectedMswHandlers } },
   play: async ({ canvas }) => {
     await expect(await canvas.findByRole("region", { name: "In use" })).toBeInTheDocument();
-    await expect(canvas.queryByText(/Crowdin/)).not.toBeInTheDocument();
+    const crowdin = within(canvas.getByRole("group", { name: "Crowdin" }));
+    await expect(crowdin.getByText("Admins can ask us")).toBeInTheDocument();
+    await expect(crowdin.queryByRole("link")).not.toBeInTheDocument();
   },
 };
 

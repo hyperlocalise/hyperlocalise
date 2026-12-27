@@ -38,7 +38,6 @@ import {
 import { agentIntegrationsSectionMessages } from "./agent-integrations-section.messages";
 import { AhrefsConnectionPanel } from "./ahrefs-connection-panel";
 import { integrationsPageContentMessages } from "./integrations-page-content.messages";
-import { REQUESTABLE_TMS_NAMES, RequestTmsConnection } from "./request-tms-connection";
 import { PipesConnectionPanel } from "./pipes-connection-panel";
 import { WorkspaceCanvaConnectionPanel } from "./workspace-canva-connection-panel";
 import { WorkspaceContentfulConnectionPanel } from "./workspace-contentful-connection-panel";
@@ -98,21 +97,16 @@ export function IntegrationsPageContent({
         />
       ),
     },
-    // Nothing here speaks of a TMS until one can be connected, but for the line at the end.
-    ...(externalTmsEnabled
-      ? [
-          {
-            id: "tms",
-            name: intl.formatMessage(integrationsPageContentMessages.tmsCategory),
-            rows: (
-              <WorkspaceTranslationSystemsList
-                organizationSlug={organizationSlug}
-                disabled={!userIsAdmin}
-              />
-            ),
-          },
-        ]
-      : []),
+    {
+      id: "tms",
+      name: intl.formatMessage(integrationsPageContentMessages.tmsCategory),
+      rows: (
+        <WorkspaceTranslationSystemsList
+          organizationSlug={organizationSlug}
+          disabled={!userIsAdmin}
+        />
+      ),
+    },
     {
       id: "cms",
       name: intl.formatMessage(integrationsPageContentMessages.cmsCategory),
@@ -258,14 +252,6 @@ export function IntegrationsPageContent({
         fromTmsLink && !externalTmsEnabled ? (
           <FormattedMessage {...integrationsPageContentMessages.tmsLinkClosed} />
         ) : null
-      }
-      onRequest={
-        externalTmsEnabled || !userIsAdmin
-          ? undefined
-          : {
-              names: REQUESTABLE_TMS_NAMES,
-              line: <RequestTmsConnection organizationSlug={organizationSlug} />,
-            }
       }
       failure={externalTmsEnabled ? getTmsUserOAuthErrorCopy(errorCode ?? null) : null}
     />

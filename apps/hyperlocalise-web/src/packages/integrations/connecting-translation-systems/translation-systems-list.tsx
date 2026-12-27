@@ -71,6 +71,7 @@ export function TranslationSystemsList({
   canManage,
   isLoading,
   projectsLink,
+  askLink,
   onSave,
   onDisconnect,
 }: {
@@ -81,6 +82,8 @@ export function TranslationSystemsList({
   isLoading: boolean;
   /** Where View projects goes. */
   projectsLink: ReactElement;
+  /** Where Ask us goes, for a system by its name. Only when we connect the systems on request. */
+  askLink?: (name: string) => ReactElement;
   /** Rejects with the reason. */
   onSave: (kind: TranslationSystemKind, input: TranslationSystemInput) => Promise<void>;
   /** Rejects with the reason. */
@@ -110,6 +113,7 @@ export function TranslationSystemsList({
           canManage={canManage}
           isLoading={isLoading}
           projectsLink={projectsLink}
+          askLink={askLink}
           done={done.markAt(system.kind)}
           expanded={system.kind !== "native" && expandedKind === system.kind}
           onExpandedChange={(expanded) => {
@@ -183,6 +187,7 @@ function TranslationSystemRow({
   canManage,
   isLoading,
   projectsLink,
+  askLink,
   expanded,
   onExpandedChange,
   done,
@@ -193,6 +198,7 @@ function TranslationSystemRow({
   canManage: boolean;
   isLoading: boolean;
   projectsLink: ReactElement;
+  askLink?: (name: string) => ReactElement;
   expanded: boolean;
   onExpandedChange: (expanded: boolean) => void;
   done: ReactNode;
@@ -211,7 +217,8 @@ function TranslationSystemRow({
     activeKind !== null &&
     activeKind !== system.kind &&
     !isConnected;
-  const showPanel = canManage && !isComingSoon && !isBlockedByActiveProvider;
+  const isOnRequest = Boolean(askLink) && !isIncluded && !isComingSoon;
+  const showPanel = canManage && !isComingSoon && !isBlockedByActiveProvider && !isOnRequest;
 
   return (
     <IntegrationRowFrame
@@ -242,6 +249,21 @@ function TranslationSystemRow({
         ) : isComingSoon ? (
           <TypographyMuted>
             <FormattedMessage {...integrationRowMessages.comingSoon} />
+          </TypographyMuted>
+        ) : isOnRequest && canManage ? (
+          <Button
+            variant="outline"
+            size="sm"
+            aria-label={intl.formatMessage(translationSystemsListMessages.askUsAbout, {
+              providerName: system.name,
+            })}
+            render={askLink?.(system.name)}
+          >
+            <FormattedMessage {...translationSystemsListMessages.askUs} />
+          </Button>
+        ) : isOnRequest ? (
+          <TypographyMuted>
+            <FormattedMessage {...translationSystemsListMessages.adminsCanAsk} />
           </TypographyMuted>
         ) : isBlockedByActiveProvider && canManage ? (
           <Button
