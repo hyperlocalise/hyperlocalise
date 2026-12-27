@@ -156,15 +156,6 @@ function searchedEntries(glossary, { localeIds, paging: { offset = 0, limit = 10
   return { totalCount: items.length, items: items.slice(offset, offset + limit) };
 }
 
-function memoryResource(memory) {
-  return {
-    translationMemoryUid: memory.uid,
-    name: memory.name,
-    sourceLocaleId: memory.sourceLocale,
-    localeIds: memory.localeIds,
-  };
-}
-
 /** An entry with its texts in the asked languages, or in all of them. */
 function memoryEntry(memory, entry, localeIds) {
   const { [memory.sourceLocale]: sourceText, ...texts } = entry.texts;
@@ -249,8 +240,8 @@ function memoryTmx(memory, localeIds) {
 }
 
 /**
- * An operation of the Translation Memory GraphQL API: a new memory, the list of memories, and the
- * three steps that make a TMX file of a memory. The file is not ready at the first look.
+ * An operation of the Translation Memory GraphQL API: a new memory, the list of memories, a
+ * search of strings, and the steps that make a TMX file of them. The file is not ready at the first look.
  */
 function memoryOperation(account, { query = "", variables = {} }) {
   switch (query.match(/^\s*(?:query|mutation)\s+(\w+)/)?.[1]) {
@@ -277,7 +268,10 @@ function memoryOperation(account, { query = "", variables = {} }) {
           sourceLocaleId: memory.sourceLocale,
           localeSummary: memory.localeIds
             .filter((localeId) => localeId !== memory.sourceLocale)
-            .map((translationLocaleId) => ({ translationLocaleId })),
+            .map((translationLocaleId) => ({
+              translationLocaleId,
+              stringCount: memory.entries.filter((entry) => entry.texts[translationLocaleId]).length,
+            })),
         })),
       };
     }
@@ -288,6 +282,29 @@ function memoryOperation(account, { query = "", variables = {} }) {
       account.exports.push(search);
       const stringCount = memory?.entries.length ?? 0;
       return { createStringSearch: { searchUid: search.searchUid, stringCount } };
+    }
+    case "browseStringSearch": {
+      const { searchUid, offset = 0, first = 50 } = variables.browseStringSearchFilter;
+      const search = account.exports.find((item) => item.searchUid === searchUid);
+      if (!search) return undefined;
+      const { memory, localeIds } = search;
+      const strings = (memory?.entries ?? []).flatMap((entry) => {
+        const { sourceLocaleId, sourceText, translations } = memoryEntry(memory, entry, localeIds);
+        return translations.map(({ targetLocaleId, translationText }) => ({
+          tmStringUid: `${entry.uid}-${targetLocaleId}`,
+          sourceLocaleId,
+          translationLocaleId: targetLocaleId,
+          sourceText,
+          translationText,
+        }));
+      });
+      return {
+        browseStringSearch: {
+          tmStrings: strings.slice(offset, offset + first),
+          stringCount: strings.length,
+          asyncActionResult: null,
+        },
+      };
     }
     case "bulkExportTmStrings":
       return { bulkExportTmStrings: { actionUid: variables.bulkExportTmStrings.searchUid } };
@@ -553,7 +570,6 @@ function readResource(account, method, path, query, body) {
   if (scope === "accounts") {
     if (id !== account.uid) return notFound;
     const [, resourceUid] = rest;
-    const memory = account.memories.find((item) => item.uid === resourceUid);
     const glossary = account.glossaries.find((item) => item.uid === resourceUid);
     switch (call) {
       case "GET accounts-api/v2/accounts projects":
@@ -561,26 +577,11 @@ function readResource(account, method, path, query, body) {
           account.projects.map((project) => projectSummary(account, project)),
           query,
         );
-      case "GET glossary-api/v2/accounts glossaries":
-        return page(
-          account.glossaries.map((item) => glossaryResource(account, item)),
-          query,
-        );
       case "GET glossary-api/v3/accounts glossaries/:id":
         return glossary ? glossaryResource(account, glossary) : notFound;
       case "POST glossary-api/v3/accounts glossaries/:id/entries/:id":
         if (rest[3] !== "search") return undefined;
         return glossary ? searchedEntries(glossary, body) : notFound;
-      case "GET translation-memory-api/v2/accounts translation-memories":
-        return page(account.memories.map(memoryResource), query);
-      case "GET translation-memory-api/v2/accounts translation-memories/:id/entries":
-        if (!memory) return notFound;
-        return page(
-          memory.entries.map((entry) =>
-            memoryEntry(memory, entry, query.getAll("targetLocaleIds")),
-          ),
-          query,
-        );
       default:
         return libraryResource(account, method, api, rest, body);
     }

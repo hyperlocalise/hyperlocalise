@@ -1,9 +1,7 @@
 package tmscatalog
 
 import (
-	"bytes"
 	"context"
-	"encoding/xml"
 	"errors"
 	"fmt"
 	"net/http"
@@ -14,12 +12,8 @@ import (
 )
 
 const (
-	smartlingPageLimit    = 100
-	smartlingTMEntryLimit = 500
-	smartlingTbxVersion   = "TBXcoreStructV03"
-	smartlingGlossaryAPI  = string(tmsapi.SmartlingGlossary)
-	smartlingMemoryAPI    = string(tmsapi.SmartlingMemory)
-	smartlingJobsAPI      = string(tmsapi.SmartlingJobs)
+	smartlingTbxVersion = "TBXcoreStructV03"
+	smartlingJobsAPI    = string(tmsapi.SmartlingJobs)
 )
 
 // ErrAccountRequired means Smartling's account UID is neither on the
@@ -43,24 +37,12 @@ func newSmartling(credentials Credentials, httpClient HTTPDoer) *smartling {
 	}
 }
 
-type smartlingSummary struct {
-	GlossaryUID          string   `json:"glossaryUid"`
-	TranslationMemoryUID string   `json:"translationMemoryUid"`
-	Name                 string   `json:"name"`
-	GlossaryName         string   `json:"glossaryName"`
-	Description          string   `json:"description"`
-	SourceLocaleID       string   `json:"sourceLocaleId"`
-	LocaleIDs            []string `json:"localeIds"`
-}
-
-type smartlingTMEntry struct {
-	EntryUID       string `json:"entryUid"`
-	SourceText     string `json:"sourceText"`
-	SourceLocaleID string `json:"sourceLocaleId"`
-	Translations   []struct {
-		TargetLocaleID  string `json:"targetLocaleId"`
-		TranslationText string `json:"translationText"`
-	} `json:"translations"`
+type smartlingGlossary struct {
+	GlossaryUID  string   `json:"glossaryUid"`
+	Name         string   `json:"name"`
+	GlossaryName string   `json:"glossaryName"`
+	Description  string   `json:"description"`
+	LocaleIDs    []string `json:"localeIds"`
 }
 
 type smartlingPage[T any] struct {
@@ -69,11 +51,7 @@ type smartlingPage[T any] struct {
 }
 
 func (s *smartling) ListGlossaries(ctx context.Context) ([]Resource, error) {
-	account, err := s.account(ctx)
-	if err != nil {
-		return nil, err
-	}
-	summaries, err := smartlingList[smartlingSummary](ctx, s, smartlingGlossaryAPI+"/accounts/"+url.PathEscape(account)+"/glossaries", nil, smartlingPageLimit)
+	summaries, err := s.glossaries(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -98,8 +76,8 @@ func (s *smartling) ListMemories(ctx context.Context) ([]Resource, error) {
 	resources := make([]Resource, 0, len(memories))
 	for _, memory := range memories {
 		resource := Resource{
-			ExternalID:    memory.TranslationMemoryUID,
-			Name:          firstNonBlank(memory.Name, memory.TranslationMemoryUID),
+			ExternalID:    memory.UID,
+			Name:          firstNonBlank(memory.Name, memory.UID),
 			TargetLocales: []string{},
 		}
 		if memory.SourceLocaleID != "" {
@@ -123,7 +101,7 @@ func (s *smartling) ExportGlossary(ctx context.Context, externalID string, maxBy
 	if err != nil {
 		return Export{}, err
 	}
-	var glossary smartlingSummary
+	var glossary smartlingGlossary
 	if err := s.api.Glossary(ctx, account, externalID, &glossary); err != nil {
 		return Export{}, refusedBy("Smartling", err)
 	}
@@ -144,8 +122,8 @@ func (s *smartling) ExportGlossary(ctx context.Context, externalID string, maxBy
 	return Export{Format: "tbx", Content: content}, nil
 }
 
-// ExportMemory builds TMX from the memory's entries; Smartling's TM API lists
-// entries rather than handing back a TMX file.
+// ExportMemory uses the TMX file that Smartling builds of the whole memory. It
+// waits for the file as long as ctx allows.
 func (s *smartling) ExportMemory(ctx context.Context, externalID string, maxBytes int64) (Export, error) {
 	account, err := s.account(ctx)
 	if err != nil {
@@ -155,9 +133,9 @@ func (s *smartling) ExportMemory(ctx context.Context, externalID string, maxByte
 	if err != nil {
 		return Export{}, err
 	}
-	var memory *smartlingSummary
+	var memory *tmsapi.SmartlingMemory
 	for i := range memories {
-		if memories[i].TranslationMemoryUID == externalID {
+		if memories[i].UID == externalID {
 			memory = &memories[i]
 			break
 		}
@@ -168,25 +146,43 @@ func (s *smartling) ExportMemory(ctx context.Context, externalID string, maxByte
 	if memory.SourceLocaleID == "" {
 		return Export{}, &ProviderError{Status: http.StatusUnprocessableEntity, Message: "This Smartling translation memory has no source language"}
 	}
-	entries, err := smartlingList[smartlingTMEntry](ctx, s,
-		smartlingMemoryAPI+"/accounts/"+url.PathEscape(account)+"/translation-memories/"+url.PathEscape(externalID)+"/entries",
-		url.Values{"sourceLocaleId": {memory.SourceLocaleID}}, smartlingTMEntryLimit)
-	if err != nil {
-		return Export{}, err
+	stringCount := 0
+	if memory.StringCount != nil {
+		stringCount = *memory.StringCount
 	}
-	content, err := smartlingTMX(memory.SourceLocaleID, entries, maxBytes)
+	res, err := s.api.ExportMemory(ctx, account, tmsapi.SmartlingMemoryStrings{
+		MemoryUID: externalID, SourceLocale: memory.SourceLocaleID,
+	}, tmsapi.SmartlingMemoryExport{StringCount: stringCount})
+	if err != nil {
+		return Export{}, refusedBy("Smartling", err)
+	}
+	if res == nil {
+		return Export{Format: "tmx", Content: tmsapi.SmartlingEmptyTMX(memory.SourceLocaleID)}, nil
+	}
+	defer func() { _ = res.Body.Close() }()
+	content, err := readExportFile(res, "Smartling", maxBytes)
 	if err != nil {
 		return Export{}, err
 	}
 	return Export{Format: "tmx", Content: content}, nil
 }
 
-func (s *smartling) memories(ctx context.Context) ([]smartlingSummary, error) {
+func (s *smartling) glossaries(ctx context.Context) ([]smartlingGlossary, error) {
 	account, err := s.account(ctx)
 	if err != nil {
 		return nil, err
 	}
-	return smartlingList[smartlingSummary](ctx, s, smartlingMemoryAPI+"/accounts/"+url.PathEscape(account)+"/translation-memories", nil, smartlingPageLimit)
+	glossaries, err := tmsapi.SmartlingGlossarySearch[smartlingGlossary](ctx, s.api, account, "", tmsapi.List{})
+	return glossaries, refusedBy("Smartling", err)
+}
+
+func (s *smartling) memories(ctx context.Context) ([]tmsapi.SmartlingMemory, error) {
+	account, err := s.account(ctx)
+	if err != nil {
+		return nil, err
+	}
+	memories, err := s.api.Memories(ctx, account)
+	return memories, refusedBy("Smartling", err)
 }
 
 // account resolves the account UID from a synced project when the credential
@@ -213,83 +209,13 @@ func (s *smartling) account(ctx context.Context) (string, error) {
 }
 
 func smartlingList[T any](ctx context.Context, s *smartling, path string, query url.Values, limit int) ([]T, error) {
-	return smartlingListUpTo[T](ctx, s, path, query, limit, 0)
-}
-
-// smartlingListUpTo stops at the page that reaches maxItems, when it is above 0.
-func smartlingListUpTo[T any](ctx context.Context, s *smartling, path string, query url.Values, limit, maxItems int) ([]T, error) {
-	items, err := tmsapi.SmartlingList[T](ctx, s.api, path, tmsapi.List{Query: query, Limit: limit, StopAfter: maxItems})
+	items, err := tmsapi.SmartlingList[T](ctx, s.api, path, tmsapi.List{Query: query, Limit: limit})
 	return items, refusedBy("Smartling", err)
 }
 
 // doData sends a request and decodes the data in Smartling's response envelope.
 func (s *smartling) doData(ctx context.Context, method, path string, body any, out any) error {
 	return refusedBy("Smartling", s.api.Data(ctx, tmsapi.Request{Method: method, Path: path, JSON: body}, out))
-}
-
-// smartlingTMX writes entries as TMX 1.4, stopping once it passes maxBytes.
-func smartlingTMX(sourceLocale string, entries []smartlingTMEntry, maxBytes int64) ([]byte, error) {
-	var buf bytes.Buffer
-	buf.WriteString(xml.Header)
-	encoder := xml.NewEncoder(&buf)
-	attr := func(name, value string) xml.Attr { return xml.Attr{Name: xml.Name{Local: name}, Value: value} }
-	tmx := xml.StartElement{Name: xml.Name{Local: "tmx"}, Attr: []xml.Attr{attr("version", "1.4")}}
-	header := xml.StartElement{Name: xml.Name{Local: "header"}, Attr: []xml.Attr{
-		attr("creationtool", "hyperlocalise"), attr("creationtoolversion", "1"), attr("segtype", "sentence"),
-		attr("adminlang", "en"), attr("srclang", sourceLocale), attr("datatype", "PlainText"), attr("o-tmf", "smartling"),
-	}}
-	body := xml.StartElement{Name: xml.Name{Local: "body"}}
-	seg := xml.StartElement{Name: xml.Name{Local: "seg"}}
-	variant := func(locale, text string) error {
-		tuv := xml.StartElement{Name: xml.Name{Local: "tuv"}, Attr: []xml.Attr{{Name: xml.Name{Local: "xml:lang"}, Value: locale}}}
-		if err := encoder.EncodeToken(tuv); err != nil {
-			return err
-		}
-		if err := encoder.EncodeElement(text, seg); err != nil {
-			return err
-		}
-		return encoder.EncodeToken(tuv.End())
-	}
-	for _, token := range []xml.Token{tmx, header, header.End(), body} {
-		if err := encoder.EncodeToken(token); err != nil {
-			return nil, err
-		}
-	}
-	for _, entry := range entries {
-		if len(entry.Translations) == 0 {
-			continue
-		}
-		tu := xml.StartElement{Name: xml.Name{Local: "tu"}, Attr: []xml.Attr{attr("tuid", entry.EntryUID)}}
-		if err := encoder.EncodeToken(tu); err != nil {
-			return nil, err
-		}
-		if err := variant(firstNonBlank(entry.SourceLocaleID, sourceLocale), entry.SourceText); err != nil {
-			return nil, err
-		}
-		for _, translation := range entry.Translations {
-			if err := variant(translation.TargetLocaleID, translation.TranslationText); err != nil {
-				return nil, err
-			}
-		}
-		if err := encoder.EncodeToken(tu.End()); err != nil {
-			return nil, err
-		}
-		if err := encoder.Flush(); err != nil {
-			return nil, err
-		}
-		if int64(buf.Len()) > maxBytes {
-			return nil, tooLarge("Smartling", maxBytes)
-		}
-	}
-	for _, token := range []xml.Token{body.End(), tmx.End()} {
-		if err := encoder.EncodeToken(token); err != nil {
-			return nil, err
-		}
-	}
-	if err := encoder.Flush(); err != nil {
-		return nil, err
-	}
-	return buf.Bytes(), nil
 }
 
 func tooLarge(provider string, maxBytes int64) error {

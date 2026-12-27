@@ -293,8 +293,8 @@ export function TableColumnWidths({
   return (
     <colgroup className={stacks ? "max-sm:hidden" : undefined}>
       {hasCheckbox ? <col style={{ width: `${TABLE_COLUMN_REM.icon}rem` }} /> : null}
-      {widths.columns.map(({ id, rem }) => (
-        <col key={id} style={rem === undefined ? undefined : { width: `${rem}rem` }} />
+      {widths.columns.map(({ id, width }) => (
+        <col key={id} style={width === undefined ? undefined : { width }} />
       ))}
       {widths.needsFiller ? <col /> : null}
     </colgroup>

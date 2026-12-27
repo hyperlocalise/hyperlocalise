@@ -38,7 +38,11 @@ import {
   useTableColumnControls,
   type TableControlledColumn,
 } from "@/components/ui/table-column-head";
-import { TABLE_COLUMN_REM, tableColumnWidths } from "@/components/ui/table-column-layout";
+import {
+  TABLE_COLUMN_REM,
+  tableColumnWidths,
+  LANGUAGES_COLUMN_SIZE,
+} from "@/components/ui/table-column-layout";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Text } from "@/components/ui/typography";
 import { TableRowSizeProvider, useTableLayout } from "@/components/ui/use-table-layout";
@@ -127,10 +131,24 @@ export function useJobListColumns({ showProject }: { showProject: boolean }): Jo
   const intl = useIntl();
   const columns: JobColumn[] = [
     { id: "name", label: intl.formatMessage(jobTableMessages.job), primary: true, width: "fill" },
-    { id: "status", label: intl.formatMessage(jobTableMessages.status), width: "medium" },
-    { id: "project", label: intl.formatMessage(jobTableMessages.project), width: "compact" },
+    {
+      id: "status",
+      label: intl.formatMessage(jobTableMessages.status),
+      width: "medium",
+      minRem: 9.5,
+    },
+    {
+      id: "project",
+      label: intl.formatMessage(jobTableMessages.project),
+      width: "compact",
+      minRem: 6,
+    },
     { id: "assignees", label: intl.formatMessage(jobTableMessages.assignees), width: "narrow" },
-    { id: "languages", label: intl.formatMessage(jobTableMessages.languages), width: "medium" },
+    {
+      id: "languages",
+      label: intl.formatMessage(jobTableMessages.languages),
+      ...LANGUAGES_COLUMN_SIZE,
+    },
     { id: "due", label: intl.formatMessage(jobTableMessages.due), width: "compact" },
     { id: "updated", label: intl.formatMessage(jobTableMessages.updated), width: "narrow" },
     {
@@ -246,7 +264,9 @@ function JobListRow({
             <Row spacing="1u" alignY="center" width="auto" minWidth="0" constrainChildren={false} />
           }
         >
-          {job.source.mark}
+          <Box display="flex" flexSize="fixed">
+            {job.source.mark}
+          </Box>
           <Text tagName="span" size="small" lineClamp={1} minWidth="0" dir="auto" lang="">
             {job.projectName ?? intl.formatMessage(messages.workspaceFallback)}
           </Text>
@@ -257,7 +277,7 @@ function JobListRow({
     ),
     assignees:
       job.assigneeNames.length > 0 || job.isAgent ? <JobAssignees job={job} /> : <NoValue />,
-    languages: <LanguageList locales={job.locales} show="code" limit={2} />,
+    languages: <LanguageList locales={job.locales} collapses empty={<NoValue />} />,
     due: <JobDueDate job={job} now={now} />,
     updated: <JobUpdated job={job} now={now} showTime={showTime} />,
   };
@@ -353,7 +373,9 @@ export function JobList({
     onSortChange: () => {},
   });
   const { shown } = controls;
-  const widths = tableColumnWidths(shown, table.layout.widths);
+  const widths = tableColumnWidths(shown, table.layout.widths, {
+    hasCheckbox: selection !== undefined,
+  });
   const span = shown.length + (selection ? 1 : 0);
 
   if (!isLoading && jobs.length === 0) {
@@ -381,7 +403,7 @@ export function JobList({
           stackBelow="small"
           layout="fixed"
           density={table.rowSize === "compact" ? "one-line" : "two-lines"}
-          minWidth={{ rem: widths.total + (selection ? TABLE_COLUMN_REM.icon : 0) }}
+          minWidth={{ rem: widths.total }}
           stickyFirstColumn={selection ? "after-checkbox" : true}
           stickyOn="above-phones"
           stickyLastColumn

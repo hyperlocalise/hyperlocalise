@@ -216,9 +216,7 @@ const DEFAULT_PROJECTS_BASE_URL = "https://api.smartling.com/projects-api/v2";
 const DEFAULT_FILES_BASE_URL = "https://api.smartling.com/files-api/v2";
 const DEFAULT_STRINGS_BASE_URL = "https://api.smartling.com/strings-api/v2";
 const DEFAULT_JOBS_BASE_URL = "https://api.smartling.com/jobs-api/v3";
-const DEFAULT_GLOSSARY_BASE_URL = "https://api.smartling.com/glossary-api/v2";
 const DEFAULT_GLOSSARY_V3_BASE_URL = "https://api.smartling.com/glossary-api/v3";
-const DEFAULT_TM_BASE_URL = "https://api.smartling.com/translation-memory-api/v2";
 const DEFAULT_TM_GRAPHQL_BASE_URL = "https://api.smartling.com/tm-graphql-api/v2";
 const DEFAULT_TMX_BASE_URL = "https://api.smartling.com/tm-tmx-api/v2";
 const DEFAULT_ISSUES_BASE_URL = "https://api.smartling.com/issues-api/v2";
@@ -249,9 +247,7 @@ export interface SmartlingApiClientOptions {
   filesBaseUrl?: string;
   stringsBaseUrl?: string;
   jobsBaseUrl?: string;
-  glossaryBaseUrl?: string;
   glossaryV3BaseUrl?: string;
-  tmBaseUrl?: string;
   tmGraphQLBaseUrl?: string;
   tmxBaseUrl?: string;
   issuesBaseUrl?: string;
@@ -298,14 +294,6 @@ export interface SmartlingGlossarySummary {
   glossaryUid: string;
   name: string;
   description: string | null;
-  localeIds: string[];
-}
-
-export interface SmartlingTranslationMemorySummary {
-  translationMemoryUid: string;
-  name: string;
-  description: string | null;
-  sourceLocaleId: string | null;
   localeIds: string[];
 }
 
@@ -586,9 +574,7 @@ export class SmartlingApiClient {
   private readonly filesBaseUrl: string;
   private readonly stringsBaseUrl: string;
   private readonly jobsBaseUrl: string;
-  private readonly glossaryBaseUrl: string;
   private readonly glossaryV3BaseUrl: string;
-  private readonly tmBaseUrl: string;
   private readonly tmGraphQLBaseUrl: string;
   private readonly tmxBaseUrl: string;
   private readonly issuesBaseUrl: string;
@@ -623,17 +609,9 @@ export class SmartlingApiClient {
       options.jobsBaseUrl ?? deriveServiceBaseUrl(this.authBaseUrl, "jobs"),
       DEFAULT_JOBS_BASE_URL,
     );
-    this.glossaryBaseUrl = normalizeServiceBaseUrl(
-      options.glossaryBaseUrl ?? deriveServiceBaseUrl(this.authBaseUrl, "glossary"),
-      DEFAULT_GLOSSARY_BASE_URL,
-    );
     this.glossaryV3BaseUrl = normalizeServiceBaseUrl(
       options.glossaryV3BaseUrl ?? deriveServiceBaseUrl(this.authBaseUrl, "glossary-v3"),
       DEFAULT_GLOSSARY_V3_BASE_URL,
-    );
-    this.tmBaseUrl = normalizeServiceBaseUrl(
-      options.tmBaseUrl ?? deriveServiceBaseUrl(this.authBaseUrl, "translation-memory"),
-      DEFAULT_TM_BASE_URL,
     );
     this.tmGraphQLBaseUrl = normalizeServiceBaseUrl(
       options.tmGraphQLBaseUrl ?? deriveServiceBaseUrl(this.authBaseUrl, "tm-graphql"),
@@ -1193,64 +1171,6 @@ export class SmartlingApiClient {
     });
 
     return files;
-  }
-
-  async listAccountGlossaries(accountUid: string): Promise<SmartlingGlossarySummary[]> {
-    const glossaries: SmartlingGlossarySummary[] = [];
-
-    await paginateSmartlingList({
-      fetchPage: async (offset, limit) => {
-        const token = await this.getAccessToken();
-        const params = new URLSearchParams({
-          limit: String(limit),
-          offset: String(offset),
-        });
-        const data = await this.get<{
-          items?: Array<Record<string, unknown>>;
-          totalCount?: number;
-        }>(
-          `${this.glossaryBaseUrl}/accounts/${encodeURIComponent(accountUid)}/glossaries?${params.toString()}`,
-          token,
-        );
-        return {
-          items: (data.items ?? []).map(normalizeSmartlingGlossarySummary),
-          totalCount: data.totalCount,
-        };
-      },
-      onPage: (page) => glossaries.push(...page),
-    });
-
-    return glossaries;
-  }
-
-  async listAccountTranslationMemories(
-    accountUid: string,
-  ): Promise<SmartlingTranslationMemorySummary[]> {
-    const memories: SmartlingTranslationMemorySummary[] = [];
-
-    await paginateSmartlingList({
-      fetchPage: async (offset, limit) => {
-        const token = await this.getAccessToken();
-        const params = new URLSearchParams({
-          limit: String(limit),
-          offset: String(offset),
-        });
-        const data = await this.get<{
-          items?: Array<Record<string, unknown>>;
-          totalCount?: number;
-        }>(
-          `${this.tmBaseUrl}/accounts/${encodeURIComponent(accountUid)}/translation-memories?${params.toString()}`,
-          token,
-        );
-        return {
-          items: (data.items ?? []).map(normalizeSmartlingTranslationMemorySummary),
-          totalCount: data.totalCount,
-        };
-      },
-      onPage: (page) => memories.push(...page),
-    });
-
-    return memories;
   }
 
   async searchAccountGlossaries(
@@ -1901,9 +1821,7 @@ export function deriveServiceBaseUrl(
     | "files"
     | "strings"
     | "jobs"
-    | "glossary"
     | "glossary-v3"
-    | "translation-memory"
     | "tm-graphql"
     | "tm-tmx"
     | "issues"
@@ -1913,18 +1831,7 @@ export function deriveServiceBaseUrl(
   const normalized = normalizeServiceBaseUrl(authBaseUrl, authBaseUrl);
   if (normalized.includes("/auth-api/")) {
     const version = service === "jobs" || service === "glossary-v3" ? "v3" : "v2";
-    const apiName =
-      service === "glossary"
-        ? "glossary"
-        : service === "glossary-v3"
-          ? "glossary"
-          : service === "translation-memory"
-            ? "translation-memory"
-            : service === "tm-graphql"
-              ? "tm-graphql"
-              : service === "tm-tmx"
-                ? "tm-tmx"
-                : service;
+    const apiName = service === "glossary-v3" ? "glossary" : service;
     return normalized.replace(/\/auth-api\/v\d+/, `/${apiName}-api/${version}`);
   }
 
@@ -1939,12 +1846,8 @@ export function deriveServiceBaseUrl(
       return DEFAULT_STRINGS_BASE_URL;
     case "jobs":
       return DEFAULT_JOBS_BASE_URL;
-    case "glossary":
-      return DEFAULT_GLOSSARY_BASE_URL;
     case "glossary-v3":
       return DEFAULT_GLOSSARY_V3_BASE_URL;
-    case "translation-memory":
-      return DEFAULT_TM_BASE_URL;
     case "tm-graphql":
       return DEFAULT_TM_GRAPHQL_BASE_URL;
     case "tm-tmx":
@@ -2142,26 +2045,6 @@ function normalizeSmartlingGlossarySummary(
     glossaryUid,
     name,
     description: readSmartlingString(item, "description"),
-    localeIds: readSmartlingLocaleIds(item),
-  };
-}
-
-function normalizeSmartlingTranslationMemorySummary(
-  item: Record<string, unknown>,
-): SmartlingTranslationMemorySummary {
-  const translationMemoryUid = readSmartlingUid(
-    item,
-    "translationMemoryUid",
-    "uid",
-    "translationMemoryUID",
-    "tmUid",
-  );
-  const name = readSmartlingString(item, "name") ?? translationMemoryUid;
-  return {
-    translationMemoryUid,
-    name,
-    description: readSmartlingString(item, "description"),
-    sourceLocaleId: readSmartlingString(item, "sourceLocaleId"),
     localeIds: readSmartlingLocaleIds(item),
   };
 }

@@ -14,8 +14,17 @@ import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect } from "storybook/test";
 
+import { Rows } from "@/components/ui/layout/rows";
+import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
+
 import { JobList } from "./job-list";
-import { renderStoryJobLink, storyNow, trackedJobs } from "./tracked-jobs.fixture";
+import {
+  manyJobs,
+  renderStoryJobLink,
+  storyNow,
+  trackedJobs,
+  worstCaseJobs,
+} from "./tracked-jobs.fixture";
 
 const meta = {
   title: "Packages/Jobs/Tracking jobs/Job List",
@@ -69,3 +78,31 @@ export const Selectable: Story = {
 export const Loading: Story = { args: { isLoading: true, jobs: [] } };
 
 export const Empty: Story = { args: { jobs: [] } };
+
+const DATA = {
+  demo: { label: "Demo data", jobs: trackedJobs },
+  worst: { label: "Worst case", jobs: worstCaseJobs },
+  empty: { label: "Empty", jobs: [] },
+  one: { label: "One", jobs: trackedJobs.slice(0, 1) },
+  many: { label: "1,000 rows", jobs: manyJobs },
+};
+
+/** Names, languages and counts at their worst. Pick other data, and make the window narrow. */
+export const WorstCase: Story = {
+  args: { jobs: worstCaseJobs },
+  render: function JobListWithData(args) {
+    const [data, setData] = useState<keyof typeof DATA>("worst");
+    return (
+      <Rows spacing="2u">
+        <SegmentedControl aria-label="Data" value={data} onValueChange={setData}>
+          {(Object.keys(DATA) as (keyof typeof DATA)[]).map((key) => (
+            <SegmentedControlItem key={key} value={key}>
+              {DATA[key].label}
+            </SegmentedControlItem>
+          ))}
+        </SegmentedControl>
+        <JobList {...args} jobs={DATA[data].jobs} />
+      </Rows>
+    );
+  },
+};

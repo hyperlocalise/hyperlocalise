@@ -96,6 +96,29 @@ export const List: Story = {
   },
 };
 
+/** In a column of a table: the chips slide under each other as it gets narrow. */
+export const Collapses: Story = {
+  render: () => (
+    <Rows spacing="1.5u">
+      <Row spacing="0">
+        <Column width="18rem">
+          <LanguageList locales={MANY} collapses />
+        </Column>
+      </Row>
+      <Row spacing="0">
+        <Column width="12rem">
+          <LanguageList locales={MANY} collapses />
+        </Column>
+      </Row>
+      <Row spacing="0">
+        <Column width="8rem">
+          <LanguageList locales={["zh-Hant-TW", "sr-Latn-RS"]} collapses />
+        </Column>
+      </Row>
+    </Rows>
+  ),
+};
+
 /** From the source to what it is translated into. The arrow turns around in right to left. */
 export const Route: Story = {
   render: () => (

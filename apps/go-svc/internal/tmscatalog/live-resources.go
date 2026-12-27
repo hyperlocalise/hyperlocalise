@@ -2,7 +2,6 @@ package tmscatalog
 
 import (
 	"context"
-	"errors"
 	"net/http"
 	"net/url"
 	"slices"
@@ -20,7 +19,6 @@ const (
 	lokaliseMemorySuffix   = ":translation-memory"
 	// lokaliseMemoryKeyLimit is how many keys a project memory reads.
 	lokaliseMemoryKeyLimit    = 2500
-	smartlingMemoryParallel   = 5
 	defaultLiveResourceLocale = "en"
 )
 
@@ -394,11 +392,7 @@ func (s *smartling) useProjectAccount(project Project) {
 
 func (s *smartling) ListProjectGlossaries(ctx context.Context, project Project) ([]LiveGlossary, error) {
 	s.useProjectAccount(project)
-	account, err := s.account(ctx)
-	if err != nil {
-		return nil, err
-	}
-	summaries, err := smartlingList[smartlingSummary](ctx, s, smartlingGlossaryAPI+"/accounts/"+url.PathEscape(account)+"/glossaries", nil, smartlingPageLimit)
+	summaries, err := s.glossaries(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -427,11 +421,13 @@ func (s *smartling) ListProjectMemories(ctx context.Context, project Project) ([
 		return nil, err
 	}
 	source, _ := projectLanguages(project)
-	return mapConcurrent(ctx, summaries, smartlingMemoryParallel, func(ctx context.Context, summary smartlingSummary) (LiveMemory, error) {
-		live, err := s.liveMemory(ctx, summary, source)
+	out := make([]LiveMemory, 0, len(summaries))
+	for _, summary := range summaries {
+		live := smartlingLiveMemory(summary, source)
 		live.ProjectID = project.ExternalID
-		return live, err
-	})
+		out = append(out, live)
+	}
+	return out, nil
 }
 
 func (s *smartling) GetMemory(ctx context.Context, externalID string) (*LiveMemory, error) {
@@ -440,46 +436,22 @@ func (s *smartling) GetMemory(ctx context.Context, externalID string) (*LiveMemo
 		return nil, err
 	}
 	for _, summary := range summaries {
-		if summary.TranslationMemoryUID == externalID {
-			live, err := s.liveMemory(ctx, summary, defaultLiveResourceLocale)
-			return &live, err
+		if summary.UID == externalID {
+			live := smartlingLiveMemory(summary, defaultLiveResourceLocale)
+			return &live, nil
 		}
 	}
 	return nil, nil
 }
 
-func (s *smartling) liveMemory(ctx context.Context, summary smartlingSummary, projectSource string) (LiveMemory, error) {
+func smartlingLiveMemory(summary tmsapi.SmartlingMemory, projectSource string) LiveMemory {
 	source := firstNonBlank(summary.SourceLocaleID, projectSource)
-	count, err := s.memoryEntryCount(ctx, summary.TranslationMemoryUID, source)
-	if err != nil {
-		return LiveMemory{}, err
-	}
 	return LiveMemory{
-		ExternalID:     summary.TranslationMemoryUID,
-		Name:           firstNonBlank(summary.Name, summary.TranslationMemoryUID),
-		Description:    strings.TrimSpace(summary.Description),
+		ExternalID:     summary.UID,
+		Name:           firstNonBlank(summary.Name, summary.UID),
+		Description:    summary.Description,
 		SourceLanguage: source,
 		Languages:      uniqueLanguages(source, summary.LocaleIDs),
-		SegmentCount:   count,
-	}, nil
-}
-
-// memoryEntryCount asks for one entry to read the total. A memory whose entries
-// Smartling won't list still shows, without a count.
-func (s *smartling) memoryEntryCount(ctx context.Context, memoryUID, source string) (*int, error) {
-	account, err := s.account(ctx)
-	if err != nil {
-		return nil, err
+		SegmentCount:   summary.StringCount,
 	}
-	params := url.Values{"sourceLocaleId": {source}, "limit": {"1"}, "offset": {"0"}}
-	path := smartlingMemoryAPI + "/accounts/" + url.PathEscape(account) + "/translation-memories/" + url.PathEscape(memoryUID) + "/entries?" + params.Encode()
-	var page smartlingPage[smartlingTMEntry]
-	if err := s.doData(ctx, http.MethodGet, path, nil, &page); err != nil {
-		var providerErr *ProviderError
-		if errors.As(err, &providerErr) && providerErr.Status != http.StatusUnauthorized {
-			return nil, nil
-		}
-		return nil, err
-	}
-	return page.TotalCount, nil
 }

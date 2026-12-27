@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { NoValue } from "@/components/ui/no-value";
+import { LANGUAGES_COLUMN_SIZE } from "@/components/ui/table-column-layout";
 import { useIntl } from "react-intl";
 
 import { DueDate } from "@/components/ui/due-date";
@@ -45,10 +47,10 @@ export function useProjectFieldTableColumns(
       id: "languages",
       label: intl.formatMessage(messages.localesLabel),
       kind: "number",
-      width: "medium",
+      ...LANGUAGES_COLUMN_SIZE,
       sortable: true,
       render: ({ project }) => (
-        <LanguageList locales={project.targetLocales} show="code" limit={2} />
+        <LanguageList locales={project.targetLocales} collapses empty={<NoValue />} />
       ),
     },
     {
@@ -134,6 +136,7 @@ export function ProjectFieldTable({
       emptyLabel={intl.formatMessage(projectsPageViewMessages.noProjectsInTable)}
       renderName={({ project }) => (
         <RowName
+          fullName={project.name}
           leading={<ProjectAvatar project={project} compact />}
           name={links.project({
             projectId: project.id,
