@@ -320,7 +320,10 @@ export function useContentEditorSegmentQuery(input: {
       signal?: AbortSignal,
       options?: { withoutTargets?: boolean },
     ): Promise<ProjectFileContentEditorQueuePage> => {
-      const query = queueQueryAt(pageParam.offset);
+      const query = {
+        ...queueQueryAt(pageParam.offset),
+        ...(pageParam.afterId ? { afterId: pageParam.afterId } : {}),
+      };
       if (input.goSvcClient && useGoSvcCat && !providerFallback.current.has(input.projectId)) {
         try {
           // A page read only to find a linked string skips the translations and QA read.
@@ -491,6 +494,7 @@ export function useContentEditorSegmentQuery(input: {
 
       return {
         offset: pagePagination.offset + pagePagination.returnedCount,
+        afterId: lastPage.segments.at(-1)?.externalStringId,
         phraseScanPage: pagePagination.nextPhraseScanPage,
         phraseScanSkip: pagePagination.nextPhraseScanSkip,
         sortBucket: pagePagination.nextSortBucket,
