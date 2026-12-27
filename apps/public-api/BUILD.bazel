@@ -105,6 +105,7 @@ go_library(
         "//internal/customfield",
         "//internal/evals",
         "//internal/experiment",
+        "//internal/filetranslation/joblifecycle",
         "//internal/httpcompress",
         "//internal/i18n/editor-export",
         "//internal/i18n/glossaryexport",

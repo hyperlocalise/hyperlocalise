@@ -296,12 +296,16 @@ func (api *projectAPI) cancelJob(ctx context.Context, actor projectActor, scope 
 	if job.External || !slices.Contains(nativejob.OpenStatuses, job.Status) {
 		return nil, jobActionUnavailable()
 	}
-	outcome, err := jobOutcome("cancelled_by_user", "Cancelled by user")
-	if err != nil {
+	values := map[string]any{"code": "cancelled_by_user", "message": "Cancelled by user"}
+	if err := joblifecycle.KeepFilesOnCancel(ctx, tx, job.ID, values); err != nil {
 		return nil, err
 	}
+	encoded, err := json.Marshal(values)
+	if err != nil {
+		return nil, fmt.Errorf("encode job outcome: %w", err)
+	}
 	cancelled := []actionJob{job}
-	if err := cancelLockedJobs(ctx, tx, actor, []string{job.ID}, outcome); err != nil {
+	if err := cancelLockedJobs(ctx, tx, actor, []string{job.ID}, string(encoded)); err != nil {
 		return nil, err
 	}
 	laterIDs := []string{}

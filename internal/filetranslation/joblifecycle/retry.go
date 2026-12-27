@@ -30,6 +30,22 @@ func (r PartialResult) Outcome(code, message string) map[string]any {
 	return outcome
 }
 
+// KeepFilesOnCancel adds the files a job already had to the outcome of its cancel, when the cancel
+// stops a retry of a succeeded job's unfinished languages (ResultBeforeRetry). Any other job's
+// outcome stays as it is. Call it before the cancel is written, in its transaction. Matches
+// cancelNativeJob in cancel-native-job.ts.
+func KeepFilesOnCancel(ctx context.Context, tx pgx.Tx, jobID string, outcome map[string]any) error {
+	before, err := ResultBeforeRetry(ctx, tx, jobID)
+	if err != nil || before == nil {
+		return err
+	}
+	outcome["outputFiles"] = before.OutputFiles
+	if _, err := tx.Exec(ctx, `update translation_job_details set outcome_kind = 'file_result' where job_id = $1`, jobID); err != nil {
+		return fmt.Errorf("keep job files: %w", err)
+	}
+	return nil
+}
+
 // ResultBeforeRetry returns what a job already had when its last retry was of a succeeded job's
 // unfinished languages. Such a retry never takes the finished languages away: when it fails, the
 // job is succeeded again with them. It returns nil for any other job. A language is finished when

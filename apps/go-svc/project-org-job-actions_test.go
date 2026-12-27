@@ -499,6 +499,22 @@ func TestRetryJob(t *testing.T) {
 		require.Equal(t, 2, kept)
 	})
 
+	t.Run("keeps the files a succeeded job had when its retry is cancelled", func(t *testing.T) {
+		captureJobActions(t, nil)
+		job := partialJob("file", germanLeft)
+		_, _, err := api.orgJobRetryHandler(orgJobRequest(job, "scope=remaining"), actor)
+		require.NoError(t, err)
+		_, _, err = api.orgJobCancelHandler(orgJobRequest(job, ""), actor)
+		require.NoError(t, err)
+		require.Equal(t, "cancelled", jobStatusOf(t, scope, job))
+		var outcome, kind string
+		require.NoError(t, scope.Pool.QueryRow(t.Context(), `select j.outcome_payload::text, d.outcome_kind::text
+            from jobs j join translation_job_details d on d.job_id = j.id where j.id = $1`, job).Scan(&outcome, &kind))
+		require.JSONEq(t, `{"code":"cancelled_by_user","message":"Cancelled by user",
+            "outputFiles":[{"fileId":"file_`+job+`","locale":"fr-FR","filename":"messages.fr-FR.json"}]}`, outcome)
+		require.Equal(t, "file_result", kind)
+	})
+
 	t.Run("refuses a succeeded job with nothing of its own to retry", func(t *testing.T) {
 		calls := captureJobActions(t, nil)
 		for _, refused := range []struct{ job, query string }{
