@@ -237,9 +237,21 @@ func (api *projectAPI) syncBranchHandler(r *http.Request, actor projectActor) (a
 	if !nativeproject.ValidStrategy(body.Strategy) {
 		return nil, 0, projectFailure(http.StatusBadRequest, "invalid_project_branch_payload", "Invalid sync")
 	}
-	branch, err := nativeproject.SyncBranch(r.Context(), api.pool, projectID, name, body.Strategy)
+	request, asked, err := branchOperationRequest(r, actor, projectID)
 	if err != nil {
-		return nil, 0, branchFailure(err)
+		return nil, 0, err
+	}
+	input := branchops.Sync{Name: name, Strategy: body.Strategy}
+	if asked && api.operations != nil {
+		operation, replayed, err := branchops.StartSync(r.Context(), api.pool, api.operations, request, input)
+		return operationStarted(r, operation, replayed, branchFailure(err))
+	}
+	branch, earlier, err := branchops.SyncNow(r.Context(), api.pool, request, input)
+	if err != nil {
+		return nil, 0, operationFailure(branchFailure(err))
+	}
+	if earlier != nil {
+		return operationStarted(r, *earlier, true, nil)
 	}
 	api.publishBranchActivity(r.Context(), actor, "project_branch_synced", projectID, name, nil)
 	return map[string]any{"branch": branch}, http.StatusOK, nil
