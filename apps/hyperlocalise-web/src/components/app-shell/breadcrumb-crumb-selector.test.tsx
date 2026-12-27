@@ -21,6 +21,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { BreadcrumbCrumbSelector } from "./breadcrumb-crumb-selector";
 
 vi.mock("next/navigation", () => ({
+  useRouter: () => ({ prefetch: () => {} }),
   usePathname: () => "/org/acme/projects/proj_1/settings",
 }));
 

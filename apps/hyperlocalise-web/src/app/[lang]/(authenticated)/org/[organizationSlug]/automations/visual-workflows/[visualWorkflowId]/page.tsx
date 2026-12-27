@@ -28,6 +28,9 @@ import { generateAuthenticatedPageMetadata } from "@/lib/seo/authenticated-page-
 
 import { VisualWorkflowEditorPageContent } from "../../_components/visual-workflow-editor-page-content";
 
+// The workflow is read here, so the browser must not show an earlier copy.
+export const unstable_dynamicStaleTime = 0;
+
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
   return generateAuthenticatedPageMetadata(params, "visualWorkflowDetail");
 }
