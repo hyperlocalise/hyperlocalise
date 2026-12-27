@@ -43,31 +43,35 @@ export async function runOperation<T>(
   // The browser may lose the answer after the action started. The key makes the second request
   // return the same action.
   const headers = { Prefer: "respond-async", "Idempotency-Key": crypto.randomUUID() };
-  const send = () => request.response(path, { method: "POST", body, headers, signal, ...options });
-  let response = await send().catch((error: unknown) => {
+  const start = async () => {
+    const response = await request.response(path, {
+      method: "POST",
+      body,
+      headers,
+      signal,
+      ...options,
+    });
+    return { response, answer: await readAnswer(response, signal) };
+  };
+  const started = await start().catch((error: unknown) => {
     if (error instanceof GoSvcClientError && error.code === "network_error") {
-      return send();
+      return start();
     }
     throw error;
   });
-  if (!response.ok) {
-    throw await goSvcResponseError(response);
-  }
-  if (response.status !== 202) {
-    return (await response.json()) as T;
+  if (started.response.status !== 202) {
+    return started.answer as T;
   }
 
-  let { operation } = (await response.json()) as { operation: GoSvcOperation<T> };
+  let { response } = started;
+  let { operation } = started.answer as { operation: GoSvcOperation<T> };
   const operationPath = orgPath(organizationSlug, "operations", operation.id);
   let failedReads = 0;
   while (operation.status === "queued" || operation.status === "running") {
     await wait(failedReads > 0 ? FAILED_READ_WAIT_MS : retryAfterMs(response), signal);
     try {
       response = await request.response(operationPath, { signal });
-      if (!response.ok) {
-        throw await goSvcResponseError(response);
-      }
-      ({ operation } = (await response.json()) as { operation: GoSvcOperation<T> });
+      ({ operation } = (await readAnswer(response, signal)) as { operation: GoSvcOperation<T> });
       failedReads = 0;
     } catch (error) {
       failedReads += 1;
@@ -84,6 +88,26 @@ export async function runOperation<T>(
     });
   }
   return operation.result as T;
+}
+
+/**
+ * Reads the body. The connection can drop after the status arrived, which says as little about the
+ * action as no answer at all, so it is the same `network_error`.
+ */
+async function readAnswer(response: Response, signal?: AbortSignal): Promise<unknown> {
+  if (!response.ok) {
+    throw await goSvcResponseError(response);
+  }
+  try {
+    return await response.json();
+  } catch (cause) {
+    signal?.throwIfAborted();
+    throw new GoSvcClientError({
+      code: "network_error",
+      message: "Unable to read the answer of go-svc",
+      cause,
+    });
+  }
 }
 
 /** Whether reading again can help: the action goes on while go-svc cannot be reached. */

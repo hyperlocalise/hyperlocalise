@@ -164,17 +164,12 @@ export function ProjectBranchesPageContent({
 
   const mergeBranchMutation = useMutation({
     onMutate: mergeFailure.clear,
-    mutationFn: async () => {
-      if (!mergeBranch) {
-        throw new Error(intl.formatMessage(messages.loadFailed));
-      }
-      return client.projectBranch.mergeAndWait(organizationSlug, projectId, mergeBranch.name, {
+    mutationFn: (branchName: string) =>
+      client.projectBranch.mergeAndWait(organizationSlug, projectId, branchName, {
         strategy: mergeStrategy,
         propagateRemovals,
-      });
-    },
-    onSuccess: async () => {
-      const mergedName = mergeBranch?.name ?? "";
+      }),
+    onSuccess: async (_body, mergedName) => {
       setMergeBranch(null);
       await invalidate();
       done.show(intl.formatMessage(messages.mergedBadge), mergedName);
@@ -260,8 +255,13 @@ export function ProjectBranchesPageContent({
         mergeFailure.clear();
         setMergeBranch(branch);
       }}
-      onCloseMerge={() => setMergeBranch(null)}
-      onConfirmMerge={() => mergeBranchMutation.mutate()}
+      onCloseMerge={() => {
+        // The dialog is where a merge that takes minutes says how it ended.
+        if (!mergeBranchMutation.isPending) {
+          setMergeBranch(null);
+        }
+      }}
+      onConfirmMerge={() => mergeBranch && mergeBranchMutation.mutate(mergeBranch.name)}
       isMerging={mergeBranchMutation.isPending}
       mergeFailure={mergeFailure.notice}
       isMergePreviewLoading={mergePreviewQuery.isLoading}

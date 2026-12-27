@@ -24,6 +24,12 @@ function answer(status: number, body: unknown, retryAfter?: string) {
   });
 }
 
+/** An answer whose connection drops after the status arrived. */
+function cutOff(status: number) {
+  const body = new ReadableStream({ pull: (stream) => stream.error(new TypeError("cut off")) });
+  return new Response(body, { status });
+}
+
 function operation(status: string, rest: object = {}) {
   return { operation: { id: "op-1", type: "branch.create", status, result: null, ...rest } };
 }
@@ -85,15 +91,29 @@ describe("runOperation", () => {
     expect(keys[0]).toBe(keys[1]);
   });
 
+  it.each([202, 201])("asks again when the body of a %i answer is lost", async (status) => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(cutOff(status))
+      .mockResolvedValueOnce(answer(202, operation("succeeded", { result: { branch } })));
+    await expect(create(fetchMock)).resolves.toEqual({ branch });
+    const keys = fetchMock.mock.calls.map(([, init]) =>
+      new Headers((init as RequestInit).headers).get("Idempotency-Key"),
+    );
+    expect(keys).toHaveLength(2);
+    expect(keys[0]).toBe(keys[1]);
+  });
+
   it("keeps reading through a short outage", async () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(answer(202, operation("queued"), "1"))
       .mockRejectedValueOnce(new TypeError("Failed to fetch"))
       .mockResolvedValueOnce(answer(503, { error: "unavailable" }))
+      .mockResolvedValueOnce(cutOff(200))
       .mockResolvedValueOnce(answer(200, operation("succeeded", { result: { branch } })));
     const created = create(fetchMock);
-    await vi.advanceTimersByTimeAsync(11_000);
+    await vi.advanceTimersByTimeAsync(16_000);
     await expect(created).resolves.toEqual({ branch });
   });
 
