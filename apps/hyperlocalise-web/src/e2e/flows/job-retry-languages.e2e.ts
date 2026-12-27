@@ -16,7 +16,7 @@
  *
  * The pages are tested on image jobs. They translate one language after the other and fail at the
  * first that AI refuses, so some languages are done and the rest are left. A job on a text file that
- * finishes any language succeeds instead, and a follow-up job takes the others.
+ * finishes any language succeeds instead. In the workflow a follow-up job then takes the others.
  *
  * Retrying a whole job from its page is covered in job-page.e2e.ts.
  */
@@ -465,8 +465,12 @@ describe("retrying the languages of a job that did not finish", () => {
         const first = await waitForFileJob(jobId);
         expect(PIPELINE_RUN.test(first.runId ?? "")).toBe(pipeline);
         expect(first.outcome.failedLocales).toEqual([GERMAN]);
-        // Its automatic follow-up fails as well. After that, nothing else runs on the file.
-        expect((await waitForFileJob(first.outcome.followUpJobId!)).status).toBe("failed");
+        // The workflow's automatic follow-up fails as well. After that, nothing else runs on the file.
+        const followUpId = first.outcome.followUpJobId;
+        expect(Boolean(followUpId)).toBe(!pipeline);
+        if (followUpId) {
+          expect((await waitForFileJob(followUpId)).status).toBe("failed");
+        }
         // The job had saved two languages, and so succeeded. It fails with languages saved only when
         // its run breaks off at the end, which a test cannot time.
         await updateJobs(db, {

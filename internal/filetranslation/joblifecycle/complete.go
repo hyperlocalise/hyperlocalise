@@ -31,7 +31,6 @@ type CompleteInput struct {
 	// BYOK is the workspace's own model key the run used, or nil for the gateway model.
 	BYOK          *BYOKModel
 	FailedLocales []string
-	FollowUpJobID string
 	// Message and Code explain locales that did not finish, as leftoverFileTranslationDetails.
 	Message string
 	Code    string
@@ -89,7 +88,7 @@ func (s *Store) Complete(ctx context.Context, input CompleteInput) error {
 		Events: []Event{{Type: EventJobSucceeded, Payload: map[string]any{
 			"completedLocales": completedLocales,
 			"failedLocales":    nonNilStrings(input.FailedLocales),
-			"followUpJobId":    nullableString(input.FollowUpJobID),
+			"followUpJobId":    nil,
 		}}},
 	})
 	s.captureStatus(ctx, organizationID, input.JobID, "succeeded")
@@ -141,10 +140,10 @@ func earlierOutputFiles(ctx context.Context, tx pgx.Tx, input CompleteInput) ([]
 }
 
 // completedOutcome is the succeeded job's outcome_payload: its output files (always written),
-// and the failed locales, follow-up job, message and code when there are any.
+// and the failed locales, message and code when there are any.
 func completedOutcome(outputFiles []OutputFile, input CompleteInput) map[string]any {
 	outcome := map[string]any{"outputFiles": outputFiles}
-	addOutcomeDetails(outcome, input.FailedLocales, input.FollowUpJobID)
+	addOutcomeDetails(outcome, input.FailedLocales)
 	if input.Message != "" {
 		outcome["message"] = input.Message
 	}
@@ -164,12 +163,9 @@ func addCause(values map[string]any, cause string, counts FailureCounts) {
 	}
 }
 
-func addOutcomeDetails(outcome map[string]any, failedLocales []string, followUpJobID string) {
+func addOutcomeDetails(outcome map[string]any, failedLocales []string) {
 	if len(failedLocales) > 0 {
 		outcome["failedLocales"] = failedLocales
-	}
-	if followUpJobID != "" {
-		outcome["followUpJobId"] = followUpJobID
 	}
 }
 
@@ -189,11 +185,4 @@ func nonNilStrings(values []string) []string {
 		return []string{}
 	}
 	return values
-}
-
-func nullableString(value string) *string {
-	if value == "" {
-		return nil
-	}
-	return &value
 }

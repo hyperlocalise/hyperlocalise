@@ -65,7 +65,7 @@ func ErrorKind(err error) string {
 
 // LeftoverLocalesMessage is the message of a job that finished without every locale and has no
 // error to explain it.
-const LeftoverLocalesMessage = "the translation could not finish every locale. This is usually temporary — a retry was started."
+const LeftoverLocalesMessage = "the translation could not finish every locale. This is usually temporary — try again."
 
 // FailInput is a run failing its job.
 type FailInput struct {
@@ -78,15 +78,14 @@ type FailInput struct {
 	Cause         string
 	FailureCounts FailureCounts
 	FailedLocales []string
-	FollowUpJobID string
 }
 
 // Fail ports failTranslationJobStep: the job fails with {code, message, cause?, failureCounts?,
-// failedLocales?, followUpJobId?}, owned by its run, then Reports hears of it and job_failed is recorded. It
+// failedLocales?}, owned by its run, then Reports hears of it and job_failed is recorded. It
 // returns the failed job, or ErrNotOwned when the run no longer holds it.
 func (s *Store) Fail(ctx context.Context, input FailInput) (StoredJob, error) {
 	outcome := map[string]any{"code": input.Code, "message": input.Message}
-	addOutcomeDetails(outcome, input.FailedLocales, input.FollowUpJobID)
+	addOutcomeDetails(outcome, input.FailedLocales)
 	addCause(outcome, input.Cause, input.FailureCounts)
 	encoded, err := encodeJSON(outcome)
 	if err != nil {
@@ -122,7 +121,7 @@ func (s *Store) Fail(ctx context.Context, input FailInput) (StoredJob, error) {
 	payload := map[string]any{
 		"code":          input.Code,
 		"failedLocales": nonNilStrings(input.FailedLocales),
-		"followUpJobId": nullableString(input.FollowUpJobID),
+		"followUpJobId": nil,
 	}
 	addCause(payload, input.Cause, input.FailureCounts)
 	_ = s.RecordEvents(ctx, RecordEventsInput{

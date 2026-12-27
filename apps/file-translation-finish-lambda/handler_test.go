@@ -125,10 +125,7 @@ type fakeJobs struct {
 	completeErr error
 	completed   []joblifecycle.CompleteInput
 	failed      []joblifecycle.FailInput
-	followUps   []joblifecycle.FollowUpInput
-	followUp    *joblifecycle.FollowUp
 	events      []joblifecycle.Event
-	enqueueFail []string
 }
 
 func (j *fakeJobs) IsCancelled(context.Context, string) (bool, error) { return j.cancelled, nil }
@@ -149,32 +146,8 @@ func (j *fakeJobs) Fail(_ context.Context, in joblifecycle.FailInput) error {
 	return nil
 }
 
-func (j *fakeJobs) CreateFollowUp(_ context.Context, in joblifecycle.FollowUpInput) *joblifecycle.FollowUp {
-	j.followUps = append(j.followUps, in)
-	return j.followUp
-}
-
-func (j *fakeJobs) MarkEnqueueFailed(_ context.Context, _, _, jobID, _ string) {
-	j.enqueueFail = append(j.enqueueFail, jobID)
-}
-
 func (j *fakeJobs) RecordEvents(_ context.Context, in joblifecycle.RecordEventsInput) error {
 	j.events = append(j.events, in.Events...)
-	return nil
-}
-
-type fakeQueue struct {
-	err    error
-	groups []string
-	bodies []string
-}
-
-func (q *fakeQueue) Send(_ context.Context, group string, bodies []string) error {
-	if q.err != nil {
-		return q.err
-	}
-	q.groups = append(q.groups, group)
-	q.bodies = append(q.bodies, bodies...)
 	return nil
 }
 
@@ -184,7 +157,6 @@ type harness struct {
 	results *fakeResults
 	files   *fakeFiles
 	jobs    *fakeJobs
-	queue   *fakeQueue
 }
 
 const sourceJSON = `{"a":"Hello","b":"Goodbye"}`
@@ -227,7 +199,6 @@ func newHarness() *harness {
 		results: &fakeResults{found: true, matched: 2},
 		files:   &fakeFiles{source: sourceFile{Filename: "messages.json", ContentType: "application/json", SHA256: "abc", Content: []byte(sourceJSON)}},
 		jobs:    &fakeJobs{owns: true},
-		queue:   &fakeQueue{},
 	}
 	h.handler = &finishHandler{
 		logger:      slog.New(slog.NewJSONHandler(io.Discard, nil)),
@@ -235,10 +206,8 @@ func newHarness() *harness {
 		results:     h.results,
 		files:       h.files,
 		jobs:        h.jobs,
-		prepare:     h.queue,
 		maxReceives: defaultMaxReceives,
 		now:         time.Now,
-		newRunID:    newPipelineRunID(func() string { return "new" }),
 	}
 	return h
 }
@@ -294,7 +263,7 @@ func TestFinishCompletesWithRenderedOutputs(t *testing.T) {
 	if usage.InputTokens != 105 || usage.OutputTokens != 41 || usage.TotalTokens != 146 || usage.ModelID != "openai/gpt-test" || done.BYOK != nil {
 		t.Fatalf("usage: %+v", usage)
 	}
-	if len(done.FailedLocales) != 0 || done.Code != "" || done.FollowUpJobID != "" || len(h.jobs.followUps) != 0 {
+	if len(done.FailedLocales) != 0 || done.Code != "" {
 		t.Fatalf("leftover details on a clean job: %+v", done)
 	}
 	if !slices.Equal(h.store.marked, []string{pipeline.RunDone}) {
@@ -346,27 +315,16 @@ func TestFinishFailsWhenNoTranslationMatchesTheProjectFile(t *testing.T) {
 	}
 }
 
-func TestFinishSendsFailedLocalesToAFollowUp(t *testing.T) {
+func TestFinishCompletesWithoutAFailedLocale(t *testing.T) {
 	h := newHarness()
-	h.store.run.Plan.LocaleModels = map[string]string{"de-DE": "anthropic/claude-sonnet-4.6"}
 	h.store.progress = map[string]localeProgress{"de-DE": failedStrings(2, "model_timeout", 1)}
-	h.store.run.JobInput = jobInput{SourceLocale: "en-US", Pretranslation: map[string]any{"memoryThreshold": 90.0}}
-	h.jobs.followUp = &joblifecycle.FollowUp{JobID: "job_follow", Send: true}
 	deliver(h.handler, finishRecord(finishBody, "1"))
 
 	if len(h.files.stored) != 1 || h.files.stored[0].Locale != "fr-FR" {
 		t.Fatalf("stored: %+v", h.files.stored)
 	}
-	if len(h.jobs.followUps) != 1 || !slices.Equal(h.jobs.followUps[0].FailedLocales, []string{"de-DE"}) ||
-		h.jobs.followUps[0].Pretranslation["memoryThreshold"] != 90.0 {
-		t.Fatalf("follow-up: %+v", h.jobs.followUps)
-	}
-	if len(h.queue.bodies) != 1 || h.queue.groups[0] != "org_1" ||
-		h.queue.bodies[0] != `{"version":1,"jobId":"job_follow","runId":"ftp_new","localeModels":{"de-DE":"anthropic/claude-sonnet-4.6"}}` {
-		t.Fatalf("prepare message: %v %v", h.queue.groups, h.queue.bodies)
-	}
 	done := h.jobs.completed[0]
-	if done.FollowUpJobID != "job_follow" || !slices.Equal(done.FailedLocales, []string{"de-DE"}) ||
+	if !slices.Equal(done.FailedLocales, []string{"de-DE"}) ||
 		done.Code != joblifecycle.CodeLocaleTranslationFailed ||
 		done.Message != joblifecycle.CauseMessage("model_timeout") {
 		t.Fatalf("complete: %+v", done)
@@ -401,22 +359,18 @@ func TestFinishFailsTheJobWhenEveryLocaleFails(t *testing.T) {
 	h.store.progress = map[string]localeProgress{
 		"fr-FR": failedStrings(2, "model_timeout", 2), "de-DE": failedStrings(2, "content_filtered", 1),
 	}
-	h.jobs.followUp = &joblifecycle.FollowUp{JobID: "job_follow", Send: false}
 	deliver(h.handler, finishRecord(finishBody, "1"))
 	if len(h.jobs.completed) != 0 || len(h.jobs.failed) != 1 {
 		t.Fatalf("complete %d fail %d", len(h.jobs.completed), len(h.jobs.failed))
 	}
 	failed := h.jobs.failed[0]
-	if failed.Code != joblifecycle.CodeFileTranslationFailed || failed.FollowUpJobID != "job_follow" ||
+	if failed.Code != joblifecycle.CodeFileTranslationFailed ||
 		!slices.Equal(failed.FailedLocales, []string{"fr-FR", "de-DE"}) ||
 		failed.Message != joblifecycle.CauseMessage("model_timeout") {
 		t.Fatalf("fail: %+v", failed)
 	}
 	if failed.Cause != "model_timeout" || failed.FailureCounts["model_timeout"] != 2 || failed.FailureCounts["content_filtered"] != 1 {
 		t.Fatalf("cause: %q %v", failed.Cause, failed.FailureCounts)
-	}
-	if len(h.queue.bodies) != 0 {
-		t.Fatal("a reused follow-up that already runs is not sent again")
 	}
 	if !slices.Equal(h.store.marked, []string{pipeline.RunFailed}) {
 		t.Fatalf("run marked %v", h.store.marked)
@@ -497,11 +451,10 @@ func TestFinishRetriesThenFailsTheJobOnTheLastDelivery(t *testing.T) {
 	if len(h.jobs.failed)+len(h.store.marked) != 0 {
 		t.Fatal("nothing is failed before the last delivery")
 	}
-	h.jobs.followUp = &joblifecycle.FollowUp{JobID: "job_follow", Send: true}
 	if retry := deliver(h.handler, finishRecord(finishBody, "3")); retry {
 		t.Fatal("the last delivery is not retried")
 	}
-	if len(h.jobs.failed) != 1 || h.jobs.failed[0].Code != codeFinishFailed || h.jobs.failed[0].FollowUpJobID != "job_follow" ||
+	if len(h.jobs.failed) != 1 || h.jobs.failed[0].Code != codeFinishFailed ||
 		!slices.Equal(h.jobs.failed[0].FailedLocales, []string{"fr-FR", "de-DE"}) {
 		t.Fatalf("fail: %+v", h.jobs.failed)
 	}
@@ -529,25 +482,6 @@ type failingMarkStore struct {
 
 func (s *failingMarkStore) MarkRun(context.Context, string, string, string) error {
 	return errors.New("database down")
-}
-
-func TestFinishFollowUpSendFailure(t *testing.T) {
-	h := newHarness()
-	h.store.progress = map[string]localeProgress{"de-DE": failedStrings(2, "model_timeout", 1)}
-	h.jobs.followUp = &joblifecycle.FollowUp{JobID: "job_follow", Send: true}
-	h.queue.err = errors.New("queue down")
-	if retry := deliver(h.handler, finishRecord(finishBody, "1")); !retry {
-		t.Fatal("a lost follow-up send is retried")
-	}
-	if len(h.jobs.completed) != 0 {
-		t.Fatal("the job waits for its follow-up")
-	}
-	if retry := deliver(h.handler, finishRecord(finishBody, "3")); retry {
-		t.Fatal("the last delivery is not retried")
-	}
-	if !slices.Equal(h.jobs.enqueueFail, []string{"job_follow"}) || len(h.jobs.completed) != 1 || h.jobs.completed[0].FollowUpJobID != "" {
-		t.Fatalf("follow-up never sent: %v %+v", h.jobs.enqueueFail, h.jobs.completed)
-	}
 }
 
 func TestFinishFailsAJobWhoseSourceIsGone(t *testing.T) {

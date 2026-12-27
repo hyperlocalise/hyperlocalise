@@ -151,8 +151,6 @@ chunk_env = {
 }
 finish_env = {
     **pipeline_files_env,
-    "ACTIVITY_LOG_QUEUE_URL": f"{queue_base_url}/activity-log",
-    "FILE_TRANSLATION_PREPARE_QUEUE_URL": f"{queue_base_url}/file-translation-prepare",
     "FILE_TRANSLATION_FINISH_MAX_RECEIVES": "2",
 }
 # Compares two versions of an AI translation. It sends its own queue the parts of an eval.

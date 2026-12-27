@@ -23,8 +23,9 @@ const (
 	// a message that fails comes back this long after it was received.
 	queueRetryWait = 12 * time.Minute
 	// shortRetryWait is the wait before the second attempt when the model's errors usually pass
-	// quickly. The third attempt keeps the queue's wait, to outlast a longer outage.
-	shortRetryWait = 2 * time.Minute
+	// quickly. The first attempt already waited between its calls (chunktranslate). The third
+	// attempt keeps the queue's wait, to outlast a longer outage.
+	shortRetryWait = 30 * time.Second
 	// examplesTimeout bounds the search for similar translations, which counts towards chunkTimeout.
 	examplesTimeout    = 15 * time.Second
 	retrySoonTimeout   = 3 * time.Second

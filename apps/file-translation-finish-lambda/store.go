@@ -26,15 +26,6 @@ type runState struct {
 	JobStatus    string
 	JobRunID     string
 	JobProjectID string
-	JobInput     jobInput
-}
-
-// jobInput is the part of the job's input_payload the plan does not carry.
-type jobInput struct {
-	SourceLocale string `json:"sourceLocale"`
-	// Pretranslation is the job's changes to the project's pre-translation settings, which a
-	// follow-up job keeps.
-	Pretranslation map[string]any `json:"pretranslation"`
 }
 
 // persistRow is one finished string of a locale, as loadPipelinePersistBatch reads it.
@@ -147,20 +138,19 @@ func (s *postgresStore) Lock(ctx context.Context, jobID string) (func(), bool, e
 
 const loadRunSQL = `
 select r.job_id, r.workflow_run_id, r.status, r.organization_id::text, r.model, r.source_locale, r.plan,
-       coalesce(j.status::text, ''), coalesce(j.workflow_run_id, ''), coalesce(j.project_id, ''),
-       coalesce(j.input_payload, '{}'::jsonb)
+       coalesce(j.status::text, ''), coalesce(j.workflow_run_id, ''), coalesce(j.project_id, '')
 from file_translation_runs r
 left join jobs j on j.id = r.job_id
 where r.job_id = $1`
 
 func (s *postgresStore) LoadRun(ctx context.Context, jobID string) (runState, bool, error) {
 	var (
-		run               runState
-		planRaw, inputRaw []byte
+		run     runState
+		planRaw []byte
 	)
 	err := s.pool.QueryRow(ctx, loadRunSQL, jobID).Scan(
 		&run.JobID, &run.RunID, &run.Status, &run.OrganizationID, &run.Model, &run.SourceLocale, &planRaw,
-		&run.JobStatus, &run.JobRunID, &run.JobProjectID, &inputRaw,
+		&run.JobStatus, &run.JobRunID, &run.JobProjectID,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return runState{}, false, nil
@@ -171,8 +161,6 @@ func (s *postgresStore) LoadRun(ctx context.Context, jobID string) (runState, bo
 	if err := json.Unmarshal(planRaw, &run.Plan); err != nil {
 		return runState{}, false, fmt.Errorf("read run plan: %w", err)
 	}
-	// An input the job's schema no longer reads only loses what a follow-up keeps.
-	_ = json.Unmarshal(inputRaw, &run.JobInput)
 	return run, true, nil
 }
 

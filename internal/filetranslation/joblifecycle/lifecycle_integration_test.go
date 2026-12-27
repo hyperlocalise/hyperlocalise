@@ -220,37 +220,6 @@ func TestJobLifecycle(t *testing.T) {
 		Scan(&role, &sourceKind, &sourceJob))
 	require.Equal(t, []string{"output", "job_output", jobID}, []string{role, sourceKind, sourceJob})
 
-	followUp := store.CreateFollowUp(ctx, FollowUpInput{
-		OrganizationID: f.orgID, ParentJobID: jobID, ProjectID: f.projectID, SourceFileID: f.fileID, FileFormat: "json",
-		SourceLocale: "en-US", FailedLocales: []string{"de-DE", "de-DE"}, Metadata: map[string]string{"title": "messages"},
-	})
-	require.NotNil(t, followUp)
-	require.True(t, followUp.Send)
-	reused := store.CreateFollowUp(ctx, FollowUpInput{
-		OrganizationID: f.orgID, ParentJobID: jobID, ProjectID: f.projectID, SourceFileID: f.fileID, FileFormat: "json",
-		SourceLocale: "en-US", FailedLocales: []string{"de-DE"},
-	})
-	require.Equal(t, followUp, reused, "the queued follow-up is reused and sent again")
-	var followPayload map[string]any
-	var assignee string
-	require.NoError(t, pool.QueryRow(ctx, `select input_payload, assignee_type::text from jobs where id = $1`, followUp.JobID).Scan(&followPayload, &assignee))
-	require.Equal(t, "agent", assignee)
-	require.Equal(t, []any{"de-DE"}, followPayload["targetLocales"])
-	metadata := followPayload["metadata"].(map[string]any)
-	require.Equal(t, "1", metadata["autoRetryAttempt"])
-	require.Equal(t, jobID, metadata["parentJobId"])
-	require.Equal(t, "messages", metadata["title"])
-	require.Equal(t, "messages.json", metadata["sourceFilename"])
-	var created, reserved int
-	require.NoError(t, pool.QueryRow(ctx, `select
-        (select count(*) from job_change_events where job_id = $1 and type = 'job.created'),
-        (select count(*) from usage_events where job_id = $1 and feature_id = 'translation_jobs')`, followUp.JobID).Scan(&created, &reserved))
-	require.Equal(t, []int{1, 1}, []int{created, reserved})
-	require.Nil(t, store.CreateFollowUp(ctx, FollowUpInput{
-		OrganizationID: f.orgID, ParentJobID: followUp.JobID, ProjectID: f.projectID, SourceFileID: f.fileID, FileFormat: "json",
-		SourceLocale: "en-US", FailedLocales: []string{"de-DE"}, Metadata: map[string]string{"autoRetryAttempt": "1"},
-	}), "a follow-up gets no follow-up of its own")
-
 	_, err = store.Fail(ctx, FailInput{JobID: jobID, ProjectID: f.projectID, WorkflowRunID: "wrun_other", Code: "x", Message: "x"})
 	require.ErrorIs(t, err, ErrNotOwned)
 
@@ -258,8 +227,8 @@ func TestJobLifecycle(t *testing.T) {
 		JobID: jobID, ProjectID: f.projectID, WorkflowRunID: runID,
 		OutputFiles:   []OutputFile{{FileID: output.ID, Locale: "fr-FR", Filename: "messages.fr-FR.json"}},
 		TokenUsage:    &TokenUsage{InputTokens: 100, OutputTokens: 40, TotalTokens: 140},
-		FailedLocales: []string{"de-DE"}, FollowUpJobID: followUp.JobID,
-		Message: LeftoverLocalesMessage, Code: CodeLeftoverLocales,
+		FailedLocales: []string{"de-DE"},
+		Message:       LeftoverLocalesMessage, Code: CodeLeftoverLocales,
 	}))
 	stored, err := GetStored(ctx, pool, jobID, f.projectID)
 	require.NoError(t, err)
@@ -269,11 +238,11 @@ func TestJobLifecycle(t *testing.T) {
 	var outcome map[string]any
 	require.NoError(t, json.Unmarshal(stored.OutcomePayload, &outcome))
 	require.Equal(t, []any{"de-DE"}, outcome["failedLocales"])
-	require.Equal(t, followUp.JobID, outcome["followUpJobId"])
+	require.NotContains(t, outcome, "followUpJobId")
 	require.Equal(t, CodeLeftoverLocales, outcome["code"])
 	require.Len(t, outcome["outputFiles"], 1)
 	details := ReadFailureDetails(stored.LastError, stored.OutcomePayload)
-	require.Equal(t, FailureDetails{Reason: LeftoverLocalesMessage, FailedLocales: []string{"de-DE"}, FollowUpJobID: followUp.JobID, Code: CodeLeftoverLocales}, details)
+	require.Equal(t, FailureDetails{Reason: LeftoverLocalesMessage, FailedLocales: []string{"de-DE"}, Code: CodeLeftoverLocales}, details)
 
 	var succeededPayload map[string]any
 	require.NoError(t, pool.QueryRow(ctx, `select payload from job_events where job_id = $1 and type = 'job_succeeded'`, jobID).Scan(&succeededPayload))
@@ -310,9 +279,9 @@ func TestJobLifecycle(t *testing.T) {
 	require.Equal(t, CodeFileTranslationFailed, failedEvent["code"])
 	require.Nil(t, failedEvent["followUpJobId"])
 
-	_, err = pool.Exec(ctx, `update jobs set status = 'cancelled' where id = $1`, followUp.JobID)
+	_, err = pool.Exec(ctx, `update jobs set status = 'cancelled' where id = $1`, failJobID)
 	require.NoError(t, err)
-	cancelled, err = IsCancelled(ctx, pool, followUp.JobID)
+	cancelled, err = IsCancelled(ctx, pool, failJobID)
 	require.NoError(t, err)
 	require.True(t, cancelled)
 }

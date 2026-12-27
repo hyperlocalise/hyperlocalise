@@ -381,7 +381,7 @@ describe.skipIf(!REPORTS_ENABLED)("what a file translation job reports", () => {
 
     // @journey translate.language
     it(
-      "counts the strings a failed language did finish, and gives its next job only the rest",
+      "counts the strings a failed language did finish, and gives a next job only the rest",
       async () => {
         const page = getE2ePage();
         const file = await addSourceFile(workspace, {
@@ -391,15 +391,21 @@ describe.skipIf(!REPORTS_ENABLED)("what a file translation job reports", () => {
 
         const { jobId, job } = await runJob(file);
         expect(job.outcome.failedLocales).toEqual([GERMAN]);
-        const followUpId = job.outcome.followUpJobId!;
-        expect((await waitForFileJob(followUpId)).status).toBe("failed");
+        // Only the workflow starts another job for the language. The pipeline retries within the job.
+        const followUpId = job.outcome.followUpJobId;
+        expect(Boolean(followUpId)).toBe(!pipeline);
+        if (followUpId) {
+          expect((await waitForFileJob(followUpId)).status).toBe("failed");
+        }
 
         await expectWork(file, jobId, {
           [FRENCH]: { broken: "ai", fine: "ai" },
           [GERMAN]: { broken: null, fine: "ai" },
         });
         // The first job saved the other string, so it is not the second one's work.
-        await expectWork(file, followUpId, { [GERMAN]: { broken: null } });
+        if (followUpId) {
+          await expectWork(file, followUpId, { [GERMAN]: { broken: null } });
+        }
         // The project had four strings to translate, however many jobs tried.
         expect(await readActivity(file, { projectId: file.projectId })).toMatchObject({
           arrived: 4,
@@ -423,8 +429,10 @@ describe.skipIf(!REPORTS_ENABLED)("what a file translation job reports", () => {
           strings: { broken: "MOCK_AI_FAIL", fine: "Sign out" },
         });
         const { jobId, job } = await runJob(file, "failed");
-        // Its one automatic retry, so that nothing else runs on the file.
-        expect((await waitForFileJob(job.outcome.followUpJobId!)).status).toBe("failed");
+        // The workflow's one automatic retry, so that nothing else runs on the file.
+        if (job.outcome.followUpJobId) {
+          expect((await waitForFileJob(job.outcome.followUpJobId)).status).toBe("failed");
+        }
         await expectWork(file, jobId, { [FRENCH]: { broken: null, fine: "ai" } });
 
         await translateByHand(file, "broken", "Réparé");
