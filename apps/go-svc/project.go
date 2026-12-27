@@ -48,8 +48,8 @@ type projectAPI struct {
 	// done, also for a client that prefers an operation.
 	operations operations.Publisher
 
-	// savingWordCounts is true while word counts are saved after a progress request answered.
-	savingWordCounts atomic.Bool
+	// savingProgress is true while word counts and progress are saved after a progress request answered.
+	savingProgress atomic.Bool
 
 	testBeforeUpdateWrite func()
 	testBeforeLocaleLock  func()
