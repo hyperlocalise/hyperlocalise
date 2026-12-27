@@ -16,7 +16,7 @@ import { useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { workspaceActivityLogLinks } from "@/components/activity-log/workspace-activity-log-list";
+import { workspaceActivityLogLinks } from "@/components/activity-log/workspace-activity-log-links";
 import { Rows } from "@/components/ui/layout/rows";
 import { PageHeader } from "@/components/ui/page-header";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";

@@ -158,10 +158,7 @@ async function pickDates(page: Page, range: { from?: Date; to?: Date }) {
 
 /** The entries of the open Activity tab. */
 function activityEntries(page: Page) {
-  return page
-    .getByTestId("page-project-releases")
-    .locator("ol")
-    .getByRole("listitem");
+  return page.getByTestId("page-project-releases").locator("ol").getByRole("listitem");
 }
 
 /** What an entry says after the name of who did it. */

@@ -12,13 +12,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { ComponentProps } from "react";
 import Link from "next/link";
 
-import {
-  ActivityLogList,
-  type ActivityLogLinks,
-} from "@/packages/workspace/following-activity/activity-log-list";
+import type { ActivityLogLinks } from "@/packages/workspace/following-activity/activity-log-list";
 
 /** Where the entries of the activity log link to. Without a workspace, only to what changed. */
 export function workspaceActivityLogLinks(organizationSlug?: string): ActivityLogLinks {
@@ -39,12 +35,4 @@ export function workspaceActivityLogLinks(organizationSlug?: string): ActivityLo
         )
       : undefined,
   };
-}
-
-/** The activity log with this app's links. */
-export function WorkspaceActivityLogList({
-  organizationSlug,
-  ...props
-}: Omit<ComponentProps<typeof ActivityLogList>, "links"> & { organizationSlug?: string }) {
-  return <ActivityLogList {...props} links={workspaceActivityLogLinks(organizationSlug)} />;
 }

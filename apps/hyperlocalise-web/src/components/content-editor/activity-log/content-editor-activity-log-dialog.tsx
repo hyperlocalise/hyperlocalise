@@ -18,7 +18,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { workspaceActivityLogLinks } from "@/components/activity-log/workspace-activity-log-list";
+import { workspaceActivityLogLinks } from "@/components/activity-log/workspace-activity-log-links";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { useFailureNotice } from "@/components/ui/failure-notice";
