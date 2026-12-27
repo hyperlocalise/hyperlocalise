@@ -85,6 +85,9 @@ type actionJob struct {
 	OpenFileTask  bool
 	DetailsType   *string
 	TargetLocales []string
+	// Partial is a file job that finished without some of its languages, and that no follow-up job
+	// goes on with.
+	Partial bool
 	// ModelSource is the model source the job pinned in its input metadata, or "" for the
 	// workspace preference (joblifecycle.ModelSourceFromMetadata).
 	ModelSource string
@@ -155,13 +158,17 @@ func lockActionJob(ctx context.Context, tx pgx.Tx, scope jobScope) (actionJob, e
             `+taskStepSQL+`, coalesce(`+fileTaskSQL(false)+`, false),
             (select d.type::text from translation_job_details d where d.job_id = j.id),
             coalesce(j.input_payload->'targetLocales', '[]'::jsonb),
+            j.status = 'succeeded'
+                and exists (select 1 from translation_job_details d where d.job_id = j.id and d.type = 'file')
+                and coalesce(jsonb_path_exists(j.outcome_payload, '$.failedLocales[*]'), false)
+                and coalesce(j.outcome_payload->>'followUpJobId', '') = '',
             j.input_payload->'metadata'->>'modelSource', j.input_payload->'metadata'->>'modelProvider',
             j.input_payload->'metadata'->>'modelId', j.input_payload->'metadata'->>'languageModels'
         from jobs j
         where `+scope.where+`
         for update of j`, scope.args...).Scan(&job.ID, &job.ProjectID, &job.Kind, &job.Status, &job.OwnerUserID,
 		&job.AssigneeType, &job.CreatedBy, &job.External, &job.TaskStep, &job.OpenFileTask, &job.DetailsType, &locales,
-		&modelSource, &modelProvider, &modelID, &languageModels)
+		&job.Partial, &modelSource, &modelProvider, &modelID, &languageModels)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return actionJob{}, projectJobNotFound()
 	}
@@ -757,8 +764,9 @@ func (api *projectAPI) markJobFailed(ctx context.Context, actor projectActor, sc
 	return nil
 }
 
-// retryScopeRemaining retries only the languages of a job that did not finish. A retry without a
-// scope runs the whole job again, as installed copies of Iris expect.
+// retryScopeRemaining retries only the languages of a job that did not finish. It also takes a file
+// job that succeeded without some of its languages. A retry without a scope runs the whole job
+// again, as installed copies of Iris expect, and only takes a job that failed or never started.
 const retryScopeRemaining = "remaining"
 
 // parseRetryScope reads a retry's optional scope and reports whether it asks for the remaining
@@ -853,9 +861,22 @@ func (api *projectAPI) requeueJob(ctx context.Context, actor projectActor, scope
 	if !actor.mayManageJob(job.CreatedBy) {
 		return actionJob{}, nil, projectFailure(http.StatusForbidden, "forbidden", "Only managers or the job's creator can retry it")
 	}
-	if job.External || job.Kind != "translation" || (job.Status != "queued" && job.Status != "failed") ||
+	retryable := job.Status == "queued" || job.Status == "failed" || (remaining && job.Partial)
+	if job.External || job.Kind != "translation" || !retryable ||
 		job.ProjectID == nil || job.DetailsType == nil {
 		return actionJob{}, nil, jobActionUnavailable()
+	}
+	keepsResult := job.Partial
+	if job.Status == "queued" {
+		// Restarting a retry of the unfinished languages repeats that retry: the finished ones are
+		// neither translated and charged again, nor lost if it fails.
+		before, err := joblifecycle.ResultBeforeRetry(ctx, tx, job.ID)
+		if err != nil {
+			return actionJob{}, nil, err
+		}
+		if before != nil {
+			keepsResult, remaining = true, true
+		}
 	}
 	locales := job.TargetLocales
 	event := map[string]any{}
@@ -864,6 +885,10 @@ func (api *projectAPI) requeueJob(ctx context.Context, actor projectActor, scope
 			return actionJob{}, nil, err
 		}
 		event["targetLocales"] = locales
+	}
+	if keepsResult {
+		// If the retry fails, the job goes back to the languages it had.
+		event[joblifecycle.PreviousStatusKey] = "succeeded"
 	}
 	if !commit {
 		return job, locales, nil
@@ -922,7 +947,8 @@ func workflowNotStarted(err error) bool {
 }
 
 // failQueuedJob marks a job whose workflow did not start as failed. A job that moved on since is
-// left alone.
+// left alone. One that had succeeded before someone retried its unfinished languages is succeeded
+// again, with the files it had.
 func (api *projectAPI) failQueuedJob(ctx context.Context, actor projectActor, jobID, errorCode string) error {
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), jobFollowUpTimeout)
 	defer cancel()
@@ -931,10 +957,20 @@ func (api *projectAPI) failQueuedJob(ctx context.Context, actor projectActor, jo
 		return err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
+	const (
+		message     = "translation job queue unavailable"
+		stillQueued = `j.id = $1 and j.organization_id = $2 and j.status = 'queued' and j.workflow_run_id is null`
+	)
+	before, err := joblifecycle.ResultBeforeRetry(ctx, tx, jobID)
+	if err != nil {
+		return err
+	}
+	if before != nil {
+		return restorePartialJob(ctx, tx, actor, jobID, stillQueued, before.Outcome(errorCode, message))
+	}
 	failed, err := updateJobsTracked(ctx, tx, "", `
-            status = 'failed', last_error = 'translation job queue unavailable', completed_at = now(), updated_at = now()`,
-		`j.id = $1 and j.organization_id = $2 and j.status = 'queued' and j.workflow_run_id is null`,
-		jobID, actor.organizationID)
+            status = 'failed', last_error = '`+message+`', completed_at = now(), updated_at = now()`,
+		stillQueued, jobID, actor.organizationID)
 	if err != nil {
 		return err
 	}
@@ -949,6 +985,30 @@ func (api *projectAPI) failQueuedJob(ctx context.Context, actor projectActor, jo
 	}
 	api.publishJobActivity(ctx, actor, "job_failed", jobID, failed[0].Kind, failed[0].ProjectID,
 		map[string]any{"status": "failed", "errorCode": errorCode})
+	return nil
+}
+
+// restorePartialJob makes a job in the given state succeeded again with outcome, and commits.
+func restorePartialJob(ctx context.Context, tx pgx.Tx, actor projectActor, jobID, where string, outcome map[string]any) error {
+	encoded, err := json.Marshal(outcome)
+	if err != nil {
+		return fmt.Errorf("encode job outcome: %w", err)
+	}
+	restored, err := updateJobsTracked(ctx, tx, "", `
+            status = 'succeeded', last_error = null, outcome_payload = $3::jsonb, completed_at = now(), updated_at = now()`,
+		where, jobID, actor.organizationID, string(encoded))
+	if err != nil {
+		return err
+	}
+	if len(restored) == 0 {
+		return nil
+	}
+	if _, err := tx.Exec(ctx, `update translation_job_details set outcome_kind = 'file_result' where job_id = $1`, jobID); err != nil {
+		return fmt.Errorf("restore translation outcome: %w", err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("commit restored job: %w", err)
+	}
 	return nil
 }
 

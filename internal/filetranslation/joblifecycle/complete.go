@@ -49,7 +49,12 @@ func (s *Store) Complete(ctx context.Context, input CompleteInput) error {
 		outputFiles = []OutputFile{}
 	}
 	var organizationID string
+	var retried bool
 	err := s.inTx(ctx, func(tx pgx.Tx) error {
+		var err error
+		if retried, err = wasRetried(ctx, tx, input.JobID); err != nil {
+			return err
+		}
 		earlier, err := earlierOutputFiles(ctx, tx, input)
 		if err != nil {
 			return err
@@ -94,6 +99,11 @@ func (s *Store) Complete(ctx context.Context, input CompleteInput) error {
 	s.captureStatus(ctx, organizationID, input.JobID, "succeeded")
 
 	operationKey := "job:" + input.JobID + ":translation_jobs"
+	runKey := ""
+	if retried {
+		// An earlier run may have been charged for its tokens already.
+		runKey = input.WorkflowRunID
+	}
 	if _, err := s.CompleteAndTrackBillableUsage(ctx, s.Pool, BillableUsageInput{
 		OrganizationID:  organizationID,
 		OperationKey:    operationKey,
@@ -101,6 +111,7 @@ func (s *Store) Complete(ctx context.Context, input CompleteInput) error {
 		Unit:            "job",
 		TokenUsage:      WithBillingMetadata(input.TokenUsage, input.BYOK),
 		OtherModelUsage: input.OtherModelUsage,
+		RunKey:          runKey,
 		JobID:           input.JobID,
 		AICreditSource:  translationJobCompleteSource,
 	}); err != nil {

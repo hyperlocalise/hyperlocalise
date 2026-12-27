@@ -12,6 +12,7 @@
  */
 import type { IntlShape } from "react-intl";
 
+import { readJobFailureDetails } from "@/lib/projects/jobs/job-failure-details";
 import { isMarkableTask } from "@/lib/projects/jobs/person-task";
 import type { CustomFieldValues } from "@/packages/custom-fields/defining-fields/custom-field";
 import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
@@ -177,6 +178,23 @@ export function canRunAgentOnNativeFileJob(job: JobDetailRecord) {
 
 export function canRetryJob(job: JobDetailRecord) {
   return job.kind === "translation" && (job.status === "queued" || job.status === "failed");
+}
+
+/**
+ * How many languages a file job finished without, when they can be retried on their own. 0 when a
+ * follow-up job goes on with them. go-svc's `requeueJob` has the same rule.
+ */
+export function retryableLanguageCount(job: JobDetailRecord) {
+  if (
+    isProviderBackedJob(job) ||
+    job.kind !== "translation" ||
+    job.type !== "file" ||
+    job.status !== "succeeded"
+  ) {
+    return 0;
+  }
+  const { failedLocales, followUpJobId } = readJobFailureDetails(job);
+  return followUpJobId ? 0 : failedLocales.length;
 }
 
 function isNativeActiveJob(job: JobDetailRecord) {

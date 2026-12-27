@@ -17,6 +17,7 @@ go_library(
         "lifecycle.go",
         "locales.go",
         "provenance.go",
+        "retry.go",
         "usage.go",
     ],
     importpath = "github.com/hyperlocalise/hyperlocalise/internal/filetranslation/joblifecycle",

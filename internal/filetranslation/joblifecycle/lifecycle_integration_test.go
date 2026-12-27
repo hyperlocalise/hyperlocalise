@@ -473,3 +473,107 @@ func TestBillingChargesEachModelApart(t *testing.T) {
 	require.NoError(t, pool.QueryRow(ctx, `select (dimensions->>'input_tokens')::int from usage_events where operation_key = $1`, key).Scan(&inputTokens))
 	require.Equal(t, 25, inputTokens)
 }
+
+// partialJob is a job whose first run translated French and left German, and which someone then
+// retried for German only. retryRun holds it.
+func (f fixture) partialJob(t *testing.T, store *Store, retryRun string) (jobID string, french OutputFile) {
+	t.Helper()
+	ctx := t.Context()
+	jobID = f.seedJob(t, nil)
+	french = f.jobOutput(t, jobID, "run_1", "fr-FR")
+	_, err := store.Claim(ctx, ClaimInput{JobID: jobID, ProjectID: f.projectID, RunID: "run_1"})
+	require.NoError(t, err)
+	require.NoError(t, store.RecordEvents(ctx, RecordEventsInput{
+		JobID: jobID, WorkflowRunID: "run_1", Events: LocaleOutcomeEvents([]OutputFile{french}, []string{"de-DE"}, nil, nil),
+	}))
+	require.NoError(t, store.Complete(ctx, CompleteInput{
+		JobID: jobID, ProjectID: f.projectID, WorkflowRunID: "run_1", OutputFiles: []OutputFile{french},
+		TokenUsage: &TokenUsage{InputTokens: 100, OutputTokens: 40, TotalTokens: 140}, FailedLocales: []string{"de-DE"},
+	}))
+	// As go-svc's requeueJob does.
+	_, err = f.pool.Exec(ctx, `update jobs set status = 'queued', workflow_run_id = null, outcome_payload = null where id = $1`, jobID)
+	require.NoError(t, err)
+	_, err = f.pool.Exec(ctx, `insert into job_events (job_id, organization_id, type, payload)
+        values ($1, $2, 'job_retried', '{"targetLocales":["de-DE"],"previousStatus":"succeeded"}')`, jobID, f.orgID)
+	require.NoError(t, err)
+	_, err = store.Claim(ctx, ClaimInput{JobID: jobID, ProjectID: f.projectID, RunID: retryRun})
+	require.NoError(t, err)
+	return jobID, french
+}
+
+func (f fixture) jobOutput(t *testing.T, jobID, runID, locale string) OutputFile {
+	t.Helper()
+	filename := "messages." + locale + ".json"
+	files := &storedfile.Service{DB: f.pool, Objects: memoryRegistry(t)}
+	output, err := files.CreateJobOutput(t.Context(), storedfile.JobOutputInput{
+		OrganizationID: f.orgID, ProjectID: f.projectID, JobID: jobID, RunID: runID, Locale: locale,
+		Filename: filename, ContentType: "application/json", Content: []byte(`{}`),
+	})
+	require.NoError(t, err)
+	return OutputFile{FileID: output.ID, Locale: locale, Filename: filename}
+}
+
+func TestRetryingUnfinishedLanguagesChargesOnlyTheNewTokens(t *testing.T) {
+	pool := integrationPool(t)
+	f := seed(t, pool)
+	fake := &fakeAutumn{}
+	store := &Store{Pool: pool, Autumn: fake.client(t)}
+	jobID, french := f.partialJob(t, store, "run_2")
+	german := f.jobOutput(t, jobID, "run_2", "de-DE")
+	complete := CompleteInput{
+		JobID: jobID, ProjectID: f.projectID, WorkflowRunID: "run_2", OutputFiles: []OutputFile{german},
+		TokenUsage:      &TokenUsage{InputTokens: 10, OutputTokens: 5, TotalTokens: 15},
+		OtherModelUsage: []TokenUsage{{InputTokens: 3, OutputTokens: 4, TotalTokens: 7, ModelID: "anthropic/claude-sonnet-4.6"}},
+	}
+	require.NoError(t, store.Complete(t.Context(), complete))
+	// The message of a finished run can come again.
+	require.NoError(t, store.Complete(t.Context(), complete))
+
+	stored, err := GetStored(t.Context(), pool, jobID, f.projectID)
+	require.NoError(t, err)
+	var outcome struct {
+		OutputFiles   []OutputFile `json:"outputFiles"`
+		FailedLocales []string     `json:"failedLocales"`
+	}
+	require.NoError(t, json.Unmarshal(stored.OutcomePayload, &outcome))
+	require.Equal(t, []OutputFile{french, german}, outcome.OutputFiles)
+	require.Empty(t, outcome.FailedLocales)
+
+	rows, err := pool.Query(t.Context(), `select operation_key, quantity from usage_events where job_id = $1 and status = 'tracking_succeeded'`, jobID)
+	require.NoError(t, err)
+	quantities := map[string]int{}
+	var key string
+	var quantity int
+	_, err = pgx.ForEachRow(rows, []any{&key, &quantity}, func() error { quantities[key] = quantity; return nil })
+	require.NoError(t, err)
+	parent := "job:" + jobID + ":translation_jobs"
+	require.Equal(t, map[string]int{
+		parent:                          1,
+		parent + ":ai_tokens":           140,
+		parent + ":ai_tokens:run:run_2": 15,
+		parent + ":ai_tokens:run:run_2:gateway:anthropic/claude-sonnet-4.6": 7,
+	}, quantities)
+	require.Equal(t, 1, fake.count("/v1/balances.track"), "the job counts once")
+	require.Equal(t, 3, fake.count(tokenChargePath))
+}
+
+func TestAFailedRetryKeepsTheLanguagesTheJobHad(t *testing.T) {
+	pool := integrationPool(t)
+	f := seed(t, pool)
+	store := &Store{Pool: pool, Autumn: (&fakeAutumn{}).client(t)}
+	jobID, french := f.partialJob(t, store, "run_2")
+	// The sweeper and prepare name no languages.
+	job, err := store.Fail(t.Context(), FailInput{
+		JobID: jobID, ProjectID: f.projectID, WorkflowRunID: "run_2", Code: CodeFileTranslationFailed, Message: "it failed", Cause: "model_timeout",
+	})
+	require.NoError(t, err)
+	require.Equal(t, "succeeded", job.Status)
+	require.Equal(t, "file_result", *job.OutcomeKind)
+	require.Nil(t, job.LastError)
+	want, err := json.Marshal(map[string]any{
+		"outputFiles": []OutputFile{french}, "failedLocales": []string{"de-DE"},
+		"code": CodeFileTranslationFailed, "message": "it failed", "cause": "model_timeout",
+	})
+	require.NoError(t, err)
+	require.JSONEq(t, string(want), string(job.OutcomePayload))
+}
