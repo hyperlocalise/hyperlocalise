@@ -172,6 +172,7 @@ export async function judgeUxAuditPages(input: {
       });
       return { findings: result.output.findings, usage: result.usage };
     },
+    meter: { lineItemId: "ai.agent.tokens" },
     extractTokenUsage: extractGenerateResultTokenUsage,
     aiCreditModelId: hyperlocaliseManagedGatewayModelId,
     aiCreditCredentialSource: "gateway",

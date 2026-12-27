@@ -74,6 +74,8 @@ type irisChatStreamEvent struct {
 type irisChatUsage struct {
 	InputTokens  int `json:"inputTokens"`
 	OutputTokens int `json:"outputTokens"`
+	// details are for the usage meter. Clients never see them.
+	details irisTokenDetails
 }
 
 type irisChatStreamRequest struct {
@@ -176,6 +178,7 @@ func (api *irisGenerationAPI) chat(w http.ResponseWriter, r *http.Request) {
 			if event.Usage != nil {
 				usage.InputTokens = event.Usage.InputTokens
 				usage.OutputTokens = event.Usage.OutputTokens
+				usage.Details = event.Usage.details
 			}
 		default:
 			emittedChars += len(event.Text) + len(event.Name) + len(event.Arguments)
@@ -235,6 +238,7 @@ func (api *irisGenerationAPI) streamChat(ctx context.Context, req irisChatStream
 		Usage: &irisChatUsage{
 			InputTokens:  reply.InputTokens,
 			OutputTokens: reply.OutputTokens,
+			details:      reply.Details,
 		},
 	})
 }
@@ -254,6 +258,7 @@ func (api *irisGenerationAPI) trackChat(ctx context.Context, scope irisOrgScope,
 			Properties:   map[string]any{"feature": "iris_chat", "user_id": scope.UserID, "product_model": irisChatModelID},
 		},
 		Dimensions: dimensions,
+		Records:    irisTokenRecords(meterChatTokens, usage.usage()),
 	})
 }
 
@@ -418,6 +423,7 @@ func readIrisChatGatewayStream(body io.Reader, emit func(irisChatStreamEvent) er
 			break
 		}
 		var chunk struct {
+			ID      string `json:"id"`
 			Choices []struct {
 				Delta struct {
 					Content   *string            `json:"content"`
@@ -427,6 +433,7 @@ func readIrisChatGatewayStream(body io.Reader, emit func(irisChatStreamEvent) er
 			Usage struct {
 				PromptTokens     int `json:"prompt_tokens"`
 				CompletionTokens int `json:"completion_tokens"`
+				irisUsageDetails
 			} `json:"usage"`
 		}
 		if err := json.Unmarshal([]byte(data), &chunk); err != nil {
@@ -435,6 +442,7 @@ func readIrisChatGatewayStream(body io.Reader, emit func(irisChatStreamEvent) er
 		if chunk.Usage.PromptTokens != 0 || chunk.Usage.CompletionTokens != 0 {
 			usage.InputTokens = chunk.Usage.PromptTokens
 			usage.OutputTokens = chunk.Usage.CompletionTokens
+			usage.details = chunk.Usage.tokenDetails(chunk.ID)
 		}
 		if len(chunk.Choices) == 0 {
 			continue

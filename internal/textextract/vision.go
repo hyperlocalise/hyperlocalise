@@ -60,14 +60,13 @@ func NewOpenAIRecognizer(cfg OpenAIRecognizerConfig) (*OpenAIRecognizer, error) 
 	return &OpenAIRecognizer{client: openai.NewClient(opts...), model: strings.TrimSpace(cfg.Model), maxBytes: maxBytes}, nil
 }
 
-// Recognize sends images as image parts and PDFs as file parts. It reports whether the model ran
-// out of output tokens before the end of the document.
-func (o *OpenAIRecognizer) Recognize(ctx context.Context, media Media) (string, bool, error) {
+// Recognize sends images as image parts and PDFs as file parts.
+func (o *OpenAIRecognizer) Recognize(ctx context.Context, media Media) (Recognition, error) {
 	if len(media.Data) == 0 {
-		return "", false, ErrInvalidInput
+		return Recognition{}, ErrInvalidInput
 	}
 	if int64(len(media.Data)) > o.maxBytes {
-		return "", false, ErrTooLarge
+		return Recognition{}, ErrTooLarge
 	}
 	dataURL := "data:" + media.MediaType + ";base64," + base64.StdEncoding.EncodeToString(media.Data)
 	var part openai.ChatCompletionContentPartUnionParam
@@ -81,7 +80,7 @@ func (o *OpenAIRecognizer) Recognize(ctx context.Context, media Media) (string, 
 	case imageMediaTypes[media.MediaType]:
 		part = openai.ImageContentPart(openai.ChatCompletionContentPartImageImageURLParam{URL: dataURL, Detail: "high"})
 	default:
-		return "", false, ErrUnsupportedFormat
+		return Recognition{}, ErrUnsupportedFormat
 	}
 	resp, err := o.client.Chat.Completions.New(ctx, openai.ChatCompletionNewParams{
 		Model: openai.ChatModel(o.model),
@@ -91,23 +90,37 @@ func (o *OpenAIRecognizer) Recognize(ctx context.Context, media Media) (string, 
 		},
 	})
 	if err != nil {
-		return "", false, fmt.Errorf("vision completion: %w", err)
+		return Recognition{}, fmt.Errorf("vision completion: %w", err)
 	}
 	if len(resp.Choices) == 0 {
-		return "", false, ErrNoText
+		return Recognition{}, ErrNoText
 	}
 	choice := resp.Choices[0]
 	text := choice.Message.Content
 	switch choice.FinishReason {
 	case "length":
 		if strings.TrimSpace(text) == "" {
-			return "", false, ErrTooLarge
+			return Recognition{}, ErrTooLarge
 		}
-		return text, true, nil
+		return Recognition{Text: text, Truncated: true, Usage: o.usage(resp)}, nil
 	case "content_filter", "error":
 		// The model stopped partway, and the text it had so far comes with a 200.
-		return "", false, fmt.Errorf("vision completion is not complete (finish_reason=%s)", choice.FinishReason)
+		return Recognition{}, fmt.Errorf("vision completion is not complete (finish_reason=%s)", choice.FinishReason)
 	default:
-		return text, false, nil
+		return Recognition{Text: text, Usage: o.usage(resp)}, nil
+	}
+}
+
+func (o *OpenAIRecognizer) usage(resp *openai.ChatCompletion) *VisionUsage {
+	if resp.Usage.PromptTokens+resp.Usage.CompletionTokens == 0 {
+		return nil
+	}
+	return &VisionUsage{
+		Model:           o.model,
+		ResponseID:      resp.ID,
+		InputTokens:     resp.Usage.PromptTokens,
+		OutputTokens:    resp.Usage.CompletionTokens,
+		CachedTokens:    resp.Usage.PromptTokensDetails.CachedTokens,
+		ReasoningTokens: resp.Usage.CompletionTokensDetails.ReasoningTokens,
 	}
 }

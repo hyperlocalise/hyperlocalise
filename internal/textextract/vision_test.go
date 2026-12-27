@@ -35,6 +35,10 @@ func visionServer(t *testing.T, reply string, captured *capturedRequest) *httpte
 		_ = json.NewEncoder(w).Encode(map[string]any{
 			"id": "c1", "object": "chat.completion", "created": 1, "model": captured.Model,
 			"choices": []map[string]any{{"index": 0, "finish_reason": "stop", "message": map[string]any{"role": "assistant", "content": reply}}},
+			"usage": map[string]any{
+				"prompt_tokens": 900, "completion_tokens": 100, "total_tokens": 1000,
+				"prompt_tokens_details": map[string]any{"cached_tokens": 400}, "completion_tokens_details": map[string]any{"reasoning_tokens": 60},
+			},
 		})
 	}))
 	t.Cleanup(server.Close)
@@ -53,12 +57,15 @@ func newTestRecognizer(t *testing.T, baseURL string) *OpenAIRecognizer {
 func TestOpenAIRecognizerSendsImagePart(t *testing.T) {
 	var captured capturedRequest
 	server := visionServer(t, "Heading\n\nBody", &captured)
-	text, _, err := newTestRecognizer(t, server.URL).Recognize(context.Background(), Media{Filename: "a.png", MediaType: "image/png", Data: pngHeader})
+	got, err := newTestRecognizer(t, server.URL).Recognize(context.Background(), Media{Filename: "a.png", MediaType: "image/png", Data: pngHeader})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if text != "Heading\n\nBody" || captured.Model != "openai/gpt-5-mini" || len(captured.Messages) != 2 || captured.Messages[0].Role != "system" {
-		t.Fatalf("text %q, request %+v", text, captured)
+	if got.Text != "Heading\n\nBody" || captured.Model != "openai/gpt-5-mini" || len(captured.Messages) != 2 || captured.Messages[0].Role != "system" {
+		t.Fatalf("got %+v, request %+v", got, captured)
+	}
+	if want := (VisionUsage{Model: "openai/gpt-5-mini", ResponseID: "c1", InputTokens: 900, OutputTokens: 100, CachedTokens: 400, ReasoningTokens: 60}); got.Usage == nil || *got.Usage != want {
+		t.Fatalf("usage = %+v, want %+v", got.Usage, want)
 	}
 	user := string(captured.Messages[1].Content)
 	if !strings.Contains(user, `"type":"image_url"`) || !strings.Contains(user, "data:image/png;base64,") {
@@ -69,7 +76,7 @@ func TestOpenAIRecognizerSendsImagePart(t *testing.T) {
 func TestOpenAIRecognizerSendsPDFFilePart(t *testing.T) {
 	var captured capturedRequest
 	server := visionServer(t, "text", &captured)
-	if _, _, err := newTestRecognizer(t, server.URL).Recognize(context.Background(), Media{Filename: ".", MediaType: "application/pdf", Data: []byte("%PDF-1.4")}); err != nil {
+	if _, err := newTestRecognizer(t, server.URL).Recognize(context.Background(), Media{Filename: ".", MediaType: "application/pdf", Data: []byte("%PDF-1.4")}); err != nil {
 		t.Fatal(err)
 	}
 	user := string(captured.Messages[1].Content)
@@ -89,7 +96,7 @@ func TestOpenAIRecognizerValidation(t *testing.T) {
 		"unsupported": {MediaType: "text/plain", Data: []byte("x")},
 	} {
 		t.Run(name, func(t *testing.T) {
-			if _, _, err := recognizer.Recognize(context.Background(), media); err == nil {
+			if _, err := recognizer.Recognize(context.Background(), media); err == nil {
 				t.Fatal("expected error")
 			}
 		})

@@ -189,6 +189,8 @@ export type ContentEditorAiRecommendationInput = {
    * when the request depends on instructions, the current draft or a reason, which need an LLM.
    */
   acceptsMachineTranslation?: boolean;
+  /** Changes `sourceText`, a passage already translated, so it is billed as AI tokens. */
+  rewrite?: boolean;
   /** Our user ID, a UUID. */
   actorUserId?: string;
   key: string;

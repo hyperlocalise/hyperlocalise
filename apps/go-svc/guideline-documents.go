@@ -47,6 +47,8 @@ type guidelineDocumentAPI struct {
 	// pipes reads the documents that guidelines are linked to; nil switches linking off.
 	pipes     *pipesAPI
 	extractor *textextract.Extractor
+	// usageBilling is the flag for the new billing; nil means it is off.
+	usageBilling usageBillingFlag
 }
 
 func newGuidelineDocumentAPI(knowledge *knowledgeMemoryAPI, objects *objectstore.Registry, publisher guidelineIngestPublisher) *guidelineDocumentAPI {
@@ -500,6 +502,7 @@ func (api *guidelineDocumentAPI) sweep(w http.ResponseWriter, r *http.Request) {
 		}
 		err := api.publisher.Publish(ctx, ingest.Message{
 			Operation: ingest.OperationExtractIndex, OrganizationID: record.organizationID, DocumentID: record.ID, RevisionID: record.RevisionID,
+			Metered: usageBillingEnabled(ctx, api.usageBilling, record.organizationID),
 		})
 		if err != nil {
 			if record.Status == "failed" {
@@ -526,6 +529,7 @@ func (api *guidelineDocumentAPI) publishExtract(ctx context.Context, record guid
 	defer cancel()
 	err := api.publisher.Publish(publishCtx, ingest.Message{
 		Operation: ingest.OperationExtractIndex, OrganizationID: record.organizationID, DocumentID: record.ID, RevisionID: record.RevisionID,
+		Metered: usageBillingEnabled(publishCtx, api.usageBilling, record.organizationID),
 	})
 	if err == nil {
 		return record

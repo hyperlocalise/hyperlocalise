@@ -13,6 +13,11 @@
 import { generateText, Output, type LanguageModel } from "ai";
 import { z } from "zod";
 
+import {
+  credentialSourceForLanguageModel,
+  extractAiSdkTokenUsage,
+  trackMeterOnlyAiCall,
+} from "@/lib/billing/agent-runtime-usage";
 import { createLogger, serializeErrorForLog } from "@/lib/log";
 import type { ResolvedAgentLanguageModel } from "@/lib/providers/language-model";
 import { resolveHyperlocaliseAgentLanguageModel } from "@/lib/providers/organization-language-model";
@@ -31,6 +36,8 @@ export type EmailRequestIntent = z.infer<typeof emailRequestIntentSchema>;
 
 type CreateEmailRequestInterpreterOptions = {
   model: LanguageModel;
+  /** Called with the model's token usage once it has answered. */
+  onUsage?: (usage: unknown) => Promise<void>;
 };
 
 const maxEmailIntentSubjectChars = 500;
@@ -110,9 +117,12 @@ function buildIntentPrompt(input: { subject: string; text: string }) {
   ].join("\n");
 }
 
-export function createEmailRequestInterpreter({ model }: CreateEmailRequestInterpreterOptions) {
+export function createEmailRequestInterpreter({
+  model,
+  onUsage,
+}: CreateEmailRequestInterpreterOptions) {
   return async (input: { subject: string; text: string }) => {
-    const { output } = await generateText({
+    const { output, usage } = await generateText({
       model,
       output: Output.object({
         schema: emailRequestIntentSchema,
@@ -124,6 +134,7 @@ export function createEmailRequestInterpreter({ model }: CreateEmailRequestInter
       maxOutputTokens: maxEmailIntentOutputTokens,
     });
 
+    await onUsage?.(usage);
     return normalizeEmailRequestIntent(output);
   };
 }
@@ -143,9 +154,12 @@ function buildClarificationPrompt(input: { text: string }) {
   ].join("\n");
 }
 
-export function createClarificationInterpreter({ model }: CreateEmailRequestInterpreterOptions) {
+export function createClarificationInterpreter({
+  model,
+  onUsage,
+}: CreateEmailRequestInterpreterOptions) {
   return async (input: { text: string }) => {
-    const { output } = await generateText({
+    const { output, usage } = await generateText({
       model,
       output: Output.object({
         schema: emailRequestIntentSchema,
@@ -157,6 +171,7 @@ export function createClarificationInterpreter({ model }: CreateEmailRequestInte
       maxOutputTokens: maxEmailIntentOutputTokens,
     });
 
+    await onUsage?.(usage);
     return normalizeEmailRequestIntent(output);
   };
 }
@@ -180,7 +195,7 @@ const logger = createLogger("email-intent");
  */
 async function interpretWithWorkspaceModel(
   organizationId: string,
-  interpret: (model: ResolvedAgentLanguageModel["model"]) => Promise<EmailRequestIntent>,
+  interpret: (options: CreateEmailRequestInterpreterOptions) => Promise<EmailRequestIntent>,
 ): Promise<EmailRequestIntent> {
   let languageModel: ResolvedAgentLanguageModel;
   try {
@@ -194,7 +209,18 @@ async function interpretWithWorkspaceModel(
   }
 
   try {
-    return await interpret(languageModel.model);
+    return await interpret({
+      model: languageModel.model,
+      onUsage: (usage) =>
+        trackMeterOnlyAiCall({
+          organizationId,
+          source: "email_request_reading",
+          lineItemId: "ai.chat.tokens",
+          tokenUsage: extractAiSdkTokenUsage(usage),
+          modelId: languageModel.modelId,
+          credentialSource: credentialSourceForLanguageModel(languageModel),
+        }),
+    });
   } catch (error) {
     if (languageModel.source === "gateway") {
       throw error;
@@ -212,8 +238,8 @@ export async function interpretEmailRequest(input: {
   text: string;
   organizationId: string;
 }): Promise<EmailRequestIntent> {
-  return interpretWithWorkspaceModel(input.organizationId, (model) =>
-    createEmailRequestInterpreter({ model })({ subject: input.subject, text: input.text }),
+  return interpretWithWorkspaceModel(input.organizationId, (options) =>
+    createEmailRequestInterpreter(options)({ subject: input.subject, text: input.text }),
   );
 }
 
@@ -221,7 +247,7 @@ export async function interpretClarificationReply(input: {
   text: string;
   organizationId: string;
 }): Promise<EmailRequestIntent> {
-  return interpretWithWorkspaceModel(input.organizationId, (model) =>
-    createClarificationInterpreter({ model })({ text: input.text }),
+  return interpretWithWorkspaceModel(input.organizationId, (options) =>
+    createClarificationInterpreter(options)({ text: input.text }),
   );
 }

@@ -68,6 +68,9 @@ featureFlags:
   - slug: workspace-file-translation-pipeline
     name: File translation pipeline
     default_value: false
+  - slug: workspace-usage-billing
+    name: Usage billing
+    default_value: false
   - slug: workspace-lara-translation
     name: Lara translation
     default_value: false

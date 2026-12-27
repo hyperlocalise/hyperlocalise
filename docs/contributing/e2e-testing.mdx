@@ -59,6 +59,16 @@ The running stack uses memory. Run `make e2e-down` when you don't need it.
 
 It reads the `COPY` lines itself, so a new one needs no other change. It stops with an error at a line it can't follow, such as a `COPY` with a here-document. The hash does not cover the public image that a Dockerfile starts from: use `--rebuild` to get a newer one.
 
+### Billing tests
+
+`make e2e` also runs the [billing tests](/contributing/usage-metering#test-the-whole-way), which follow usage to the charge. They need Go, port 56379 free, and a checkout of our private billing service. Set its path once, for example in your shell profile:
+
+```bash
+export E2E_BILLING_REPO=<path to the checkout>
+```
+
+Without it, the script says that it skips them. It also leaves them out when you name test files.
+
 ### Keep builds fast
 
 A build from nothing takes 12 minutes or more. Later builds can reuse Docker's build cache: the installed packages, the Go build cache and the Turbopack cache in `.next/cache`. When you change only tests (`src/e2e/flows`, `helpers`, `fixtures`, `*.test.ts`, stories), Docker can reuse the whole `web` image, because those files are not in it. Neither are `test-results` and log files, so a test run does not cause the next build either.

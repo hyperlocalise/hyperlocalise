@@ -214,6 +214,7 @@ func (h *finishHandler) finish(ctx context.Context, log *slog.Logger, run runSta
 		TokenUsage:      &usages[0],
 		OtherModelUsage: usages[1:],
 		FailedLocales:   leftoverLocales,
+		Metered:         run.Plan.Metered,
 	}
 	if len(leftoverLocales) > 0 {
 		complete.Message, complete.Code = leftoverDetails(leftover, detection)

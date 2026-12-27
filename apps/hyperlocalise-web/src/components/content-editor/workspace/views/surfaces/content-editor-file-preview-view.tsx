@@ -203,6 +203,7 @@ const ContentEditorFilePreviewView = observer(function ContentEditorFilePreviewV
                   },
                   input.selectedText,
                   { ...selectedSegmentIntelligence, agentContext: originalContext },
+                  { rewrite: input.rewrite },
                 );
                 return { suggestion: result.aiSuggestion, reasoning: result.aiReasoning ?? "" };
               },

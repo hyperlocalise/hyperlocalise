@@ -14,7 +14,8 @@
 #   scripts/e2e.sh down                                  # only remove the stack and its data
 #
 # Test paths are relative to apps/hyperlocalise-web. --base is ecr when
-# E2E_BASE_IMAGE_REGISTRY is set, else public. Guide: docs/contributing/e2e-testing.mdx.
+# E2E_BASE_IMAGE_REGISTRY is set, else public. A run of every test includes the billing tests when
+# E2E_BILLING_REPO is a checkout of the billing service. Guide: docs/contributing/e2e-testing.mdx.
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -42,7 +43,7 @@ for arg in "$@"; do
         --keep) ;; # What it did is now the default.
         --base=public | --base=ecr) base="${arg#--base=}" ;;
         -h | --help)
-            sed -n '2,17p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+            sed -n '2,18p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
             exit 0
             ;;
         -*)
@@ -53,6 +54,15 @@ for arg in "$@"; do
         *) tests+=("$arg") ;;
     esac
 done
+
+# A wrong path stops here, not after the browser tests.
+billing_repo=
+if [[ $only_remove -eq 0 && -n "${E2E_BILLING_REPO:-}" ]]; then
+    if ! billing_repo="$(cd "$E2E_BILLING_REPO" && pwd)"; then
+        echo "E2E_BILLING_REPO is not a directory: $E2E_BILLING_REPO" >&2
+        exit 2
+    fi
+fi
 
 if [[ $build -eq 0 && $rebuild -eq 1 ]]; then
     echo "--no-build and --rebuild cannot be used together" >&2
@@ -263,4 +273,19 @@ start_step "Installing the Playwright browser"
 vp run e2e:install ${E2E_BROWSER:+"$E2E_BROWSER"}
 
 start_step "Running the e2e tests"
-vp run test:e2e "${tests[@]+"${tests[@]}"}"
+status=0
+vp run test:e2e "${tests[@]+"${tests[@]}"}" || status=$?
+
+# The billing tests start the billing service and a go-svc of their own, and use only the stack's
+# Postgres and Valkey. They also run when a browser test failed.
+if [[ ${#tests[@]} -eq 0 ]]; then
+    if [[ -n $billing_repo ]]; then
+        start_step "Running the billing tests"
+        DATABASE_URL="postgres://hyperlocalise:hyperlocalise@127.0.0.1:55432/hyperlocalise?sslmode=disable" \
+            VALKEY_URL="redis://127.0.0.1:56379" \
+            make -C "$billing_repo" e2e open="$repo_root" || status=$?
+    else
+        echo "==> Skipping the billing tests: E2E_BILLING_REPO is not set"
+    fi
+fi
+exit "$status"
