@@ -33,6 +33,7 @@ import {
   withDuePeriod,
   type JobPlanFilter,
 } from "@/packages/jobs/tracking-jobs/job-plan-filter";
+import { isJobSortColumn } from "@/packages/jobs/tracking-jobs/job-sort";
 import { JOB_STATUS_FILTERS, type JobStatusFilter } from "@/packages/jobs/tracking-jobs/job-status";
 import type { MyJobsTab } from "@/packages/jobs/tracking-jobs/my-jobs-sections";
 
@@ -51,7 +52,7 @@ const AVAILABLE_PARAM = "available";
 const SOURCE_PARAM = "source";
 /** Each `<field ID>:<value>`, with commas between them. Neither holds a comma. */
 const FIELDS_PARAM = "fields";
-/** The table only: the custom field it is sorted by, with a minus for descending. */
+/** A column of the list, or for the table a custom field, with a minus for descending. */
 const SORT_PARAM = "sort";
 /** The table only: the custom field its rows are grouped by. */
 const GROUP_PARAM = "group";
@@ -71,6 +72,7 @@ export type JobsListUrlState = {
   source?: JobsSource;
   /** Only jobs with these values of the workspace's own fields. */
   fieldFilters?: readonly FieldFilter[];
+  /** By a column of the list (`JobSortColumn`), or by a field, which only the table shows. */
   fieldSort?: FieldSort;
   groupFieldId?: string;
   /** Only jobs in these languages, that these people have, and due then. */
@@ -123,7 +125,7 @@ export function parseJobsListSearchParams(searchParams: URLSearchParams): JobsLi
   const tab = searchParams.get(MY_JOBS_TAB_PARAM);
   const source = searchParams.get(SOURCE_PARAM);
   const fieldFilters = parseFieldFilters(searchParams.get(FIELDS_PARAM));
-  const fieldSort = readFieldSort(searchParams.get(SORT_PARAM));
+  const fieldSort = readFieldSort(searchParams.get(SORT_PARAM), isJobSortColumn);
   const groupFieldId = searchParams.get(GROUP_PARAM);
   const plan = parsePlan(searchParams);
   return {

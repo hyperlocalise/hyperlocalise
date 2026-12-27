@@ -63,6 +63,7 @@ import {
   getJobTargetLocaleIds,
 } from "./job-row";
 import { JOB_LIST_TABLE_ID } from "@/packages/jobs/tracking-jobs/job-list";
+import { isJobSortColumn } from "@/packages/jobs/tracking-jobs/job-sort";
 import { JobsLoadError } from "@/packages/jobs/tracking-jobs/jobs-section";
 import { JobsPageView } from "./jobs-page-view";
 import { jobsPageContentMessages } from "./jobs-page-content.messages";
@@ -79,6 +80,7 @@ import {
   toJobRows,
   toNativeJobRows,
   fieldQueryParams,
+  sameJobsInAnotherOrder,
   planQueryParams,
   type JobFieldQuery,
   type JobPlanQuery,
@@ -281,16 +283,19 @@ export const JobsPageContent = observer(function JobsPageContent({
   const knownField = (fieldId: string) =>
     fieldTable.customFields.query.isError || fieldTable.fields.some(({ id }) => id === fieldId);
   const { sort } = pageStore.tableView;
+  const sortsByColumn = isJobSortColumn(sort?.fieldId);
+  // Only the table shows a sort by a field, and the board has an order of its own.
+  const showsSort = pageStore.viewMode === "table" || (sortsByColumn && !pageStore.isBoardView);
   const jobFields: JobFieldQuery | undefined =
     scope === "personal"
       ? undefined
       : {
           filters: pageStore.fieldFilters.filter(({ fieldId }) => knownField(fieldId)),
-          sort: pageStore.viewMode === "table" && sort && knownField(sort.fieldId) ? sort : null,
+          sort: showsSort && sort && (sortsByColumn || knownField(sort.fieldId)) ? sort : null,
         };
   const waitsForFields =
     fieldTable.customFields.query.isLoading &&
-    (pageStore.fieldFilters.length > 0 || (pageStore.viewMode === "table" && sort !== null));
+    (pageStore.fieldFilters.length > 0 || (showsSort && sort !== null && !sortsByColumn));
   const now = useNow();
   const timeZone = displayTimeZone(intl);
   // My jobs has the reader's own work, so it takes no filter by person.
@@ -308,6 +313,9 @@ export const JobsPageContent = observer(function JobsPageContent({
 
   const nativeJobsQuery = useQuery({
     queryKey: nativeJobsQueryKey,
+    // The jobs already here are put in the new order at once, while the service looks for others.
+    placeholderData: (jobs, query) =>
+      sameJobsInAnotherOrder(query?.queryKey, nativeJobsQueryKey) ? jobs : undefined,
     enabled:
       !isVendor &&
       !isProviderProjectScope &&

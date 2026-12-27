@@ -12,10 +12,11 @@
  */
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect } from "storybook/test";
+import { expect, waitFor } from "storybook/test";
 
 import { Rows } from "@/components/ui/layout/rows";
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
+import type { TableSort } from "@/components/ui/table-column-layout";
 
 import { JobList } from "./job-list";
 import {
@@ -72,6 +73,42 @@ export const Selectable: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("checkbox", { name: "Select all jobs, Today" }));
     await expect(canvas.getByRole("checkbox", { name: "Select Pricing page" })).toBeChecked();
+  },
+};
+
+/**
+ * With `onSortChange`, the headings sort. By another column than Updated the jobs are one list, not
+ * one for each day.
+ */
+export const Sorted: Story = {
+  render: function SortableJobList(args) {
+    const [sort, setSort] = useState<TableSort | null>({ columnId: "due", descending: false });
+    return <JobList {...args} sort={sort} onSortChange={setSort} />;
+  },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const names = () =>
+      [...canvasElement.querySelectorAll("tbody th a")].map((link) => link.textContent);
+    const heading = (name: string) => canvas.getByRole("columnheader", { name });
+    const today = () => canvas.queryByRole("button", { name: /Today/ });
+    await expect(names().slice(0, 2)).toEqual(["Legal terms", "Pricing page"]);
+    await expect(names().at(-1)).toBe("Onboarding emails");
+    await expect(heading("Due")).toHaveAttribute("aria-sort", "ascending");
+    await expect(today()).not.toBeInTheDocument();
+
+    // What needs work first, then the other way round, then the days again.
+    const status = canvas.getByRole("button", { name: "Status" });
+    await userEvent.click(status);
+    await waitFor(() => expect(names()[0]).toBe("Pricing page"));
+    await userEvent.click(status);
+    await waitFor(() => expect(names()[0]).toBe("Onboarding emails"));
+    await userEvent.click(status);
+    await waitFor(() => expect(today()).toBeInTheDocument());
+    await expect(heading("Updated")).toHaveAttribute("aria-sort", "descending");
+
+    // The days turn around with their jobs.
+    await userEvent.click(canvas.getByRole("button", { name: "Updated" }));
+    await waitFor(() => expect(names()[0]).toBe("Legal terms"));
+    await expect(today()).toBeInTheDocument();
   },
 };
 

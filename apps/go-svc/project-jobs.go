@@ -43,7 +43,7 @@ type jobListQuery struct {
 	// One pattern per typed word (name-search.go). Empty without a search.
 	namePatterns []string
 	fields       []jobFieldFilter
-	sortField    *jobFieldSort
+	sort         *jobSort
 	plan         jobPlanFilter
 }
 
@@ -90,8 +90,8 @@ func parseJobListQuery(values url.Values) (jobListQuery, error) {
 	if query.fields, ok = parseJobFieldFilters(values["field"]); !ok {
 		issues = append(issues, jobQueryIssue{Path: []any{"field"}, Message: "Expected a field id and a value, as <id>:<value>"})
 	}
-	if query.sortField, ok = parseJobFieldSort(values.Get("sortField")); !ok {
-		issues = append(issues, jobQueryIssue{Path: []any{"sortField"}, Message: "Expected a field id"})
+	if query.sort, ok = parseJobSort(values.Get("sortField")); !ok {
+		issues = append(issues, jobQueryIssue{Path: []any{"sortField"}, Message: "Expected a column or a field id"})
 	}
 	plan, planIssues := parseJobPlanFilter(values)
 	query.plan = plan
@@ -479,11 +479,15 @@ func jobListConditions(actor projectActor, query jobListQuery, args []any, now t
 
 // jobListOrder is the order the query asks for, with any parameter it needs added to args.
 func jobListOrder(actor projectActor, query jobListQuery, args []any) (string, []any) {
-	if query.sortField == nil || actor.isVendor() {
+	// Left out for a vendor, whose lists are not sorted: the order would tell what they may not read.
+	if query.sort == nil || actor.isVendor() {
 		return jobListOrderSQL(query.triage), args
 	}
-	args = append(args, query.sortField.fieldID)
-	return query.sortField.orderSQL(len(args)), args
+	if query.sort.column != "" {
+		return query.sort.columnOrderSQL(), args
+	}
+	args = append(args, query.sort.fieldID)
+	return query.sort.fieldOrderSQL(len(args)), args
 }
 
 func jobListOrderSQL(triage bool) string {

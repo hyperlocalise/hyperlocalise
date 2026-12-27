@@ -57,24 +57,6 @@ func parseJobFieldFilters(raw []string) ([]jobFieldFilter, bool) {
 	return filters, true
 }
 
-// jobFieldSort orders a jobs list by one field: `sortField=<field id>`, with a `-` before it for
-// the other way round.
-type jobFieldSort struct {
-	fieldID    string
-	descending bool
-}
-
-func parseJobFieldSort(raw string) (*jobFieldSort, bool) {
-	if raw == "" {
-		return nil, true
-	}
-	id, descending := strings.CutPrefix(raw, "-")
-	if !isUUID36(id) {
-		return nil, false
-	}
-	return &jobFieldSort{fieldID: id, descending: descending}, true
-}
-
 // sql matches jobs (aliased j) by the filter, with its parameters at the given places.
 func (f jobFieldFilter) sql(fieldParam, valuesParam int) string {
 	value := fmt.Sprintf(`exists (select 1 from job_custom_field_values fv
@@ -86,23 +68,6 @@ func (f jobFieldFilter) sql(fieldParam, valuesParam int) string {
 	}
 	return "(" + value + fmt.Sprintf(` or not exists (select 1 from job_custom_field_values fv
                 where fv.job_id = j.id and fv.field_id = $%d::uuid))`, fieldParam)
-}
-
-// orderSQL orders jobs (aliased j) by the field: numbers by amount, choices in their list's order,
-// the rest as text. Jobs without a value stay last either way.
-func (s jobFieldSort) orderSQL(fieldParam int) string {
-	direction := "asc"
-	if s.descending {
-		direction = "desc"
-	}
-	from := fmt.Sprintf(` from job_custom_field_values fv where fv.job_id = j.id and fv.field_id = $%d::uuid)`, fieldParam)
-	return `(select case jsonb_typeof(fv.value)
-                when 'number' then (fv.value #>> '{}')::numeric
-                when 'boolean' then (fv.value = 'true'::jsonb)::int
-                else (select min(o.position) from custom_field_options o
-                    where o.field_id = fv.field_id and fv.value ? o.id::text) end` + from + " " + direction + ` nulls last,
-            (select lower(fv.value #>> '{}')` + from + " " + direction + ` nulls last,
-            ` + jobListOrderSQL(false)
 }
 
 // attachJobCustomFields gives each job its values. A vendor's jobs lose them again in
