@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { LANGUAGES_COLUMN_SIZE } from "@/components/ui/table-column-layout";
 import type { ReactNode } from "react";
 import { useIntl } from "react-intl";
 
@@ -130,14 +131,13 @@ export function useDictionariesTableColumns(
     {
       id: "locales",
       label: intl.formatMessage(dictionariesTableMessages.localesColumn),
-      width: "wide",
+      ...LANGUAGES_COLUMN_SIZE,
       kind: "number",
       sortValue: (dictionary) => dictionary.locales?.length ?? 0,
       cell: (dictionary) => (
         <LanguageList
           locales={dictionary.locales ?? []}
-          show="code"
-          limit={LIST_CHIPS}
+          collapses
           empty={intl.formatMessage(dictionariesTableMessages.noLocales)}
         />
       ),

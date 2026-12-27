@@ -90,6 +90,93 @@ export const trackedJobs: TrackedJob[] = [
   }),
 ];
 
+const TWELVE_LOCALES = [
+  "zh-Hant-TW",
+  "pt-BR",
+  "es-419",
+  "ar",
+  "ca",
+  "zh-Hans-CN",
+  "sr-Latn-RS",
+  "fil-PH",
+  "de-CH",
+  "vi-VN",
+  "th-TH",
+  "he-IL",
+];
+
+/** Names, languages and counts that real workspaces have, at their worst. For stories. */
+export const worstCaseJobs: TrackedJob[] = [
+  trackedJob({
+    id: "job-201",
+    name: "Q3-launch_homepage-hero-banner_final_v12_approved-by-legal_2026-06-15T09-30.xliff",
+    taskId: "9f8e7d6c-5b4a-4c3d-8e2f-1a0b9c8d7e6f",
+    status: "waiting_for_review",
+    statusLabel: "Waiting for review",
+    urgent: true,
+    projectName: "Northwind Industries customer onboarding and lifecycle emails",
+    source: {
+      name: "Smartling",
+      mark: <FolderIcon />,
+      label: "Smartling",
+    },
+    locales: TWELVE_LOCALES,
+    dueDate: "2025-12-31T23:30:00-08:00",
+    assigneeNames: [
+      "Aleksandra Wiśniewska-Kowalczyk",
+      "Jo",
+      "🦊 Fox",
+      "نور الهدى عبد الرحمن",
+      "Đặng Thị Ngọc Hân",
+    ],
+    editorHref: "#job-201-editor",
+  }),
+  trackedJob({
+    id: "job-202",
+    name: "J",
+    kind: "review",
+    taskId: "1",
+    urgentFileCount: 1284,
+    projectName: null,
+    locales: ["ja"],
+    assigneeNames: ["J"],
+    editorHref: "#job-202-editor",
+  }),
+  trackedJob({
+    id: "job-203",
+    name: "إعدادات الإشعارات والخصوصية للتطبيق على الهاتف المحمول، الإصدار ٤.٢",
+    status: "failed",
+    statusLabel: "Failed",
+    projectName: "متجر",
+    failureReason:
+      "The provider answered 429 Too Many Requests for https://example.com/v1/projects/q3-launch/strings?locale=zh-Hant-TW&page=48",
+    unfinishedLocales: "Unfinished: Chinese (Traditional, Taiwan), Portuguese (Brazil)",
+    locales: ["zh-Hant-TW", "sr-Latn-RS"],
+  }),
+  trackedJob({
+    id: "job-204",
+    name: "Benachrichtigungseinstellungen",
+    status: "archived_by_provider",
+    statusLabel: null,
+    locales: [],
+    updatedAt: "",
+  }),
+  trackedJob({
+    id: "job-205",
+    name: "<b>Terms</b> &amp; conditions **2026**",
+    isAgent: true,
+    locales: ["es-419", "en-001", "ca"],
+    updatedAt: "2023-01-02T15:00:00.000Z",
+  }),
+];
+
+/** As many jobs as "Load more" can reach in a busy workspace. */
+export const manyJobs: TrackedJob[] = Array.from({ length: 1000 }, (_, index) => ({
+  ...trackedJobs[index % trackedJobs.length]!,
+  id: `job-${index + 1000}`,
+  locales: TWELVE_LOCALES.slice(0, (index % 12) + 1),
+}));
+
 /** Plain links, where the app has its own router's. */
 export const renderStoryJobLink: JobLinkRenderer = ({
   href,

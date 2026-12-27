@@ -37,7 +37,7 @@ import {
   TableColumnWidths,
   useTableColumnControls,
 } from "@/components/ui/table-column-head";
-import { TABLE_COLUMN_REM, tableColumnWidths } from "@/components/ui/table-column-layout";
+import { tableColumnWidths } from "@/components/ui/table-column-layout";
 import { Text } from "@/components/ui/typography";
 import { TableRowSizeProvider } from "@/components/ui/use-table-layout";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
@@ -124,7 +124,9 @@ export function FieldTable<T extends FieldTableRow>({
       onViewChange({ sort: sort && { fieldId: sort.columnId, descending: sort.descending } }),
   });
   const { shown } = controls;
-  const widths = tableColumnWidths(shown, table.layout.widths);
+  const widths = tableColumnWidths(shown, table.layout.widths, {
+    hasCheckbox: selection !== undefined,
+  });
 
   // A new column is often past the edge, so the table moves to it. It stays where it is when a field
   // that somebody else added arrives, or when people come back to the table.
@@ -152,7 +154,7 @@ export function FieldTable<T extends FieldTableRow>({
           aria-label={label}
           layout="fixed"
           density={table.rowSize === "compact" ? "one-line" : "two-lines"}
-          minWidth={{ rem: widths.total + (selection ? TABLE_COLUMN_REM.icon : 0) }}
+          minWidth={{ rem: widths.total }}
           stickyFirstColumn={selection ? "after-checkbox" : true}
           stickyOn="all"
           scrollRef={scroller}

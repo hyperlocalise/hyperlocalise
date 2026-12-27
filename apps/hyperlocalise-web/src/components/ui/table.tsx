@@ -407,6 +407,35 @@ export type TableProps = TableElementProps<"table"> & {
   busy?: boolean;
 };
 
+const REFLOW_END_MS = 100;
+
+/**
+ * Marks the table while its width moves, such as while the menu glides open, so that parts that
+ * come and go with the width can fade. A width that changes at once, as from the keyboard, is
+ * already in place before the mark is, so nothing fades.
+ */
+function useReflowMark(ref: React.RefObject<HTMLDivElement | null>, isFluid: boolean) {
+  React.useEffect(() => {
+    const element = ref.current;
+    if (!element || !isFluid || typeof ResizeObserver === "undefined") return;
+    let width = element.offsetWidth;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const observer = new ResizeObserver(() => {
+      if (element.offsetWidth === width) return;
+      width = element.offsetWidth;
+      element.dataset.reflowing = "";
+      clearTimeout(timer);
+      timer = setTimeout(() => delete element.dataset.reflowing, REFLOW_END_MS);
+    });
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+      clearTimeout(timer);
+      delete element.dataset.reflowing;
+    };
+  }, [ref, isFluid]);
+}
+
 /**
  * Rows of values under column names, for comparing. For records in groups that load on their own, use
  * `GroupedTable`. For rows with one or two values, use `List`.
@@ -432,6 +461,7 @@ function Table({
   const containerRef = scrollRef ?? ownRef;
   const overflows = useOverflows(containerRef);
   useMoreAtEnd(containerRef, stickyFirstColumn !== false);
+  useReflowMark(containerRef, typeof minWidth !== "string");
   const stickyColumn = stickyFirstColumn === "after-checkbox" ? "second" : "first";
   const stickyEverywhere = stickyFirstColumn !== false && stickyOn === "all";
   const stickyAbovePhones = stickyFirstColumn !== false && stickyOn === "above-phones";
@@ -453,6 +483,8 @@ function Table({
           "relative w-full overflow-auto outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
           FRAME_CLASS_NAMES[frame],
           MAX_HEIGHT_CLASS_NAMES[maxHeight],
+          // Its columns follow its width: see `tableColumnWidths`.
+          typeof minWidth !== "string" && "[container-type:inline-size]",
           stickyOnPhones && STICKY_FIRST_COLUMN_CLASS_NAMES.container,
           stickyEverywhere && STICKY_AT_EVERY_WIDTH_CLASS_NAMES.container,
           stickyLastColumn && STICKY_LAST_COLUMN_CLASS_NAMES.container,

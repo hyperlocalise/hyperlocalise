@@ -172,7 +172,8 @@ describe("ProjectsTable", () => {
     );
     expect(screen.getByText("15 projects")).toBeInTheDocument();
     const row = screen.getByRole("link", { name: "Hyperlocalise Web" }).closest("tr")!;
-    expect(within(row).getByRole("cell", { name: /Vietnamese.*French$/ })).toBeInTheDocument();
+    // The count is hidden with CSS while there is room for both.
+    expect(within(row).getByRole("cell", { name: /^Vietnamese French/ })).toBeInTheDocument();
     // One under the name on phones and one in its own column on computers. CSS shows only one.
     const jobLinks = within(row).getAllByRole("link", { name: "3 jobs" });
     expect(jobLinks).toHaveLength(2);

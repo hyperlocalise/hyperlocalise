@@ -35,6 +35,13 @@ export type ArrangedColumn = {
   primary?: boolean;
   /** Has buttons rather than a value. It comes last and can't be moved, hidden or resized. */
   actions?: boolean;
+  /**
+   * How narrow the column gets when the list has less room, in rem. Only for what still reads well
+   * then, such as languages in a `ChipStack` or a name. Without it, the column keeps its width.
+   */
+  minRem?: number;
+  /** How wide it gets when there is room to spare, in rem, to show more. */
+  maxRem?: number;
 };
 
 export const TABLE_COLUMN_MIN_WIDTH = 72;
@@ -163,28 +170,68 @@ export const TABLE_COLUMN_REM = {
   wide: 14,
 } as const;
 
+/** A column of languages, with a `LanguageList` that `collapses`. */
+export const LANGUAGES_COLUMN_SIZE = { width: "medium", minRem: 8.25, maxRem: 18 } as const;
+
 /** Beside its name, a row can show its second line. */
 const NAME_REM = 20;
+/** Once the other columns are as narrow as they get, the name gives way too. */
+const NAME_MIN_REM = 12;
+/** Room that the name takes before a column with a `maxRem` grows. */
+const NAME_SPARE_REM = 10;
+const NAME_SHARE = 0.7;
 
-/** The width of each column that people can resize, in rem. */
+type SizedTableColumn = ArrangedColumn & { width?: keyof typeof TABLE_COLUMN_REM };
+
+const round = (value: number) => Math.round(value * 10_000) / 10_000;
+
+/**
+ * The width of each column, in CSS. Columns with a `minRem` give way first, all at once, and then the
+ * name. They follow the width of the list (`cqi`), so nothing has to be measured. A column that
+ * people resized keeps that width, and the others don't move while they drag it.
+ */
 export function tableColumnWidths(
-  columns: readonly (ArrangedColumn & { width?: keyof typeof TABLE_COLUMN_REM })[],
+  columns: readonly SizedTableColumn[],
   widths: TableColumnLayout["widths"],
+  { hasCheckbox = false }: { hasCheckbox?: boolean } = {},
 ) {
-  const rems = columns.map(({ id, width = "fill", primary }) =>
-    widths[id] !== undefined
-      ? widths[id] / 16
-      : width === "fill" && primary
-        ? NAME_REM
-        : TABLE_COLUMN_REM[width],
-  );
+  const sized = columns.map(({ id, width = "fill", primary, minRem, maxRem }) => {
+    const full = width === "fill" && primary ? NAME_REM : TABLE_COLUMN_REM[width];
+    return {
+      full,
+      min: primary ? full : (minRem ?? full),
+      max: maxRem ?? full,
+      own: widths[id] === undefined ? undefined : widths[id] / 16,
+    };
+  });
+  const checkbox = hasCheckbox ? TABLE_COLUMN_REM.icon : 0;
+  const sum = (values: readonly number[]) => round(values.reduce((all, value) => all + value, 0));
+  const narrowest = checkbox + sum(sized.map(({ min }) => min));
+  const give = sum(sized.map(({ full, min }) => full - min));
+  const grownFrom = narrowest + give + NAME_SPARE_REM;
+
+  const css = sized.map(({ full, min, max, own }) => {
+    if (own !== undefined) return `${own}rem`;
+    const base =
+      full === min
+        ? `${full}rem`
+        : `clamp(${min}rem, ${min}rem + (100cqi - ${narrowest}rem) * ${round((full - min) / give)}, ${full}rem)`;
+    return full === max
+      ? base
+      : `calc(${base} + clamp(0rem, (100cqi - ${grownFrom}rem) * ${round(1 - NAME_SHARE)}, ${round(max - full)}rem))`;
+  });
   // The name takes the room that is left, until somebody resizes a column.
   const nameFills = columns.some(({ id, primary }) => primary && widths[id] === undefined);
   return {
-    total: rems.reduce((sum, rem) => sum + rem, 0),
+    /** The narrowest that the table gets, in rem. Below it, the list scrolls sideways. */
+    total:
+      checkbox +
+      sum(
+        sized.map(({ min, own }, index) => own ?? (columns[index]!.primary ? NAME_MIN_REM : min)),
+      ),
     columns: columns.map(({ id, primary, actions }, index) => ({
       id,
-      rem: (primary && nameFills) || (actions && !nameFills) ? undefined : rems[index],
+      width: (primary && nameFills) || (actions && !nameFills) ? undefined : css[index],
     })),
     /** Nothing takes the room that is left, so an empty column does. */
     needsFiller: !nameFills && !columns.some(({ actions }) => actions),

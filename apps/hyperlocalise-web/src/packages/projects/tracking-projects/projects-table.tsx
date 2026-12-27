@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { NoValue } from "@/components/ui/no-value";
 import { createContext, use, useMemo, type ReactNode } from "react";
 import {
   ArrowSquareOutIcon,
@@ -61,6 +62,7 @@ import {
   tableColumnWidths,
   type TABLE_COLUMN_REM,
   type TableSort,
+  LANGUAGES_COLUMN_SIZE,
 } from "@/components/ui/table-column-layout";
 import {
   TableRowSizeProvider,
@@ -206,7 +208,7 @@ function ProjectRow({
     languages: (
       <Tooltip>
         <TooltipTrigger render={<Box display="flex" minWidth="0" />}>
-          <LanguageList locales={project.targetLocales} show="code" limit={2} />
+          <LanguageList locales={project.targetLocales} collapses empty={<NoValue />} />
         </TooltipTrigger>
         <TooltipContent>
           <LanguageRoute source={project.sourceLocale} targets={project.targetLocales} />
@@ -321,6 +323,7 @@ function ProjectRow({
           <TableRowHeader key={column.id}>
             <Box data-column-content={column.id} minWidth="0">
               <RowName
+                fullName={project.name}
                 leading={
                   <ProjectAvatar
                     project={project}
@@ -420,7 +423,7 @@ export function useProjectsTableColumns({
         id: "languages",
         label: intl.formatMessage(projectsTableMessages.localesLabel),
         kind: "number",
-        width: "medium",
+        ...LANGUAGES_COLUMN_SIZE,
       },
       {
         id: "openJobs",

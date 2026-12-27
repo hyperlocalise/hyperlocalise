@@ -89,6 +89,10 @@ export type GroupedTableColumn<T> = {
   align?: GroupedTableAlign;
   /** Defaults to `fill`. */
   width?: GroupedTableWidth;
+  /** With `table`: how narrow it gets, in rem. See `ArrangedColumn`. */
+  minRem?: number;
+  /** With `table`: how wide it gets when there is room to spare, in rem. */
+  maxRem?: number;
   /** Defaults to `truncate`. */
   overflow?: GroupedTableOverflow;
   /** Uses tabular figures and aligns to the end unless `align` says otherwise. */

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { LANGUAGES_COLUMN_SIZE } from "@/components/ui/table-column-layout";
 import type { ReactElement, ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -146,14 +147,13 @@ export function useTranslationMemoriesTableColumns(
     {
       id: "languages",
       label: intl.formatMessage(translationMemoriesTableMessages.languagesColumn),
-      width: "wide",
+      ...LANGUAGES_COLUMN_SIZE,
       kind: "number",
       sortValue: (memory) => memory.localeCoverage.length,
       cell: (memory) => (
         <LanguageList
           locales={memory.localeCoverage}
-          show="code"
-          limit={2}
+          collapses
           empty={<FormattedMessage {...translationMemoriesTableMessages.noLocalesListed} />}
         />
       ),

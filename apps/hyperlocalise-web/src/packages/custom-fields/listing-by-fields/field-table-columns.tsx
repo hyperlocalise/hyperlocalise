@@ -15,7 +15,11 @@
 import type { ReactNode } from "react";
 
 import type { TableControlledColumn } from "@/components/ui/table-column-head";
-import type { TableColumnKind, TABLE_COLUMN_REM } from "@/components/ui/table-column-layout";
+import type {
+  ArrangedColumn,
+  TableColumnKind,
+  TABLE_COLUMN_REM,
+} from "@/components/ui/table-column-layout";
 import { Text } from "@/components/ui/typography";
 import type {
   CustomField,
@@ -37,7 +41,7 @@ export type FieldTableColumn<T extends FieldTableRow> = {
   /** The page can sort by it: `view.sort` then has its ID. */
   sortable?: boolean;
   render: (row: T) => ReactNode;
-};
+} & Pick<ArrangedColumn, "minRem" | "maxRem">;
 
 /** Every column but the name, for the table and for the menu above it. */
 export type FieldTableShownColumn<T extends FieldTableRow> = TableControlledColumn & {
