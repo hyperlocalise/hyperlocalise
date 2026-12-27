@@ -583,6 +583,21 @@ describe("branch MCP tools", () => {
       ]);
     });
 
+    it("reports finished work when the branches cannot be listed", async () => {
+      const branch = { id: done.id, name: done.name };
+      fixture.answer(
+        `POST ${path}`,
+        { operation: { ...operation, status: "succeeded", result: { branch } } },
+        202,
+      );
+      fixture.answer(`GET ${P}/branches`, { error: "unavailable", message: "Try later" }, 503);
+      const { call } = await fixture.signIn();
+      expect(await call(tool, { project, ...args })).toEqual({
+        isError: false,
+        output: { branch },
+      });
+    });
+
     it("takes the answer of work that was done in the request", async () => {
       fixture.answer(`POST ${path}`, { branch: done });
       fixture.answer(`GET ${P}/branches`, { branches: [MAIN_BRANCH, BRANCH], canManage: true });

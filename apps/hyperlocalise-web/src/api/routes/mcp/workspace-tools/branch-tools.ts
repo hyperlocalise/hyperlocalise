@@ -65,10 +65,14 @@ async function waitForBranch(
     if (!limit.aborted) throw error;
     throw new WorkspaceToolError(running.code, running.message);
   });
-  // The operation's result holds only the branch's ID and name.
-  const { branches } = await client.projectBranch.list(org, projectId, { signal });
+  // The operation's result holds only the branch's ID and name. The work is done, so a list that
+  // fails must not make it look as if it did not work.
+  const branches = await client.projectBranch.list(org, projectId, { signal }).then(
+    (answer) => answer.branches,
+    () => [],
+  );
   const branch = branches.find((candidate) => candidate.id === done.id);
-  return { branch: branch ? branchOf(branch) : done };
+  return { branch: branch ? branchOf(branch) : { id: done.id, name: done.name } };
 }
 
 export function registerBranchMcpTools(registry: WorkspaceToolRegistry) {
