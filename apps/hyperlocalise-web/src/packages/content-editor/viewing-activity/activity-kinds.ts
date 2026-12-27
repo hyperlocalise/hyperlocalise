@@ -11,7 +11,6 @@
  * Version 2.0 or later.
  */
 import type { ActivityLogItem } from "@/packages/workspace/following-activity/activity-log-list";
-import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 
 /** How a string's activity entry is shown: its colour, icon and label follow from this. */
 export type SegmentActivityKind =
@@ -41,9 +40,6 @@ function isApprovedStatus(item: ActivityLogItem): boolean {
   const status = payloadString(item, "nextStatus");
   return status !== null && APPROVED_STATUSES.has(status);
 }
-
-/** An edit this long after the last approval counts as made after it, not as part of it. */
-const EDITED_AFTER_APPROVAL_GRACE_MS = 1000;
 
 function payloadString(item: ActivityLogItem, key: string): string | null {
   const value = item.payload[key];
@@ -83,95 +79,6 @@ export function classifySegmentActivity(item: ActivityLogItem): SegmentActivityK
 /** True for entries that change the translation text. */
 export function isSegmentActivityEdit(kind: SegmentActivityKind): boolean {
   return kind === "edit" || kind === "qa_override";
-}
-
-export function matchesSegmentActivityFilter(
-  kind: SegmentActivityKind,
-  filter: SegmentActivityFilter,
-): boolean {
-  switch (filter) {
-    case "all":
-      return true;
-    case "approvals":
-      return kind === "approval" || kind === "send_back";
-    case "edits":
-      return isSegmentActivityEdit(kind);
-    case "comments":
-      return kind === "comment";
-    default:
-      return assertNever(filter);
-  }
-}
-
-export type SegmentActivityStatusSummary =
-  | { kind: "approved"; item: ActivityLogItem }
-  | { kind: "needs_review"; item: ActivityLogItem }
-  | { kind: "edited"; item: ActivityLogItem };
-
-export type SegmentActivitySummary = {
-  status: SegmentActivityStatusSummary | null;
-  /** Edits made after the latest approval, the ones a reviewer most needs to catch. */
-  editedAfterApprovalIds: ReadonlySet<string>;
-};
-
-/** Reads the current status off a string's activity, newest entry first. */
-export function summarizeSegmentActivity(
-  items: readonly ActivityLogItem[],
-): SegmentActivitySummary {
-  const latestDecision = items.find((item) => {
-    const kind = classifySegmentActivity(item);
-    return kind === "approval" || kind === "send_back";
-  });
-  const editedAfterApprovalIds = new Set<string>();
-  const decisionKind = latestDecision ? classifySegmentActivity(latestDecision) : null;
-
-  if (latestDecision && decisionKind === "approval") {
-    const approvedAt = Date.parse(latestDecision.createdAt);
-    for (const item of items) {
-      if (item === latestDecision) {
-        break;
-      }
-      if (
-        isSegmentActivityEdit(classifySegmentActivity(item)) &&
-        Date.parse(item.createdAt) - approvedAt > EDITED_AFTER_APPROVAL_GRACE_MS
-      ) {
-        editedAfterApprovalIds.add(item.id);
-      }
-    }
-  }
-
-  const latestEdit = items.find((item) => isSegmentActivityEdit(classifySegmentActivity(item)));
-  let status: SegmentActivityStatusSummary | null = null;
-  if (latestDecision && decisionKind === "approval") {
-    status = { kind: "approved", item: latestDecision };
-  } else if (latestDecision) {
-    status = { kind: "needs_review", item: latestDecision };
-  } else if (latestEdit) {
-    status = { kind: "edited", item: latestEdit };
-  }
-
-  return { status, editedAfterApprovalIds };
-}
-
-/**
- * Before and after text of a translation update, read from the string's revisions
- * (newest first). Null when the revision is not among those loaded.
- */
-export function segmentActivityRevisionChange(
-  item: ActivityLogItem,
-  revisions: readonly { id: string; text: string }[],
-  /** False while older revisions are not loaded, so the oldest loaded one has no known parent. */
-  complete: boolean,
-): { before: string; after: string } | null {
-  const revisionId = payloadString(item, "revisionId");
-  if (!revisionId) {
-    return null;
-  }
-  const index = revisions.findIndex((revision) => revision.id === revisionId);
-  if (index < 0 || (index === revisions.length - 1 && !complete)) {
-    return null;
-  }
-  return { before: revisions[index + 1]?.text ?? "", after: revisions[index].text };
 }
 
 /** Revision that a translation update wrote, if the entry names one. */

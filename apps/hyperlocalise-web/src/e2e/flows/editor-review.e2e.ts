@@ -17,7 +17,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { contentEditorAdvancedFilterMessages } from "@/packages/content-editor/filtering-strings/advanced-filter.messages";
 import { contentEditorActivityFiltersMessages } from "@/packages/content-editor/viewing-activity/activity-filters.messages";
 import { contentEditorActivityLogMessages } from "@/components/content-editor/activity-log/content-editor-activity-log.messages";
-import { contentEditorSegmentActivityListMessages } from "@/packages/content-editor/viewing-activity/activity-list.messages";
+import { stringHistoryMessages } from "@/packages/content-editor/viewing-activity/string-history.messages";
 import { contentEditorCommentThreadsMessages } from "@/packages/content-editor/commenting-on-strings/comment-threads.messages";
 import { projectFileCatWorkspaceMessages } from "@/components/content-editor/project-file/project-file-content-editor-workspace.messages";
 import { useContentEditorMutationsMessages } from "@/components/content-editor/project-file/use-content-editor-mutations.messages";
@@ -248,9 +248,9 @@ describe("reviewer in the editor", () => {
       // Approvals only: the translator's edit leaves the list.
       await page
         .getByRole("radiogroup", {
-          name: uiText(contentEditorSegmentActivityListMessages.filterLabel),
+          name: uiText(stringHistoryMessages.filterLabel),
         })
-        .getByText(uiText(contentEditorSegmentActivityListMessages.filterApprovals), {
+        .getByText(uiText(stringHistoryMessages.filterApprovals), {
           exact: true,
         })
         .click();
