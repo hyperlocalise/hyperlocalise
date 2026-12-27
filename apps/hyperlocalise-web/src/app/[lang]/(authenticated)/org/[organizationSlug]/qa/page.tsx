@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { hasCapability } from "@/api/auth/policy";
+import { pageAccess } from "../_components/page-access";
 import { requireAppAuthContext } from "@/lib/workos/app-auth";
 import { generateAuthenticatedPageMetadata } from "@/lib/seo/authenticated-page-metadata";
 
@@ -31,14 +31,11 @@ export default function WorkspaceQaPage({
 async function WorkspaceQaLoader({ params }: { params: Promise<{ organizationSlug: string }> }) {
   const { organizationSlug } = await params;
   const auth = await requireAppAuthContext({ organizationSlug });
-  const canPromoteFindings = hasCapability(auth.membership.role, "write_back:translation");
-  const canSendToIssueTracker = hasCapability(auth.membership.role, "reviews:approve");
 
   return (
     <QaWorkspacePageContent
       organizationSlug={organizationSlug}
-      canPromoteFindings={canPromoteFindings}
-      canSendToIssueTracker={canSendToIssueTracker}
+      {...pageAccess.qa(auth.membership.role)}
     />
   );
 }

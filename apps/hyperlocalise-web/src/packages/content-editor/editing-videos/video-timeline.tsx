@@ -19,16 +19,23 @@ import {
   SpeakerHighIcon,
   SpeakerSlashIcon,
 } from "@phosphor-icons/react";
-import { useEffect, useRef } from "react";
-import { useIntl } from "react-intl";
+import type { ReactNode } from "react";
+import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { LanguageFlag } from "@/components/ui/language";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
-import { STATUS_STYLES } from "@/components/ui/status-badge";
+import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
+import { SoundWave, type HeardSound, type WaveSound } from "@/components/ui/sound-wave";
+import { StatusBadge, STATUS_STYLES } from "@/components/ui/status-badge";
 import { Text } from "@/components/ui/typography";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
+import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
+import { mediaTime } from "@/lib/primitives/media/media-time";
+import { secondsTooLong } from "@/lib/primitives/media/sound-peaks";
 import { cn } from "@/lib/primitives/cn";
-import { videoTimecode, type VideoTextElement } from "@/lib/projects/files/video-refinements";
+import type { VideoTextElement } from "@/lib/projects/files/video-refinements";
 import { IMAGE_TEXT_STATUS } from "@/packages/content-editor/editing-images/image-text-list";
 import { imageTextListMessages } from "@/packages/content-editor/editing-images/image-text-list.messages";
 import type { ImageTextState } from "@/packages/content-editor/editing-images/image-text-state";
@@ -39,16 +46,26 @@ import { videoWorkspaceMessages } from "./video-workspace.messages";
 /** Marks closer than this part of the timeline go on different lines. */
 const MARK_GAP = 0.14;
 const MARK_LINES = 4;
-/** The browser stops the middle of the thumb this far from the ends of the track. */
-const THUMB_HALF_REM = 0.5;
 
-/** The buttons of the player, the time, and a mark for each moment with text. */
+const timecode = (seconds: number) => mediaTime(seconds, { tenths: true });
+
+/** One of the two languages of the video. */
+export type TimelineSound = { locale: string; sound: WaveSound };
+
+/**
+ * The buttons of the player, the sound of the original above that of the translation, and a mark
+ * for each moment with text.
+ */
 export function VideoTimeline({
   time: currentTime,
   duration,
   isPlaying,
   hasSound,
   disabled,
+  original,
+  translation,
+  heard,
+  onHeardChange,
   elements,
   stateOf,
   onSeek,
@@ -63,6 +80,12 @@ export function VideoTimeline({
   isPlaying: boolean;
   hasSound: boolean;
   disabled: boolean;
+  original: TimelineSound;
+  /** Null for a video that is not translated yet. */
+  translation: TimelineSound | null;
+  /** The language that people watch and hear. */
+  heard: HeardSound;
+  onHeardChange: (heard: HeardSound) => void;
   /** In time order, as in the list. */
   elements: VideoTextElement[];
   stateOf: (element: VideoTextElement) => ImageTextState | null;
@@ -75,23 +98,11 @@ export function VideoTimeline({
   readTime: () => number | undefined;
 }) {
   const intl = useIntl();
-  const playheadRef = useRef<HTMLInputElement>(null);
-  const readTimeRef = useRef(readTime);
-  useEffect(() => {
-    readTimeRef.current = readTime;
-  });
-  // A video tells its time four times a second, which makes the playhead hop. Only the playhead
-  // follows each frame, so the list beside it isn't drawn again for that.
-  useEffect(() => {
-    if (!isPlaying) return;
-    let frame = requestAnimationFrame(function follow() {
-      const now = readTimeRef.current();
-      if (playheadRef.current && now !== undefined) playheadRef.current.value = String(now);
-      frame = requestAnimationFrame(follow);
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [isPlaying]);
   const end = duration || 1;
+  const tooLong =
+    typeof original.sound === "object" && typeof translation?.sound === "object"
+      ? secondsTooLong(original.sound, translation.sound)
+      : 0;
   const moments = videoMoments(elements);
   const lines = markLines(
     moments.map(({ timestamp }) => Math.min(1, timestamp / end)),
@@ -111,7 +122,7 @@ export function VideoTimeline({
       paddingY="1.5u"
       aria-label={intl.formatMessage(videoWorkspaceMessages.timeline)}
     >
-      <Row spacing="1u" alignY="center">
+      <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
         <Button
           size="icon"
           shape="pill"
@@ -122,8 +133,43 @@ export function VideoTimeline({
           {isPlaying ? <PauseIcon weight="fill" /> : <PlayIcon weight="fill" />}
         </Button>
         <Text tagName="span" size="small" numeric="tabular">
-          {videoTimecode(currentTime)} / {videoTimecode(duration)}
+          <bdi dir="ltr">
+            {timecode(currentTime)} / {timecode(duration)}
+          </bdi>
         </Text>
+        {translation ? (
+          <SegmentedControl
+            size="compact"
+            aria-label={intl.formatMessage(messages.language)}
+            value={heard}
+            onValueChange={onHeardChange}
+          >
+            <SegmentedControlItem value="original">
+              <LanguageOption locale={original.locale} />
+            </SegmentedControlItem>
+            <SegmentedControlItem value="translation">
+              <LanguageOption locale={translation.locale} />
+            </SegmentedControlItem>
+          </SegmentedControl>
+        ) : null}
+        {tooLong ? (
+          <StatusBadge status="problem">
+            <FormattedMessage
+              {...messages.tooLong}
+              values={{
+                length:
+                  tooLong < 60
+                    ? intl.formatNumber(tooLong, {
+                        style: "unit",
+                        unit: "second",
+                        unitDisplay: "narrow",
+                        maximumFractionDigits: 1,
+                      })
+                    : mediaTime(tooLong),
+              }}
+            />
+          </StatusBadge>
+        ) : null}
         <Box pushToEnd display="flex" alignY="center" spacing="0.5u">
           <Button
             size="icon-sm"
@@ -144,71 +190,112 @@ export function VideoTimeline({
           </Button>
         </Box>
       </Row>
-      <input
-        ref={playheadRef}
-        type="range"
-        min={0}
-        max={end}
-        step={isPlaying ? "any" : 0.1}
-        value={Math.min(currentTime, end)}
-        disabled={disabled}
-        onChange={(event) => onSeek(Number(event.target.value))}
-        aria-label={intl.formatMessage(videoWorkspaceMessages.seek)}
-        aria-valuetext={videoTimecode(currentTime)}
-        className="h-5 w-full accent-primary pointer-coarse:h-11"
-      />
-      {duration && moments.length ? (
-        // oxlint-disable-next-line hyperlocalise/no-raw-html -- as high as its lines of marks
-        <div className="relative" style={{ height: `${(Math.max(...lines) + 1) * 1.75}rem` }}>
-          {moments.map((moment, index) => {
-            const states = moment.elements.map(stateOf);
-            const state = states.find((each) => each === "outdated") ?? states[0] ?? null;
-            const StateIcon =
-              state === "outdated" ? STATUS_STYLES[IMAGE_TEXT_STATUS.outdated].icon : null;
-            const first = intl.formatNumber(moment.first + 1);
-            const last = intl.formatNumber(moment.first + moment.elements.length);
-            const isRange = moment.elements.length > 1;
-            const range = intl.formatMessage(messages.range, { first, last });
-            const time = videoTimecode(moment.timestamp);
-            const name = isRange
-              ? intl.formatMessage(messages.markOfSeveral, { range, time })
-              : intl.formatMessage(messages.markOfOne, { index: first, time });
-            const position = Math.min(1, moment.timestamp / end);
-            return (
-              <button
-                key={moment.elements[0]!.id}
-                type="button"
-                data-slot="media-mark"
-                aria-label={
-                  state === null
-                    ? name
-                    : intl.formatMessage(messages.markWithState, {
-                        mark: name,
-                        state: intl.formatMessage(imageTextListMessages[state]),
-                      })
-                }
-                aria-current={isAtMoment(moment.elements[0]!, currentTime) || undefined}
-                onClick={(event) => onOpenText(moment.elements[0]!.id, event.detail > 0)}
-                className={cn(
-                  // oxlint-disable-next-line hyperlocalise/no-outset-state-indicators -- nothing around the timeline clips, and inside a filled mark the outline would not show
-                  "absolute flex h-6 min-w-6 -translate-x-1/2 items-center justify-center gap-0.5 rounded-sm px-1 text-xs tabular-nums transition-[scale] duration-feedback ease-out-quint motion-safe:active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring rtl:translate-x-1/2",
-                  state === "outdated"
-                    ? "bg-warning-solid text-warning-foreground"
-                    : "bg-primary-solid text-primary-foreground",
-                  isAtMoment(moment.elements[0]!, currentTime) && "ring-2 ring-ring ring-offset-2",
-                )}
-                style={{
-                  insetInlineStart: `calc(${THUMB_HALF_REM}rem + ${position} * (100% - ${THUMB_HALF_REM * 2}rem))`,
-                  top: `${lines[index]! * 1.75}rem`,
-                }}
-              >
-                {isRange ? range : first}
-                {StateIcon ? <StateIcon aria-hidden className="size-3" /> : null}
-              </button>
-            );
-          })}
-        </div>
-      ) : null}
+      {/* oxlint-disable-next-line hyperlocalise/no-raw-html -- the marks line up with the wave beside the names */}
+      <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 pt-1">
+        <Box display="flex" flexDirection="column" minWidth="0">
+          <WaveName locale={original.locale}>
+            <FormattedMessage {...videoWorkspaceMessages.original} />
+          </WaveName>
+          {translation ? (
+            <WaveName locale={translation.locale}>
+              <FormattedMessage {...videoWorkspaceMessages.translated} />
+            </WaveName>
+          ) : null}
+        </Box>
+        <SoundWave
+          size="large"
+          original={original.sound}
+          translation={translation?.sound}
+          duration={duration}
+          heard={heard}
+          time={currentTime}
+          readTime={isPlaying ? readTime : undefined}
+          label={intl.formatMessage(videoWorkspaceMessages.seek)}
+          disabled={disabled}
+          onSeek={onSeek}
+        />
+        {duration && moments.length ? (
+          // oxlint-disable-next-line hyperlocalise/no-raw-html -- as high as its lines of marks
+          <div
+            dir="ltr"
+            className="relative col-start-2"
+            style={{ height: `${(Math.max(...lines) + 1) * 1.75}rem` }}
+          >
+            {moments.map((moment, index) => {
+              const states = moment.elements.map(stateOf);
+              const state = states.find((each) => each === "outdated") ?? states[0] ?? null;
+              const StateIcon =
+                state === "outdated" ? STATUS_STYLES[IMAGE_TEXT_STATUS.outdated].icon : null;
+              const first = intl.formatNumber(moment.first + 1);
+              const last = intl.formatNumber(moment.first + moment.elements.length);
+              const isRange = moment.elements.length > 1;
+              const range = intl.formatMessage(messages.range, { first, last });
+              const time = timecode(moment.timestamp);
+              const name = isRange
+                ? intl.formatMessage(messages.markOfSeveral, { range, time })
+                : intl.formatMessage(messages.markOfOne, { index: first, time });
+              const position = Math.min(1, moment.timestamp / end);
+              return (
+                <button
+                  key={moment.elements[0]!.id}
+                  type="button"
+                  data-slot="media-mark"
+                  aria-label={
+                    state === null
+                      ? name
+                      : intl.formatMessage(messages.markWithState, {
+                          mark: name,
+                          state: intl.formatMessage(imageTextListMessages[state]),
+                        })
+                  }
+                  aria-current={isAtMoment(moment.elements[0]!, currentTime) || undefined}
+                  onClick={(event) => onOpenText(moment.elements[0]!.id, event.detail > 0)}
+                  className={cn(
+                    // oxlint-disable-next-line hyperlocalise/no-outset-state-indicators -- nothing around the timeline clips, and inside a filled mark the outline would not show
+                    "absolute flex h-6 min-w-6 -translate-x-1/2 items-center justify-center gap-0.5 rounded-sm px-1 text-xs tabular-nums transition-[scale] duration-feedback ease-out-quint motion-safe:active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                    state === "outdated"
+                      ? "bg-warning-solid text-warning-foreground"
+                      : "bg-primary-solid text-primary-foreground",
+                    isAtMoment(moment.elements[0]!, currentTime) &&
+                      "ring-2 ring-ring ring-offset-2",
+                  )}
+                  style={{
+                    left: `clamp(0.5rem, ${position * 100}%, 100% - 0.5rem)`,
+                    top: `${lines[index]! * 1.75}rem`,
+                  }}
+                >
+                  {isRange ? range : first}
+                  {StateIcon ? <StateIcon aria-hidden className="size-3" /> : null}
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
+      </div>
+    </Box>
+  );
+}
+
+/** A language with its name, or only its flag on a phone. */
+function LanguageOption({ locale }: { locale: string }) {
+  const intl = useIntl();
+  return (
+    <>
+      <LanguageFlag locale={locale} />
+      {/* oxlint-disable-next-line hyperlocalise/require-language-cue -- its flag is beside it */}
+      <VisuallyHidden below="small">{formatLocaleDisplayName(intl, locale)}</VisuallyHidden>
+    </>
+  );
+}
+
+/** Names one half of the wave. The switch above has the names of the languages. */
+function WaveName({ locale, children }: { locale: string; children: ReactNode }) {
+  return (
+    <Box display="flex" flexSize="grow" alignY="center" spacing="0.5u">
+      <LanguageFlag locale={locale} />
+      <Text tagName="span" size="xsmall" weight="medium">
+        {children}
+      </Text>
     </Box>
   );
 }

@@ -927,7 +927,10 @@ function TableStateRow({
 export type TableLoadingColumn = Pick<
   TableColumnProps,
   "align" | "numeric" | "width" | "hideBelow"
->;
+> & {
+  /** An icon tile beside a name and its description, as `ResourceIdentity` draws them. */
+  loadingShape?: "identity";
+};
 
 /**
  * Placeholder rows that match the table's columns, so nothing moves when the rows arrive. Set
@@ -946,14 +949,21 @@ function TableLoadingRows({
 
   return Array.from({ length: rows }, (_, rowIndex) => (
     <TableRow key={rowIndex} aria-hidden="true">
-      {shapes.map(({ align, numeric, width, hideBelow }, columnIndex) => {
+      {shapes.map(({ align, numeric, width, hideBelow, loadingShape }, columnIndex) => {
         const resolvedAlign = align ?? (numeric ? "end" : "start");
         return (
           <TableCell key={columnIndex} align={resolvedAlign} width={width} hideBelow={hideBelow}>
-            {/* As tall as a line of text, so a loaded row is the same height. */}
-            <div className="py-0.5">
-              <Skeleton height={4} width={24} maxWidth="full" align={resolvedAlign} />
-            </div>
+            {loadingShape === "identity" ? (
+              <div className="flex h-9 items-center gap-2">
+                <Skeleton shape="tile" height={8} width={8} />
+                <Skeleton height={4} width={24} maxWidth="full" />
+              </div>
+            ) : (
+              // As tall as a line of text, so a loaded row is the same height.
+              <div className="py-0.5">
+                <Skeleton height={4} width={24} maxWidth="full" align={resolvedAlign} />
+              </div>
+            )}
           </TableCell>
         );
       })}

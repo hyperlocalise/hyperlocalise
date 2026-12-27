@@ -39,6 +39,7 @@ export function useGlossariesTableColumns(
       id: "name",
       label: intl.formatMessage(glossariesTableMessages.nameColumn),
       primary: true,
+      loadingShape: "identity",
       cell: (glossary) => <GlossaryNameCell glossary={glossary} renderLink={links.glossary} />,
     },
     {

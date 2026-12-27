@@ -30,6 +30,7 @@ import {
 } from "./projects.fixture";
 import type { ProjectListRow } from "./project-list";
 import { ProjectsPageStore } from "./projects-page-store";
+import { expectToLoadInPlace, LoadsInPlace } from "@/lib/primitives/loads-in-place/loads-in-place";
 import { ProjectsPageView } from "./projects-page-view";
 
 const loaded = { isLoading: false, isError: false, isSuccess: true, error: null };
@@ -262,5 +263,25 @@ export const NotPinned: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Pin Product Docs" }));
     await expect(await canvas.findByRole("alert")).toHaveTextContent("Couldn't pin the project");
     await expect(canvas.queryByText("Pinned")).not.toBeInTheDocument();
+  },
+};
+
+/** What shows while the page loads stays where it is once the data is there. */
+export const LoadsWithoutJumps: Story = {
+  render: function LoadingPageStory(args) {
+    const [store] = useState(() => new ProjectsPageStore("projects-page-loading-story"));
+    return (
+      <LoadsInPlace>
+        {(isLoading) => (
+          <ProjectsPageView {...args} {...(isLoading ? Loading.args : null)} store={store} />
+        )}
+      </LoadsInPlace>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    await expectToLoadInPlace(canvasElement, {
+      selectors: ["h1", "input", "thead", "tbody tr:nth-child(2)"],
+      loadedText: "Crowdin",
+    });
   },
 };

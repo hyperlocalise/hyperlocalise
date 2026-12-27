@@ -1156,6 +1156,11 @@ html {
   }
 }
 
+/* The first moment of an opened page, see `useIsJustOpened`. The frame of the page shows at once. */
+[data-just-opened] [data-slot="skeleton"] {
+  visibility: hidden;
+}
+
 /* Keeps a loading skeleton invisible for its first 300ms: a fast load never flashes it. */
 @keyframes skeleton-reveal {
   from {

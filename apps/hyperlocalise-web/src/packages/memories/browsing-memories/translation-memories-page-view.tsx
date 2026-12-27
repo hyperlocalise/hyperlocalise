@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useLoadingRows } from "@/lib/primitives/last-visit/use-last-visit";
 import { FileDropArea, FileRow } from "@/components/ui/file-drop-area";
 import { PlusIcon, UploadSimpleIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
@@ -143,6 +144,10 @@ export function TranslationMemoriesPageView({
   isDeleted?: (memoryId: string) => boolean;
 }) {
   const intl = useIntl();
+  const loadingRows = useLoadingRows(
+    "translation-memories",
+    query.isSuccess ? memories.length : null,
+  );
   const filterOptions: MemoryLibraryFilterOptions = {
     filters,
     onChange: onFiltersChange,
@@ -284,6 +289,7 @@ export function TranslationMemoriesPageView({
           columns={columns}
           getRowId={(memory) => memory.id}
           showGroupHeaders={false}
+          loadingRows={loadingRows}
           groups={[
             {
               id: "memories",

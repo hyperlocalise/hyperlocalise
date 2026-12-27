@@ -48,7 +48,7 @@ export function MemoryLibraryTotals({
   liveProviderName: string | null;
 }) {
   const intl = useIntl();
-  if (totals.isLoading) return <StatGroupSkeleton count={3} />;
+  if (totals.isLoading) return <StatGroupSkeleton count={3} details />;
   if (totals.isError || !totals.data) {
     return (
       <LoadError

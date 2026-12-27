@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { isProjectMutationAllowed } from "@/api/auth/capability-guards";
+import { pageAccess } from "../../../_components/page-access";
 import { requireAppAuthContext } from "@/lib/workos/app-auth";
 import { generateAuthenticatedPageMetadata } from "@/lib/seo/authenticated-page-metadata";
 
@@ -40,7 +40,7 @@ async function ProjectBranchesPageLoader({
     <ProjectBranchesPageContent
       organizationSlug={organizationSlug}
       projectId={projectId}
-      canManage={isProjectMutationAllowed(auth.membership.role)}
+      {...pageAccess.projectBranches(auth.membership.role)}
     />
   );
 }

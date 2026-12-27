@@ -31,7 +31,8 @@ import { Text } from "@/components/ui/typography";
 import { EditOnly } from "@/components/ui/view-only-fields";
 import { useRemovedRow } from "@/hooks/use-removed-row";
 import { contentLang } from "@/lib/i18n/content-language";
-import { videoTimecode, type VideoTextElement } from "@/lib/projects/files/video-refinements";
+import { mediaTime } from "@/lib/primitives/media/media-time";
+import type { VideoTextElement } from "@/lib/projects/files/video-refinements";
 import {
   ImageTextStateBadge,
   imageTextFieldId,
@@ -146,7 +147,7 @@ export function VideoTextList({
         const number = index + 1;
         const state = stateOf(element);
         const isSelected = element.id === selectedId;
-        const timecode = videoTimecode(element.timestamp);
+        const timecode = mediaTime(element.timestamp, { tenths: true });
         const longer = element.keepOriginal
           ? null
           : longerThanOriginal(element.text, element.replacement);

@@ -20,16 +20,6 @@ export const videoWorkspaceMessages = defineMessages({
     defaultMessage: "AI refinement is unavailable for this workspace.",
     description: "Video refinement requires an available generation action",
   },
-  listenOriginal: {
-    id: "8j01gG1+e9",
-    defaultMessage: "Listen to original",
-    description: "Select original video audio for comparison",
-  },
-  listenTranslation: {
-    id: "NU1Fdr2HZC",
-    defaultMessage: "Listen to translation",
-    description: "Select translated video audio for comparison",
-  },
   original: {
     id: "tLAjYLsjYV",
     defaultMessage: "Original",
@@ -49,11 +39,6 @@ export const videoWorkspaceMessages = defineMessages({
     id: "qAcgmfwKDM",
     defaultMessage: "On-screen text",
     description: "Video refinement workspace: text",
-  },
-  viewTabs: {
-    id: "qvglD+hm1d",
-    defaultMessage: "Video view",
-    description: "Video refinement workspace: source and translated tabs",
   },
   soundHint: {
     id: "Im/lBlp8FY",

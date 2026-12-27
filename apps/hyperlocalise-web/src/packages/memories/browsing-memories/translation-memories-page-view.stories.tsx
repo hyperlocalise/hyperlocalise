@@ -23,6 +23,7 @@ import {
   memoryLibraryFixture,
   translationMemoriesFixture,
 } from "./translation-memories.fixture";
+import { expectToLoadInPlace, LoadsInPlace } from "@/lib/primitives/loads-in-place/loads-in-place";
 import { TranslationMemoriesPageView } from "./translation-memories-page-view";
 
 const meta = {
@@ -324,5 +325,22 @@ export const LoadMore: Story = {
   play: async ({ canvas, args, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Load more" }));
     await expect(args.onLoadMore).toHaveBeenCalledTimes(1);
+  },
+};
+
+/** What shows while the page loads stays where it is once the data is there. */
+export const LoadsWithoutJumps: Story = {
+  render: (args) => (
+    <LoadsInPlace>
+      {(isLoading) => (
+        <TranslationMemoriesPageView {...args} {...(isLoading ? Loading.args : null)} />
+      )}
+    </LoadsInPlace>
+  ),
+  play: async ({ canvasElement }) => {
+    await expectToLoadInPlace(canvasElement, {
+      selectors: ["h1", "input", "thead", "tbody tr:nth-child(2)"],
+      loadedText: "Product UI",
+    });
   },
 };

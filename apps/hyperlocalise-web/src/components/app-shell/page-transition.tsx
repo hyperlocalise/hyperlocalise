@@ -44,6 +44,23 @@ export function PageTransition({ children }: { children: ReactNode }) {
   );
 }
 
+/** How long a page may load before its skeletons show. Most pages are ready by then. */
+const SKELETON_DELAY_MS = 200;
+
+/**
+ * Whether a page was opened just now. Its skeletons stay hidden meanwhile (`globals.css`), so that a
+ * page that is ready soon does not flash grey. Its title, buttons and frame show at once.
+ */
+export function useIsJustOpened() {
+  const pathname = usePathname();
+  const [settledPathname, setSettledPathname] = useState(pathname);
+  useEffect(() => {
+    const timer = setTimeout(() => setSettledPathname(pathname), SKELETON_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [pathname]);
+  return pathname !== settledPathname;
+}
+
 /** Fades a loading skeleton out over the page that replaces it, which can be used at once. */
 export function SkeletonTransition({ children }: { children: ReactNode }) {
   return (

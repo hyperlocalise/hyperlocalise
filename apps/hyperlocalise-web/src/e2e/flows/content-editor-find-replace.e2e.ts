@@ -14,10 +14,10 @@ import { randomUUID } from "node:crypto";
 
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { contentEditorSegmentRevisionsMessages } from "@/packages/content-editor/viewing-activity/string-versions.messages";
 import { contentEditorFindReplaceMessages as messages } from "@/packages/content-editor/replacing-text/find-replace-dialog.messages";
 import { contentEditorQueueFilterCategoryMessages } from "@/packages/content-editor/filtering-strings/filter-categories.messages";
 import { selectionResult } from "../helpers/done-mark";
+import { undoChangeEverywhere } from "../helpers/editor-actions";
 import { contentEditorOverflowMenuMessages } from "../../packages/content-editor/using-toolbar/more-menu.messages";
 import { contentEditorSegmentActionsMessages } from "../../packages/content-editor/changing-strings/string-actions.messages";
 import { filterNameMessages } from "../../packages/content-editor/filtering-strings/filter-names.messages";
@@ -377,14 +377,7 @@ describe("find and replace in the editor", () => {
       expect(await replaceUndoButton(page).count()).toBe(0);
 
       await chooseStringAction(page, row, contentEditorSegmentActionsMessages.activity);
-      await page
-        .getByRole("button", { name: uiText(contentEditorSegmentRevisionsMessages.undo) })
-        .first()
-        .click();
-      await page
-        .getByRole("alertdialog")
-        .getByRole("button", { name: uiText(contentEditorSegmentRevisionsMessages.undoConfirm) })
-        .click();
+      await undoChangeEverywhere(page);
       await vi.waitFor(async () => {
         const now = await readTranslations(project.projectId);
         expect(Object.fromEntries(Object.entries(now).map(([k, v]) => [k, v.text]))).toEqual(
