@@ -55,6 +55,10 @@ import {
   writeContentEditorDensity,
 } from "./content-editor-density";
 import { ContentEditorPageShellStoryView } from "./content-editor-page-shell.story-view";
+import {
+  contentEditorHowTranslatedMswHandlers,
+  storyTranslationOrigin,
+} from "./content-editor-how-translated-msw-handlers";
 import { markContentEditorFirstRunSeen } from "./store/content-editor-guidance-store.fixture";
 import { clearSavedContentEditorLayouts } from "@/packages/content-editor/arranging-panels/layout-store.fixture";
 
@@ -294,6 +298,37 @@ export const CompactRows: Story = {
     await waitFor(() =>
       expect(canvasElement.querySelector("[data-density='compact']")).toBeVisible(),
     );
+  },
+};
+
+/** AI translated some of the strings: marked under the match %, with the details in a panel. */
+export const HowItWasTranslated: Story = {
+  args: { ...Default.args, inProject: true, originOf: storyTranslationOrigin },
+  beforeEach: CompactRows.beforeEach,
+  parameters: {
+    msw: {
+      handlers: [...contentEditorHowTranslatedMswHandlers, ...meta.parameters.msw.handlers],
+    },
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const [mark] = await canvas.findAllByRole("button", {
+      name: "AI, something to check. Show how it was translated",
+    });
+    await userEvent.click(mark!);
+    await expect(await canvas.findByRole("tab", { name: "How it was translated" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    await expect(await canvas.findByText("Check “review”")).toBeVisible();
+
+    // The mark lies in the room a row has anyway, so the row is as high as without it.
+    const rows = [...canvasElement.querySelectorAll<HTMLElement>("[data-segment-row]")];
+    const heights = rows.map((row) => row.offsetHeight);
+    const marks = canvasElement.querySelectorAll<HTMLElement>('[data-slot="ai-mark"]');
+    for (const item of marks) item.style.display = "none";
+    const heightsWithout = rows.map((row) => row.offsetHeight);
+    for (const item of marks) item.style.display = "";
+    await expect(heights).toEqual(heightsWithout);
   },
 };
 

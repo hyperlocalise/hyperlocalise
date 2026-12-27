@@ -147,6 +147,12 @@ import type {
   CatUndoOperationResponse,
 } from "./go-svc-cat-revisions.types";
 
+import type {
+  CatHowTranslatedListBody,
+  CatHowTranslatedListResponse,
+  CatHowTranslatedResponse,
+} from "./go-svc-cat-how-translated.types";
+
 export type CatTmBestMatchSegment = {
   externalStringId: string;
   sourceText: string;
@@ -311,6 +317,33 @@ export class GoSvcCatApi {
     return this.request.json<CatSegmentRevisionsResponse>(
       catPath(organizationSlug, projectId, "segments", externalStringId, "revisions"),
       { query, ...options },
+    );
+  }
+
+  /** How the string's translation was made: what AI was given, and what to check. */
+  howTranslated(
+    organizationSlug: string,
+    projectId: string,
+    externalStringId: string,
+    query: { sourcePath: string; targetLocale: string },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<CatHowTranslatedResponse>(
+      catPath(organizationSlug, projectId, "segments", externalStringId, "how-translated"),
+      { query, ...options },
+    );
+  }
+
+  /** What to check in each string on a page of the editor's list (up to 50 strings). */
+  howTranslatedList(
+    organizationSlug: string,
+    projectId: string,
+    body: CatHowTranslatedListBody,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<CatHowTranslatedListResponse>(
+      catPath(organizationSlug, projectId, "how-translated"),
+      { method: "POST", body, ...options },
     );
   }
 

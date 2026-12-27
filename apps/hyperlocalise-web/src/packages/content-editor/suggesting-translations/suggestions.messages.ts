@@ -46,9 +46,9 @@ export const suggestionsMessages = defineMessages({
     description: "Loading label while an AI translation suggestion is generated",
   },
   aiReasoning: {
-    defaultMessage: "<b>Reasoning:</b> {reasoning}",
-    id: "TE3bLZyBSZ",
-    description: "AI recommendation reasoning with bold label prefix; b wraps the label",
+    defaultMessage: "<b>AI's explanation:</b> {reasoning}",
+    id: "g3BkPPf81e",
+    description: "Why AI suggests this translation, in its own words; b wraps the label",
   },
   aiSuggestionEmpty: {
     defaultMessage: "Generate a translation suggestion for this string.",

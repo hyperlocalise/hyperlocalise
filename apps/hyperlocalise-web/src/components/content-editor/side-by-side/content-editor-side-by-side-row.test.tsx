@@ -1598,4 +1598,24 @@ describe("ContentEditorSideBySideRow in Compact density", () => {
 
     expect(container.querySelector('[data-slot="tm-match"]')).toBeNull();
   });
+
+  it("opens how a string was translated from the AI mark under the match %", async () => {
+    const user = userEvent.setup();
+    const onShowHowTranslated = vi.fn();
+    const { container } = renderRow({
+      showTmMatch: true,
+      tmMatchPercent: 92,
+      aiMark: "check",
+      onShowHowTranslated,
+    });
+
+    const cell = container.querySelector<HTMLElement>('[data-slot="tm-match"]')!;
+    await user.click(
+      within(cell).getByRole("button", {
+        name: "AI, something to check. Show how it was translated",
+      }),
+    );
+
+    expect(onShowHowTranslated).toHaveBeenCalledOnce();
+  });
 });

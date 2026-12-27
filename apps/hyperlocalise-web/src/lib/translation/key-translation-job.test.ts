@@ -69,9 +69,10 @@ vi.mock("@/lib/translation/context", () => ({
     async build(_projectId: string, jobInput: { targetLocales: string[] }) {
       return {
         ok: true,
-        use: {},
+        use: { guidelines: { documents: [] } },
         context: {
           glossaryTerms: mocks.glossaryTerms,
+          translationMemoryMatches: [],
           toStringTranslationInput: () => ({ jobInput }),
         },
       };
@@ -1343,6 +1344,21 @@ describe("translateKeyBatch when things change mid-run", () => {
     await expect(readTranslation(job.ids.a!, "fr-FR")).resolves.toMatchObject({
       text: "Libellé a",
     });
+    // The editor shows what the model was given, so that a person can check the term.
+    const kept = await db.select().from(schema.translationJobKeyInputs);
+    expect(kept.filter((row) => row.jobId === job.jobId)).toMatchObject([
+      {
+        translationKeyId: job.ids.a,
+        targetLocale: "fr-FR",
+        input: {
+          sourceText: "Text a",
+          engine: "llm",
+          model: { provider: "openai", model: "gpt-5" },
+          glossaryTerms: [{ sourceTerm: "Text", targetTerm: "Texte", forbidden: false }],
+          retried: true,
+        },
+      },
+    ]);
   });
 
   it("leaves the string empty when the project's terminology is strict", async () => {

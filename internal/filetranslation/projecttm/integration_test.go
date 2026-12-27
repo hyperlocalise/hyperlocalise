@@ -481,8 +481,8 @@ func TestSimilarTranslations(t *testing.T) {
 		ProjectID: s.projectID, SourceLocale: "en-US", TargetLocale: "fr-FR",
 		Texts: []string{"Order number is newer", "Nothing alike"}, Limit: JobExamples,
 	}
-	newest := promptctx.TranslationExample{Source: "Order number is new", Target: "Le numéro de commande est nouveau"}
-	shorter := promptctx.TranslationExample{Source: "Order number is", Target: "Le numéro de commande est"}
+	newest := promptctx.TranslationExample{Source: "Order number is new", Target: "Le numéro de commande est nouveau", Score: 90}
+	shorter := promptctx.TranslationExample{Source: "Order number is", Target: "Le numéro de commande est", Score: 71}
 	found, err := SimilarTranslations(t.Context(), pool, search)
 	require.NoError(t, err)
 	require.Equal(t, [][]promptctx.TranslationExample{{newest, shorter}, nil}, found)

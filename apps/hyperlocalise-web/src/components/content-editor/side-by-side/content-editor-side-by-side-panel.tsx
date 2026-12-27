@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { AiMarkState } from "@/packages/content-editor/explaining-translations/ai-mark";
 import type { UploadMediaFile } from "@/packages/content-editor/translating-media/upload-media-file";
 import { ContentEditorWorkspaceQueueEmptyState } from "@/components/content-editor/queue/content-editor-workspace-queue-filters";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -166,6 +167,8 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
   onUseTmMatch,
   showTmMatchColumn,
   tmMatchPercentBySegmentId,
+  aiMarkBySegmentId,
+  onShowHowTranslated,
   screenshotBySegmentId,
   primaryActionLabel,
   segmentShareUrl = null,
@@ -241,6 +244,10 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
   onUseTmMatch?: (segmentId: string, match: ContentEditorTranslationMemoryMatch) => void;
   showTmMatchColumn?: boolean;
   tmMatchPercentBySegmentId?: ReadonlyMap<string, number>;
+  /** The strings AI translated, marked under their match %. */
+  aiMarkBySegmentId?: ReadonlyMap<string, AiMarkState>;
+  /** Opens the panel that says how a string was translated. */
+  onShowHowTranslated?: (segmentId: string) => void;
   /** Shows the screenshot column when set. */
   screenshotBySegmentId?: ReadonlyMap<string, StringScreenshot>;
   primaryActionLabel?: string;
@@ -383,6 +390,8 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
               showSegmentNumbers={store.ui.showSegmentNumbers}
               showTmMatchColumn={showTmMatch}
               tmMatchPercentBySegmentId={tmMatchPercentBySegmentId}
+              aiMarkBySegmentId={aiMarkBySegmentId}
+              onShowHowTranslated={onShowHowTranslated}
               showScreenshotColumn={screenshotBySegmentId !== undefined}
               screenshotBySegmentId={screenshotBySegmentId}
               showContextNotes={store.ui.showContextNotes}
