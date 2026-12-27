@@ -72,10 +72,18 @@ export function LanguageFlag({ locale }: { locale: string }) {
   );
 }
 
-function LanguageText({ locale, show }: { locale: string; show: LanguageShow }) {
+function LanguageText({ locale, show }: { locale: string; show: LanguageShow | "flag" }) {
   const intl = useIntl();
   const name = formatLocaleDisplayName(intl, locale);
 
+  if (show === "flag") {
+    return (
+      <>
+        <LanguageFlag locale={locale} />
+        <VisuallyHidden>{name}</VisuallyHidden>
+      </>
+    );
+  }
   return (
     <>
       <LanguageFlag locale={locale} />
@@ -146,7 +154,8 @@ export function LanguageList({
   empty = null,
 }: {
   locales: readonly string[];
-  show?: LanguageShow;
+  /** `flag` leaves out everything but the flags, for a small mark. The names show on hover. */
+  show?: LanguageShow | "flag";
   /** How many to show before "+3". One more than that is shown rather than "+1". */
   limit?: number;
   /** What to say when there are none, such as "All languages". */
@@ -158,19 +167,17 @@ export function LanguageList({
   const visible =
     limit === undefined || locales.length <= limit + 1 ? locales : locales.slice(0, limit);
   const hiddenCount = locales.length - visible.length;
+  const isShort = show === "code" || show === "flag";
   const items = visible.map((locale) => (
     <span
       key={locale}
-      className={cn(
-        "inline-flex items-center gap-1",
-        show === "code" ? "shrink-0" : "max-w-full min-w-0",
-      )}
+      className={cn("inline-flex items-center gap-1", isShort ? "shrink-0" : "max-w-full min-w-0")}
     >
       <LanguageText locale={locale} show={show} />
     </span>
   ));
 
-  if (hiddenCount === 0 && show !== "code") {
+  if (hiddenCount === 0 && !isShort) {
     return (
       <span
         data-slot="language-list"
@@ -187,9 +194,10 @@ export function LanguageList({
           <span
             data-slot="language-list"
             className={cn(
-              "inline-flex max-w-full min-w-0 items-center gap-x-2 gap-y-0.5 align-bottom",
+              "inline-flex max-w-full min-w-0 items-center gap-y-0.5 align-bottom",
+              show === "flag" ? "gap-x-1" : "gap-x-2",
               // Names can be cut off, but "f…" is no code.
-              limit === undefined || show === "code" ? "flex-wrap" : "overflow-hidden",
+              limit === undefined || isShort ? "flex-wrap" : "overflow-hidden",
             )}
           />
         }

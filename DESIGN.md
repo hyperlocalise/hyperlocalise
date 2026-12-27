@@ -617,6 +617,21 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Example: [`job-activity-view.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-activity-view.tsx).
   <!-- 2026-12-23: "can we have the loading a bit more fun - rainbow like and reflect unicorn spirit", then "i like the custom loader and progress bar, can you add that to our design system components" -->
 
+- **The agent answers with small signs before it answers in words, and each sign has one meaning. Use [`MessageReaction`](apps/hyperlocalise-web/src/components/ui/message-reaction.tsx) for a mark on someone's message and [`AgentMessageHead`](apps/hyperlocalise-web/src/packages/ai/chatting-with-ai/agent-message-head.tsx) above the agent's reply.**
+
+  | Mark | It says | Who decides |
+  | --- | --- | --- |
+  | 👀 | The server has started. It leaves when the reply begins | The app |
+  | Flags | The agent took on these languages. More than four are three flags and a number | The app, from the job that was created |
+  | ❤️ | The message was only thanks. There is no written reply | The agent |
+  | 🎉 | Good news, such as a launch | The agent |
+
+  A message has one mark, and a new one replaces the old. The agent never uses hand signs, which are rude in some countries, or an emoji that looks like one of our statuses, such as ✅. It never puts an emoji on a problem, a complaint, a failure or a question about cost. A mark that was there when the chat opened doesn't move.
+  The unicorn that breathes while the agent works stays where it is and becomes the face above the reply. It hops once when a turn took longer than ten seconds. Words that say what the agent does fade ([`FadingLine`](apps/hyperlocalise-web/src/components/ui/fading-line.tsx)) and never scramble.
+  Why: people see at a glance that the agent has understood them, and for translators the flags say it better than any emoji. A sign that only decorates would soon be ignored.
+  Example: [`conversation-message-list.stories.tsx`](apps/hyperlocalise-web/src/packages/inbox/following-conversations/conversation-message-list.stories.tsx).
+  <!-- 2026-12-27: "Review the design language of agent, and have a look at way to make it more lively- claude and cursor add emoji reactions to user messages", then chose "Only the agent's side" (HL-2594) -->
+
 - **A page about one piece of work shows where it stands in a [`StatusPanel`](apps/hyperlocalise-web/src/components/ui/status-panel.tsx) beside the main content. The row's icon carries the only colour, and its text stays neutral. A row opens to its items only while someone needs to see them, such as a locale that failed. Each field has a small grey icon, so people can find one without reading them all; the same field has the same icon on every page. [Interaction](#interaction) says when a field also shows its name. Green means it went well, also when an agent did the work, as in the [status table](#surfaces).**
   Why: people come back to see what needs them, and a settled row that stays one line lets the open one stand out.
   Example: [`job-agent-status-panel.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-agent-status-panel.tsx), and [`content-editor-agent-context.tsx`](apps/hyperlocalise-web/src/packages/content-editor/describing-keys/agent-context.tsx) for one agent action inside a slim tool panel.

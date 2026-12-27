@@ -503,9 +503,6 @@ importers:
       docx:
         specifier: ^9.13.0
         version: 9.19.0
-      dot-anime-react:
-        specifier: 1.0.2
-        version: 1.0.2(react@19.3.1)
       dotenv:
         specifier: 18.0.10
         version: 18.0.10
@@ -6486,11 +6483,6 @@ packages:
   domutils@4.0.2:
     resolution: {integrity: sha512-qI4JLRKnSzqFqr7hAlS5xQDusBCjKSEG4t4+7aNrIQMHBcsC2TGEhuyABJdYkgSewL57PNLYEiibY2iPKhKpaA==}
     engines: {node: '>=20.19.0'}
-
-  dot-anime-react@1.0.2:
-    resolution: {integrity: sha512-Wv1Vv08kLSKLkumnzLzj1UKKFUg2AGJBKo4hHbaQgmBCYArQ/fhg0UbRvUMMgzlY/713Atpb8tdsIqI/0+/03w==}
-    peerDependencies:
-      react: '>=16.8.0'
 
   dot-prop@10.2.0:
     resolution: {integrity: sha512-BTJ9aZYL3vCfZlZOBLy9v8TUqWGQ0pzFnygKwFZt5udj6viBoFIBviKPUoZLDCPn1FoXffv6McQFDenrm5Krfw==}
@@ -15612,10 +15604,6 @@ snapshots:
       dom-serializer: 3.1.1
       domelementtype: 3.0.0
       domhandler: 6.0.1
-
-  dot-anime-react@1.0.2(react@19.3.1):
-    dependencies:
-      react: 19.3.1
 
   dot-prop@10.2.0:
     dependencies:

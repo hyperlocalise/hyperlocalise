@@ -26,6 +26,7 @@ import {
 } from "@/lib/agent-contracts/inbox-chat-message";
 import type { ChatPageContext } from "@/lib/agent-contracts/chat-page-context";
 import { compactToolOutput } from "@/lib/agent-contracts/tool-output-compaction";
+import { AGENT_REACTION_TOOL_NAME, agentReactionEmoji } from "@/lib/agent-contracts/agent-reaction";
 import type { ToolContext } from "@/lib/agent-contracts/tool-context";
 import {
   addAiTokenUsage,
@@ -486,6 +487,11 @@ export function createWebChatAgentUIStreamResponse(input: {
   return createUIMessageStreamResponse({ stream: clientStream });
 }
 
+function reactionFromParts(parts: UIMessage["parts"]) {
+  const call = parts.findLast((part) => part.type === `tool-${AGENT_REACTION_TOOL_NAME}`);
+  return call && "input" in call ? agentReactionEmoji(call.input) : null;
+}
+
 /** Stores the reply, marking a stopped one, and returns its message id. */
 async function persistAssistantMessage(input: {
   conversationId: string;
@@ -512,7 +518,8 @@ async function persistAssistantMessage(input: {
     const message = await addInteractionMessage({
       interactionId: input.conversationId,
       senderType: "agent",
-      text: text || fallbackText,
+      // A reply that is only a reaction reads as its emoji in lists and in the model's history.
+      text: text || (input.interrupted ? null : reactionFromParts(parts)) || fallbackText,
       parts: storedParts,
     });
     const messageId = message?.id ?? null;
