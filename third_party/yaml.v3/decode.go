@@ -639,7 +639,9 @@ func (d *decoder) scalar(n *Node, out reflect.Value) bool {
 				return true
 			}
 		case float64:
-			if !isDuration && resolved <= math.MaxInt64 && !out.OverflowInt(int64(resolved)) {
+			// Hyperlocalise patch: as a float64, math.MaxInt64 is 2^63, which an int64 cannot
+			// hold. Upstream accepted it, and any number below math.MinInt64.
+			if !isDuration && resolved >= math.MinInt64 && resolved < math.MaxInt64 && !out.OverflowInt(int64(resolved)) {
 				out.SetInt(int64(resolved))
 				return true
 			}

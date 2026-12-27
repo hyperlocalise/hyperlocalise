@@ -144,14 +144,14 @@ func yaml_emitter_set_emitter_error(emitter *yaml_emitter_t, problem string) boo
 
 // Hyperlocalise patch: how many written events the queue may hold before
 // yaml_emitter_emit reuses their space.
-const max_written_events = 1024
+const maxWrittenEvents = 1024
 
 // Emit an event.
 func yaml_emitter_emit(emitter *yaml_emitter_t, event *yaml_event_t) bool {
 	// Hyperlocalise patch: upstream only moves events_head forward, so the queue
 	// keeps a slot for every event of the document. Move the few waiting events to
 	// the front instead, and clear what they leave behind.
-	if emitter.events_head >= max_written_events {
+	if emitter.events_head >= maxWrittenEvents {
 		waiting := copy(emitter.events, emitter.events[emitter.events_head:])
 		for i := waiting; i < len(emitter.events); i++ {
 			emitter.events[i] = yaml_event_t{}

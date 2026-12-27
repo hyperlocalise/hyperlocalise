@@ -27,6 +27,9 @@ go_library(
 
 go_test(
     name = "yaml_v3_test",
-    srcs = ["emitter_memory_test.go"],
+    srcs = [
+        "emitter-memory_test.go",
+        "integer-range_test.go",
+    ],
     embed = [":yaml_v3"],
 )
