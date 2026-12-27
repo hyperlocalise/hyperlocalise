@@ -48,7 +48,8 @@ type BulkAction =
       changes: { ownerWorkosUserId?: string | null; dueAt?: string | null; urgent?: boolean };
     }
   | { action: "cancel"; cascade?: boolean }
-  | { action: "delete" };
+  | { action: "delete" }
+  | { action: "dismiss_failures" };
 
 type SkippedMessage =
   | typeof messages.notFoundSkipped
@@ -56,7 +57,8 @@ type SkippedMessage =
   | typeof messages.ownerSkipped
   | typeof messages.tmsSkipped
   | typeof messages.updateSkipped
-  | typeof messages.deleteSkipped;
+  | typeof messages.deleteSkipped
+  | typeof messages.dismissSkipped;
 
 const OWNER_FAILURES = new Set([
   "owner_not_found",
@@ -77,6 +79,7 @@ function skippedMessage(action: BulkAction["action"], error: string | undefined)
     // A cancel refuses a job that is not open; a delete one that is running or from a TMS.
     if (action === "cancel") return messages.cancelSkipped;
     if (action === "delete") return messages.deleteSkipped;
+    if (action === "dismiss_failures") return messages.dismissSkipped;
   }
   return messages.updateSkipped;
 }
@@ -187,7 +190,9 @@ export function WorkspaceJobSelectionBar({
           .map((id): GoSvcBulkJobActionResult => ({ id, outcome: "cancelled" }));
         const jobs =
           jobIds.length > 0
-            ? (await goSvcClient.job.bulk(organizationSlug, { ...input, jobIds })).jobs
+            ? input.action === "dismiss_failures"
+              ? (await goSvcClient.job.setFailuresDismissed(organizationSlug, jobIds, true)).jobs
+              : (await goSvcClient.job.bulk(organizationSlug, { ...input, jobIds })).jobs
             : [];
         for (const job of jobs) {
           for (const id of job.cancelledLaterJobIds ?? []) cancelledLater.add(id);
@@ -210,11 +215,13 @@ export function WorkspaceJobSelectionBar({
       const successMessage =
         action === "delete"
           ? messages.deleted
-          : action === "cancel"
-            ? laterCount > 0
-              ? messages.cancelledWithLater
-              : messages.cancelled
-            : messages.updated;
+          : action === "dismiss_failures"
+            ? messages.dismissed
+            : action === "cancel"
+              ? laterCount > 0
+                ? messages.cancelledWithLater
+                : messages.cancelled
+              : messages.updated;
       title = intl.formatMessage(successMessage, { count: changedCount });
     }
     onJobsSettled(changedIds);
@@ -228,7 +235,7 @@ export function WorkspaceJobSelectionBar({
         failedTitle,
         goSvcErrorMessage(result.firstError, failedTitle),
         // The dialog that is still open has its own button for this.
-        results.length > 0 || action === "update"
+        results.length > 0 || action === "update" || action === "dismiss_failures"
           ? {
               label: intl.formatMessage(operationProgressMessages.retryFailed),
               onClick: () =>
@@ -239,6 +246,12 @@ export function WorkspaceJobSelectionBar({
             }
           : undefined,
       );
+    }
+    if (action === "dismiss_failures") {
+      // The Overview and the project pages show failures too.
+      for (const list of ["workspace-overview", "project-overview-jobs"]) {
+        void queryClient.invalidateQueries({ queryKey: [list, organizationSlug] });
+      }
     }
     await queryClient.invalidateQueries({ queryKey: ["jobs", organizationSlug] });
   };
@@ -285,6 +298,7 @@ export function WorkspaceJobSelectionBar({
         id: job.id,
         name: getJobName(job, intl),
         locales: getJobTargetLocaleIds(job),
+        dismissable: job.status === "failed" && !job.failureSettled && !job.externalProviderKind,
         // The server doesn't delete a job that is running or from a TMS.
         deletable: job.status !== "running" && !job.externalProviderKind,
       }))}
@@ -329,6 +343,9 @@ export function WorkspaceJobSelectionBar({
           // Only the jobs it names, because one that was running may have finished since.
           case "delete":
             void runBulkAction({ action: "delete" }, input.jobIds);
+            return;
+          case "dismiss_failures":
+            void runBulkAction({ action: "dismiss_failures" }, input.jobIds);
         }
       }}
       onSelectAll={onSelectAll}

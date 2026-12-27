@@ -102,6 +102,7 @@ export function useTrackedJobs(
       completedAt: job.completedAt,
       urgent: job.urgent,
       urgentFileCount: job.urgentFileCount,
+      failureSettled: job.failureSettled,
       assigneeNames: job.externalAssignedUsers ?? [],
       isAgent: job.assigneeType === "agent",
       failureReason: failure.reason ? formatJobFailureReason(failure.reason) : null,

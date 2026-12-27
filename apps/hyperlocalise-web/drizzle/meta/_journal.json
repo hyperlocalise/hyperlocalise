@@ -2612,6 +2612,13 @@
       "when": 1798341572475,
       "tag": "0373_translation_progress_counts",
       "breakpoints": true
+    },
+    {
+      "idx": 374,
+      "version": "7",
+      "when": 1798371520709,
+      "tag": "0374_job_failure_dismissed",
+      "breakpoints": true
     }
   ]
 }

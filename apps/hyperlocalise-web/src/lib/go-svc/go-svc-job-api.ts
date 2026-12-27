@@ -536,6 +536,22 @@ export class GoSvcJobApi {
     });
   }
 
+  /**
+   * Takes failed jobs off "Needs your attention" for the whole workspace, or brings them back, for
+   * a manager or the job's creator. The jobs stay failed, and a retry that fails shows again.
+   */
+  setFailuresDismissed(
+    organizationSlug: string,
+    jobIds: string[],
+    dismissed: boolean,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ jobs: GoSvcBulkJobActionResult[] }>(
+      orgPath(organizationSlug, "jobs", "failures", "dismissed"),
+      { method: "PUT", body: { jobIds, dismissed }, ...options },
+    );
+  }
+
   /** The open jobs of the task's project it may come after, without loops. */
   afterCandidates(
     organizationSlug: string,

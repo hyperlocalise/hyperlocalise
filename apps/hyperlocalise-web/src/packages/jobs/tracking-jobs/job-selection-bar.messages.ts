@@ -86,6 +86,12 @@ export const jobSelectionBarMessages = defineMessages({
     id: "yQ7gALgbJe",
     description: "Removes the due date from every selected job",
   },
+  dismissFailures: {
+    defaultMessage: "Dismiss failures",
+    id: "gh7OUlEO53",
+    description:
+      "Button that takes the failed jobs among the selected ones off Needs your attention for everyone. The jobs stay.",
+  },
   cancelJobs: {
     defaultMessage: "Cancel jobs",
     id: "AWYMYtCbwV",

@@ -212,7 +212,7 @@ const jobRecordColumnsSQL = `j.id, j.organization_id::text, j.project_id, j.crea
             j.generation_provenance->'model',
             (select jta.answered_at from job_task_answers jta
                 where jta.job_id = j.id and jta.user_id = j.owner_user_id and jta.answer = 'accepted'),
-            j.is_urgent, ` + urgentFileCountSQL
+            j.is_urgent, ` + urgentFileCountSQL + `, ` + jobFailureSettledSQL
 
 // urgentFileCountSQL counts the files marked as urgent that the job still has strings of.
 const urgentFileCountSQL = `case when cardinality(j.urgent_source_file_ids) = 0 then 0 else (
@@ -264,8 +264,10 @@ type jobRecord struct {
 	ExternalDueDate         *string         `json:"externalDueDate"`
 	DueAt                   *string         `json:"dueAt"`
 	// Whether a manager marked the whole job as urgent, and how many of its files they marked.
-	Urgent                  bool            `json:"urgent"`
-	UrgentFileCount         int             `json:"urgentFileCount"`
+	Urgent          bool `json:"urgent"`
+	UrgentFileCount int  `json:"urgentFileCount"`
+	// Whether the job failed but needs nobody any more (job-failure.go).
+	FailureSettled          bool            `json:"failureSettled"`
 	ExternalTargetLocales   json.RawMessage `json:"externalTargetLocales"`
 	ExternalAssignedUsers   json.RawMessage `json:"externalAssignedUsers"`
 	ExternalURL             *string         `json:"externalUrl"`
@@ -451,7 +453,7 @@ func jobListConditions(actor projectActor, query jobListQuery, args []any, now t
 	}
 	switch {
 	case query.triage:
-		conditions = append(conditions, "j.status in ('waiting_for_review', 'failed', 'queued', 'running')")
+		conditions = append(conditions, "(j.status in ('waiting_for_review', 'queued', 'running') or "+jobFailureUnsettledSQL+")")
 		add("j.updated_at >= $%d", now.Add(-jobTriageLookback))
 	case query.open:
 		conditions = append(conditions, "j.status in ('queued', 'running', 'waiting_for_review')")
@@ -547,7 +549,7 @@ func scanJobRecord(row pgx.Row) (jobWithProjectRecord, error) {
 		&job.ExternalStatus, &job.ExternalTitle, &dueDate, &job.ExternalTargetLocales, &job.ExternalAssignedUsers, &job.ExternalURL,
 		&job.ExternalSyncState, &job.ExternalProviderPayload, &job.LinkedJobID, &createdAt, &updatedAt, &completedAt, &dueAt, &job.ProjectName, &job.KeyCount,
 		&job.AfterJobID, &job.OwnerTeamID, &job.AssignmentMode, &job.AutoStrategy, &job.ClaimWithinHours, &job.Audience, &job.GenerationModel,
-		&acceptedAt, &job.Urgent, &job.UrgentFileCount,
+		&acceptedAt, &job.Urgent, &job.UrgentFileCount, &job.FailureSettled,
 	)
 	if err != nil {
 		return jobWithProjectRecord{}, err

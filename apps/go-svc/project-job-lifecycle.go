@@ -870,7 +870,8 @@ func (api *projectAPI) requeueJob(ctx context.Context, actor projectActor, scope
 	}
 	if _, err := updateJobsTracked(ctx, tx, actor.userID, `
             status = 'queued', workflow_run_id = null, last_error = null, outcome_payload = null,
-            completed_at = null, updated_at = now()`,
+            completed_at = null, updated_at = now(),
+            failure_dismissed_at = null, failure_dismissed_by_user_id = null`,
 		`j.id = $1 and j.organization_id = $2`, job.ID, actor.organizationID); err != nil {
 		return actionJob{}, nil, err
 	}

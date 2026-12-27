@@ -295,6 +295,7 @@ func (api *projectAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	route("POST "+orgRoutePrefix+"/jobs/{jobId}/quality-sample/actions", bindActor(api, (*projectAPI).qualitySampleActionHandler))
 	route("PUT "+orgRoutePrefix+"/jobs/{jobId}/urgent", bindActor(api, (*projectAPI).orgJobUrgentHandler))
 	route("GET "+orgRoutePrefix+"/jobs/{jobId}/after-candidates", bindActor(api, (*projectAPI).orgJobAfterCandidatesHandler))
+	route("PUT "+orgRoutePrefix+"/jobs/failures/dismissed", bindActor(api, (*projectAPI).jobFailuresDismissedHandler))
 	route("POST "+orgRoutePrefix+"/jobs/bulk", bindActor(api, (*projectAPI).orgJobsBulkHandler))
 	routeFileUpload("POST "+project+"/job-reference-files", bindActor(api, (*projectAPI).projectJobReferenceFilesAddHandler))
 	routeAllowingVendor("GET "+orgRoutePrefix+"/jobs/{jobId}/reference-files", bindActor(api, (*projectAPI).jobReferenceFilesHandler))

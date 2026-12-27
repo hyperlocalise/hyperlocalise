@@ -110,6 +110,12 @@ export const jobs = pgTable(
       .$onUpdateFn(() => new Date()),
     // When the job entered a terminal state, if it has completed.
     completedAt: timestamp("completed_at", { withTimezone: true }),
+    // When and by whom the failure was dismissed for the whole workspace, so the job no longer asks
+    // for attention. The job stays failed; a retry clears both.
+    failureDismissedAt: timestamp("failure_dismissed_at", { withTimezone: true }),
+    failureDismissedByUserId: uuid("failure_dismissed_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
     // When a native job is due. Provider-backed jobs keep the provider's date on externalJobDetails.
     dueAt: timestamp("due_at", { withTimezone: true }),
     // The job a task for people comes after. While that job is unfinished the task waits, as
