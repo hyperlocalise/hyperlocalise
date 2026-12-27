@@ -37,8 +37,7 @@ export class ProjectsPageStore {
   deleteProject: ProjectListRow | null = null;
   /** The native project the Save as template dialog copies, or null when it is closed. */
   templateSourceProject: ProjectListRow | null = null;
-  nativeVisibleCount = PROJECTS_PAGE_SIZE;
-  tmsVisibleCount = PROJECTS_PAGE_SIZE;
+  visibleCount = PROJECTS_PAGE_SIZE;
   recentProjects: Array<{ id: string; name: string }> = [];
   /** The project pinned or unpinned last. */
   lastPinnedId: string | null = null;
@@ -89,16 +88,11 @@ export class ProjectsPageStore {
   }
 
   resetPagination() {
-    this.nativeVisibleCount = PROJECTS_PAGE_SIZE;
-    this.tmsVisibleCount = PROJECTS_PAGE_SIZE;
+    this.visibleCount = PROJECTS_PAGE_SIZE;
   }
 
-  loadMoreNativeProjects() {
-    this.nativeVisibleCount += PROJECTS_PAGE_SIZE;
-  }
-
-  loadMoreTmsProjects() {
-    this.tmsVisibleCount += PROJECTS_PAGE_SIZE;
+  loadMoreProjects() {
+    this.visibleCount += PROJECTS_PAGE_SIZE;
   }
 
   openCreateProjectDialog() {
@@ -136,7 +130,7 @@ export class ProjectsPageStore {
     return (
       this.sourceFilter !== "tms" &&
       splitPinned(this.filterProjects(nativeProjects))
-        .others.slice(0, this.nativeVisibleCount)
+        .others.slice(0, this.visibleCount)
         .some((project) => project.id === projectId)
     );
   }

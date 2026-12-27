@@ -128,9 +128,9 @@ export const WorkspaceJobs: Story = {
     await expect(await canvas.findByRole("button", { name: "Filter" })).toBeInTheDocument();
     await userEvent.click(await canvas.findByRole("tab", { name: "TMS" }));
     await expect(await canvas.findByText("Translate marketing homepage")).toBeInTheDocument();
-    await expect(await canvas.findByText("Running")).toBeInTheDocument();
-    await expect(await canvas.findByText("Waiting for review")).toBeInTheDocument();
-    await expect(canvasElement.querySelector("table")).toBeNull();
+    await expect((await canvas.findAllByText("Running")).length).toBeGreaterThan(0);
+    await expect((await canvas.findAllByText("Waiting for review")).length).toBeGreaterThan(0);
+    await expect(canvasElement.querySelector("table")).not.toBeNull();
 
     const filter = await canvas.findByRole("button", { name: "Filter" });
     await userEvent.click(filter);
@@ -286,7 +286,7 @@ export const ProjectJobs: Story = {
     await userEvent.click(canvas.getByRole("radio", { name: "Row" }));
     await expect(canvas.getByRole("radio", { name: "Board" })).toBeInTheDocument();
     await expect(canvas.getAllByRole("link", { name: "Open editor" }).length).toBeGreaterThan(0);
-    await expect(canvas.getAllByRole("link", { name: "Details" }).length).toBeGreaterThan(0);
+    await expect(canvas.getAllByRole("columnheader", { name: "Job" }).length).toBeGreaterThan(0);
   },
 };
 

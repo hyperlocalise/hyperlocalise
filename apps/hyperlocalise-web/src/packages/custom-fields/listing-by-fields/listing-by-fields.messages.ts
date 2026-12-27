@@ -35,16 +35,6 @@ export const listingByFieldsMessages = defineMessages({
     id: "/UzbpX/kCf",
     description: "Placeholder of the search in the menu to group a list",
   },
-  columns: {
-    defaultMessage: "Columns",
-    id: "1ZCDcBkfQf",
-    description: "Menu to show and hide the columns of a list",
-  },
-  columnsSearch: {
-    defaultMessage: "Show or hide…",
-    id: "li5GT6DZOb",
-    description: "Placeholder of the search in the menu to show and hide columns",
-  },
   addField: {
     defaultMessage: "Add field",
     id: "yH43i0gKBb",
@@ -76,21 +66,6 @@ export const listingByFieldsMessages = defineMessages({
     description:
       "Heading of the rows without a value for the custom field that a list is grouped by",
   },
-  sortUp: {
-    defaultMessage: "Sort ascending",
-    id: "0bFVfxDgNZ",
-    description: "Sorts a list by a custom field, smallest or first first",
-  },
-  sortDown: {
-    defaultMessage: "Sort descending",
-    id: "MFFnjhpaMZ",
-    description: "Sorts a list by a custom field, largest or last first",
-  },
-  stopSorting: {
-    defaultMessage: "Stop sorting",
-    id: "DxxfkHIFHo",
-    description: "Puts a list back in its usual order",
-  },
   groupByThis: {
     defaultMessage: "Group by this field",
     id: "b2RO5+3s8i",
@@ -100,11 +75,6 @@ export const listingByFieldsMessages = defineMessages({
     defaultMessage: "Stop grouping",
     id: "Y9is8UUGIl",
     description: "Shows a list without groups",
-  },
-  hideColumn: {
-    defaultMessage: "Hide column",
-    id: "xxFnB9b/i0",
-    description: "Hides the column of a custom field",
   },
   editField: {
     defaultMessage: "Edit field",

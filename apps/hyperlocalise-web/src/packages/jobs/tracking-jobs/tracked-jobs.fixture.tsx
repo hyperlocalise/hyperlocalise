@@ -128,7 +128,12 @@ export const renderStoryJobLink: JobLinkRenderer = ({
     );
   }
   return (
-    <Button render={<a href={href} />} variant="outline" size="sm" width="content">
+    <Button
+      render={<a href={href} />}
+      variant="outline"
+      size={kind === "row-content-editor" ? "xs" : "sm"}
+      width="content"
+    >
       {children}
     </Button>
   );

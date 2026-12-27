@@ -16,8 +16,8 @@ import { useIntl } from "react-intl";
 import { expect, fn, screen, waitFor, within } from "storybook/test";
 
 import { Rows } from "@/components/ui/layout/rows";
+import { RowName } from "@/components/ui/row-name";
 import { SelectionBar } from "@/components/ui/selection-bar";
-import { Text } from "@/components/ui/typography";
 import {
   customFieldValuesFixture,
   jobFieldsFixture,
@@ -28,7 +28,7 @@ import {
 import { sortByField } from "./field-list";
 import { FieldSelectionAction } from "./field-selection-action";
 import { FieldTable } from "./field-table";
-import { useFieldTableFixture } from "./field-table.fixture";
+import { fieldTableDataFixture, useFieldTableFixture } from "./field-table.fixture";
 import { FieldTableMenus } from "./field-table-menus";
 import { DEFAULT_FIELD_TABLE_VIEW, type FieldTableRow } from "./field-table-view";
 
@@ -54,16 +54,11 @@ const meta = {
   tags: ["autodocs"],
   args: {
     label: "Jobs",
-    nameHeading: "Job",
+    nameLabel: "Job",
     rows,
     columns: [],
-    data: {
-      fields: jobFieldsFixture,
-      view: DEFAULT_FIELD_TABLE_VIEW,
-      onViewChange: fn(),
-      onChange: fn(),
-    },
-    renderName: (row) => <Text size="small">{row.name}</Text>,
+    data: fieldTableDataFixture,
+    renderName: (row) => <RowName name={row.name} />,
     emptyLabel: "No jobs match your search or filters.",
   },
   render: function TableStory(args) {
@@ -76,7 +71,7 @@ const meta = {
     const [selected, setSelected] = useState<readonly string[]>([]);
     return (
       <Rows spacing="1.5u">
-        <FieldTableMenus data={table.data} />
+        <FieldTableMenus columns={args.columns} data={table.data} />
         <FieldTable
           {...args}
           rows={sortByField(table.rows, table.data.fields, table.data.view.sort, intl)}
@@ -148,23 +143,41 @@ export const Sorts: Story = {
   tags: ["!autodocs"],
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Budget" }));
-    await userEvent.click(await screen.findByRole("menuitem", { name: "Sort descending" }));
     const names = canvas.getAllByRole("rowheader").map((cell) => cell.textContent);
     await expect(names.slice(0, 2)).toEqual(["Pricing page", "Summer newsletter"]);
-    await expect(canvas.getByRole("columnheader", { name: "Budget" })).toHaveAttribute(
+    await expect(canvas.getByRole("columnheader", { name: /Budget/ })).toHaveAttribute(
       "aria-sort",
       "descending",
     );
   },
 };
 
-/** A field that people add here goes last, and the table moves to its column. */
+/** The menu of a heading groups by its field and hides it. The Columns menu shows it again. */
+export const GroupsAndHides: Story = {
+  tags: ["!autodocs"],
+  args: { data: managed },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Client column" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Group by this field" }));
+    await expect(await canvas.findByRole("button", { name: /Grouped by Client/ })).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Client column" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Hide column" }));
+    await waitFor(() => expect(canvas.queryByRole("columnheader", { name: /Client/ })).toBeNull());
+    await userEvent.click(canvas.getByRole("button", { name: "Columns" }));
+    await userEvent.click(await screen.findByRole("menuitemcheckbox", { name: "Client" }));
+    await expect(
+      await canvas.findByRole("columnheader", { name: /Client/, hidden: true }),
+    ).toBeInTheDocument();
+  },
+};
+
+/** A field that people add here goes after the others, and the table moves to its column. */
 export const MovesToANewColumn: Story = {
   tags: ["!autodocs"],
   args: { data: managed },
   play: async ({ canvas, canvasElement, userEvent }) => {
     await userEvent.click(canvas.getAllByRole("button", { name: "Add field" })[0]!);
-    const head = await canvas.findByRole("columnheader", { name: "New field" });
+    const head = await canvas.findByRole("columnheader", { name: /New field/ });
     const { right } = canvasElement.getBoundingClientRect();
     await waitFor(() => expect(head.getBoundingClientRect().right).toBeLessThanOrEqual(right));
   },

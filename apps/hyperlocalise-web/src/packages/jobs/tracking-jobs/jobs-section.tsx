@@ -19,14 +19,15 @@ import { EmptyScene } from "@/components/ui/empty-scene";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
+import { TableColumnsMenu } from "@/components/ui/table-columns-menu";
 import { Title, TypographyP } from "@/components/ui/typography";
 
 import { FieldTableMenus } from "@/packages/custom-fields/listing-by-fields/field-table-menus";
 import type { FieldTableData } from "@/packages/custom-fields/listing-by-fields/field-table-view";
 
 import { JobBoard } from "./job-board";
-import { JobList, type JobListSelection } from "./job-list";
-import { JobTable } from "./job-table";
+import { JobList, useJobListColumns, useJobListLayout, type JobListSelection } from "./job-list";
+import { JobTable, useJobTableColumns } from "./job-table";
 import { jobsSectionMessages as messages } from "./jobs-section.messages";
 import type { JobsView } from "./jobs-view-switch";
 import type { JobLinkRenderer, TrackedJob } from "./tracked-job";
@@ -64,33 +65,42 @@ function BoardHeader({ title, description }: { title: string; description?: stri
   );
 }
 
-function TableTitle({ fields }: { fields: FieldTableData }) {
+function TableTitle({ fields, showProject }: { fields: FieldTableData; showProject: boolean }) {
+  const columns = useJobTableColumns({ showProject });
   return (
     <Row spacing="1u" alignX="spaceBetween" alignY="center" wrap="wrap" constrainChildren={false}>
       <Title tagName="h2" typographyRole="card-title">
         <FormattedMessage {...messages.allJobs} />
       </Title>
-      <FieldTableMenus data={fields} />
+      <FieldTableMenus columns={columns} data={fields} />
     </Row>
   );
 }
 
-function ListHeader() {
+function ListHeader({ showProject }: { showProject: boolean }) {
+  const columns = useJobListColumns({ showProject });
+  const table = useJobListLayout();
   return (
     <Row spacing="0" alignX="spaceBetween" alignY="center">
       <Title tagName="h2" typographyRole="card-title">
         <FormattedMessage {...messages.allJobs} />
       </Title>
-      <Row
-        tagName="span"
-        spacing="0.5u"
-        alignY="center"
-        textSize="small"
-        textTone="subtle"
-        width="auto"
-      >
-        <ArrowDownIcon aria-hidden className="size-4" />
-        <FormattedMessage {...messages.lastUpdated} />
+      <Row spacing="1u" alignY="center" width="auto" constrainChildren={false}>
+        <Row
+          tagName="span"
+          spacing="0.5u"
+          alignY="center"
+          textSize="small"
+          textTone="subtle"
+          width="auto"
+        >
+          <ArrowDownIcon aria-hidden className="size-4" />
+          <FormattedMessage {...messages.lastUpdated} />
+        </Row>
+        {/* On phones the rows have no columns. */}
+        <Box hideBelow="small">
+          <TableColumnsMenu columns={columns} table={table} />
+        </Box>
       </Row>
     </Row>
   );
@@ -180,9 +190,9 @@ export function JobsSection({
       {view === "kanban" ? (
         <BoardHeader title={title} description={description} />
       ) : table ? (
-        <TableTitle fields={table} />
+        <TableTitle fields={table} showProject={showProject} />
       ) : (
-        <ListHeader />
+        <ListHeader showProject={showProject} />
       )}
       {table ? notice : null}
       {error ? (

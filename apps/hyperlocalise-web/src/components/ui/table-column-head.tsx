@@ -33,6 +33,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
 
 import {
@@ -42,7 +43,9 @@ import {
   TABLE_COLUMN_KEY_STEP,
   TABLE_COLUMN_MAX_FIT,
   TABLE_COLUMN_MIN_WIDTH,
+  TABLE_COLUMN_REM,
   visibleColumns,
+  type tableColumnWidths,
   type ArrangedColumn,
   type TableColumnKind,
   type TableColumnLayout,
@@ -55,6 +58,10 @@ export type TableControlledColumn = ArrangedColumn & {
   label: ReactNode;
   /** The label as plain text, for menus and screen readers. Needed when `label` isn't a string. */
   name?: string;
+  /** A decorative icon before the label. */
+  icon?: ReactNode;
+  /** Shows figures at the end of the column. */
+  numeric?: boolean;
   kind?: TableColumnKind;
 };
 
@@ -64,6 +71,8 @@ const SORT_MESSAGES: Record<TableColumnKind, readonly [MessageDescriptor, Messag
   number: [messages.numberUp, messages.numberDown],
   date: [messages.dateUp, messages.dateDown],
   status: [messages.statusUp, messages.statusDown],
+  choice: [messages.choiceUp, messages.choiceDown],
+  "yes-no": [messages.yesNoUp, messages.yesNoDown],
 };
 
 export function tableColumnName({ id, label, name }: TableControlledColumn) {
@@ -269,20 +278,46 @@ export function useTableColumnControls<C extends TableControlledColumn>({
   };
 }
 
+/** The widths of the columns, as the first child of a `Table` with a fixed layout. */
+export function TableColumnWidths({
+  widths,
+  hasCheckbox = false,
+  stacks = false,
+}: {
+  widths: ReturnType<typeof tableColumnWidths>;
+  /** A column of checkboxes comes before the others. */
+  hasCheckbox?: boolean;
+  /** The table has `stackBelow="small"`. */
+  stacks?: boolean;
+}) {
+  return (
+    <colgroup className={stacks ? "max-sm:hidden" : undefined}>
+      {hasCheckbox ? <col style={{ width: `${TABLE_COLUMN_REM.icon}rem` }} /> : null}
+      {widths.columns.map(({ id, rem }) => (
+        <col key={id} style={rem === undefined ? undefined : { width: `${rem}rem` }} />
+      ))}
+      {widths.needsFiller ? <col /> : null}
+    </colgroup>
+  );
+}
+
 /** The heading of a column that people can sort, resize, move and hide. */
 export function TableColumnHead({
   column,
   controls,
   sortable,
+  menuItems,
 }: {
   column: TableControlledColumn;
   controls: TableColumnControls;
   sortable: boolean;
+  /** More `DropdownMenuItem`s for the menu of this column. */
+  menuItems?: ReactNode;
 }) {
   const intl = useIntl();
   const { sort, drop } = controls;
   const kind = column.kind ?? "text";
-  const isEnd = kind === "number";
+  const isEnd = column.numeric === true;
   const name = tableColumnName(column);
   const direction =
     sort?.columnId === column.id ? (sort.descending ? "descending" : "ascending") : undefined;
@@ -290,6 +325,21 @@ export function TableColumnHead({
   const [upMessage, downMessage] = SORT_MESSAGES[kind];
   const canMoveBack = controls.canMove(column, false);
   const canMoveForward = controls.canMove(column, true);
+  const label = (
+    <>
+      {column.icon ? (
+        <span aria-hidden className="shrink-0 [&_svg]:size-3.5">
+          {column.icon}
+        </span>
+      ) : null}
+      <Tooltip whenTruncated>
+        <TooltipTrigger render={<span className="min-w-0 truncate" />}>
+          {column.label}
+        </TooltipTrigger>
+        <TooltipContent>{column.label}</TooltipContent>
+      </Tooltip>
+    </>
+  );
   const isDropPlace = drop?.to === column.id && drop.id !== column.id;
 
   return (
@@ -328,11 +378,11 @@ export function TableColumnHead({
               direction && "text-primary hover:text-primary",
             )}
           >
-            <span className="min-w-0 truncate">{column.label}</span>
+            {label}
             {direction ? <Arrow aria-hidden weight="bold" className="size-3 shrink-0" /> : null}
           </button>
         ) : (
-          <span className="min-w-0 truncate">{column.label}</span>
+          label
         )}
         {/*
          * Over the end of the label, so a label has the whole column until somebody points at it.
@@ -403,6 +453,12 @@ export function TableColumnHead({
                   </DropdownMenuItem>
                 </>
               )}
+              {menuItems ? (
+                <>
+                  <DropdownMenuSeparator />
+                  {menuItems}
+                </>
+              ) : null}
             </DropdownMenuContent>
           </DropdownMenu>
         </span>
