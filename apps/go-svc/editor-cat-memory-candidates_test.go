@@ -122,3 +122,46 @@ func TestEditorCatMemorySearchCountsEntriesOfSearchedMemories(t *testing.T) {
 		require.NotEmpty(t, queries.Search[0])
 	}
 }
+
+// A memory imported since the last ANALYZE can be missing from the statistics, or be listed with the
+// few entries it had then. It must not count as small.
+func TestEditorCatMemorySearchCountsEntriesTheStatisticsMiss(t *testing.T) {
+	_, scope := editorCatTestAPI(t, "translator")
+	source := "open your billing settings page now"
+	insert := func(memoryID string, from, to int) {
+		t.Helper()
+		_, err := scope.Pool.Exec(t.Context(), `
+            insert into memory_entries (
+                memory_id, source_locale, target_locale, source_text, normalized_source_text, target_text,
+                match_score, provenance, created_by_user_id
+            )
+            select $1, 'en', 'fr', text, text, 'Page ' || n, 100, 'manual', $2
+            from generate_series($3::int, $4::int) as n
+            cross join lateral (select 'Page ' || n as text) as texts`,
+			memoryID, scope.UserID, from, to)
+		require.NoError(t, err)
+	}
+	grown, imported, small := scope.MustMemory(t, "", "Grown TM"), scope.MustMemory(t, "", "Imported TM"), scope.MustMemory(t, "", "Small TM")
+	insert(grown, 1, 1000)
+	_, err := scope.Pool.Exec(t.Context(), `analyze memory_entries`)
+	require.NoError(t, err)
+	insert(grown, 1001, 6000)
+	insert(imported, 1, 6000)
+	insert(small, 1, 10)
+	for _, tc := range []struct {
+		name      string
+		memoryIDs []string
+		want      bool
+	}{
+		{"grown since", []string{grown}, true},
+		{"imported since", []string{imported}, true},
+		{"one of two is large", []string{small, imported}, true},
+		{"small", []string{small}, false},
+		{"none", nil, false},
+	} {
+		queries, err := memorymatch.LoadWordQueries(t.Context(), scope.Pool, tc.memoryIDs, []string{source})
+		require.NoError(t, err)
+		require.Equal(t, tc.want, queries.Close[0] != "", tc.name)
+		require.NotEmpty(t, queries.Search[0])
+	}
+}

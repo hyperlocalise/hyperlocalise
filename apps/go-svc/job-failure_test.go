@@ -64,15 +64,41 @@ func riskIDs(t *testing.T, api *overviewAPI, scope *testenv.Scope) []string {
 	return ids
 }
 
+// unsettledIDs is riskIDs after checking that the job lists agree on which failures are settled.
+func unsettledIDs(t *testing.T, api *overviewAPI, scope *testenv.Scope) []string {
+	t.Helper()
+	ids := riskIDs(t, api, scope)
+	jobs := &projectAPI{pool: scope.Pool, membership: scope.Membership("admin")}
+	list := func(query string) []jobWithProjectRecord {
+		rec := projectMutationRequest(jobs, scope, http.MethodGet, scope.OrgPath("/jobs"+query), nil)
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		var body struct{ Jobs []jobWithProjectRecord }
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+		return body.Jobs
+	}
+	triage, unsettled := []string{}, []string{}
+	for _, job := range list("?triage=true") {
+		triage = append(triage, job.ID)
+	}
+	for _, job := range list("?status=failed") {
+		if !job.FailureSettled {
+			unsettled = append(unsettled, job.ID)
+		}
+	}
+	require.ElementsMatch(t, ids, triage)
+	require.ElementsMatch(t, ids, unsettled)
+	projects := overviewGet[[]overviewProjectItem](t, api, scope, "projects", "projects")
+	require.Equal(t, len(ids), projects[0].FailedCount)
+	return ids
+}
+
 func TestFailedTranslationSettlesOnceLaterJobsFinishIt(t *testing.T) {
 	t.Run("a later job on the same file with every language", func(t *testing.T) {
 		api, scope := overviewTestAPI(t, "admin", false)
 		file := mustFailedFile(t, scope)
 		file.mustJob(t, "failed", "3 days", "de", "fr")
 		file.mustJob(t, "succeeded", "1 day", "fr", "de", "es")
-		require.Empty(t, riskIDs(t, api, scope))
-		projects := overviewGet[[]overviewProjectItem](t, api, scope, "projects", "projects")
-		require.Zero(t, projects[0].FailedCount)
+		require.Empty(t, unsettledIDs(t, api, scope))
 	})
 
 	t.Run("not while a language is missing", func(t *testing.T) {
@@ -80,9 +106,9 @@ func TestFailedTranslationSettlesOnceLaterJobsFinishIt(t *testing.T) {
 		file := mustFailedFile(t, scope)
 		failed := file.mustJob(t, "failed", "3 days", "de", "fr")
 		file.mustJob(t, "succeeded", "1 day", "de")
-		require.Equal(t, []string{failed}, riskIDs(t, api, scope))
+		require.Equal(t, []string{failed}, unsettledIDs(t, api, scope))
 		file.mustJob(t, "succeeded", "1 hour", "fr")
-		require.Empty(t, riskIDs(t, api, scope), "several later jobs together cover it")
+		require.Empty(t, unsettledIDs(t, api, scope), "several later jobs together cover it")
 	})
 
 	t.Run("not through another file or an earlier job", func(t *testing.T) {
@@ -91,7 +117,7 @@ func TestFailedTranslationSettlesOnceLaterJobsFinishIt(t *testing.T) {
 		file.mustJob(t, "succeeded", "5 days", "de")
 		failed := file.mustJob(t, "failed", "3 days", "de")
 		mustFailedFile(t, scope).mustJob(t, "succeeded", "1 day", "de")
-		require.Equal(t, []string{failed}, riskIDs(t, api, scope))
+		require.Equal(t, []string{failed}, unsettledIDs(t, api, scope))
 	})
 
 	t.Run("counts the languages a job finished before it failed", func(t *testing.T) {
@@ -101,9 +127,9 @@ func TestFailedTranslationSettlesOnceLaterJobsFinishIt(t *testing.T) {
 		partial := file.mustJob(t, "failed", "2 days", "de", "fr")
 		mustLocaleEvent(t, scope, partial, "locale_completed", "de", "49 hours")
 		mustLocaleEvent(t, scope, partial, "locale_failed", "fr", "49 hours")
-		require.Len(t, riskIDs(t, api, scope), 2)
+		require.Len(t, unsettledIDs(t, api, scope), 2)
 		file.mustJob(t, "succeeded", "1 day", "fr")
-		require.Empty(t, riskIDs(t, api, scope))
+		require.Empty(t, unsettledIDs(t, api, scope))
 	})
 
 	t.Run("not through a language that a succeeded job lists as failed", func(t *testing.T) {
@@ -113,7 +139,7 @@ func TestFailedTranslationSettlesOnceLaterJobsFinishIt(t *testing.T) {
 		later := file.mustJob(t, "succeeded", "1 day", "de", "fr")
 		_, err := scope.Pool.Exec(t.Context(), `update jobs set outcome_payload = '{"failedLocales":["fr"]}'::jsonb where id = $1`, later)
 		require.NoError(t, err)
-		require.Equal(t, []string{failed}, riskIDs(t, api, scope))
+		require.Equal(t, []string{failed}, unsettledIDs(t, api, scope))
 	})
 
 	t.Run("shows a job that failed again after the later one", func(t *testing.T) {
@@ -123,14 +149,34 @@ func TestFailedTranslationSettlesOnceLaterJobsFinishIt(t *testing.T) {
 		file.mustJob(t, "succeeded", "1 day", "de")
 		_, err := scope.Pool.Exec(t.Context(), `update jobs set completed_at = now() where id = $1`, failed)
 		require.NoError(t, err)
-		require.Equal(t, []string{failed}, riskIDs(t, api, scope))
+		require.Equal(t, []string{failed}, unsettledIDs(t, api, scope))
+	})
+
+	t.Run("counts each failed job of a file on its own", func(t *testing.T) {
+		api, scope := overviewTestAPI(t, "admin", false)
+		file := mustFailedFile(t, scope)
+		file.mustJob(t, "failed", "5 days", "de")
+		file.mustJob(t, "succeeded", "4 days", "de")
+		later := file.mustJob(t, "failed", "3 days", "de")
+		require.Equal(t, []string{later}, unsettledIDs(t, api, scope))
+	})
+
+	t.Run("not through a job of the same age", func(t *testing.T) {
+		api, scope := overviewTestAPI(t, "admin", false)
+		file := mustFailedFile(t, scope)
+		failed := file.mustJob(t, "failed", "3 days", "de")
+		same := file.mustJob(t, "succeeded", "1 day", "de")
+		_, err := scope.Pool.Exec(t.Context(),
+			`update jobs set created_at = (select created_at from jobs where id = $1) where id = $2`, failed, same)
+		require.NoError(t, err)
+		require.Equal(t, []string{failed}, unsettledIDs(t, api, scope))
 	})
 
 	t.Run("shows a failure whose own languages all finished", func(t *testing.T) {
 		api, scope := overviewTestAPI(t, "admin", false)
 		failed := mustFailedFile(t, scope).mustJob(t, "failed", "1 day", "de")
 		mustLocaleEvent(t, scope, failed, "locale_completed", "de", "25 hours")
-		require.Equal(t, []string{failed}, riskIDs(t, api, scope))
+		require.Equal(t, []string{failed}, unsettledIDs(t, api, scope))
 	})
 }
 

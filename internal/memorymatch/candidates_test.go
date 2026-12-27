@@ -2,6 +2,7 @@ package memorymatch
 
 import (
 	"fmt"
+	"math"
 	"strings"
 	"testing"
 
@@ -69,6 +70,7 @@ func TestWordQueriesAskForTwoWordsOnlyWhenManyEntriesMatch(t *testing.T) {
 		{"a large memory of rare words", []float64{0.001, 0, 0, 0, 0}, 100 * manyMatches, false},
 		{"a word left out does not count", []float64{0.9, 0, 0, 0, 0}, 100 * manyMatches, false},
 		{"no statistics", []float64{0, 0, 0, 0, 0}, 0, false},
+		{"an unknown number of entries", []float64{0, 0, 0, 0, 0}, math.Inf(1), true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			closest, search, _ := wordQueries("the a b c d", words, tc.shares, tc.entries)

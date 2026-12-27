@@ -258,7 +258,7 @@ func (api *overviewAPI) loadProjectExtras(ctx context.Context, actor overviewAct
 func (api *overviewAPI) scanProjectJobCounts(ctx context.Context, actor overviewActor, projectIDs []string, failed, open map[string]int) error {
 	rows, err := api.pool.Query(ctx, `
         select j.project_id,
-            count(*) filter (where `+jobFailureUnsettledSQL+`)::int,
+            count(*) filter (where `+jobFailureUnsettledSQL("f.organization_id = $1 and f.project_id = any($4)")+`)::int,
             count(*) filter (where j.status in (`+overviewOpenJobStatusesSQL+`))::int
         from jobs j
         where `+overviewJobsVisibleSQL()+`
