@@ -1,16 +1,19 @@
 package nativeproject
 
 import (
+	"context"
 	"math/rand/v2"
+	"slices"
 	"testing"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/stretchr/testify/require"
 )
 
-// A merge loads only the strings whose digests can differ. It must find the same changes as
-// comparing every string does, whatever happened on either branch.
-func TestBranchComparisonFindsEveryChange(t *testing.T) {
+// seedChangedBranches makes the branches "feature" and "other" from main, and then changes all three at
+// random.
+func seedChangedBranches(t *testing.T) *testenv.Scope {
+	t.Helper()
 	testenv.Require(t)
 	scope := testenv.Seed(t, testenv.Options{Role: "admin", WithProject: true})
 	ctx := t.Context()
@@ -84,6 +87,14 @@ func TestBranchComparisonFindsEveryChange(t *testing.T) {
 			scope.OrganizationID, scope.ProjectID, branch)
 	}
 
+	return scope
+}
+
+// A merge loads only the strings whose digests can differ. It must find the same changes as
+// comparing every string does, whatever happened on either branch.
+func TestBranchComparisonFindsEveryChange(t *testing.T) {
+	scope := seedChangedBranches(t)
+	ctx := t.Context()
 	for _, pair := range [][2]string{{"feature", "main"}, {"feature", "other"}} {
 		source, target, err := mergePair(ctx, scope.Pool, scope.ProjectID, pair[0], &pair[1])
 		require.NoError(t, err)
@@ -91,7 +102,7 @@ func TestBranchComparisonFindsEveryChange(t *testing.T) {
 		require.NoError(t, err)
 		to, err := loadKeySnapshots(ctx, scope.Pool, scope.ProjectID, target.Name)
 		require.NoError(t, err)
-		want := diffKeySnapshots(from, to, mergeBaseSide(source, target), *source, nil)
+		want := diffAllKeySnapshots(from, to, mergeBaseSide(source, target), *source, nil)
 		require.NotEmpty(t, want)
 		kinds := map[string]int{}
 		for _, change := range want {
@@ -111,7 +122,7 @@ func TestBranchComparisonFindsEveryChange(t *testing.T) {
 			sourceKeys, targetKeys, err := comparison.loadComparedKeys(ctx, scope.Pool, batch)
 			require.NoError(t, err)
 			loaded += len(sourceKeys)
-			inBatches = append(inBatches, comparison.changes(sourceKeys, targetKeys)...)
+			inBatches = append(inBatches, comparison.changes(sourceKeys, targetKeys, nil)...)
 		}
 		require.ElementsMatch(t, want, inBatches, "%v", pair)
 		require.Less(t, loaded, len(from), "strings that cannot differ are not loaded")
@@ -121,4 +132,79 @@ func TestBranchComparisonFindsEveryChange(t *testing.T) {
 			}
 		}
 	}
+}
+
+// The same for a sync, which must also leave nothing of what it writes besides the changes: the bases
+// and the record of received strings.
+func TestBranchSyncFindsEveryChange(t *testing.T) {
+	scope := seedChangedBranches(t)
+	ctx := t.Context()
+	compare := func() (syncComparison, *branchRow, *branchRow) {
+		t.Helper()
+		main := "main"
+		branch, parent, err := mergePair(ctx, scope.Pool, scope.ProjectID, "feature", &main)
+		require.NoError(t, err)
+		comparison, err := compareForSync(ctx, scope.Pool, scope.ProjectID, parent, branch)
+		require.NoError(t, err)
+		return comparison, parent, branch
+	}
+	comparison, parent, branch := compare()
+	from, err := loadKeySnapshots(ctx, scope.Pool, scope.ProjectID, parent.Name)
+	require.NoError(t, err)
+	to, err := loadKeySnapshots(ctx, scope.Pool, scope.ProjectID, branch.Name)
+	require.NoError(t, err)
+	received, err := loadSyncedSettings(ctx, scope.Pool, `branch_id = $1`, branch.ID)
+	require.NoError(t, err)
+	require.NotEmpty(t, received)
+	want := diffAllKeySnapshots(from, to, branchBaseOnTo, *branch, received)
+	kinds := map[string]int{}
+	for _, change := range want {
+		kinds[change.Kind]++
+	}
+	for _, kind := range []string{"added", "changed", "conflicted"} {
+		require.Positive(t, kinds[kind], kind)
+	}
+
+	loaded := 0
+	inBatches := []MergeChange{}
+	for batch := range comparison.batchesOf(7, comparison.needs) {
+		parentKeys, err := comparison.loadParentKeys(ctx, scope.Pool, batch.from)
+		require.NoError(t, err)
+		branchKeys, err := loadUnchangedKeys(ctx, scope.Pool, comparison.to, batch.to)
+		require.NoError(t, err)
+		loaded += len(parentKeys)
+		inBatches = append(inBatches, comparison.changes(parentKeys, branchKeys, received)...)
+	}
+	require.ElementsMatch(t, want, inBatches)
+	require.Less(t, loaded, len(from), "strings that cannot differ are not loaded")
+
+	_, err = SyncBranch(ctx, scope.Pool, scope.ProjectID, "feature", "use_branch")
+	require.NoError(t, err)
+	comparison, _, _ = compare()
+	for batch := range comparison.batchesOf(branchApplyGroup, comparison.needs) {
+		parentKeys, err := comparison.loadParentKeys(ctx, scope.Pool, batch.from)
+		require.NoError(t, err)
+		branchKeys, err := loadUnchangedKeys(ctx, scope.Pool, comparison.to, batch.to)
+		require.NoError(t, err)
+		// A translation the branch deleted before its bases were recorded stays deleted, and has no row
+		// to hold a base.
+		require.Len(t, branchKeys, len(parentKeys))
+		for i, key := range branchKeys {
+			require.Less(t, len(key.translations), len(parentKeys[i].translations), "a second sync has nothing to do")
+		}
+	}
+}
+
+func loadKeySnapshots(ctx context.Context, db DB, projectID, branchName string) ([]keySnapshot, error) {
+	return queryKeySnapshots(ctx, db, `project_translation_keys k`, `where k.project_id = $1 and k.branch_name = $2`, projectID, branchName)
+}
+
+// diffAllKeySnapshots is diffKeySnapshots on all keys of both branches.
+func diffAllKeySnapshots(fromKeys, toKeys []keySnapshot, baseSide branchBaseSide, branch branchRow, received map[string]*branchSettings) []MergeChange {
+	baseKeys := fromKeys
+	if baseSide == branchBaseOnTo {
+		baseKeys = toKeys
+	}
+	recordedBase := slices.ContainsFunc(baseKeys, func(key keySnapshot) bool { return key.baseSourceText != nil })
+	return diffKeySnapshots(fromKeys, toKeys, baseSide, branch, recordedBase, received)
 }
