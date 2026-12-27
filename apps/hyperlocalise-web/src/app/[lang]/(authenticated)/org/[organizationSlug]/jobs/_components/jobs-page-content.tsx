@@ -62,6 +62,7 @@ import {
   type JobsStatusFilter,
   getJobTargetLocaleIds,
 } from "./job-row";
+import { JOB_LIST_TABLE_ID } from "@/packages/jobs/tracking-jobs/job-list";
 import { JobsLoadError } from "@/packages/jobs/tracking-jobs/jobs-section";
 import { JobsPageView } from "./jobs-page-view";
 import { jobsPageContentMessages } from "./jobs-page-content.messages";
@@ -256,6 +257,8 @@ export const JobsPageContent = observer(function JobsPageContent({
     format: jobsListViewFormat(listKind),
     state: pageStore.shownState,
     onOpen: (state) => pageStore.openView(state),
+    // My jobs has cards, not columns.
+    tableId: listKind === "personal" ? undefined : JOB_LIST_TABLE_ID,
   });
   const parsedProviderProject = projectId ? parseProviderProjectId(projectId) : null;
   const isProviderProjectScope = Boolean(parsedProviderProject);
