@@ -83,7 +83,7 @@ The operations worker does slow actions that a client started and polls, such as
   - `DATABASE_URL_SECRET_ARN`, `DATABASE_SECRET_KEY` and `DATABASE_POOLER_SECRET_KEY`. It needs both databases: see [PgBouncer](#pgbouncer).
   - The `OBJECT_STORAGE_*` variables of memory-interchange, with delete access to the go-svc bucket. A merge deletes the screenshots it replaces.
 
-The function must exist before the first `prod` deploy, or its deploy job fails. Migrations `0372_operations` and `0373_interchange_run_attempts` must run before go-svc, the public API and the operations, glossary-interchange and memory-interchange functions are deployed.
+The function must exist before the first `prod` deploy, or its deploy job fails. Migrations `0372_operations` and `0374_interchange_run_attempts` must run before go-svc, the public API and the operations, glossary-interchange and memory-interchange functions are deployed.
 
 Decision record: [Operations](https://github.com/hyperlocalise/hyperlocalise/blob/main/docs/adr/2026-12-27-operations-design.md).
 
