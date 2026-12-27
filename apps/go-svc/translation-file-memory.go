@@ -10,7 +10,7 @@ import (
 )
 
 // Reading or writing a string file takes 10 to 20 times its size in memory: about 0.9 GB for a
-// 50 MB file. Two at once could stop the task, so large ones take turns.
+// 50 MB file, 1.2 GB for YAML, and 2 GB or more with millions of very short strings. Two at once could stop the task, so large ones take turns.
 const (
 	// A smaller request never waits.
 	largeTranslationFileBodyBytes = 16 << 20
