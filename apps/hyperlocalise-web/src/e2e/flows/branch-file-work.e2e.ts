@@ -24,7 +24,8 @@ import { projectFileTreeContextMenuMessages } from "@/packages/files/browsing-fi
 import { projectFilesPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-page-content.messages";
 import { addFilesButtonMessages } from "@/packages/files/uploading-files/add-files-button.messages";
 import { branchNotFoundMessages } from "@/packages/projects/managing-branches/branch-not-found.messages";
-import { contentEditorPageHeaderMessages } from "@/components/content-editor/page/content-editor-page-header.messages";
+import { contentEditorLayoutMessages } from "@/packages/content-editor/arranging-panels/layout.messages";
+import { contentEditorViewTitleMessages } from "@/packages/content-editor/arranging-panels/panels.messages";
 import { db, schema } from "@/lib/database/client";
 
 import {
@@ -354,10 +355,15 @@ describe("everyday file work on a version branch", () => {
           url.pathname.endsWith("/content-editor") && url.searchParams.get("branch") === BRANCH,
         { timeout: PAGE_TIMEOUT_MS },
       );
+      const filesPanel = uiText(contentEditorViewTitleMessages.files);
       await page
-        .getByRole("link", {
-          name: uiText(contentEditorPageHeaderMessages.backToFiles),
-          exact: true,
+        .getByRole("button", {
+          name: uiText(contentEditorLayoutMessages.panelMenu, { panel: filesPanel }),
+        })
+        .click();
+      await page
+        .getByRole("menuitem", {
+          name: uiText(contentEditorLayoutMessages.openPage, { panel: filesPanel }),
         })
         .click();
       await waitForFilesBranch(page, BRANCH);
