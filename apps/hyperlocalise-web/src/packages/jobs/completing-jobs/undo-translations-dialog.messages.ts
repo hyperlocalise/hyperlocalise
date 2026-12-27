@@ -99,9 +99,10 @@ export const undoTranslationsMessages = defineMessages({
     description: "Reason when the page could not follow an undo to its end",
   },
   jobActive: {
-    defaultMessage: "The job is running again. Undo its translations when it has finished.",
-    id: "CNaSkfhiYE",
-    description: "Reason when an undo is refused because the job was retried",
+    defaultMessage: "The job is still at work. Undo its translations when it has finished.",
+    id: "SlKdb1x40n",
+    description:
+      "Reason when an undo is refused because the job was retried or still saves translations",
   },
   nothingToUndo: {
     defaultMessage: "The job saved no translations.",

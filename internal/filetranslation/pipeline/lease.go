@@ -22,3 +22,8 @@ func HoldsLease(runID, runStatus, jobStatus, jobRunID, messageRunID, wantRunStat
 	}
 	return jobRunID == messageRunID
 }
+
+// FinishLockPrefix and a job's ID name the advisory lock (hashtextextended with seed 0) that the
+// finish Lambda holds while it saves the job's translations. It may go on for minutes after the job
+// was cancelled or marked as failed.
+const FinishLockPrefix = "file_translation_finish:"

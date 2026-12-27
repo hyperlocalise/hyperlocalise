@@ -11,6 +11,7 @@ go_library(
     visibility = ["//:__subpackages__"],
     deps = [
         "//internal/activitylog",
+        "//internal/filetranslation/pipeline",
         "//internal/operations",
         "//internal/projectmemory",
         "//internal/sourcereview",

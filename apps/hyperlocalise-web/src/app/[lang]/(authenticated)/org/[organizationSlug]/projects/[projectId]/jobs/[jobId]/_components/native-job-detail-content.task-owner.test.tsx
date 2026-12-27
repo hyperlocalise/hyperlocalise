@@ -453,7 +453,12 @@ describe("agent job detail", () => {
     expect(screen.getAllByText(/took too long/)).toHaveLength(1);
     expect(screen.queryByText("Technical details")).toBeNull();
     expect(screen.getByRole("button", { name: "Retry job" })).toBeVisible();
-    expect(screen.queryByRole("button", { name: "More job actions" })).toBeNull();
+    // It has ended, so all that is left in the menu is to undo what it saved.
+    await userEvent.click(screen.getByRole("button", { name: "More job actions" }));
+    expect((await screen.findAllByRole("menuitem")).map((item) => item.textContent)).toEqual([
+      "Undo translations…",
+    ]);
+    await userEvent.keyboard("{Escape}");
     expect(screen.getByRole("tab", { name: "Report" })).toBeVisible();
   });
   it("changes an agent's job from the side panel, and repeats none of it in Properties", async () => {

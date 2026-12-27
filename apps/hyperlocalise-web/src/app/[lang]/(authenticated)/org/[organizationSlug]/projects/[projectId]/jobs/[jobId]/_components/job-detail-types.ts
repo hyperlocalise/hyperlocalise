@@ -226,13 +226,13 @@ export function canReopenTask(job: JobDetailRecord) {
   );
 }
 
-/** A closed native job of the agent, which may have saved translations to undo. */
+/** An ended native job of the agent, which may have saved translations to undo, also if it failed. */
 export function canUndoTranslations(job: JobDetailRecord) {
   return (
     !isProviderBackedJob(job) &&
     (job.kind === "translation" || job.kind === "review") &&
     job.assigneeType !== "user" &&
-    isClosedJobStatus(job.status)
+    (job.status === "failed" || isClosedJobStatus(job.status))
   );
 }
 

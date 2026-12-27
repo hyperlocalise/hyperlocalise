@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ComponentProps } from "react";
 import { IntlProvider } from "react-intl";
@@ -24,6 +24,8 @@ import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 const mocks = vi.hoisted(() => ({
   getJob: vi.fn(),
   undo: vi.fn(),
+  retry: vi.fn(),
+  cancel: vi.fn(),
 }));
 
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
@@ -32,6 +34,8 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
       job: {
         get: mocks.getJob,
         undoTranslationsAndWait: mocks.undo,
+        retry: mocks.retry,
+        cancel: mocks.cancel,
         managerNote: vi.fn().mockResolvedValue({
           note: { text: "", version: 0, updatedAt: null, updatedBy: null },
         }),
@@ -123,6 +127,46 @@ describe("undoing a job's translations", () => {
     expect(screen.getByText("1 translation is locked and stays.")).toBeVisible();
     expect(screen.queryByText(/source text waits/)).toBeNull();
     expect(mocks.undo).toHaveBeenCalledWith("acme", "job_1", {}, expect.anything());
+  });
+
+  it("is offered for a job that failed after it saved some translations", async () => {
+    mocks.getJob.mockResolvedValue({ job: { ...job, status: "failed" } });
+    mocks.undo.mockReturnValue(new Promise(() => undefined));
+    renderPage(manager);
+    await undo();
+
+    expect(mocks.undo).toHaveBeenCalledWith("acme", "job_1", {}, expect.anything());
+  });
+
+  it("doesn't hide why a later action failed", async () => {
+    mocks.getJob.mockResolvedValue({ job: { ...job, status: "failed" } });
+    mocks.undo.mockResolvedValue({
+      operationId: "undo:1",
+      restoredCount: 1,
+      skippedChangedCount: 3,
+      skippedLockedCount: 0,
+      skippedSourceReviewCount: 0,
+    });
+    mocks.retry.mockImplementation(async () => {
+      const running = { job: { ...job, status: "running" } };
+      mocks.getJob.mockResolvedValue(running);
+      return running;
+    });
+    mocks.cancel.mockRejectedValue(
+      new GoSvcClientError({ code: "job_action_unavailable", message: "no", status: 409 }),
+    );
+    renderPage(manager);
+    await undo();
+    await screen.findByText("3 translations changed since then and stay.");
+
+    await userEvent.click(screen.getByRole("button", { name: "Retry job" }));
+    await waitFor(() => expect(mocks.retry).toHaveBeenCalled());
+    await userEvent.click(await screen.findByRole("button", { name: "More job actions" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Cancel job" }));
+    const dialog = within(await screen.findByRole("alertdialog"));
+    await userEvent.click(dialog.getByRole("button", { name: "Cancel job" }));
+
+    expect(await screen.findByText("Couldn't cancel the job")).toBeVisible();
   });
 
   it("shows that it is at work", async () => {

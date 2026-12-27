@@ -173,9 +173,9 @@ The strings go back to what they were before the job, and strings that had no tr
 - Strings that a person locked. A lock that the job set on an exact translation memory match is removed with its translation.
 - Strings whose source text waits for review.
 
-The undo also removes the drafts that the job saved in translation memories for those strings. It doesn't change files, pull requests or releases that were already delivered. The job itself, its cost and its status stay the same.
+The undo also removes the drafts that the job saved in translation memories for those strings. Drafts that someone corrected in the memory stay. It doesn't change files, pull requests or releases that were already delivered. The job itself, its cost and its status stay the same.
 
-A large undo takes a while. You can leave the page: it goes on without you. If it stops part way, the strings already undone stay undone, and you can undo again to finish the rest. You can't undo while the job is queued or running, or on a protected branch.
+A large undo takes a while. You can leave the page: it goes on without you. If it stops part way, the strings already undone stay undone, and you can undo again to finish the rest. You can't undo while the job is queued or running, or on a protected branch. If you retry a job after an undo, it translates those strings again.
 
 The workspace's activity log shows one entry for each undo. In the API, `POST /v1/orgs/{slug}/jobs/{jobId}/undo-translations`, with an optional `targetLocale`, always answers `202` with an operation to follow.
 

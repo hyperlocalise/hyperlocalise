@@ -594,6 +594,7 @@ export function NativeJobDetailContent({
     projectId,
     jobId,
     locales: job ? readJobTargetLocales(job.inputPayload) : [],
+    onStart: clearFailures,
   });
 
   const jobActionPending =
@@ -1064,7 +1065,8 @@ export function NativeJobDetailContent({
       <JobDetailTaskView
         jobId={jobId}
         headerDone={done.markAt("header")}
-        headerNotice={undoTranslations.notice ?? (retryInNotice ? null : failure.notice)}
+        // A failure of another action comes first: the result of an undo can stay until it is closed.
+        headerNotice={(retryInNotice ? null : failure.notice) ?? undoTranslations.notice}
         title={
           <JobDetailEditableTitle
             title={jobName}

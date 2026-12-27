@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/projecttm"
 	"github.com/hyperlocalise/hyperlocalise/internal/operations"
 	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/stretchr/testify/require"
@@ -169,6 +170,94 @@ func TestUndoPutsBackWhatTheJobChanged(t *testing.T) {
 		from organization_activity_events where organization_id = $1 and event_type = 'translations_reverted'`, f.scope.OrganizationID))
 }
 
+// The job replaced a translation of the source text before. The old one is outdated again.
+func TestUndoFlagsTranslationsOfAnEarlierSource(t *testing.T) {
+	f := newFixture(t)
+	change := func(keyID string) {
+		f.exec(`update project_translation_keys set source_text = source_text || ' new' where id = $1`, keyID)
+	}
+	stale := f.key("stale")
+	f.write(stale, "fr", "Old", "approved", "")
+	change(stale)
+	// Source writers send an approved translation back to review with a revision.
+	f.write(stale, "fr", "Old", "needs_review", "")
+	f.job(stale, "fr", "Job")
+
+	confirmed := f.key("confirmed")
+	f.write(confirmed, "fr", "Old", "needs_review", "")
+	change(confirmed)
+	f.write(confirmed, "fr", "Old", "approved", "")
+	f.write(confirmed, "fr", "Old", "needs_review", "")
+	f.job(confirmed, "fr", "Job")
+
+	rewritten := f.key("rewritten")
+	f.write(rewritten, "fr", "Old", "needs_review", "")
+	change(rewritten)
+	f.write(rewritten, "fr", "New", "needs_review", "")
+	f.job(rewritten, "fr", "Job")
+
+	created := f.key("created")
+	change(created)
+	f.job(created, "fr", "Job")
+
+	require.Equal(t, 4, f.result(f.work(f.scope.Pool, f.start().ID)).RestoredCount)
+	require.Equal(t, "Old|needs_review", f.now(stale, "fr"))
+	require.Equal(t, "stale", f.scan(`select string_agg(k.key, ',') from project_translations t
+		join project_translation_keys k on k.id = t.translation_key_id
+		where t.project_id = $1 and t.source_outdated`, f.scope.ProjectID))
+}
+
+// A second undo, after one that stopped part way, does not say that people changed the strings that
+// the first one put back.
+func TestUndoAgainDoesNotCountWhatIsUndone(t *testing.T) {
+	f := newFixture(t)
+	undone, left := f.key("undone"), f.key("left")
+	f.job(undone, "fr", "Job")
+	f.job(left, "de", "Job")
+	f.request.TargetLocale = "fr"
+	require.Equal(t, 1, f.result(f.work(f.scope.Pool, f.start().ID)).RestoredCount)
+
+	f.request.TargetLocale = ""
+	operation := f.work(f.scope.Pool, f.start().ID)
+	require.Equal(t, Result{OperationID: "undo:" + operation.ID, RestoredCount: 1}, f.result(operation))
+}
+
+// A retry of the job translates again what an undo put back, as often as it is undone. What a person
+// saved between two runs of the job stays.
+func TestRetryAfterUndoTranslatesAgain(t *testing.T) {
+	f := newFixture(t)
+	const sourcePath = "locales/en.json"
+	fileID := f.scan(`insert into repository_source_files (organization_id, project_id, source_path)
+		values ($1, $2, $3) returning id::text`, f.scope.OrganizationID, f.scope.ProjectID, sourcePath)
+	old, created, edited := f.key("old"), f.key("created"), f.key("edited")
+	f.exec(`update project_translation_keys set repository_source_file_id = $2 where project_id = $1`, f.scope.ProjectID, fileID)
+
+	f.write(old, "fr", "Old", "needs_review", "")
+	f.exec(`update project_translation_revisions set created_at = now() - interval '2 hours' where project_id = $1`, f.scope.ProjectID)
+	f.exec(`update jobs set created_at = now() - interval '1 hour' where id = $1`, f.jobID)
+	f.job(old, "fr", "Job")
+	f.job(created, "fr", "Job")
+	f.job(edited, "fr", "Job")
+	f.write(edited, "fr", "Edited", "draft", "")
+	f.job(edited, "fr", "Job")
+
+	for _, text := range []string{"Second run", "Third run"} {
+		f.result(f.work(f.scope.Pool, f.start().ID))
+		require.Equal(t, []string{"Old|needs_review", "|draft", "Edited|draft"},
+			[]string{f.now(old, "fr"), f.now(created, "fr"), f.now(edited, "fr")})
+
+		saved, err := projecttm.PersistProjectTranslations(t.Context(), f.scope.Pool, projecttm.PersistInput{
+			OrganizationID: f.scope.OrganizationID, ProjectID: f.scope.ProjectID, JobID: f.jobID,
+			SourcePath: sourcePath, TargetLocale: "fr",
+			Targets: []projecttm.KeyText{{Key: "old", Text: text}, {Key: "created", Text: text}, {Key: "edited", Text: text}},
+		})
+		require.NoError(t, err)
+		require.Equal(t, 2, saved.SavedCount)
+		require.Equal(t, []string{text + "|needs_review", text + "|needs_review", "Edited|draft"},
+			[]string{f.now(old, "fr"), f.now(created, "fr"), f.now(edited, "fr")})
+	}
+}
+
 func TestUndoOneLanguage(t *testing.T) {
 	f := newFixture(t)
 	keyID := f.key("greeting")
@@ -186,20 +275,30 @@ func TestUndoRemovesOnlyTheJobsDraftsFromMemories(t *testing.T) {
 	memoryID := f.scope.MustMemory(t, uuid.NewString(), "Memory")
 	undone, kept := f.key("undone"), f.key("kept")
 	f.job(undone, "fr", "Job")
+	corrected := f.key("corrected")
 	f.job(kept, "fr", "Job")
+	f.job(corrected, "fr", "Job")
 	f.write(kept, "fr", "Mine", "approved", "")
 	for _, entry := range []struct{ key, status string }{
 		{f.jobID + ":fr:undone", "pending"},
 		{f.jobID + ":fr:kept", "pending"},
+		{f.jobID + ":fr:corrected", "pending"},
 		{"job_other:fr:undone", "pending"},
 	} {
 		f.exec(`insert into memory_entries (memory_id, source_locale, target_locale, source_text, normalized_source_text, target_text, external_key, review_status, provenance)
 			values ($1, 'en', 'fr', $2, $2, 'Job', $2, $3, 'file_job')`, memoryID, entry.key, entry.status)
 	}
+	// Someone corrected the draft in the memory, and it still waits for review.
+	f.exec(`with edited as (
+			update memory_entries set target_text = 'Better', version = version + 1
+			where memory_id = $1 and external_key = $2 returning *
+		)
+		insert into memory_entry_events (memory_entry_id, memory_id, event_type, actor_kind, actor_user_id, version)
+		select id, memory_id, 'updated', 'user', $3, version from edited`, memoryID, f.jobID+":fr:corrected", f.scope.UserID)
 
 	f.result(f.work(f.scope.Pool, f.start().ID))
-	require.Equal(t, f.jobID+":fr:kept,job_other:fr:undone", f.scan(
-		`select string_agg(external_key, ',' order by external_key = 'job_other:fr:undone') from memory_entries where memory_id = $1`, memoryID))
+	require.Equal(t, f.jobID+":fr:corrected,"+f.jobID+":fr:kept,job_other:fr:undone", f.scan(
+		`select string_agg(external_key, ',' order by external_key = 'job_other:fr:undone', external_key) from memory_entries where memory_id = $1`, memoryID))
 	require.Equal(t, "1", f.scan(`select count(*)::text from memory_entry_events where memory_id = $1 and event_type = 'deleted'`, memoryID))
 }
 
@@ -251,6 +350,14 @@ func TestUndoRefusals(t *testing.T) {
 	require.Equal(t, CodeJobActive, done.Failure.Code)
 	require.Equal(t, "Job|needs_review", f.now(keyID, "fr"))
 	f.exec(`update jobs set status = 'failed' where id = $1`, f.jobID)
+
+	// The last step of a cancelled file job is still saving.
+	saving, err := f.scope.Pool.Begin(t.Context())
+	require.NoError(t, err)
+	_, err = saving.Exec(t.Context(), `select pg_advisory_xact_lock(hashtextextended($1, 0))`, "file_translation_finish:"+f.jobID)
+	require.NoError(t, err)
+	refused(CodeJobActive)
+	require.NoError(t, saving.Rollback(t.Context()))
 
 	f.exec(`update project_branches set is_protected = true where project_id = $1 and name = 'main'`, f.scope.ProjectID)
 	refused(CodeProtectedBranch)

@@ -173,6 +173,110 @@ describe("job writers and segment locks", () => {
     ).not.toBeNull();
   });
 
+  it("translates a string again after an undo of the same job, but not a person's edit", async () => {
+    const seeded = await seedLockedFile();
+    const scope = { organizationId: seeded.organization.id, projectId: seeded.project.id };
+    await db
+      .update(schema.jobs)
+      .set({ createdAt: new Date(Date.now() - 60 * 60_000) })
+      .where(eq(schema.jobs.id, seeded.jobId));
+    const [translation] = await db
+      .select({ id: schema.projectTranslations.id })
+      .from(schema.projectTranslations)
+      .where(eq(schema.projectTranslations.translationKeyId, seeded.openKeyId));
+    const jobOperationId = `job:${seeded.jobId}`;
+    // Oldest first, a minute apart.
+    const setHistory = async (history: { operationId: string | null; minutesAgo: number }[]) => {
+      await db
+        .delete(schema.projectTranslationRevisions)
+        .where(eq(schema.projectTranslationRevisions.translationId, translation!.id));
+      await db.insert(schema.projectTranslationRevisions).values(
+        history.map(({ operationId, minutesAgo }) => ({
+          ...scope,
+          translationId: translation!.id,
+          translationKeyId: seeded.openKeyId,
+          targetLocale: "fr-FR",
+          text: "open existing",
+          status: "needs_review" as const,
+          provenance: "manual" as const,
+          actorKind: "user",
+          operationId,
+          createdAt: new Date(Date.now() - minutesAgo * 60_000),
+        })),
+      );
+    };
+    const run = (text: string) =>
+      persistFileJobTranslations({
+        ...scope,
+        jobId: seeded.jobId,
+        sourcePath: "locales/en.json",
+        sourceLocale: "en-US",
+        targetLocale: "fr-FR",
+        sourceEntries: { open: "open source" },
+        targetEntries: { open: text },
+      });
+    const runs = [
+      { operationId: jobOperationId, minutesAgo: 30 },
+      { operationId: "undo:1", minutesAgo: 20 },
+      { operationId: jobOperationId, minutesAgo: 10 },
+      { operationId: "undo:2", minutesAgo: 5 },
+    ];
+
+    // Someone edited it between two runs of the job, and the undo brought that edit back.
+    await setHistory([runs[0]!, { operationId: null, minutesAgo: 25 }, runs[2]!, runs[3]!]);
+    await run("machine");
+    expect(await translationFor(seeded.openKeyId)).toMatchObject({ text: "open existing" });
+
+    // Someone edited it after the undo.
+    await setHistory([runs[0]!, runs[1]!, { operationId: null, minutesAgo: 1 }]);
+    await run("machine");
+    expect(await translationFor(seeded.openKeyId)).toMatchObject({ text: "open existing" });
+
+    // Undone twice, back to a version from before the job.
+    await setHistory([{ operationId: null, minutesAgo: 120 }, ...runs]);
+    await run("machine");
+    expect(await translationFor(seeded.openKeyId)).toMatchObject({ text: "machine" });
+  });
+
+  it("gives a string that an undo left empty a translation from a string job", async () => {
+    const seeded = await seedLockedFile();
+    await db
+      .update(schema.jobs)
+      .set({ createdAt: new Date(Date.now() - 60 * 60_000) })
+      .where(eq(schema.jobs.id, seeded.jobId));
+    const [translation] = await db
+      .update(schema.projectTranslations)
+      .set({ text: "", status: "draft" })
+      .where(eq(schema.projectTranslations.translationKeyId, seeded.openKeyId))
+      .returning({ id: schema.projectTranslations.id });
+    await db.insert(schema.projectTranslationRevisions).values(
+      [`job:${seeded.jobId}`, "undo:1"].map((operationId, index) => ({
+        organizationId: seeded.organization.id,
+        projectId: seeded.project.id,
+        translationId: translation!.id,
+        translationKeyId: seeded.openKeyId,
+        targetLocale: "fr-FR",
+        text: index === 0 ? "machine" : "",
+        status: "draft" as const,
+        provenance: "manual" as const,
+        actorKind: "user",
+        operationId,
+        createdAt: new Date(Date.now() - (10 - index) * 60_000),
+      })),
+    );
+
+    await persistStringJobTranslations({
+      organizationId: seeded.organization.id,
+      projectId: seeded.project.id,
+      jobId: seeded.jobId,
+      sourceLocale: "en-US",
+      translationKeyId: seeded.openKeyId,
+      translations: [{ locale: "fr-FR", text: "machine again" }],
+    });
+
+    expect(await translationFor(seeded.openKeyId)).toMatchObject({ text: "machine again" });
+  });
+
   it("names the strings the project did not take from a file job", async () => {
     const seeded = await seedLockedFile();
     const persist = (targetEntries: Record<string, string>) =>

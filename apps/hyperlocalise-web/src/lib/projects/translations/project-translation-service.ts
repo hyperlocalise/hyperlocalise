@@ -50,6 +50,7 @@ import {
 } from "@/lib/projects/translations/project-translation-job-guard";
 import {
   listLockedSegments,
+  dateUndoneTranslations,
   loadJobStartedAt,
   lockedSegmentId,
   projectTranslationRevisionColumns,
@@ -1719,11 +1720,12 @@ export class ProjectTranslationService extends ProjectServiceBase {
         });
         // Nor does a translation someone changed after the job started.
         const startedAt = await loadJobStartedAt(tx, input);
+        const dated = await dateUndoneTranslations(tx, { jobId: input.jobId, startedAt, before });
         const writable = translationValues.filter(
           (translation) =>
             !locked.has(lockedSegmentId(key.id, translation.targetLocale)) &&
             !changedSinceJobStarted(
-              findTranslationSnapshot(before, key.id, translation.targetLocale),
+              findTranslationSnapshot(dated, key.id, translation.targetLocale),
               { jobId: input.jobId, startedAt },
             ),
         );
@@ -1982,9 +1984,10 @@ export class ProjectTranslationService extends ProjectServiceBase {
             tx,
           );
           const startedAt = await loadJobStartedAt(tx, input);
+          const dated = await dateUndoneTranslations(tx, { jobId: input.jobId, startedAt, before });
           const written = translationBatch.filter((translation) => {
             const existing = findTranslationSnapshot(
-              before,
+              dated,
               translation.translationKeyId,
               input.targetLocale,
             );

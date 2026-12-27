@@ -69,11 +69,14 @@ export function useUndoJobTranslations({
   projectId,
   jobId,
   locales,
+  onStart,
 }: {
   organizationSlug: string;
   projectId: string;
   jobId: string;
   locales: readonly string[];
+  /** Called when an undo starts, to clear what the page says about earlier actions. */
+  onStart: () => void;
 }) {
   const intl = useIntl();
   const { client } = useGoSvcClient();
@@ -87,6 +90,7 @@ export function useUndoJobTranslations({
 
   const undo = useMutation({
     onMutate: () => {
+      onStart();
       failure.clear();
       result.clear();
     },

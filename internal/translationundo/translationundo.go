@@ -19,6 +19,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/activitylog"
+	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/pipeline"
 	"github.com/hyperlocalise/hyperlocalise/internal/operations"
 	"github.com/hyperlocalise/hyperlocalise/internal/projectmemory"
 	"github.com/hyperlocalise/hyperlocalise/internal/sourcereview"
@@ -56,7 +57,7 @@ const (
 func refusal(code string) *operations.Failure {
 	messages := map[string]string{
 		CodeNothingToUndo:   "There are no saved translations to undo.",
-		CodeJobActive:       "This job is still running. Undo its translations when it has finished.",
+		CodeJobActive:       "This job is still at work. Undo its translations when it has finished.",
 		CodeProtectedBranch: "This branch is protected.",
 	}
 	return &operations.Failure{Code: code, Message: messages[code], Retryable: code == CodeJobActive}
@@ -203,6 +204,16 @@ func checkJob(ctx context.Context, db operations.DB, request Request, lock strin
 	case status == "queued" || status == "running":
 		return refusal(CodeJobActive)
 	}
+	// A file job that was cancelled or marked as failed may still be saving. Its last step takes this
+	// lock before it reads the job's status, so once the lock is free it saves nothing more.
+	var free bool
+	if err := db.QueryRow(ctx, `select pg_try_advisory_xact_lock_shared(hashtextextended($1, 0))`,
+		pipeline.FinishLockPrefix+jobID).Scan(&free); err != nil {
+		return fmt.Errorf("check whether the job is saving: %w", err)
+	}
+	if !free {
+		return refusal(CodeJobActive)
+	}
 	return nil
 }
 
@@ -281,7 +292,8 @@ func undoPage(ctx context.Context, tx pgx.Tx, request Request, undoID string, pa
 	// A job locks the exact memory matches it approves, with no person named on the lock. Such a lock
 	// goes with the translation. One that a person set keeps it.
 	rows, err := tx.Query(ctx, `
-		select t.id::text, t.translation_key_id::text, coalesce(latest.operation_id, ''), t.source_outdated,
+		select t.id::text, t.translation_key_id::text, coalesce(latest.operation_ids[1], ''),
+			coalesce(latest.operation_ids[2], ''),
 			l.id is not null,
 			coalesce(l.locked_by_user_id is null and t.status = 'approved' and t.source_job_id = nullif($5, ''), false),
 			coalesce(b.is_protected, false)
@@ -292,8 +304,13 @@ func undoPage(ctx context.Context, tx pgx.Tx, request Request, undoID string, pa
 		left join project_cat_segment_locks l on l.organization_id = $1 and l.project_id = $2
 			and l.target_locale = m.locale and l.external_string_id = m.key_id::text
 		left join lateral (
-			select r.operation_id from project_translation_revisions r where r.translation_id = t.id
-			order by r.created_at desc, r.id desc limit 1
+			-- The last two, the newest first. An aggregate, because PostgreSQL would read an array(...) for
+			-- every translation of the project, before it joins the page.
+			select array_agg(r.operation_id order by r.created_at desc, r.id desc) as operation_ids
+			from (
+				select operation_id, created_at, id from project_translation_revisions
+				where translation_id = t.id order by created_at desc, id desc limit 2
+			) r
 		) latest on true
 		where t.organization_id = $1 and t.project_id = $2`,
 		request.OrganizationID, request.ProjectID, keyIDs, locales, jobID)
@@ -301,14 +318,14 @@ func undoPage(ctx context.Context, tx pgx.Tx, request Request, undoID string, pa
 		return counts, fmt.Errorf("read translations to undo: %w", err)
 	}
 	type current struct {
-		ID, KeyID, LatestOperation                     string
-		SourceOutdated, Locked, LockedByJob, Protected bool
+		ID, KeyID, LatestOperation, OperationBefore string
+		Locked, LockedByJob, Protected              bool
 	}
 	translations, err := pgx.CollectRows(rows, pgx.RowToStructByPos[current])
 	if err != nil {
 		return counts, fmt.Errorf("read translations to undo: %w", err)
 	}
-	var restore, outdated []string
+	var restore []string
 	unlock := false
 	for _, t := range translations {
 		switch {
@@ -316,6 +333,8 @@ func undoPage(ctx context.Context, tx pgx.Tx, request Request, undoID string, pa
 			return counts, refusal(CodeProtectedBranch)
 		case t.LatestOperation == undoID:
 			counts.RestoredCount++
+		case strings.HasPrefix(t.LatestOperation, undoPrefix) && t.OperationBefore == request.UndoneID:
+			// An earlier undo that stopped part way put it back. Nobody changed it since.
 		case t.LatestOperation != request.UndoneID:
 			counts.SkippedChangedCount++
 		case t.Locked && !t.LockedByJob:
@@ -325,9 +344,6 @@ func undoPage(ctx context.Context, tx pgx.Tx, request Request, undoID string, pa
 		default:
 			restore = append(restore, t.ID)
 			unlock = unlock || t.Locked
-			if t.SourceOutdated {
-				outdated = append(outdated, t.ID)
-			}
 		}
 	}
 	if len(restore) == 0 {
@@ -342,13 +358,22 @@ func undoPage(ctx context.Context, tx pgx.Tx, request Request, undoID string, pa
 			return counts, fmt.Errorf("remove the job's locks: %w", err)
 		}
 	}
-	restored, approved, err := restoreTranslations(ctx, tx, request, undoID, restore)
+	restored, err := restoreTranslations(ctx, tx, request, undoID, restore)
 	if err != nil {
 		return counts, err
 	}
-	counts.RestoredCount += restored
+	counts.RestoredCount += len(restored)
+	var approved, outdated []string
+	for _, t := range restored {
+		switch {
+		case t.Outdated:
+			outdated = append(outdated, t.ID)
+		case t.Approved:
+			approved = append(approved, t.ID)
+		}
+	}
 	if len(outdated) > 0 {
-		// The new text made a trigger clear the flag, but the source has changed since both texts.
+		// The new text made a trigger clear the flag, or the job's text had cleared it before.
 		if _, err := tx.Exec(ctx, `
 			update project_translations set source_outdated = true
 			where id = any($1::uuid[]) and not source_outdated`, outdated); err != nil {
@@ -366,12 +391,20 @@ func undoPage(ctx context.Context, tx pgx.Tx, request Request, undoID string, pa
 	return counts, nil
 }
 
+// restoredTranslation is a translation that was put back.
+type restoredTranslation struct {
+	ID string
+	// Approved is whether it is approved again.
+	Approved bool
+	// Outdated is whether its text was made for an earlier source text.
+	Outdated bool
+}
+
 // restoreTranslations writes each translation's last version from before the undone operation, with a
-// revision. One that the operation created becomes untranslated. It returns how many it wrote and
-// which are approved again.
+// revision. One that the operation created becomes untranslated. It returns those it wrote.
 //
 // It is one statement because the triggers on project_translations run once for each statement.
-func restoreTranslations(ctx context.Context, tx pgx.Tx, request Request, undoID string, ids []string) (int, []string, error) {
+func restoreTranslations(ctx context.Context, tx pgx.Tx, request Request, undoID string, ids []string) ([]restoredTranslation, error) {
 	rows, err := tx.Query(ctx, `
 		with target as materialized (
 			select t.id, previous.id as revision_id, coalesce(previous.text, '') as text,
@@ -379,8 +412,20 @@ func restoreTranslations(ctx context.Context, tx pgx.Tx, request Request, undoID
 				case when t.source_outdated and previous.status = 'approved' then 'needs_review'
 					else coalesce(previous.status, 'draft') end as status,
 				coalesce(previous.provenance, t.provenance) as provenance,
-				coalesce(previous.origin, 'unknown') as origin, previous.source_job_id
+				coalesce(previous.origin, 'unknown') as origin, previous.source_job_id,
+				-- The source changed after the job, or before it while this text was already there and
+				-- nobody approved it for the new source since. With "limit" the inner query stays a lookup
+				-- for each translation, also when the planner knows little about the table.
+				coalesce(previous.text, '') <> '' and (t.source_outdated or coalesce(
+					old.text = previous.text and (
+						select r.id from project_translation_revisions r
+						where r.translation_id = t.id and r.operation_id is distinct from $2
+							and r.created_at > k.source_text_changed_at
+							and (r.status = 'approved' or r.text <> previous.text)
+						limit 1
+					) is null, false)) as outdated
 			from project_translations t
+			join project_translation_keys k on k.id = t.translation_key_id
 			left join lateral (
 				-- The latest revision is the operation's. A retried job writes with the same ID again, so what
 				-- people saved between its runs is kept.
@@ -388,6 +433,12 @@ func restoreTranslations(ctx context.Context, tx pgx.Tx, request Request, undoID
 				where r.translation_id = t.id and r.operation_id is distinct from $2
 				order by r.created_at desc, r.id desc limit 1
 			) previous on true
+			left join lateral (
+				-- The translation as it was when the source text last changed.
+				select r.text from project_translation_revisions r
+				where r.translation_id = t.id and r.created_at <= k.source_text_changed_at
+				order by r.created_at desc, r.id desc limit 1
+			) old on true
 			where t.id = any($1::uuid[])
 		), saved as (
 			update project_translations t
@@ -397,7 +448,7 @@ func restoreTranslations(ctx context.Context, tx pgx.Tx, request Request, undoID
 				reviewed_by_user_id = case when v.status in ('approved', 'rejected') then nullif($3, '')::uuid end
 			from target v
 			where t.id = v.id
-			returning t.*, v.revision_id
+			returning t.*, v.revision_id, v.outdated
 		), revised as (
 			insert into project_translation_revisions (
 				organization_id, project_id, translation_id, translation_key_id, target_locale, text, status,
@@ -407,34 +458,24 @@ func restoreTranslations(ctx context.Context, tx pgx.Tx, request Request, undoID
 			select organization_id, project_id, id, translation_key_id, target_locale, text, status,
 				provenance, origin, source_job_id, 'user', nullif($3, '')::uuid, $4, revision_id, clock_timestamp()
 			from saved
-			returning translation_id, status
 		)
-		select translation_id::text, status = 'approved' from revised`,
+		select id::text, status = 'approved', outdated from saved`,
 		ids, request.UndoneID, request.Actor.UserID, undoID)
 	if err != nil {
-		return 0, nil, fmt.Errorf("put back translations: %w", err)
+		return nil, fmt.Errorf("put back translations: %w", err)
 	}
-	restored := 0
-	approved := []string{}
-	var id string
-	var isApproved bool
-	_, err = pgx.ForEachRow(rows, []any{&id, &isApproved}, func() error {
-		restored++
-		if isApproved {
-			approved = append(approved, id)
-		}
-		return nil
-	})
+	restored, err := pgx.CollectRows(rows, pgx.RowToStructByPos[restoredTranslation])
 	if err != nil {
-		return 0, nil, fmt.Errorf("put back translations: %w", err)
+		return nil, fmt.Errorf("put back translations: %w", err)
 	}
-	return restored, approved, nil
+	return restored, nil
 }
 
 // deleteDrafts removes the drafts that the job saved in translation memories for these
-// translations, so that they are not offered again. Approved entries stay. The external key is the
-// one PersistMemoryEntries (internal/filetranslation/projecttm) and the web app's file-memory.ts
-// give a draft.
+// translations, so that they are not offered again. Approved entries stay, and so do drafts that a
+// person edited since: an edit records an event with the entry's new version, and a job's write
+// does not. The external key is the one PersistMemoryEntries (internal/filetranslation/projecttm)
+// and the web app's file-memory.ts give a draft.
 func deleteDrafts(ctx context.Context, tx pgx.Tx, request Request, jobID string, translationIDs []string) error {
 	_, err := tx.Exec(ctx, `
 		with drafts as materialized (
@@ -445,6 +486,11 @@ func deleteDrafts(ctx context.Context, tx pgx.Tx, request Request, jobID string,
 			delete from memory_entries e using memories m
 			where e.external_key = any(array(select external_key from drafts)) and e.review_status = 'pending'
 				and m.id = e.memory_id and m.organization_id = $1
+				and not exists (
+					select 1 from memory_entry_events ev
+					where ev.memory_entry_id = e.id and ev.version = e.version
+						and ev.event_type = 'updated' and ev.actor_kind = 'user'
+				)
 			returning e.id, e.memory_id, e.version
 		)
 		insert into memory_entry_events (memory_entry_id, memory_id, event_type, actor_kind, actor_user_id,
