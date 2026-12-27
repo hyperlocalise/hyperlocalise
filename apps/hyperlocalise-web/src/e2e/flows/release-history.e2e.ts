@@ -17,6 +17,7 @@
  */
 import { eq } from "drizzle-orm";
 import type { Page } from "playwright";
+import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { db, schema } from "@/lib/database/client";
@@ -155,13 +156,17 @@ async function pickDates(page: Page, range: { from?: Date; to?: Date }) {
   await page.keyboard.press("Escape");
 }
 
-/** The entries of the open Activity tab, as links. */
+/** The entries of the open Activity tab. */
 function activityEntries(page: Page) {
   return page
     .getByTestId("page-project-releases")
     .locator("ol")
-    .getByRole("listitem")
-    .getByRole("link");
+    .getByRole("listitem");
+}
+
+/** What an entry says after the name of who did it. */
+function did(message: MessageDescriptor, values: Record<string, string | number>) {
+  return uiText(message, { ...values, actor: "" }).trim();
 }
 
 /** Waits until the Activity tab lists exactly these entries, each found by a part of its text. */
@@ -181,7 +186,7 @@ function pickKind(page: Page, kind: "Publishing" | "Distributions" | "Experiment
 }
 
 const released = (sequence: number, name: string) =>
-  uiText(releasesActivityMessages.activityReleased, { sequence, name });
+  did(releasesActivityMessages.releasePublished, { sequence, name });
 
 async function readReleases(distributionId: string) {
   return db
@@ -406,7 +411,7 @@ describe("Releases: history", () => {
       await page.getByRole("button", { name: uiText(releasesActivityMessages.loadOlder) }).click();
       await expectActivity(page, [
         ...releases,
-        uiText(releasesActivityMessages.activityCreated, { name: "Long" }),
+        did(releasesActivityMessages.distributionCreated, { name: "Long" }),
       ]);
       await page.getByText(uiText(releasesActivityMessages.endOfActivity)).waitFor();
       expect(await activityEntries(page).last().textContent()).toContain(fullName(leaverName));
@@ -447,29 +452,25 @@ describe("Releases: activity", () => {
       const { webId, mobileId, colleagueName } = await seedActivity(page, owner, project);
       const mobile = [
         released(1, "Mobile"),
-        uiText(releasesActivityMessages.activityCreated, { name: "Mobile" }),
+        did(releasesActivityMessages.distributionCreated, { name: "Mobile" }),
       ];
       const webEvents = [
-        uiText(releasesActivityMessages.activityRevoked, { name: "Website" }),
-        uiText(releasesActivityMessages.activityRotated, { name: "Website" }),
-        uiText(releasesActivityMessages.activityMoved, { name: "Website" }),
-        uiText(releasesActivityMessages.activityUpdated, { name: "Website" }),
+        did(releasesActivityMessages.distributionRevoked, { name: "Website" }),
+        did(releasesActivityMessages.distributionRotated, { name: "Website" }),
+        did(releasesActivityMessages.distributionMoved, { name: "Website" }),
+        did(releasesActivityMessages.distributionUpdated, { name: "Website" }),
       ];
       const webStart = [
         released(1, "Website"),
-        uiText(releasesActivityMessages.activityCreated, { name: "Website" }),
+        did(releasesActivityMessages.distributionCreated, { name: "Website" }),
       ];
 
       await openReleases(page, project, { tab: "activity" });
       await expectActivity(page, [...mobile, ...webEvents, ...webStart]);
       const entry = (text: string) => activityEntries(page).filter({ hasText: text });
       await entry(webEvents[2]!)
-        .getByText(
-          uiText(releasesActivityMessages.activityMovedFromTo, {
-            from: "Old bucket",
-            to: uiText(tabMessages.hostedCdn),
-          }),
-        )
+        .filter({ hasText: "Old bucket" })
+        .filter({ hasText: uiText(tabMessages.hostedCdn) })
         .waitFor();
       await entry(webEvents[3]!)
         .getByText(
@@ -503,14 +504,14 @@ describe("Releases: activity", () => {
       await expectActivity(page, [mobile[0]!]);
 
       // A release opens its comparison, and any other entry opens its distribution.
-      await entry(mobile[0]!).click();
+      await entry(mobile[0]!).getByRole("link").click();
       await page
         .getByTestId("release-comparison")
         .getByText(uiText(messages.comparedWithNothing))
         .waitFor({ timeout: RELEASE_TIMEOUT_MS });
       expect(new URL(page.url()).searchParams.get("release")).toBe(mobileRelease!.id);
       await openReleases(page, project, { tab: "activity" });
-      await entry(webEvents[0]!).click();
+      await entry(webEvents[0]!).getByRole("link").click();
       await page.getByTestId("distribution-detail").waitFor({ timeout: RELEASE_TIMEOUT_MS });
       expect(new URL(page.url()).searchParams.get("distribution")).toBe(webId);
 
@@ -544,11 +545,11 @@ describe("Releases: activity", () => {
       await waitForActivityEvents(project.organizationId, "hyperlab_experiment_status_changed", 1);
       const releases = [
         released(1, "Friendly"),
-        uiText(releasesActivityMessages.activityCreated, { name: "Friendly" }),
+        did(releasesActivityMessages.distributionCreated, { name: "Friendly" }),
       ];
       const experiments = [
-        uiText(releasesActivityMessages.experimentActivated, { name: "Friendlier copy" }),
-        uiText(releasesActivityMessages.experimentCreated, { name: "Friendlier copy" }),
+        did(releasesActivityMessages.experimentTurnedOn, { name: "Friendlier copy" }),
+        did(releasesActivityMessages.experimentAdded, { name: "Friendlier copy" }),
       ];
 
       await openReleases(page, project, { tab: "activity" });
@@ -558,7 +559,7 @@ describe("Releases: activity", () => {
       await expectActivity(page, [...experiments, ...releases]);
       await pickKind(page, "Experiments");
       await expectActivity(page, experiments);
-      await activityEntries(page).first().click();
+      await activityEntries(page).first().getByRole("link").click();
       await page.waitForURL((url) =>
         url.pathname.endsWith(`/hyperlab/experiments/${experimentId}`),
       );
