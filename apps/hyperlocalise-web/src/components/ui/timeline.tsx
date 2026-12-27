@@ -67,6 +67,8 @@ export type TimelineAction =
   | "add"
   | "remove"
   | "fail"
+  | "done"
+  | "cancel"
   | "retry"
   | "date"
   | "assign"
@@ -85,6 +87,8 @@ const ACTIONS: Record<TimelineAction, { icon: Icon; intent: SemanticIntent }> = 
   add: { icon: PlusIcon, intent: "info" },
   remove: { icon: TrashIcon, intent: "destructive" },
   fail: { icon: XIcon, intent: "destructive" },
+  done: { icon: CheckIcon, intent: "success" },
+  cancel: { icon: XIcon, intent: "neutral" },
   retry: { icon: ArrowClockwiseIcon, intent: "info" },
   date: { icon: CalendarBlankIcon, intent: "neutral" },
   assign: { icon: PersonIcon, intent: "neutral" },

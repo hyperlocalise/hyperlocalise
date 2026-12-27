@@ -11,6 +11,8 @@
  * Version 2.0 or later.
  */
 
+import type { JobAssignee } from "@/lib/job-events/job-events-contract";
+
 /** Who has a job, or who may take it. */
 export type JobAssignment = {
   ownerUserId: string | null;
@@ -41,4 +43,18 @@ export function assignmentChanged(before: JobAssignment, after: JobAssignment): 
     before.assigneeType !== after.assigneeType ||
     !sameAudience(before.audience, after.audience)
   );
+}
+
+/** Who has the job, as its Activity keeps it. `null` is nobody. */
+export function jobAssignee(assignment: JobAssignment): JobAssignee | null {
+  if (assignment.ownerUserId) return { kind: "user", userId: assignment.ownerUserId };
+  if (assignment.assigneeType === "agent") return { kind: "agent" };
+  const userIds = assignment.audience.flatMap(({ userId }) => (userId ? [userId] : []));
+  const teamIds = assignment.audience.flatMap(({ teamId }) => (teamId ? [teamId] : []));
+  if (userIds.length + teamIds.length === 0) return null;
+  return {
+    kind: "audience",
+    ...(userIds.length > 0 ? { userIds } : {}),
+    ...(teamIds.length > 0 ? { teamIds } : {}),
+  };
 }

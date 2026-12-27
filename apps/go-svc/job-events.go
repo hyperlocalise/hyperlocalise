@@ -28,7 +28,7 @@ type jobEventRecord struct {
 
 // orgJobEventsHandler returns a job's progress log oldest first. Past the cap
 // it keeps the newest events so terminal outcomes stay visible. Field changes are
-// included only with `include=details`.
+// included only with `include=details`, which also names the people and teams they point to.
 func (api *projectAPI) orgJobEventsHandler(r *http.Request, actor projectActor) (any, int, error) {
 	jobID, ok := jobIDParam(r.PathValue("jobId"))
 	if !ok {
@@ -77,5 +77,13 @@ func (api *projectAPI) orgJobEventsHandler(r *http.Request, actor projectActor) 
 		return nil, 0, fmt.Errorf("iterate job events: %w", err)
 	}
 	slices.Reverse(events)
-	return map[string][]jobEventRecord{"events": events}, http.StatusOK, nil
+	if !includeDetails {
+		return map[string]any{"events": events}, http.StatusOK, nil
+	}
+	rows.Close()
+	names, err := api.loadJobEventNames(r.Context(), actor.organizationID, events)
+	if err != nil {
+		return nil, 0, err
+	}
+	return map[string]any{"events": events, "names": names}, http.StatusOK, nil
 }

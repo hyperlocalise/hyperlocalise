@@ -132,6 +132,7 @@ export function useJobActivity({
 
   return {
     items,
+    names: eventsQuery.data?.names,
     isPrevious: eventsQuery.isPlaceholderData,
     loadFailed:
       eventsQuery.isError && (!events || (jobStatus !== undefined && isJobStatusActive(jobStatus))),
