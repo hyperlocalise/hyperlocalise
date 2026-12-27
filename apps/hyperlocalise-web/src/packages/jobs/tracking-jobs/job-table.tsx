@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { NoValue } from "@/components/ui/no-value";
+import { LANGUAGES_COLUMN_SIZE } from "@/components/ui/table-column-layout";
 import { useIntl } from "react-intl";
 
 import { LanguageList } from "@/components/ui/language";
@@ -48,6 +50,7 @@ export function useJobTableColumns({
     id: "project",
     label: intl.formatMessage(messages.project),
     width: "medium",
+    minRem: 6,
     render: ({ job }) => (
       <Text size="small" lineClamp={1} dir="auto" lang="">
         {job.projectName ?? intl.formatMessage(jobListMessages.workspaceFallback)}
@@ -60,6 +63,7 @@ export function useJobTableColumns({
       kind: "status",
       label: intl.formatMessage(messages.status),
       width: "medium",
+      minRem: 9.5,
       render: ({ job }) => (
         <StatusBadge
           status={isJobStatus(job.status) ? JOB_STATUS_KINDS[job.status] : "queued"}
@@ -73,8 +77,8 @@ export function useJobTableColumns({
     {
       id: "languages",
       label: intl.formatMessage(messages.languages),
-      width: "medium",
-      render: ({ job }) => <LanguageList locales={job.locales} show="code" limit={2} />,
+      ...LANGUAGES_COLUMN_SIZE,
+      render: ({ job }) => <LanguageList locales={job.locales} collapses empty={<NoValue />} />,
     },
     {
       id: "due",

@@ -13,6 +13,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import {
+  tableColumnWidths,
   DEFAULT_TABLE_COLUMN_LAYOUT,
   isDefaultTableColumnLayout,
   moveColumn,
@@ -144,5 +145,35 @@ describe("parseTableColumnLayout", () => {
   it("knows when nothing was changed", () => {
     expect(isDefaultTableColumnLayout(DEFAULT_TABLE_COLUMN_LAYOUT)).toBe(true);
     expect(isDefaultTableColumnLayout({ order: [], widths: { a: 90 }, hidden: [] })).toBe(false);
+  });
+});
+
+describe("tableColumnWidths", () => {
+  const list = [
+    { id: "name", primary: true },
+    { id: "languages", width: "medium", minRem: 8.25, maxRem: 18 },
+    { id: "updated", width: "medium" },
+  ] as const;
+
+  it("lets only the columns that can give way follow the width of the list", () => {
+    const [name, languages, updated] = tableColumnWidths(list, {}).columns;
+    expect(name!.width).toBeUndefined();
+    expect(languages!.width).toMatch(/^calc\(clamp\(8\.25rem, .*100cqi/);
+    expect(updated!.width).toMatch(/^[\d.]+rem$/);
+  });
+
+  it("counts the narrowest widths and the checkbox before the list scrolls sideways", () => {
+    const { total } = tableColumnWidths(list, {});
+    const wide = tableColumnWidths(
+      list.map((column) => ({ ...column, minRem: undefined })),
+      {},
+    );
+    expect(total).toBeLessThan(wide.total);
+    expect(tableColumnWidths(list, {}, { hasCheckbox: true }).total).toBeGreaterThan(total);
+  });
+
+  it("keeps a column at the width that somebody gave it", () => {
+    const { columns } = tableColumnWidths(list, { languages: 320 });
+    expect(columns[1]!.width).toBe("20rem");
   });
 });

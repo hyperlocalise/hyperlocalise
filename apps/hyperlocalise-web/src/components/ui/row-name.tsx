@@ -26,6 +26,7 @@ import { useTableRowSize } from "./use-table-layout";
 export function RowName({
   leading,
   name,
+  fullName,
   mark,
   detail,
 }: {
@@ -33,6 +34,8 @@ export function RowName({
   leading?: ReactNode;
   /** Usually a link. */
   name: ReactNode;
+  /** The name as plain text. It shows on hover while the name is cut off. */
+  fullName?: string;
   /** Beside the name, such as "Added" or an Urgent badge. It is never cut off. */
   mark?: ReactNode;
   /** One line of text. */
@@ -46,21 +49,35 @@ export function RowName({
       <div className={cn("min-w-0", isCompact && "sm:flex sm:items-center sm:gap-2")}>
         <div className="flex min-w-0 items-center gap-2">
           {/* Its own direction, or a name in another script is cut off at its start. */}
-          <div
-            dir="auto"
-            lang=""
-            className="min-w-0 truncate font-medium text-foreground [&_a]:underline-offset-2 [&_a:hover]:underline"
-          >
-            {name}
-          </div>
+          <Tooltip whenTruncated disabled={!fullName}>
+            <TooltipTrigger
+              render={
+                <div
+                  dir="auto"
+                  lang=""
+                  className="min-w-0 truncate font-medium text-foreground [&_a]:underline-offset-2 [&_a:hover]:underline"
+                />
+              }
+            >
+              {name}
+            </TooltipTrigger>
+            <TooltipContent>
+              <span dir="auto" lang="">
+                {fullName}
+              </span>
+            </TooltipContent>
+          </Tooltip>
           {mark ? <div className="shrink-0">{mark}</div> : null}
         </div>
         {hasDetail ? (
           <div
             className={cn(
               "truncate text-xs font-normal text-muted-foreground",
-              // The name keeps its room. What is left goes to the second line.
-              isCompact ? "max-sm:mt-0.5 sm:min-w-0 sm:shrink-[9999]" : "mt-0.5",
+              // The name keeps its room. What is left goes to the second line, but a problem never
+              // goes out of sight.
+              isCompact
+                ? "max-sm:mt-0.5 sm:min-w-0 sm:shrink-[9999] sm:has-data-[slot=row-problem]:min-w-14"
+                : "mt-0.5",
             )}
           >
             {detail}
@@ -98,7 +115,11 @@ export function RowProblem({
             tone === "critical" ? "text-destructive" : "text-warning",
           )}
         />
-        <span className={cn("truncate", tone === "critical" && "text-destructive")}>
+        <span
+          dir="auto"
+          lang=""
+          className={cn("truncate", tone === "critical" && "text-destructive")}
+        >
           {children}
         </span>
       </TooltipTrigger>

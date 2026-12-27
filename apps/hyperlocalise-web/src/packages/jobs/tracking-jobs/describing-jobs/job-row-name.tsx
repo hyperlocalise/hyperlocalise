@@ -44,6 +44,7 @@ export function JobRowName({
           ? renderJobLink({ href: job.detailHref, kind: "card", children: job.name })
           : job.name
       }
+      fullName={job.name}
       mark={isUrgentJob(job) ? <JobUrgentBadge job={job} /> : null}
       detail={
         failure ? (
