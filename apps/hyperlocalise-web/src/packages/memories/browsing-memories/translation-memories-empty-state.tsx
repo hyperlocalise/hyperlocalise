@@ -20,7 +20,6 @@ import {
   PlusIcon,
   UploadSimpleIcon,
 } from "@phosphor-icons/react";
-import type { ReactNode } from "react";
 import { FormattedMessage } from "react-intl";
 
 import { Button } from "@/components/ui/button";
@@ -65,12 +64,9 @@ function MemoryPreview() {
 export function TranslationMemoriesEmptyState({
   onCreate,
   onImport,
-  connectAction,
 }: {
   onCreate: () => void;
   onImport: () => void;
-  /** Offered while no TMS provider is connected. */
-  connectAction?: ReactNode;
 }) {
   return (
     <FirstRun
@@ -101,13 +97,10 @@ export function TranslationMemoriesEmptyState({
         </Button>
       }
       secondaryAction={
-        <>
-          <Button type="button" variant="outline" onClick={onImport}>
-            <UploadSimpleIcon data-icon="inline-start" />
-            <FormattedMessage {...messages.importMemory} />
-          </Button>
-          {connectAction}
-        </>
+        <Button type="button" variant="outline" onClick={onImport}>
+          <UploadSimpleIcon data-icon="inline-start" />
+          <FormattedMessage {...messages.importMemory} />
+        </Button>
       }
     />
   );

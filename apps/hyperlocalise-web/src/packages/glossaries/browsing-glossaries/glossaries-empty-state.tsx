@@ -20,7 +20,6 @@ import {
   RobotIcon,
   TranslateIcon,
 } from "@phosphor-icons/react";
-import type { ReactNode } from "react";
 import { FormattedMessage } from "react-intl";
 
 import { PadlockIcon } from "@/components/ui/app-icons";
@@ -68,13 +67,7 @@ function GlossaryPreview() {
   );
 }
 
-export function GlossariesEmptyState({
-  onCreate,
-  secondaryAction,
-}: {
-  onCreate: () => void;
-  secondaryAction?: ReactNode;
-}) {
+export function GlossariesEmptyState({ onCreate }: { onCreate: () => void }) {
   return (
     <FirstRun
       title={<FormattedMessage {...messages.title} />}
@@ -103,7 +96,6 @@ export function GlossariesEmptyState({
           <FormattedMessage {...glossariesPageViewMessages.createGlossary} />
         </Button>
       }
-      secondaryAction={secondaryAction}
     />
   );
 }

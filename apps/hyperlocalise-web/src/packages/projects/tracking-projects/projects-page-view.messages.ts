@@ -165,21 +165,6 @@ export const projectsPageViewMessages = defineMessages({
     id: "BHCGhKF/Fb",
     description: "Section description for native Hyperlocalise projects",
   },
-  connectTmsTitle: {
-    defaultMessage: "TMS projects",
-    id: "jNNp9OLKEA",
-    description: "Section title prompting the user to connect a TMS provider",
-  },
-  connectTmsDescription: {
-    defaultMessage: "Connect a TMS provider to browse live provider projects here.",
-    id: "oU0PK0wDMT",
-    description: "Section description prompting the user to connect a TMS provider",
-  },
-  connectProvider: {
-    defaultMessage: "Connect a provider",
-    id: "hfzLE9ZrP4",
-    description: "Button linking to integrations to connect a TMS provider",
-  },
   pageTitle: {
     defaultMessage: "Projects",
     id: "WE7a6RlfNZ",

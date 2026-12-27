@@ -20,6 +20,7 @@ export const WORKSPACE_AUTOMATION_WORKFLOW_FLAG = "automation_workflow";
 export const WORKSPACE_VISUAL_WORKFLOWS_FLAG = WORKSPACE_AUTOMATION_WORKFLOW_FLAG;
 /** Autumn boolean feature id for Queries / issue sheet surfaces. */
 export const WORKSPACE_QUERIES_BOARD_FLAG = "queries-board";
+export const WORKSPACE_EXTERNAL_TMS_FLAG = "workspace-external-tms";
 export const WORKSPACE_GLOSSARY_SEARCH_FLAG = "workspace-glossary-search";
 /**
  * Image and video inputs on the visual workflow Decide node. They go to Gemini Decision 1, so the
@@ -99,6 +100,7 @@ export type WorkspaceFeatureFlagState = {
   queriesBoard: boolean;
   glossarySearch: boolean;
   uxAudit: boolean;
+  externalTms: boolean;
 };
 
 export const DISABLED_WORKSPACE_FEATURE_FLAGS: WorkspaceFeatureFlagState = {
@@ -112,4 +114,5 @@ export const DISABLED_WORKSPACE_FEATURE_FLAGS: WorkspaceFeatureFlagState = {
   queriesBoard: false,
   glossarySearch: false,
   uxAudit: false,
+  externalTms: false,
 };

@@ -22,6 +22,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { SearchField } from "@/components/ui/search-field";
 import {
   VISUAL_CATALOG_CATEGORY_ORDER,
+  isTmsStepType,
   VISUAL_NODE_CATALOG,
   type VisualNodeCatalogItem,
 } from "@/lib/visual-workflows/catalog/node-catalog";
@@ -35,6 +36,7 @@ export function StepPicker({
   queryFilter,
   disableTriggers,
   allowedTypes,
+  offersTms = true,
   heading,
   autoFocusSearch = false,
   onPick,
@@ -42,6 +44,8 @@ export function StepPicker({
   queryFilter?: string;
   disableTriggers: boolean;
   allowedTypes?: readonly VisualCatalogType[];
+  /** False leaves out the steps of an external TMS, for a workspace that can't connect one. */
+  offersTms?: boolean;
   heading?: MessageDescriptor;
   autoFocusSearch?: boolean;
   onPick: (type: VisualCatalogType) => void;
@@ -56,6 +60,9 @@ export function StepPicker({
       if (allowed && !allowed.has(item.type)) {
         return false;
       }
+      if (!offersTms && isTmsStepType(item.type)) {
+        return false;
+      }
       const title = intl.formatMessage(titleFor(item.type));
       const hint = intl.formatMessage(hintFor(item.type));
       if (!normalized) {
@@ -68,7 +75,7 @@ export function StepPicker({
       const items = matches.filter((item) => item.category === category);
       return items.length > 0 ? [{ category, items }] : [];
     });
-  }, [allowedTypes, intl, normalized]);
+  }, [allowedTypes, intl, normalized, offersTms]);
 
   return (
     <Box display="flex" height="full" minHeight="0" flexSize="grow" flexDirection="column">

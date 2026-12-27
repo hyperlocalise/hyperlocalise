@@ -24,7 +24,7 @@ export default function IntegrationsPage({
   searchParams,
 }: {
   params: Promise<{ organizationSlug: string }>;
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; from?: string }>;
 }) {
   return <IntegrationsPageLoader params={params} searchParams={searchParams} />;
 }
@@ -34,10 +34,10 @@ async function IntegrationsPageLoader({
   searchParams,
 }: {
   params: Promise<{ organizationSlug: string }>;
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; from?: string }>;
 }) {
   const { organizationSlug } = await params;
-  const { error } = await searchParams;
+  const { error, from } = await searchParams;
   const auth = await requireAppAuthContext({ organizationSlug });
 
   return (
@@ -46,6 +46,7 @@ async function IntegrationsPageLoader({
       membershipRole={auth.membership.role}
       canSeeConnections={hasCapability(auth.membership.role, "integrations:read")}
       errorCode={error}
+      fromTmsLink={from === "tms"}
     />
   );
 }

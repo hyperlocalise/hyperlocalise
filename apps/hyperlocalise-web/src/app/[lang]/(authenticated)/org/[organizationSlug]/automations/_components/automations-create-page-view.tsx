@@ -24,6 +24,7 @@ import { Section } from "@/components/ui/section";
 import type { WorkspaceAutomationTemplate } from "@/lib/agents/workspace-automation-templates";
 import {
   RECOMMENDED_VISUAL_WORKFLOW_TEMPLATE_ID,
+  TMS_VISUAL_WORKFLOW_TEMPLATE_IDS,
   VISUAL_WORKFLOW_TEMPLATE_IDS,
   type VisualWorkflowTemplateId,
 } from "@/lib/visual-workflows/templates/visual-workflow-templates";
@@ -52,6 +53,7 @@ export function AutomationsCreatePageView({
   templates,
   assistant,
   workflowAccess,
+  offersTms = true,
   creatingWorkflow = false,
   creatingTemplateId = null,
   createFailure,
@@ -63,6 +65,8 @@ export function AutomationsCreatePageView({
   templates: WorkspaceAutomationTemplate[];
   assistant?: AutomationsPageAssistant;
   workflowAccess: AutomationWorkflowAccess;
+  /** False leaves out the templates that need an external TMS. */
+  offersTms?: boolean;
   creatingWorkflow?: boolean;
   /** The template a workflow is being created from, while it is. */
   creatingTemplateId?: VisualWorkflowTemplateId | null;
@@ -139,7 +143,11 @@ export function AutomationsCreatePageView({
               workflowAccess === "hidden"
                 ? undefined
                 : {
-                    templateIds: VISUAL_WORKFLOW_TEMPLATE_IDS,
+                    templateIds: offersTms
+                      ? VISUAL_WORKFLOW_TEMPLATE_IDS
+                      : VISUAL_WORKFLOW_TEMPLATE_IDS.filter(
+                          (id) => !TMS_VISUAL_WORKFLOW_TEMPLATE_IDS.has(id),
+                        ),
                     recommendedId: RECOMMENDED_VISUAL_WORKFLOW_TEMPLATE_ID,
                     access: workflowAccess,
                     upgradeButton,

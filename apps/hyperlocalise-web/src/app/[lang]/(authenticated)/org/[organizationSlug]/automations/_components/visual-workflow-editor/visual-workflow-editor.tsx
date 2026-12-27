@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useExternalTmsEnabled } from "@/components/app-shell/store/app-shell-store-context";
 import { useMemo, type ComponentProps } from "react";
 
 import {
@@ -43,7 +44,12 @@ export function VisualWorkflowEditor({
   ...editor
 }: Omit<
   ComponentProps<typeof WorkflowEditor>,
-  "testRuns" | "offersTestSettings" | "renderStepSettings" | "renderRuns" | "assistant"
+  | "testRuns"
+  | "offersTestSettings"
+  | "offersTms"
+  | "renderStepSettings"
+  | "renderRuns"
+  | "assistant"
 > & {
   organizationSlug?: string;
   visualWorkflowId?: string;
@@ -55,6 +61,7 @@ export function VisualWorkflowEditor({
   /** Display name of the project the workflow is in, for the assistant. */
   projectName?: string | null;
 }) {
+  const offersTms = useExternalTmsEnabled();
   const saved = useMemo(
     () => (organizationSlug && visualWorkflowId ? { organizationSlug, visualWorkflowId } : null),
     [organizationSlug, visualWorkflowId],
@@ -91,10 +98,12 @@ export function VisualWorkflowEditor({
       {...editor}
       testRuns={testRuns}
       offersTestSettings={Boolean(organizationSlug)}
+      offersTms={offersTms}
       renderStepSettings={(settings) => (
         <VisualWorkflowConfigPanel
           organizationSlug={organizationSlug}
           visualWorkflowId={visualWorkflowId}
+          offersTms={offersTms}
           {...settings}
         />
       )}

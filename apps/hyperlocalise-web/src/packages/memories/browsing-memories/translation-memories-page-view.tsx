@@ -53,10 +53,7 @@ import {
   type MemoryLibraryTotalsState,
 } from "./totalling-memories/memory-library-totals";
 import { TranslationMemoriesEmptyState } from "./translation-memories-empty-state";
-import {
-  TranslationMemoriesEmptyAction,
-  useTranslationMemoriesTableColumns,
-} from "./listing-memories/translation-memories-table";
+import { useTranslationMemoriesTableColumns } from "./listing-memories/translation-memories-table";
 import { translationMemoriesPageViewMessages } from "./translation-memories-page-view.messages";
 
 /** The memories of the workspace and of a connected TMS, or what one is for while there are none. */
@@ -78,6 +75,7 @@ export function TranslationMemoriesPageView({
   tmsProjects,
   providerKinds,
   allowCreateMemories,
+  externalTmsEnabled = true,
   hasConnectedProvider,
   liveProviderKind,
   needsTmsProject,
@@ -117,6 +115,8 @@ export function TranslationMemoriesPageView({
   tmsProjects: MemoryLibraryFilterOptions["tmsProjects"];
   providerKinds: MemoryLibraryFilterOptions["providerKinds"];
   allowCreateMemories: boolean;
+  /** Whether the workspace may connect a TMS. Without it the page only speaks of its own memories. */
+  externalTmsEnabled?: boolean;
   hasConnectedProvider: boolean;
   /** The TMS whose memories are read live, or null when none is. */
   liveProviderKind: string | null;
@@ -158,6 +158,10 @@ export function TranslationMemoriesPageView({
     renderProviderIcon,
   };
   const { native, external_tms: external } = sourceCounts;
+  // The page only speaks of a TMS when one is connected, or left its memories here.
+  const showsTms =
+    externalTmsEnabled &&
+    (hasConnectedProvider || Boolean(external) || filters.sourceFilter !== "all");
   const allCount = native === undefined || external === undefined ? undefined : native + external;
   const matchCount =
     filters.sourceFilter === "native"
@@ -177,18 +181,11 @@ export function TranslationMemoriesPageView({
   const showNoFilterMatches = isEmpty && hasActiveFilters && !needsTmsProject;
   const showFirstRunExplainer =
     isEmpty && !hasActiveFilters && allowCreateMemories && !liveProviderKind;
-  const connectAction = !hasConnectedProvider ? (
-    <TranslationMemoriesEmptyAction integrationsLink={links.integrations} />
-  ) : undefined;
   const emptyDescription = liveProviderKind
     ? intl.formatMessage(translationMemoriesPageViewMessages.emptyDescriptionWithProvider, {
         provider: providerLabel(liveProviderKind),
       })
-    : intl.formatMessage(
-        hasConnectedProvider
-          ? translationMemoriesPageViewMessages.nativeEmptyDescription
-          : translationMemoriesPageViewMessages.emptyDescriptionWithoutProvider,
-      );
+    : intl.formatMessage(translationMemoriesPageViewMessages.nativeEmptyDescription);
   return (
     <PageShell spacing="3u" data-testid="page-translation-memories">
       <WorkspaceListHeader
@@ -208,20 +205,24 @@ export function TranslationMemoriesPageView({
             </>
           ) : null
         }
-        views={[
-          {
-            value: "all",
-            label: viewLabel(translationMemoriesPageViewMessages.sourceAll, allCount),
-          },
-          {
-            value: "native",
-            label: viewLabel(translationMemoriesPageViewMessages.sourceNative, native),
-          },
-          {
-            value: "external_tms",
-            label: viewLabel(translationMemoriesPageViewMessages.sourceExternalTms, external),
-          },
-        ]}
+        views={
+          showsTms
+            ? [
+                {
+                  value: "all",
+                  label: viewLabel(translationMemoriesPageViewMessages.sourceAll, allCount),
+                },
+                {
+                  value: "native",
+                  label: viewLabel(translationMemoriesPageViewMessages.sourceNative, native),
+                },
+                {
+                  value: "external_tms",
+                  label: viewLabel(translationMemoriesPageViewMessages.sourceExternalTms, external),
+                },
+              ]
+            : []
+        }
         selectedView={filters.sourceFilter}
         onViewChange={(sourceFilter) => onFiltersChange({ sourceFilter })}
         search={{
@@ -273,11 +274,7 @@ export function TranslationMemoriesPageView({
       ) : null}
 
       {showFirstRunExplainer ? (
-        <TranslationMemoriesEmptyState
-          onCreate={onCreateMemory}
-          onImport={onImportMemory}
-          connectAction={connectAction}
-        />
+        <TranslationMemoriesEmptyState onCreate={onCreateMemory} onImport={onImportMemory} />
       ) : null}
 
       {showNoFilterMatches || showFirstRunExplainer ? null : (
@@ -295,7 +292,6 @@ export function TranslationMemoriesPageView({
               query,
               emptyTitle: intl.formatMessage(translationMemoriesPageViewMessages.emptyTitle),
               emptyDescription,
-              emptyAction: connectAction,
               hasMore,
               isLoadingMore,
               onLoadMore,

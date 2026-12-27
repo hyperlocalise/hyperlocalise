@@ -43,7 +43,6 @@ import {
 } from "./glossary-list";
 import { GlossariesEmptyState } from "./glossaries-empty-state";
 import { useGlossariesTableColumns } from "./listing-glossaries/glossaries-table";
-import { ConnectProviderButton } from "./connect-provider-button";
 import { glossariesPageViewMessages } from "./glossaries-page-view.messages";
 
 /** The glossaries of the workspace and of a connected TMS, or what one is for while there are none. */
@@ -56,6 +55,7 @@ export function GlossariesPageView({
   nativeQuery,
   externalQuery,
   allowCreateGlossaries,
+  externalTmsEnabled = true,
   hasConnectedProvider,
   useLiveProviderGlossaries,
   useLiveCrowdinGlossaries,
@@ -97,6 +97,8 @@ export function GlossariesPageView({
   nativeQuery: GlossaryListQuery;
   externalQuery: GlossaryListQuery;
   allowCreateGlossaries: boolean;
+  /** Whether the workspace may connect a TMS. Without it the page only speaks of its own glossaries. */
+  externalTmsEnabled?: boolean;
   hasConnectedProvider: boolean;
   useLiveProviderGlossaries: boolean;
   useLiveCrowdinGlossaries: boolean;
@@ -144,15 +146,16 @@ export function GlossariesPageView({
     ? intl.formatMessage(glossariesPageViewMessages.emptyDescriptionCreate)
     : intl.formatMessage(glossariesPageViewMessages.nativeEmptyDescription);
   const nativeSectionTitle = intl.formatMessage(glossariesPageViewMessages.nativeSectionTitle);
-  const providerGroups = groupByTmsProvider({
-    items: liveProjectSelectionRequired ? [] : externalGlossaries,
-    connectedKinds: connectedProviderKinds ?? [],
-  });
+  // The page only speaks of a TMS when one is connected, or left its glossaries here.
+  const showsTms = externalTmsEnabled && (hasConnectedProvider || externalTotal > 0);
+  const providerGroups = showsTms
+    ? groupByTmsProvider({
+        items: liveProjectSelectionRequired ? [] : externalGlossaries,
+        connectedKinds: connectedProviderKinds ?? [],
+      })
+    : [];
   const liveProviderKind = useLiveProviderGlossaries ? (connectedProviderKinds?.[0] ?? null) : null;
-  const providerConnectAction = !hasConnectedProvider ? (
-    <ConnectProviderButton integrationsLink={links.integrations} />
-  ) : undefined;
-  const hasAnyResults = nativeTotal > 0 || externalTotal > 0;
+  const hasAnyResults = nativeTotal > 0 || (externalTmsEnabled && externalTotal > 0);
   const groupNoResults = {
     title: intl.formatMessage(glossariesPageViewMessages.groupNoFilterMatches),
   };
@@ -172,8 +175,9 @@ export function GlossariesPageView({
       {providerProjectPicker}
     </div>
   ) : null;
-  const includeNative = filters.source !== "external_tms";
-  const includeExternal = filters.source !== "native" && !liveProjectSelectionRequired;
+  const includeNative = !externalTmsEnabled || filters.source !== "external_tms";
+  const includeExternal =
+    externalTmsEnabled && filters.source !== "native" && !liveProjectSelectionRequired;
   const unifiedQuery: GlossaryListQuery = {
     isLoading:
       (includeNative && nativeQuery.isLoading) || (includeExternal && externalQuery.isLoading),
@@ -202,9 +206,7 @@ export function GlossariesPageView({
   const unifiedGroup = {
     id: "glossaries",
     title: intl.formatMessage(glossariesPageViewMessages.pageTitle),
-    count:
-      (filters.source === "external_tms" ? 0 : nativeTotal) +
-      (filters.source === "native" || liveProjectSelectionRequired ? 0 : externalTotal),
+    count: (includeNative ? nativeTotal : 0) + (includeExternal ? externalTotal : 0),
     items: unified.rows,
     query: unifiedQuery,
     emptyTitle: liveProjectSelectionRequired
@@ -257,6 +259,7 @@ export function GlossariesPageView({
       {showFirstRunExplainer ? null : (
         <GlossariesListFilters
           filters={filters}
+          offersSource={showsTms}
           projects={filterProjects}
           sort={sort}
           shownCount={unifiedGroup.count}
@@ -287,10 +290,7 @@ export function GlossariesPageView({
       ) : null}
 
       {showFirstRunExplainer ? (
-        <GlossariesEmptyState
-          onCreate={() => onCreateDialogOpenChange(true)}
-          secondaryAction={providerConnectAction}
-        />
+        <GlossariesEmptyState onCreate={() => onCreateDialogOpenChange(true)} />
       ) : null}
 
       {showTable ? (
@@ -322,8 +322,6 @@ export function GlossariesPageView({
                       >
                         <FormattedMessage {...glossariesPageViewMessages.createGlossary} />
                       </Button>
-                    ) : !hasConnectedProvider ? (
-                      <ConnectProviderButton integrationsLink={links.integrations} />
                     ) : undefined,
                     hasMore: nativeHasMore,
                     isLoadingMore: nativeIsLoadingMore,
@@ -342,26 +340,19 @@ export function GlossariesPageView({
                       : externalQuery,
                     emptyTitle: liveProjectSelectionRequired
                       ? intl.formatMessage(glossariesPageViewMessages.chooseTmsProjectTitle)
-                      : !hasConnectedProvider
-                        ? intl.formatMessage(glossariesPageViewMessages.emptyTitleConnectProvider)
-                        : intl.formatMessage(glossariesPageViewMessages.externalEmptyTitle, {
-                            provider: group.title,
-                          }),
+                      : intl.formatMessage(glossariesPageViewMessages.externalEmptyTitle, {
+                          provider: group.title,
+                        }),
                     emptyDescription: liveProjectSelectionRequired
                       ? intl.formatMessage(glossariesPageViewMessages.chooseTmsProjectDescription)
-                      : !hasConnectedProvider
-                        ? intl.formatMessage(
-                            glossariesPageViewMessages.emptyDescriptionWithoutProvider,
-                          )
-                        : useLiveCrowdinGlossaries
-                          ? intl.formatMessage(glossariesPageViewMessages.crowdinEmptyDescription)
-                          : intl.formatMessage(
-                              glossariesPageViewMessages.emptyDescriptionWithProvider,
-                              {
-                                provider: group.title,
-                              },
-                            ),
-                    emptyAction: liveProjectSelectionRequired ? undefined : providerConnectAction,
+                      : useLiveCrowdinGlossaries
+                        ? intl.formatMessage(glossariesPageViewMessages.crowdinEmptyDescription)
+                        : intl.formatMessage(
+                            glossariesPageViewMessages.emptyDescriptionWithProvider,
+                            {
+                              provider: group.title,
+                            },
+                          ),
                     headerActions:
                       liveProviderKind && group.id === liveProviderKind
                         ? liveProviderControls

@@ -13,7 +13,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { WarningIcon } from "@phosphor-icons/react";
+import { InfoIcon, WarningIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -82,11 +82,20 @@ function InUseSkeleton() {
 export function IntegrationsOverview({
   categories,
   hidesConnections = false,
+  onRequest,
+  notice,
   failure,
 }: {
   categories: readonly IntegrationCategory[];
   /** The person may not see what the workspace has connected, so the page can't say it is nothing. */
   hidesConnections?: boolean;
+  /**
+   * Products that we turn on when a workspace asks. One quiet line at the end of the page, and what
+   * a search for one of their names finds.
+   */
+  onRequest?: { names: readonly string[]; line: ReactNode };
+  /** Why people were sent to this page, when they asked for another. */
+  notice?: ReactNode;
   /** Why connecting a product did not work, for people who come back from it. */
   failure?: { title: string; description: string } | null;
 }) {
@@ -100,7 +109,13 @@ export function IntegrationsOverview({
   const shownCategories = new Set(
     categories.filter(({ id }) => hasProducts(list, id)).map(({ id }) => id),
   );
-  const hasMatches = inUse.length > 0 || soon.length > 0 || shownCategories.size > 0;
+  const showsRequest = Boolean(
+    onRequest &&
+    (!isSearching ||
+      onRequest.names.some((name) => name.toLowerCase().includes(list.search.toLowerCase()))),
+  );
+  const hasMatches =
+    inUse.length > 0 || soon.length > 0 || shownCategories.size > 0 || showsRequest;
 
   return (
     <IntegrationsListProvider value={list}>
@@ -120,6 +135,13 @@ export function IntegrationsOverview({
             />
           }
         />
+
+        {notice ? (
+          <Alert intent="neutral" announce="polite">
+            <InfoIcon />
+            <AlertDescription>{notice}</AlertDescription>
+          </Alert>
+        ) : null}
 
         {failure ? (
           <Alert variant="destructive">
@@ -197,6 +219,8 @@ export function IntegrationsOverview({
               </Grid>
             </Section>
           ) : null}
+
+          {showsRequest ? onRequest?.line : null}
         </Rows>
       </PageShell>
     </IntegrationsListProvider>

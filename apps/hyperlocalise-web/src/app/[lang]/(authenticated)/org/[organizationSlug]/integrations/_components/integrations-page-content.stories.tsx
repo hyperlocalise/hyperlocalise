@@ -13,6 +13,10 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 
+import { AppShellStoreProvider } from "@/components/app-shell/store/app-shell-store-context";
+import { DISABLED_WORKSPACE_FEATURE_FLAGS } from "@/lib/flags/workos-flag-entities";
+import { SUPPORT_EMAIL } from "@/lib/support-contact";
+
 import {
   integrationsConnectedMswHandlers,
   integrationsDisconnectedMswHandlers,
@@ -25,6 +29,19 @@ import { IntegrationsPageContent } from "./integrations-page-content";
 const meta = {
   title: "App/Integrations/Page",
   component: IntegrationsPageContent,
+  decorators: [
+    (Story, context) => (
+      <AppShellStoreProvider
+        defaultNavigationGroups={[]}
+        workspaceFeatureFlags={{
+          ...DISABLED_WORKSPACE_FEATURE_FLAGS,
+          externalTms: context.parameters.externalTms !== false,
+        }}
+      >
+        <Story />
+      </AppShellStoreProvider>
+    ),
+  ],
   parameters: {
     layout: "fullscreen",
     nextjs: {
@@ -109,6 +126,52 @@ export const Default: Story = {
     await expect(await canvas.findByText("SendGrid")).toBeInTheDocument();
     await expect(await canvas.findByText("Resend")).toBeInTheDocument();
     await expect(canvas.queryByText("Open AI")).not.toBeInTheDocument();
+  },
+};
+
+/** Without a TMS turned on for the workspace, one line at the end is all that speaks of it. */
+export const TmsOff: Story = {
+  parameters: { externalTms: false, msw: { handlers: integrationsConnectedMswHandlers } },
+  play: async ({ canvas, userEvent }) => {
+    const link = await canvas.findByRole("link", { name: "Ask us to connect it" });
+    await expect(link.getAttribute("href")).toContain(`mailto:${SUPPORT_EMAIL}?`);
+    await expect(link.getAttribute("href")).toContain(integrationsOrganizationSlug);
+    await expect(
+      canvas.queryByRole("heading", { name: "Translation Management System" }),
+    ).not.toBeInTheDocument();
+    await expect(canvas.queryByRole("group", { name: "Crowdin" })).not.toBeInTheDocument();
+
+    const field = canvas.getByRole("searchbox", { name: "Search integrations" });
+    await userEvent.type(field, "github");
+    await waitFor(() => expect(link).not.toBeInTheDocument());
+    await userEvent.clear(field);
+    await userEvent.type(field, "crowd");
+    await expect(
+      await canvas.findByRole("link", { name: "Ask us to connect it" }),
+    ).toBeInTheDocument();
+    await expect(canvas.queryByText(/No integration matches/)).not.toBeInTheDocument();
+    await userEvent.clear(field);
+  },
+};
+
+/** Where a saved link to something in a TMS leads while it is off. */
+export const TmsOffFromLink: Story = {
+  args: { fromTmsLink: true },
+  parameters: { externalTms: false, msw: { handlers: integrationsConnectedMswHandlers } },
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByText(/Connecting one is not turned on for this workspace/),
+    ).toBeInTheDocument();
+  },
+};
+
+/** Only people who can connect a service are told that they can ask. */
+export const TmsOffMember: Story = {
+  args: { membershipRole: "member" },
+  parameters: { externalTms: false, msw: { handlers: integrationsConnectedMswHandlers } },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole("region", { name: "In use" })).toBeInTheDocument();
+    await expect(canvas.queryByText(/Crowdin/)).not.toBeInTheDocument();
   },
 };
 

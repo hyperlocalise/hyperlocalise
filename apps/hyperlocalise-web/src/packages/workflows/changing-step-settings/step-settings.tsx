@@ -308,6 +308,7 @@ export function StepSettings({
   edges = [],
   onChangeContract,
   resources,
+  offersTms = true,
   connectedFields,
   webhookUrl,
   jobTemplates,
@@ -335,6 +336,8 @@ export function StepSettings({
 }: {
   node: VisualWorkflowRfNode;
   resources: StepResources;
+  /** False leaves out the choices of an external TMS that the step doesn't use yet. */
+  offersTms?: boolean;
   connectedFields: ConnectedStepFields;
   webhookUrl: WebhookUrl;
   /** The workspace's job templates, archived ones included, or undefined until they are loaded. */
@@ -3765,6 +3768,7 @@ export function StepSettings({
           <PickAssigneeFields
             key={node.id}
             config={config}
+            offersCrowdin={offersTms}
             readsFrom={(text) =>
               templateSourceStep(text, {
                 stepName: (nodeId) => {
@@ -4934,12 +4938,15 @@ function describeRuleConditions(intl: IntlShape, rule: VisualAssignmentRule): st
  */
 function PickAssigneeFields({
   config,
+  offersCrowdin,
   readsFrom,
   members,
   connectedInputProps,
   onChangeConfig,
 }: {
   config: PickAssigneeConfig;
+  /** False leaves out the people of Crowdin, unless the step picks from them already. */
+  offersCrowdin: boolean;
   /** The step that a setting's template text reads from, by name. */
   readsFrom: (text: string) => string | undefined;
   members: readonly StepMemberOption[];
@@ -5034,23 +5041,25 @@ function PickAssigneeFields({
           <Label id="vw-pick-assignee-rules-label">
             <FormattedMessage {...settingUpStepsMessages.pickAssigneeWhoGetsWork} />
           </Label>
-          <Tabs
-            value={peopleSource}
-            onValueChange={(value) => {
-              if (value === "workspace" || value === "crowdin") setPeopleSource(value);
-            }}
-          >
-            <TabsList
-              aria-label={intl.formatMessage(settingUpStepsMessages.pickAssigneePeopleSource)}
+          {offersCrowdin || peopleSource === "crowdin" ? (
+            <Tabs
+              value={peopleSource}
+              onValueChange={(value) => {
+                if (value === "workspace" || value === "crowdin") setPeopleSource(value);
+              }}
             >
-              <TabsTrigger value="workspace">
-                <FormattedMessage {...messages.pickAssigneePeopleWorkspaceShort} />
-              </TabsTrigger>
-              <TabsTrigger value="crowdin">
-                <FormattedMessage {...messages.pickAssigneePeopleCrowdinShort} />
-              </TabsTrigger>
-            </TabsList>
-          </Tabs>
+              <TabsList
+                aria-label={intl.formatMessage(settingUpStepsMessages.pickAssigneePeopleSource)}
+              >
+                <TabsTrigger value="workspace">
+                  <FormattedMessage {...messages.pickAssigneePeopleWorkspaceShort} />
+                </TabsTrigger>
+                <TabsTrigger value="crowdin">
+                  <FormattedMessage {...messages.pickAssigneePeopleCrowdinShort} />
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
+          ) : null}
         </Row>
         <Text size="small" tone="subtle">
           <FormattedMessage {...messages.pickAssigneeFirstMatchHint} />

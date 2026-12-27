@@ -99,8 +99,8 @@ export const repositoryAutomationSettingsPanelMessages = defineMessages({
     description: "Label for the push source workflow toggle",
   },
   pushSourceDescription: {
-    defaultMessage: "Import source strings from GitHub into your TMS project.",
-    id: "xkkgs3AOHS",
+    defaultMessage: "Import source strings from GitHub into your Hyperlocalise project.",
+    id: "9jAoFf+NA5",
     description: "Description for the push source workflow toggle",
   },
   hyperlocaliseProjectLabel: {

@@ -42,6 +42,18 @@ export const Picker: Story = {
   },
 };
 
+/** For a workspace that can't connect an external TMS, its steps are left out, also of the search. */
+export const WithoutTms: Story = {
+  render: () => <StepPicker disableTriggers={false} offersTms={false} onPick={onPick} />,
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByText(/Crowdin|TMS|Smartling/)).not.toBeInTheDocument();
+    const search = canvas.getByRole("searchbox");
+    await userEvent.type(search, "crowdin");
+    await expect(canvas.queryByRole("button", { name: /Crowdin/ })).not.toBeInTheDocument();
+    await userEvent.clear(search);
+  },
+};
+
 /** A workflow has one trigger, so with one already there the others can't be picked. */
 export const TriggerAlreadyThere: Story = {
   render: () => <StepPicker disableTriggers onPick={onPick} />,

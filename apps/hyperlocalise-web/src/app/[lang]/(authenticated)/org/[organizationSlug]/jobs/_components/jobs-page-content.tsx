@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useExternalTmsEnabled } from "@/components/app-shell/store/app-shell-store-context";
 import { useOpenCreateFromUrl } from "@/hooks/use-open-create-from-url";
 import { useNow } from "@/hooks/use-now";
 import { observer } from "mobx-react-lite";
@@ -259,6 +260,7 @@ export const JobsPageContent = observer(function JobsPageContent({
   });
   const parsedProviderProject = projectId ? parseProviderProjectId(projectId) : null;
   const isProviderProjectScope = Boolean(parsedProviderProject);
+  const externalTmsEnabled = useExternalTmsEnabled();
   const activeTmsProviderQuery = useActiveTmsProvider(organizationSlug);
   const hasActiveTmsConnection = Boolean(activeTmsProviderQuery.data);
   const projectQuery = useProjectPageQuery(organizationSlug, projectId ?? "", {
@@ -361,7 +363,7 @@ export const JobsPageContent = observer(function JobsPageContent({
   });
   const tmsJobsQuery = useQuery({
     queryKey: tmsJobsQueryKey,
-    enabled: !isVendor && (isProviderProjectScope || !projectId),
+    enabled: externalTmsEnabled && !isVendor && (isProviderProjectScope || !projectId),
     queryFn: async () => {
       if (parsedProviderProject && projectId) {
         return fetchTmsProjectJobs(
@@ -515,7 +517,10 @@ export const JobsPageContent = observer(function JobsPageContent({
           projectDueAt={projectQuery.data?.dueAt ?? null}
           projectFieldValues={projectQuery.data?.customFieldValues}
           onCreated={async (jobIds) => {
-            await Promise.all([nativeJobsQuery.refetch(), tmsJobsQuery.refetch()]);
+            await Promise.all([
+              nativeJobsQuery.refetch(),
+              externalTmsEnabled && tmsJobsQuery.refetch(),
+            ]);
             setCreatedJobIds(new Set(jobIds));
             created.show(
               intl.formatMessage(createJobDialogMessages.createSuccessMany, {

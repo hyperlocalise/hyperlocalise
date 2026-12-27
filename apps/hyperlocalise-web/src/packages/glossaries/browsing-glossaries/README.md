@@ -4,7 +4,6 @@ The workspace's glossaries, its own and those of a TMS: find one, open it, or ma
 
 - `glossaries-page-view.tsx`: `GlossariesPageView`, the list with its search, filters and the New glossary dialog
 - `glossaries-empty-state.tsx`: `GlossariesEmptyState`, what a glossary is for while there are none
-- `connect-provider-button.tsx`: `ConnectProviderButton`, the way to a TMS from the empty page
 - `glossary-list.ts`: `GlossaryListRow`, what the list knows about a glossary, the order of the list, and
   `GlossaryListLinks`
 

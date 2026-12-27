@@ -12,8 +12,9 @@
  */
 "use client";
 
-import { useIntl } from "react-intl";
+import { FormattedMessage, useIntl } from "react-intl";
 
+import { useExternalTmsEnabled } from "@/components/app-shell/store/app-shell-store-context";
 import { BrandLogomark } from "@/components/brand/brand-logomark";
 import { hasCapability } from "@/api/auth/policy";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
@@ -37,6 +38,7 @@ import {
 import { agentIntegrationsSectionMessages } from "./agent-integrations-section.messages";
 import { AhrefsConnectionPanel } from "./ahrefs-connection-panel";
 import { integrationsPageContentMessages } from "./integrations-page-content.messages";
+import { REQUESTABLE_TMS_NAMES, RequestTmsConnection } from "./request-tms-connection";
 import { PipesConnectionPanel } from "./pipes-connection-panel";
 import { WorkspaceCanvaConnectionPanel } from "./workspace-canva-connection-panel";
 import { WorkspaceContentfulConnectionPanel } from "./workspace-contentful-connection-panel";
@@ -55,14 +57,18 @@ export function IntegrationsPageContent({
   membershipRole,
   canSeeConnections,
   errorCode,
+  fromTmsLink = false,
 }: {
   organizationSlug: string;
   membershipRole: OrganizationMembershipRole;
   /** Without it, the services of the workspace stay out: their status is refused. */
   canSeeConnections: boolean;
   errorCode?: string | null;
+  /** They followed a link to something in a TMS, which sent them here because it is off. */
+  fromTmsLink?: boolean;
 }) {
   const intl = useIntl();
+  const externalTmsEnabled = useExternalTmsEnabled();
   const userIsAdmin = hasCapability(membershipRole, "integrations:write");
   const userCanManageAgents = hasCapability(membershipRole, "provider_credentials:write");
   const categories = [
@@ -92,16 +98,21 @@ export function IntegrationsPageContent({
         />
       ),
     },
-    {
-      id: "tms",
-      name: intl.formatMessage(integrationsPageContentMessages.tmsCategory),
-      rows: (
-        <WorkspaceTranslationSystemsList
-          organizationSlug={organizationSlug}
-          disabled={!userIsAdmin}
-        />
-      ),
-    },
+    // Nothing here speaks of a TMS until one can be connected, but for the line at the end.
+    ...(externalTmsEnabled
+      ? [
+          {
+            id: "tms",
+            name: intl.formatMessage(integrationsPageContentMessages.tmsCategory),
+            rows: (
+              <WorkspaceTranslationSystemsList
+                organizationSlug={organizationSlug}
+                disabled={!userIsAdmin}
+              />
+            ),
+          },
+        ]
+      : []),
     {
       id: "cms",
       name: intl.formatMessage(integrationsPageContentMessages.cmsCategory),
@@ -243,7 +254,20 @@ export function IntegrationsPageContent({
           : categories.filter((category) => category.shownWithoutConnections)
       }
       hidesConnections={!canSeeConnections}
-      failure={getTmsUserOAuthErrorCopy(errorCode ?? null)}
+      notice={
+        fromTmsLink && !externalTmsEnabled ? (
+          <FormattedMessage {...integrationsPageContentMessages.tmsLinkClosed} />
+        ) : null
+      }
+      onRequest={
+        externalTmsEnabled || !userIsAdmin
+          ? undefined
+          : {
+              names: REQUESTABLE_TMS_NAMES,
+              line: <RequestTmsConnection organizationSlug={organizationSlug} />,
+            }
+      }
+      failure={externalTmsEnabled ? getTmsUserOAuthErrorCopy(errorCode ?? null) : null}
     />
   );
 }

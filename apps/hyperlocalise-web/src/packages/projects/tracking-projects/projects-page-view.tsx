@@ -80,19 +80,6 @@ const PINNED_QUERY: ProjectListQuery = {
 
 const projectKey = (project: ProjectListRow) => project.id;
 
-function ProjectsSectionHeader({ title, description }: { title: string; description: string }) {
-  return (
-    <Rows spacing="0.5u">
-      <TypographyP size="small" weight="medium" tone="content">
-        {title}
-      </TypographyP>
-      <TypographyP lineHeight="loose" size="small" tone="subtle">
-        {description}
-      </TypographyP>
-    </Rows>
-  );
-}
-
 function RecentProjectsStrip({
   links,
   projects,
@@ -539,26 +526,11 @@ export const ProjectsPageView = observer(function ProjectsPageView({
     />
   ) : null;
 
-  const connectProviderAction = (size?: "sm") => (
-    <Button render={links.integrations} variant="outline" size={size}>
-      <FormattedMessage {...projectsPageViewMessages.connectProvider} />
-    </Button>
-  );
   // With a TMS connected, the page keeps its table so both sources stay visible.
   const isFirstVisit = nativeQuery.isSuccess && tms.isKnown && !hasTmsConnection && !hasAnyProjects;
 
-  const connectTmsSection =
-    !hasTmsConnection && !isTmsProjectsLoading && tms.isKnown ? (
-      <Rows tagName="section" spacing="2u">
-        <ProjectsSectionHeader
-          title={intl.formatMessage(projectsPageViewMessages.connectTmsTitle)}
-          description={intl.formatMessage(projectsPageViewMessages.connectTmsDescription)}
-        />
-        <Box maxWidth="form" paddingY="2u">
-          {connectProviderAction("sm")}
-        </Box>
-      </Rows>
-    ) : null;
+  // The page only speaks of a TMS when one is connected, or may be. Integrations is where to connect it.
+  const showsTms = hasTmsConnection || tms.isUnknown;
 
   const nativeTotal: TotalState = nativeQuery.isSuccess
     ? "ready"
@@ -607,11 +579,15 @@ export const ProjectsPageView = observer(function ProjectsPageView({
       {isFirstVisit ? null : (
         <dl
           className={cn(
-            "grid sm:grid-cols-4 max-sm:rounded-xl max-sm:border max-sm:py-2 sm:gap-3",
+            "grid max-sm:rounded-xl max-sm:border max-sm:py-2 sm:gap-3",
             // What did not load needs room for its words and a button to try again.
             allTotal === "failed"
               ? "grid-cols-2 max-sm:gap-y-2"
-              : "grid-cols-4 max-sm:divide-x max-sm:divide-border-faint",
+              : cn(
+                  showsTms ? "grid-cols-4" : "grid-cols-2",
+                  "max-sm:divide-x max-sm:divide-border-faint",
+                ),
+            showsTms && "sm:grid-cols-4",
           )}
         >
           {[
@@ -628,18 +604,22 @@ export const ProjectsPageView = observer(function ProjectsPageView({
               onRetry: retryAll,
               accent: true,
             },
-            {
-              label: projectsTableMessages.nativeSource,
-              value: nativeProjects.length,
-              state: nativeTotal,
-              onRetry: retryNative,
-            },
-            {
-              label: projectsPageViewMessages.tmsFallbackName,
-              value: tmsProjects.length,
-              state: tmsTotal,
-              onRetry: retryTms,
-            },
+            ...(showsTms
+              ? [
+                  {
+                    label: projectsTableMessages.nativeSource,
+                    value: nativeProjects.length,
+                    state: nativeTotal,
+                    onRetry: retryNative,
+                  },
+                  {
+                    label: projectsPageViewMessages.tmsFallbackName,
+                    value: tmsProjects.length,
+                    state: tmsTotal,
+                    onRetry: retryTms,
+                  },
+                ]
+              : []),
           ].map((metric) => (
             <div
               key={metric.label.id}
@@ -755,10 +735,7 @@ export const ProjectsPageView = observer(function ProjectsPageView({
 
       {isFirstVisit ? (
         canEditProjects ? (
-          <ProjectsEmptyState
-            action={createProjectAction}
-            connectAction={connectProviderAction()}
-          />
+          <ProjectsEmptyState action={createProjectAction} />
         ) : (
           <ProjectsEmptyStateReadOnly />
         )
@@ -811,7 +788,6 @@ export const ProjectsPageView = observer(function ProjectsPageView({
               {tmsSection}
             </Table>
           )}
-          {connectTmsSection}
         </>
       )}
 

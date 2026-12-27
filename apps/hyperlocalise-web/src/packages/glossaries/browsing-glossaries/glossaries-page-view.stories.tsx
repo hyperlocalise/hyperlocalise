@@ -189,6 +189,7 @@ export const Empty: Story = {
   },
 };
 
+/** Without a connected TMS the page doesn't speak of one. Integrations is where to connect it. */
 export const NoProviderConnected: Story = {
   args: {
     nativeGlossaries: [],
@@ -203,12 +204,8 @@ export const NoProviderConnected: Story = {
   },
   play: async ({ canvas }) => {
     await expect(await canvas.findByText("Hyperlocalise")).toBeInTheDocument();
-    await expect(await canvas.findByText("TMS")).toBeInTheDocument();
     await expect(await canvas.findByText("No Hyperlocalise glossaries")).toBeInTheDocument();
-    await expect(await canvas.findByText("Connect a TMS provider")).toBeInTheDocument();
-    await expect(
-      (await canvas.findAllByRole("link", { name: "Connect a provider" })).length,
-    ).toBeGreaterThan(0);
+    await expect(canvas.queryByText(/TMS|provider/)).not.toBeInTheDocument();
   },
 };
 
@@ -230,10 +227,7 @@ export const CanCreateWithoutProvider: Story = {
         name: "Keep your brand terms the same in every language",
       }),
     ).toBeInTheDocument();
-    await expect(await canvas.findByRole("link", { name: "Connect a provider" })).toHaveAttribute(
-      "href",
-      "/org/acme/integrations",
-    );
+    await expect(canvas.queryByText(/TMS|provider/)).not.toBeInTheDocument();
   },
 };
 

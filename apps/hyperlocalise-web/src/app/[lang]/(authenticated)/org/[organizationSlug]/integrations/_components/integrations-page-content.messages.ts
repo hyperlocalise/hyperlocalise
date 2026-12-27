@@ -15,6 +15,31 @@
 import { defineMessages } from "react-intl";
 
 export const integrationsPageContentMessages = defineMessages({
+  tmsRequest: {
+    defaultMessage:
+      "Work in Crowdin, Phrase, Lokalise or Smartling today? <link>Ask us to connect it</link>",
+    id: "kChW2/Td3a",
+    description:
+      "One quiet line at the end of the Integrations page, for a workspace that can't connect a translation management system by itself. The link opens an email to us.",
+  },
+  tmsLinkClosed: {
+    defaultMessage:
+      "That page belongs to a translation management system. Connecting one is not turned on for this workspace.",
+    id: "hAst6HqVnq",
+    description:
+      "Shown on the Integrations page to people who followed a link to a project, glossary or memory of a translation management system that the workspace can't use",
+  },
+  tmsRequestSubject: {
+    defaultMessage: "Connect our TMS to {workspace}",
+    id: "G8ml7C6zp9",
+    description: "Subject of the email that asks us to connect a translation management system",
+  },
+  tmsRequestBody: {
+    defaultMessage:
+      "Hi Hyperlocalise, please turn on the TMS connection for our workspace. We use [TMS name].",
+    id: "9YtwNl4u7/",
+    description: "Draft of the email, which the person completes with the name of their system",
+  },
   tmsCategory: {
     defaultMessage: "Translation Management System",
     id: "AvXpNmaez+",

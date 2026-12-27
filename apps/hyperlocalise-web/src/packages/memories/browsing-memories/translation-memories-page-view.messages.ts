@@ -160,12 +160,6 @@ export const translationMemoriesPageViewMessages = defineMessages({
     id: "CkyeuxhCTF",
     description: "Empty state description when a TMS provider is connected but no memories exist",
   },
-  emptyDescriptionWithoutProvider: {
-    defaultMessage:
-      "Connect Crowdin, Phrase, Smartling, or Lokalise from Integrations to sync translation memories into this workspace.",
-    id: "w+rjynq1UP",
-    description: "Empty state description when no TMS provider is connected",
-  },
   importDialogTitle: {
     defaultMessage: "Create a memory from a file",
     id: "ZYNrL7KDKc",

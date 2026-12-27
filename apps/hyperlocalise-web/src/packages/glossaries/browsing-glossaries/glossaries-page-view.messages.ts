@@ -104,11 +104,6 @@ export const glossariesPageViewMessages = defineMessages({
     id: "BQ8dKEbgn2",
     description: "Primary empty state guidance for a workspace with no glossaries",
   },
-  emptyTitleConnectProvider: {
-    defaultMessage: "Connect a TMS provider",
-    id: "kYuCdnk20K",
-    description: "Empty state title when no TMS provider is connected",
-  },
   emptyDescriptionCreate: {
     defaultMessage:
       "Create a workspace glossary, import terms, then assign it to the projects that should use it.",
@@ -121,12 +116,6 @@ export const glossariesPageViewMessages = defineMessages({
     id: "HTSRjgYv0v",
     description: "Empty state description when a TMS provider is connected but no glossaries exist",
   },
-  emptyDescriptionWithoutProvider: {
-    defaultMessage:
-      "Connect Crowdin, Phrase, Smartling, or Lokalise from Integrations to sync glossaries into this workspace.",
-    id: "/N1d6Fnf0y",
-    description: "Empty state description when no TMS provider is connected",
-  },
   crowdinEmptyTitle: {
     defaultMessage: "No Crowdin glossaries found",
     id: "xZi8vylThF",
@@ -137,16 +126,6 @@ export const glossariesPageViewMessages = defineMessages({
       "Choose another project or check Crowdin for glossaries available to this workspace.",
     id: "T2BImrk8yG",
     description: "Empty state description for live Crowdin glossaries",
-  },
-  connectProvider: {
-    defaultMessage: "Connect a provider",
-    id: "LqB7EIRaRe",
-    description: "Secondary empty-state action to connect a TMS provider",
-  },
-  openIntegrations: {
-    defaultMessage: "Open integrations",
-    id: "BiKIjgXcMN",
-    description: "Secondary empty-state action to open provider integrations",
   },
   paginationSummary: {
     defaultMessage: "Showing {pageStart}–{pageEnd} of {glossaryTotal} glossaries",

@@ -160,10 +160,7 @@ export const Empty: Story = {
       canvas.getByRole("heading", { name: "Translate each sentence once" }),
     ).toBeInTheDocument();
     await expect(canvas.getAllByRole("button", { name: "Import file" }).length).toBeGreaterThan(0);
-    await expect(canvas.getByRole("link", { name: "Connect a provider" })).toHaveAttribute(
-      "href",
-      "/org/acme/integrations",
-    );
+    await expect(canvas.queryByText(/TMS|provider/)).not.toBeInTheDocument();
   },
 };
 

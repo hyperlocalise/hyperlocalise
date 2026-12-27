@@ -161,11 +161,6 @@ export const glossariesTableMessages = defineMessages({
     id: "DbP96xw9zS",
     description: "Badge for a glossary backed by a live provider API",
   },
-  connectProvider: {
-    defaultMessage: "Connect a provider",
-    id: "hYx7Vbi5IN",
-    description: "Empty-state button linking to integrations to connect a TMS provider",
-  },
   updatedColumn: {
     defaultMessage: "Updated",
     id: "BUtiZG3/df",

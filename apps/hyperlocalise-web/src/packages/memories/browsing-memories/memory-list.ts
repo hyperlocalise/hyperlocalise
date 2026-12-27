@@ -54,8 +54,6 @@ export type MemoryListLinks = {
   /** An empty link to the memory's page with its import history open. */
   importHistory: (memoryId: string) => ReactElement;
   project: (props: { projectId: string; className: string }) => ReactElement;
-  /** An empty link to the page where people connect a TMS. */
-  integrations: ReactElement;
 };
 
 /** How loading the list goes. */

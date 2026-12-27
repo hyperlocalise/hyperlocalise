@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useExternalTmsEnabled } from "@/components/app-shell/store/app-shell-store-context";
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 
@@ -93,6 +94,7 @@ export function useAutomationConnections(
     },
   });
 
+  const externalTmsEnabled = useExternalTmsEnabled();
   const githubConnected = Boolean(githubInstallationQuery.data);
   const tmsProviderQuery = useActiveTmsProvider(organizationSlug);
   const crowdinConnected = isCrowdinAutomationConnected(tmsProviderQuery.data?.providerKind);
@@ -490,6 +492,7 @@ export function useAutomationConnections(
     ...(semrushConnectionsQuery.isSuccess ? [] : ["semrush" as const]),
     ...(zernioConnectionsQuery.isSuccess ? [] : ["zernio" as const]),
   ];
+  const hiddenTools: AutomationToolId[] = externalTmsEnabled ? [] : ["crowdin"];
   // The assistant waits for these before its first turn, so it knows what is connected.
   const skillConnectionsSettled =
     !projectsQuery.isPending &&
@@ -553,6 +556,7 @@ export function useAutomationConnections(
     mailchimpConnected,
     skillConnections,
     unknownTools,
+    hiddenTools,
   } satisfies AutomationConnections;
   return { connections, skillConnectionsSettled };
 }

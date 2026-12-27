@@ -82,8 +82,13 @@ export const Default: Story = {
   parameters: { phone: { firstRow: "tbody tr" } },
 };
 
-/** Only our own projects, with a way to connect a TMS. */
-export const WithoutTms: Story = { args: { tms: noTms } };
+/** Only our own projects: without a connected TMS the page doesn't speak of one. */
+export const WithoutTms: Story = {
+  args: { tms: noTms },
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByText(/TMS|provider/)).not.toBeInTheDocument();
+  },
+};
 
 export const FirstVisit: Story = {
   args: { tms: noTms, nativeProjects: [] },

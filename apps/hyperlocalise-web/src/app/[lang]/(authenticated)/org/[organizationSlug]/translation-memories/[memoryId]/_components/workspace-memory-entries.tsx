@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useExternalTmsEnabled } from "@/components/app-shell/store/app-shell-store-context";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
@@ -123,6 +124,7 @@ export const WorkspaceMemoryEntries = observer(function WorkspaceMemoryEntries({
   emptyActions?: ReactNode;
 }) {
   const intl = useIntl();
+  const externalTmsEnabled = useExternalTmsEnabled();
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
   const { state, searchDraft, setSearchDraft, updateState, clearFilters, openView } =
@@ -520,7 +522,14 @@ export const WorkspaceMemoryEntries = observer(function WorkspaceMemoryEntries({
               state={state}
               searchDraft={searchDraft}
               localeOptions={localeOptions}
-              providers={externalTmsProviderKinds}
+              providers={
+                externalTmsEnabled
+                  ? externalTmsProviderKinds
+                  : // A saved view can still ask for one, and shows what it asks for.
+                    state.provider
+                    ? [state.provider]
+                    : []
+              }
               members={(membersQuery.data?.members ?? []).filter(
                 (member) => member.status === "active",
               )}

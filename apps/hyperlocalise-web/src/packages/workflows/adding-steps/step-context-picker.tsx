@@ -35,11 +35,14 @@ export type StepContextPickerState = {
 export function StepContextPicker({
   state,
   hasTrigger,
+  offersTms,
   onPick,
   onClose,
 }: {
   state: StepContextPickerState;
   hasTrigger: boolean;
+  /** False leaves out the steps of an external TMS. */
+  offersTms?: boolean;
   onPick: (type: VisualCatalogType, intent: VisualWorkflowAddIntent) => void;
   onClose: () => void;
 }) {
@@ -96,6 +99,7 @@ export function StepContextPicker({
       <StepPicker
         disableTriggers={hasTrigger || Boolean(state.intent.from || state.intent.spliceEdgeId)}
         allowedTypes={state.allowedTypes}
+        offersTms={offersTms}
         heading={messages.contextPickerTitle}
         autoFocusSearch
         onPick={(type) => onPick(type, state.intent)}

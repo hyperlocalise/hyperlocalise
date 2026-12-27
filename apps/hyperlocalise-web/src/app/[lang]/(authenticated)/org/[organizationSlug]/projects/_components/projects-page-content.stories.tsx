@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ALL_WORKSPACE_FEATURE_FLAGS } from "@/components/app-shell/app-shell.stories.fixture";
+import { AppShellStoreProvider } from "@/components/app-shell/store/app-shell-store-context";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { http, HttpResponse } from "msw";
 import { expect, screen, waitFor, within } from "storybook/test";
@@ -147,6 +149,17 @@ export const FirstVisitReadOnly: Story = {
   },
 };
 export const SearchAndFilter: Story = {
+  decorators: [
+    // With external TMS turned on for the workspace.
+    (Story) => (
+      <AppShellStoreProvider
+        defaultNavigationGroups={[]}
+        workspaceFeatureFlags={ALL_WORKSPACE_FEATURE_FLAGS}
+      >
+        <Story />
+      </AppShellStoreProvider>
+    ),
+  ],
   play: async ({ canvas, userEvent }) => {
     const table = within(await canvas.findByRole("table", { name: "Projects" }));
     await expect(await table.findByRole("link", { name: "Mobile App" })).toBeInTheDocument();

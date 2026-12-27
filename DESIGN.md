@@ -430,6 +430,20 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Example: [`integrations-overview.stories.tsx`](apps/hyperlocalise-web/src/packages/integrations/browsing-integrations/integrations-overview.stories.tsx).
   <!-- 2026-12-25: "Integration setting is also ugly and doesn't have good taste" -->
 
+- **A feature that we turn on per client isn't there until it is on: no tab, filter, step, template or prompt, and no padlock or disabled button. One quiet line, where people would look for it, says that they can ask us.** For an external TMS (Crowdin, Phrase, Lokalise, Smartling) this is how it looks:
+
+  | Workspace             | What people see                                                                                                          |
+  | --------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+  | Off                   | One line at the end of Integrations, for those who can connect services. Searching there for a TMS finds the same line |
+  | On, nothing connected | The TMS rows in Integrations, and the steps and tools of automations. No page asks people to connect one                  |
+  | Connected             | Its projects, glossaries and memories, with their filters and tabs                                                     |
+
+  What someone already uses stays visible after the feature is turned off: a step, a tool, a saved filter. An old link opens Integrations with one neutral notice. Ask [`useExternalTmsEnabled`](apps/hyperlocalise-web/src/components/app-shell/store/app-shell-store-context.tsx) in the app and pass the answer to packages as a prop such as `offersTms`.
+  Why: a TMS isn't what Hyperlocalise sells, and a locked button on every page advertises something most clients can't use.
+  Not for: something that a person's role or plan doesn't allow, which is shown as locked with a reason.
+  Example: the Tms Off stories in [`integrations-page-content.stories.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/integrations-page-content.stories.tsx).
+  <!-- 2026-12-27: "I want to gate tms connection so we can enable for each client on demand", then "It's not the focus/main selling point so be subtle" -->
+
 ## Interaction
 
 - **A view has one solid blue button, for what most people do next. In a list that repeats an action, only one row's button is solid. The other actions are outlined or quiet.**

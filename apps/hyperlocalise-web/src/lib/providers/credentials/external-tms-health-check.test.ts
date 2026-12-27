@@ -19,6 +19,8 @@ import { upsertOrganizationExternalTmsProviderCredential } from "@/lib/providers
 
 import { checkExternalTmsProviderHealth } from "./external-tms-health-check";
 
+vi.mock("@/lib/flags/external-tms-access", () => import("@/lib/flags/external-tms-access.fixture"));
+
 const fixture = createAuthTestFixture();
 
 describe("checkExternalTmsProviderHealth", () => {

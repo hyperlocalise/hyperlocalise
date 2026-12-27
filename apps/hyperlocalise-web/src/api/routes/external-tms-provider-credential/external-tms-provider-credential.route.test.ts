@@ -10,7 +10,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+vi.mock("@/lib/flags/external-tms-access", () => import("@/lib/flags/external-tms-access.fixture"));
+
 import "dotenv/config";
+import { externalTmsEnabled } from "@/lib/flags/external-tms-access";
 
 import { and, eq } from "drizzle-orm";
 import { testClient } from "hono/testing";
@@ -62,6 +65,17 @@ describe("externalTmsProviderCredentialRoutes", () => {
     vi.clearAllMocks();
     vi.unstubAllGlobals();
     await fixture.cleanup();
+  });
+
+  it("blocks credential access even for admins without external TMS support", async () => {
+    const identity = fixture.createWorkosIdentityWithRole("admin");
+    const headers = await fixture.authHeadersFor(identity);
+    const organizationSlug = identity.organization.slug ?? "missing-slug";
+    vi.mocked(externalTmsEnabled).mockResolvedValueOnce(false);
+    const response = await client.api.orgs[":organizationSlug"][
+      "external-tms-provider-credential"
+    ].$get({ param: { organizationSlug } }, { headers });
+    expect(response.status).toBe(403);
   });
 
   it("saves Crowdin OAuth app credentials without starting user OAuth", async () => {

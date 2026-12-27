@@ -73,6 +73,26 @@ function renderPage(overrides: Partial<Parameters<typeof GlossariesPageView>[0]>
 
 describe("GlossariesPageView", () => {
   it.each([
+    ["can't connect a TMS", { externalTmsEnabled: false, externalTotal: 3 }],
+    ["has not connected a TMS", { externalTmsEnabled: true }],
+  ])("doesn't speak of a TMS while the workspace %s", (_, props) => {
+    renderPage({ allowCreateGlossaries: false, ...props });
+    expect(screen.getByText("No Hyperlocalise glossaries")).toBeInTheDocument();
+    expect(screen.queryByText(/TMS|provider/i)).not.toBeInTheDocument();
+  });
+
+  it("lists our own glossaries when a saved link asks for those of a TMS that is off", () => {
+    renderPage({
+      externalTmsEnabled: false,
+      nativeGlossaries: [createGlossaryListRow({ id: "a", name: "Product UI" })],
+      nativeTotal: 1,
+      hasActiveFilters: true,
+      filters: { projectId: null, locale: null, source: "external_tms" },
+    });
+    expect(screen.getByText("Product UI")).toBeInTheDocument();
+  });
+
+  it.each([
     ["updated_desc", "Updated, newest"],
     ["name_asc", "Name A–Z"],
   ] as const)("names the sort menu when the order is %s", (sort, valueLabel) => {
@@ -168,29 +188,14 @@ describe("GlossariesPageView", () => {
     expect(screen.queryByText("Phrase terms")).not.toBeInTheDocument();
   });
 
-  it("explains glossaries with create and Integrations actions when the workspace has none", () => {
+  it("explains glossaries with a create action when the workspace has none", () => {
     const onCreateDialogOpenChange = vi.fn();
     renderPage({ onCreateDialogOpenChange });
 
     expect(
       screen.getByRole("heading", { name: "Keep your brand terms the same in every language" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Connect a provider" })).toHaveAttribute(
-      "href",
-      "/org/acme/integrations",
-    );
     screen.getAllByRole("button", { name: "Create glossary" }).at(-1)?.click();
     expect(onCreateDialogOpenChange).toHaveBeenCalledWith(true);
-  });
-
-  it("keeps a Provider section and Integrations link when the viewer cannot create glossaries", () => {
-    renderPage({ allowCreateGlossaries: false });
-
-    expect(screen.getByText("TMS")).toBeInTheDocument();
-    expect(screen.getByText("Connect a TMS provider")).toBeInTheDocument();
-    expect(screen.getAllByRole("link", { name: "Connect a provider" })[0]).toHaveAttribute(
-      "href",
-      "/org/acme/integrations",
-    );
   });
 });

@@ -12,11 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { ReactElement, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Row } from "@/components/ui/layout/row";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/typography";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
@@ -182,16 +181,4 @@ export function useTranslationMemoriesTableColumns(
         ),
     },
   ];
-}
-
-export function TranslationMemoriesEmptyAction({
-  integrationsLink,
-}: {
-  integrationsLink: ReactElement;
-}) {
-  return (
-    <Button render={integrationsLink} variant="outline" size="sm">
-      <FormattedMessage {...translationMemoriesTableMessages.connectProvider} />
-    </Button>
-  );
 }

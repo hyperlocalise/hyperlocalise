@@ -64,6 +64,13 @@ const {
   };
 });
 
+vi.mock("@/components/app-shell/store/app-shell-store-context", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("@/components/app-shell/store/app-shell-store-context")
+  >()),
+  useExternalTmsEnabled: () => true,
+}));
+
 vi.mock("@/lib/api-client-instance", () => ({
   apiClient: {
     api: {

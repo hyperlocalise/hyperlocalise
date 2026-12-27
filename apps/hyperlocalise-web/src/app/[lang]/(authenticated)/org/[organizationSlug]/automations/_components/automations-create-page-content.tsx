@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useExternalTmsEnabled } from "@/components/app-shell/store/app-shell-store-context";
 import Link from "next/link";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
@@ -71,6 +72,7 @@ export function AutomationsCreatePageContent({
   });
 
   const failure = useFailureNotice();
+  const offersTms = useExternalTmsEnabled();
 
   const createWorkflow = useMutation({
     onMutate: failure.clear,
@@ -99,6 +101,7 @@ export function AutomationsCreatePageContent({
       templates={templates}
       assistant={assistant}
       workflowAccess={workflowAccess}
+      offersTms={offersTms}
       // Stays busy after success too, while the canvas opens.
       creatingWorkflow={createWorkflow.isPending || createWorkflow.isSuccess}
       creatingTemplateId={createWorkflow.variables ?? null}

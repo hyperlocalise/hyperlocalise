@@ -1,7 +1,5 @@
 "use client";
 
-"use client";
-
 /*
  * Copyright (c) 2026 Hyperlocalise Pty Ltd
  *
@@ -70,7 +68,6 @@ function projectListLinks(organizationSlug: string): ProjectListLinks {
     jobs: ({ projectId, ...link }) => (
       <OrgNavLink href={`${projects}/${projectId}/jobs`} {...link} />
     ),
-    integrations: <OrgNavLink href={`/org/${organizationSlug}/integrations`} />,
   };
 }
 

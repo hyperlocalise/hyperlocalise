@@ -68,10 +68,12 @@ export function MemoryLibraryTotals({
         detail={
           liveProviderName && totals.leavesOutProvider
             ? intl.formatMessage(messages.workspaceMemoriesOnly, { provider: liveProviderName })
-            : intl.formatMessage(messages.memoriesBySource, {
-                native: memories.native,
-                external: memories.external_tms,
-              })
+            : liveProviderName || memories.external_tms > 0
+              ? intl.formatMessage(messages.memoriesBySource, {
+                  native: memories.native,
+                  external: memories.external_tms,
+                })
+              : undefined
         }
       />
       <Stat

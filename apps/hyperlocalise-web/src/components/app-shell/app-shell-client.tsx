@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { useMemo, type ReactNode } from "react";
-import { usePathname } from "next/navigation";
+import { redirect, usePathname } from "next/navigation";
 import { useIntl } from "react-intl";
 
 import { Box } from "@/components/ui/layout/box";
@@ -36,6 +36,7 @@ import { TmsUserOAuthErrorToast } from "./tms-user-oauth-error-toast";
 import {
   buildGlobalNavigationGroups,
   isOrganizationSettingsPath,
+  isExternalTmsRoute,
   parseProjectRoute,
   parseContentEditorRoute,
   type NavigationGroup,
@@ -136,7 +137,7 @@ export function AppShellClient({
   const isSettingsRoute =
     isOrganizationSettingsPath(pathname) || projectRoute?.section === "settings";
   const tmsUserConnectQuery = useTmsUserConnectCta(organizationSlug, {
-    enabled: Boolean(organizationSlug),
+    enabled: workspaceFeatureFlags.externalTms && Boolean(organizationSlug),
     initialData: tmsUserConnectCta,
   });
   const resolvedTmsUserConnectCta = tmsUserConnectQuery.data ?? tmsUserConnectCta;
@@ -150,6 +151,10 @@ export function AppShellClient({
     [user.avatarUrl, user.email, user.id, user.name],
   );
 
+  if (!workspaceFeatureFlags.externalTms && isExternalTmsRoute(pathname)) {
+    redirect(`/org/${organizationSlug}/integrations?from=tms`);
+  }
+
   return (
     <AppShellSessionProvider
       canAskAgentInQueries={canAskAgentInQueries}
@@ -160,11 +165,12 @@ export function AppShellClient({
       currentUser={currentUser}
     >
       <AppShellStoreProvider
+        key={`${organizationSlug}:${workspaceFeatureFlags.externalTms}`}
         defaultNavigationGroups={resolvedNavigationGroups}
         workspaceFeatureFlags={workspaceFeatureFlags}
       >
         <CommandMenuProvider storageKey={organizationSlug}>
-          <TmsUserOAuthErrorToast />
+          {workspaceFeatureFlags.externalTms ? <TmsUserOAuthErrorToast /> : null}
           <SidebarProvider
             defaultOpen={false}
             layout="window"
@@ -207,7 +213,9 @@ export function AppShellClient({
                 <AppUploadsSign />
                 <AppShellHeaderActions />
                 <CommandMenuTrigger shortcut={commandMenuShortcut} />
-                {resolvedTmsUserConnectCta.showConnectCta && organizationSlug ? (
+                {workspaceFeatureFlags.externalTms &&
+                resolvedTmsUserConnectCta.showConnectCta &&
+                organizationSlug ? (
                   <Box hideBelow="small">
                     <TmsUserConnectButton
                       organizationSlug={organizationSlug}

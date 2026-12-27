@@ -87,7 +87,6 @@ export const memoryLinksFixture: MemoryListLinks = {
   project: ({ projectId, className }) => (
     <a href={`/org/acme/projects/${projectId}`} className={className} />
   ),
-  integrations: <a href="/org/acme/integrations" />,
 };
 
 /** What the library's page gets for `translationMemoriesFixture`, without filters. */
