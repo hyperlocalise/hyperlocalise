@@ -60,7 +60,7 @@ function branchOf(branch: ProjectBranchRecord) {
 function stillRunning(code: string, work: string, ended: string) {
   return new WorkspaceToolError(
     code,
-    `${work} has not ended yet, or its progress could not be read. It goes on without this call, so do not start it again now. Call branches later: ${ended} If that has not happened after fifteen minutes, it may have failed. Tell the user before you start it again.`,
+    `${work} has not ended yet, or its progress could not be read. It goes on without this call. To keep waiting, call this tool again with the same input: that does not start the work twice while it is running. Or call branches: ${ended}`,
   );
 }
 
@@ -129,16 +129,20 @@ export function registerBranchMcpTools(registry: WorkspaceToolRegistry) {
     async ({ project, name, title, baseBranchName }, context) => {
       const { client, org } = context;
       const { id } = await resolveProject(context, project);
+      const body = {
+        name,
+        baseBranchName,
+        ...(title === undefined ? {} : { title: title || null }),
+      };
+      const { idempotencyKey } = await registry.repeatedCalls.branchChange({
+        type: "branch.create",
+        projectId: id,
+        body,
+      });
       return waitForBranch(
         context,
         id,
-        (signal) =>
-          client.projectBranch.createAndWait(
-            org,
-            id,
-            { name, baseBranchName, ...(title === undefined ? {} : { title: title || null }) },
-            { signal },
-          ),
+        (signal) => client.projectBranch.createAndWait(org, id, body, { signal, idempotencyKey }),
         stillRunning(
           "branch_create_running",
           "Creating the branch",
@@ -197,24 +201,24 @@ export function registerBranchMcpTools(registry: WorkspaceToolRegistry) {
           ),
       }),
     },
-    async ({ project, branch: name, strategy }, context) => {
+    async ({ project, branch: name, strategy = "use_base" }, context) => {
       const { client, org } = context;
       const { id } = await resolveProject(context, project);
+      const { idempotencyKey, startedAt } = await registry.repeatedCalls.branchChange({
+        type: "branch.sync",
+        projectId: id,
+        name,
+        body: { strategy },
+      });
       return waitForBranch(
         context,
         id,
         (signal) =>
-          client.projectBranch.syncAndWait(
-            org,
-            id,
-            name,
-            { strategy: strategy ?? "use_base" },
-            { signal },
-          ),
+          client.projectBranch.syncAndWait(org, id, name, { strategy }, { signal, idempotencyKey }),
         stillRunning(
           "branch_sync_running",
           "The sync",
-          `it is done when the active branch's lastSyncedAt is later than ${new Date().toISOString()}.`,
+          `it is done when the active branch's lastSyncedAt is later than ${startedAt.toISOString()}.`,
         ),
       );
     },
@@ -266,10 +270,23 @@ export function registerBranchMcpTools(registry: WorkspaceToolRegistry) {
     async ({ project, branch: name, strategy }, context) => {
       const { client, org } = context;
       const { id } = await resolveProject(context, project);
+      const { idempotencyKey } = await registry.repeatedCalls.branchChange({
+        type: "branch.merge",
+        projectId: id,
+        name,
+        body: { strategy },
+      });
       return waitForBranch(
         context,
         id,
-        (signal) => client.projectBranch.mergeAndWait(org, id, name, { strategy }, { signal }),
+        (signal) =>
+          client.projectBranch.mergeAndWait(
+            org,
+            id,
+            name,
+            { strategy },
+            { signal, idempotencyKey },
+          ),
         stillRunning(
           "branch_merge_running",
           "The merge",

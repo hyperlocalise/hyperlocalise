@@ -25,6 +25,11 @@ export type GoSvcOperation<T> = {
 /** The action started, but how it ended cannot be read. It may still succeed. */
 export const OPERATION_STATUS_UNKNOWN = "operation_status_unknown";
 
+export type RunOperationOptions = GoSvcRequestOptions & {
+  /** The same key and body follow the operation that an earlier call started. Random when left out. */
+  idempotencyKey?: string;
+};
+
 const DEFAULT_WAIT_SECONDS = 2;
 /** Reads that may fail in a row before the caller hears of it, about a minute without a network. */
 const MAX_FAILED_READS = 10;
@@ -42,12 +47,12 @@ export async function runOperation<T>(
   organizationSlug: string,
   path: string,
   body: unknown,
-  { signal, ...options }: GoSvcRequestOptions = {},
+  { signal, idempotencyKey = crypto.randomUUID(), ...options }: RunOperationOptions = {},
 ): Promise<T> {
   signal?.throwIfAborted();
   // The browser may lose the answer after the action started. The key makes the second request
   // return the same action.
-  const headers = { Prefer: "respond-async", "Idempotency-Key": crypto.randomUUID() };
+  const headers = { Prefer: "respond-async", "Idempotency-Key": idempotencyKey };
   const start = async () => {
     const response = await request.response(path, {
       method: "POST",

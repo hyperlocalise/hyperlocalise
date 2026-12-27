@@ -608,6 +608,17 @@ describe("branch MCP tools", () => {
       });
     });
 
+    it("sends the same idempotency key when the call is repeated", async () => {
+      fixture.answer(`POST ${path}`, { branch: done });
+      const { call } = await fixture.signIn();
+      await Promise.all([call(tool, { project, ...args }), call(tool, { project, ...args })]);
+      const keys = vi
+        .mocked(globalThis.fetch)
+        .mock.calls.map(([, init]) => new Headers(init?.headers).get("Idempotency-Key"))
+        .filter((key) => key !== null);
+      expect(keys).toEqual([expect.stringMatching(/^mcp:[0-9a-f]{64}$/), keys[0]]);
+    });
+
     it("passes on why it failed", async () => {
       const failure = { error: "forbidden", message: "You cannot manage branches" };
       fixture.answer(`POST ${path}`, failure, 403);

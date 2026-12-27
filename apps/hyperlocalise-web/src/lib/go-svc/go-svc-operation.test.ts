@@ -95,6 +95,18 @@ describe("runOperation", () => {
     expect(new Headers(init.headers).get("Prefer")).toBe("respond-async");
   });
 
+  it("sends the caller's idempotency key", async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(answer(201, { branch }));
+    await branchApi(fetchMock).createAndWait(
+      "acme",
+      "project-1",
+      { name: "release" },
+      { idempotencyKey: "mcp:1" },
+    );
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(new Headers(init.headers).get("Idempotency-Key")).toBe("mcp:1");
+  });
+
   it("takes the answer of a server that did the work in the request", async () => {
     const fetchMock = vi.fn().mockResolvedValueOnce(answer(201, { branch }));
     await expect(create(fetchMock)).resolves.toEqual({ branch });
