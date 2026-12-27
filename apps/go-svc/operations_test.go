@@ -87,6 +87,16 @@ func TestBranchOperations(t *testing.T) {
 	require.Equal(t, http.StatusConflict, taken.Code)
 	require.Contains(t, taken.Body.String(), "branch_name_taken")
 
+	sync := map[string]any{"strategy": "use_base"}
+	require.Equal(t, http.StatusNotFound, asyncRequest(t, api, scope, branches+"/missing/sync", "", sync).Code)
+	syncing := asyncRequest(t, api, scope, branches+"/release/sync", "", sync)
+	require.Equal(t, http.StatusAccepted, syncing.Code, syncing.Body.String())
+	workOperation(t, scope.Pool, syncing.Header().Get("Location"))
+	require.Contains(t, projectMutationRequest(api, scope, http.MethodGet, syncing.Header().Get("Location"), nil).Body.String(), `"name":"release"`)
+	inRequest := projectMutationRequest(api, scope, http.MethodPost, branches+"/release/sync", sync)
+	require.Equal(t, http.StatusOK, inRequest.Code, inRequest.Body.String())
+	require.Contains(t, inRequest.Body.String(), `"keyCount"`)
+
 	merging := asyncRequest(t, api, scope, branches+"/release/merge", "", map[string]any{"strategy": "use_branch"})
 	require.Equal(t, http.StatusAccepted, merging.Code, merging.Body.String())
 	cancelled := projectMutationRequest(api, scope, http.MethodPost, merging.Header().Get("Location")+"/cancel", nil)

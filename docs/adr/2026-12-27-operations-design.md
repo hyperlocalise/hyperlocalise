@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted. Creating and merging version branches use it first.
+Accepted. Creating, merging and syncing version branches use it first.
 
 ## Context
 

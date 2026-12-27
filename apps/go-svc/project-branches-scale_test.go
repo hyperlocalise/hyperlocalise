@@ -81,7 +81,7 @@ func countBranchStatements(t *testing.T, n int) map[string]testenv.StatementCoun
 	})
 	changeStrings("main", "-sync")
 	counts["sync"] = statements.During(func() {
-		_, err := nativeproject.SyncBranch(ctx, pool, scope.ProjectID, "feature", "use_base")
+		_, err := nativeproject.SyncBranch(ctx, pool, nativeproject.SyncBranchInput{ProjectID: scope.ProjectID, Name: "feature", Strategy: "use_base"})
 		require.NoError(t, err)
 	})
 	changeStrings("feature", "-merge")

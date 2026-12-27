@@ -72,7 +72,7 @@ Decision record: [Eval service](https://github.com/hyperlocalise/hyperlocalise/b
 
 ### operations
 
-The operations worker does slow actions that a client started and polls, such as creating or merging a branch. The infra repository provides:
+The operations worker does slow actions that a client started and polls, such as creating, merging or syncing a branch. The infra repository provides:
 
 - An SQS queue with a DLQ, a visibility timeout of 90 minutes and a `maxReceiveCount` of 5. go-svc and the public API send to it through `OPERATIONS_QUEUE_URL` and need `sqs:SendMessage`. Without the variable they do the work in the request, as they do for clients that do not ask for an operation.
 - A Lambda with a 15 minute timeout, an event source batch size of 1, and partial batch responses enabled. It needs `sqs:SendMessage` and `sqs:ChangeMessageVisibility` on its own queue. The function name is in the SSM parameter `/hyperlocalise/prod/lambda/file-translation-operations/function_name`.

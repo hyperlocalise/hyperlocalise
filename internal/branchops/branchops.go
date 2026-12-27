@@ -1,4 +1,4 @@
-// Package branchops creates and merges version branches as operations (internal/operations), for
+// Package branchops creates, merges and syncs version branches as operations (internal/operations), for
 // go-svc and the public API to start and apps/operations-lambda to do.
 package branchops
 
@@ -27,6 +27,7 @@ import (
 const (
 	TypeCreate = "branch.create"
 	TypeMerge  = "branch.merge"
+	TypeSync   = "branch.sync"
 )
 
 // Actor is who started an operation. The activity log names them.
@@ -62,6 +63,12 @@ type Merge struct {
 	PropagateRemovals bool    `json:"propagateRemovals,omitempty"`
 }
 
+// Sync describes a sync of the branch Name from its parent.
+type Sync struct {
+	Name     string `json:"name"`
+	Strategy string `json:"strategy"`
+}
+
 type params[T any] struct {
 	Actor    Actor    `json:"actor"`
 	Input    T        `json:"input"`
@@ -71,13 +78,13 @@ type params[T any] struct {
 // accepted has the IDs of the branches that the request named. By the time the work starts, another
 // branch may have the name, and it must not be merged in place of the one the person saw.
 type accepted struct {
-	// SourceID is empty for a new branch.
+	// SourceID is the branch merged, or the parent of the one synced. It is empty for a new branch.
 	SourceID string `json:"sourceId,omitempty"`
-	// TargetID is the branch merged into, or the one a new branch starts from.
+	// TargetID is the branch merged into or synced, or the one a new branch starts from.
 	TargetID string `json:"targetId"`
 }
 
-// Result is the result of both types: the new branch, or the branch merged into.
+// Result is the result of every type: the new branch, or the branch merged into or synced.
 type Result struct {
 	Branch BranchRef `json:"branch"`
 }
@@ -103,6 +110,10 @@ func (r Request) mergeInput(input Merge) nativeproject.MergeBranchInput {
 	}
 }
 
+func (r Request) syncInput(input Sync) nativeproject.SyncBranchInput {
+	return nativeproject.SyncBranchInput{ProjectID: r.ProjectID, Name: input.Name, Strategy: input.Strategy}
+}
+
 // StartCreate starts making a branch. A request that cannot work is refused at once, with the
 // errors of nativeproject.CreateBranch. replayed is set when the idempotency key was used before.
 func StartCreate(ctx context.Context, db operations.DB, queue operations.Publisher, request Request, input Create) (operation operations.Operation, replayed bool, err error) {
@@ -117,6 +128,14 @@ func StartMerge(ctx context.Context, db operations.DB, queue operations.Publishe
 	return start(ctx, db, queue, request, TypeMerge, input, func() (accepted, error) {
 		source, target, err := nativeproject.CheckMergeBranch(ctx, db, request.mergeInput(input))
 		return accepted{SourceID: source, TargetID: target}, err
+	})
+}
+
+// StartSync starts syncing a branch from its parent, as StartCreate starts making one.
+func StartSync(ctx context.Context, db operations.DB, queue operations.Publisher, request Request, input Sync) (operation operations.Operation, replayed bool, err error) {
+	return start(ctx, db, queue, request, TypeSync, input, func() (accepted, error) {
+		branch, parent, err := nativeproject.CheckSyncBranch(ctx, db, request.syncInput(input))
+		return accepted{SourceID: parent, TargetID: branch}, err
 	})
 }
 
@@ -143,7 +162,7 @@ func start[T any](ctx context.Context, db operations.DB, queue operations.Publis
 	return operations.Start(ctx, db, queue, starting)
 }
 
-// Handlers does both types. objects may be nil; the images a merge replaces are then left behind.
+// Handlers does all types. objects may be nil; the images a merge replaces are then left behind.
 func Handlers(pool *pgxpool.Pool, objects *objectstore.Registry) map[string]operations.Handler {
 	return map[string]operations.Handler{
 		TypeCreate: func(ctx context.Context, run *operations.Run) error {
@@ -175,6 +194,17 @@ func Handlers(pool *pgxpool.Pool, objects *objectstore.Registry) map[string]oper
 			}
 			DeleteScreenshots(ctx, objects, removed)
 			return nil
+		},
+		TypeSync: func(ctx context.Context, run *operations.Run) error {
+			request, input, branches, err := read[Sync](run)
+			if err != nil {
+				return err
+			}
+			sync := request.syncInput(input)
+			sync.ParentID, sync.BranchID = branches.SourceID, branches.TargetID
+			sync.BeforeCommit = finish(run, request.Actor, "project_branch_synced", input.Name, nil)
+			_, err = nativeproject.SyncBranch(ctx, pool, sync)
+			return failure(err)
 		},
 	}
 }

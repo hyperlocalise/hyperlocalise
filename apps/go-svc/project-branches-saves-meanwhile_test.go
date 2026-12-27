@@ -143,7 +143,7 @@ func TestBranchSyncKeepsWhatIsSavedMeanwhile(t *testing.T) {
 	m := newMeanwhile(t)
 	m.save("main", "changed", "Principal")
 	pool := testenv.PoolWithHook(t, afterComparing, 1, func(*pgx.Conn) { m.save("feature", "changed", "Branche") })
-	_, err := nativeproject.SyncBranch(t.Context(), pool, m.scope.ProjectID, "feature", "use_base")
+	_, err := nativeproject.SyncBranch(t.Context(), pool, nativeproject.SyncBranchInput{ProjectID: m.scope.ProjectID, Name: "feature", Strategy: "use_base"})
 	require.NoError(t, err)
 	require.Equal(t, "Branche", m.french("feature", "changed"))
 }
@@ -159,12 +159,44 @@ func TestBranchSyncBringsWhatIsSavedOnTheParentMeanwhile(t *testing.T) {
 		m.add("main", "new")
 	})
 	for range 2 {
-		_, err := nativeproject.SyncBranch(t.Context(), pool, m.scope.ProjectID, "feature", "use_base")
+		_, err := nativeproject.SyncBranch(t.Context(), pool, nativeproject.SyncBranchInput{ProjectID: m.scope.ProjectID, Name: "feature", Strategy: "use_base"})
 		require.NoError(t, err)
 	}
 	require.Equal(t, "Principal encore", m.french("feature", "changed"))
 	require.Equal(t, "Principal", m.french("feature", "same"))
 	require.Equal(t, "Ancien", m.french("feature", "new"))
+}
+
+// A string in no file can be on a branch twice, so nothing in the database stops two syncs from both
+// adding it.
+func TestBranchSyncsAtTheSameTimeAddAStringOnce(t *testing.T) {
+	m := newMeanwhile(t)
+	m.exec(`
+		insert into project_translation_keys (organization_id, project_id, key, branch_name, source_text, normalized_source_text)
+		values ($1, $2, 'loose', 'main', 'Text', 'text')`, m.scope.OrganizationID, m.scope.ProjectID)
+	input := nativeproject.SyncBranchInput{ProjectID: m.scope.ProjectID, Name: "feature", Strategy: "use_base"}
+	pool := testenv.PoolWithHook(t, afterComparing, 1, func(*pgx.Conn) {
+		_, err := nativeproject.SyncBranch(context.Background(), m.scope.Pool, input)
+		require.NoError(t, err)
+	})
+	_, err := nativeproject.SyncBranch(t.Context(), pool, input)
+	require.NoError(t, err)
+	var added int
+	require.NoError(t, m.scope.Pool.QueryRow(t.Context(), `
+		select count(*) from project_translation_keys where project_id = $1 and branch_name = 'feature' and key = 'loose'`,
+		m.scope.ProjectID).Scan(&added))
+	require.Equal(t, 1, added)
+}
+
+// A sync can run for minutes, and the branch can be merged before it ends.
+func TestBranchSyncStopsWhenTheBranchIsMergedMeanwhile(t *testing.T) {
+	m := newMeanwhile(t)
+	pool := testenv.PoolWithHook(t, afterComparing, 1, func(*pgx.Conn) { require.NoError(t, m.merge(m.scope.Pool, "use_base")) })
+	_, err := nativeproject.SyncBranch(t.Context(), pool, nativeproject.SyncBranchInput{
+		ProjectID: m.scope.ProjectID, Name: "feature", Strategy: "use_base",
+	})
+	code, _ := nativeproject.AsError(err)
+	require.Equal(t, "branch_not_found", code, "%v", err)
 }
 
 // beforeBeginPool calls before each time a transaction begins.
@@ -202,7 +234,7 @@ func TestBranchMergeAndSyncStopWhenStringsKeepChanging(t *testing.T) {
 		syncTries++
 		m.save("feature", "same", "Encore "+string(rune('0'+syncTries)))
 	}
-	_, err = nativeproject.SyncBranch(t.Context(), branchChanges, m.scope.ProjectID, "feature", "use_branch")
+	_, err = nativeproject.SyncBranch(t.Context(), branchChanges, nativeproject.SyncBranchInput{ProjectID: m.scope.ProjectID, Name: "feature", Strategy: "use_branch"})
 	code, _ = nativeproject.AsError(err)
 	require.Equal(t, "branch_busy", code, "%v", err)
 	require.Equal(t, "Encore 3", m.french("feature", "same"))

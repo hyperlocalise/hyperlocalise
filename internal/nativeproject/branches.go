@@ -208,7 +208,7 @@ type CreateBranchInput struct {
 	BeforeCommit BranchHook
 }
 
-// BranchHook gets the branch that a transaction made or merged into.
+// BranchHook gets the branch that a transaction made, merged into or synced.
 type BranchHook func(ctx context.Context, tx pgx.Tx, branchID, branchName string) error
 
 func (hook BranchHook) run(ctx context.Context, tx pgx.Tx, branch branchRow) error {
@@ -616,39 +616,71 @@ func mergeComparedKeys(ctx context.Context, tx pgx.Tx, input MergeBranchInput, s
 	})
 }
 
+// SyncBranchInput syncs the branch Name from its parent.
+type SyncBranchInput struct {
+	ProjectID string
+	Name      string
+	Strategy  string
+	// BranchID and ParentID, when set, are the only branches to sync. Another one that took the name
+	// since is refused as branch_not_found.
+	BranchID, ParentID string
+	// BeforeCommit runs last in the transaction that syncs, with the branch. What it writes is saved
+	// with the sync or not at all. It runs again when the sync starts over. May be nil.
+	BeforeCommit BranchHook
+}
+
+// CheckSyncBranch reports why SyncBranch would refuse input, without syncing anything. It returns the
+// IDs of the branch and of the parent it would sync from.
+func CheckSyncBranch(ctx context.Context, db DB, input SyncBranchInput) (branchID, parentID string, err error) {
+	branch, parent, err := checkSyncBranch(ctx, db, input)
+	if err != nil {
+		return "", "", err
+	}
+	return branch.ID, parent.ID, nil
+}
+
+func checkSyncBranch(ctx context.Context, db DB, input SyncBranchInput) (branch, parent *branchRow, err error) {
+	branch, err = findActiveByName(ctx, db, input.ProjectID, NormalizeBranchName(input.Name))
+	if err != nil {
+		return nil, nil, err
+	}
+	if branch == nil || branch.BaseBranchID == nil {
+		return nil, nil, branchErr("branch_not_found")
+	}
+	parent, err = findByID(ctx, db, *branch.BaseBranchID)
+	if err != nil {
+		return nil, nil, err
+	}
+	if parent == nil || parent.Status != "active" ||
+		(input.BranchID != "" && input.BranchID != branch.ID) || (input.ParentID != "" && input.ParentID != parent.ID) {
+		return nil, nil, branchErr("branch_not_found")
+	}
+	return branch, parent, nil
+}
+
 // SyncBranch brings the parent's changes since the last sync (or the branch point) into the
 // branch: new strings, and source text and translations the parent changed. A value the branch
-// changed too is a conflict, kept as the branch has it unless strategy is use_branch (the
+// changed too is a conflict, kept as the branch has it unless the strategy is use_branch (the
 // parent's side). The parent's values then become the branch's base.
 //
 // As with MergeBranch, a string the sync writes that somebody saves on the branch meanwhile makes
 // it start over, and it returns branch_busy after a few tries.
-func SyncBranch(ctx context.Context, pool Pool, projectID, name, strategy string) (BranchRecord, error) {
+func SyncBranch(ctx context.Context, pool Pool, input SyncBranchInput) (BranchRecord, error) {
 	var record BranchRecord
 	err := untilUnchanged(ctx, func() error {
 		var err error
-		record, err = syncBranchOnce(ctx, pool, projectID, name, strategy)
+		record, err = syncBranchOnce(ctx, pool, input)
 		return err
 	})
 	return record, err
 }
 
-func syncBranchOnce(ctx context.Context, pool Pool, projectID, name, strategy string) (BranchRecord, error) {
-	branch, err := findActiveByName(ctx, pool, projectID, NormalizeBranchName(name))
+func syncBranchOnce(ctx context.Context, pool Pool, input SyncBranchInput) (BranchRecord, error) {
+	branch, base, err := checkSyncBranch(ctx, pool, input)
 	if err != nil {
 		return BranchRecord{}, err
 	}
-	if branch == nil || branch.BaseBranchID == nil {
-		return BranchRecord{}, branchErr("branch_not_found")
-	}
-	base, err := findByID(ctx, pool, *branch.BaseBranchID)
-	if err != nil {
-		return BranchRecord{}, err
-	}
-	if base == nil || base.Status != "active" {
-		return BranchRecord{}, branchErr("branch_not_found")
-	}
-	comparison, err := compareForSync(ctx, pool, projectID, base, branch)
+	comparison, err := compareForSync(ctx, pool, input.ProjectID, base, branch)
 	if err != nil {
 		return BranchRecord{}, err
 	}
@@ -661,11 +693,20 @@ func syncBranchOnce(ctx context.Context, pool Pool, projectID, name, strategy st
 	if err := synctag.Tag(ctx, tx, synctag.UserOrSystem("")); err != nil {
 		return BranchRecord{}, err
 	}
-	if err := comparison.apply(ctx, tx, projectID, base, branch, strategy); err != nil {
+	if err := comparison.apply(ctx, tx, input.ProjectID, base, branch, input.Strategy); err != nil {
 		return BranchRecord{}, err
 	}
-	if _, err := tx.Exec(ctx, `
-		update project_branches set last_synced_at = now(), updated_at = now() where id = $1`, branch.ID); err != nil {
+	marked, err := tx.Exec(ctx, `
+		update project_branches set last_synced_at = now(), updated_at = now()
+		where id = $1 and status = 'active' and last_synced_at is not distinct from $2`, branch.ID, branch.LastSyncedAt)
+	if err != nil {
+		return BranchRecord{}, err
+	}
+	if marked.RowsAffected() == 0 {
+		// Another sync finished first, or the branch was merged or deleted.
+		return BranchRecord{}, errBranchChanged
+	}
+	if err := input.BeforeCommit.run(ctx, tx, *branch); err != nil {
 		return BranchRecord{}, err
 	}
 	if err := tx.Commit(ctx); err != nil {
@@ -678,7 +719,7 @@ func syncBranchOnce(ctx context.Context, pool Pool, projectID, name, strategy st
 	if refreshed == nil {
 		return BranchRecord{}, branchErr("branch_not_found")
 	}
-	return recordWithCounts(ctx, pool, projectID, *refreshed)
+	return recordWithCounts(ctx, pool, input.ProjectID, *refreshed)
 }
 
 // AssertWritable rejects a missing or protected active branch. An empty name is main.
