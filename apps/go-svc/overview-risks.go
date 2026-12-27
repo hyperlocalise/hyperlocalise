@@ -175,7 +175,15 @@ func (api *overviewAPI) listJobRisks(ctx context.Context, actor overviewActor, n
 	if err := api.enrichOverviewJobTitleInputs(ctx, actor.organizationID, titles); err != nil {
 		return native, connected, err
 	}
+	access := projectManageAccess{
+		db: api.pool, organizationID: actor.organizationID, userID: actor.userID, role: actor.role, orgWide: actor.canReadAllTeams(),
+	}
 	for i, row := range found {
+		if row.item.CanDismiss {
+			if row.item.CanDismiss, err = access.allows(ctx, row.item.ProjectID); err != nil {
+				return native, connected, err
+			}
+		}
 		title := resolveOverviewJobTitle(titles[i])
 		row.item.Title = &title
 		group := &native

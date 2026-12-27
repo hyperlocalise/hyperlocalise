@@ -247,6 +247,12 @@ export function WorkspaceJobSelectionBar({
           : undefined,
       );
     }
+    if (action === "dismiss_failures") {
+      // The Overview and the project pages show failures too.
+      for (const list of ["workspace-overview", "project-overview-jobs"]) {
+        void queryClient.invalidateQueries({ queryKey: [list, organizationSlug] });
+      }
+    }
     await queryClient.invalidateQueries({ queryKey: ["jobs", organizationSlug] });
   };
   const setField = useAction({
@@ -292,8 +298,8 @@ export function WorkspaceJobSelectionBar({
         id: job.id,
         name: getJobName(job, intl),
         locales: getJobTargetLocaleIds(job),
-        // The server doesn't delete a job that is running or from a TMS.
         dismissable: job.status === "failed" && !job.failureSettled && !job.externalProviderKind,
+        // The server doesn't delete a job that is running or from a TMS.
         deletable: job.status !== "running" && !job.externalProviderKind,
       }))}
       people={{

@@ -244,8 +244,10 @@ export function DashboardPageContent({
       throw new Error(intl.formatMessage(dashboardPageContentMessages.failureChanged));
     },
     onReload: async () => {
-      // The Jobs pages leave settled failures out too.
-      void queryClient.invalidateQueries({ queryKey: ["jobs", organizationSlug] });
+      // The Jobs and project pages leave settled failures out too.
+      for (const list of ["jobs", "project-overview-jobs"]) {
+        void queryClient.invalidateQueries({ queryKey: [list, organizationSlug] });
+      }
       await Promise.all(
         ["risks", "projects"].map((section) =>
           queryClient.invalidateQueries({

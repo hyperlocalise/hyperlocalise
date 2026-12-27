@@ -12,7 +12,7 @@
  */
 import type { ReactNode } from "react";
 import { CalendarBlankIcon, GitBranchIcon, type Icon } from "@phosphor-icons/react";
-import { useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useIntl, type IntlShape } from "react-intl";
 
 import { FailedIcon, NeedsReviewIcon, OverdueIcon } from "@/components/ui/app-icons";
@@ -105,18 +105,34 @@ export function useFailureDismissal(
   const failure = useFailureNotice();
   const [failedKey, setFailedKey] = useState<string | null>(null);
   const removed = useRemovedRow(risks, riskKey);
+  // The dismissed failure, and whether the list has been without it since.
+  const dismissedRef = useRef<{ key: string; hasLeft: boolean } | null>(null);
+  const clearRemoved = useEffectEvent(() => removed.clear());
+  useEffect(() => {
+    const dismissed = dismissedRef.current;
+    if (!dismissed) return;
+    if (!risks.some((risk) => riskKey(risk) === dismissed.key)) {
+      dismissed.hasLeft = true;
+    } else if (dismissed.hasLeft) {
+      // It is back: a retry failed, or someone else undid it. The row shows that, not the old mark.
+      dismissedRef.current = null;
+      clearRemoved();
+    }
+  }, [risks]);
   const change = useAction({
     onStart: failure.clear,
     run: async ({ risk, dismissed }: { risk: OverviewRisk; dismissed: boolean }) =>
       dismissal?.onSetDismissed(risk, dismissed),
     onDone: async (_result, { risk, dismissed }) => {
       if (dismissed) {
+        dismissedRef.current = { key: riskKey(risk), hasLeft: false };
         removed.remove(risk, intl.formatMessage(messages.dismissed), { canUndo: true });
         await dismissal?.onReload();
         return;
       }
       // The row comes back in the list before its Undo goes, so it doesn't blink.
       await dismissal?.onReload();
+      dismissedRef.current = null;
       removed.clear();
     },
     onFail: ({ risk, dismissed }, error) => {

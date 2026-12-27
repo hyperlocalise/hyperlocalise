@@ -278,6 +278,38 @@ describe("DashboardPageView states", () => {
     );
   });
 
+  it("shows a dismissed failure as failed again when a retry failed", async () => {
+    const failureDismissal = {
+      onSetDismissed: async () => undefined,
+      onReload: async () => undefined,
+    };
+    const dashboard = (adaptive: typeof overviewFailedJobsStateFixture) => (
+      <IntlProvider locale="en" messages={{}}>
+        <TooltipProvider>
+          <DashboardPageView
+            organizationSlug="acme"
+            overview={overviewFixture}
+            adaptive={adaptive}
+            failureDismissal={failureDismissal}
+            onNewRequest={() => undefined}
+          />
+        </TooltipProvider>
+      </IntlProvider>
+    );
+    const { rerender } = render(dashboard(overviewFailedJobsStateFixture));
+    fireEvent.click(screen.getByRole("button", { name: /^Dismiss: en-US.json/ }));
+    await screen.findByRole("button", { name: /^Undo: en-US.json/ });
+
+    rerender(dashboard(overviewDefaultStateFixture));
+    expect(screen.getByRole("button", { name: /^Undo: en-US.json/ })).toBeInTheDocument();
+    rerender(dashboard(overviewFailedJobsStateFixture));
+    // The announcement for screen readers has the same text, outside the section.
+    const section = within(screen.getByRole("region", { name: "Needs your attention" }));
+    expect(section.queryByText("Dismissed")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Dismiss: en-US.json/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /^View error: en-US.json/ })).toBeInTheDocument();
+  });
+
   it("says on the row why a failure was not dismissed", async () => {
     renderDashboard({
       adaptive: overviewFailedJobsStateFixture,

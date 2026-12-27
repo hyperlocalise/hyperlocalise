@@ -106,6 +106,16 @@ func TestFailedTranslationSettlesOnceLaterJobsFinishIt(t *testing.T) {
 		require.Empty(t, riskIDs(t, api, scope))
 	})
 
+	t.Run("not through a language that a succeeded job lists as failed", func(t *testing.T) {
+		api, scope := overviewTestAPI(t, "admin", false)
+		file := mustFailedFile(t, scope)
+		failed := file.mustJob(t, "failed", "3 days", "de", "fr")
+		later := file.mustJob(t, "succeeded", "1 day", "de", "fr")
+		_, err := scope.Pool.Exec(t.Context(), `update jobs set outcome_payload = '{"failedLocales":["fr"]}'::jsonb where id = $1`, later)
+		require.NoError(t, err)
+		require.Equal(t, []string{failed}, riskIDs(t, api, scope))
+	})
+
 	t.Run("shows a job that failed again after the later one", func(t *testing.T) {
 		api, scope := overviewTestAPI(t, "admin", false)
 		file := mustFailedFile(t, scope)
@@ -192,6 +202,29 @@ func TestDismissJobFailures(t *testing.T) {
 			{ID: running, Outcome: "failed", Error: "job_action_unavailable"},
 			{ID: "job_missing", Outcome: "failed", Error: "job_not_found"},
 		}, setFailuresDismissed(t, api, scope, true, theirs, mine, running, "job_missing"))
+	})
+
+	t.Run("needs a manager grant from someone outside the project's team", func(t *testing.T) {
+		overview, scope := overviewTestAPI(t, "developer", false)
+		jobs := &projectAPI{pool: scope.Pool, membership: scope.Membership("developer")}
+		mustSetProjectTeam(t, scope, scope.ProjectID, scope.MustTeam(t, "owners", "Owners", ""))
+		job := mustProjectJob(t, scope, projectJobSeed{status: "failed", createdByUserID: &scope.UserID})
+		canDismiss := func() bool {
+			items := overviewGet[overviewRisksBody](t, overview, scope, "risks", "risks").Native.Items
+			require.Len(t, items, 1)
+			return items[0].CanDismiss
+		}
+		_, err := scope.Pool.Exec(t.Context(), `
+            insert into project_access_grants (organization_id, project_id, user_id, role, locales)
+            values ($1, $2, $3, 'viewer', '{}')`, scope.OrganizationID, scope.ProjectID, scope.UserID)
+		require.NoError(t, err)
+		require.False(t, canDismiss())
+		require.Equal(t, []bulkJobResult{{ID: job, Outcome: "failed", Error: "forbidden"}}, setFailuresDismissed(t, jobs, scope, true, job))
+
+		_, err = scope.Pool.Exec(t.Context(), `update project_access_grants set role = 'manager' where user_id = $1`, scope.UserID)
+		require.NoError(t, err)
+		require.True(t, canDismiss())
+		require.Equal(t, []bulkJobResult{{ID: job, Outcome: "updated"}}, setFailuresDismissed(t, jobs, scope, true, job))
 	})
 
 	t.Run("refuses a request without jobs or a choice", func(t *testing.T) {

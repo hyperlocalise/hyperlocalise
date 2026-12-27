@@ -28,18 +28,25 @@ const jobSyncWorkedSinceSQL = `(j.kind = 'sync' and exists (
 
 // jobFileTranslatedSinceSQL is true for a failed file translation when later jobs on the same file
 // finished every language it had left. A later job that failed counts for the languages it did
-// finish, as its follow-up only runs the others. At least one language must come from a later job,
+// finish, as its follow-up only runs the others, and one that succeeded does not count for those it
+// lists as failed. At least one language must come from a later job,
 // so a new failure always shows.
+//
+// The languages are read once per failed job, not once per language: `offset 0` keeps Postgres from
+// repeating the two arrays for each of them.
 const jobFileTranslatedSinceSQL = `(j.kind = 'translation' and coalesce((
-        select bool_and(wanted.finished_here or wanted.finished_later) and bool_or(wanted.finished_later)
+        select bool_and(target.locale = any(finished.here) or target.locale = any(finished.later))
+            and bool_or(target.locale = any(finished.later))
         from (
-            select coalesce((
-                    select own.type = 'locale_completed' from job_events own
-                    where own.job_id = j.id and own.locale = target.locale
-                      and own.type in ('locale_completed', 'locale_failed')
-                    order by own.created_at desc, own.id desc limit 1), false) as finished_here,
-                exists (
-                    select 1 from translation_job_details failed_details
+            select array(
+                    select own.locale from (
+                        select distinct on (e.locale) e.locale, e.type from job_events e
+                        where e.job_id = j.id and e.type in ('locale_completed', 'locale_failed')
+                        order by e.locale, e.created_at desc, e.id desc
+                    ) own where own.type = 'locale_completed'
+                ) as here,
+                array(
+                    select done.locale from translation_job_details failed_details
                     join repository_source_file_versions failed_version
                         on failed_version.id = failed_details.source_file_version_id
                     join repository_source_file_versions later_version
@@ -47,22 +54,32 @@ const jobFileTranslatedSinceSQL = `(j.kind = 'translation' and coalesce((
                     join translation_job_details later_details
                         on later_details.source_file_version_id = later_version.id
                     join jobs later on later.id = later_details.job_id
+                    cross join lateral (
+                        select asked.locale from jsonb_array_elements_text(
+                            case when jsonb_typeof(later.input_payload->'targetLocales') = 'array'
+                                then later.input_payload->'targetLocales' else '[]'::jsonb end) as asked(locale)
+                        where later.status = 'succeeded'
+                          and coalesce(later.completed_at, later.updated_at) > coalesce(j.completed_at, j.updated_at)
+                          and not coalesce(later.outcome_payload->'failedLocales' ? asked.locale, false)
+                        union all
+                        select latest.locale from (
+                            select distinct on (e.locale) e.locale, e.type, e.created_at from job_events e
+                            where e.job_id = later.id and later.status <> 'succeeded'
+                              and e.type in ('locale_completed', 'locale_failed')
+                            order by e.locale, e.created_at desc, e.id desc
+                        ) latest
+                        where latest.type = 'locale_completed'
+                          and latest.created_at > coalesce(j.completed_at, j.updated_at)
+                    ) done
                     where failed_details.job_id = j.id
                       and later.organization_id = j.organization_id
                       and later.created_at > j.created_at
-                      and ((later.status = 'succeeded'
-                              and later.input_payload->'targetLocales' ? target.locale
-                              and coalesce(later.completed_at, later.updated_at) > coalesce(j.completed_at, j.updated_at))
-                          or (select done.type = 'locale_completed'
-                                  and done.created_at > coalesce(j.completed_at, j.updated_at)
-                              from job_events done
-                              where done.job_id = later.id and done.locale = target.locale
-                                and done.type in ('locale_completed', 'locale_failed')
-                              order by done.created_at desc, done.id desc limit 1))
-                ) as finished_later
-            from jsonb_array_elements_text(case when jsonb_typeof(j.input_payload->'targetLocales') = 'array'
-                then j.input_payload->'targetLocales' else '[]'::jsonb end) as target(locale)
-        ) wanted), false))`
+                ) as later
+            offset 0
+        ) finished
+        cross join jsonb_array_elements_text(case when jsonb_typeof(j.input_payload->'targetLocales') = 'array'
+            then j.input_payload->'targetLocales' else '[]'::jsonb end) as target(locale)
+        ), false))`
 
 // jobFailureSettledSQL is true for a failed job (aliased j) that needs nobody any more.
 const jobFailureSettledSQL = `(j.status = 'failed' and (j.failure_dismissed_at is not null
@@ -75,6 +92,37 @@ const jobFailureUnsettledSQL = `(j.status = 'failed' and not ` + jobFailureSettl
 func (a overviewActor) mayDismissJobFailure(createdByUserID *string) bool {
 	return authz.HasCapability(a.role, "jobs:write") &&
 		(authz.HasCapability(a.role, "integrations:write") || (createdByUserID != nil && *createdByUserID == a.userID))
+}
+
+// projectManageAccess answers whether a person may change projects as a whole, as
+// holdJobActionToGrants does, and reads each project once.
+type projectManageAccess struct {
+	db                           dictionaryDB
+	organizationID, userID, role string
+	orgWide                      bool
+	known                        map[string]bool
+}
+
+func (a *projectManageAccess) allows(ctx context.Context, projectID *string) (bool, error) {
+	if a.orgWide {
+		return true, nil
+	}
+	if projectID == nil {
+		return false, nil
+	}
+	if allowed, ok := a.known[*projectID]; ok {
+		return allowed, nil
+	}
+	scope, err := loadProjectGrantScope(ctx, a.db, a.organizationID, a.userID, *projectID, a.role)
+	if err != nil {
+		return false, fmt.Errorf("load project grants: %w", err)
+	}
+	allowed := scope == nil || scope.AllowsAllLocales(projectGrantManage)
+	if a.known == nil {
+		a.known = map[string]bool{}
+	}
+	a.known[*projectID] = allowed
+	return allowed, nil
 }
 
 // jobFailuresDismissedHandler dismisses the failures of several native jobs for the whole
@@ -117,7 +165,7 @@ func (api *projectAPI) setJobFailuresDismissed(ctx context.Context, actor projec
 	defer func() { _ = tx.Rollback(ctx) }()
 
 	rows, err := tx.Query(ctx, `
-        select j.id, j.status::text, j.created_by_user_id::text,
+        select j.id, j.status::text, j.created_by_user_id::text, j.project_id,
             exists (select 1 from external_job_details e where e.job_id = j.id) as external
         from jobs j
         where j.id = any($4::text[]) and `+accessibleJobSQL()+`
@@ -130,6 +178,7 @@ func (api *projectAPI) setJobFailuresDismissed(ctx context.Context, actor projec
 	type failedJob struct {
 		ID, Status string
 		CreatedBy  *string
+		ProjectID  *string
 		External   bool
 	}
 	jobs, err := pgx.CollectRows(rows, pgx.RowToStructByPos[failedJob])
@@ -139,9 +188,18 @@ func (api *projectAPI) setJobFailuresDismissed(ctx context.Context, actor projec
 
 	refusals := map[string]string{}
 	changing := []string{}
+	access := projectManageAccess{
+		db: tx, organizationID: actor.organizationID, userID: actor.userID, role: actor.role, orgWide: actor.canReadAllTeams(),
+	}
 	for _, job := range jobs {
+		allowed := actor.mayManageJob(job.CreatedBy)
+		if allowed {
+			if allowed, err = access.allows(ctx, job.ProjectID); err != nil {
+				return nil, err
+			}
+		}
 		switch {
-		case !actor.mayManageJob(job.CreatedBy):
+		case !allowed:
 			refusals[job.ID] = "forbidden"
 		case job.External || job.Status != "failed":
 			refusals[job.ID] = "job_action_unavailable"

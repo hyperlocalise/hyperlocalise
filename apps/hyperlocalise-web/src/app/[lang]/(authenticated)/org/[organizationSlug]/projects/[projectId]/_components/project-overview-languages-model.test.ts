@@ -24,6 +24,7 @@ import {
   paginate,
   wordProgressTotals,
   type LanguageSort,
+  openJobsByLocale,
 } from "./project-overview-languages-model";
 import { projectOverviewJobsFixture } from "./project-overview.fixture";
 
@@ -81,6 +82,12 @@ describe("deriveLanguageStatus", () => {
     expect(deriveLanguageStatus(words, [failed]).kind).toBe("failed");
     expect(deriveLanguageStatus(words, [queued, failed]).kind).toBe("failed");
     expect(deriveLanguageStatus(words, [queued]).kind).toBe("translating");
+  });
+
+  it("leaves out a failure that is settled", () => {
+    const settled = job({ id: "a", status: "failed", failureSettled: true });
+    expect(openJobsByLocale([settled]).size).toBe(0);
+    expect(openJobsByLocale([{ ...settled, failureSettled: false }]).size).toBeGreaterThan(0);
   });
 
   it("shows a retried job as queued for retry", () => {
