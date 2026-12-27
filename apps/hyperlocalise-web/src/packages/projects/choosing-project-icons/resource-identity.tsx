@@ -78,7 +78,13 @@ export function ResourceIdentity({
       )}
       <Box minWidth="0">
         <Rows spacing="0">
-          <div className="truncate font-medium text-foreground [&_a]:underline-offset-2 [&_a:hover]:underline">
+          <div
+            className={cn(
+              "truncate font-medium text-foreground [&_a]:underline-offset-2 [&_a:hover]:underline",
+              // As tall as a name with a description, so that all rows of a list are the same height.
+              !description && !children && "py-2",
+            )}
+          >
             {name}
           </div>
           {description ? (

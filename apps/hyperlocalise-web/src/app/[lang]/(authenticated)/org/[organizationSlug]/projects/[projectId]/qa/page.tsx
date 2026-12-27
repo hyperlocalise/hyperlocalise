@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { hasCapability } from "@/api/auth/policy";
+import { pageAccess } from "../../../_components/page-access";
 import { requireAppAuthContext } from "@/lib/workos/app-auth";
 import { generateAuthenticatedPageMetadata } from "@/lib/seo/authenticated-page-metadata";
 
@@ -35,15 +35,12 @@ async function ProjectQaLoader({
 }) {
   const { organizationSlug, projectId } = await params;
   const auth = await requireAppAuthContext({ organizationSlug });
-  const canPromoteFindings = hasCapability(auth.membership.role, "write_back:translation");
-  const canSendToIssueTracker = hasCapability(auth.membership.role, "reviews:approve");
 
   return (
     <QaProjectPageContent
       organizationSlug={organizationSlug}
       projectId={projectId}
-      canPromoteFindings={canPromoteFindings}
-      canSendToIssueTracker={canSendToIssueTracker}
+      {...pageAccess.qa(auth.membership.role)}
     />
   );
 }

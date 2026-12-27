@@ -620,6 +620,15 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Example: [`operation-progress.stories.tsx`](apps/hyperlocalise-web/src/components/ui/operation-progress.stories.tsx).
   <!-- 2026-12-22: "it's just a simple loading, can we have a pattern to show progress", then "i mean progress pattern for bulk or slow loading" -->
 
+- **A page has one loading state, its own: its real title, buttons and filters, with `Skeleton` only where the data goes. Nothing on it moves when the data arrives.**
+  When someone moves to a page inside the app, `loading.tsx` shows the page itself in that state ([`EarlyPage`](<apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/_components/early-page.tsx>)), not a drawing of some other page. Add a new top-level or project page there, with what each role may do from `pageAccess`. A page that needs more from the server than the role and the plan keeps the general skeleton.
+  Leave the room that the data will take: a control shows without its count until the count is known, a list shows as many rows as last time ([`useLoadingRows`](apps/hyperlocalise-web/src/lib/primitives/last-visit/use-last-visit.ts)), and a section that only sometimes shows leaves the height it had on the last visit.
+  Skeletons stay hidden for the first 200 ms of a page, so a page that is ready soon doesn't flash grey.
+  Test: a `LoadsWithoutJumps` story with [`expectToLoadInPlace`](apps/hyperlocalise-web/src/lib/primitives/loads-in-place/loads-in-place.tsx), which fails when something moves by more than 2 px.
+  Why: two or three skeletons after each other, each in another shape, feel slower than the wait itself, and people press the wrong thing when a page jumps.
+  Example: [`projects-page-view.tsx`](apps/hyperlocalise-web/src/packages/projects/tracking-projects/projects-page-view.tsx).
+  <!-- 2026-12-27: "the skeleton doesn't match the layout causing layout shift and we have too many skeleton", then chose "Build all three steps" -->
+
 - **The rainbow means an agent is working right now, and nothing else. Use [`AgentLoader`](apps/hyperlocalise-web/src/components/ui/agent-progress.tsx) as the row's icon and `AgentProgress` as its bar. Both stop the moment the agent finishes, fails, waits for someone or can no longer be reached.** The unicorn moves only when a real count arrives. In a list, give it to the first three rows at work and pass `unicorn={false}` to the rest.
   Why: one signal that only agents use can be read at a glance, and it stops meaning anything once other loading borrows it.
   Example: [`job-activity-view.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-activity-view.tsx).

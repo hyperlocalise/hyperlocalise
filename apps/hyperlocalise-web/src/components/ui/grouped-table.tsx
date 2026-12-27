@@ -32,6 +32,7 @@ import {
   TableStateRow,
   type TableAlign,
   type TableColumnWidth,
+  type TableLoadingColumn,
 } from "@/components/ui/table";
 import { cn } from "@/lib/primitives/cn";
 
@@ -82,6 +83,8 @@ export type GroupedTableColumn<T> = {
   numeric?: boolean;
   /** Marks the column that names the row; it reads in the foreground color. */
   primary?: boolean;
+  /** How the cell looks while the rows load. Defaults to a line of text. */
+  loadingShape?: TableLoadingColumn["loadingShape"];
 };
 
 /** Content for a state row: loading, first-use empty, no results, or a recoverable error. */
@@ -150,6 +153,7 @@ export function GroupedTable<T>({
   rowFailure,
   isNewRow,
   showGroupHeaders = true,
+  loadingRows,
 }: {
   ariaLabel: string;
   columns: readonly GroupedTableColumn<T>[];
@@ -160,6 +164,8 @@ export function GroupedTable<T>({
   /** Tints a row that people just added, while its name says "Added". */
   isNewRow?: (item: T) => boolean;
   showGroupHeaders?: boolean;
+  /** Rows to hold while a group loads, from `useLoadingRows`. */
+  loadingRows?: number;
 }) {
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const columnCount = columns.length;
@@ -262,7 +268,9 @@ export function GroupedTable<T>({
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {group.query.isLoading ? <TableLoadingRows columns={columns} /> : null}
+                  {group.query.isLoading ? (
+                    <TableLoadingRows columns={columns} rows={loadingRows} />
+                  ) : null}
                   {showEmpty ? <TableStateRow colSpan={columnCount} {...emptyContent} /> : null}
                   {showRows
                     ? group.items.map((item) => {
