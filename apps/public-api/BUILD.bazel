@@ -267,6 +267,7 @@ go_integration_test(
         "//internal/projecttemplate",
         "//internal/publicauth",
         "//internal/testenv",
+        "//third_party/yaml.v3:yaml_v3",
         "@com_github_google_uuid//:uuid",
         "@com_github_jackc_pgx_v5//:pgx",
         "@com_github_jackc_pgx_v5//pgconn",
@@ -274,6 +275,5 @@ go_integration_test(
         "@com_github_stretchr_testify//assert",
         "@com_github_stretchr_testify//require",
         "@com_github_workos_workos_go_v11//:workos-go",
-        "@in_gopkg_yaml_v3//:yaml_v3",
     ],
 )
