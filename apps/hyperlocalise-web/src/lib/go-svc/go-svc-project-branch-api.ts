@@ -203,6 +203,23 @@ export class GoSvcProjectBranchApi {
       { method: "POST", body, ...options },
     );
   }
+
+  /** Syncs a branch of any size from its parent, and returns the branch. */
+  syncAndWait(
+    organizationSlug: string,
+    projectId: string,
+    branchName: string,
+    body: { strategy: ProjectBranchConflictStrategy },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return runOperation<{ branch: { id: string; name: string } }>(
+      this.request,
+      organizationSlug,
+      branchesPath(organizationSlug, projectId, branchName, "sync"),
+      body,
+      options,
+    );
+  }
 }
 
 // A branch name such as "feature/checkout" is one path segment: orgPath encodes its slash.

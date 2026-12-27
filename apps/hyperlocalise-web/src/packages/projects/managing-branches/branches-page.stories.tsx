@@ -136,6 +136,22 @@ export const MergeDialogLoading: Story = {
   },
 };
 
+/** The dialog stays open until the branch is synced, which takes minutes for a large one. */
+export const SyncDialogRunning: Story = {
+  args: {
+    syncBranch: projectBranchesFeatureFixture.name,
+    isSyncing: true,
+  },
+  play: async () => {
+    const dialog = await within(document.body).findByRole("alertdialog", {
+      name: "Sync feature-checkout from its parent?",
+    });
+    const inDialog = within(dialog);
+    await expect(inDialog.getByText("Syncing feature-checkout")).toBeInTheDocument();
+    await expect(inDialog.getByRole("button", { name: "Cancel" })).toBeDisabled();
+  },
+};
+
 export const DeleteDialog: Story = {
   args: {
     deleteBranch: projectBranchesFeatureFixture.name,

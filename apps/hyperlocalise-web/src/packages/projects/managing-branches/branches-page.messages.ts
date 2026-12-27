@@ -198,6 +198,17 @@ export const branchesPageMessages = defineMessages({
     id: "TWUssKY/wc",
     description: "Explains what syncing a version branch from its parent does",
   },
+  syncing: {
+    defaultMessage: "Syncing {name}",
+    id: "nJt7lBFhEv",
+    description: "Shown in the sync confirmation while a version branch is synced from its parent",
+  },
+  syncingSlow: {
+    defaultMessage:
+      "A large branch can take a few minutes. Keep this page open to see when it is done.",
+    id: "jOyovcZsH6",
+    description: "Shown when syncing a version branch takes longer than ten seconds",
+  },
   confirmSync: {
     defaultMessage: "Sync",
     id: "gOP3zODMVy",

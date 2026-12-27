@@ -36,6 +36,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { OptionCheckbox, OptionRow, OptionSelect } from "@/components/ui/option-row";
+import { OperationProgress } from "@/components/ui/operation-progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
@@ -473,7 +474,14 @@ export function BranchesPage({
           ) : null
         }
         onConfirm={onConfirmSync}
-      />
+      >
+        {isSyncing ? (
+          <OperationProgress
+            label={<FormattedMessage {...messages.syncing} values={{ name: syncBranch ?? "" }} />}
+            slowHint={<FormattedMessage {...messages.syncingSlow} />}
+          />
+        ) : null}
+      </ConfirmDialog>
 
       <DeleteDialog
         open={Boolean(deleteBranch)}

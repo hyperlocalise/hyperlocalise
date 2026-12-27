@@ -28,14 +28,17 @@ function operation(status: string, rest: object = {}) {
   return { operation: { id: "op-1", type: "branch.create", status, result: null, ...rest } };
 }
 
-function create(fetchMock: ReturnType<typeof vi.fn>, signal?: AbortSignal) {
-  const api = new GoSvcProjectBranchApi(
+function branchApi(fetchMock: ReturnType<typeof vi.fn>) {
+  return new GoSvcProjectBranchApi(
     new GoSvcRequest({
       getAccessToken: () => "token",
       fetch: fetchMock as unknown as typeof fetch,
     }),
   );
-  return api.createAndWait("acme", "project-1", { name: "release" }, { signal });
+}
+
+function create(fetchMock: ReturnType<typeof vi.fn>, signal?: AbortSignal) {
+  return branchApi(fetchMock).createAndWait("acme", "project-1", { name: "release" }, { signal });
 }
 
 describe("runOperation", () => {
@@ -65,6 +68,25 @@ describe("runOperation", () => {
     expect(fetchMock.mock.calls[2]?.[0]).toBe(
       `${DEFAULT_GO_SVC_BASE_URL}/v1/orgs/acme/operations/op-1`,
     );
+  });
+
+  it("syncs a branch as an operation", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(answer(202, operation("queued"), "1"))
+      .mockResolvedValueOnce(answer(200, operation("succeeded", { result: { branch } })));
+    const synced = branchApi(fetchMock).syncAndWait("acme", "project-1", "feature/cart", {
+      strategy: "use_base",
+    });
+    await vi.advanceTimersByTimeAsync(1_000);
+    await expect(synced).resolves.toEqual({ branch });
+
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe(
+      `${DEFAULT_GO_SVC_BASE_URL}/v1/orgs/acme/projects/project-1/branches/feature%2Fcart/sync`,
+    );
+    expect(init.body).toBe(JSON.stringify({ strategy: "use_base" }));
+    expect(new Headers(init.headers).get("Prefer")).toBe("respond-async");
   });
 
   it("takes the answer of a server that did the work in the request", async () => {

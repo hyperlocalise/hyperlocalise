@@ -125,7 +125,7 @@ export function ProjectBranchesPageContent({
 
   const syncBranch = useMutation({
     mutationFn: (branchName: string) =>
-      client.projectBranch.sync(organizationSlug, projectId, branchName, {
+      client.projectBranch.syncAndWait(organizationSlug, projectId, branchName, {
         strategy: "use_base",
       }),
     onSuccess: async (body) => {
