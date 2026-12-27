@@ -268,6 +268,7 @@ func (api *projectAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	route("POST "+orgRoutePrefix+"/jobs/{jobId}/retry", bindActor(api, (*projectAPI).orgJobRetryHandler))
 	route("POST "+orgRoutePrefix+"/jobs/{jobId}/cancel", bindActor(api, (*projectAPI).orgJobCancelHandler))
 	route("POST "+orgRoutePrefix+"/jobs/{jobId}/mark-failed", bindActor(api, (*projectAPI).orgJobMarkFailedHandler))
+	route("POST "+orgRoutePrefix+"/jobs/{jobId}/undo-translations", bindActor(api, (*projectAPI).orgJobUndoTranslationsHandler))
 	route("POST "+orgRoutePrefix+"/jobs/{jobId}/reopen", bindActor(api, (*projectAPI).orgJobReopenHandler))
 	// Open to vendors for a vendor team's manager, who hands the team's tasks out.
 	routeAllowingVendor("GET "+orgRoutePrefix+"/jobs/{jobId}/assignable-owners", bindActor(api, (*projectAPI).orgJobAssignableOwnersHandler))

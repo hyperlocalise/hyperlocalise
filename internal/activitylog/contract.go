@@ -158,6 +158,7 @@ var implementedEventTypes = map[string]string{
 	"project_branch_deleted":                 "project",
 	"project_branch_merged":                  "project",
 	"project_branch_synced":                  "project",
+	"translations_reverted":                  "project",
 	"project_template_created":               "project_template",
 	"project_template_updated":               "project_template",
 	"project_template_deleted":               "project_template",

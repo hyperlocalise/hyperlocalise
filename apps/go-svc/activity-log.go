@@ -164,6 +164,7 @@ var implementedActivityEventTypes = []string{
 	"project_branch_deleted",
 	"project_branch_merged",
 	"project_branch_synced",
+	"translations_reverted",
 	"project_template_created",
 	"project_template_updated",
 	"project_template_deleted",

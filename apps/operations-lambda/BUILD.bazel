@@ -21,6 +21,7 @@ go_library(
         "//internal/secretsmanager",
         "//internal/servicelog",
         "//internal/servicelog/lambdalog",
+        "//internal/translationundo",
         "@com_github_aws_aws_lambda_go//events",
         "@com_github_aws_aws_lambda_go//lambda",
         "@com_github_aws_aws_sdk_go_v2_config//:config",

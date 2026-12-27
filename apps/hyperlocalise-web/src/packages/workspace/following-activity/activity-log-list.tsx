@@ -232,6 +232,7 @@ const eventActions = {
   project_branch_deleted: messages.projectBranchDeletedAction,
   project_branch_merged: messages.projectBranchMergedAction,
   project_branch_synced: messages.projectBranchSyncedAction,
+  translations_reverted: messages.translationsRevertedAction,
   project_template_created: messages.projectTemplateCreatedAction,
   project_template_updated: messages.projectTemplateUpdatedAction,
   project_template_deleted: messages.projectTemplateDeletedAction,
@@ -285,6 +286,9 @@ function activityVisual(eventType: ImplementedActivityEventType): ActivityVisual
   }
   if (eventType.startsWith("integration_")) {
     return { icon: IntegrationsIcon, tone: "success" };
+  }
+  if (eventType === "translations_reverted") {
+    return SENT_BACK;
   }
   if (eventType.startsWith("project_")) {
     return { icon: ProjectsIcon, tone: "primary" };

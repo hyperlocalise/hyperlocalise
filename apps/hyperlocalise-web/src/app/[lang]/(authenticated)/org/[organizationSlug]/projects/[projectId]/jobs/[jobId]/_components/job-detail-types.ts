@@ -14,6 +14,7 @@ import type { IntlShape } from "react-intl";
 
 import { readJobFailureDetails } from "@/lib/projects/jobs/job-failure-details";
 import { isMarkableTask } from "@/lib/projects/jobs/person-task";
+import { isClosedJobStatus } from "@/packages/jobs/tracking-jobs/job-status";
 import type { CustomFieldValues } from "@/packages/custom-fields/defining-fields/custom-field";
 import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 
@@ -222,6 +223,16 @@ export function canReopenTask(job: JobDetailRecord) {
     !isProviderBackedJob(job) &&
     job.status === "succeeded" &&
     isMarkableTask({ ...job, status: "waiting_for_review" })
+  );
+}
+
+/** A closed native job of the agent, which may have saved translations to undo. */
+export function canUndoTranslations(job: JobDetailRecord) {
+  return (
+    !isProviderBackedJob(job) &&
+    (job.kind === "translation" || job.kind === "review") &&
+    job.assigneeType !== "user" &&
+    isClosedJobStatus(job.status)
   );
 }
 
