@@ -191,6 +191,7 @@ export function JobUpdatePanel({
           <Title tagName="h3" typographyRole="label-title" tone="subtle">
             {intl.formatMessage(messages.jobHistory)}
           </Title>
+          {/* oxlint-disable-next-line hyperlocalise/no-hand-made-history -- The updates this person got about the job, not what happened to it. */}
           <List ordered spacing="0">
             {related.map((entry) => {
               const entryVisual = getNotificationListItemVisual(entry.type, intl);
