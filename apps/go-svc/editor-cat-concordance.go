@@ -393,6 +393,7 @@ func (api *editorCatAPI) listActivityLogs(r *http.Request, actor editorCatActor,
 			return nil, 0, editorCatFailure(400, "invalid_project_payload", "Invalid CAT query")
 		}
 	}
+	withDetails := query.Get("include") == "details"
 	segmentID := query.Get("segmentId")
 	targetLocale := query.Get("targetLocale")
 	groupID := query.Get("groupId")
@@ -557,7 +558,7 @@ func (api *editorCatAPI) listActivityLogs(r *http.Request, actor editorCatActor,
 		return nil, 0, err
 	}
 
-	items := make([]activityLogListItem, 0, len(page))
+	items := make([]editorCatActivityItem, 0, len(page))
 	for _, row := range page {
 		key := activityLogTargetKey(row.targetKind, row.targetID)
 		target, ok := targets[key]
@@ -570,14 +571,19 @@ func (api *editorCatAPI) listActivityLogs(r *http.Request, actor editorCatActor,
 				credential = &view
 			}
 		}
-		items = append(items, activityLogListItem{
+		items = append(items, editorCatActivityItem{activityLogListItem: activityLogListItem{
 			Actor:     activityLogActorViewFromRow(row.actorKind, row.actorUserID, row.actorCredentialID, row.userFirstName, row.userLastName, row.userEmail, credential),
 			CreatedAt: formatActivityLogTime(row.createdAt),
 			EventType: row.eventType,
 			ID:        row.id,
 			Payload:   row.payload,
 			Target:    target,
-		})
+		}})
+	}
+	if withDetails {
+		if err := api.addEditorCatActivityDetails(r.Context(), actor.OrganizationID, project.ID, items); err != nil {
+			return nil, 0, err
+		}
 	}
 	var nextCursor *string
 	if hasNext && len(page) > 0 {
