@@ -68,7 +68,9 @@ type branchApplier struct {
 	// addedByPath has the strings this adds to each file, by key, to place among the target's own
 	// afterwards.
 	addedByPath map[string]map[string]string
-	compared    comparedKeys
+	// added has the ids of the strings the last applyChanges added, by identity.
+	added    map[string]string
+	compared comparedKeys
 }
 
 func newBranchApplier(
@@ -86,6 +88,7 @@ func newBranchApplier(
 // applyChanges writes changes onto the target. sourceKeys and targetKeys are the keys of both
 // branches as the changes were found in them. A caller with many changes can pass them in parts.
 func (a *branchApplier) applyChanges(ctx context.Context, changes []MergeChange, sourceKeys, targetKeys []keySnapshot) error {
+	a.added = map[string]string{}
 	accepted := make([]MergeChange, 0, len(changes))
 	removed := []string{}
 	for _, change := range changes {
@@ -395,6 +398,7 @@ func (a *branchApplier) insertKeys(ctx context.Context, group []branchKeyWrite) 
 			continue
 		}
 		write.keyID = uuid.NewString()
+		a.added[write.identity()] = write.keyID
 		s := write.snapshot
 		rows = append(rows, row{
 			ID: write.keyID, FileID: write.fileID, Key: s.key, SourceText: s.sourceText,
