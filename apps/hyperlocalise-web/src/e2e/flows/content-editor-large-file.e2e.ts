@@ -13,6 +13,7 @@
 import type { Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
+import { listSizeMessages } from "../../packages/content-editor/filtering-strings/list-size.messages";
 import { sideBySideMessages } from "../../packages/content-editor/editing-side-by-side/side-by-side.messages";
 import { contentEditorWorkspaceViewMessages } from "@/components/content-editor/workspace/content-editor-workspace.messages";
 
@@ -70,7 +71,7 @@ describe("the content editor on a large file", () => {
       expect(Date.now() - started).toBeLessThan(OPEN_BUDGET_MS);
       await counter(page, 1, STRING_COUNT).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       await page
-        .getByText(uiText(sideBySideMessages.stringCount, { count: STRING_COUNT }), { exact: true })
+        .getByText(uiText(listSizeMessages.strings, { count: STRING_COUNT }), { exact: true })
         .first()
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 
