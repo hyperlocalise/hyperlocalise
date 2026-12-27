@@ -26,6 +26,8 @@ type fakeBranchStore struct {
 	operationKey    string
 	operationID     string
 	replayed        bool
+	// earlier is what a merge in the request finds for a repeated idempotency key.
+	earlier *operations.Operation
 }
 
 func (s *fakeBranchStore) startBranchMerge(_ context.Context, _ principal, projectID, name string, merge branchMerge, key string) (operations.Operation, bool, error) {
@@ -58,9 +60,9 @@ func (s *fakeBranchStore) previewBranchMerge(_ context.Context, _ principal, pro
 	return s.branchChanges, s.branchErr
 }
 
-func (s *fakeBranchStore) mergeProjectBranch(_ context.Context, _ principal, projectID, name string, merge branchMerge) (nativeproject.BranchRecord, error) {
-	s.branchProjectID, s.branchName, s.branchMerge = projectID, name, merge
-	return nativeproject.BranchRecord{Name: "main", IsDefault: true, Status: "active"}, s.branchErr
+func (s *fakeBranchStore) mergeProjectBranch(_ context.Context, _ principal, projectID, name string, merge branchMerge, key string) (nativeproject.BranchRecord, *operations.Operation, error) {
+	s.branchProjectID, s.branchName, s.branchMerge, s.operationKey = projectID, name, merge, key
+	return nativeproject.BranchRecord{Name: "main", IsDefault: true, Status: "active"}, s.earlier, s.branchErr
 }
 
 func TestProjectBranchRoutes(t *testing.T) {
@@ -200,7 +202,7 @@ func TestProjectBranchStore(t *testing.T) {
 	require.Equal(t, "greeting", changes[0].Key)
 	require.Equal(t, "Hello there", changes[0].SourceText)
 
-	target, err := f.store.mergeProjectBranch(ctx, f.actor, f.project, "release/2026-12", branchMerge{Strategy: "use_branch"})
+	target, _, err := f.store.mergeProjectBranch(ctx, f.actor, f.project, "release/2026-12", branchMerge{Strategy: "use_branch"}, "")
 	require.NoError(t, err)
 	require.Equal(t, nativeproject.DefaultBranchName, target.Name)
 
@@ -215,7 +217,7 @@ func TestProjectBranchStore(t *testing.T) {
 	require.NotNil(t, merged.MergedAt)
 	require.Equal(t, target.ID, *merged.MergedIntoBranchID)
 
-	_, err = f.store.mergeProjectBranch(ctx, f.actor, f.project, "release/2026-12", branchMerge{Strategy: "use_branch"})
+	_, _, err = f.store.mergeProjectBranch(ctx, f.actor, f.project, "release/2026-12", branchMerge{Strategy: "use_branch"}, "")
 	code, ok := nativeproject.AsError(err)
 	require.True(t, ok, "%v", err)
 	require.Equal(t, "cannot_merge_merged_branch", code)
@@ -265,7 +267,7 @@ func TestProjectBranchKeepsPluralFlagsAndSourceOutdated(t *testing.T) {
 			normalized_source_text, plural_category, plural_target_only)
 		VALUES ($1, $2, 'files.many', 'feature/plurals', '{count} files', '{count} files', 'many', true)`,
 		f.actor.OrganizationID, f.project)
-	_, err = f.store.mergeProjectBranch(ctx, f.actor, f.project, "feature/plurals", branchMerge{Strategy: "use_branch"})
+	_, _, err = f.store.mergeProjectBranch(ctx, f.actor, f.project, "feature/plurals", branchMerge{Strategy: "use_branch"}, "")
 	require.NoError(t, err)
 
 	category = nil
@@ -308,7 +310,7 @@ func TestProjectBranchMergeKeepsTranslationsOutdated(t *testing.T) {
 		FROM project_translation_keys k WHERE k.id = t.translation_key_id
 			AND k.project_id = $1 AND k.branch_name = 'main' AND k.key = 'farewell'`, f.project)
 
-	_, err = f.store.mergeProjectBranch(ctx, f.actor, f.project, "feature/copy", branchMerge{Strategy: "use_branch"})
+	_, _, err = f.store.mergeProjectBranch(ctx, f.actor, f.project, "feature/copy", branchMerge{Strategy: "use_branch"}, "")
 	require.NoError(t, err)
 
 	outdated := func(key string) (string, bool) {

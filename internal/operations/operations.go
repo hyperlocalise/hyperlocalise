@@ -49,6 +49,8 @@ var (
 	ErrNotFound = errors.New("operation not found")
 	// ErrKeyReused means that the idempotency key belongs to another request.
 	ErrKeyReused = errors.New("idempotency key already used with a different request")
+	// ErrRepeated means that another request with the same idempotency key ended first.
+	ErrRepeated = errors.New("operation already recorded")
 )
 
 // DB is a pool or a transaction.
@@ -215,6 +217,36 @@ func Send(ctx context.Context, queue Publisher, operation Operation) {
 	if err := queue.Publish(sendCtx, operation.OrganizationID, operation.ID); err != nil {
 		slog.WarnContext(ctx, "operation_send_failed", "operation_id", operation.ID, "error", err)
 	}
+}
+
+// Record saves work that was done in the request as an operation that has succeeded, in tx, the
+// transaction of that work. A repeated request then finds it by its idempotency key. When another
+// request recorded the key first, it returns ErrRepeated and tx must be rolled back.
+func Record(ctx context.Context, tx DB, input StartInput, result any) error {
+	params, err := json.Marshal(input.Params)
+	if err != nil {
+		return fmt.Errorf("marshal operation params: %w", err)
+	}
+	body, err := json.Marshal(result)
+	if err != nil {
+		return fmt.Errorf("marshal operation result: %w", err)
+	}
+	tag, err := tx.Exec(ctx, `
+		insert into operations (organization_id, project_id, type, params, created_by_user_id,
+			idempotency_key, request_hash, send_after, status, result, started_at, completed_at)
+		values ($1, nullif($2, ''), $3, $4, nullif($5, '')::uuid, nullif($6, ''), nullif($7, ''),
+			now(), 'succeeded', $8, now(), clock_timestamp())
+		on conflict (organization_id, created_by_user_id, idempotency_key) where idempotency_key is not null
+			do nothing`,
+		input.OrganizationID, input.ProjectID, input.Type, params, input.CreatedByUserID,
+		input.IdempotencyKey, input.RequestHash, body)
+	if err != nil {
+		return fmt.Errorf("record operation: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrRepeated
+	}
+	return nil
 }
 
 // FindRepeated returns the operation that an earlier request with input's idempotency key started.
