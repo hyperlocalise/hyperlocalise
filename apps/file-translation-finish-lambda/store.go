@@ -28,10 +28,9 @@ type runState struct {
 	JobProjectID string
 }
 
-// persistRow is one finished string of a locale, as loadPipelinePersistBatch reads it.
+// persistRow is one finished string of a locale.
 type persistRow struct {
 	Key        string
-	Ordinal    int
 	SourceText string
 	Text       string
 	Status     string
@@ -85,7 +84,8 @@ type finishStore interface {
 	// LocaleProgress counts each locale's strings that are settled or held for people, and those that never got a
 	// usable one by why.
 	LocaleProgress(ctx context.Context, jobID string) (map[string]localeProgress, error)
-	PersistBatch(ctx context.Context, jobID, locale string, afterOrdinal, limit int) ([]persistRow, error)
+	// FinishedStrings reads every finished string of a locale, in file order.
+	FinishedStrings(ctx context.Context, jobID, locale string) ([]persistRow, error)
 	RenderEntries(ctx context.Context, jobID, locale string) ([]renderRow, error)
 	// TokenUsage sums the tokens the chunks of each locale used.
 	TokenUsage(ctx context.Context, jobID string) (map[string]tokenCount, error)
@@ -216,22 +216,27 @@ func (s *postgresStore) LocaleProgress(ctx context.Context, jobID string) (map[s
 	return locales, nil
 }
 
-const persistBatchSQL = `
-select s.key, st.ordinal, st.source_text, coalesce(s.text, ''), s.status, coalesce(s.origin, ''), s.approved, s.locked
+// finishedStringsSQL has no limit on purpose: the order comes from file_translation_strings, so a
+// query for one batch would read and sort the whole locale again.
+const finishedStringsSQL = `
+select s.key, st.source_text, coalesce(s.text, ''), s.status, coalesce(s.origin, ''), s.approved, s.locked
 from file_translation_segments s
 join file_translation_strings st on st.job_id = s.job_id and st.key = s.key
-where s.job_id = $1 and s.locale = $2 and s.status in ('prefilled', 'accepted', 'review') and st.ordinal > $3
-order by st.ordinal
-limit $4`
+where s.job_id = $1 and s.locale = $2 and s.status in ('prefilled', 'accepted', 'review')
+order by st.ordinal`
 
-func (s *postgresStore) PersistBatch(ctx context.Context, jobID, locale string, afterOrdinal, limit int) ([]persistRow, error) {
-	rows, err := s.pool.Query(ctx, persistBatchSQL, jobID, locale, afterOrdinal, limit)
+func (s *postgresStore) FinishedStrings(ctx context.Context, jobID, locale string) ([]persistRow, error) {
+	rows, err := s.pool.Query(ctx, finishedStringsSQL, jobID, locale)
 	if err != nil {
 		return nil, fmt.Errorf("load finished strings: %w", err)
 	}
+	return collectFinishedStrings(rows)
+}
+
+func collectFinishedStrings(rows pgx.Rows) ([]persistRow, error) {
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (persistRow, error) {
 		var r persistRow
-		err := row.Scan(&r.Key, &r.Ordinal, &r.SourceText, &r.Text, &r.Status, &r.Origin, &r.Approved, &r.Locked)
+		err := row.Scan(&r.Key, &r.SourceText, &r.Text, &r.Status, &r.Origin, &r.Approved, &r.Locked)
 		return r, err
 	})
 }

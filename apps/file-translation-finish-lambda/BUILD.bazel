@@ -53,6 +53,7 @@ go_binary(
 go_integration_test(
     name = "file-translation-finish-lambda_test",
     srcs = [
+        "finished-strings_test.go",
         "handler_test.go",
         "integration_test.go",
     ],

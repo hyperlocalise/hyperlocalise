@@ -16,7 +16,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/storedfile"
 )
 
-// persistBatchSize is FILE_TRANSLATION_PIPELINE_BATCH_SIZE: strings one persist step reads.
+// persistBatchSize is FILE_TRANSLATION_PIPELINE_BATCH_SIZE: strings one persist step saves.
 const persistBatchSize = 500
 
 // How a finish ended.
@@ -295,19 +295,15 @@ type persistTotals struct {
 }
 
 // persistResults ports persistPipelineLocaleBatchStep for every locale, the failed ones too: the
-// strings they did finish are saved.
+// strings they did finish are saved. Each locale is read once and saved in batches.
 func (h *finishHandler) persistResults(ctx context.Context, log *slog.Logger, run runState, sourceFileHash string) (persistTotals, error) {
 	totals := persistTotals{}
 	for _, locale := range run.Plan.TargetLocales {
-		after := -1
-		for {
-			rows, err := h.store.PersistBatch(ctx, run.JobID, locale, after, persistBatchSize)
-			if err != nil {
-				return totals, err
-			}
-			if len(rows) == 0 {
-				break
-			}
+		finished, err := h.store.FinishedStrings(ctx, run.JobID, locale)
+		if err != nil {
+			return totals, err
+		}
+		for rows := range slices.Chunk(finished, persistBatchSize) {
 			matched, err := h.persistBatch(ctx, log, run, locale, sourceFileHash, rows)
 			if err != nil {
 				return totals, err
@@ -317,7 +313,6 @@ func (h *finishHandler) persistResults(ctx context.Context, log *slog.Logger, ru
 				totals.projectAccepted += len(rows)
 				totals.matchedKeys += matched
 			}
-			after = rows[len(rows)-1].Ordinal
 		}
 	}
 	return totals, nil

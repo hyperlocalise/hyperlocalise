@@ -27,6 +27,7 @@ type fakeStore struct {
 	loadErr   error
 	progress  map[string]localeProgress
 	persist   map[string][]persistRow
+	reads     []string
 	render    map[string][]renderRow
 	renderErr error
 	tokens    map[string]tokenCount
@@ -54,14 +55,9 @@ func (s *fakeStore) LocaleProgress(context.Context, string) (map[string]localePr
 	return s.progress, nil
 }
 
-func (s *fakeStore) PersistBatch(_ context.Context, _, locale string, after, limit int) ([]persistRow, error) {
-	out := []persistRow{}
-	for _, row := range s.persist[locale] {
-		if row.Ordinal > after && len(out) < limit {
-			out = append(out, row)
-		}
-	}
-	return out, nil
+func (s *fakeStore) FinishedStrings(_ context.Context, _, locale string) ([]persistRow, error) {
+	s.reads = append(s.reads, locale)
+	return s.persist[locale], nil
 }
 
 func (s *fakeStore) RenderEntries(_ context.Context, _, locale string) ([]renderRow, error) {
@@ -183,11 +179,11 @@ func newHarness() *harness {
 			progress: map[string]localeProgress{},
 			persist: map[string][]persistRow{
 				"fr-FR": {
-					{Key: "a", Ordinal: 0, SourceText: "Hello", Text: "Bonjour", Status: "accepted", Origin: "model"},
-					{Key: "b", Ordinal: 1, SourceText: "Goodbye", Text: "Au revoir", Status: "prefilled", Origin: "memory", Approved: true},
+					{Key: "a", SourceText: "Hello", Text: "Bonjour", Status: "accepted", Origin: "model"},
+					{Key: "b", SourceText: "Goodbye", Text: "Au revoir", Status: "prefilled", Origin: "memory", Approved: true},
 				},
 				"de-DE": {
-					{Key: "a", Ordinal: 0, SourceText: "Hello", Text: "Hallo", Status: "review", Origin: "model"},
+					{Key: "a", SourceText: "Hello", Text: "Hallo", Status: "review", Origin: "model"},
 				},
 			},
 			render: map[string][]renderRow{
