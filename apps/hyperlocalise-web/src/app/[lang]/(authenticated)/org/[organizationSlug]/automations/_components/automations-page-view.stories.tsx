@@ -15,6 +15,7 @@ import { http, HttpResponse } from "msw";
 import { expect, within, waitFor } from "storybook/test";
 
 import { automationsFixture, createVisualWorkflowSummary } from "./automations.fixture";
+import { expectToLoadInPlace, LoadsInPlace } from "@/lib/primitives/loads-in-place/loads-in-place";
 import { AutomationsPageView } from "./automations-page-view";
 import { AutomationsSavedViews } from "./automations-saved-views";
 
@@ -107,7 +108,7 @@ export const Loading: Story = {
   },
   play: async ({ canvas }) => {
     const loadingRegion = canvas.getByLabelText("Loading automations");
-    await expect(loadingRegion.children).toHaveLength(5);
+    await expect(loadingRegion.children).toHaveLength(3);
   },
 };
 
@@ -297,5 +298,20 @@ export const ProjectScoped: Story = {
       "href",
       "/org/acme/projects/project-1/automations/create",
     );
+  },
+};
+
+/** What shows while the page loads stays where it is once the data is there. */
+export const LoadsWithoutJumps: Story = {
+  render: (args) => (
+    <LoadsInPlace>
+      {(isLoading) => <AutomationsPageView {...args} {...(isLoading ? Loading.args : null)} />}
+    </LoadsInPlace>
+  ),
+  play: async ({ canvasElement }) => {
+    await expectToLoadInPlace(canvasElement, {
+      selectors: ["h1", "h2", "input", "a[href*=create]"],
+      loadedText: "Release localisation check",
+    });
   },
 };

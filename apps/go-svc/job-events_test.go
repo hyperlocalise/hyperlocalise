@@ -99,6 +99,30 @@ func TestOrgJobEvents(t *testing.T) {
 		require.Equal(t, map[string]any{"field": "title"}, events[1]["payload"])
 	})
 
+	t.Run("names the people and teams of assignee changes", func(t *testing.T) {
+		f := newProjectJobsFixture(t, "admin")
+		other := testenv.Seed(t, testenv.Options{Role: "admin", WithProject: true})
+		jobID := mustProjectJob(t, f.scope, projectJobSeed{jobType: "file"})
+		_, err := f.scope.Pool.Exec(t.Context(), `update users set first_name = 'Linh', last_name = 'Tran' where id = $1`, f.scope.UserID)
+		require.NoError(t, err)
+		team := func(scope *testenv.Scope, name string) (id string) {
+			require.NoError(t, scope.Pool.QueryRow(t.Context(), `insert into teams (organization_id, name, slug)
+                values ($1, $2, $3) returning id::text`, scope.OrganizationID, name, uuid.NewString()).Scan(&id))
+			return id
+		}
+		ours, theirs := team(f.scope, "German"), team(other, "Not ours")
+		mustJobEvent(t, f.scope, jobID, jobDetailsChangedEvent, "", `{"field":"assignee",
+            "from":{"kind":"audience","teamIds":["`+ours+`","`+theirs+`"]},
+            "to":{"kind":"user","userId":"`+f.scope.UserID+`"}}`, time.Now())
+
+		var body struct {
+			Names jobEventNames `json:"names"`
+		}
+		require.NoError(t, json.Unmarshal(f.get(t, "/jobs/"+jobID+"/events?include=details").Body.Bytes(), &body))
+		require.Equal(t, map[string]string{f.scope.UserID: "Linh Tran"}, body.Names.Users)
+		require.Equal(t, map[string]string{ours: "German"}, body.Names.Teams, "a team of another workspace is not named")
+	})
+
 	t.Run("hides jobs the actor cannot read", func(t *testing.T) {
 		f := newProjectJobsFixture(t, "admin")
 		other := testenv.Seed(t, testenv.Options{Role: "admin", WithProject: true})

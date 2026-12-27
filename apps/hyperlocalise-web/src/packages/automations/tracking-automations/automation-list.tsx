@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useLoadingRows } from "@/lib/primitives/last-visit/use-last-visit";
 import { NoValue } from "@/components/ui/no-value";
 import { Fragment } from "react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
@@ -57,7 +58,7 @@ const STATUS_KINDS: Record<AutomationStatus, StatusKind> = {
   draft: "queued",
 };
 
-function AutomationListSkeleton({ showProject }: { showProject: boolean }) {
+function AutomationListSkeleton({ showProject, rows }: { showProject: boolean; rows: number }) {
   const intl = useIntl();
   const gridClass = showProject
     ? AUTOMATION_LIST_GRID_WITH_PROJECT_CLASS
@@ -69,7 +70,7 @@ function AutomationListSkeleton({ showProject }: { showProject: boolean }) {
       aria-busy="true"
       aria-label={intl.formatMessage(messages.loadingAutomations)}
     >
-      {Array.from({ length: 5 }).map((_, index) => (
+      {Array.from({ length: rows }).map((_, index) => (
         <div
           key={index}
           className={`${gridClass} border-b border-border px-4 py-4 last:border-b-0`}
@@ -205,6 +206,10 @@ export function AutomationList({
   now?: number;
 }) {
   const intl = useIntl();
+  const loadingRows = useLoadingRows(
+    showProject ? "automations" : "project-automations",
+    isLoading || error ? null : automations.length,
+  );
   const gridClass = showProject
     ? AUTOMATION_LIST_GRID_WITH_PROJECT_CLASS
     : AUTOMATION_LIST_GRID_CLASS;
@@ -233,7 +238,7 @@ export function AutomationList({
         </Text>
       </div>
       {isLoading ? (
-        <AutomationListSkeleton showProject={showProject} />
+        <AutomationListSkeleton showProject={showProject} rows={loadingRows} />
       ) : error ? (
         <Box display="flex" flexDirection="column" spacing="0.5u" paddingX="2u" paddingY="5u">
           <TypographyP tone="critical" size="small" weight="medium">

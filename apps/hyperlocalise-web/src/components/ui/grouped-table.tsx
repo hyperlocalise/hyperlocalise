@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { createElement, Fragment, useState, type ReactNode } from "react";
+import { createElement, Fragment, useMemo, useState, type ReactNode } from "react";
 import { CaretDownIcon, ArrowRightIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -21,6 +21,7 @@ import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import {
   Table,
   TableBody,
@@ -32,11 +33,22 @@ import {
   TableStateRow,
   type TableAlign,
   type TableColumnWidth,
+  type TableLoadingColumn,
 } from "@/components/ui/table";
 import { cn } from "@/lib/primitives/cn";
 
 import { NoValue } from "./no-value";
 import { groupedTableMessages as messages } from "./grouped-table.messages";
+import { TableColumnHead, useTableColumnControls } from "./table-column-head";
+import {
+  DEFAULT_TABLE_COLUMN_LAYOUT,
+  sortRowsBy,
+  type TableColumnKind,
+  type TableColumnLayout,
+  type TableSort,
+  type TableSortValue,
+} from "./table-column-layout";
+import { TableRowSizeProvider, type TableLayoutState } from "./use-table-layout";
 
 export type GroupedTableQuery = {
   isLoading: boolean;
@@ -82,6 +94,26 @@ export type GroupedTableColumn<T> = {
   numeric?: boolean;
   /** Marks the column that names the row; it reads in the foreground color. */
   primary?: boolean;
+  /** How the cell looks while the rows load. Defaults to a line of text. */
+  loadingShape?: TableLoadingColumn["loadingShape"];
+  /** A column of buttons. It stays last, and people can't move, hide or resize it. */
+  actions?: boolean;
+  /** The label as plain text, for menus and screen readers. Needed when `label` isn't a string. */
+  name?: string;
+  /** What the column holds, which decides how it sorts. Defaults to `number` when `numeric`. */
+  kind?: TableColumnKind;
+  /**
+   * What to sort the rows by. A list only sorts in the browser once every row has loaded, so a list
+   * that loads in parts needs `serverSort`.
+   */
+  sortValue?: (item: T) => TableSortValue;
+};
+
+/** Sorting that the server does. Only the columns in `columnIds` sort. */
+export type GroupedTableServerSort = {
+  columnIds: readonly string[];
+  sort: TableSort | null;
+  onSortChange: (sort: TableSort | null) => void;
 };
 
 /** Content for a state row: loading, first-use empty, no results, or a recoverable error. */
@@ -123,14 +155,47 @@ const COLUMN_REM = {
   wide: 14,
 } as const satisfies Record<Exclude<GroupedTableWidth, "fill">, number>;
 
+/** The room for a column that fills what the others leave, in rem. */
+const FILL_REM = 8;
+const NAME_REM = 12;
+/** Beside its name, a row can show its second line. */
+const CONTROLLED_NAME_REM = 18;
+
 /**
  * A fixed layout gives a `fill` column only what the others leave, down to nothing. So the table
  * is at least as wide as its fixed columns and readable room for the rest.
  */
 function minWidthRem<T>(columns: readonly GroupedTableColumn<T>[]) {
   return columns.reduce((total, { width = "fill", primary }) => {
-    return total + (width === "fill" ? (primary ? 12 : 8) : COLUMN_REM[width]);
+    return total + (width === "fill" ? (primary ? NAME_REM : FILL_REM) : COLUMN_REM[width]);
   }, 0);
+}
+
+/** The width of each column that people can resize, in rem. */
+function controlledWidths<T>(
+  columns: readonly GroupedTableColumn<T>[],
+  widths: TableColumnLayout["widths"],
+) {
+  const rems = columns.map(({ id, width = "fill", primary }) =>
+    widths[id] !== undefined
+      ? widths[id] / 16
+      : width === "fill"
+        ? primary
+          ? CONTROLLED_NAME_REM
+          : FILL_REM
+        : COLUMN_REM[width],
+  );
+  // The name takes the room that is left, until somebody resizes a column.
+  const nameFills = columns.some(({ id, primary }) => primary && widths[id] === undefined);
+  return {
+    total: rems.reduce((sum, rem) => sum + rem, 0),
+    columns: columns.map(({ id, primary, actions }, index) => ({
+      id,
+      rem: (primary && nameFills) || (actions && !nameFills) ? undefined : rems[index],
+    })),
+    /** Nothing takes the room that is left, so an empty column does. */
+    needsFiller: !nameFills && !columns.some(({ actions }) => actions),
+  };
 }
 
 function isMissingCellValue(value: ReactNode) {
@@ -140,7 +205,8 @@ function isMissingCellValue(value: ReactNode) {
 /**
  * One table for each group of records, with a heading that opens and closes it. Each group loads,
  * fails, runs empty and loads more on its own, and all of them share their columns. On phones each
- * row stacks its values under its name.
+ * row stacks its values under its name. With `table`, people can sort, resize, move and hide the
+ * columns, and pick the row size: put a `TableColumnsMenu` above the list too.
  */
 export function GroupedTable<T>({
   ariaLabel,
@@ -150,6 +216,9 @@ export function GroupedTable<T>({
   rowFailure,
   isNewRow,
   showGroupHeaders = true,
+  table,
+  serverSort,
+  loadingRows,
 }: {
   ariaLabel: string;
   columns: readonly GroupedTableColumn<T>[];
@@ -160,16 +229,52 @@ export function GroupedTable<T>({
   /** Tints a row that people just added, while its name says "Added". */
   isNewRow?: (item: T) => boolean;
   showGroupHeaders?: boolean;
+  /** From `useTableLayout`, for a list on a page. Leave it out for a small table in a dialog. */
+  table?: TableLayoutState;
+  serverSort?: GroupedTableServerSort;
+  /** Rows to hold while a group loads, from `useLoadingRows`. */
+  loadingRows?: number;
 }) {
+  const intl = useIntl();
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
-  const columnCount = columns.length;
+  const controlled = useMemo(
+    () => columns.map((column) => ({ ...column, kind: column.kind ?? defaultKind(column) })),
+    [columns],
+  );
+  // Part of a list can't be sorted here: the rows that come later may belong above these.
+  const isPartial = groups.some((group) => group.hasMore);
+  const canSort = (column: GroupedTableColumn<T>) =>
+    serverSort
+      ? serverSort.columnIds.includes(column.id)
+      : column.sortValue !== undefined && !isPartial;
+  const localSort = table && !serverSort && !isPartial ? table.sort : null;
+  const controls = useTableColumnControls({
+    columns: controlled,
+    layout: table?.layout ?? DEFAULT_TABLE_COLUMN_LAYOUT,
+    onLayoutChange: (change) => table?.onLayoutChange(change),
+    sort: serverSort ? serverSort.sort : localSort,
+    onSortChange: (sort) =>
+      serverSort ? serverSort.onSortChange(sort) : table?.onSortChange(sort),
+  });
+  const shown = table ? controls.shown : columns;
+  const columnCount = shown.length;
+  const widths = table ? controlledWidths(shown, table.layout.widths) : null;
+  // A controlled table has its widths on the columns.
+  const shownShapes = table ? shown.map((column) => ({ ...column, width: undefined })) : shown;
+  const sortValue = localSort
+    ? columns.find((column) => column.id === localSort.columnId)?.sortValue
+    : undefined;
 
-  return (
+  const list = (
     <Rows spacing="1.5u">
       {groups.map((group, groupIndex) => {
         const isCollapsed = showGroupHeaders && (collapsed[group.id] ?? false);
         const tableLabel = groupIndex === 0 ? ariaLabel : group.title;
-        const hasItems = group.items.length > 0;
+        const items =
+          localSort && sortValue
+            ? sortRowsBy(group.items, sortValue, localSort.descending, intl.locale)
+            : group.items;
+        const hasItems = items.length > 0;
         const showRows = hasItems && (group.query.isSuccess || group.query.isError);
         const showEmpty = group.query.isSuccess && !hasItems;
         const emptyContent: GroupedTableStateContent =
@@ -240,41 +345,71 @@ export function GroupedTable<T>({
             {isCollapsed ? null : (
               <Table
                 layout="fixed"
-                minWidth={{ rem: minWidthRem(columns) }}
+                density={
+                  table ? (table.rowSize === "compact" ? "one-line" : "two-lines") : undefined
+                }
+                minWidth={{ rem: widths?.total ?? minWidthRem(columns) }}
+                stickyFirstColumn={table !== undefined}
+                stickyOn="above-phones"
+                surface="card"
                 stackBelow="small"
                 rowHover
                 busy={group.query.isLoading || group.isLoadingMore}
                 aria-label={tableLabel}
               >
-                <TableHeader>
-                  <TableRow>
-                    {columns.map((column) => (
-                      <TableHead
-                        key={column.id}
-                        align={column.align}
-                        numeric={column.numeric}
-                        width={column.width}
-                        hideLabel={column.hideLabel}
-                      >
-                        {column.label}
-                      </TableHead>
+                {widths ? (
+                  <colgroup className="max-sm:hidden">
+                    {widths.columns.map(({ id, rem }) => (
+                      <col
+                        key={id}
+                        style={rem === undefined ? undefined : { width: `${rem}rem` }}
+                      />
                     ))}
+                    {widths.needsFiller ? <col /> : null}
+                  </colgroup>
+                ) : null}
+                <TableHeader background={table ? "muted" : "none"}>
+                  <TableRow>
+                    {shown.map((column) =>
+                      table && !column.actions ? (
+                        <TableColumnHead
+                          key={column.id}
+                          column={column}
+                          controls={controls}
+                          sortable={canSort(column)}
+                        />
+                      ) : (
+                        <TableHead
+                          key={column.id}
+                          align={column.align}
+                          numeric={column.numeric}
+                          width={table ? undefined : column.width}
+                          hideLabel={column.hideLabel}
+                          alignY={table ? "middle" : undefined}
+                        >
+                          {column.label}
+                        </TableHead>
+                      ),
+                    )}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {group.query.isLoading ? <TableLoadingRows columns={columns} /> : null}
+                  {group.query.isLoading ? (
+                    <TableLoadingRows columns={shownShapes} rows={loadingRows} />
+                  ) : null}
                   {showEmpty ? <TableStateRow colSpan={columnCount} {...emptyContent} /> : null}
                   {showRows
-                    ? group.items.map((item) => {
+                    ? items.map((item) => {
                         const failure = rowFailure?.(item);
                         return (
                           <Fragment key={getRowId(item)}>
                             <TableRow flash={isNewRow?.(item)}>
-                              {columns.map((column) => (
+                              {shown.map((column) => (
                                 <GroupedTableCell
                                   key={column.id}
                                   column={column}
                                   value={column.cell(item)}
+                                  controlled={table !== undefined}
                                 />
                               ))}
                             </TableRow>
@@ -320,14 +455,31 @@ export function GroupedTable<T>({
       })}
     </Rows>
   );
+
+  if (!table) return list;
+  return (
+    <TableRowSizeProvider value={table.rowSize}>
+      <div ref={controls.root}>
+        {list}
+        <VisuallyHidden aria-live="polite">{controls.announcement}</VisuallyHidden>
+      </div>
+    </TableRowSizeProvider>
+  );
+}
+
+function defaultKind<T>({ numeric }: GroupedTableColumn<T>): TableColumnKind {
+  return numeric ? "number" : "text";
 }
 
 function GroupedTableCell<T>({
   column,
   value,
+  controlled,
 }: {
   column: GroupedTableColumn<T>;
   value: ReactNode;
+  /** The table sets the widths, and can fit a column to what its cells hold. */
+  controlled: boolean;
 }) {
   const truncate = (column.overflow ?? "truncate") === "truncate";
 
@@ -335,13 +487,16 @@ function GroupedTableCell<T>({
     <TableCell
       align={column.align}
       numeric={column.numeric}
-      width={column.width}
+      width={controlled ? undefined : column.width}
       tone={column.primary ? "content" : "subtle"}
       weight={column.primary ? "medium" : undefined}
       // Shown beside the value on phones. A name or a menu needs none.
       label={column.primary || column.hideLabel ? undefined : column.label}
     >
-      <div className={cn("min-w-0", truncate ? "truncate" : "break-words")}>
+      <div
+        data-column-content={controlled ? column.id : undefined}
+        className={cn("min-w-0", truncate ? "truncate" : "break-words")}
+      >
         {isMissingCellValue(value) ? <NoValue /> : value}
       </div>
     </TableCell>

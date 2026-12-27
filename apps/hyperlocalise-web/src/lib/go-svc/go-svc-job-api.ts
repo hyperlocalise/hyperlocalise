@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { JobEventRecord } from "@/lib/job-events/job-events-contract";
+import type { JobEventNames, JobEventRecord } from "@/lib/job-events/job-events-contract";
 
 import type { Person } from "@/components/ui/person-avatar";
 import type {
@@ -483,7 +483,7 @@ export class GoSvcJobApi {
     options: GoSvcRequestOptions & { includeDetails?: boolean } = {},
   ) {
     const { includeDetails, ...requestOptions } = options;
-    return this.request.json<{ events: JobEventRecord[] }>(
+    return this.request.json<{ events: JobEventRecord[]; names?: JobEventNames }>(
       orgPath(organizationSlug, "jobs", jobId, "events"),
       { ...(includeDetails ? { query: { include: "details" } } : {}), ...requestOptions },
     );

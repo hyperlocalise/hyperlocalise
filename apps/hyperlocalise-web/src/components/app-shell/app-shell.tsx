@@ -153,6 +153,7 @@ export async function AppShell({
       canWriteProjects={hasCapability(auth.membership.role, "projects:write")}
       canManageGuidelines={hasCapability(auth.membership.role, "workspace:update")}
       capabilities={auth.capabilities}
+      role={auth.membership.role}
       canAskAgentInQueries={
         queryAgentReplies && workspaceFeatureFlags.aiFeatures && !workspaceFeatureFlags.aiDisabled
       }

@@ -12,10 +12,10 @@ go_library(
     visibility = ["//visibility:public"],
     deps = [
         "//pkg/hyperlocaliseapi",
+        "//third_party/yaml.v3:yaml_v3",
         "@com_github_invopop_jsonschema//:jsonschema",
         "@com_github_masterminds_semver_v3//:semver",
         "@com_github_tidwall_jsonc//:jsonc",
-        "@in_gopkg_yaml_v3//:yaml_v3",
     ],
 )
 

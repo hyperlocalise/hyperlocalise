@@ -322,6 +322,18 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Example: the In A Table story in [`estimate.stories.tsx`](apps/hyperlocalise-web/src/components/ui/estimate.stories.tsx).
   <!-- 2026-12-25: "Work on measured or estimated design language", then chose "A. Sign on the number" from three mock-ups (HL-2482) -->
 
+- **Every list on a page is the same table. A row is one line of 36px, with the second line beside the name, so people see more at once. Each person can switch every list to two lines of 56px.** Use [`GroupedTable`](apps/hyperlocalise-web/src/components/ui/grouped-table.tsx) with `useTableLayout` and a [`TableColumnsMenu`](apps/hyperlocalise-web/src/components/ui/table-columns-menu.tsx), and [`RowName`](apps/hyperlocalise-web/src/components/ui/row-name.tsx) for the first column.
+  - **Order:** checkbox, name, status, where it belongs (source, project, languages), people, numbers, dates, then the row's buttons. People can move every column but the name.
+  - **Sort:** press a heading to sort, again to turn it around, and once more for the list's own order. Words start with A, numbers with the largest, dates with the newest, statuses with what needs work. Rows without a value come last both ways. A list that loads in parts sorts on the server, or its headings don't sort.
+  - **Width:** drag the edge of a heading, double-click it to fit, or press Alt with an arrow key. The other columns keep their width, and the name stays in place when the list slides sideways.
+  - **Align:** numbers to the end, everything else to the start, dates too.
+  - **What is wrong with a row** is its second line, with `RowProblem`. It takes the place of the usual second line.
+
+  Why: rows were between 46 and 89px high, only one list sorted by its headings, and the same column sat in a different place in each list.
+  Not for: a small table in a dialog or on a settings page. It has the same look, without `table`, so no menus on its headings. On phones rows stack, as [Small screens](#small-screens) says.
+  Example: the People Set It Up story in [`grouped-table.stories.tsx`](apps/hyperlocalise-web/src/components/ui/grouped-table.stories.tsx).
+  <!-- 2026-12-27: "Do all 4 separately" about four suggested design languages, then chose "A. One line" from a working mock-up (HL-2625) -->
+
 - **AI work says what it costs beside the button that starts it, with what is left: "~$1.86 · $14.30 AI credit left" and a bar. Give a `FormDialog` the `aiCost`, or put an [`AiCostLine`](apps/hyperlocalise-web/src/components/ui/ai-cost.tsx) beside another button.**
 
   | Before it runs                         | The line says                        | The button                                                       |
@@ -512,6 +524,14 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Example: [`image-text-list.tsx`](apps/hyperlocalise-web/src/packages/content-editor/editing-images/image-text-list.tsx) and [`video-text-list.tsx`](apps/hyperlocalise-web/src/packages/content-editor/editing-videos/video-text-list.tsx).
   <!-- 2026-12-25: picked "List beside" over "On the picture" and "Rows below" in a prototype for images, and over "Timeline" and "Scene by scene" for videos; the quote is from 2026-12-24 -->
 
+- **Sound looks the same everywhere: the original above a line and its translation below it, on one time scale ([`SoundWave`](apps/hyperlocalise-web/src/components/ui/sound-wave.tsx)). The original is grey and the translation has its speaker's color. What people hear is strong and the other is pale. Amber is what is still heard after the original has ended, with the length in words beside it. A sound on its own is on both sides of the line.**
+  Why: translators check whether the new speech starts, pauses and ends with the original, and two waves on one line show that before they press Play.
+  - Nothing starts by itself, and one sound plays at a time. Changing the language keeps the moment and goes on playing. Holding S gives the original.
+  - Times are `mediaTime`: 0:12.3 in editors and 0:12 elsewhere. Waves, marks and times run left to right in right-to-left languages too.
+  - Every wave that people can move through is a slider, so the arrow keys work and screen readers say the time.
+  Example: [`video-timeline.tsx`](apps/hyperlocalise-web/src/packages/content-editor/editing-videos/video-timeline.tsx).
+  <!-- 2026-12-27: picked "A. Mirror" over two tracks and length bars in a prototype -->
+
 - **List and editor screens with views, filters, and display controls always compose `ViewToolbar` (`apps/hyperlocalise-web/src/components/ui/view-toolbar.tsx`) instead of building per-screen header bars.**
   Why: keeps view switching, saved views, filtering, and display options consistent across workspace screens.
 - **A list has one Filter button and one menu, never a filter dialog. The menu starts with a search over fields and values, then the fields people use every day, a line, and the rest (`secondary` on a category). A value applies as soon as it is picked.**
@@ -611,6 +631,15 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Why: "is it stuck?" is the question a spinner cannot answer, and a bar that lies once is not believed again.
   Example: [`operation-progress.stories.tsx`](apps/hyperlocalise-web/src/components/ui/operation-progress.stories.tsx).
   <!-- 2026-12-22: "it's just a simple loading, can we have a pattern to show progress", then "i mean progress pattern for bulk or slow loading" -->
+
+- **A page has one loading state, its own: its real title, buttons and filters, with `Skeleton` only where the data goes. Nothing on it moves when the data arrives.**
+  When someone moves to a page inside the app, `loading.tsx` shows the page itself in that state ([`EarlyPage`](<apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/_components/early-page.tsx>)), not a drawing of some other page. Add a new top-level or project page there, with what each role may do from `pageAccess`. A page that needs more from the server than the role and the plan keeps the general skeleton.
+  Leave the room that the data will take: a control shows without its count until the count is known, a list shows as many rows as last time ([`useLoadingRows`](apps/hyperlocalise-web/src/lib/primitives/last-visit/use-last-visit.ts)), and a section that only sometimes shows leaves the height it had on the last visit.
+  Skeletons stay hidden for the first 200 ms of a page, so a page that is ready soon doesn't flash grey.
+  Test: a `LoadsWithoutJumps` story with [`expectToLoadInPlace`](apps/hyperlocalise-web/src/lib/primitives/loads-in-place/loads-in-place.tsx), which fails when something moves by more than 2 px.
+  Why: two or three skeletons after each other, each in another shape, feel slower than the wait itself, and people press the wrong thing when a page jumps.
+  Example: [`projects-page-view.tsx`](apps/hyperlocalise-web/src/packages/projects/tracking-projects/projects-page-view.tsx).
+  <!-- 2026-12-27: "the skeleton doesn't match the layout causing layout shift and we have too many skeleton", then chose "Build all three steps" -->
 
 - **The rainbow means an agent is working right now, and nothing else. Use [`AgentLoader`](apps/hyperlocalise-web/src/components/ui/agent-progress.tsx) as the row's icon and `AgentProgress` as its bar. Both stop the moment the agent finishes, fails, waits for someone or can no longer be reached.** The unicorn moves only when a real count arrives. In a list, give it to the first three rows at work and pass `unicorn={false}` to the rest.
   Why: one signal that only agents use can be read at a glance, and it stops meaning anything once other loading borrows it.

@@ -504,6 +504,16 @@ function withLfLineBreaks(text: string) {
   return text.replace(/\r\n?/g, "\n");
 }
 
+type UpsertedKeys = {
+  imported: number;
+  updated: number;
+  /** New keys that the file itself has, so without the plural forms only target languages use. */
+  added: number;
+  /** Such keys whose source text changed. */
+  changedKeyIds: string[];
+  clashes: SourceFileSyncClash[];
+};
+
 export class ProjectTranslationService extends ProjectServiceBase {
   constructor(database: typeof db = db) {
     super(database, "projects.translations");
@@ -583,7 +593,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
       syncActor?: SyncChangeActor;
     },
     database: DatabaseClient = this.database,
-  ): Promise<{ imported: number; updated: number; clashes: SourceFileSyncClash[] }> {
+  ): Promise<UpsertedKeys> {
     // A savepoint when `database` is already the ingest's transaction.
     return database.transaction(async (tx) => {
       const syncActor = input.syncActor ?? { actorKind: "system" };
@@ -597,10 +607,12 @@ export class ProjectTranslationService extends ProjectServiceBase {
       syncActor: SyncChangeActor;
     },
     database: DatabaseTransaction,
-  ): Promise<{ imported: number; updated: number; clashes: SourceFileSyncClash[] }> {
+  ): Promise<UpsertedKeys> {
     if (input.entries.length > PROJECT_TRANSLATION_WRITE_BATCH_SIZE) {
       let imported = 0;
       let updated = 0;
+      let added = 0;
+      const changedKeyIds: string[] = [];
       const clashes: SourceFileSyncClash[] = [];
       for (const entries of chunkItems(input.entries, PROJECT_TRANSLATION_WRITE_BATCH_SIZE)) {
         const result = await this.upsertKeyBatchesFromEntries(
@@ -612,9 +624,11 @@ export class ProjectTranslationService extends ProjectServiceBase {
         );
         imported += result.imported;
         updated += result.updated;
+        added += result.added;
+        changedKeyIds.push(...result.changedKeyIds);
         clashes.push(...result.clashes);
       }
-      return { imported, updated, clashes };
+      return { imported, updated, added, changedKeyIds, clashes };
     }
     const entries = input.entries
       .map((entry) => ({
@@ -636,7 +650,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
       );
 
     if (entries.length === 0) {
-      return { imported: 0, updated: 0, clashes: [] };
+      return { imported: 0, updated: 0, added: 0, changedKeyIds: [], clashes: [] };
     }
 
     const [sourceFile] = await database
@@ -679,11 +693,14 @@ export class ProjectTranslationService extends ProjectServiceBase {
           ? withLfLineBreaks(before) === withLfLineBreaks(after)
           : withLfLineBreaks(before).trim() === withLfLineBreaks(after).trim();
     let updated = 0;
+    let added = 0;
+    const changedKeyIds: string[] = [];
     const sourceChangedKeyIds: string[] = [];
     const clashes: SourceFileSyncClash[] = [];
     const rows = entries.map((entry) => {
       const row = existingByKey.get(entry.key);
       if (!row) {
+        if (!entry.pluralTargetOnly) added += 1;
         return { ...entry, importedSourceText: entry.sourceText, keepsChangedVersion: false };
       }
       updated += 1;
@@ -700,6 +717,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
       const sourceUnchanged = sameSource(row.sourceText, decision.text);
       if (!sourceUnchanged) {
         sourceChangedKeyIds.push(row.id);
+        if (!entry.pluralTargetOnly) changedKeyIds.push(row.id);
       }
       return {
         ...entry,
@@ -805,7 +823,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
       "upserted project translation keys",
     );
 
-    return { imported, updated, clashes };
+    return { imported, updated, added, changedKeyIds, clashes };
   }
 
   async setKeyMaxLength(input: {

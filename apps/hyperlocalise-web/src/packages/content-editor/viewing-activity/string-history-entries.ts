@@ -25,7 +25,7 @@ import type { SavedVersion } from "./saved-version";
 export const SAVES_TOGETHER_MS = 5 * 60 * 1000;
 
 /** An approval's event is written just after its version, in a request of its own. */
-const SAME_ACTION_MS = 10_000;
+export const SAME_ACTION_MS = 10_000;
 
 const UNDO_OPERATION_PREFIX = "undo:";
 

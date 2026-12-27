@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { act, cleanup, render } from "@testing-library/react";
+import { act, cleanup, render, renderHook } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -36,7 +36,7 @@ vi.mock("react", async (importOriginal) => {
   };
 });
 
-import { PageTransition } from "./page-transition";
+import { PageTransition, useIsJustOpened } from "./page-transition";
 
 const PROJECTS = "/en/org/acme/projects";
 const EDITOR = "/en/org/acme/projects/p1/files/content-editor";
@@ -69,5 +69,27 @@ describe("PageTransition", () => {
   ])("does not fade for %s", (_, from, to) => {
     open(from, to);
     expect(committed).not.toContain("page-fade");
+  });
+});
+
+describe("useIsJustOpened", () => {
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+  });
+
+  it("is true for the first moment of a new address only", () => {
+    vi.useFakeTimers();
+    pathnameMock.mockReturnValue(PROJECTS);
+    const { result, rerender } = renderHook(() => useIsJustOpened());
+    expect(result.current).toBe(false);
+
+    pathnameMock.mockReturnValue("/en/org/acme/issues");
+    rerender();
+    expect(result.current).toBe(true);
+    act(() => {
+      vi.advanceTimersByTime(200);
+    });
+    expect(result.current).toBe(false);
   });
 });

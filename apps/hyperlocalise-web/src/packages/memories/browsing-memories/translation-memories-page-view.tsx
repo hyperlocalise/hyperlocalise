@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useLoadingRows } from "@/lib/primitives/last-visit/use-last-visit";
 import { FileDropArea, FileRow } from "@/components/ui/file-drop-area";
 import { PlusIcon, UploadSimpleIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
@@ -30,6 +31,8 @@ import {
 } from "@/lib/memory/interchange-formats";
 
 import { GroupedTable } from "@/components/ui/grouped-table";
+import { TableColumnsMenu } from "@/components/ui/table-columns-menu";
+import { useTableLayout } from "@/components/ui/use-table-layout";
 import { PageShell } from "@/components/ui/page-shell";
 import {
   MemoryLibraryActiveFilters,
@@ -143,12 +146,17 @@ export function TranslationMemoriesPageView({
   isDeleted?: (memoryId: string) => boolean;
 }) {
   const intl = useIntl();
+  const loadingRows = useLoadingRows(
+    "translation-memories",
+    query.isSuccess ? memories.length : null,
+  );
   const columns = useTranslationMemoriesTableColumns(links, {
     onRename: onRenameMemory,
     onDelete: onDeleteMemory,
     markAt,
     isDeleted,
   });
+  const table = useTableLayout("translation-memories");
   const filterOptions: MemoryLibraryFilterOptions = {
     filters,
     onChange: onFiltersChange,
@@ -234,7 +242,14 @@ export function TranslationMemoriesPageView({
             ? intl.formatMessage(memoryLibraryFiltersMessages.matchCount, { count: matchCount })
             : undefined
         }
-        filters={<MemoryLibraryFilterMenu {...filterOptions} />}
+        filters={
+          <>
+            <MemoryLibraryFilterMenu {...filterOptions} />
+            {showNoFilterMatches || showFirstRunExplainer ? null : (
+              <TableColumnsMenu columns={columns} table={table} />
+            )}
+          </>
+        }
       />
       <MemoryLibraryActiveFilters {...filterOptions} />
 
@@ -284,8 +299,10 @@ export function TranslationMemoriesPageView({
         <GroupedTable
           ariaLabel={intl.formatMessage(translationMemoriesPageViewMessages.pageTitle)}
           columns={columns}
+          table={table}
           getRowId={(memory) => memory.id}
           showGroupHeaders={false}
+          loadingRows={loadingRows}
           groups={[
             {
               id: "memories",

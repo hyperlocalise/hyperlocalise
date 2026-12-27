@@ -26,6 +26,8 @@ import {
   type GroupedTableStateContent,
   type GroupedTableQuery,
 } from "@/components/ui/grouped-table";
+import { RelativeTime } from "@/components/ui/relative-time";
+import type { TableLayoutState } from "@/components/ui/use-table-layout";
 import { LanguageList } from "@/components/ui/language";
 import { ResourceIdentity } from "@/packages/projects/choosing-project-icons/resource-identity";
 import type { DictionaryLinkRenderer, DictionaryListRow } from "../dictionary-list";
@@ -63,7 +65,6 @@ function OverflowChips({
       tagName="span"
       spacing="1u"
       alignY="center"
-      wrap="wrap"
       constrainChildren={false}
       width="auto"
       minWidth="0"
@@ -95,36 +96,20 @@ function OverflowChips({
   );
 }
 
-export function DictionariesTable({
-  renderDictionaryLink,
-  dictionaries,
-  query,
-  emptyTitle,
-  emptyDescription,
-  noResults,
-  count,
-  hasMore,
-  isLoadingMore,
-  onLoadMore,
-}: {
-  renderDictionaryLink: DictionaryLinkRenderer;
-  dictionaries: DictionaryListRow[];
-  query: GroupedTableQuery;
-  emptyTitle: string;
-  emptyDescription: string;
-  noResults?: GroupedTableStateContent;
-  count: number;
-  hasMore?: boolean;
-  isLoadingMore?: boolean;
-  onLoadMore?: () => void;
-}) {
+const DICTIONARY_STATUS_ORDER = ["draft", "active", "archived"] as const;
+
+export function useDictionariesTableColumns(
+  renderDictionaryLink: DictionaryLinkRenderer,
+): GroupedTableColumn<DictionaryListRow>[] {
   const intl = useIntl();
-  const title = intl.formatMessage(dictionariesTableMessages.sectionLabel);
-  const columns: GroupedTableColumn<DictionaryListRow>[] = [
+
+  return [
     {
       id: "name",
       label: intl.formatMessage(dictionariesTableMessages.nameColumn),
       primary: true,
+      sortValue: (dictionary) => dictionary.name,
+      loadingShape: "identity",
       cell: (dictionary) => (
         <ResourceIdentity
           id={dictionary.id}
@@ -135,15 +120,18 @@ export function DictionariesTable({
       ),
     },
     {
-      id: "words",
-      label: intl.formatMessage(dictionariesTableMessages.wordsColumn),
-      numeric: true,
+      id: "status",
+      label: intl.formatMessage(dictionariesTableMessages.statusColumn),
+      kind: "status",
       width: "narrow",
-      cell: (dictionary) => intl.formatNumber(dictionary.wordCount),
+      sortValue: (dictionary) => DICTIONARY_STATUS_ORDER.indexOf(dictionary.status),
+      cell: (dictionary) => <DictionaryStatusBadge status={dictionary.status} />,
     },
     {
       id: "locales",
       label: intl.formatMessage(dictionariesTableMessages.localesColumn),
+      width: "wide",
+      sortValue: (dictionary) => dictionary.locales?.length ?? 0,
       cell: (dictionary) => (
         <LanguageList
           locales={dictionary.locales ?? []}
@@ -156,6 +144,8 @@ export function DictionariesTable({
     {
       id: "projects",
       label: intl.formatMessage(dictionariesTableMessages.projectsColumn),
+      width: "wide",
+      sortValue: (dictionary) => dictionary.projects?.[0]?.projectName,
       cell: (dictionary) => (
         <OverflowChips
           values={(dictionary.projects ?? []).map((project) => project.projectName)}
@@ -171,17 +161,58 @@ export function DictionariesTable({
       ),
     },
     {
-      id: "status",
-      label: intl.formatMessage(dictionariesTableMessages.statusColumn),
+      id: "words",
+      label: intl.formatMessage(dictionariesTableMessages.wordsColumn),
+      numeric: true,
       width: "narrow",
-      cell: (dictionary) => <DictionaryStatusBadge status={dictionary.status} />,
+      sortValue: (dictionary) => dictionary.wordCount,
+      cell: (dictionary) => intl.formatNumber(dictionary.wordCount),
+    },
+    {
+      id: "updated",
+      label: intl.formatMessage(dictionariesTableMessages.updatedColumn),
+      kind: "date",
+      width: "compact",
+      sortValue: (dictionary) => Date.parse(dictionary.updatedAt),
+      cell: (dictionary) => <RelativeTime value={dictionary.updatedAt} />,
     },
   ];
+}
+
+/** The dictionaries, in the columns of `useDictionariesTableColumns`. */
+export function DictionariesTable({
+  columns,
+  table,
+  dictionaries,
+  query,
+  emptyTitle,
+  emptyDescription,
+  noResults,
+  count,
+  hasMore,
+  isLoadingMore,
+  onLoadMore,
+}: {
+  columns: GroupedTableColumn<DictionaryListRow>[];
+  table: TableLayoutState;
+  dictionaries: DictionaryListRow[];
+  query: GroupedTableQuery;
+  emptyTitle: string;
+  emptyDescription: string;
+  noResults?: GroupedTableStateContent;
+  count: number;
+  hasMore?: boolean;
+  isLoadingMore?: boolean;
+  onLoadMore?: () => void;
+}) {
+  const intl = useIntl();
+  const title = intl.formatMessage(dictionariesTableMessages.sectionLabel);
 
   return (
     <GroupedTable
       ariaLabel={title}
       columns={columns}
+      table={table}
       getRowId={(dictionary) => dictionary.id}
       showGroupHeaders={false}
       groups={[
