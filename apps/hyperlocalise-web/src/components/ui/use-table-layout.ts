@@ -107,6 +107,24 @@ export function applyTableSettings({
   }
 }
 
+/** Columns that something else keeps for a list for now, such as an open saved view. */
+export type LentTableLayout = {
+  layout: TableColumnLayout;
+  onLayoutChange: (layout: TableColumnLayout) => void;
+};
+
+const lent = new Map<string, LentTableLayout>();
+
+/**
+ * Shows these columns in the list instead of the person's usual ones, and sends changes there too.
+ * With null the usual ones are back. They are never overwritten.
+ */
+export function lendTableLayout(listId: string, layout: LentTableLayout | null) {
+  if (layout) lent.set(listId, layout);
+  else if (!lent.delete(listId)) return;
+  for (const listener of listeners) listener();
+}
+
 const layoutText = (layout: TableColumnLayout) =>
   isDefaultTableColumnLayout(layout) ? null : JSON.stringify(layout);
 
@@ -154,20 +172,45 @@ export type TableLayoutState = {
   onReset: () => void;
 };
 
-/** The columns of the list with this id, kept in this browser, and by the app with the person's account. */
+/** The columns that this person has set up for the list, also while a saved view shows its own. */
+export function useUsualTableLayout(listId: string): TableColumnLayout {
+  const [value] = useSaved(layoutKey(listId));
+  return useMemo(() => parseLayout(value), [value]);
+}
+
+/**
+ * The columns of the list with this id, kept in this browser, and by the app with the person's
+ * account. While a saved view is open they are the view's.
+ */
 export function useTableLayout(listId: string): TableLayoutState {
-  const [value, setValue] = useSaved(layoutKey(listId));
+  const [, setValue] = useSaved(layoutKey(listId));
+  const usual = useUsualTableLayout(listId);
+  const fromView = useSyncExternalStore(
+    subscribe,
+    () => lent.get(listId),
+    () => undefined,
+  );
   const [rowSize, onRowSizeChange] = useTableRowSizePreference();
   const [sort, onSortChange] = useState<TableSort | null>(null);
-  const layout = useMemo(() => parseLayout(value), [value]);
+  const layout = fromView?.layout ?? usual;
   const saveLayout = (next: TableColumnLayout) => {
+    const view = lent.get(listId);
+    if (view) {
+      view.onLayoutChange(next);
+      return;
+    }
     setValue(layoutText(next));
     announce({ layouts: { [listId]: next } });
   };
 
   return {
     layout,
-    onLayoutChange: (change) => saveLayout({ ...parseLayout(read(layoutKey(listId))), ...change }),
+    onLayoutChange: (change) =>
+      saveLayout({
+        // The latest, for two changes in one render.
+        ...(lent.get(listId)?.layout ?? parseLayout(read(layoutKey(listId)))),
+        ...change,
+      }),
     rowSize,
     onRowSizeChange,
     sort,

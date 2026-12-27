@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { observer } from "mobx-react-lite";
 import { useState } from "react";
 import { http, HttpResponse } from "msw";
 import { expect, fn, screen, waitFor, within } from "storybook/test";
@@ -22,7 +23,15 @@ import {
 } from "@/packages/custom-fields/defining-fields/custom-fields.fixture";
 import { useFieldTableFixture } from "@/packages/custom-fields/listing-by-fields/field-table.fixture";
 
+import { JOB_LIST_TABLE_ID } from "@/packages/jobs/tracking-jobs/job-list";
+import {
+  savedViewFixture,
+  useMemorySavedViewsSource,
+} from "@/packages/workspace/saving-views/saved-views.fixture";
+import { useSavedViews } from "@/packages/workspace/saving-views/use-saved-views";
+
 import { type JobRow } from "./job-row";
+import { jobsListViewFormat } from "./jobs-list-url-state";
 import { JobsPageStore } from "./jobs-page-store";
 import { JobsPageView } from "./jobs-page-view";
 
@@ -610,5 +619,56 @@ export const JobFields: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(await canvas.findByRole("radio", { name: "Table" }));
     await expect(await canvas.findByRole("columnheader", { name: "PO number" })).toBeVisible();
+  },
+};
+
+const JobsWithSavedViews = observer(function JobsWithSavedViews(
+  args: Parameters<typeof JobsPageView>[0],
+) {
+  const [pageStore] = useState(() => new JobsPageStore(undefined, new URLSearchParams()));
+  const savedViews = useSavedViews({
+    source: useMemorySavedViewsSource([
+      savedViewFixture({
+        id: "planning",
+        name: "Planning",
+        icon: { type: "icon", name: "calendar", color: "sky" },
+        state: {
+          status: "running",
+          columns: { order: ["due", "assignees"], widths: {}, hidden: ["updated", "project"] },
+        },
+      }),
+    ]),
+    format: jobsListViewFormat("workspace"),
+    state: pageStore.shownState,
+    onOpen: (state) => pageStore.openView(state),
+    tableId: JOB_LIST_TABLE_ID,
+  });
+  return <JobsPageView {...args} pageStore={pageStore} savedViews={savedViews} />;
+});
+
+/** A saved view has its own columns. The usual ones are back when it closes. */
+export const SavedViewWithColumns: Story = {
+  args: SelectedRows.args,
+  render: (args) => <JobsWithSavedViews {...args} />,
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const headings = () =>
+      [...canvasElement.querySelectorAll("thead th")].map((heading) => heading.textContent?.trim());
+    await canvas.findByRole("columnheader", { name: /Updated/ });
+    const usual = headings();
+
+    await userEvent.click(canvas.getByRole("button", { name: "Planning" }));
+    await waitFor(() =>
+      expect(canvas.queryByRole("columnheader", { name: /Updated/ })).not.toBeInTheDocument(),
+    );
+    await expect(headings().join()).toMatch(/Due.*Assigned to/);
+
+    // A change belongs to the view, which now offers to save it.
+    await userEvent.click(canvas.getByRole("button", { name: "Columns" }));
+    await userEvent.click(await screen.findByRole("menuitemcheckbox", { name: "Languages" }));
+    await userEvent.keyboard("{Escape}");
+    await expect(await canvas.findByRole("button", { name: /^Planning ?, changed$/ })).toBeVisible();
+
+    await userEvent.click(canvas.getByRole("button", { name: "Remove Status filter" }));
+    await waitFor(() => expect(headings()).toEqual(usual));
   },
 };

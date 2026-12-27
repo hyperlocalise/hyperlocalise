@@ -161,8 +161,10 @@ export function useJobListColumns({ showProject }: { showProject: boolean }): Jo
   return columns.filter(({ id }) => showProject || id !== "project");
 }
 
-/** The list keeps the same columns as the table of jobs. */
-export const useJobListLayout = () => useTableLayout("jobs");
+/** The list keeps the same columns as the table of jobs with their fields (`useFieldTable`). */
+export const JOB_LIST_TABLE_ID = "jobs";
+
+export const useJobListLayout = () => useTableLayout(JOB_LIST_TABLE_ID);
 
 function JobStatusBadge({ job }: { job: TrackedJob }) {
   const intl = useIntl();
