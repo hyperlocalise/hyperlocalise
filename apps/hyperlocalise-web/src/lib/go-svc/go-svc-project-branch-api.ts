@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import type { GoSvcRequestOptions } from "./go-svc-client.types";
+import { runOperation } from "./go-svc-operation";
 import { orgPath, type GoSvcRequest } from "./go-svc-request";
 
 /** A version branch of a native project, as go-svc returns it. */
@@ -58,6 +59,21 @@ export type ProjectBranchMergeChange = {
   conflictedTranslations: ProjectBranchMergeTranslation[];
 };
 
+type CreateProjectBranchBody = {
+  name: string;
+  title?: string | null;
+  baseBranchName?: string;
+  clone?: boolean;
+};
+
+type MergeProjectBranchBody = {
+  strategy: ProjectBranchConflictStrategy;
+  targetName?: string;
+  deleteAfter?: boolean;
+  /** Hide on the target the strings the branch removed. */
+  propagateRemovals?: boolean;
+};
+
 /** How a merge or sync settles a string both branches changed. */
 export type ProjectBranchConflictStrategy = "use_branch" | "use_base";
 
@@ -82,12 +98,28 @@ export class GoSvcProjectBranchApi {
   create(
     organizationSlug: string,
     projectId: string,
-    body: { name: string; title?: string | null; baseBranchName?: string; clone?: boolean },
+    body: CreateProjectBranchBody,
     options: GoSvcRequestOptions = {},
   ) {
     return this.request.json<{ branch: ProjectBranchRecord }>(
       branchesPath(organizationSlug, projectId),
       { method: "POST", body, ...options },
+    );
+  }
+
+  /** Creates a branch of any size. Large ones take minutes. */
+  createAndWait(
+    organizationSlug: string,
+    projectId: string,
+    body: CreateProjectBranchBody,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return runOperation<{ branch: { id: string; name: string } }>(
+      this.request,
+      organizationSlug,
+      branchesPath(organizationSlug, projectId),
+      body,
+      options,
     );
   }
 
@@ -133,18 +165,29 @@ export class GoSvcProjectBranchApi {
     organizationSlug: string,
     projectId: string,
     branchName: string,
-    body: {
-      strategy: ProjectBranchConflictStrategy;
-      targetName?: string;
-      deleteAfter?: boolean;
-      /** Hide on the target the strings the branch removed. */
-      propagateRemovals?: boolean;
-    },
+    body: MergeProjectBranchBody,
     options: GoSvcRequestOptions = {},
   ) {
     return this.request.json<{ branch: ProjectBranchRecord }>(
       branchesPath(organizationSlug, projectId, branchName, "merge"),
       { method: "POST", body, ...options },
+    );
+  }
+
+  /** Merges a branch of any size, and returns the branch merged into. */
+  mergeAndWait(
+    organizationSlug: string,
+    projectId: string,
+    branchName: string,
+    body: MergeProjectBranchBody,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return runOperation<{ branch: { id: string; name: string } }>(
+      this.request,
+      organizationSlug,
+      branchesPath(organizationSlug, projectId, branchName, "merge"),
+      body,
+      options,
     );
   }
 
