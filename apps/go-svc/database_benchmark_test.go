@@ -328,6 +328,28 @@ func BenchmarkDatabaseEditorMemoryMatches(b *testing.B) {
 	benchmarkMemoryMatches(b, api, scope, memoryID)
 }
 
+// The matches from a memory of 30,000 entries, for strings that share words with few entries and with
+// most of them. As after a translation job, some entries are new: the word index has not merged them
+// yet, so each search of it also reads them one by one.
+func BenchmarkDatabaseEditorMemorySearch(b *testing.B) {
+	testenv.QuietLogs(b)
+	for _, memory := range []struct {
+		name       string
+		vocabulary int
+	}{{"varied words", 20_000}, {"repeated words", 200}} {
+		b.Run(memory.name, func(b *testing.B) {
+			_, other := editorCatTestAPI(b, "translator")
+			api, scope := editorCatTestAPI(b, "translator")
+			memoryID := seedMemoryOfWords(b, scope, 30_000, memory.vocabulary)
+			_, err := scope.Pool.Exec(b.Context(), "vacuum analyze memory_entries")
+			require.NoError(b, err)
+			// Few enough that autovacuum does not merge them while the benchmark runs.
+			seedMemoryOfWords(b, other, 2_500, memory.vocabulary)
+			benchmarkMemoryMatches(b, api, scope, memoryID)
+		})
+	}
+}
+
 // benchmarkMemoryMatches times the matches for one string and for a page of the grid. The memory must
 // come from seedLargeMemory.
 func benchmarkMemoryMatches(b *testing.B, api *editorCatAPI, scope *testenv.Scope, memoryID string) {

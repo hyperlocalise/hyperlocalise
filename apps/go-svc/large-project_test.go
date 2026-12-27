@@ -63,14 +63,21 @@ func seedLargeProjectFiles(tb testing.TB, scope *testenv.Scope, stringCount, str
 // them. The entries are the same on every run.
 func seedLargeMemory(tb testing.TB, scope *testenv.Scope, entryCount int) string {
 	tb.Helper()
+	return seedMemoryOfWords(tb, scope, entryCount, 20_000)
+}
+
+// seedMemoryOfWords is seedLargeMemory with sources of about vocabulary different words. The fewer
+// there are, the more entries share words with a string.
+func seedMemoryOfWords(tb testing.TB, scope *testenv.Scope, entryCount, vocabulary int) string {
+	tb.Helper()
 	memoryID := scope.MustMemory(tb, "", "Large TM")
 	mustAttachMemory(tb, scope, scope.ProjectID, memoryID)
 	_, err := scope.Pool.Exec(tb.Context(), `
 		with vocabulary as materialized (
 			select rank, translate(left(md5(rank::text), 2 + least(9, ln(rank + 1)::int)), '0123456789', 'ghijklmnop') as word
-			from generate_series(0, 20000) rank
+			from generate_series(0, $4::int) rank
 		), picks as (
-			select n, i, floor(20000 * power((hashtext(n || ':' || i) & 1048575) / 1048576.0, 4))::int as rank
+			select n, i, floor($4::int * power((hashtext(n || ':' || i) & 1048575) / 1048576.0, 4))::int as rank
 			from generate_series(1, $3::int) n
 			cross join generate_series(1, 20) i
 			where i <= 4 + (n * 7919::bigint) % 17
@@ -84,7 +91,7 @@ func seedLargeMemory(tb testing.TB, scope *testenv.Scope, entryCount int) string
 			provenance, created_by_user_id, metadata
 		)
 		select $1, 'en', 'fr', source, source, 'x' || n, 'manual', $2, jsonb_build_object('segmentKey', 'key.' || n)
-		from sources`, memoryID, scope.UserID, entryCount)
+		from sources`, memoryID, scope.UserID, entryCount, vocabulary)
 	require.NoError(tb, err)
 	return memoryID
 }
