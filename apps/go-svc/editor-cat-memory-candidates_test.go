@@ -127,6 +127,7 @@ func TestEditorCatMemorySearchCountsEntriesOfSearchedMemories(t *testing.T) {
 // few entries it had then. It must not count as small.
 func TestEditorCatMemorySearchCountsEntriesTheStatisticsMiss(t *testing.T) {
 	_, scope := editorCatTestAPI(t, "translator")
+	// Every entry has the string's words, so the answer stays the same if PostgreSQL runs ANALYZE meanwhile.
 	source := "open your billing settings page now"
 	insert := func(memoryID string, from, to int) {
 		t.Helper()
@@ -137,8 +138,8 @@ func TestEditorCatMemorySearchCountsEntriesTheStatisticsMiss(t *testing.T) {
             )
             select $1, 'en', 'fr', text, text, 'Page ' || n, 100, 'manual', $2
             from generate_series($3::int, $4::int) as n
-            cross join lateral (select 'Page ' || n as text) as texts`,
-			memoryID, scope.UserID, from, to)
+            cross join lateral (select $5::text || ' item' || n as text) as texts`,
+			memoryID, scope.UserID, from, to, source)
 		require.NoError(t, err)
 	}
 	grown, imported, small := scope.MustMemory(t, "", "Grown TM"), scope.MustMemory(t, "", "Imported TM"), scope.MustMemory(t, "", "Small TM")

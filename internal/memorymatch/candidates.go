@@ -71,7 +71,9 @@ type WordQueries struct {
 // The statistics can miss a large memory: they list only the largest ones, and an import of millions
 // of entries can wait long for the next ANALYZE. So when they say that the memories are small, their
 // entries are counted, up to manyMatches. If there are that many, their number is unknown, and every
-// string of enough words asks for two of them.
+// string of enough words asks for two of them. The count is ordered as idx_memory_entries_memory_created_at_id
+// is, so that PostgreSQL reads that index. It would otherwise expect any memory to be of average size,
+// and look for a small one's entries through the whole table.
 func LoadWordQueries(ctx context.Context, db RowQuerier, memoryIDs, sourceTexts []string) (WordQueries, error) {
 	var positions []int
 	var words []string
@@ -105,7 +107,10 @@ func LoadWordQueries(ctx context.Context, db RowQuerier, memoryIDs, sourceTexts 
             (select entries from listed) >= $3::bigint or (
                 select count(*) from (
                     select from unnest($2::text[]) as searched(id)
-                    cross join lateral (select from memory_entries e where e.memory_id = searched.id::uuid limit $3::bigint) entry
+                    cross join lateral (
+                        select from memory_entries e where e.memory_id = searched.id::uuid
+                        order by e.created_at, e.id limit $3::bigint
+                    ) entry
                     limit $3::bigint
                 ) counted
             ) < $3::bigint
