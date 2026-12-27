@@ -2,11 +2,15 @@ package branchops
 
 import (
 	"context"
+	"sync"
 	"testing"
+	"time"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
+	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/hyperlocalise/hyperlocalise/internal/operations"
 	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
 )
@@ -208,4 +212,156 @@ func TestReplacedBranchesAreLeftAlone(t *testing.T) {
 	replace("target")
 	expectRefused(started)
 	require.Equal(t, 1, f.count(branches+" and status = 'active'"))
+}
+
+// slowImages deletes slower than a worker's beat.
+type slowImages struct {
+	objectstore.Store
+	mu      sync.Mutex
+	deleted []string
+}
+
+func (s *slowImages) Delete(ctx context.Context, key string) error {
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-time.After(50 * time.Millisecond):
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.deleted = append(s.deleted, key)
+	return nil
+}
+
+// Once the merge is saved, the next beat stops the operation's context. The replaced images are in no
+// row any more, so they must still be deleted.
+func TestMergeDeletesReplacedImagesAfterItHasEnded(t *testing.T) {
+	const countsAfterMerge = "count(*)::int from repository_source_files"
+	for name, pool := range map[string]func(*testing.T, fixture) *pgxpool.Pool{
+		"while the worker beats": func(_ *testing.T, f fixture) *pgxpool.Pool { return f.scope.Pool },
+		"when the read after the commit fails": func(t *testing.T, _ fixture) *pgxpool.Pool {
+			return testenv.PoolWithHook(t, countsAfterMerge, 1, testenv.LoseConnection)
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := newFixture(t)
+			ctx := t.Context()
+			_, _, err := CreateNow(ctx, f.scope.Pool, f.request, Create{Name: "release"})
+			require.NoError(t, err)
+			for _, shot := range []string{"one", "two", "three"} {
+				_, err := f.scope.Pool.Exec(ctx, `
+					with files as (
+						insert into stored_files (
+							id, organization_id, project_id, role, source_kind, storage_provider, storage_key, storage_url,
+							filename, content_type, byte_size, sha256
+						)
+						select b.name || $2 || $3, $1, $2, 'reference', 'editor_upload', 'local', b.name || $2 || $3, '',
+							'shot.png', 'image/png', 10, 'sha'
+						from project_branches b where b.project_id = $2
+						returning id
+					)
+					insert into project_visual_context_screenshots (
+						id, organization_id, project_id, name, filename, content_type, object_location, object_key, status,
+						stored_file_id, branch_id
+					)
+					select gen_random_uuid(), $1, $2, $3, 'shot.png', 'image/png', 'local', files.id, 'ready', files.id,
+						case when b.name = 'release' then b.id end
+					from files join project_branches b on b.project_id = $2 and b.name || $2 || $3 = files.id`, f.scope.OrganizationID, f.scope.ProjectID, shot)
+				require.NoError(t, err)
+			}
+			images := &slowImages{}
+			objects, err := objectstore.NewRegistry("local", map[string]objectstore.Store{"local": images})
+			require.NoError(t, err)
+
+			started, _, err := StartMerge(ctx, f.scope.Pool, noQueue{}, f.request, Merge{SourceName: "release", Strategy: "use_branch"})
+			require.NoError(t, err)
+			worker := operations.Worker{Pool: f.scope.Pool, Handlers: Handlers(pool(t, f), objects), Beat: 10 * time.Millisecond}
+			outcome, err := worker.Work(ctx, started.ID)
+			require.NoError(t, err)
+			require.Equal(t, operations.StatusSucceeded, outcome.Status, "%v", outcome.Err)
+			main := "main" + f.scope.ProjectID
+			require.ElementsMatch(t, []string{main + "one", main + "two", main + "three"}, images.deleted)
+		})
+	}
+}
+
+// A service without a queue does the work in the request. A repeated request, sent because the first
+// answer was lost, finds that the work is done.
+func TestWorkInTheRequestIsDoneOnceForAKey(t *testing.T) {
+	f := newFixture(t)
+	ctx := t.Context()
+	f.request.IdempotencyKey = "create"
+	unheard := testenv.PoolWithHook(t, "commit", 2, testenv.LoseCommitReply)
+	_, earlier, err := CreateNow(ctx, unheard, f.request, Create{Name: "release"})
+	require.NoError(t, err)
+	require.NotNil(t, earlier, "the commit was made, though its reply was lost")
+	require.Equal(t, operations.StatusSucceeded, earlier.Status)
+	require.Contains(t, string(earlier.Result), `"name": "release"`)
+
+	_, again, err := CreateNow(ctx, f.scope.Pool, f.request, Create{Name: "release"})
+	require.NoError(t, err)
+	require.Equal(t, earlier.ID, again.ID)
+	require.Equal(t, 1, f.count(branches))
+	_, _, err = CreateNow(ctx, f.scope.Pool, f.request, Create{Name: "other"})
+	require.ErrorIs(t, err, operations.ErrKeyReused)
+
+	f.request.IdempotencyKey = "merge"
+	merge := Merge{SourceName: "release", Strategy: "use_branch"}
+	branch, _, earlier, err := MergeNow(ctx, f.scope.Pool, f.request, merge)
+	require.NoError(t, err)
+	require.Nil(t, earlier)
+	require.Equal(t, "main", branch.Name)
+	_, _, earlier, err = MergeNow(ctx, f.scope.Pool, f.request, merge)
+	require.NoError(t, err)
+	require.Contains(t, string(earlier.Result), `"name": "main"`)
+
+	f.request.IdempotencyKey = ""
+	_, _, _, err = MergeNow(ctx, f.scope.Pool, f.request, merge)
+	require.Error(t, err, "without a key it is another merge")
+}
+
+// A refused request leaves no operation behind, so the key can be used for the next try.
+func TestRefusedWorkDoesNotUseTheKey(t *testing.T) {
+	f := newFixture(t)
+	f.request.IdempotencyKey = "create"
+	missing := "missing"
+	_, _, err := CreateNow(t.Context(), f.scope.Pool, f.request, Create{Name: "release", BaseBranchName: &missing})
+	code, _ := nativeproject.AsError(err)
+	require.Equal(t, "branch_not_found", code)
+	_, earlier, err := CreateNow(t.Context(), f.scope.Pool, f.request, Create{Name: "release"})
+	require.NoError(t, err)
+	require.Nil(t, earlier)
+}
+
+// The browser can repeat a request while the first one still runs.
+func TestRepeatedRequestWaitsForTheFirst(t *testing.T) {
+	f := newFixture(t)
+	f.request.IdempotencyKey = "create"
+	type answer struct {
+		earlier *operations.Operation
+		err     error
+	}
+	second := make(chan answer, 1)
+	pool := testenv.PoolWithHook(t, "insert into operations", 1, func(*pgx.Conn) {
+		go func() {
+			_, earlier, err := CreateNow(context.Background(), f.scope.Pool, f.request, Create{Name: "release"})
+			second <- answer{earlier, err}
+		}()
+		require.Eventually(t, func() bool {
+			var waiting bool
+			err := f.scope.Pool.QueryRow(context.Background(), `
+				select exists (
+					select 1 from pg_stat_activity
+					where datname = current_database() and wait_event_type = 'Lock' and query like '%insert into project_branches%'
+				)`).Scan(&waiting)
+			return err == nil && waiting
+		}, 10*time.Second, 10*time.Millisecond)
+	})
+	_, earlier, err := CreateNow(t.Context(), pool, f.request, Create{Name: "release"})
+	require.NoError(t, err)
+	require.Nil(t, earlier)
+	got := <-second
+	require.NoError(t, got.err)
+	require.NotNil(t, got.earlier)
+	require.Equal(t, 1, f.count(branches))
 }

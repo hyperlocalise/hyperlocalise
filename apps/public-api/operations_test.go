@@ -60,6 +60,14 @@ func TestBranchMergeAsAnOperation(t *testing.T) {
 	store = started()
 	store.operationErr = errNoOperations
 	require.Equal(t, http.StatusOK, send(store, "respond-async", "").Code)
+	require.Equal(t, http.StatusOK, send(store, "respond-async", "key-1").Code)
+	require.Equal(t, "key-1", store.operationKey, "the merge in the request is done once too")
+	store.earlier = &store.operation
+	w = send(store, "respond-async", "key-1")
+	require.Equal(t, http.StatusAccepted, w.Code)
+	require.Equal(t, "true", w.Header().Get("Idempotent-Replayed"))
+	store.earlier, store.branchErr = nil, operations.ErrKeyReused
+	require.Equal(t, http.StatusUnprocessableEntity, send(store, "respond-async", "key-1").Code)
 
 	for err, want := range map[error]string{
 		operations.ErrKeyReused:                        "422 idempotency_key_reused",
