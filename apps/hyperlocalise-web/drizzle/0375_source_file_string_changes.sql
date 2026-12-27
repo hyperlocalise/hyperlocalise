@@ -1,0 +1,1 @@
+ALTER TABLE "repository_source_file_versions" ADD COLUMN "string_changes" jsonb;

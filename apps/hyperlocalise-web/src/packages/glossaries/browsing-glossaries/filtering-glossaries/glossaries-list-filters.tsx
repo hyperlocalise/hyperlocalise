@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ReactNode } from "react";
 import { useIntl, FormattedMessage, type IntlShape, type MessageDescriptor } from "react-intl";
 
 import { Box } from "@/components/ui/layout/box";
@@ -80,6 +81,7 @@ export function GlossariesListFilters({
   onFilterChange,
   onClearAll,
   onSortChange,
+  columnsMenu,
 }: {
   filters: GlossaryFilterValues;
   projects: readonly ProjectOption[];
@@ -90,6 +92,8 @@ export function GlossariesListFilters({
   onFilterChange: (field: GlossaryFilterField, value: string | null) => void;
   onClearAll: () => void;
   onSortChange: (sort: GlossarySort) => void;
+  /** A `TableColumnsMenu`. */
+  columnsMenu?: ReactNode;
 }) {
   const intl = useIntl();
   const active = FILTER_FIELDS.flatMap((field) => {
@@ -151,6 +155,7 @@ export function GlossariesListFilters({
               orderBy={sort}
               onOrderByChange={onSortChange}
             />
+            {columnsMenu}
           </ViewToolbarControls>
         </Box>
       </ViewToolbar>

@@ -1,5 +1,5 @@
 {
-  "id": "5cb058cf-8b62-485b-9c66-df342f6143fe",
+  "id": "11425969-6067-43fd-ad0e-373abc438999",
   "prevId": "17ee0ad3-edae-417b-9eb9-21fc2ac2f0ec",
   "version": "7",
   "dialect": "postgresql",
@@ -28279,6 +28279,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "string_changes": {
+          "name": "string_changes",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -41059,102 +41065,6 @@
       },
       "isRLSEnabled": false
     },
-    "public.translation_job_key_inputs": {
-      "name": "translation_job_key_inputs",
-      "schema": "",
-      "columns": {
-        "job_id": {
-          "name": "job_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "translation_key_id": {
-          "name": "translation_key_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "target_locale": {
-          "name": "target_locale",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "input": {
-          "name": "input",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "idx_translation_job_key_inputs_translation_key": {
-          "name": "idx_translation_job_key_inputs_translation_key",
-          "columns": [
-            {
-              "expression": "translation_key_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "translation_job_key_inputs_job_id_jobs_id_fk": {
-          "name": "translation_job_key_inputs_job_id_jobs_id_fk",
-          "tableFrom": "translation_job_key_inputs",
-          "tableTo": "jobs",
-          "columnsFrom": [
-            "job_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "translation_job_key_inputs_translation_key_id_project_translation_keys_id_fk": {
-          "name": "translation_job_key_inputs_translation_key_id_project_translation_keys_id_fk",
-          "tableFrom": "translation_job_key_inputs",
-          "tableTo": "project_translation_keys",
-          "columnsFrom": [
-            "translation_key_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "translation_job_key_inputs_job_id_translation_key_id_target_locale_pk": {
-          "name": "translation_job_key_inputs_job_id_translation_key_id_target_locale_pk",
-          "columns": [
-            "job_id",
-            "translation_key_id",
-            "target_locale"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.translation_job_keys": {
       "name": "translation_job_keys",
       "schema": "",
@@ -51744,12 +51654,6 @@
         "chunk_id": {
           "name": "chunk_id",
           "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "examples": {
-          "name": "examples",
-          "type": "jsonb",
           "primaryKey": false,
           "notNull": false
         },

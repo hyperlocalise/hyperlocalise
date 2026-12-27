@@ -31,6 +31,8 @@ import {
 } from "@/lib/memory/interchange-formats";
 
 import { GroupedTable } from "@/components/ui/grouped-table";
+import { TableColumnsMenu } from "@/components/ui/table-columns-menu";
+import { useTableLayout } from "@/components/ui/use-table-layout";
 import { PageShell } from "@/components/ui/page-shell";
 import {
   MemoryLibraryActiveFilters,
@@ -154,6 +156,7 @@ export function TranslationMemoriesPageView({
     markAt,
     isDeleted,
   });
+  const table = useTableLayout("translation-memories");
   const filterOptions: MemoryLibraryFilterOptions = {
     filters,
     onChange: onFiltersChange,
@@ -239,7 +242,14 @@ export function TranslationMemoriesPageView({
             ? intl.formatMessage(memoryLibraryFiltersMessages.matchCount, { count: matchCount })
             : undefined
         }
-        filters={<MemoryLibraryFilterMenu {...filterOptions} />}
+        filters={
+          <>
+            <MemoryLibraryFilterMenu {...filterOptions} />
+            {showNoFilterMatches || showFirstRunExplainer ? null : (
+              <TableColumnsMenu columns={columns} table={table} />
+            )}
+          </>
+        }
       />
       <MemoryLibraryActiveFilters {...filterOptions} />
 
@@ -289,6 +299,7 @@ export function TranslationMemoriesPageView({
         <GroupedTable
           ariaLabel={intl.formatMessage(translationMemoriesPageViewMessages.pageTitle)}
           columns={columns}
+          table={table}
           getRowId={(memory) => memory.id}
           showGroupHeaders={false}
           loadingRows={loadingRows}

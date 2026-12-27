@@ -37,7 +37,6 @@ import { WrittenBy } from "@/components/ui/written-by";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 import { TRANSLATION_ORIGIN_WRITERS } from "@/packages/strings/describing-strings/translation-origin-writer";
-import { RevisionDiffText } from "@/packages/strings/showing-messages/changed-message-text";
 import type {
   ActivityLogActor,
   ActivityLogItem,
@@ -48,6 +47,7 @@ import {
   type SegmentActivityFilter,
   type SegmentActivityKind,
 } from "./activity-kinds";
+import { SavedText } from "./saved-text";
 import type { SavedVersion } from "./saved-version";
 import {
   matchesStringHistoryFilter,
@@ -550,36 +550,5 @@ function RestoreButton({
       <ArrowCounterClockwiseIcon data-icon="inline-start" />
       <FormattedMessage {...(restoringId === version.id ? messages.restoring : messages.restore)} />
     </Button>
-  );
-}
-
-/** A text marked against the one before it, when that one is known. */
-function SavedText({
-  before,
-  after,
-  locale,
-}: {
-  before: string | undefined;
-  after: string;
-  locale: string;
-}) {
-  if (!after && !before) {
-    return (
-      <Text size="small" fontStyle="italic" tone="subtle">
-        <FormattedMessage {...messages.emptyText} />
-      </Text>
-    );
-  }
-  return (
-    <Text
-      size="small"
-      lineHeight="relaxed"
-      breakBehavior="word"
-      preserveWhitespace
-      lang={locale}
-      dir="auto"
-    >
-      <RevisionDiffText before={before ?? after} after={after} locale={locale} />
-    </Text>
   );
 }

@@ -62,6 +62,19 @@ export const STATUS_STYLES = {
   { icon: typeof QueuedIcon; intent: SemanticIntent; iconClassName: string }
 >;
 
+/** Statuses in the order to work on them, for sorting a list: what failed first, what is done last. */
+const STATUS_ORDER: readonly StatusKind[] = [
+  "failed",
+  "problem",
+  "waiting",
+  "running",
+  "queued",
+  "done",
+  "stopped",
+];
+
+export const statusSortValue = (status: StatusKind) => STATUS_ORDER.indexOf(status);
+
 const statusBadgeVariants = cva(
   "inline-flex w-fit shrink-0 items-center align-middle font-medium whitespace-nowrap text-foreground",
   {
