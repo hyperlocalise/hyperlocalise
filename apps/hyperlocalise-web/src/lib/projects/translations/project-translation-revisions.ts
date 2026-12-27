@@ -252,9 +252,10 @@ export async function dateUndoneTranslations(
   const undone = await tx
     .select({
       translationId: history.translationId,
-      madeAt: sql`max(${history.createdAt}) filter (where not ${history.byJob} and not ${history.undoesJob})`
-        .mapWith(revisions.createdAt)
-        .as("made_at"),
+      madeAt:
+        sql`max(${history.createdAt}) filter (where not ${history.byJob} and not ${history.undoesJob})`
+          .mapWith(revisions.createdAt)
+          .as("made_at"),
     })
     .from(history)
     .groupBy(history.translationId)
