@@ -143,12 +143,6 @@ export function TranslationMemoriesPageView({
   isDeleted?: (memoryId: string) => boolean;
 }) {
   const intl = useIntl();
-  const columns = useTranslationMemoriesTableColumns(links, {
-    onRename: onRenameMemory,
-    onDelete: onDeleteMemory,
-    markAt,
-    isDeleted,
-  });
   const filterOptions: MemoryLibraryFilterOptions = {
     filters,
     onChange: onFiltersChange,
@@ -162,6 +156,13 @@ export function TranslationMemoriesPageView({
   const showsTms =
     externalTmsEnabled &&
     (hasConnectedProvider || Boolean(external) || filters.sourceFilter !== "all");
+  const columns = useTranslationMemoriesTableColumns(links, {
+    onRename: onRenameMemory,
+    onDelete: onDeleteMemory,
+    markAt,
+    isDeleted,
+    showsSource: showsTms,
+  });
   const allCount = native === undefined || external === undefined ? undefined : native + external;
   const matchCount =
     filters.sourceFilter === "native"

@@ -136,7 +136,6 @@ export function GlossariesPageView({
   onSubmitCreateGlossary: () => void;
 }) {
   const intl = useIntl();
-  const columns = useGlossariesTableColumns(links);
   const liveProjectSelectionRequired =
     useLiveProviderGlossaries && !useLiveCrowdinGlossaries && !isProviderProjectChosen;
   const nativeEmptyTitle = allowCreateGlossaries
@@ -148,6 +147,7 @@ export function GlossariesPageView({
   const nativeSectionTitle = intl.formatMessage(glossariesPageViewMessages.nativeSectionTitle);
   // The page only speaks of a TMS when one is connected, or left its glossaries here.
   const showsTms = externalTmsEnabled && (hasConnectedProvider || externalTotal > 0);
+  const columns = useGlossariesTableColumns(links, { showsSource: showsTms });
   const providerGroups = showsTms
     ? groupByTmsProvider({
         items: liveProjectSelectionRequired ? [] : externalGlossaries,

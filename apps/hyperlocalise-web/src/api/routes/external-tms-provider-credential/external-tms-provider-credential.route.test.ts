@@ -13,7 +13,7 @@
 vi.mock("@/lib/flags/external-tms-access", () => import("@/lib/flags/external-tms-access.fixture"));
 
 import "dotenv/config";
-import { externalTmsEnabled } from "@/lib/flags/external-tms-access";
+import { canUseExternalTms, externalTmsEnabled } from "@/lib/flags/external-tms-access";
 
 import { and, eq } from "drizzle-orm";
 import { testClient } from "hono/testing";
@@ -76,6 +76,35 @@ describe("externalTmsProviderCredentialRoutes", () => {
       "external-tms-provider-credential"
     ].$get({ param: { organizationSlug } }, { headers });
     expect(response.status).toBe(403);
+  });
+
+  it("lets a workspace without external TMS support remove a credential", async () => {
+    const identity = fixture.createWorkosIdentityWithRole("admin");
+    const headers = await fixture.authHeadersFor(identity);
+    const organizationSlug = identity.organization.slug ?? "missing-slug";
+    const credentials = client.api.orgs[":organizationSlug"]["external-tms-provider-credential"];
+    await credentials.crowdin["oauth-app"].$post(
+      {
+        param: { organizationSlug },
+        json: {
+          displayName: "Crowdin",
+          oauthClientId: "crowdin-client-id",
+          oauthClientSecret: "crowdin-client-secret",
+        },
+      },
+      { headers },
+    );
+
+    vi.mocked(externalTmsEnabled).mockResolvedValue(false);
+    vi.mocked(canUseExternalTms).mockResolvedValue(false);
+    const response = await credentials[":providerKind"].$delete(
+      { param: { organizationSlug, providerKind: "crowdin" } },
+      { headers },
+    );
+    vi.mocked(externalTmsEnabled).mockResolvedValue(true);
+    vi.mocked(canUseExternalTms).mockResolvedValue(true);
+
+    expect(response.status).toBe(204);
   });
 
   it("saves Crowdin OAuth app credentials without starting user OAuth", async () => {

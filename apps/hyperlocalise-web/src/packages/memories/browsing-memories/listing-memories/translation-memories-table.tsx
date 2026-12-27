@@ -104,14 +104,16 @@ export function useTranslationMemoriesTableColumns(
     onDelete,
     markAt,
     isDeleted,
+    showsSource,
   }: MemoryRowActionHandlers & {
+    showsSource: boolean;
     markAt?: (memoryId: string) => ReactNode;
     isDeleted?: (memoryId: string) => boolean;
   },
 ): GroupedTableColumn<MemoryListRow>[] {
   const intl = useIntl();
 
-  return [
+  const columns: GroupedTableColumn<MemoryListRow>[] = [
     {
       id: "name",
       label: intl.formatMessage(translationMemoriesTableMessages.nameColumn),
@@ -181,4 +183,7 @@ export function useTranslationMemoriesTableColumns(
         ),
     },
   ];
+
+  // Everything is the workspace's own when no TMS is there.
+  return showsSource ? columns : columns.filter((column) => column.id !== "source");
 }
