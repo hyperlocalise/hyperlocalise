@@ -53,6 +53,7 @@ import {
   closeEditMode,
   expectListed,
   expectUpload,
+  expectUploaded,
   openEditMode,
   openScreenshotsPage,
   pickFiles,
@@ -523,7 +524,7 @@ describe("project Screenshots page", () => {
         pdf,
       ]);
       for (const name of ["Cart.png", "Pay.jpg", "Receipt.webp"]) {
-        await expectUpload(queue, name, messages.uploadDone);
+        await expectUploaded(queue, name);
       }
       await expectUpload(queue, tooLarge.name, messages.uploadTooLarge);
       await expectUpload(queue, pdf.name, messages.uploadInvalidType);
