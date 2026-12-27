@@ -15,12 +15,17 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { createSyncChangesRetentionRoutes } from "./sync-changes-retention.route";
 
-const { pruneSyncChangesMock } = vi.hoisted(() => ({
+const { pruneSyncChangesMock, compactTranslationProgressMarksMock } = vi.hoisted(() => ({
+  compactTranslationProgressMarksMock: vi.fn(async () => ({ deleted: 3 })),
   pruneSyncChangesMock: vi.fn(async () => ({ deleted: 12, batches: 1 })),
 }));
 
 vi.mock("@/lib/sync/sync-changes-retention", () => ({
   pruneSyncChanges: pruneSyncChangesMock,
+}));
+
+vi.mock("@/lib/sync/translation-progress-marks", () => ({
+  compactTranslationProgressMarks: compactTranslationProgressMarksMock,
 }));
 
 vi.mock("@/lib/env", () => ({
@@ -30,6 +35,7 @@ vi.mock("@/lib/env", () => ({
 describe("sync changes retention cron route", () => {
   afterEach(() => {
     pruneSyncChangesMock.mockClear();
+    compactTranslationProgressMarksMock.mockClear();
   });
 
   it("prunes the change log when authorized", async () => {
@@ -39,7 +45,10 @@ describe("sync changes retention cron route", () => {
     );
 
     expect(response.status).toBe(200);
-    await expect(response.json()).resolves.toEqual({ results: { deleted: 12, batches: 1 } });
+    await expect(response.json()).resolves.toEqual({
+      results: { deleted: 12, batches: 1 },
+      progressMarks: { deleted: 3 },
+    });
     expect(pruneSyncChangesMock).toHaveBeenCalledTimes(1);
   });
 
@@ -48,5 +57,6 @@ describe("sync changes retention cron route", () => {
 
     expect(response.status).toBe(401);
     expect(pruneSyncChangesMock).not.toHaveBeenCalled();
+    expect(compactTranslationProgressMarksMock).not.toHaveBeenCalled();
   });
 });

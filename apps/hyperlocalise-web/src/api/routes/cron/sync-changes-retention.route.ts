@@ -15,10 +15,14 @@ import { Hono } from "hono";
 import { verifyCronRequest } from "@/api/routes/cron/cron-auth";
 import { createLogger } from "@/lib/log";
 import { pruneSyncChanges } from "@/lib/sync/sync-changes-retention";
+import { compactTranslationProgressMarks } from "@/lib/sync/translation-progress-marks";
 
 const logger = createLogger("cron-sync-changes-retention");
 
-/** Hourly: delete Harmonia change log rows older than the retention window. */
+/**
+ * Hourly: delete Harmonia change log rows older than the retention window, and marks of changed
+ * translation progress that repeat another one.
+ */
 export function createSyncChangesRetentionRoutes() {
   return new Hono().get("/", async (c) => {
     const auth = verifyCronRequest(c.req.raw);
@@ -40,7 +44,8 @@ export function createSyncChangesRetentionRoutes() {
     }
 
     const results = await pruneSyncChanges();
-    logger.info(results, "cron tick completed");
-    return c.json({ results }, 200);
+    const progressMarks = await compactTranslationProgressMarks();
+    logger.info({ ...results, progressMarksDeleted: progressMarks.deleted }, "cron tick completed");
+    return c.json({ results, progressMarks }, 200);
   });
 }
