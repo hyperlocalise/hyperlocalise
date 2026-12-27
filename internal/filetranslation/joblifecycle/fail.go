@@ -85,7 +85,8 @@ type FailInput struct {
 // returns the job, or ErrNotOwned when the run no longer holds it.
 //
 // A run that retried the unfinished languages of a succeeded job does not fail it: the job is
-// succeeded again with the files it had (ResultBeforeRetry). Matches fail in jobs.ts.
+// succeeded again with the files it had (ResultBeforeRetry). Matches fail in jobs.ts. As for any run
+// that finishes no language, its AI tokens are not charged.
 func (s *Store) Fail(ctx context.Context, input FailInput) (StoredJob, error) {
 	outcome := map[string]any{"code": input.Code, "message": input.Message}
 	addOutcomeDetails(outcome, input.FailedLocales)
