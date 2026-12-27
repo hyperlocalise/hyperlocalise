@@ -34,14 +34,17 @@ function operation(status: string, rest: object = {}) {
   return { operation: { id: "op-1", type: "branch.create", status, result: null, ...rest } };
 }
 
-function create(fetchMock: ReturnType<typeof vi.fn>, signal?: AbortSignal) {
-  const api = new GoSvcProjectBranchApi(
+function branchApi(fetchMock: ReturnType<typeof vi.fn>) {
+  return new GoSvcProjectBranchApi(
     new GoSvcRequest({
       getAccessToken: () => "token",
       fetch: fetchMock as unknown as typeof fetch,
     }),
   );
-  return api.createAndWait("acme", "project-1", { name: "release" }, { signal });
+}
+
+function create(fetchMock: ReturnType<typeof vi.fn>, signal?: AbortSignal) {
+  return branchApi(fetchMock).createAndWait("acme", "project-1", { name: "release" }, { signal });
 }
 
 describe("runOperation", () => {
@@ -71,6 +74,37 @@ describe("runOperation", () => {
     expect(fetchMock.mock.calls[2]?.[0]).toBe(
       `${DEFAULT_GO_SVC_BASE_URL}/v1/orgs/acme/operations/op-1`,
     );
+  });
+
+  it("syncs a branch as an operation", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(answer(202, operation("queued"), "1"))
+      .mockResolvedValueOnce(answer(200, operation("succeeded", { result: { branch } })));
+    const synced = branchApi(fetchMock).syncAndWait("acme", "project-1", "feature/cart", {
+      strategy: "use_base",
+    });
+    await vi.advanceTimersByTimeAsync(1_000);
+    await expect(synced).resolves.toEqual({ branch });
+
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe(
+      `${DEFAULT_GO_SVC_BASE_URL}/v1/orgs/acme/projects/project-1/branches/feature%2Fcart/sync`,
+    );
+    expect(init.body).toBe(JSON.stringify({ strategy: "use_base" }));
+    expect(new Headers(init.headers).get("Prefer")).toBe("respond-async");
+  });
+
+  it("sends the caller's idempotency key", async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(answer(201, { branch }));
+    await branchApi(fetchMock).createAndWait(
+      "acme",
+      "project-1",
+      { name: "release" },
+      { idempotencyKey: "mcp:1" },
+    );
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(new Headers(init.headers).get("Idempotency-Key")).toBe("mcp:1");
   });
 
   it("takes the answer of a server that did the work in the request", async () => {
@@ -131,6 +165,30 @@ describe("runOperation", () => {
     await expect(create(vi.fn().mockResolvedValueOnce(response))).rejects.toMatchObject({ code });
   });
 
+  it("does not call the action failed when its status can no longer be read", async () => {
+    const forbidden = vi
+      .fn()
+      .mockResolvedValueOnce(answer(202, operation("running"), "1"))
+      .mockResolvedValueOnce(answer(403, { error: "forbidden", message: "No access." }));
+    const refused = expect(create(forbidden)).rejects.toMatchObject({
+      code: "operation_status_unknown",
+      cause: { code: "forbidden" },
+    });
+    await vi.advanceTimersByTimeAsync(1_000);
+    await refused;
+
+    const offline = vi
+      .fn()
+      .mockResolvedValueOnce(answer(202, operation("running"), "1"))
+      .mockRejectedValue(new TypeError("Failed to fetch"));
+    const lost = expect(create(offline)).rejects.toMatchObject({
+      code: "operation_status_unknown",
+      cause: { code: "network_error" },
+    });
+    await vi.advanceTimersByTimeAsync(60_000);
+    await lost;
+  });
+
   it("stops waiting when aborted", async () => {
     const controller = new AbortController();
     const fetchMock = vi.fn().mockResolvedValueOnce(answer(202, operation("queued"), "9"));
@@ -156,8 +214,9 @@ describe("runOperation", () => {
     controller.abort();
     expect((fetchMock.mock.calls[0]![1] as RequestInit).signal).toBeUndefined();
 
-    respond(answer(202, operation("queued"), "1"));
+    // The waiting ends at once, not when go-svc answers.
     await rejected;
+    respond(answer(202, operation("queued"), "1"));
     await vi.advanceTimersByTimeAsync(5_000);
     expect(fetchMock).toHaveBeenCalledOnce();
   });

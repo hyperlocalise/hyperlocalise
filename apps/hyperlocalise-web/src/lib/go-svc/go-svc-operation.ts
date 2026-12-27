@@ -22,6 +22,14 @@ export type GoSvcOperation<T> = {
   error: { code: string; message: string; retryable: boolean } | null;
 };
 
+/** The action started, but how it ended cannot be read. It may still succeed. */
+export const OPERATION_STATUS_UNKNOWN = "operation_status_unknown";
+
+export type RunOperationOptions = GoSvcRequestOptions & {
+  /** The same key and body follow the operation that an earlier call started. Random when left out. */
+  idempotencyKey?: string;
+};
+
 const DEFAULT_WAIT_SECONDS = 2;
 /** Reads that may fail in a row before the caller hears of it, about a minute without a network. */
 const MAX_FAILED_READS = 10;
@@ -32,19 +40,19 @@ const FAILED_READ_WAIT_MS = 5_000;
  * the work is done, because it treats `Prefer` as a wish; that answer has the shape of `T` too.
  *
  * Aborting stops the waiting, not the action. The request that starts it is therefore never aborted:
- * go-svc may be doing the work inside it.
+ * go-svc may be doing the work inside it. Only its answer is no longer waited for.
  */
 export async function runOperation<T>(
   request: GoSvcRequest,
   organizationSlug: string,
   path: string,
   body: unknown,
-  { signal, ...options }: GoSvcRequestOptions = {},
+  { signal, idempotencyKey = crypto.randomUUID(), ...options }: RunOperationOptions = {},
 ): Promise<T> {
   signal?.throwIfAborted();
   // The browser may lose the answer after the action started. The key makes the second request
   // return the same action.
-  const headers = { Prefer: "respond-async", "Idempotency-Key": crypto.randomUUID() };
+  const headers = { Prefer: "respond-async", "Idempotency-Key": idempotencyKey };
   const start = async () => {
     const response = await request.response(path, {
       method: "POST",
@@ -54,12 +62,13 @@ export async function runOperation<T>(
     });
     return { response, answer: await readAnswer(response) };
   };
-  const started = await start().catch((error: unknown) => {
+  const starting = start().catch((error: unknown) => {
     if (error instanceof GoSvcClientError && error.code === "network_error") {
       return start();
     }
     throw error;
   });
+  const started = await unlessAborted(starting, signal);
   if (started.response.status !== 202) {
     return started.answer as T;
   }
@@ -75,9 +84,18 @@ export async function runOperation<T>(
       ({ operation } = (await readAnswer(response, signal)) as { operation: GoSvcOperation<T> });
       failedReads = 0;
     } catch (error) {
+      if (signal?.aborted) {
+        throw error;
+      }
       failedReads += 1;
       if (!isPassing(error) || failedReads >= MAX_FAILED_READS) {
-        throw error;
+        // Not the read's own error: it would say that the action failed.
+        throw new GoSvcClientError({
+          code: OPERATION_STATUS_UNKNOWN,
+          message:
+            "The connection was lost while waiting. The work may still finish, so check the result before you start it again.",
+          cause: error,
+        });
       }
     }
   }
@@ -122,6 +140,18 @@ function isPassing(error: unknown): boolean {
 function retryAfterMs(response: Response): number {
   const seconds = Number(response.headers.get("Retry-After"));
   return (seconds > 0 ? seconds : DEFAULT_WAIT_SECONDS) * 1_000;
+}
+
+/** Rejects as soon as `signal` aborts, and leaves the work itself alone. */
+function unlessAborted<T>(work: Promise<T>, signal?: AbortSignal): Promise<T> {
+  if (!signal) {
+    return work;
+  }
+  return new Promise((resolve, reject) => {
+    const stop = () => reject(signal.reason);
+    signal.addEventListener("abort", stop, { once: true });
+    work.then(resolve, reject).finally(() => signal.removeEventListener("abort", stop));
+  });
 }
 
 function wait(ms: number, signal?: AbortSignal): Promise<void> {

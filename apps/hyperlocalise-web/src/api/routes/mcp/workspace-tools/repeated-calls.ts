@@ -10,19 +10,24 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, desc, eq, gt, inArray, sql } from "drizzle-orm";
+import { createHash } from "node:crypto";
+
+import { and, desc, eq, gt, inArray, like, sql } from "drizzle-orm";
 
 import type { ApiAuthContext } from "@/api/auth/workos";
 import { type DatabaseClient, db, schema } from "@/lib/database/client";
 import { canonicalizeLocale } from "@/lib/i18n/locales";
 
-import type { RepeatedCalls } from "./workspace-tool";
+import type { BranchChange, RepeatedCalls } from "./workspace-tool";
 
 /**
  * How long a project counts as made by the same call. An agent repeats a call within seconds of
  * losing its connection; later the same request is more likely a wish for a second project.
  */
 const REPEATED_PROJECT_MINUTES = 10;
+
+/** How long after a create or merge ended a repeated call still gets its result. */
+const REPEATED_BRANCH_MS = 10 * 60_000;
 
 const localeKey = (locale: string) => (canonicalizeLocale(locale) ?? locale).toLowerCase();
 
@@ -46,7 +51,71 @@ export function createRepeatedCalls(auth: ApiAuthContext): RepeatedCalls {
     });
   }
 
+  /**
+   * Whether the change is already made, so that making it again would be refused: the name is taken
+   * by the branch it created, or the branch it merged is gone. A sync can always be done again, and
+   * may then bring in newer changes.
+   */
+  async function isStillMade(change: BranchChange, result: unknown) {
+    if (change.type === "branch.sync") return false;
+    const typed = change.type === "branch.create" ? change.body.name : change.name;
+    // As go-svc saves it: without spaces and slashes around it.
+    const name = typed.trim().replace(/^\/+|\/+$/g, "");
+    const [active] = await db
+      .select({ id: schema.projectBranches.id })
+      .from(schema.projectBranches)
+      .where(
+        and(
+          eq(schema.projectBranches.organizationId, organizationId),
+          eq(schema.projectBranches.projectId, change.projectId),
+          eq(schema.projectBranches.name, name),
+          eq(schema.projectBranches.status, "active"),
+        ),
+      )
+      .limit(1);
+    if (change.type === "branch.merge") return !active;
+    const created = result as { branch?: { id?: string } } | null;
+    return active !== undefined && active.id === created?.branch?.id;
+  }
+
   return {
+    // Needs no lock: calls that arrive together find the same last operation, so they get the same
+    // key, and go-svc starts one operation for a key.
+    async branchChange(change) {
+      const hash = createHash("sha256").update(JSON.stringify(change)).digest("hex");
+      const prefix = `mcp:${hash}`;
+      const operations = schema.operations;
+      const [last] = await db
+        .select({
+          id: operations.id,
+          idempotencyKey: operations.idempotencyKey,
+          status: operations.status,
+          result: operations.result,
+          createdAt: operations.createdAt,
+          completedAt: operations.completedAt,
+        })
+        .from(operations)
+        .where(
+          and(
+            eq(operations.organizationId, organizationId),
+            eq(operations.createdByUserId, userId),
+            like(operations.idempotencyKey, `${prefix}%`),
+          ),
+        )
+        .orderBy(desc(operations.createdAt))
+        .limit(1);
+      if (!last?.idempotencyKey) return { idempotencyKey: prefix, startedAt: new Date() };
+
+      const isRunning = last.status === "queued" || last.status === "running";
+      const endedLately =
+        last.status === "succeeded" &&
+        Date.now() - (last.completedAt?.getTime() ?? 0) < REPEATED_BRANCH_MS;
+      if (isRunning || (endedLately && (await isStillMade(change, last.result)))) {
+        return { idempotencyKey: last.idempotencyKey, startedAt: last.createdAt };
+      }
+      return { idempotencyKey: `${prefix}:${last.id}`, startedAt: new Date() };
+    },
+
     createProject(input, create) {
       const name = input.name.trim();
       return oneAtATime(`project:${name}`, async (tx) => {

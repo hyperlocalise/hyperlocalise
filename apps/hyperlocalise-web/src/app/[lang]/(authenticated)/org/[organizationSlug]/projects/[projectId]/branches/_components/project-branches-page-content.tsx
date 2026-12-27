@@ -64,7 +64,7 @@ export function ProjectBranchesPageContent({
   const [syncBranchName, setSyncBranchName] = useState<string | null>(null);
   const [deleteBranchName, setDeleteBranchName] = useState<string | null>(null);
 
-  // Leaving the page stops asking how a create or merge is doing. go-svc still finishes it.
+  // Leaving the page stops asking how a create, sync or merge is doing. go-svc still finishes it.
   const waiting = useRef<AbortController | null>(null);
   useEffect(() => {
     const controller = new AbortController();
@@ -138,14 +138,20 @@ export function ProjectBranchesPageContent({
 
   const syncBranch = useMutation({
     mutationFn: (branchName: string) =>
-      client.projectBranch.sync(organizationSlug, projectId, branchName, {
-        strategy: "use_base",
-      }),
+      client.projectBranch.syncAndWait(
+        organizationSlug,
+        projectId,
+        branchName,
+        { strategy: "use_base" },
+        { signal: waiting.current?.signal },
+      ),
     onSuccess: async (body) => {
       setSyncBranchName(null);
       await invalidate();
       done.show(intl.formatMessage(messages.synced), body.branch.name);
     },
+    // The dialog shows a failure. A sync that was left goes on, so the list is read again later.
+    onError: () => (waiting.current?.signal.aborted ? invalidate() : undefined),
   });
 
   const deleteBranch = useMutation({

@@ -488,7 +488,14 @@ export function BranchesPage({
           ) : null
         }
         onConfirm={onConfirmSync}
-      />
+      >
+        {isSyncing ? (
+          <OperationProgress
+            label={<FormattedMessage {...messages.syncing} values={{ name: syncBranch ?? "" }} />}
+            slowHint={<FormattedMessage {...messages.syncingSlow} />}
+          />
+        ) : null}
+      </ConfirmDialog>
 
       <DeleteDialog
         open={Boolean(deleteBranch)}

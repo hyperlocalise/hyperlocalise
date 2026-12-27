@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { GoSvcRequestOptions } from "./go-svc-client.types";
-import { runOperation } from "./go-svc-operation";
+import { runOperation, type RunOperationOptions } from "./go-svc-operation";
 import { orgPath, type GoSvcRequest } from "./go-svc-request";
 
 /** A version branch of a native project, as go-svc returns it. */
@@ -95,24 +95,12 @@ export class GoSvcProjectBranchApi {
     );
   }
 
-  create(
-    organizationSlug: string,
-    projectId: string,
-    body: CreateProjectBranchBody,
-    options: GoSvcRequestOptions = {},
-  ) {
-    return this.request.json<{ branch: ProjectBranchRecord }>(
-      branchesPath(organizationSlug, projectId),
-      { method: "POST", body, ...options },
-    );
-  }
-
   /** Creates a branch of any size. Large ones take minutes. */
   createAndWait(
     organizationSlug: string,
     projectId: string,
     body: CreateProjectBranchBody,
-    options: GoSvcRequestOptions = {},
+    options: RunOperationOptions = {},
   ) {
     return runOperation<{ branch: { id: string; name: string } }>(
       this.request,
@@ -161,26 +149,13 @@ export class GoSvcProjectBranchApi {
     );
   }
 
-  merge(
-    organizationSlug: string,
-    projectId: string,
-    branchName: string,
-    body: MergeProjectBranchBody,
-    options: GoSvcRequestOptions = {},
-  ) {
-    return this.request.json<{ branch: ProjectBranchRecord }>(
-      branchesPath(organizationSlug, projectId, branchName, "merge"),
-      { method: "POST", body, ...options },
-    );
-  }
-
   /** Merges a branch of any size, and returns the branch merged into. */
   mergeAndWait(
     organizationSlug: string,
     projectId: string,
     branchName: string,
     body: MergeProjectBranchBody,
-    options: GoSvcRequestOptions = {},
+    options: RunOperationOptions = {},
   ) {
     return runOperation<{ branch: { id: string; name: string } }>(
       this.request,
@@ -191,16 +166,20 @@ export class GoSvcProjectBranchApi {
     );
   }
 
-  sync(
+  /** Syncs a branch of any size from its parent, and returns the branch. */
+  syncAndWait(
     organizationSlug: string,
     projectId: string,
     branchName: string,
     body: { strategy: ProjectBranchConflictStrategy },
-    options: GoSvcRequestOptions = {},
+    options: RunOperationOptions = {},
   ) {
-    return this.request.json<{ branch: ProjectBranchRecord }>(
+    return runOperation<{ branch: { id: string; name: string } }>(
+      this.request,
+      organizationSlug,
       branchesPath(organizationSlug, projectId, branchName, "sync"),
-      { method: "POST", body, ...options },
+      body,
+      options,
     );
   }
 }
