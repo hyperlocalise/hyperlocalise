@@ -33,6 +33,7 @@ import {
   TableStateRow,
   type TableAlign,
   type TableColumnWidth,
+  type TableLoadingColumn,
 } from "@/components/ui/table";
 import { cn } from "@/lib/primitives/cn";
 
@@ -93,6 +94,8 @@ export type GroupedTableColumn<T> = {
   numeric?: boolean;
   /** Marks the column that names the row; it reads in the foreground color. */
   primary?: boolean;
+  /** How the cell looks while the rows load. Defaults to a line of text. */
+  loadingShape?: TableLoadingColumn["loadingShape"];
   /** A column of buttons. It stays last, and people can't move, hide or resize it. */
   actions?: boolean;
   /** The label as plain text, for menus and screen readers. Needed when `label` isn't a string. */
@@ -215,6 +218,7 @@ export function GroupedTable<T>({
   showGroupHeaders = true,
   table,
   serverSort,
+  loadingRows,
 }: {
   ariaLabel: string;
   columns: readonly GroupedTableColumn<T>[];
@@ -228,6 +232,8 @@ export function GroupedTable<T>({
   /** From `useTableLayout`, for a list on a page. Leave it out for a small table in a dialog. */
   table?: TableLayoutState;
   serverSort?: GroupedTableServerSort;
+  /** Rows to hold while a group loads, from `useLoadingRows`. */
+  loadingRows?: number;
 }) {
   const intl = useIntl();
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
@@ -388,7 +394,9 @@ export function GroupedTable<T>({
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {group.query.isLoading ? <TableLoadingRows columns={shownShapes} /> : null}
+                  {group.query.isLoading ? (
+                    <TableLoadingRows columns={shownShapes} rows={loadingRows} />
+                  ) : null}
                   {showEmpty ? <TableStateRow colSpan={columnCount} {...emptyContent} /> : null}
                   {showRows
                     ? items.map((item) => {

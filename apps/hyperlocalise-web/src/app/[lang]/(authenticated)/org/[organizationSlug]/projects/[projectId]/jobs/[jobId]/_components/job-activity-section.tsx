@@ -79,6 +79,8 @@ export function JobActivitySection({
         explainedRunId={failureNotice && failedRun ? failedRun.id : null}
         createdAt={job.createdAt}
         createdByName={resolveActorName(job.createdByUserId)}
+        createdByUserId={job.createdByUserId}
+        names={activity.names}
         resolveActorName={resolveActorName}
         renderJobLink={workspaceJobLink(organizationSlug, projectId)}
         loadFailed={activity.loadFailed}

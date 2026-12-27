@@ -126,6 +126,7 @@ export function useTranslationMemoriesTableColumns(
       label: intl.formatMessage(translationMemoriesTableMessages.nameColumn),
       primary: true,
       sortValue: (memory) => memory.name,
+      loadingShape: "identity",
       cell: (memory) => (
         <MemoryNameCell
           memory={memory}

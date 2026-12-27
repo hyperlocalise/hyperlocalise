@@ -209,6 +209,7 @@ go_library(
         "issue-sheet-relationships.go",
         "issue-sheet-subscriptions.go",
         "issue-sheet-template.go",
+        "job-detail-changes.go",
         "job-events.go",
         "job-failure.go",
         "job-source-display.go",

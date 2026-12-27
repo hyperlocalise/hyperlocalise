@@ -234,7 +234,7 @@ export function OverviewFigures({
       {background}
       <Box position="relative">
         {isLoading ? (
-          <StatGroupSkeleton variant="cards" charts count={Math.max(metrics.length, 1)} />
+          <StatGroupSkeleton variant="cards" charts details count={Math.max(metrics.length, 1)} />
         ) : isError || metrics.length === 0 ? (
           <Card size="sm">
             <CardContent>

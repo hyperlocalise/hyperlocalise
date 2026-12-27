@@ -10,9 +10,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { hasCapability } from "@/api/auth/policy";
 import { autumnFeatureIds } from "@/lib/billing/autumn-ids";
 import { requireAutumnWorkspaceBooleanFeature } from "@/lib/flags/workspace-flags";
+import { pageAccess } from "../_components/page-access";
 import { requireAppAuthContext } from "@/lib/workos/app-auth";
 import { generateAuthenticatedPageMetadata } from "@/lib/seo/authenticated-page-metadata";
 
@@ -30,7 +30,11 @@ async function IssuesPageLoader({ params }: { params: Promise<{ organizationSlug
   const { organizationSlug } = await params;
   const auth = await requireAppAuthContext({ organizationSlug });
   await requireAutumnWorkspaceBooleanFeature(autumnFeatureIds.queriesBoard, auth);
-  const canEditIssues = hasCapability(auth.membership.role, "write_back:translation");
 
-  return <IssuesPageContent organizationSlug={organizationSlug} canEditIssues={canEditIssues} />;
+  return (
+    <IssuesPageContent
+      organizationSlug={organizationSlug}
+      {...pageAccess.queries(auth.membership.role)}
+    />
+  );
 }

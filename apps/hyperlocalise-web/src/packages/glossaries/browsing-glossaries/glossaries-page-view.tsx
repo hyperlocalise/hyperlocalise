@@ -16,6 +16,7 @@ import type { ReactNode } from "react";
 import { PlusIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { useLoadingRows } from "@/lib/primitives/last-visit/use-last-visit";
 import { Empty, EmptyContent, EmptyDescription } from "@/components/ui/empty";
 import { Button } from "@/components/ui/button";
 import { WorkspaceListHeader } from "@/components/workspace-list-header";
@@ -154,6 +155,12 @@ export function GlossariesPageView({
   const intl = useIntl();
   const columns = useGlossariesTableColumns(links);
   const table = useTableLayout("glossaries");
+  const loadingRows = useLoadingRows(
+    "glossaries",
+    nativeQuery.isSuccess && externalQuery.isSuccess
+      ? nativeGlossaries.length + externalGlossaries.length
+      : null,
+  );
   const liveProjectSelectionRequired =
     useLiveProviderGlossaries && !useLiveCrowdinGlossaries && !isProviderProjectChosen;
   const nativeEmptyTitle = allowCreateGlossaries
@@ -175,6 +182,9 @@ export function GlossariesPageView({
   const groupNoResults = {
     title: intl.formatMessage(glossariesPageViewMessages.groupNoFilterMatches),
   };
+  // One list from the start for people who get one, so that the rows stay in place.
+  const showsOneList =
+    allowCreateGlossaries && (hasAnyResults || nativeQuery.isLoading || externalQuery.isLoading);
   const queriesHaveNoResults = nativeQuery.isSuccess && externalQuery.isSuccess && !hasAnyResults;
   // Live non-Crowdin glossaries are listed per TMS project, so an empty list
   // there needs the project picker rather than the first-run explainer.
@@ -325,7 +335,7 @@ export function GlossariesPageView({
           }}
           getRowId={(glossary) => glossary.id}
           groups={
-            allowCreateGlossaries && hasAnyResults
+            showsOneList
               ? [unifiedGroup]
               : [
                   {
@@ -407,7 +417,8 @@ export function GlossariesPageView({
                       : group.id !== "hyperlocalise"),
                 )
           }
-          showGroupHeaders={!(allowCreateGlossaries && hasAnyResults)}
+          showGroupHeaders={!showsOneList}
+          loadingRows={loadingRows}
         />
       ) : null}
 

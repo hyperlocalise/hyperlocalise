@@ -96,11 +96,38 @@ export const jobActivityViewMessages = defineMessages({
     id: "dQxtOIUn2A",
     description: "Name of the translation agent shown on a job run card",
   },
-  runStarted: {
-    defaultMessage: "{agent} started {time}",
-    id: "rknk+HH7iw",
+  runPreparing: {
+    defaultMessage: "{name} is getting ready",
+    id: "UlOLtQaqKv",
     description:
-      "Run card header suffix with relative start time, for example 'started 5 minutes ago'",
+      "Row in a job's history. {name} is the Hyperlocalise agent, which reads the file before it translates",
+  },
+  runTranslating: {
+    defaultMessage: "{name} is translating",
+    id: "WAQUz7vd/Z",
+    description: "Row in a job's history. {name} is the Hyperlocalise agent",
+  },
+  runSucceeded: {
+    defaultMessage: "{name} finished translating",
+    id: "O+NHWaHoSK",
+    description: "Row in a job's history. {name} is the Hyperlocalise agent",
+  },
+  runFailed: {
+    defaultMessage: "{name} couldn't finish translating",
+    id: "8HVsPHo7Go",
+    description: "Row in a job's history. {name} is the Hyperlocalise agent",
+  },
+  runStopped: {
+    defaultMessage: "{name} stopped translating",
+    id: "MLaCRZftdb",
+    description:
+      "Row in a job's history. {name} is the Hyperlocalise agent. A person cancelled the job, or a later run took over",
+  },
+  deletedTeam: {
+    defaultMessage: "Deleted team",
+    id: "Cs3XmsZ4m2",
+    description:
+      "Stands for the name of a team that had a job, in the job's history, when the team is no longer there",
   },
   stagePreparing: {
     defaultMessage: "Preparing",
@@ -471,11 +498,6 @@ export const jobActivityViewMessages = defineMessages({
     defaultMessage: "Retried {locale} separately",
     id: "25B3nQ3xqU",
     description: "Translation run timeline · retryFinished",
-  },
-  expandedStart: {
-    defaultMessage: "{agent} started at {time}",
-    id: "ITHIAy+eyV",
-    description: "Translation run timeline · expandedStart",
   },
   showTimeline: {
     defaultMessage: "Show timeline",

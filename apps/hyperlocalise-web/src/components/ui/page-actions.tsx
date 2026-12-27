@@ -21,6 +21,13 @@ import { cn } from "@/lib/primitives/cn";
 /** The bar's element, `null` until it is on the page. `undefined` outside `PageActionsArea`. */
 const PageActionsBarContext = createContext<HTMLElement | null | undefined>(undefined);
 
+const IsInertContext = createContext(false);
+
+/** Keeps the buttons of a page that can't be used yet out of reach, also in the bar of a phone. */
+export function InertPageActions({ children }: { children: ReactNode }) {
+  return <IsInertContext value={true}>{children}</IsInertContext>;
+}
+
 /** Gives the page inside it a bar at the bottom of a phone, which `PageActions` fills. */
 export function PageActionsArea({ children }: { children: ReactNode }) {
   const [bar, setBar] = useState<HTMLElement | null>(null);
@@ -47,11 +54,13 @@ export function PageActionsArea({ children }: { children: ReactNode }) {
 export function PageActions({ children }: { children: ReactNode }) {
   const bar = useContext(PageActionsBarContext);
   const isPhone = useIsPhone();
+  const isInert = useContext(IsInertContext);
   if (isPhone && bar) {
     return createPortal(
       <div
         data-slot="page-actions"
         data-main-action
+        inert={isInert}
         className="flex flex-wrap items-center gap-2 *:h-11 *:min-w-11 *:max-w-full *:justify-center *:w-auto *:rounded-lg *:text-sm *:last:grow empty:hidden"
       >
         {children}

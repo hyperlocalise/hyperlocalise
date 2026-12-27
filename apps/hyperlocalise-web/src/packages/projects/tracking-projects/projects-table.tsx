@@ -399,6 +399,7 @@ export function ProjectsTableHeader() {
 export function ProjectsTable({
   projects,
   projectsQuery,
+  loadingRows = 3,
   isSavingProject,
   isDeletingProject,
   links,
@@ -425,6 +426,8 @@ export function ProjectsTable({
 }: {
   projects: ProjectListRow[];
   projectsQuery: ProjectListQuery;
+  /** Rows to hold while the projects load. */
+  loadingRows?: number;
   isSavingProject: boolean;
   isDeletingProject: boolean;
   links: ProjectListLinks;
@@ -478,7 +481,7 @@ export function ProjectsTable({
         </TableGroupRow>
       ) : null}
       {projectsQuery.isLoading
-        ? Array.from({ length: 3 }, (_, index) => (
+        ? Array.from({ length: loadingRows }, (_, index) => (
             <TableRow
               key={index}
               aria-busy="true"

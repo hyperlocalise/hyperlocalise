@@ -109,6 +109,7 @@ export function useDictionariesTableColumns(
       label: intl.formatMessage(dictionariesTableMessages.nameColumn),
       primary: true,
       sortValue: (dictionary) => dictionary.name,
+      loadingShape: "identity",
       cell: (dictionary) => (
         <ResourceIdentity
           id={dictionary.id}

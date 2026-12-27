@@ -20,6 +20,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { TypographyP } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
 
+import { useTableRowSize } from "./use-table-layout";
+
 /*
  * Tables stay native `<table>` markup: ui-sdk has no table primitive, and the browser already
  * gives rows, columns and headers their semantics. Styling goes through typed props, so none of
@@ -963,7 +965,10 @@ function TableStateRow({
 export type TableLoadingColumn = Pick<
   TableColumnProps,
   "align" | "numeric" | "width" | "hideBelow"
->;
+> & {
+  /** An icon tile beside a name and its description, as `ResourceIdentity` draws them. */
+  loadingShape?: "identity";
+};
 
 /**
  * Placeholder rows that match the table's columns, so nothing moves when the rows arrive. Set
@@ -979,17 +984,25 @@ function TableLoadingRows({
 }) {
   const shapes: readonly TableLoadingColumn[] =
     typeof columns === "number" ? Array.from({ length: columns }, () => ({})) : columns;
+  const isCompact = useTableRowSize() === "compact";
 
   return Array.from({ length: rows }, (_, rowIndex) => (
     <TableRow key={rowIndex} aria-hidden="true">
-      {shapes.map(({ align, numeric, width, hideBelow }, columnIndex) => {
+      {shapes.map(({ align, numeric, width, hideBelow, loadingShape }, columnIndex) => {
         const resolvedAlign = align ?? (numeric ? "end" : "start");
         return (
           <TableCell key={columnIndex} align={resolvedAlign} width={width} hideBelow={hideBelow}>
-            {/* As tall as a line of text, so a loaded row is the same height. */}
-            <div className="py-0.5">
-              <Skeleton height={4} width={24} maxWidth="full" align={resolvedAlign} />
-            </div>
+            {loadingShape === "identity" ? (
+              <div className={cn("flex h-9 items-center gap-2", isCompact && "sm:h-6")}>
+                <Skeleton shape="tile" height={isCompact ? 5 : 8} width={isCompact ? 5 : 8} />
+                <Skeleton height={4} width={24} maxWidth="full" />
+              </div>
+            ) : (
+              // As tall as a line of text, so a loaded row is the same height.
+              <div className="py-0.5">
+                <Skeleton height={4} width={24} maxWidth="full" align={resolvedAlign} />
+              </div>
+            )}
           </TableCell>
         );
       })}

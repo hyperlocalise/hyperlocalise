@@ -17,6 +17,7 @@ import { expect, fn, within } from "storybook/test";
 import { resolveProjectIcon } from "@/packages/projects/choosing-project-icons/project-icon";
 import { ProjectIconTile } from "@/packages/projects/choosing-project-icons/project-icon-tile";
 
+import { expectToLoadInPlace, LoadsInPlace } from "@/lib/primitives/loads-in-place/loads-in-place";
 import { OverviewPage } from "./overview-page";
 import {
   overviewAssignmentsFixture,
@@ -311,5 +312,21 @@ export const LoadError: Story = {
     await expect(
       canvas.getAllByText("Couldn't load the workspace overview.").length,
     ).toBeGreaterThan(0);
+  },
+};
+
+/** What shows while the page loads stays where it is once the data is there. */
+export const LoadsWithoutJumps: Story = {
+  render: (args) => (
+    <LoadsInPlace>
+      {(isLoading) => <OverviewPage {...args} {...(isLoading ? Loading.args : null)} />}
+    </LoadsInPlace>
+  ),
+  play: async ({ canvasElement }) => {
+    await expectToLoadInPlace(canvasElement, {
+      selectors: ["h1", "section", "main > section", "main > section:nth-of-type(2)"],
+      loadedText: "Missing CTA on checkout",
+      isSecondVisit: true,
+    });
   },
 };
