@@ -21,7 +21,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { renderWithIntl } from "@/packages/render-with-intl";
 
 import { createProjectListRow, projectLinksFixture } from "./projects.fixture";
-import { ProjectsTable, ProjectsTableFrame } from "./projects-table";
+import { ProjectsTable, ProjectsTableFrame, useProjectsTableColumns } from "./projects-table";
 
 afterEach(() => {
   cleanup();
@@ -56,6 +56,7 @@ function ProjectsList({ children }: { children: ReactNode }) {
   return (
     <ProjectsTableFrame
       label="Projects"
+      columns={useProjectsTableColumns({ hasSources: true })}
       table={useTableLayout("projects")}
       sort={null}
       onSortChange={() => {}}
@@ -161,7 +162,7 @@ describe("ProjectsTable", () => {
           variant="native"
           isSavingProject={false}
           isDeletingProject={false}
-          groupLabel="Hyperlocalise"
+          groupLabel="Other projects"
           totalCount={15}
           hasMore
           onLoadMore={onLoadMore}

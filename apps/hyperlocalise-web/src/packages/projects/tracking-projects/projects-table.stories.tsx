@@ -24,7 +24,7 @@ import {
   projectLinksFixture,
   tmsProjectsFixture,
 } from "./projects.fixture";
-import { ProjectsTable, ProjectsTableFrame } from "./projects-table";
+import { ProjectsTable, ProjectsTableFrame, useProjectsTableColumns } from "./projects-table";
 
 const loaded = { isLoading: false, isError: false, isSuccess: true, error: null };
 
@@ -33,6 +33,7 @@ function ProjectsList({ children }: { children: ReactNode }) {
   return (
     <ProjectsTableFrame
       label="Projects"
+      columns={useProjectsTableColumns({ hasSources: true })}
       table={useTableLayout("projects")}
       sort={sort}
       onSortChange={setSort}
@@ -68,12 +69,12 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 
-/** One table with a group for each source. */
-export const Grouped: Story = {
+/** Pinned projects have a heading of their own. Projects of every source share a list. */
+export const Pinned: Story = {
   render: (args) => (
     <ProjectsList>
-      <ProjectsTable {...args} groupLabel="Hyperlocalise" />
-      <ProjectsTable {...args} groupLabel="Crowdin" variant="tms" projects={tmsProjectsFixture} />
+      <ProjectsTable {...args} groupLabel="Pinned" />
+      <ProjectsTable {...args} groupLabel="Other projects" projects={tmsProjectsFixture} />
     </ProjectsList>
   ),
 };

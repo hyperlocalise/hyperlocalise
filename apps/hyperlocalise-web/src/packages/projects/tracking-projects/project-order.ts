@@ -22,6 +22,8 @@ import type { ProjectListRow } from "./project-list";
 /** What each column that is not a field sorts by. */
 const SORT_VALUES: Record<string, (project: ProjectListRow) => TableSortValue> = {
   name: (project) => project.name,
+  source: ({ source, externalProviderKind }) =>
+    source === "native" ? source : externalProviderKind,
   languages: (project) => project.targetLocales.length,
   openJobs: (project) => project.openJobCount,
   due: (project) => timeOf(project.dueAt),

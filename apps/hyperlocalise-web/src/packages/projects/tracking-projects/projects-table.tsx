@@ -392,7 +392,12 @@ type ProjectColumn = TableControlledColumn & {
 };
 
 /** The columns of the list, for the list and for the menu above it. */
-export function useProjectsTableColumns(): readonly ProjectColumn[] {
+export function useProjectsTableColumns({
+  hasSources,
+}: {
+  /** A TMS is connected, so each project says where it is from. */
+  hasSources: boolean;
+}): readonly ProjectColumn[] {
   const intl = useIntl();
   return useMemo(
     () => [
@@ -402,11 +407,15 @@ export function useProjectsTableColumns(): readonly ProjectColumn[] {
         primary: true,
         width: "fill",
       },
-      {
-        id: "source",
-        label: intl.formatMessage(projectsTableMessages.sourceLabel),
-        width: "narrow",
-      },
+      ...(hasSources
+        ? [
+            {
+              id: "source",
+              label: intl.formatMessage(projectsTableMessages.sourceLabel),
+              width: "narrow",
+            } as const,
+          ]
+        : []),
       {
         id: "languages",
         label: intl.formatMessage(projectsTableMessages.localesLabel),
@@ -439,21 +448,24 @@ export function useProjectsTableColumns(): readonly ProjectColumn[] {
         width: "narrow",
       },
     ],
-    [intl],
+    [hasSources, intl],
   );
 }
 
 const ShownColumnsContext = createContext<readonly ProjectColumn[]>([]);
 
-/** The table around the groups of projects: its headings, which every group shares. */
+/** The table around the projects: its headings, which pinned and other projects share. */
 export function ProjectsTableFrame({
   label,
+  columns,
   table,
   sort,
   onSortChange,
   children,
 }: {
   label: string;
+  /** From `useProjectsTableColumns`. */
+  columns: readonly ProjectColumn[];
   table: TableLayoutState;
   sort: TableSort | null;
   onSortChange: (sort: TableSort | null) => void;
@@ -461,7 +473,7 @@ export function ProjectsTableFrame({
   children: ReactNode;
 }) {
   const controls = useTableColumnControls({
-    columns: useProjectsTableColumns(),
+    columns,
     layout: table.layout,
     onLayoutChange: table.onLayoutChange,
     sort,
@@ -494,13 +506,7 @@ export function ProjectsTableFrame({
                       {column.label}
                     </TableHead>
                   ) : (
-                    <TableColumnHead
-                      key={column.id}
-                      column={column}
-                      controls={controls}
-                      // The groups are the sources already.
-                      sortable={column.id !== "source"}
-                    />
+                    <TableColumnHead key={column.id} column={column} controls={controls} sortable />
                   ),
                 )}
               </TableRow>
@@ -514,7 +520,7 @@ export function ProjectsTableFrame({
   );
 }
 
-/** Projects of one source, with what people can do to them, in a `ProjectsTableFrame`. */
+/** Projects of any source, with what people can do to them, in a `ProjectsTableFrame`. */
 export function ProjectsTable({
   projects,
   projectsQuery,
@@ -524,6 +530,7 @@ export function ProjectsTable({
   links,
   provider,
   problem,
+  sourceName,
   variant,
   compactEmptyNative = false,
   groupLabel,
@@ -552,6 +559,9 @@ export function ProjectsTable({
   provider: ProjectProviderDisplay;
   /** What people must do before the projects can load, in place of the error. */
   problem?: ReactNode;
+  /** Named in the error, when another source did load. */
+  sourceName?: string;
+  /** Whose words the empty list uses. */
   variant: "native" | "tms";
   compactEmptyNative?: boolean;
   groupLabel?: string;
@@ -615,7 +625,14 @@ export function ProjectsTable({
             {problem ?? (
               <Rows spacing="0.5u" role="alert">
                 <TypographyP tone="critical" size="small" weight="medium">
-                  <FormattedMessage {...projectsTableMessages.loadFailedTitle} />
+                  {sourceName ? (
+                    <FormattedMessage
+                      {...projectsTableMessages.loadSourceFailedTitle}
+                      values={{ source: sourceName }}
+                    />
+                  ) : (
+                    <FormattedMessage {...projectsTableMessages.loadFailedTitle} />
+                  )}
                 </TypographyP>
                 <TypographyP size="xsmall" tone="subtle">
                   {projectsQuery.error?.message ||

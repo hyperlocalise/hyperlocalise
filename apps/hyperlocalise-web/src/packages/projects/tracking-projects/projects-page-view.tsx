@@ -76,8 +76,10 @@ import {
 } from "./projects-table";
 import { projectsTableMessages } from "./projects-table.messages";
 
-/** The pinned projects come from lists that are in. */
-const PINNED_QUERY: ProjectListQuery = {
+const NO_PROJECTS: ProjectListRow[] = [];
+
+/** Some rows come from lists that are in already. */
+const LOADED_QUERY: ProjectListQuery = {
   isLoading: false,
   isError: false,
   isSuccess: true,
@@ -243,7 +245,7 @@ export const ProjectsPageView = observer(function ProjectsPageView({
 }) {
   const intl = useIntl();
   const tableColumns = useProjectFieldTableColumns(links);
-  const listColumns = useProjectsTableColumns();
+  const listColumns = useProjectsTableColumns({ hasSources: tms.isConnected });
   // The list and the table share their columns, and so their widths.
   const listLayout = useTableLayout("projects");
   const projectFailure = useFailureNotice();
@@ -351,23 +353,28 @@ export const ProjectsPageView = observer(function ProjectsPageView({
   const listSort = sort && listColumns.some(({ id }) => id === sort.fieldId) ? sort : null;
   const sortList = (projects: readonly ProjectListRow[]) =>
     sortProjects(projects, { fields: [], view: { sort: listSort } }, intl);
+  const showsNative = pageStore.sourceFilter !== "tms";
+  const showsTmsProjects = pageStore.sourceFilter !== "native";
   const nativePins = splitPinned(filteredNativeProjects);
   const tmsPins = splitPinned(filteredTmsProjects);
   // The table is one list, so pinned projects come first there until people sort it.
-  const listedNativeProjects = table
+  // One list for both sources. The TMS answers later, so its projects come after our own until
+  // people sort the list: rows that are already there don't move.
+  const listedProjects = table
     ? sortProjects([...nativePins.pinned, ...nativePins.others], table, intl)
-    : sortList(nativePins.others);
-  const visibleNativeProjects = listedNativeProjects.slice(0, pageStore.nativeVisibleCount);
-  const visibleTmsProjects = sortList(tmsPins.others).slice(0, pageStore.tmsVisibleCount);
-  const removed = useRemovedRow(visibleNativeProjects, projectKey, pageStore.searchQuery);
+    : sortList([
+        ...(showsNative ? nativePins.others : []),
+        ...(showsTmsProjects ? tmsPins.others : []),
+      ]);
+  const visibleProjects = listedProjects.slice(0, pageStore.visibleCount);
+  const removed = useRemovedRow(visibleProjects, projectKey, pageStore.searchQuery);
   const { pinned } = splitPinned([
-    ...(pageStore.sourceFilter === "tms" ? [] : nativePins.pinned),
-    ...(pageStore.sourceFilter === "native" ? [] : tmsPins.pinned),
+    ...(showsNative ? nativePins.pinned : []),
+    ...(showsTmsProjects ? tmsPins.pinned : []),
   ]);
   const pinnedProjects = sortList(pinned);
   const removedPinned = useRemovedRow(pinnedProjects, projectKey, pageStore.searchQuery);
-  const hasMoreNativeProjects = visibleNativeProjects.length < listedNativeProjects.length;
-  const hasMoreTmsProjects = visibleTmsProjects.length < tmsPins.others.length;
+  const hasMoreProjects = visibleProjects.length < listedProjects.length;
 
   // Before the browser paints, so the strip comes in one step with the projects.
   useLayoutEffect(() => {
@@ -418,20 +425,7 @@ export const ProjectsPageView = observer(function ProjectsPageView({
     tmsProjects.length > 0;
   const isLoadingProjects = !hasAnyProjects && nativeQuery.isLoading;
   const isTmsProjectsLoading = tms.query.isLoading || tms.isFetching;
-  // A group whose projects are all pinned has nothing to show, and is not empty either.
-  const isTmsAllPinned = tmsPins.pinned.length > 0 && tmsPins.others.length === 0;
-  const isNativeAllPinned =
-    nativePins.pinned.length > 0 && nativePins.others.length === 0 && !removed.hasRemoved;
-  const showTmsSection =
-    !isTmsAllPinned &&
-    (hasTmsConnection || isTmsProjectsLoading) &&
-    (pageStore.sourceFilter === "all" || pageStore.sourceFilter === "tms");
-  const showNativeSection =
-    !isNativeAllPinned && (pageStore.sourceFilter === "all" || pageStore.sourceFilter === "native");
-  const hasFilteredResults =
-    pinnedProjects.length > 0 ||
-    (showNativeSection && visibleNativeProjects.length > 0) ||
-    (showTmsSection && visibleTmsProjects.length > 0);
+  const hasFilteredResults = pinnedProjects.length > 0 || visibleProjects.length > 0;
   const tmsProviderName = tms.name ?? intl.formatMessage(projectsPageViewMessages.tmsFallbackName);
   const hasTmsPrimaryWorkflow = hasTmsConnection && tmsProjects.length > 0;
   const compactNativeEmpty = hasTmsPrimaryWorkflow && nativeProjects.length === 0;
@@ -479,26 +473,6 @@ export const ProjectsPageView = observer(function ProjectsPageView({
       </Button>
     );
 
-  const tmsSection = showTmsSection ? (
-    <ProjectsTable
-      groupLabel={tmsProviderName}
-      totalCount={tmsPins.others.length}
-      suppressEmpty={Boolean(pageStore.searchQuery.trim())}
-      projects={visibleTmsProjects}
-      projectsQuery={tms.query}
-      problem={tms.problem}
-      isSavingProject={isSavingProject}
-      isDeletingProject={deleteProject.isPending}
-      links={links}
-      provider={provider}
-      variant="tms"
-      hasMore={hasMoreTmsProjects}
-      onLoadMore={() => pageStore.loadMoreTmsProjects()}
-      onOpenProject={(projectId) => pageStore.openProject(projectId, allProjects)}
-      pinning={pinning}
-    />
-  ) : null;
-
   // What people can do to our own projects, pinned or not.
   const nativeActions = {
     onEditProject: canEditProjects
@@ -521,7 +495,7 @@ export const ProjectsPageView = observer(function ProjectsPageView({
         groupLabel={intl.formatMessage(projectsPageViewMessages.pinned)}
         totalCount={pinnedProjects.length}
         projects={removedPinned.rows}
-        projectsQuery={PINNED_QUERY}
+        projectsQuery={LOADED_QUERY}
         isSavingProject={isSavingProject}
         isDeletingProject={deleteProject.isPending}
         links={links}
@@ -540,33 +514,79 @@ export const ProjectsPageView = observer(function ProjectsPageView({
     nativeQuery.isSuccess ? nativePins.others.length : null,
   );
   const lastRecentCount = useLastRecentProjectCount(pageStore.organizationSlug);
-  const nativeSection = showNativeSection ? (
-    <ProjectsTable
-      loadingRows={loadingRows}
-      groupLabel={intl.formatMessage(projectsPageViewMessages.filterHyperlocalise)}
-      totalCount={nativePins.others.length}
-      suppressEmpty={Boolean(pageStore.searchQuery.trim())}
-      projects={removed.rows}
-      projectsQuery={nativeQuery}
-      isSavingProject={isSavingProject}
-      isDeletingProject={deleteProject.isPending}
-      links={links}
-      provider={provider}
-      variant="native"
-      compactEmptyNative={compactNativeEmpty}
-      hasMore={hasMoreNativeProjects}
-      onLoadMore={() => pageStore.loadMoreNativeProjects()}
-      {...nativeActions}
-      onCreateProject={canEditProjects ? () => pageStore.openCreateProjectDialog() : undefined}
-      markAt={(projectId) => removed.markAt(projectId) ?? done.markAt(projectId)}
-      isRemoved={(projectId) => removed.markAt(projectId) !== null}
-      isNew={(projectId) =>
-        done.labelAt(projectId) === intl.formatMessage(doneMarkMessages.created)
-      }
-      onOpenProject={(projectId) => pageStore.openProject(projectId, allProjects)}
-      pinning={pinning}
-    />
-  ) : null;
+  const isLoadingList = showsNative && nativeQuery.isLoading;
+  const isNativeMissing = showsNative && nativeQuery.isError;
+  // The TMS is still on its way, or needs people to do something. It says so below the projects.
+  const isTmsMissing =
+    showsTmsProjects &&
+    !isLoadingList &&
+    (hasTmsConnection || isTmsProjectsLoading) &&
+    !tms.query.isSuccess;
+  const sharedTableProps = {
+    isSavingProject,
+    isDeletingProject: deleteProject.isPending,
+    links,
+    provider,
+  };
+  const listSection = (
+    <>
+      {isNativeMissing ? (
+        <ProjectsTable
+          {...sharedTableProps}
+          projects={NO_PROJECTS}
+          projectsQuery={nativeQuery}
+          sourceName={
+            hasTmsConnection
+              ? intl.formatMessage(projectsPageViewMessages.filterHyperlocalise)
+              : undefined
+          }
+          variant="native"
+        />
+      ) : null}
+      <ProjectsTable
+        {...sharedTableProps}
+        loadingRows={loadingRows}
+        // Without pinned projects above it, the list needs no heading.
+        groupLabel={
+          removedPinned.rows.length > 0 && removed.rows.length > 0
+            ? intl.formatMessage(projectsPageViewMessages.otherProjects)
+            : undefined
+        }
+        totalCount={listedProjects.length}
+        suppressEmpty={
+          Boolean(pageStore.searchQuery.trim()) ||
+          pinnedProjects.length > 0 ||
+          isNativeMissing ||
+          isTmsMissing
+        }
+        projects={removed.rows}
+        projectsQuery={isLoadingList ? nativeQuery : LOADED_QUERY}
+        variant={showsNative ? "native" : "tms"}
+        compactEmptyNative={compactNativeEmpty}
+        hasMore={hasMoreProjects}
+        onLoadMore={() => pageStore.loadMoreProjects()}
+        {...nativeActions}
+        onCreateProject={canEditProjects ? () => pageStore.openCreateProjectDialog() : undefined}
+        markAt={(projectId) => removed.markAt(projectId) ?? done.markAt(projectId)}
+        isRemoved={(projectId) => removed.markAt(projectId) !== null}
+        isNew={(projectId) =>
+          done.labelAt(projectId) === intl.formatMessage(doneMarkMessages.created)
+        }
+        onOpenProject={(projectId) => pageStore.openProject(projectId, allProjects)}
+        pinning={pinning}
+      />
+      {isTmsMissing ? (
+        <ProjectsTable
+          {...sharedTableProps}
+          projects={NO_PROJECTS}
+          projectsQuery={tms.query}
+          sourceName={tmsProviderName}
+          problem={tms.problem}
+          variant="tms"
+        />
+      ) : null}
+    </>
+  );
 
   const connectProviderAction = (size?: "sm") => (
     <Button render={links.integrations} variant="outline" size={size}>
@@ -820,13 +840,13 @@ export const ProjectsPageView = observer(function ProjectsPageView({
                 onOpenProject={(projectId) => pageStore.openProject(projectId, allProjects)}
                 pinning={pinning}
               />
-              {hasMoreNativeProjects ? (
+              {hasMoreProjects ? (
                 <Row spacing="0" alignX="center">
                   <Button
                     type="button"
                     variant="outline"
                     size="sm"
-                    onClick={() => pageStore.loadMoreNativeProjects()}
+                    onClick={() => pageStore.loadMoreProjects()}
                   >
                     <FormattedMessage {...projectsTableMessages.loadMore} />
                   </Button>
@@ -837,6 +857,7 @@ export const ProjectsPageView = observer(function ProjectsPageView({
             <ProjectsTableFrame
               label={intl.formatMessage(projectsPageViewMessages.pageTitle)}
               table={listLayout}
+              columns={listColumns}
               sort={listSort && { columnId: listSort.fieldId, descending: listSort.descending }}
               onSortChange={(next) =>
                 pageStore.setTableView({
@@ -845,8 +866,7 @@ export const ProjectsPageView = observer(function ProjectsPageView({
               }
             >
               {pinnedSection}
-              {nativeSection}
-              {tmsSection}
+              {listSection}
             </ProjectsTableFrame>
           )}
           {connectTmsSection}
