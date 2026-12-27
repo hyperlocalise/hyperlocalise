@@ -142,6 +142,10 @@ import { SmallAiActionLabel } from "@/packages/ai/pricing-small-actions/small-ai
 import { useSmallAiCost } from "@/packages/ai/pricing-small-actions/small-ai-costs";
 import { isOutOfCredit } from "@/components/ui/ai-cost";
 import { MatchScore } from "@/components/ui/match-score";
+import {
+  AiMark,
+  type AiMarkState,
+} from "@/packages/content-editor/explaining-translations/ai-mark";
 import { bestInlineTmMatch } from "@/packages/content-editor/reusing-translations/tm-match-quality";
 import { useMemoryDifference } from "@/packages/content-editor/reusing-translations/use-memory-difference";
 import {
@@ -332,6 +336,8 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   showSegmentNumber = false,
   showTmMatch = false,
   tmMatchPercent,
+  aiMark,
+  onShowHowTranslated,
   showScreenshot = false,
   screenshot,
   showContextNote = false,
@@ -393,6 +399,10 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   showTmMatch?: boolean;
   /** This string's best translation memory match %, when it has one. */
   tmMatchPercent?: number;
+  /** Set when AI wrote this string's translation, which shows under the match %. */
+  aiMark?: AiMarkState;
+  /** Opens the panel that says how this string was translated. */
+  onShowHowTranslated?: () => void;
   /** Shows the screenshot column before the source; the header must agree. */
   showScreenshot?: boolean;
   /** Where this string appears, when it has a screenshot. */
@@ -1245,8 +1255,12 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
         <div
           className={cn(
             sideBySideMatchAreaClassName(isCompact),
-            "h-(--editor-line-height) items-center justify-center",
-            !isCompact && "h-6",
+            // As high as the row, so that the AI mark lies inside it and adds no height. The
+            // match % keeps to the first line.
+            "relative justify-items-center self-stretch",
+            isCompact
+              ? "grid grid-rows-[var(--editor-line-height)] items-center"
+              : "grid-rows-[--spacing(6)] items-center @3xl:grid",
           )}
           data-slot="tm-match"
         >
@@ -1254,6 +1268,14 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
             // Fits the compact line box, so the one-line row keeps its height.
             <MatchScore percent={tmMatchPercent} size="xs" />
           )}
+          {aiMark ? (
+            <AiMark
+              state={aiMark}
+              place={isCompact ? "bottom" : "second-line"}
+              inTabOrder={isFocused}
+              onOpen={onShowHowTranslated}
+            />
+          ) : null}
         </div>
       ) : null}
 

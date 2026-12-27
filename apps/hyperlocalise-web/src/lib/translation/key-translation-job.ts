@@ -110,6 +110,10 @@ import {
   generationModelFromGatewayId,
   machineTranslationProvenance,
 } from "@/lib/translation/generation-provenance";
+import {
+  recordTranslationJobKeyInputs,
+  translationJobKeyInput,
+} from "@/lib/translation/translation-job-key-input";
 import { recordModelGenerationProvenance } from "@/lib/translation/generation-provenance-store";
 import { awaitsSourceReviewSql } from "@/lib/projects/source-review/source-review";
 import { tagSyncChanges } from "@/lib/sync/sync-changes";
@@ -1166,13 +1170,14 @@ export async function translateKeyBatch(input: {
     // What a thrown error stopped: each stage fails for its own reason.
     let stage: "prepare" | "translate" | "save" = "prepare";
     try {
+      const stringNote = joinStringContext(
+        key.context,
+        key.sourcePath
+          ? repositoryContexts.get(stringContextKey(key.branchName, key.sourcePath, key.key))
+          : null,
+      );
       const stringContext = joinInstructions(
-        joinStringContext(
-          key.context,
-          key.sourcePath
-            ? repositoryContexts.get(stringContextKey(key.branchName, key.sourcePath, key.key))
-            : null,
-        ),
+        stringNote,
         // The file's custom placeholders (`⟦AMOUNT1⟧`), so the model copies them; the accept
         // checks reject an answer that drops, changes or adds one.
         customPlaceholderInstructions([key.sourceText], key.placeholderPatterns),
@@ -1341,6 +1346,7 @@ export async function translateKeyBatch(input: {
 
       stage = "translate";
       const retry = await translate(item.targetLocales);
+      const firstAccepted = new Set(accepted.keys());
       if (retry.size > 0 && generator.engine === "llm") {
         // No retry call once the job is no longer this run's, so Cancel stops the work.
         if (result.stopped || !(await ownsJob(db, input))) {
@@ -1396,6 +1402,24 @@ export async function translateKeyBatch(input: {
         return;
       }
       const written = saved.locales;
+      await recordTranslationJobKeyInputs({
+        jobId: input.jobId,
+        translationKeyId: key.id,
+        targetLocales: written,
+        inputFor: (targetLocale) =>
+          translationJobKeyInput({
+            sourceText: key.sourceText,
+            targetLocale,
+            model: generationModelFromGatewayId(generator.modelId, generator.credentialSource),
+            engine: generator.engine,
+            context: context.context,
+            guidelines: context.use.guidelines,
+            projectContext: generator.project.translationContext,
+            stringContext: stringNote,
+            screenshot: visualContext !== null,
+            retried: !firstAccepted.has(targetLocale),
+          }),
+      });
       for (const locale of written) {
         result.translated[locale] = (result.translated[locale] ?? 0) + 1;
       }

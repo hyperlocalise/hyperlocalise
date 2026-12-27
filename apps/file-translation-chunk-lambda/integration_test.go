@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/promptctx"
 	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -344,5 +345,28 @@ func TestChunkFindsExamplesOnlyWhenItsProjectAsksForThem(t *testing.T) {
 		if err != nil || len(examples) != 1 || len(examples[0]) != 1 || examples[0][0].Target != "Bonjour toi" {
 			t.Fatalf("examples: %+v %v", examples, err)
 		}
+	}
+
+	work, _, err := store.LoadChunk(ctx, job.chunkA)
+	if err != nil {
+		t.Fatal(err)
+	}
+	items, err := store.PendingStrings(ctx, work)
+	if err != nil || len(items) == 0 {
+		t.Fatalf("pending strings: %+v %v", items, err)
+	}
+	items[0].Examples = []promptctx.TranslationExample{{Source: "Hello you", Target: "Bonjour toi", Score: 82}}
+	if err := store.SaveExamples(ctx, work, items); err != nil {
+		t.Fatal(err)
+	}
+	var kept, others string
+	if err := pool.QueryRow(ctx, `select
+		(select examples::text from file_translation_segments where job_id = $1 and locale = $2 and key = $3),
+		(select count(examples)::text from file_translation_segments where job_id = $1)`,
+		job.jobID, work.Locale, items[0].Key).Scan(&kept, &others); err != nil {
+		t.Fatal(err)
+	}
+	if kept != `[{"score": 82, "source": "Hello you", "target": "Bonjour toi"}]` || others != "1" {
+		t.Fatalf("kept %s on %s strings", kept, others)
 	}
 }

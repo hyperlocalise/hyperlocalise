@@ -217,6 +217,11 @@ func (h *chunkHandler) addExamples(ctx context.Context, work chunkWork, items []
 			withExamples++
 		}
 	}
+	// The editor's record of them must not hold up the translation either.
+	if err := h.store.SaveExamples(searchCtx, work, items); err != nil {
+		h.logger.WarnContext(ctx, "file_translation.chunk.examples_not_saved",
+			append([]any{"error_code", "database"}, servicelog.ErrorAttrs(err)...)...)
+	}
 	servicelog.NoteContext(ctx, "strings_with_examples", withExamples, "examples_ms", h.now().Sub(started).Milliseconds())
 }
 
