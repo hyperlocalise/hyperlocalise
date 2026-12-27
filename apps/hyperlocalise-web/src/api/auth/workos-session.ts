@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import { and, eq, inArray, isNotNull } from "drizzle-orm";
+import { cache } from "react";
 import { withAuth } from "@/lib/workos/server-auth";
 
 import { getVisibleTeamIds, hasOrganizationWideProjectAccess } from "@/api/auth/team-access";
@@ -203,6 +204,33 @@ async function resolveActiveTeam(
   return resolveActiveTeamMembership(auth, team);
 }
 
+/** Shared within one server render, like `loadSessionMemberships`, whose rows are its key. */
+const loadActiveTeam = cache(async function loadActiveTeam(
+  membership: OrganizationMembershipRecord,
+  teamSlug: string | undefined,
+) {
+  const accessSource = resolveOrganizationMembershipAccessSource(membership.workosMembershipId);
+  const { workosMembershipId, role, inVendorTeam } = membership;
+  return resolveActiveTeam(
+    {
+      user: {
+        workosUserId: membership.workosUserId,
+        localUserId: membership.localUserId,
+        email: membership.email,
+      },
+      activeOrganization: {
+        workosOrganizationId: membership.workosOrganizationId,
+        localOrganizationId: membership.localOrganizationId,
+        name: membership.organizationName,
+        slug: membership.organizationSlug,
+        membership: { workosMembershipId, role, accessSource },
+      },
+      membership: { workosMembershipId, role, accessSource, inVendorTeam },
+    },
+    teamSlug,
+  );
+});
+
 async function resolveActiveTeamMembership(
   auth: Pick<ApiAuthContext, "user" | "membership">,
   team: { id: string; slug: string; name: string },
@@ -265,39 +293,47 @@ async function hasActiveLocalMembershipInWorkosOrganization(
   return Boolean(row);
 }
 
-export async function resolveApiAuthContextFromSession(
-  options: ResolveApiAuthContextOptions = {},
-): Promise<ApiAuthContext | null> {
-  const session = options.session ?? (await withAuth());
-
-  if (!session.user) {
-    return null;
-  }
-
-  const promotedPlaceholder = session.user.email
+/**
+ * The person's active memberships, after WorkOS has been reconciled.
+ *
+ * `cache` shares one result between the layouts and the page of one server render, which each check
+ * access themselves. It never outlives that render, and does nothing in API routes. It compares
+ * arguments one by one, so they are plain values and not the session object. The vendor refusal is
+ * not in here: it depends on who asks.
+ */
+const loadSessionMemberships = cache(async function loadSessionMemberships(
+  workosUserId: string,
+  email: string,
+  firstName: string | undefined,
+  lastName: string | undefined,
+  avatarUrl: string | undefined,
+  sessionOrganizationId: string | undefined,
+): Promise<OrganizationMembershipRecord[]> {
+  const promotedPlaceholder = email
     ? await promoteInvitedPlaceholderUser(db, {
-        email: session.user.email,
-        workosUserId: session.user.id,
+        email,
+        workosUserId,
       })
     : false;
-
-  const hasPendingLocalMembership = await hasPendingOrganizationMembershipForWorkosUser(
-    session.user.id,
-  );
 
   // A session organization with no local membership yet (an invitation just accepted in
   // WorkOS) must reconcile now. Once it is synced, the reconcile TTL applies: forcing it on
   // every request costs a WorkOS call and a dozen queries per page load.
-  const sessionOrganizationNeedsSync = session.organizationId
-    ? !(await hasActiveLocalMembershipInWorkosOrganization(session.user.id, session.organizationId))
-    : false;
+  const [hasPendingLocalMembership, sessionOrganizationNeedsSync] = await Promise.all([
+    hasPendingOrganizationMembershipForWorkosUser(workosUserId),
+    sessionOrganizationId
+      ? hasActiveLocalMembershipInWorkosOrganization(workosUserId, sessionOrganizationId).then(
+          (isActive) => !isActive,
+        )
+      : false,
+  ]);
 
   const reconcileResult = await reconcileWorkosMembershipsForUser(db, {
-    workosUserId: session.user.id,
-    email: session.user.email,
-    firstName: session.user.firstName ?? undefined,
-    lastName: session.user.lastName ?? undefined,
-    avatarUrl: session.user.profilePictureUrl ?? undefined,
+    workosUserId,
+    email,
+    firstName,
+    lastName,
+    avatarUrl,
     // Check only the session organization when it is not synced yet: that is the one access
     // waits on. Otherwise reconcile every membership. A scoped check never refreshes the
     // reconcile TTL, so scoping it here would call WorkOS on every request once the TTL
@@ -305,14 +341,14 @@ export async function resolveApiAuthContextFromSession(
     // everything too.
     workosOrganizationId:
       sessionOrganizationNeedsSync && !hasPendingLocalMembership
-        ? (session.organizationId ?? undefined)
+        ? sessionOrganizationId
         : undefined,
     force: promotedPlaceholder || sessionOrganizationNeedsSync || hasPendingLocalMembership,
   });
 
-  await assertWorkosMembershipReconcileAllowsAccess(db, session.user.id, reconcileResult);
+  await assertWorkosMembershipReconcileAllowsAccess(db, workosUserId, reconcileResult);
 
-  const memberships = await db
+  return db
     .select({
       workosUserId: schema.users.workosUserId,
       localUserId: schema.users.id,
@@ -333,13 +369,33 @@ export async function resolveApiAuthContextFromSession(
     )
     .where(
       and(
-        eq(schema.users.workosUserId, session.user.id),
+        eq(schema.users.workosUserId, workosUserId),
         eq(schema.organizations.lifecycleStatus, "active"),
         isNotNull(schema.organizationMemberships.workosMembershipId),
         excludeReplacingWorkosMembershipSql(schema.organizationMemberships.workosMembershipId),
       ),
     )
     .orderBy(schema.organizations.name);
+});
+
+export async function resolveApiAuthContextFromSession(
+  options: ResolveApiAuthContextOptions = {},
+): Promise<ApiAuthContext | null> {
+  const session = options.session ?? (await withAuth());
+
+  if (!session.user) {
+    return null;
+  }
+
+  const { user, organizationId } = session;
+  const memberships = await loadSessionMemberships(
+    user.id,
+    user.email,
+    user.firstName ?? undefined,
+    user.lastName ?? undefined,
+    user.profilePictureUrl ?? undefined,
+    organizationId ?? undefined,
+  );
 
   const organizations =
     memberships.length === 0
@@ -427,7 +483,7 @@ export async function resolveApiAuthContextFromSession(
     },
   };
 
-  const activeTeam = await resolveActiveTeam(authBase, options.teamSlug);
+  const activeTeam = await loadActiveTeam(membership, options.teamSlug);
 
   return enrichAuthContextWithCapabilities({
     ...authBase,

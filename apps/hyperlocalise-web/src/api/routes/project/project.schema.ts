@@ -386,6 +386,11 @@ export const projectFileCatQuerySchema = z.object({
   /** The IANA zone the advanced filter's days are counted in. go-svc reads it; UTC otherwise. */
   timeZone: z.string().trim().min(1).max(64).optional(),
   offset: z.coerce.number().int().min(0).optional(),
+  /**
+   * go-svc only: the last string of the page before this one. A list in file order then starts
+   * after it, instead of going over the whole list to count `offset` rows.
+   */
+  afterId: z.string().trim().min(1).max(256).optional(),
   limit: z.coerce.number().int().min(1).max(100).optional(),
   phraseScanPage: z.coerce.number().int().min(1).optional(),
   phraseScanSkip: z.coerce.number().int().min(0).optional(),
@@ -447,6 +452,11 @@ export const projectFileCatPaginationSchema = z.object({
   returnedCount: z.number().int().min(0),
   totalCount: z.number().int().min(0),
   hasMore: z.boolean(),
+  /**
+   * go-svc read the page by `afterId` and did not count the list: `totalCount` is the rows up to
+   * this page's end, and `wordCount` is left out.
+   */
+  isTotalPartial: z.boolean().optional(),
   /** Source words of every string that matches a search or filter. Our own projects only. */
   wordCount: z.number().int().min(0).optional(),
   nextPhraseScanPage: z.number().int().min(1).optional(),
