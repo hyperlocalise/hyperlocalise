@@ -39,12 +39,13 @@ import { cn } from "@/lib/primitives/cn";
 
 import { NoValue } from "./no-value";
 import { groupedTableMessages as messages } from "./grouped-table.messages";
-import { TableColumnHead, useTableColumnControls } from "./table-column-head";
+import { TableColumnHead, TableColumnWidths, useTableColumnControls } from "./table-column-head";
 import {
   DEFAULT_TABLE_COLUMN_LAYOUT,
   sortRowsBy,
+  TABLE_COLUMN_REM,
+  tableColumnWidths,
   type TableColumnKind,
-  type TableColumnLayout,
   type TableSort,
   type TableSortValue,
 } from "./table-column-layout";
@@ -146,20 +147,8 @@ export type GroupedTableGroup<T> = {
   onLoadMore?: () => void;
 };
 
-/** The widths of `Table`'s columns, in rem. */
-const COLUMN_REM = {
-  icon: 3,
-  narrow: 7,
-  compact: 9,
-  medium: 12,
-  wide: 14,
-} as const satisfies Record<Exclude<GroupedTableWidth, "fill">, number>;
-
-/** The room for a column that fills what the others leave, in rem. */
-const FILL_REM = 8;
+/** The room for a name, in rem. */
 const NAME_REM = 12;
-/** Beside its name, a row can show its second line. */
-const CONTROLLED_NAME_REM = 18;
 
 /**
  * A fixed layout gives a `fill` column only what the others leave, down to nothing. So the table
@@ -167,35 +156,11 @@ const CONTROLLED_NAME_REM = 18;
  */
 function minWidthRem<T>(columns: readonly GroupedTableColumn<T>[]) {
   return columns.reduce((total, { width = "fill", primary }) => {
-    return total + (width === "fill" ? (primary ? NAME_REM : FILL_REM) : COLUMN_REM[width]);
+    return (
+      total +
+      (width === "fill" ? (primary ? NAME_REM : TABLE_COLUMN_REM.fill) : TABLE_COLUMN_REM[width])
+    );
   }, 0);
-}
-
-/** The width of each column that people can resize, in rem. */
-function controlledWidths<T>(
-  columns: readonly GroupedTableColumn<T>[],
-  widths: TableColumnLayout["widths"],
-) {
-  const rems = columns.map(({ id, width = "fill", primary }) =>
-    widths[id] !== undefined
-      ? widths[id] / 16
-      : width === "fill"
-        ? primary
-          ? CONTROLLED_NAME_REM
-          : FILL_REM
-        : COLUMN_REM[width],
-  );
-  // The name takes the room that is left, until somebody resizes a column.
-  const nameFills = columns.some(({ id, primary }) => primary && widths[id] === undefined);
-  return {
-    total: rems.reduce((sum, rem) => sum + rem, 0),
-    columns: columns.map(({ id, primary, actions }, index) => ({
-      id,
-      rem: (primary && nameFills) || (actions && !nameFills) ? undefined : rems[index],
-    })),
-    /** Nothing takes the room that is left, so an empty column does. */
-    needsFiller: !nameFills && !columns.some(({ actions }) => actions),
-  };
 }
 
 function isMissingCellValue(value: ReactNode) {
@@ -258,7 +223,7 @@ export function GroupedTable<T>({
   });
   const shown = table ? controls.shown : columns;
   const columnCount = shown.length;
-  const widths = table ? controlledWidths(shown, table.layout.widths) : null;
+  const widths = table ? tableColumnWidths(shown, table.layout.widths) : null;
   // A controlled table has its widths on the columns.
   const shownShapes = table ? shown.map((column) => ({ ...column, width: undefined })) : shown;
   const sortValue = localSort
@@ -351,23 +316,14 @@ export function GroupedTable<T>({
                 minWidth={{ rem: widths?.total ?? minWidthRem(columns) }}
                 stickyFirstColumn={table !== undefined}
                 stickyOn="above-phones"
+                stickyLastColumn={table !== undefined && shown.some(({ actions }) => actions)}
                 surface="card"
                 stackBelow="small"
                 rowHover
                 busy={group.query.isLoading || group.isLoadingMore}
                 aria-label={tableLabel}
               >
-                {widths ? (
-                  <colgroup className="max-sm:hidden">
-                    {widths.columns.map(({ id, rem }) => (
-                      <col
-                        key={id}
-                        style={rem === undefined ? undefined : { width: `${rem}rem` }}
-                      />
-                    ))}
-                    {widths.needsFiller ? <col /> : null}
-                  </colgroup>
-                ) : null}
+                {widths ? <TableColumnWidths widths={widths} stacks /> : null}
                 <TableHeader background={table ? "muted" : "none"}>
                   <TableRow>
                     {shown.map((column) =>

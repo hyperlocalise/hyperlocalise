@@ -58,6 +58,11 @@ export const mediaPreviewMessages = defineMessages({
     id: "aMf9NbDyem",
     description: "Fallback empty state when a CAT image preview has no source URL",
   },
+  video: {
+    defaultMessage: "Video",
+    id: "/PiYD1phmT",
+    description: "Names a video player for screen readers",
+  },
   videoEmpty: {
     defaultMessage: "No video yet",
     id: "0Y2PNYvVoj",

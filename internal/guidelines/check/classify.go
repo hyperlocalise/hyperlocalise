@@ -32,9 +32,17 @@ type BooleanQuestion struct {
 	False        string
 }
 
-// Classifier returns P(true) for each named boolean question against one state.
+// Classification is P(true) for each named question, and the tokens the call used when the
+// classifier reports them.
+type Classification struct {
+	Probabilities map[string]float64
+	InputTokens   int
+	OutputTokens  int
+}
+
+// Classifier answers named boolean questions against one state.
 type Classifier interface {
-	Classify(ctx context.Context, state any, questions map[string]BooleanQuestion) (map[string]float64, error)
+	Classify(ctx context.Context, state any, questions map[string]BooleanQuestion) (Classification, error)
 	Name() string
 }
 

@@ -1114,6 +1114,7 @@ export class ProjectStringContextService extends ProjectServiceBase {
       );
 
       await trackSucceededAgentRuntimeUsage({
+        meter: { lineItemId: "ai.agent.tokens" },
         organizationId: input.organizationId,
         operationKey: usageOperationKey,
         dimensions: usageDimensions,
@@ -1306,7 +1307,10 @@ export class ProjectStringContextService extends ProjectServiceBase {
         },
         { usageSource: "issue_agent_reply" },
       );
-      await trackSucceededAgentRuntimeUsage(usage);
+      await trackSucceededAgentRuntimeUsage({
+        ...usage,
+        meter: { lineItemId: "ai.agent.tokens" },
+      });
       const answer = parseBatchFindContextAnswer(result.text, 1).get(0);
       if (!answer?.summary) {
         log.warn({ code: "agent_failed" }, "string question lookup returned no answer");
@@ -1662,6 +1666,7 @@ export class ProjectStringContextService extends ProjectServiceBase {
       }
 
       await trackSucceededAgentRuntimeUsage({
+        meter: { lineItemId: "ai.agent.tokens" },
         organizationId: input.organizationId,
         operationKey: input.usageOperationKey,
         dimensions: usageDimensions,

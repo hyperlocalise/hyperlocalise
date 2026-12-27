@@ -513,7 +513,7 @@ describe("screen recordings", () => {
       await openRow(editorRow(page, PAY));
       const preview = await openRecording(page);
       await expectPausedAt(player(preview, "Checkout tour"), 2);
-      await button(preview, previewMessages.seekTo, { start: "0:02", end: "0:04" }).waitFor();
+      await button(preview, previewMessages.seekTo, { start: "0:02.0", end: "0:04.0" }).waitFor();
 
       // The other string is not in the recording.
       await openRow(editorRow(page, CART));

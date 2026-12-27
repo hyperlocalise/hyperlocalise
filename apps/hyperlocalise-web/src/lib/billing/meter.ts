@@ -123,6 +123,14 @@ export async function authorizeUsage(
 function findProblem(record: RecordRequest): string | null {
   if (!record.operationKey) return "operationKey is required";
   if (!UUID.test(record.organizationId)) return "organizationId must be a UUID";
+  const references = {
+    interactionId: record.interactionId,
+    actorUserId: record.actorUserId,
+    apiKeyId: record.apiKeyId,
+  };
+  for (const [name, id] of Object.entries(references)) {
+    if (id && !UUID.test(id)) return `${name} must be a UUID`;
+  }
   if (!record.lineItemId) return "lineItemId is required";
   if (!PLAIN_DECIMAL.test(record.quantity)) {
     return "quantity must be a plain decimal that is not negative";
@@ -160,7 +168,8 @@ function findTokenProblem(record: RecordRequest): string | null {
   ];
   if (pools.some((count) => count < BigInt(0))) return "token counts must not be negative";
   const total = pools.reduce((sum, count) => sum + count, BigInt(0));
-  return record.quantity === total.toString()
+  // A media line item is measured in images or seconds, and its tokens only help to price it.
+  return record.unit !== "token" || record.quantity === total.toString()
     ? null
     : `quantity must be the sum of the token pools, ${total}`;
 }

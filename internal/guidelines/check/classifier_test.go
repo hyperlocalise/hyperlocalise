@@ -23,7 +23,7 @@ func TestEvaluateClassifierPostsBooleanQuestions(t *testing.T) {
 		require.NoError(t, err)
 		require.NoError(t, json.Unmarshal(raw, &gotBody))
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"answers":{"s1_P1":{"type":"boolean","probability":0.91},"s1_P2":{"type":"boolean","probability":0.12}}}`))
+		_, _ = w.Write([]byte(`{"answers":{"s1_P1":{"type":"boolean","probability":0.91},"s1_P2":{"type":"boolean","probability":0.12}},"usage":{"inputTokens":812,"outputTokens":0}}`))
 	}))
 	t.Cleanup(server.Close)
 
@@ -32,7 +32,7 @@ func TestEvaluateClassifierPostsBooleanQuestions(t *testing.T) {
 	classifier := NewEvaluateClassifier(client, "")
 	require.Equal(t, aisdk.JevModelID, classifier.Name())
 
-	probabilities, err := classifier.Classify(context.Background(), classifyState{
+	classified, err := classifier.Classify(context.Background(), classifyState{
 		SourceLocale: "en",
 		TargetLocale: "fr-FR",
 		Checks:       []string{"target"},
@@ -44,8 +44,9 @@ func TestEvaluateClassifierPostsBooleanQuestions(t *testing.T) {
 	})
 	require.NoError(t, err)
 	require.Equal(t, aisdk.JevModelID, gotModel)
-	require.InDelta(t, 0.91, probabilities["s1_P1"], 0.0001)
-	require.InDelta(t, 0.12, probabilities["s1_P2"], 0.0001)
+	require.InDelta(t, 0.91, classified.Probabilities["s1_P1"], 0.0001)
+	require.InDelta(t, 0.12, classified.Probabilities["s1_P2"], 0.0001)
+	require.Equal(t, 812, classified.InputTokens)
 
 	require.Equal(t, map[string]any{"zeroDataRetention": true}, gotBody["providerOptions"].(map[string]any)["gateway"])
 	questions := gotBody["questions"].(map[string]any)
@@ -68,13 +69,13 @@ func TestEvaluateClassifierTreatsRefusalAsNoFinding(t *testing.T) {
 	client, err := aisdk.NewClient(aisdk.WithBaseURL(server.URL), aisdk.WithAPIKey("vck_test"))
 	require.NoError(t, err)
 
-	probabilities, err := NewEvaluateClassifier(client, aisdk.GeminiDecisionModelID).Classify(context.Background(), "state", map[string]BooleanQuestion{
+	classified, err := NewEvaluateClassifier(client, aisdk.GeminiDecisionModelID).Classify(context.Background(), "state", map[string]BooleanQuestion{
 		"s1_P1": {Instructions: "Does s1 violate P1?"},
 		"s1_P2": {Instructions: "Does s1 violate P2?"},
 	})
 	require.NoError(t, err)
-	require.NotContains(t, probabilities, "s1_P1")
-	require.InDelta(t, 0.9, probabilities["s1_P2"], 0.0001)
+	require.NotContains(t, classified.Probabilities, "s1_P1")
+	require.InDelta(t, 0.9, classified.Probabilities["s1_P2"], 0.0001)
 }
 
 func TestEvaluateClassifierSkipsEmptyQuestionsAndRejectsWrongAnswerTypes(t *testing.T) {
@@ -91,7 +92,7 @@ func TestEvaluateClassifierSkipsEmptyQuestionsAndRejectsWrongAnswerTypes(t *test
 
 	empty, err := classifier.Classify(context.Background(), map[string]string{"k": "v"}, nil)
 	require.NoError(t, err)
-	require.Empty(t, empty)
+	require.Empty(t, empty.Probabilities)
 	require.Zero(t, calls)
 
 	_, err = classifier.Classify(context.Background(), "state", map[string]BooleanQuestion{

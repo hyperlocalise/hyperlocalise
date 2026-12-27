@@ -257,6 +257,17 @@ export async function listOrganizationExternalTmsProviderCredentialSummaries(
   return credentials.map(summarizeExternalCredential);
 }
 
+/** The TMSs whose credential is saved, also while the organization may not use them. */
+export async function listSavedExternalTmsProviderKinds(
+  organizationId: string,
+): Promise<ExternalTmsProviderKind[]> {
+  const credentials = await db
+    .select({ providerKind: schema.organizationExternalTmsProviderCredentials.providerKind })
+    .from(schema.organizationExternalTmsProviderCredentials)
+    .where(eq(schema.organizationExternalTmsProviderCredentials.organizationId, organizationId));
+  return credentials.map(({ providerKind }) => providerKind);
+}
+
 /**
  * Returns the single active TMS credential for an org. When legacy rows exist,
  * the most recently updated credential wins.

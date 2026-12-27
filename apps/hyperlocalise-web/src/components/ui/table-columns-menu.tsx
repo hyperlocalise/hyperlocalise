@@ -29,6 +29,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
+import { PropertyPill } from "./property-menu";
 import { tableColumnName, type TableControlledColumn } from "./table-column-head";
 import { orderColumns } from "./table-column-layout";
 import { tableColumnsMessages as messages } from "./table-columns.messages";
@@ -38,16 +39,25 @@ import type { TableLayoutState } from "./use-table-layout";
 export function TableColumnsMenu({
   columns,
   table: { layout, onLayoutChange, rowSize, onRowSizeChange, isChanged, onReset },
+  look = "filter",
 }: {
   columns: readonly TableControlledColumn[];
   table: TableLayoutState;
+  /** What it stands beside: filters, or a `PropertyMenu`. */
+  look?: "filter" | "property";
 }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        render={<Button type="button" variant="quiet" size="compact" shape="pill" />}
+        render={
+          look === "property" ? (
+            <PropertyPill icon={<ColumnsIcon />} />
+          ) : (
+            <Button type="button" variant="quiet" size="compact" shape="pill" />
+          )
+        }
       >
-        <ColumnsIcon data-icon="inline-start" />
+        {look === "property" ? null : <ColumnsIcon data-icon="inline-start" />}
         <FormattedMessage {...messages.columns} />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" width="sm">
@@ -88,6 +98,7 @@ export function TableColumnsMenu({
                   })
                 }
               >
+                {column.icon}
                 {tableColumnName(column)}
               </DropdownMenuCheckboxItem>
             ))}

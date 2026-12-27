@@ -12,7 +12,8 @@
  */
 
 /** What a column holds. It decides the words in its menu and which way it sorts first. */
-export type TableColumnKind = "text" | "number" | "date" | "status";
+/** `choice` is in the order that people gave its choices. */
+export type TableColumnKind = "text" | "number" | "date" | "status" | "choice" | "yes-no";
 
 export type TableSort = { columnId: string; descending: boolean };
 
@@ -89,9 +90,9 @@ export function moveColumn(
   return rest;
 }
 
-/** Figures start with the largest and dates with the newest, words with A. */
+/** Figures start with the largest, dates with the newest and ticks with a tick. Words start with A. */
 export function sortsDescendingFirst(kind: TableColumnKind = "text") {
-  return kind === "number" || kind === "date";
+  return kind === "number" || kind === "date" || kind === "yes-no";
 }
 
 /** What pressing a heading does: sort, then the other way round, then back to the list's order. */
@@ -150,4 +151,42 @@ export function parseTableColumnLayout(value: unknown): TableColumnLayout {
 
 export function isDefaultTableColumnLayout({ order, widths, hidden }: TableColumnLayout) {
   return order.length === 0 && hidden.length === 0 && Object.keys(widths).length === 0;
+}
+
+/** The widths of `Table`'s columns, in rem. A `fill` column has at least this much. */
+export const TABLE_COLUMN_REM = {
+  fill: 8,
+  icon: 3,
+  narrow: 7,
+  compact: 9,
+  medium: 12,
+  wide: 14,
+} as const;
+
+/** Beside its name, a row can show its second line. */
+const NAME_REM = 20;
+
+/** The width of each column that people can resize, in rem. */
+export function tableColumnWidths(
+  columns: readonly (ArrangedColumn & { width?: keyof typeof TABLE_COLUMN_REM })[],
+  widths: TableColumnLayout["widths"],
+) {
+  const rems = columns.map(({ id, width = "fill", primary }) =>
+    widths[id] !== undefined
+      ? widths[id] / 16
+      : width === "fill" && primary
+        ? NAME_REM
+        : TABLE_COLUMN_REM[width],
+  );
+  // The name takes the room that is left, until somebody resizes a column.
+  const nameFills = columns.some(({ id, primary }) => primary && widths[id] === undefined);
+  return {
+    total: rems.reduce((sum, rem) => sum + rem, 0),
+    columns: columns.map(({ id, primary, actions }, index) => ({
+      id,
+      rem: (primary && nameFills) || (actions && !nameFills) ? undefined : rems[index],
+    })),
+    /** Nothing takes the room that is left, so an empty column does. */
+    needsFiller: !nameFills && !columns.some(({ actions }) => actions),
+  };
 }

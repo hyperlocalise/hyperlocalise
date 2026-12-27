@@ -78,7 +78,7 @@ describe("externalTmsProviderCredentialRoutes", () => {
     expect(response.status).toBe(403);
   });
 
-  it("lets a workspace without external TMS support remove a credential", async () => {
+  it("lets a workspace without external TMS support see and remove a credential", async () => {
     const identity = fixture.createWorkosIdentityWithRole("admin");
     const headers = await fixture.authHeadersFor(identity);
     const organizationSlug = identity.organization.slug ?? "missing-slug";
@@ -97,14 +97,22 @@ describe("externalTmsProviderCredentialRoutes", () => {
 
     vi.mocked(externalTmsEnabled).mockResolvedValue(false);
     vi.mocked(canUseExternalTms).mockResolvedValue(false);
+    const savedKinds = async () => {
+      const saved = await credentials.saved.$get({ param: { organizationSlug } }, { headers });
+      return saved.json();
+    };
+    const savedBefore = await savedKinds();
     const response = await credentials[":providerKind"].$delete(
       { param: { organizationSlug, providerKind: "crowdin" } },
       { headers },
     );
+    const savedAfter = await savedKinds();
     vi.mocked(externalTmsEnabled).mockResolvedValue(true);
     vi.mocked(canUseExternalTms).mockResolvedValue(true);
 
+    expect(savedBefore).toEqual({ providerKinds: ["crowdin"] });
     expect(response.status).toBe(204);
+    expect(savedAfter).toEqual({ providerKinds: [] });
   });
 
   it("saves Crowdin OAuth app credentials without starting user OAuth", async () => {

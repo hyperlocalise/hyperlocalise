@@ -21,19 +21,21 @@ import (
 
 type fakeStore struct {
 	// AI is switched off after this many reads of the switch; 0 leaves it on.
-	offAfterReads int
-	policyReads   int
-	policyErr     error
-	mu            sync.Mutex
-	work          chunkWork
-	found         bool
-	items         []pendingString
-	result        settleResult
-	received      int
-	outcomes      []chunkOutcome
-	examples      [][]promptctx.TranslationExample
-	examplesErr   error
-	exampleReads  int
+	offAfterReads   int
+	policyReads     int
+	policyErr       error
+	mu              sync.Mutex
+	work            chunkWork
+	found           bool
+	items           []pendingString
+	result          settleResult
+	received        int
+	outcomes        []chunkOutcome
+	examples        [][]promptctx.TranslationExample
+	examplesErr     error
+	saveExamplesErr error
+	savedExamples   int
+	exampleReads    int
 }
 
 func (s *fakeStore) LoadChunk(context.Context, string) (chunkWork, bool, error) {
@@ -52,6 +54,13 @@ func (s *fakeStore) PendingStrings(context.Context, chunkWork) ([]pendingString,
 func (s *fakeStore) Examples(context.Context, chunkWork, []pendingString) ([][]promptctx.TranslationExample, error) {
 	s.exampleReads++
 	return s.examples, s.examplesErr
+}
+
+func (s *fakeStore) SaveExamples(_ context.Context, _ chunkWork, items []pendingString) error {
+	for _, item := range items {
+		s.savedExamples += len(item.Examples)
+	}
+	return s.saveExamplesErr
 }
 
 func (s *fakeStore) AIDisabledBy(context.Context, chunkWork) (aipolicy.DisabledBy, error) {
@@ -633,10 +642,12 @@ func TestHandleShowsTheModelSimilarTranslations(t *testing.T) {
 	for name, tc := range map[string]struct {
 		on        bool
 		err       error
+		saveErr   error
 		reads     int
 		wantShown bool
 	}{
 		"off":           {},
+		"not saved":     {on: true, saveErr: errors.New("update 'Hello there'"), reads: 1, wantShown: true},
 		"on":            {on: true, reads: 1, wantShown: true},
 		"search failed": {on: true, err: errors.New("select 'Hello there'"), reads: 1},
 	} {
@@ -647,8 +658,8 @@ func TestHandleShowsTheModelSimilarTranslations(t *testing.T) {
 				work: work, found: true,
 				items:       []pendingString{{Key: "a", SourceText: "Hello"}, {Key: "b", SourceText: "Goodbye"}},
 				examples:    [][]promptctx.TranslationExample{{example}, nil},
-				examplesErr: tc.err,
-				result:      settleResult{Lease: true, Settled: true, ChunksSettled: 1, ChunksTotal: 2},
+				examplesErr: tc.err, saveExamplesErr: tc.saveErr,
+				result: settleResult{Lease: true, Settled: true, ChunksSettled: 1, ChunksTotal: 2},
 			}
 			var mu sync.Mutex
 			contexts := map[string]string{}
@@ -672,6 +683,9 @@ func TestHandleShowsTheModelSimilarTranslations(t *testing.T) {
 			}
 			if strings.Contains(contexts["Goodbye"], "Approved translations") {
 				t.Fatalf("a string without examples got some: %q", contexts["Goodbye"])
+			}
+			if got := store.savedExamples == 1; got != tc.wantShown {
+				t.Fatalf("kept %d examples, want what the model saw", store.savedExamples)
 			}
 			if strings.Contains(logs.String(), "Hello there") {
 				t.Fatalf("customer text in the logs: %s", logs.String())

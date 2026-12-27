@@ -64,6 +64,7 @@ func TestRecordRefusesInvalidRecords(t *testing.T) {
 	tests := map[string]func(*billingv1.RecordRequest){
 		"no operation key":         func(r *billingv1.RecordRequest) { r.OperationKey = "" },
 		"organization slug":        func(r *billingv1.RecordRequest) { r.OrganizationId = "acme" },
+		"interaction ID":           func(r *billingv1.RecordRequest) { r.InteractionId = "thread-1" },
 		"organization URN":         func(r *billingv1.RecordRequest) { r.OrganizationId = "urn:uuid:" + testOrganizationID },
 		"no line item":             func(r *billingv1.RecordRequest) { r.LineItemId = "" },
 		"no quantity":              func(r *billingv1.RecordRequest) { r.Quantity = "" },
@@ -88,28 +89,14 @@ func TestRecordRefusesInvalidRecords(t *testing.T) {
 	}
 }
 
+func TestRecordAcceptsMediaWithTokens(t *testing.T) {
+	record := tokenRecord()
+	record.LineItemId, record.Unit, record.Quantity = "media.image", "image", "2"
+	require.NoError(t, Record(t.Context(), &fakeTx{}, record))
+}
+
 func TestRecordAcceptsFractionsWithoutTokens(t *testing.T) {
 	record := tokenRecord()
 	record.Tokens, record.ModelId, record.CredentialSource, record.Quantity = nil, "", 0, "0.75"
 	require.NoError(t, Record(t.Context(), &fakeTx{}, record))
-}
-
-func TestParseModes(t *testing.T) {
-	modes, err := ParseModes(" iris-chat=shadow, guideline-check=live ,web-chat=off,")
-	require.NoError(t, err)
-	tests := map[string]struct{ records, chargesOldWay bool }{
-		"iris-chat":       {records: true, chargesOldWay: true},
-		"guideline-check": {records: true, chargesOldWay: false},
-		"web-chat":        {records: false, chargesOldWay: true},
-		"not-listed":      {records: false, chargesOldWay: true},
-	}
-	for site, want := range tests {
-		require.Equal(t, want.records, modes.For(site).Records(), site)
-		require.Equal(t, want.chargesOldWay, modes.For(site).ChargesOldWay(), site)
-	}
-
-	for _, value := range []string{"iris-chat", "iris-chat=on", "=live", "a=live,a=off"} {
-		_, err := ParseModes(value)
-		require.Error(t, err, value)
-	}
 }

@@ -45,7 +45,12 @@ export function RowName({
       {leading}
       <div className={cn("min-w-0", isCompact && "sm:flex sm:items-center sm:gap-2")}>
         <div className="flex min-w-0 items-center gap-2">
-          <div className="min-w-0 truncate font-medium text-foreground [&_a]:underline-offset-2 [&_a:hover]:underline">
+          {/* Its own direction, or a name in another script is cut off at its start. */}
+          <div
+            dir="auto"
+            lang=""
+            className="min-w-0 truncate font-medium text-foreground [&_a]:underline-offset-2 [&_a:hover]:underline"
+          >
             {name}
           </div>
           {mark ? <div className="shrink-0">{mark}</div> : null}

@@ -33,7 +33,10 @@ import {
   type WorkspaceAutomationRecord,
 } from "@/lib/agents/workspace-automation-types";
 import {
+  credentialSourceForLanguageModel,
+  extractStreamResultTokenUsage,
   reserveAgentRuntimeUsage,
+  trackMeterOnlyAiCall,
   trackSucceededAgentRuntimeUsage,
 } from "@/lib/billing/agent-runtime-usage";
 import { addInteractionMessage } from "@/lib/conversations/interactions";
@@ -174,6 +177,7 @@ export function createWebChatAgentUIStreamResponse(input: {
   let persistedDuringExecute = false;
   const usageOperationKey = `web-chat-agent-turn:${input.lastUserMessageId}:agent_runs`;
   let shouldTrackUsage = false;
+  let meterTokens: (() => Promise<void>) | null = null;
 
   const stream = createUIMessageStream<InboxChatUIMessage>({
     execute: async ({ writer }) => {
@@ -253,6 +257,19 @@ export function createWebChatAgentUIStreamResponse(input: {
         abortSignal: input.abortSignal,
       });
 
+      const tokenUsagePromise = extractStreamResultTokenUsage(result).catch(() => null);
+      meterTokens = async () =>
+        trackMeterOnlyAiCall({
+          organizationId: input.automation.organizationId,
+          operationKey: usageOperationKey,
+          source: "web_chat_agent_turn",
+          lineItemId: "ai.chat.tokens",
+          tokenUsage: await tokenUsagePromise,
+          modelId: languageModel.modelId,
+          credentialSource: credentialSourceForLanguageModel(languageModel),
+          interactionId: input.conversationId,
+        });
+
       writer.merge(
         result.toUIMessageStream({
           sendReasoning: false,
@@ -277,6 +294,7 @@ export function createWebChatAgentUIStreamResponse(input: {
 
         if (shouldTrackUsage && !isAborted) {
           await trackSucceededAgentRuntimeUsage({
+            meter: { lineItemId: "ai.chat.tokens" },
             organizationId: input.automation.organizationId,
             operationKey: usageOperationKey,
             dimensions: {
@@ -284,6 +302,7 @@ export function createWebChatAgentUIStreamResponse(input: {
               agent_surface: "web_chat",
             },
           });
+          await meterTokens?.();
         }
       } catch {
         // Persistence failures should not crash the already-streamed response.

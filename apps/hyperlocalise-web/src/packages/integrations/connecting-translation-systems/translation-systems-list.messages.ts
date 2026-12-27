@@ -63,6 +63,11 @@ export const translationSystemsListMessages = defineMessages({
     id: "8vAXyLemcJ",
     description: "Warning in the external TMS disconnect confirmation dialog",
   },
+  disconnect: {
+    defaultMessage: "Disconnect",
+    id: "N7/t3ClUb/",
+    description: "Button that disconnects a TMS which is turned off for the workspace",
+  },
   disconnectTmsConfirm: {
     defaultMessage: "Disconnect {providerName}",
     id: "EAFThIrzMi",

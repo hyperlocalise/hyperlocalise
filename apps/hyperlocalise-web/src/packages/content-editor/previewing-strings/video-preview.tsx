@@ -32,6 +32,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import type { ContentEditorVisualContextVideoLoader } from "./preview-loaders";
+import { VideoPlayer } from "@/components/ui/video-player";
 import { cn } from "@/lib/primitives/cn";
 import { isErr } from "@/lib/primitives/result/results";
 import type { ContentEditorVisualContextAsset } from "@/packages/strings/describing-strings/visual-context";
@@ -263,28 +264,24 @@ const VideoCapture = observer(function VideoCapture(
           </Box>
         ) : null}
         {video ? (
-          <div className="relative bg-black">
-            <video
-              ref={videoRef}
-              src={video.videoUrl}
-              poster={video.posterUrl ?? undefined}
-              aria-label={intl.formatMessage(messages.playerLabel, { title })}
-              controls
-              // Full screen shows the bare video, without the captions over it.
-              controlsList="nofullscreen nodownload noremoteplayback"
-              disablePictureInPicture
-              playsInline
-              preload="metadata"
-              className="block max-h-[60vh] w-full"
-              style={{ aspectRatio: `${capture.viewport.width} / ${capture.viewport.height}` }}
-              onLoadedMetadata={() => {
-                if (startMs !== null) seek(startMs);
-              }}
-              onError={() => setLoad({ status: "failed", posterUrl: video.posterUrl })}
-            />
+          <VideoPlayer
+            src={video.videoUrl}
+            poster={video.posterUrl ?? undefined}
+            label={intl.formatMessage(messages.playerLabel, { title })}
+            videoRef={videoRef}
+            picture="large"
+            aspectRatio={`${capture.viewport.width} / ${capture.viewport.height}`}
+            tenths
+            // The whole screen would show the video without the captions over it.
+            canFullscreen={false}
+            onLoadedMetadata={() => {
+              if (startMs !== null) seek(startMs);
+            }}
+            onError={() => setLoad({ status: "failed", posterUrl: video.posterUrl })}
+          >
             {lines.length > 0 ? (
               <div
-                className="pointer-events-none absolute inset-x-2 bottom-18 flex flex-col items-center gap-1"
+                className="pointer-events-none absolute inset-x-2 bottom-3 flex flex-col items-center gap-1"
                 data-testid="content-editor-video-captions"
               >
                 {lines.map((line) => (
@@ -302,7 +299,7 @@ const VideoCapture = observer(function VideoCapture(
                 ))}
               </div>
             ) : null}
-          </div>
+          </VideoPlayer>
         ) : null}
         {load.status === "failed" ? (
           <Box padding="1.5u" display="flex" flexDirection="column" spacing="1u" alignY="start">

@@ -2301,6 +2301,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
             agentContext: body.agentContext ?? null,
             maxLength: body.maxLength,
             acceptsMachineTranslation: body.acceptsMachineTranslation,
+            rewrite: body.rewrite,
             actorUserId: c.var.auth.user.localUserId,
             glossaryTerms,
             translationMemoryMatches,

@@ -49,6 +49,7 @@ import {
   getActiveOrganizationExternalTmsProviderCredential,
   getOrganizationExternalTmsProviderCredentialSummary,
   listOrganizationExternalTmsProviderCredentialDetails,
+  listSavedExternalTmsProviderKinds,
   mapCrowdinOAuthTokenResponse,
   mapLokaliseOAuthTokenResponse,
   mapPhraseOAuthTokenResponse,
@@ -1413,7 +1414,17 @@ export function createExternalTmsProviderCredentialRoutes() {
   return (
     new Hono<{ Variables: AuthVariables }>()
       .use("*", workosAuthMiddleware)
-      // A workspace whose TMS access was turned off can still remove the credential it saved.
+      // A workspace whose TMS access was turned off can still see which credentials it saved, and
+      // remove them.
+      .get("/saved", async (c) => {
+        if (!hasCapability(c.var.auth.membership.role, "provider_credentials:read")) {
+          return c.json({ error: "forbidden" }, 403);
+        }
+        const providerKinds = await listSavedExternalTmsProviderKinds(
+          c.var.auth.organization.localOrganizationId,
+        );
+        return c.json({ providerKinds }, 200);
+      })
       .use("*", (c, next) => (c.req.method === "DELETE" ? next() : externalTmsMiddleware(c, next)))
       .get("/", async (c) => {
         if (!hasCapability(c.var.auth.membership.role, "provider_credentials:read")) {

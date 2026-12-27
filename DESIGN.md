@@ -383,6 +383,12 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Example: the Versions story in [`content-editor-segment-revisions.stories.tsx`](apps/hyperlocalise-web/src/components/content-editor/activity-log/content-editor-segment-revisions.stories.tsx).
   <!-- 2026-12-24: "work on all 5", about five suggested rules; this is the fourth (HL-2404) -->
 
+- **Why AI wrote a translation is one click from the string: [`HowTranslated`](apps/hyperlocalise-web/src/packages/content-editor/explaining-translations/how-translated.tsx), the "How it was translated" panel.** It names the glossary terms, TM matches and context AI got, and says what to check first.
+  In the grid, `AiMark` sits under the match percentage, with an amber sign when there is something to check. It adds no height to a row. Say what was recorded, not a guess: there is no AI confidence percentage, and a translation from before this was saved says so. A term is "Not in the translation", never "wrong", because an inflected form can look missing.
+  Why: a translator checks AI text faster when they see what it was told, and which term it missed.
+  Example: [`how-translated.stories.tsx`](apps/hyperlocalise-web/src/packages/content-editor/explaining-translations/how-translated.stories.tsx).
+  <!-- 2026-12-27: "We don't want to add more spaces/line to the compact row", then "How about display the below the match %" (HL-2623) -->
+
 - **AI features carry the unicorn, never a sparkle. Use [`UnicornIcon`](apps/hyperlocalise-web/src/components/unicorn-icon/unicorn-icon.tsx), or an icon for the action itself when AI is not the point. The unicorn keeps its own colours, so when colour also carries meaning, such as severity, put it next to the coloured icon instead of replacing it.**
   Why: a sparkle says "AI" the way every other product does, and the unicorn is ours in both the web app and Iris.
   Lint: `hyperlocalise/no-sparkles-icon`. Icons people pick for themselves, such as project and column icons, may still offer a sparkle.
@@ -450,7 +456,7 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   | On, nothing connected | The same steps with the same note, and Connect in Integrations. No page asks people to connect one                                                     |
   | Connected             | Its glossaries and memories in the same list as our own, with the TMS in the Source column and in the filters. Never a group or a tab for each source |
 
-  What someone already uses stays visible after the feature is turned off: a step, a tool, a saved filter. An old link opens Integrations with one neutral notice. Ask [`useExternalTmsEnabled`](apps/hyperlocalise-web/src/components/app-shell/store/app-shell-store-context.tsx) in the app and pass the answer to packages as a prop such as `offersTms`.
+  What someone already uses stays visible after the feature is turned off: a step, a tool, a saved filter. A connection that was saved before shows as Turned off in Integrations with a Disconnect button, because it still counts toward the plan. An old link opens Integrations with one neutral notice. Ask [`useExternalTmsEnabled`](apps/hyperlocalise-web/src/components/app-shell/store/app-shell-store-context.tsx) in the app and pass the answer to packages as a prop such as `offersTms`.
   Why: a TMS isn't what Hyperlocalise sells, and a locked button on every page advertises something most clients can't use.
   Not for: something that a person's role or plan doesn't allow, which is shown as locked with a reason.
   Example: the Tms Off stories in [`integrations-page-content.stories.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/integrations-page-content.stories.tsx).
@@ -540,6 +546,7 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
 
 - **Sound looks the same everywhere: the original above a line and its translation below it, on one time scale ([`SoundWave`](apps/hyperlocalise-web/src/components/ui/sound-wave.tsx)). The original is grey and the translation has its speaker's color. What people hear is strong and the other is pale. Amber is what is still heard after the original has ended, with the length in words beside it. A sound on its own is on both sides of the line.**
   Why: translators check whether the new speech starts, pauses and ends with the original, and two waves on one line show that before they press Play.
+  - A video on its own is a [`VideoPlayer`](apps/hyperlocalise-web/src/components/ui/video-player.tsx), never the browser's own controls. Other players call `claimPlayback` first.
   - Nothing starts by itself, and one sound plays at a time. Changing the language keeps the moment and goes on playing. Holding S gives the original.
   - Times are `mediaTime`: 0:12.3 in editors and 0:12 elsewhere. Waves, marks and times run left to right in right-to-left languages too.
   - Every wave that people can move through is a slider, so the arrow keys work and screen readers say the time.

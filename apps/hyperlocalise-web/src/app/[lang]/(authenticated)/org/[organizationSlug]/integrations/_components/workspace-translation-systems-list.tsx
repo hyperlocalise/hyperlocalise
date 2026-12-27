@@ -112,6 +112,18 @@ export function WorkspaceTranslationSystemsList({
       };
     },
   });
+  // While TMSs are off, a saved one still counts as an integration, so people can disconnect it.
+  const savedKindsQuery = useQuery({
+    queryKey: [...credentialsKey, "saved"],
+    enabled: !externalTmsEnabled && !disabled,
+    queryFn: async () => {
+      const response = await credentialsApi.saved.$get({ param: { organizationSlug } });
+      if (!response.ok) {
+        throw new Error("Couldn't fetch saved external TMS credentials");
+      }
+      return (await response.json()).providerKinds;
+    },
+  });
   const credentials = credentialsQuery.data?.credentials;
   const configs = useMemo(() => resolveTmsIntegrationConfigs(intl), [intl]);
 
@@ -162,10 +174,11 @@ export function WorkspaceTranslationSystemsList({
   return (
     <TranslationSystemsList
       askLink={externalTmsEnabled ? undefined : askLink}
+      savedKinds={savedKindsQuery.data}
       systems={systems}
       activeKind={credentialsQuery.data?.active?.providerKind ?? null}
       canManage={!disabled}
-      isLoading={credentialsQuery.isLoading}
+      isLoading={credentialsQuery.isLoading || savedKindsQuery.isLoading}
       projectsLink={<Link href={`/org/${organizationSlug}/projects`} />}
       onSave={async (kind, input) => {
         const region = credentials?.find((item) => item.providerKind === kind)?.region ?? null;

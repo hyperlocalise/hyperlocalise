@@ -87,6 +87,7 @@ describe("readScannedPdfPages", () => {
         projectId: "project",
         source: "scanned_pdf_text",
         aiCreditSource: "scanned_pdf_text",
+        meter: { lineItemId: "ai.agent.tokens" },
         aiCreditModelId: "openai/gpt-6-luna",
         aiCreditCredentialSource: "gateway",
       }),

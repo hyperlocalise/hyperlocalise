@@ -21,6 +21,13 @@ import (
 // refuse it. Nothing was written, and the caller's transaction is still usable.
 var ErrInvalidRecord = errors.New("invalid usage record")
 
+// BillingFlag is the workspace feature flag for the new billing. While it is on, work is recorded
+// here and no longer charged the old way.
+const BillingFlag = "workspace-usage-billing"
+
+// tokenUnit is the unit of the line items that are measured in tokens.
+const tokenUnit = "token"
+
 var plainDecimal = regexp.MustCompile(`^[0-9]+(\.[0-9]+)?$`)
 
 // Execer is the part of a pgx transaction that Record needs.
@@ -57,9 +64,17 @@ func validate(record *billingv1.RecordRequest) error {
 	if record.GetOperationKey() == "" {
 		return errors.New("operation_key is required")
 	}
-	// uuid.Parse also takes forms that PostgreSQL does not.
-	if len(record.GetOrganizationId()) != 36 || uuid.Validate(record.GetOrganizationId()) != nil {
+	if !isUUID(record.GetOrganizationId()) {
 		return errors.New("organization_id must be a UUID")
+	}
+	for name, id := range map[string]string{
+		"interaction_id": record.GetInteractionId(),
+		"actor_user_id":  record.GetActorUserId(),
+		"api_key_id":     record.GetApiKeyId(),
+	} {
+		if id != "" && !isUUID(id) {
+			return fmt.Errorf("%s must be a UUID", name)
+		}
 	}
 	if record.GetLineItemId() == "" {
 		return errors.New("line_item_id is required")
@@ -81,6 +96,9 @@ func validate(record *billingv1.RecordRequest) error {
 	}
 	return validateTokens(record)
 }
+
+// isUUID is stricter than uuid.Validate, which also takes forms that PostgreSQL does not.
+func isUUID(id string) bool { return len(id) == 36 && uuid.Validate(id) == nil }
 
 func validatePeriod(record *billingv1.RecordRequest) error {
 	start, end := record.GetPeriodStart(), record.GetPeriodEnd()
@@ -112,7 +130,8 @@ func validateTokens(record *billingv1.RecordRequest) error {
 		}
 		total += count
 	}
-	if record.GetQuantity() != strconv.FormatInt(total, 10) {
+	// A media line item is measured in images or seconds, and its tokens only help to price it.
+	if record.GetUnit() == tokenUnit && record.GetQuantity() != strconv.FormatInt(total, 10) {
 		return fmt.Errorf("quantity must be the sum of the token pools, %d", total)
 	}
 	return nil

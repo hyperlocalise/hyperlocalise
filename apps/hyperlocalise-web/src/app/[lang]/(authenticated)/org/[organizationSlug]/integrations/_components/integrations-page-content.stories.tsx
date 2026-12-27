@@ -18,6 +18,7 @@ import { DISABLED_WORKSPACE_FEATURE_FLAGS } from "@/lib/flags/workos-flag-entiti
 import { SUPPORT_EMAIL } from "@/lib/support-contact";
 
 import {
+  createIntegrationsSavedTmsMswHandlers,
   integrationsConnectedMswHandlers,
   integrationsDisconnectedMswHandlers,
   integrationsExpiredMswHandlers,
@@ -134,7 +135,7 @@ export const TmsOff: Story = {
   parameters: { externalTms: false, msw: { handlers: integrationsConnectedMswHandlers } },
   play: async ({ canvas, userEvent }) => {
     const crowdin = within(await canvas.findByRole("group", { name: "Crowdin" }));
-    const link = crowdin.getByRole("link", { name: "Ask us to connect Crowdin" });
+    const link = await crowdin.findByRole("link", { name: "Ask us to connect Crowdin" });
     await expect(link).toHaveTextContent("Ask us");
     await expect(link.getAttribute("href")).toContain(`mailto:${SUPPORT_EMAIL}?`);
     await expect(link.getAttribute("href")).toContain("Crowdin");
@@ -147,6 +148,25 @@ export const TmsOff: Story = {
     await waitFor(() => expect(canvas.queryByText("Semrush")).not.toBeInTheDocument());
     await expect(canvas.getByRole("group", { name: "Crowdin" })).toBeInTheDocument();
     await userEvent.clear(field);
+  },
+};
+
+/** A TMS that was connected before still takes one of the plan's integrations, until it's disconnected. */
+export const TmsOffStillConnected: Story = {
+  parameters: { externalTms: false, msw: { handlers: createIntegrationsSavedTmsMswHandlers() } },
+  play: async ({ canvas, userEvent }) => {
+    const inUse = within(await canvas.findByRole("region", { name: "In use" }));
+    const crowdin = within(await inUse.findByRole("group", { name: "Crowdin" }));
+    await expect(crowdin.getByRole("link", { name: /^Ask us/ })).toBeInTheDocument();
+    await userEvent.click(crowdin.getByRole("button", { name: "Disconnect Crowdin" }));
+    const dialog = within(await screen.findByRole("alertdialog"));
+    await userEvent.click(dialog.getByRole("button", { name: "Disconnect Crowdin" }));
+    await waitFor(() =>
+      expect(inUse.queryByRole("group", { name: "Crowdin" })).not.toBeInTheDocument(),
+    );
+    const row = within(canvas.getByRole("group", { name: "Crowdin" }));
+    await expect(row.getByRole("link", { name: /^Ask us/ })).toBeInTheDocument();
+    await expect(row.queryByRole("button")).not.toBeInTheDocument();
   },
 };
 

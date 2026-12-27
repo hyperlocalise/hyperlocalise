@@ -218,6 +218,8 @@ var PromptVersion = sync.OnceValue(func() string {
 type TranslationExample struct {
 	Source string `json:"source"`
 	Target string `json:"target"`
+	// Score is the match score out of 100. The model is not told it.
+	Score int `json:"score,omitempty"`
 }
 
 // ExampleInstructions shows the model approved translations of similar strings; "" without any.

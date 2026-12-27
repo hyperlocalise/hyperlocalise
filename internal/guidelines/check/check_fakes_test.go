@@ -52,12 +52,12 @@ func (f *fakeClassifier) Name() string {
 	return "typesafe-ai/jev"
 }
 
-func (f *fakeClassifier) Classify(_ context.Context, state any, questions map[string]BooleanQuestion) (map[string]float64, error) {
+func (f *fakeClassifier) Classify(_ context.Context, state any, questions map[string]BooleanQuestion) (Classification, error) {
 	f.calls++
 	f.state = state
 	f.questions = questions
 	if f.err != nil {
-		return nil, f.err
+		return Classification{}, f.err
 	}
 	out := map[string]float64{}
 	for id := range questions {
@@ -71,7 +71,7 @@ func (f *fakeClassifier) Classify(_ context.Context, state any, questions map[st
 			out[id] = *f.fill
 		}
 	}
-	return out, nil
+	return Classification{Probabilities: out, InputTokens: 900}, nil
 }
 
 func probability(value float64) *float64 {

@@ -466,6 +466,7 @@ export function GuidelineList({
       id: "locales",
       label: intl.formatMessage(messages.localesColumn),
       width: "compact",
+      kind: "number",
       sortValue: (guideline) => guideline.locales.length,
       cell: (guideline) => (
         <LanguageList

@@ -83,6 +83,23 @@ export const Default: Story = {
   parameters: { phone: { firstRow: "tbody tr" } },
 };
 
+/** Projects of both sources are one list, which sorts as one. */
+export const SortedAcrossSources: Story = {
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await expect(canvas.queryByRole("rowheader", { name: /^Crowdin/ })).toBeNull();
+    const names = () =>
+      [...canvasElement.querySelectorAll("tbody th[scope=row]")].map(
+        (cell) => cell.querySelector("a")?.textContent,
+      );
+    await userEvent.click(canvas.getByRole("button", { name: "Project" }));
+    const other = [...nativeProjectsFixture, ...tmsProjectsFixture].filter((row) => !row.isPinned);
+    const sorted = other
+      .map(({ name }) => name)
+      .toSorted((left, right) => left.localeCompare(right, "en", { numeric: true }));
+    await expect(names().slice(-other.length)).toEqual(sorted);
+  },
+};
+
 /** Only our own projects: without a connected TMS the page doesn't speak of one. */
 export const WithoutTms: Story = {
   args: { tms: noTms },
