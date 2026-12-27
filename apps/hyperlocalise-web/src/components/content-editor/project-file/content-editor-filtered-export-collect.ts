@@ -237,6 +237,7 @@ export async function collectCatFilteredExportRows(
 > {
   const rows: ContentEditorFilteredExportRow[] = [];
   let offset = 0;
+  let afterId: string | undefined;
   let phraseScanPage: number | undefined;
   let phraseScanSkip: number | undefined;
   let sortBucket: number | undefined;
@@ -263,6 +264,7 @@ export async function collectCatFilteredExportRows(
       queueAdvanced: input.queueAdvanced,
       limit,
       offset,
+      afterId,
       phraseScanPage,
       phraseScanSkip,
       sortBucket,
@@ -338,6 +340,7 @@ export async function collectCatFilteredExportRows(
     }
 
     offset = pagination.offset + pagination.returnedCount;
+    afterId = contentEditorQueue.segments.at(-1)?.externalStringId;
     phraseScanPage = pagination.nextPhraseScanPage;
     phraseScanSkip = pagination.nextPhraseScanSkip;
     sortBucket = pagination.nextSortBucket;
