@@ -56,26 +56,10 @@ export const glossariesPageViewMessages = defineMessages({
     id: "LLbdvIF/78",
     description: "Glossary table group state when the search hides every glossary in that group",
   },
-  nativeSectionTitle: {
-    defaultMessage: "Hyperlocalise",
-    id: "oOO1v0uB+g",
-    description: "Heading for workspace glossaries",
-  },
-  nativeEmptyTitle: {
-    defaultMessage: "No Hyperlocalise glossaries",
-    id: "XPmgxgxPe1",
-    description:
-      "Empty state title for the workspace glossary section when creation is unavailable",
-  },
   nativeEmptyDescription: {
-    defaultMessage: "Hyperlocalise glossaries created in this workspace will appear here.",
-    id: "8G85KZYcer",
+    defaultMessage: "Glossaries created in this workspace will appear here.",
+    id: "ZTEdZyPZMd",
     description: "Empty state description for workspace glossaries",
-  },
-  externalEmptyTitle: {
-    defaultMessage: "No {provider} glossaries",
-    id: "Z+ehClOFAG",
-    description: "Empty state title for a connected provider with no glossaries",
   },
   chooseTmsProjectTitle: {
     defaultMessage: "Choose a TMS project",
@@ -110,22 +94,10 @@ export const glossariesPageViewMessages = defineMessages({
     id: "PKEVEWrTkb",
     description: "Empty state description when the user can create glossaries",
   },
-  emptyDescriptionWithProvider: {
-    defaultMessage:
-      "{provider} glossaries and term bases appear here after sync. Connect or resync from Integrations if you expected to see one.",
-    id: "HTSRjgYv0v",
-    description: "Empty state description when a TMS provider is connected but no glossaries exist",
-  },
   crowdinEmptyTitle: {
     defaultMessage: "No Crowdin glossaries found",
     id: "xZi8vylThF",
     description: "Empty state title for live Crowdin glossaries",
-  },
-  crowdinEmptyDescription: {
-    defaultMessage:
-      "Choose another project or check Crowdin for glossaries available to this workspace.",
-    id: "T2BImrk8yG",
-    description: "Empty state description for live Crowdin glossaries",
   },
   paginationSummary: {
     defaultMessage: "Showing {pageStart}–{pageEnd} of {glossaryTotal} glossaries",

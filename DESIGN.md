@@ -322,6 +322,18 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Example: the In A Table story in [`estimate.stories.tsx`](apps/hyperlocalise-web/src/components/ui/estimate.stories.tsx).
   <!-- 2026-12-25: "Work on measured or estimated design language", then chose "A. Sign on the number" from three mock-ups (HL-2482) -->
 
+- **Every list on a page is the same table. A row is one line of 36px, with the second line beside the name, so people see more at once. Each person can switch every list to two lines of 56px.** Use [`GroupedTable`](apps/hyperlocalise-web/src/components/ui/grouped-table.tsx) with `useTableLayout` and a [`TableColumnsMenu`](apps/hyperlocalise-web/src/components/ui/table-columns-menu.tsx), and [`RowName`](apps/hyperlocalise-web/src/components/ui/row-name.tsx) for the first column.
+  - **Order:** checkbox, name, status, where it belongs (source, project, languages), people, numbers, dates, then the row's buttons. People can move every column but the name.
+  - **Sort:** press a heading to sort, again to turn it around, and once more for the list's own order. Words start with A, numbers with the largest, dates with the newest, statuses with what needs work. Rows without a value come last both ways. A list that loads in parts sorts on the server, or its headings don't sort.
+  - **Width:** drag the edge of a heading, double-click it to fit, or press Alt with an arrow key. The other columns keep their width, and the name stays in place when the list slides sideways.
+  - **Align:** numbers to the end, everything else to the start, dates too.
+  - **What is wrong with a row** is its second line, with `RowProblem`. It takes the place of the usual second line.
+
+  Why: rows were between 46 and 89px high, only one list sorted by its headings, and the same column sat in a different place in each list.
+  Not for: a small table in a dialog or on a settings page. It has the same look, without `table`, so no menus on its headings. On phones rows stack, as [Small screens](#small-screens) says.
+  Example: the People Set It Up story in [`grouped-table.stories.tsx`](apps/hyperlocalise-web/src/components/ui/grouped-table.stories.tsx).
+  <!-- 2026-12-27: "Do all 4 separately" about four suggested design languages, then chose "A. One line" from a working mock-up (HL-2625) -->
+
 - **AI work says what it costs beside the button that starts it, with what is left: "~$1.86 · $14.30 AI credit left" and a bar. Give a `FormDialog` the `aiCost`, or put an [`AiCostLine`](apps/hyperlocalise-web/src/components/ui/ai-cost.tsx) beside another button.**
 
   | Before it runs                         | The line says                        | The button                                                       |
@@ -430,19 +442,19 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Example: [`integrations-overview.stories.tsx`](apps/hyperlocalise-web/src/packages/integrations/browsing-integrations/integrations-overview.stories.tsx).
   <!-- 2026-12-25: "Integration setting is also ugly and doesn't have good taste" -->
 
-- **A feature that we turn on per client shows in one place until it is on: the page where people would set it up, with Ask us instead of Connect. Everywhere else it isn't there: no tab, filter, step, template or prompt, and no padlock or disabled button.** For an external TMS (Crowdin, Phrase, Lokalise, Smartling) this is how it looks:
+- **A feature that we turn on per client shows in one place until it is on: the page where people would set it up, with Ask us instead of Connect. Where people build with it, as in the workflow steps, a short note says that it needs a connection. Everywhere else it isn't there: no tab, filter, template or prompt, and no padlock or disabled button.** For an external TMS (Crowdin, Phrase, Lokalise, Smartling) this is how it looks:
 
-  | Workspace             | What people see                                                                                                          |
-  | --------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-  | Off                   | The TMS rows in Integrations with Ask us, which opens an email to us. Others than admins read "Admins can ask us" |
-  | On, nothing connected | The TMS rows in Integrations with Connect, and the steps and tools of automations. No page asks people to connect one                  |
-  | Connected             | Its projects, glossaries and memories, with their filters and tabs                                                     |
+  | Workspace             | What people see                                                                                                                                       |
+  | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | Off                   | The TMS rows in Integrations with Ask us, which opens an email to us. TMS steps in workflows with "Needs a TMS connection"                             |
+  | On, nothing connected | The same steps with the same note, and Connect in Integrations. No page asks people to connect one                                                     |
+  | Connected             | Its glossaries and memories in the same list as our own, with the TMS in the Source column and in the filters. Never a group or a tab for each source |
 
   What someone already uses stays visible after the feature is turned off: a step, a tool, a saved filter. An old link opens Integrations with one neutral notice. Ask [`useExternalTmsEnabled`](apps/hyperlocalise-web/src/components/app-shell/store/app-shell-store-context.tsx) in the app and pass the answer to packages as a prop such as `offersTms`.
   Why: a TMS isn't what Hyperlocalise sells, and a locked button on every page advertises something most clients can't use.
   Not for: something that a person's role or plan doesn't allow, which is shown as locked with a reason.
   Example: the Tms Off stories in [`integrations-page-content.stories.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/integrations-page-content.stories.tsx).
-  <!-- 2026-12-27: "I want to gate tms connection so we can enable for each client on demand", then "It's not the focus/main selling point so be subtle". 2026-12-28: "still should show in the integrations, but Ask Us instead of Connect" -->
+  <!-- 2026-12-27: "I want to gate tms connection so we can enable for each client on demand", then "It's not the focus/main selling point so be subtle". 2026-12-28: "still should show in the integrations, but Ask Us instead of Connect", "still show for workflow steps, just a note", and "we should not need to group in glossaries etc UI anymore if tms isn't the main experience" -->
 
 ## Interaction
 

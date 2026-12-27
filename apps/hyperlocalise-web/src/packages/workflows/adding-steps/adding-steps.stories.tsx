@@ -42,15 +42,15 @@ export const Picker: Story = {
   },
 };
 
-/** For a workspace that can't connect an external TMS, its steps are left out, also of the search. */
-export const WithoutTms: Story = {
-  render: () => <StepPicker disableTriggers={false} offersTms={false} onPick={onPick} />,
+/** Without a connected TMS, its steps are there with a note, and people can add them already. */
+export const TmsNotConnected: Story = {
+  render: () => <StepPicker disableTriggers={false} missesTms onPick={onPick} />,
   play: async ({ canvas }) => {
-    await expect(canvas.queryByText(/Crowdin|TMS|Smartling/)).not.toBeInTheDocument();
-    const search = canvas.getByRole("searchbox");
-    await userEvent.type(search, "crowdin");
-    await expect(canvas.queryByRole("button", { name: /Crowdin/ })).not.toBeInTheDocument();
-    await userEvent.clear(search);
+    await expect(canvas.getAllByText("Needs a Crowdin connection")).toHaveLength(3);
+    await expect(canvas.getAllByText("Needs a TMS connection")).toHaveLength(3);
+    await userEvent.type(canvas.getByRole("searchbox"), "tms job");
+    await userEvent.click(canvas.getByRole("button", { name: /^TMS job/ }));
+    await expect(onPick).toHaveBeenCalledWith("action.tms_create_job");
   },
 };
 

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PlugIcon } from "@phosphor-icons/react";
 import { IconTile } from "@/components/ui/icon-tile";
 import { createElement, useMemo, useState } from "react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
@@ -36,7 +37,7 @@ export function StepPicker({
   queryFilter,
   disableTriggers,
   allowedTypes,
-  offersTms = true,
+  missesTms = false,
   heading,
   autoFocusSearch = false,
   onPick,
@@ -44,8 +45,8 @@ export function StepPicker({
   queryFilter?: string;
   disableTriggers: boolean;
   allowedTypes?: readonly VisualCatalogType[];
-  /** False leaves out the steps of an external TMS, for a workspace that can't connect one. */
-  offersTms?: boolean;
+  /** No external TMS is connected, so its steps say that they need one. */
+  missesTms?: boolean;
   heading?: MessageDescriptor;
   autoFocusSearch?: boolean;
   onPick: (type: VisualCatalogType) => void;
@@ -60,9 +61,6 @@ export function StepPicker({
       if (allowed && !allowed.has(item.type)) {
         return false;
       }
-      if (!offersTms && isTmsStepType(item.type)) {
-        return false;
-      }
       const title = intl.formatMessage(titleFor(item.type));
       const hint = intl.formatMessage(hintFor(item.type));
       if (!normalized) {
@@ -75,7 +73,7 @@ export function StepPicker({
       const items = matches.filter((item) => item.category === category);
       return items.length > 0 ? [{ category, items }] : [];
     });
-  }, [allowedTypes, intl, normalized, offersTms]);
+  }, [allowedTypes, intl, normalized]);
 
   return (
     <Box display="flex" height="full" minHeight="0" flexSize="grow" flexDirection="column">
@@ -123,6 +121,7 @@ export function StepPicker({
                   <PickerRow
                     key={item.type}
                     item={item}
+                    needsConnection={missesTms && isTmsStepType(item.type)}
                     disabled={!item.enabled || (disableTriggers && item.category === "trigger")}
                     onPick={onPick}
                   />
@@ -139,9 +138,12 @@ export function StepPicker({
 function PickerRow({
   item,
   disabled,
+  needsConnection,
   onPick,
 }: {
   item: VisualNodeCatalogItem;
+  /** It can be added, and runs once its service is connected. */
+  needsConnection: boolean;
   disabled: boolean;
   onPick: (type: VisualCatalogType) => void;
 }) {
@@ -176,6 +178,14 @@ function PickerRow({
             ? intl.formatMessage(messages.comingSoon)
             : intl.formatMessage(hintFor(item.type))}
         </Text>
+        {needsConnection ? (
+          <Text tagName="span" display="block" size="xsmall" weight="medium" tone="content">
+            <PlugIcon className="me-1 inline size-3.5 align-text-bottom" aria-hidden />
+            {intl.formatMessage(
+              item.type.startsWith("action.crowdin_") ? messages.needsCrowdin : messages.needsTms,
+            )}
+          </Text>
+        ) : null}
       </Box>
     </button>
   );

@@ -18,6 +18,8 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { Button } from "@/components/ui/button";
 import { WorkspaceListHeader } from "@/components/workspace-list-header";
 
+import { TableColumnsMenu } from "@/components/ui/table-columns-menu";
+import { useTableLayout } from "@/components/ui/use-table-layout";
 import { PageShell } from "@/components/ui/page-shell";
 import type {
   DictionaryCreateForm,
@@ -26,7 +28,10 @@ import type {
 } from "./dictionary-list";
 import { CreateDictionaryDialog } from "./creating-dictionaries/create-dictionary-dialog";
 import { DictionariesEmptyState } from "./dictionaries-empty-state";
-import { DictionariesTable } from "./listing-dictionaries/dictionaries-table";
+import {
+  DictionariesTable,
+  useDictionariesTableColumns,
+} from "./listing-dictionaries/dictionaries-table";
 import { dictionariesPageViewMessages } from "./dictionaries-page-view.messages";
 
 /** The list of dictionaries with its search, or what a dictionary is for while there are none. */
@@ -76,6 +81,8 @@ export function DictionariesPageView({
   totalCount?: number;
 }) {
   const intl = useIntl();
+  const columns = useDictionariesTableColumns(renderDictionaryLink);
+  const table = useTableLayout("dictionaries");
   const showFirstRunExplainer =
     canWriteDictionaries && isSuccess && dictionaries.length === 0 && !searchQuery.trim();
 
@@ -105,6 +112,9 @@ export function DictionariesPageView({
             </Button>
           ) : null
         }
+        filters={
+          showFirstRunExplainer ? null : <TableColumnsMenu columns={columns} table={table} />
+        }
         views={[
           { value: "all", label: intl.formatMessage(dictionariesPageViewMessages.pageTitle) },
         ]}
@@ -120,7 +130,8 @@ export function DictionariesPageView({
         <DictionariesEmptyState onCreate={() => onCreateDialogOpenChange(true)} />
       ) : (
         <DictionariesTable
-          renderDictionaryLink={renderDictionaryLink}
+          columns={columns}
+          table={table}
           dictionaries={dictionaries}
           query={{ isLoading, isError, isSuccess, error, refetch: onRetry }}
           emptyTitle={intl.formatMessage(dictionariesPageViewMessages.emptyTitle)}

@@ -38,9 +38,7 @@ function renderPage(overrides: Partial<Parameters<typeof GlossariesPageView>[0]>
         hasConnectedProvider={false}
         useLiveProviderGlossaries={false}
         useLiveCrowdinGlossaries={false}
-        connectedProviderKinds={[]}
         isProviderProjectChosen={false}
-        renderProviderIcon={() => null}
         searchQuery=""
         onSearchQueryChange={vi.fn()}
         hasActiveFilters={false}
@@ -77,7 +75,7 @@ describe("GlossariesPageView", () => {
     ["has not connected a TMS", { externalTmsEnabled: true }],
   ])("doesn't speak of a TMS while the workspace %s", (_, props) => {
     renderPage({ allowCreateGlossaries: false, ...props });
-    expect(screen.getByText("No Hyperlocalise glossaries")).toBeInTheDocument();
+    expect(screen.getByText("No glossaries yet")).toBeInTheDocument();
     expect(screen.queryByText(/TMS|provider/i)).not.toBeInTheDocument();
   });
 
@@ -100,7 +98,6 @@ describe("GlossariesPageView", () => {
       hasConnectedProvider: true,
       useLiveProviderGlossaries: true,
       useLiveCrowdinGlossaries: true,
-      connectedProviderKinds: ["crowdin"],
       externalGlossaries: [
         createGlossaryListRow({
           source: "external_tms",
@@ -146,7 +143,6 @@ describe("GlossariesPageView", () => {
     const onExternalLoadMore = vi.fn();
     renderPage({
       hasConnectedProvider: true,
-      connectedProviderKinds: ["phrase"],
       sort: "name_asc",
       nativeGlossaries: [
         createGlossaryListRow({ id: "a", name: "Apps" }),

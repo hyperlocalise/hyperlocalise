@@ -70,7 +70,6 @@ export const Default: Story = {
     }
     await expect(canvas.getByText("1 workspace · 2 provider-managed")).toBeInTheDocument();
     await expect(canvas.getByText("59.7K")).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "All sources (3)" })).toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: "Import file" })).toBeInTheDocument();
   },
 };
@@ -130,6 +129,9 @@ export const Filtered: Story = {
     await userEvent.click(await screen.findByRole("menuitem", { name: /^Provider/ }));
     await userEvent.click(await screen.findByRole("menuitemradio", { name: "Phrase" }));
     await expect(args.onFiltersChange).toHaveBeenCalledWith({ providerFilter: "phrase" });
+    await userEvent.click(await screen.findByRole("menuitem", { name: /^Source/ }));
+    await userEvent.click(await screen.findByRole("menuitemradio", { name: "Workspace" }));
+    await expect(args.onFiltersChange).toHaveBeenCalledWith({ sourceFilter: "native" });
     await userEvent.click(await screen.findByRole("menuitem", { name: /^Drafts/ }));
     await userEvent.click(
       await screen.findByRole("menuitemradio", { name: "Has drafts to review" }),
@@ -150,7 +152,6 @@ export const Loading: Story = {
       "aria-busy",
       "true",
     );
-    await expect(canvas.getByRole("button", { name: "All sources" })).toBeInTheDocument();
   },
 };
 
@@ -277,8 +278,6 @@ export const ProviderFailed: Story = {
     await expect(canvas.getByText("Product UI")).toBeInTheDocument();
     await expect(canvas.getByText("Crowdin did not answer.")).toBeInTheDocument();
     await expect(canvas.getByText("Without the memories of Crowdin")).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Workspace (1)" })).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Provider" })).toBeInTheDocument();
   },
 };
 
@@ -310,9 +309,7 @@ export const NoFilterMatches: Story = {
     await expect(
       canvas.getByText("No translation memories match your filters."),
     ).toBeInTheDocument();
-    await expect(
-      canvas.getByRole("button", { name: "Provider (0)", pressed: true }),
-    ).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Source: TMS. Change" })).toBeInTheDocument();
     // The totals are those of the whole library.
     await expect(canvas.getByText("1 workspace · 2 provider-managed")).toBeInTheDocument();
     await userEvent.click(canvas.getByRole("button", { name: "Clear filters" }));

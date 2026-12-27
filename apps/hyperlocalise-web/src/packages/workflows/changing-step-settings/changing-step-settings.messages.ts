@@ -1422,6 +1422,19 @@ export const changingStepSettingsMessages = defineMessages({
     id: "3kHwpx5fUv",
     description: "Help text on the check progress step",
   },
+  crowdinNotConnected: {
+    defaultMessage:
+      "Needs a Crowdin connection. Add it in Integrations before you run the workflow.",
+    id: "47dNctp9O4",
+    description: "Help text on Crowdin steps while Crowdin is not connected",
+  },
+  tmsNotConnected: {
+    defaultMessage:
+      "Needs a connection to this TMS. Add it in Integrations before you run the workflow.",
+    id: "3YQpIsaqae",
+    description:
+      "Help text on steps that work in a translation management system, while none is connected",
+  },
   crowdinConnectionHint: {
     defaultMessage: "Runs with your Crowdin connection once you save the workflow.",
     id: "CuAE1UAURF",

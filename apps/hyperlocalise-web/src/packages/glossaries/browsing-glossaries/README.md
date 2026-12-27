@@ -12,4 +12,4 @@ The workspace's glossaries, its own and those of a TMS: find one, open it, or ma
 ```
 
 The package doesn't load glossaries or know the app's addresses. `GlossariesPageContent` in the app does both. It
-also passes the TMS logos and the picker for a TMS project, because those need the app's connections.
+also passes the picker for a TMS project, because that needs the app's connections.

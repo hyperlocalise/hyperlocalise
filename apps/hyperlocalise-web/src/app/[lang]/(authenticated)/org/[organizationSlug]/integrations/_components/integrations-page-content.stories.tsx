@@ -129,7 +129,7 @@ export const Default: Story = {
   },
 };
 
-/** Without a TMS turned on for the workspace, one line at the end is all that speaks of it. */
+/** Without a TMS turned on for the workspace, its rows say Ask us instead of Connect. */
 export const TmsOff: Story = {
   parameters: { externalTms: false, msw: { handlers: integrationsConnectedMswHandlers } },
   play: async ({ canvas, userEvent }) => {

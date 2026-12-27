@@ -51,7 +51,6 @@ import type {
 } from "@/packages/glossaries/browsing-glossaries/glossary-list";
 import { useExternalTmsEnabled } from "@/components/app-shell/store/app-shell-store-context";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
-import { TmsProviderGroupIcon } from "@/lib/providers/shared/tms-provider-group-icon";
 
 import { TmsLiveProjectPicker } from "../../_components/tms-live-project-picker";
 import { glossariesPageContentMessages } from "./glossaries-page-content.messages";
@@ -516,11 +515,6 @@ const GlossariesPageContentView = observer(function GlossariesPageContentView({
       hasConnectedProvider={hasConnectedProvider}
       useLiveProviderGlossaries={useLiveProviderGlossaries}
       useLiveCrowdinGlossaries={useLiveCrowdinGlossaries}
-      connectedProviderKinds={
-        useLiveProviderGlossaries && activeTmsProvider
-          ? [activeTmsProvider.providerKind]
-          : [...new Set(connectedCredentials.map((credential) => credential.providerKind))]
-      }
       isProviderProjectChosen={Boolean(selectedExternalProjectId)}
       providerProjectPicker={
         useLiveProviderGlossaries ? (
@@ -532,7 +526,6 @@ const GlossariesPageContentView = observer(function GlossariesPageContentView({
           />
         ) : null
       }
-      renderProviderIcon={(providerKind) => <TmsProviderGroupIcon providerKind={providerKind} />}
       searchQuery={searchQuery}
       onSearchQueryChange={(value) => pageStore.setSearchQuery(value)}
       hasActiveFilters={hasActiveFilters}

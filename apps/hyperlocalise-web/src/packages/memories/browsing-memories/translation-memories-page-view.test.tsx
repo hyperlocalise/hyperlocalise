@@ -111,11 +111,8 @@ describe("TranslationMemoriesPageView", () => {
       totals: memoryLibraryFixture.totals,
     });
 
-    expect(screen.getByRole("button", { name: "Provider (0)" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-    expect(screen.getByRole("button", { name: "Filter" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Source: TMS. Change" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Filter 1" })).toBeInTheDocument();
     expect(screen.getByText("No translation memories match your filters.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Clear filters" })).toBeInTheDocument();
     expect(screen.getByText("1 workspace · 2 provider-managed")).toBeInTheDocument();

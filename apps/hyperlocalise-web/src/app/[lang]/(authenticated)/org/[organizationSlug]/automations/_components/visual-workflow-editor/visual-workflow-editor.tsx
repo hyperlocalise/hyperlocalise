@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useActiveTmsProvider } from "../../../_hooks/use-active-tms-provider";
 import { useExternalTmsEnabled } from "@/components/app-shell/store/app-shell-store-context";
 import { useMemo, type ComponentProps } from "react";
 
@@ -46,7 +47,7 @@ export function VisualWorkflowEditor({
   ComponentProps<typeof WorkflowEditor>,
   | "testRuns"
   | "offersTestSettings"
-  | "offersTms"
+  | "missesTms"
   | "renderStepSettings"
   | "renderRuns"
   | "assistant"
@@ -62,6 +63,9 @@ export function VisualWorkflowEditor({
   projectName?: string | null;
 }) {
   const offersTms = useExternalTmsEnabled();
+  const tms = useActiveTmsProvider(organizationSlug ?? "", { enabled: Boolean(organizationSlug) });
+  // Nothing is said while the connection loads or can't be read.
+  const missesTms = !offersTms || (tms.isSuccess && tms.data === null);
   const saved = useMemo(
     () => (organizationSlug && visualWorkflowId ? { organizationSlug, visualWorkflowId } : null),
     [organizationSlug, visualWorkflowId],
@@ -98,12 +102,13 @@ export function VisualWorkflowEditor({
       {...editor}
       testRuns={testRuns}
       offersTestSettings={Boolean(organizationSlug)}
-      offersTms={offersTms}
+      missesTms={missesTms}
       renderStepSettings={(settings) => (
         <VisualWorkflowConfigPanel
           organizationSlug={organizationSlug}
           visualWorkflowId={visualWorkflowId}
           offersTms={offersTms}
+          missesTms={missesTms}
           {...settings}
         />
       )}

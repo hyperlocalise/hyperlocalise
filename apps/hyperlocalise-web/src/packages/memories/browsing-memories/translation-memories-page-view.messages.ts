@@ -42,10 +42,10 @@ export const translationMemoriesPageViewMessages = defineMessages({
     id: "pj3dDbWu7o",
     description: "Empty state description for workspace translation memories",
   },
-  sourceAll: {
-    defaultMessage: "All sources",
-    id: "WWNLOhw0a6",
-    description: "Source filter option for all translation memory sources",
+  sourceLabel: {
+    defaultMessage: "Source",
+    id: "qIC08sXsoR",
+    description: "Name of the filter for where translation memories come from",
   },
   sourceNative: {
     defaultMessage: "Workspace",
@@ -53,8 +53,8 @@ export const translationMemoriesPageViewMessages = defineMessages({
     description: "Source filter option for workspace-native translation memories",
   },
   sourceExternalTms: {
-    defaultMessage: "Provider",
-    id: "pT9uAzxhrd",
+    defaultMessage: "TMS",
+    id: "lF0AcMdvlI",
     description: "Source filter option for provider translation memories",
   },
   providerLabel: {

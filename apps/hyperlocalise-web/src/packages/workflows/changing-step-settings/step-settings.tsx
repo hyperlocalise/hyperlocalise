@@ -309,6 +309,7 @@ export function StepSettings({
   onChangeContract,
   resources,
   offersTms = true,
+  missesTms = false,
   connectedFields,
   webhookUrl,
   jobTemplates,
@@ -338,6 +339,8 @@ export function StepSettings({
   resources: StepResources;
   /** False leaves out the choices of an external TMS that the step doesn't use yet. */
   offersTms?: boolean;
+  /** No external TMS is connected, so a step that works in one says how to get it. */
+  missesTms?: boolean;
   connectedFields: ConnectedStepFields;
   webhookUrl: WebhookUrl;
   /** The workspace's job templates, archived ones included, or undefined until they are loaded. */
@@ -4084,7 +4087,9 @@ export function StepSettings({
             <SelectField
               id="vw-tms-provider"
               label={intl.formatMessage(settingUpStepsMessages.tmsProvider)}
-              description={intl.formatMessage(messages.tmsProviderHint)}
+              description={intl.formatMessage(
+                missesTms ? messages.tmsNotConnected : messages.tmsProviderHint,
+              )}
               placeholder={intl.formatMessage(messages.tmsProviderPlaceholder)}
               value={config.provider}
               invalid={invalidFields.has("provider")}
@@ -4216,7 +4221,9 @@ export function StepSettings({
             <TextField
               id="vw-crowdin-project"
               label={intl.formatMessage(settingUpStepsMessages.crowdinProjectId)}
-              description={intl.formatMessage(messages.crowdinConnectionHint)}
+              description={intl.formatMessage(
+                missesTms ? messages.crowdinNotConnected : messages.crowdinConnectionHint,
+              )}
               value={config.crowdinProjectId}
               {...connectedInputProps("crowdinProjectId")}
               onChange={(value) => onChangeConfig({ ...config, crowdinProjectId: value })}

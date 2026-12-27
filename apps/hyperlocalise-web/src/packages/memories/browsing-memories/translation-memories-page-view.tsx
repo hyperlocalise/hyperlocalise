@@ -31,6 +31,8 @@ import {
 } from "@/lib/memory/interchange-formats";
 
 import { GroupedTable } from "@/components/ui/grouped-table";
+import { TableColumnsMenu } from "@/components/ui/table-columns-menu";
+import { useTableLayout } from "@/components/ui/use-table-layout";
 import { PageShell } from "@/components/ui/page-shell";
 import {
   MemoryLibraryActiveFilters,
@@ -148,6 +150,12 @@ export function TranslationMemoriesPageView({
     "translation-memories",
     query.isSuccess ? memories.length : null,
   );
+  const table = useTableLayout("translation-memories");
+  const { native, external_tms: external } = sourceCounts;
+  // The page only speaks of a TMS when one is connected, or left its memories here.
+  const showsTms =
+    externalTmsEnabled &&
+    (hasConnectedProvider || Boolean(external) || filters.sourceFilter !== "all");
   const filterOptions: MemoryLibraryFilterOptions = {
     filters,
     onChange: onFiltersChange,
@@ -155,12 +163,8 @@ export function TranslationMemoriesPageView({
     tmsProjects,
     providerKinds,
     renderProviderIcon,
+    offersSource: showsTms,
   };
-  const { native, external_tms: external } = sourceCounts;
-  // The page only speaks of a TMS when one is connected, or left its memories here.
-  const showsTms =
-    externalTmsEnabled &&
-    (hasConnectedProvider || Boolean(external) || filters.sourceFilter !== "all");
   const columns = useTranslationMemoriesTableColumns(links, {
     onRename: onRenameMemory,
     onDelete: onDeleteMemory,
@@ -175,13 +179,6 @@ export function TranslationMemoriesPageView({
       : filters.sourceFilter === "external_tms"
         ? external
         : allCount;
-  const viewLabel = (
-    message: (typeof translationMemoriesPageViewMessages)["sourceAll"],
-    count: number | undefined,
-  ) =>
-    count === undefined
-      ? intl.formatMessage(message)
-      : `${intl.formatMessage(message)} (${intl.formatNumber(count)})`;
 
   const isEmpty = query.isSuccess && memories.length === 0 && !hasMore;
   const showNoFilterMatches = isEmpty && hasActiveFilters && !needsTmsProject;
@@ -211,26 +208,6 @@ export function TranslationMemoriesPageView({
             </>
           ) : null
         }
-        views={
-          showsTms
-            ? [
-                {
-                  value: "all",
-                  label: viewLabel(translationMemoriesPageViewMessages.sourceAll, allCount),
-                },
-                {
-                  value: "native",
-                  label: viewLabel(translationMemoriesPageViewMessages.sourceNative, native),
-                },
-                {
-                  value: "external_tms",
-                  label: viewLabel(translationMemoriesPageViewMessages.sourceExternalTms, external),
-                },
-              ]
-            : []
-        }
-        selectedView={filters.sourceFilter}
-        onViewChange={(sourceFilter) => onFiltersChange({ sourceFilter })}
         search={{
           value: filters.searchQuery,
           onChange: (searchQuery) => onFiltersChange({ searchQuery }),
@@ -241,7 +218,14 @@ export function TranslationMemoriesPageView({
             ? intl.formatMessage(memoryLibraryFiltersMessages.matchCount, { count: matchCount })
             : undefined
         }
-        filters={<MemoryLibraryFilterMenu {...filterOptions} />}
+        filters={
+          <>
+            <MemoryLibraryFilterMenu {...filterOptions} />
+            {showNoFilterMatches || showFirstRunExplainer ? null : (
+              <TableColumnsMenu columns={columns} table={table} />
+            )}
+          </>
+        }
       />
       <MemoryLibraryActiveFilters {...filterOptions} />
 
@@ -287,6 +271,7 @@ export function TranslationMemoriesPageView({
         <GroupedTable
           ariaLabel={intl.formatMessage(translationMemoriesPageViewMessages.pageTitle)}
           columns={columns}
+          table={table}
           getRowId={(memory) => memory.id}
           showGroupHeaders={false}
           loadingRows={loadingRows}
