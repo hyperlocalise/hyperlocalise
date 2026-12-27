@@ -1,0 +1,32 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+# The go.mod replace points the yaml.v3 module here; resolve its imports to this
+# package instead of the published module.
+# gazelle:prefix gopkg.in/yaml.v3
+
+go_library(
+    name = "yaml_v3",
+    srcs = [
+        "apic.go",
+        "decode.go",
+        "emitterc.go",
+        "encode.go",
+        "parserc.go",
+        "readerc.go",
+        "resolve.go",
+        "scannerc.go",
+        "sorter.go",
+        "writerc.go",
+        "yaml.go",
+        "yamlh.go",
+        "yamlprivateh.go",
+    ],
+    importpath = "gopkg.in/yaml.v3",
+    visibility = ["//visibility:public"],
+)
+
+go_test(
+    name = "yaml_v3_test",
+    srcs = ["emitter_memory_test.go"],
+    embed = [":yaml_v3"],
+)
