@@ -92,7 +92,9 @@ export const Suggestions: Story = {
         endMs: 2000,
       },
     ]);
-    await userEvent.click(dialog.getByRole("button", { name: "Dismiss Welcome to Acme at 0:00" }));
+    await userEvent.click(
+      dialog.getByRole("button", { name: "Dismiss Welcome to Acme at 0:00.0" }),
+    );
     await expect(onDismiss).toHaveBeenCalledWith("suggestion-1");
 
     // Correct the times and the string.

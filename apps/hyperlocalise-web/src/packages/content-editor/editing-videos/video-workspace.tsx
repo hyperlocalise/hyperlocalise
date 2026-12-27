@@ -36,7 +36,9 @@ import { Spinner } from "@/components/ui/spinner";
 import { Text } from "@/components/ui/typography";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Separator } from "@/components/ui/separator";
+import { useSoundPeaks } from "@/components/ui/use-sound-peaks";
 import { cn } from "@/lib/primitives/cn";
+import { claimPlayback } from "@/lib/primitives/media/one-at-a-time";
 import { preferredScrollBehavior } from "@/lib/primitives/scroll-behavior";
 import type { ImageTextRegion } from "@/lib/projects/files/image-text-layers";
 import {
@@ -58,7 +60,6 @@ import type { VideoRefinementRequests } from "./video-refinement-requests";
 import { VideoStage } from "./video-stage";
 import { videoSourceFieldId } from "./video-text-list";
 import { inTimeOrder, isAtMoment, videoTextState } from "./video-text-state";
-import { useSoundPeaks } from "./use-sound-peaks";
 import { VideoTimeline } from "./video-timeline";
 import { videoWorkspaceMessages as messages } from "./video-workspace.messages";
 
@@ -103,6 +104,10 @@ export function ContentEditorVideoWorkspace(props: {
   const listId = useId();
   const sourceRef = useRef<HTMLVideoElement>(null);
   const targetRef = useRef<HTMLVideoElement>(null);
+  const pauseBothRef = useRef(() => {
+    sourceRef.current?.pause();
+    targetRef.current?.pause();
+  });
   const requestRef = useRef<AbortController | null>(null);
   const mountedRef = useRef(false);
   const generatingRef = useRef(false);
@@ -237,6 +242,7 @@ export function ContentEditorVideoWorkspace(props: {
     focusField(videoSourceFieldId(listId, element.id), element.id, true);
   }
   function play(role: VideoRole) {
+    claimPlayback(pauseBothRef.current);
     // It can't play when the file is broken, which the video itself reports.
     videoOf(role)
       ?.play()
