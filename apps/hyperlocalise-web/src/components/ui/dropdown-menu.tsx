@@ -98,13 +98,24 @@ function DropdownMenuTrigger(props: SlotProps<typeof SDK.MenuTrigger>) {
 
 /**
  * An area that opens the menu at the pointer on a right-click or long press. An outline marks the
- * area the open menu acts on. It takes no space, so nothing moves.
+ * area the open menu acts on. It takes no space, so nothing moves. For a row or a card in a list,
+ * use `RowMenu`.
  */
-function DropdownMenuContextTrigger(props: SlotProps<typeof SDK.MenuContextTrigger>) {
+function DropdownMenuContextTrigger({
+  outline = true,
+  ...props
+}: SlotProps<typeof SDK.MenuContextTrigger> & {
+  /** Off when what it renders marks itself while it has `data-open`. */
+  outline?: boolean;
+}) {
   return (
     <SDK.MenuContextTrigger
       {...withoutLayoutOverrides(props)}
-      className="data-open:outline-2 data-open:-outline-offset-2 data-open:outline-primary/50"
+      className={
+        outline
+          ? "data-open:outline-2 data-open:-outline-offset-2 data-open:outline-primary/50"
+          : undefined
+      }
     />
   );
 }
@@ -138,9 +149,13 @@ function DropdownMenuContent<Payload = unknown>({
   width,
   minWidth = "2xs",
   maxHeight,
+  fadeIn = true,
   children,
   ...props
-}: DropdownMenuContentProps<Payload>) {
+}: DropdownMenuContentProps<Payload> & {
+  /** Off for a menu that opens at the pointer, which shows at once as the computer's own menus do. */
+  fadeIn?: boolean;
+}) {
   const defaultContainer = useTopLayerContainer();
   return (
     <SDK.MenuContent<Payload>
@@ -148,7 +163,12 @@ function DropdownMenuContent<Payload = unknown>({
       align={align}
       sideOffset={sideOffset}
       container={container ?? defaultContainer}
-      className={cn(SURFACE_CLASS_NAME, menuSizeClassName({ width, minWidth, maxHeight }))}
+      className={cn(
+        SURFACE_CLASS_NAME,
+        // It still fades out, so the eye can follow it back to the row.
+        !fadeIn && "data-open:transition-none data-open:data-starting-style:opacity-100",
+        menuSizeClassName({ width, minWidth, maxHeight }),
+      )}
     >
       {scrolling(children)}
     </SDK.MenuContent>
@@ -201,8 +221,13 @@ function DropdownMenuSub(props: SDK.MenuSubProps) {
 
 function DropdownMenuSubTrigger({
   children,
+  value,
   ...props
-}: Omit<SlotProps<typeof SDK.MenuSubTrigger>, "children"> & { children?: React.ReactNode }) {
+}: Omit<SlotProps<typeof SDK.MenuSubTrigger>, "children"> & {
+  children?: React.ReactNode;
+  /** What the field is set to now, with its icon or picture, for a submenu that changes a field. */
+  value?: React.ReactNode;
+}) {
   return (
     <SDK.MenuSubTrigger
       {...withoutLayoutOverrides(props)}
@@ -212,7 +237,15 @@ function DropdownMenuSubTrigger({
       )}
     >
       {children}
-      <SDK.MenuItemIcon mirror className="ms-auto">
+      {value === undefined ? null : (
+        <span
+          data-slot="dropdown-menu-value"
+          className="ms-auto flex max-w-40 min-w-0 items-center gap-1.5 ps-4 text-muted-foreground group-data-open/dropdown-menu-item:text-accent-foreground group-data-highlighted/dropdown-menu-item:text-accent-foreground"
+        >
+          {value}
+        </span>
+      )}
+      <SDK.MenuItemIcon mirror className={value === undefined ? "ms-auto" : undefined}>
         <CaretRightIcon />
       </SDK.MenuItemIcon>
     </SDK.MenuSubTrigger>

@@ -60,6 +60,8 @@ import {
   TranslationMemoriesEmptyAction,
   useTranslationMemoriesTableColumns,
 } from "./listing-memories/translation-memories-table";
+import { MemoryRowMenuItems } from "./listing-memories/memory-row-actions";
+import { memoryRowActionsMessages } from "./listing-memories/memory-row-actions.messages";
 import { translationMemoriesPageViewMessages } from "./translation-memories-page-view.messages";
 
 /** The memories of the workspace and of a connected TMS, or what one is for while there are none. */
@@ -151,8 +153,6 @@ export function TranslationMemoriesPageView({
     query.isSuccess ? memories.length : null,
   );
   const columns = useTranslationMemoriesTableColumns(links, {
-    onRename: onRenameMemory,
-    onDelete: onDeleteMemory,
     markAt,
     isDeleted,
   });
@@ -301,6 +301,23 @@ export function TranslationMemoriesPageView({
           columns={columns}
           table={table}
           getRowId={(memory) => memory.id}
+          rowMenu={(memory) =>
+            isDeleted?.(memory.id)
+              ? null
+              : {
+                  label: intl.formatMessage(memoryRowActionsMessages.trigger, {
+                    memoryName: memory.name,
+                  }),
+                  items: (
+                    <MemoryRowMenuItems
+                      links={links}
+                      memory={memory}
+                      onRename={onRenameMemory}
+                      onDelete={onDeleteMemory}
+                    />
+                  ),
+                }
+          }
           showGroupHeaders={false}
           loadingRows={loadingRows}
           groups={[

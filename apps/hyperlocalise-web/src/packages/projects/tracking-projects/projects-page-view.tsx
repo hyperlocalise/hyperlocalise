@@ -839,6 +839,8 @@ export const ProjectsPageView = observer(function ProjectsPageView({
                 }
                 onOpenProject={(projectId) => pageStore.openProject(projectId, allProjects)}
                 pinning={pinning}
+                menuDisabled={isSavingProject || deleteProject.isPending}
+                {...nativeActions}
               />
               {hasMoreProjects ? (
                 <Row spacing="0" alignX="center">

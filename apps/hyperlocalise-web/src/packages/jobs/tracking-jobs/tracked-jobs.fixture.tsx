@@ -15,6 +15,8 @@ import { FolderIcon } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 
+import type { JobMenuEditing } from "./job-row-menu";
+import { isClosedJobStatus } from "./job-status";
 import type { JobLinkRenderer, TrackedJob } from "./tracked-job";
 
 /** The time in the stories. */
@@ -192,6 +194,7 @@ export const renderStoryJobLink: JobLinkRenderer = ({
       </a>
     );
   }
+  if (kind === "menu") return <a href={href} />;
   if (kind === "title") {
     return (
       <Button
@@ -225,3 +228,50 @@ export const renderStoryJobLink: JobLinkRenderer = ({
     </Button>
   );
 };
+
+export const storyPeople = [
+  { id: "user_mina", name: "Mina Chen", email: "mina@acme.test" },
+  { id: "user_otto", name: "Otto Berg", email: "otto@acme.test" },
+  { id: "user_lena", name: "Lena Ruiz", email: "lena@acme.test" },
+  { id: "user_tomas", name: "Tomás Almeida", email: "tomas@acme.test" },
+];
+
+/** What the menu of a job can change, for `editing`. */
+export function storyJobEditing(
+  jobs: readonly TrackedJob[],
+  {
+    selectedIds = [],
+    ...handlers
+  }: Partial<JobMenuEditing> & { selectedIds?: readonly string[] } = {},
+) {
+  return (jobId: string): JobMenuEditing => {
+    const ids = selectedIds.includes(jobId) ? selectedIds : [jobId];
+    return {
+      targets: jobs
+        .filter((job) => ids.includes(job.id))
+        .map((job) => ({
+          id: job.id,
+          assignee: job.isAgent
+            ? "agent"
+            : job.assigneeNames[0]
+              ? {
+                  id: storyPeople.find(({ name }) => name === job.assigneeNames[0])?.id ?? null,
+                  name: job.assigneeNames[0],
+                }
+              : null,
+          dueAt: job.dueDate,
+          urgent: job.urgent ?? false,
+          cancellable: !isClosedJobStatus(job.status),
+          deletable: job.status !== "running",
+          dismissable: job.status === "failed",
+        })),
+      people: { list: storyPeople, isLoading: false },
+      disabled: false,
+      onOpen: () => {},
+      onAction: () => {},
+      onPickDueDate: () => {},
+      onConfirm: () => {},
+      ...handlers,
+    };
+  };
+}

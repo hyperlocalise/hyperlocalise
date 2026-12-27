@@ -101,6 +101,8 @@ function renderProductionJobLink({
     );
   }
 
+  if (kind === "menu") return <Link href={href} />;
+
   if (kind === "title") {
     return (
       <Button

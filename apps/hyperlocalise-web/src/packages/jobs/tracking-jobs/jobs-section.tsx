@@ -27,6 +27,7 @@ import type { FieldTableData } from "@/packages/custom-fields/listing-by-fields/
 
 import { JobBoard } from "./job-board";
 import { JobList, useJobListColumns, useJobListLayout, type JobListSelection } from "./job-list";
+import type { JobMenuEditing } from "./job-row-menu";
 import { JobTable, useJobTableColumns } from "./job-table";
 import { jobsSectionMessages as messages } from "./jobs-section.messages";
 import type { JobsView } from "./jobs-view-switch";
@@ -141,6 +142,7 @@ export function JobsSection({
   locales,
   selection,
   selectionBar,
+  editing,
   fields,
   notice,
   renderJobLink,
@@ -167,6 +169,8 @@ export function JobsSection({
   selection?: JobListSelection;
   /** Shown under the jobs while some are selected. */
   selectionBar?: ReactNode;
+  /** What the menu of a job can change, for people who manage jobs. */
+  editing?: (jobId: string) => JobMenuEditing | null;
   /** The workspace's own fields, which the table needs. */
   fields?: FieldTableData;
   /** Why a value of the table was not saved. */
@@ -183,6 +187,7 @@ export function JobsSection({
     now,
     renderJobLink,
     showProject,
+    editing,
   };
 
   return (

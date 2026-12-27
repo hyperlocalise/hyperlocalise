@@ -17,23 +17,19 @@ import { useState, type ReactNode, type RefObject } from "react";
 import {
   ArrowCounterClockwiseIcon,
   CheckCircleIcon,
-  DotsThreeIcon,
   DownloadSimpleIcon,
+  PencilSimpleIcon,
   TrashIcon,
   XCircleIcon,
 } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, FormattedNumber, useIntl } from "react-intl";
 
+import { RowMenu, RowMenuButton } from "@/components/ui/row-menu";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
 import { Language } from "@/components/ui/language";
 import { Box } from "@/components/ui/layout/box";
@@ -405,115 +401,111 @@ export const MemoryEntriesView = observer(function MemoryEntriesView({
                   !isDeleted &&
                   (chosen.isEveryMatch || selection.selectedEntryIds.includes(entry.id));
                 return (
-                  // A bigger target for the pointer. The keyboard opens the entry with its source text.
-                  <TableRow
+                  <RowMenu
                     key={entry.id}
-                    selected={isSelected || isChecked}
-                    onClick={isDeleted ? undefined : () => onOpenEntry(entry)}
-                  >
-                    {canSelectEntries ? (
-                      <TableCell stackAtStart onClick={(event) => event.stopPropagation()}>
-                        <Checkbox
-                          checked={isChecked}
-                          disabled={busy || isDeleted}
-                          onCheckedChange={(checked, { shiftKey }) =>
-                            select(entry.id, checked === true, shiftKey)
-                          }
-                          aria-label={intl.formatMessage(messages.selectEntryAria, {
-                            sourceText: entry.sourceText,
-                          })}
-                        />
-                      </TableCell>
-                    ) : null}
-                    <TableRowHeader overflow="anywhere">
-                      <Button
-                        type="button"
-                        variant="link"
-                        align="start"
-                        width="shrink"
-                        height="content"
-                        tone="content"
-                        data-entry-id={entry.id}
-                        disabled={isDeleted}
-                        aria-current={isSelected ? "true" : undefined}
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          onOpenEntry(entry);
-                        }}
-                      >
-                        <Text
-                          tagName="span"
-                          size="inherit"
-                          dir="auto"
-                          lang={contentLang(entry.sourceLocale)}
-                        >
-                          <MessageText text={entry.sourceText} />
-                        </Text>
-                      </Button>
-                      {localePair ? null : (
-                        <TypographyP size="xsmall" tone="subtle">
-                          <FormattedMessage
-                            {...messages.localePair}
-                            values={{
-                              sourceLocale: formatLocaleOptionLabel(intl, entry.sourceLocale),
-                              targetLocale: formatLocaleOptionLabel(intl, entry.targetLocale),
-                            }}
-                          />
-                        </TypographyP>
-                      )}
-                    </TableRowHeader>
-                    <TableCell overflow="anywhere">
-                      <Text size="inherit" dir="auto" lang={contentLang(entry.targetLocale)}>
-                        <MessageText text={entry.targetText} />
-                      </Text>
-                    </TableCell>
-                    <TableCell>
-                      {deletedMark ?? (
-                        <Rows spacing="0.25u" alignX="start">
-                          <MemoryEntryReviewBadge status={entry.reviewStatus} />
-                          <Text tagName="span" size="xsmall">
-                            <MemoryEntryOrigin origin={entry.provenance} />
-                          </Text>
-                        </Rows>
-                      )}
-                    </TableCell>
-                    {usage ? (
-                      <TableCell numeric>
-                        <FormattedNumber value={entry.suggestedCount ?? 0} />
-                      </TableCell>
-                    ) : null}
-                    <TableCell align="end" onClick={(event) => event.stopPropagation()}>
-                      {canEdit && !isDeleted ? (
-                        <DropdownMenu>
-                          <DropdownMenuTrigger
-                            render={
-                              <Button
-                                type="button"
-                                size="icon-sm"
-                                variant="ghost"
-                                aria-label={intl.formatMessage(messages.entryActionsAria, {
-                                  sourceText: entry.sourceText,
-                                })}
-                              />
-                            }
+                    label={intl.formatMessage(messages.entryActionsAria, {
+                      sourceText: entry.sourceText,
+                    })}
+                    items={
+                      canEdit && !isDeleted ? (
+                        <>
+                          <DropdownMenuItem onClick={() => onOpenEntry(entry, { edit: true })}>
+                            <PencilSimpleIcon />
+                            <FormattedMessage {...messages.editEntry} />
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem
+                            variant="destructive"
+                            onClick={() => setEntryToDelete(entry)}
                           >
-                            <DotsThreeIcon className="size-4" />
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" minWidth="3xs">
-                            <DropdownMenuItem onClick={() => onOpenEntry(entry, { edit: true })}>
-                              <FormattedMessage {...messages.editEntry} />
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                              variant="destructive"
-                              onClick={() => setEntryToDelete(entry)}
-                            >
-                              <FormattedMessage {...messages.deleteEntry} />
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
+                            <TrashIcon />
+                            <FormattedMessage {...messages.deleteEntry} />
+                          </DropdownMenuItem>
+                        </>
+                      ) : null
+                    }
+                  >
+                    {/* A bigger target for the pointer. The keyboard opens the entry with its source text. */}
+                    <TableRow
+                      selected={isSelected || isChecked}
+                      onClick={isDeleted ? undefined : () => onOpenEntry(entry)}
+                    >
+                      {canSelectEntries ? (
+                        <TableCell stackAtStart onClick={(event) => event.stopPropagation()}>
+                          <Checkbox
+                            checked={isChecked}
+                            disabled={busy || isDeleted}
+                            onCheckedChange={(checked, { shiftKey }) =>
+                              select(entry.id, checked === true, shiftKey)
+                            }
+                            aria-label={intl.formatMessage(messages.selectEntryAria, {
+                              sourceText: entry.sourceText,
+                            })}
+                          />
+                        </TableCell>
                       ) : null}
-                    </TableCell>
-                  </TableRow>
+                      <TableRowHeader overflow="anywhere">
+                        <Button
+                          type="button"
+                          variant="link"
+                          align="start"
+                          width="shrink"
+                          height="content"
+                          tone="content"
+                          data-entry-id={entry.id}
+                          disabled={isDeleted}
+                          aria-current={isSelected ? "true" : undefined}
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            onOpenEntry(entry);
+                          }}
+                        >
+                          <Text
+                            tagName="span"
+                            size="inherit"
+                            dir="auto"
+                            lang={contentLang(entry.sourceLocale)}
+                          >
+                            <MessageText text={entry.sourceText} />
+                          </Text>
+                        </Button>
+                        {localePair ? null : (
+                          <TypographyP size="xsmall" tone="subtle">
+                            <FormattedMessage
+                              {...messages.localePair}
+                              values={{
+                                sourceLocale: formatLocaleOptionLabel(intl, entry.sourceLocale),
+                                targetLocale: formatLocaleOptionLabel(intl, entry.targetLocale),
+                              }}
+                            />
+                          </TypographyP>
+                        )}
+                      </TableRowHeader>
+                      <TableCell overflow="anywhere">
+                        <Text size="inherit" dir="auto" lang={contentLang(entry.targetLocale)}>
+                          <MessageText text={entry.targetText} />
+                        </Text>
+                      </TableCell>
+                      <TableCell>
+                        {deletedMark ?? (
+                          <Rows spacing="0.25u" alignX="start">
+                            <MemoryEntryReviewBadge status={entry.reviewStatus} />
+                            <Text tagName="span" size="xsmall">
+                              <MemoryEntryOrigin origin={entry.provenance} />
+                            </Text>
+                          </Rows>
+                        )}
+                      </TableCell>
+                      {usage ? (
+                        <TableCell numeric>
+                          <FormattedNumber value={entry.suggestedCount ?? 0} />
+                        </TableCell>
+                      ) : null}
+                      <TableCell align="end" onClick={(event) => event.stopPropagation()}>
+                        <RowMenuButton />
+                      </TableCell>
+                    </TableRow>
+                  </RowMenu>
                 );
               })}
             </TableBody>

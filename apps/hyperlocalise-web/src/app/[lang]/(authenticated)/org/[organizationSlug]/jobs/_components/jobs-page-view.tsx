@@ -38,7 +38,7 @@ import {
 import type { FieldTableSource } from "@/components/custom-fields/use-field-table";
 import { NO_CUSTOM_FIELD_VALUES } from "@/packages/custom-fields/defining-fields/custom-field";
 import { fieldSearchText } from "@/packages/custom-fields/listing-by-fields/field-list";
-import { WorkspaceJobSelectionBar } from "./workspace-job-selection-bar";
+import { WorkspaceJobActions } from "./workspace-job-selection-bar";
 import type { JobListSelection } from "@/packages/jobs/tracking-jobs/job-list";
 import type { JobLinkRenderer } from "@/packages/jobs/tracking-jobs/tracked-job";
 import { JobsLoadError, JobsSection } from "@/packages/jobs/tracking-jobs/jobs-section";
@@ -79,6 +79,8 @@ function defaultRenderJobLink({
       </a>
     );
   }
+
+  if (kind === "menu") return <a href={href} />;
 
   if (kind === "title") {
     return (
@@ -386,9 +388,8 @@ export const JobsPageView = observer(function JobsPageView({
     else setLocalSource(next);
   };
 
-  const isBulkSelectionEnabled = Boolean(
-    pageStore && canManageJobs && !isPersonalWork && !viewingTms && !isBoardView,
-  );
+  const canEditJobs = Boolean(pageStore && canManageJobs && !isPersonalWork && !viewingTms);
+  const isBulkSelectionEnabled = canEditJobs && !isBoardView;
   const visibleNativeJobIds = useMemo(
     () => visibleNativeJobs.map((job) => job.id),
     [visibleNativeJobs],
@@ -420,8 +421,11 @@ export const JobsPageView = observer(function JobsPageView({
   const nativeJobsTitle = intl.formatMessage(jobsPageViewMessages.nativeJobsTitle);
   const tmsJobsTitle = intl.formatMessage(jobsPageViewMessages.tmsJobsTitle);
 
-  const nativeSection = (
+  const renderNativeSection = (
+    actions?: Pick<ComponentProps<typeof JobsSection>, "selectionBar" | "editing">,
+  ) => (
     <WorkspaceJobsSection
+      {...actions}
       buildJobDetailHref={buildDetailHref}
       isFiltered={isFiltered}
       error={nativeError ? renderError({ error: nativeError, organizationSlug }) : undefined}
@@ -435,26 +439,29 @@ export const JobsPageView = observer(function JobsPageView({
       renderJobLink={renderJobLink}
       selection={nativeSelection}
       title={nativeJobsTitle}
-      selectionBar={
-        nativeSelection && pageStore ? (
-          <WorkspaceJobSelectionBar
-            organizationSlug={organizationSlug}
-            selectedJobIds={pageStore.selectedJobIds}
-            jobs={visibleNativeJobs}
-            fields={shownFields?.fields}
-            onSetField={shownFields?.setMany}
-            onSelectAll={() => pageStore.setJobsSelected(visibleNativeJobIds, true)}
-            onClearSelection={() => pageStore.clearSelectedJobs()}
-            onJobsSettled={(changedJobIds) => pageStore.setJobsSelected(changedJobIds, false)}
-          />
-        ) : null
-      }
       description={intl.formatMessage(jobsPageViewMessages.nativeJobsDescription)}
       view={listViewMode}
       fields={shownFields}
       notice={shownFields?.notice}
     />
   );
+  const nativeSection =
+    canEditJobs && pageStore ? (
+      <WorkspaceJobActions
+        organizationSlug={organizationSlug}
+        selectedJobIds={pageStore.selectedJobIds}
+        jobs={visibleNativeJobs}
+        fields={shownFields?.fields}
+        onSetField={shownFields?.setMany}
+        onSelectAll={() => pageStore.setJobsSelected(visibleNativeJobIds, true)}
+        onClearSelection={() => pageStore.clearSelectedJobs()}
+        onJobsSettled={(changedJobIds) => pageStore.setJobsSelected(changedJobIds, false)}
+      >
+        {renderNativeSection}
+      </WorkspaceJobActions>
+    ) : (
+      renderNativeSection()
+    );
   const tmsSection = (
     <WorkspaceJobsSection
       buildJobDetailHref={buildDetailHref}

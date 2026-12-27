@@ -598,6 +598,17 @@ export type TableRowProps = TableElementProps<"tr"> & {
   flash?: boolean;
 };
 
+/**
+ * While its `RowMenu` is open, the row that the menu acts on stands out: the color of a selected row,
+ * stronger, and a line at its start. The pointer has often left the row by then.
+ */
+const MENU_OPEN_ROW_CLASS_NAME = cn(
+  "data-open:bg-(--table-row-tint) data-open:[--table-row-hover:var(--table-row-tint)] data-open:[--table-row-tint:color-mix(in_oklab,var(--primary-muted)_75%,transparent)]",
+  "has-[[data-row-menu-button][data-open]]:bg-(--table-row-tint) has-[[data-row-menu-button][data-open]]:[--table-row-hover:var(--table-row-tint)] has-[[data-row-menu-button][data-open]]:[--table-row-tint:color-mix(in_oklab,var(--primary-muted)_75%,transparent)]",
+  "data-open:[&>:first-child]:shadow-[inset_2px_0_var(--primary)] data-open:rtl:[&>:first-child]:shadow-[inset_-2px_0_var(--primary)]",
+  "has-[[data-row-menu-button][data-open]]:[&>:first-child]:shadow-[inset_2px_0_var(--primary)] has-[[data-row-menu-button][data-open]]:rtl:[&>:first-child]:shadow-[inset_-2px_0_var(--primary)]",
+);
+
 function TableRow({
   selected = false,
   background = "none",
@@ -622,6 +633,7 @@ function TableRow({
           : ROW_BACKGROUND_CLASS_NAMES[background],
         props.onClick && "cursor-pointer",
         flash && "animate-suggestion-flash motion-reduce:animate-none",
+        MENU_OPEN_ROW_CLASS_NAME,
         weight && WEIGHT_CLASS_NAMES[weight],
         VERTICAL_ALIGN_CLASS_NAMES[alignY],
       )}
