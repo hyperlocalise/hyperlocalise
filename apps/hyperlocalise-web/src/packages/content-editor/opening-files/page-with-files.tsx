@@ -165,9 +165,7 @@ export function ContentEditorPageBody({
         id="workspace"
         minSize={isSidebarAvailable && hasSidebar ? WORKSPACE_MIN_SIZE : undefined}
       >
-        <div className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden px-3 py-2 sm:px-4 lg:px-6 lg:ps-2">
-          {children}
-        </div>
+        <div className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden">{children}</div>
       </ResizablePanel>
     </ResizablePanelGroup>
   );

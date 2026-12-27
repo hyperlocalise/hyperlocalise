@@ -25,6 +25,9 @@ import { requireAppAuthContext } from "@/lib/workos/app-auth";
 
 import { WorkspaceRepositoryAutomationSettingsPanel } from "../../../../_components/workspace-repository-automation-settings-panel";
 
+// The repository is read here, so the browser must not show an earlier copy.
+export const unstable_dynamicStaleTime = 0;
+
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
   return generateAuthenticatedPageMetadata(params, "githubAutomation");
 }

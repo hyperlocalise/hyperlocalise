@@ -156,18 +156,18 @@ describe("GoSvcClient", () => {
 
     await client.projectBranch.list("acme", "project-1");
     await client.projectBranch.pickerOptions("acme", "project-1");
-    await client.projectBranch.create("acme", "project-1", {
+    await client.projectBranch.createAndWait("acme", "project-1", {
       name: "feature/checkout",
       baseBranchName: "main",
     });
     await client.projectBranch.update("acme", "project-1", "feature/checkout", {
       isProtected: true,
     });
-    await client.projectBranch.sync("acme", "project-1", "feature/checkout", {
+    await client.projectBranch.syncAndWait("acme", "project-1", "feature/checkout", {
       strategy: "use_base",
     });
     await client.projectBranch.previewMerge("acme", "project-1", "feature/checkout");
-    await client.projectBranch.merge("acme", "project-1", "feature/checkout", {
+    await client.projectBranch.mergeAndWait("acme", "project-1", "feature/checkout", {
       strategy: "use_branch",
       propagateRemovals: true,
     });

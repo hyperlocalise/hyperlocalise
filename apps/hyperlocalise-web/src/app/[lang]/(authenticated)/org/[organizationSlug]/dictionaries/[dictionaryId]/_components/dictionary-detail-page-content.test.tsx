@@ -42,6 +42,7 @@ const apiMocks = vi.hoisted(() => ({
 }));
 
 vi.mock("next/navigation", () => ({
+  useRouter: () => ({ prefetch: () => {} }),
   usePathname: () => "/en/org/acme/dictionaries/11111111-1111-4111-8111-111111111111",
 }));
 

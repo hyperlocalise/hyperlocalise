@@ -264,8 +264,10 @@ type jobRecord struct {
 	ExternalDueDate         *string         `json:"externalDueDate"`
 	DueAt                   *string         `json:"dueAt"`
 	// Whether a manager marked the whole job as urgent, and how many of its files they marked.
-	Urgent                  bool            `json:"urgent"`
-	UrgentFileCount         int             `json:"urgentFileCount"`
+	Urgent          bool `json:"urgent"`
+	UrgentFileCount int  `json:"urgentFileCount"`
+	// Whether the job failed but needs nobody any more (job-failure.go).
+	FailureSettled          bool            `json:"failureSettled"`
 	ExternalTargetLocales   json.RawMessage `json:"externalTargetLocales"`
 	ExternalAssignedUsers   json.RawMessage `json:"externalAssignedUsers"`
 	ExternalURL             *string         `json:"externalUrl"`
@@ -437,6 +439,8 @@ func jobNameSearchSQL(actor projectActor) string {
 	return "concat_ws(' ', " + strings.Join(fields, ", ") + ")"
 }
 
+// jobListConditions is what the query asks for, with its parameters added to args. The first of args
+// is the workspace's id.
 func jobListConditions(actor projectActor, query jobListQuery, args []any, now time.Time) ([]string, []any) {
 	var conditions []string
 	add := func(format string, value any) {
@@ -451,8 +455,9 @@ func jobListConditions(actor projectActor, query jobListQuery, args []any, now t
 	}
 	switch {
 	case query.triage:
-		conditions = append(conditions, "j.status in ('waiting_for_review', 'failed', 'queued', 'running')")
 		add("j.updated_at >= $%d", now.Add(-jobTriageLookback))
+		recent := fmt.Sprintf("f.organization_id = $1 and f.updated_at >= $%d", len(args))
+		conditions = append(conditions, "(j.status in ('waiting_for_review', 'queued', 'running') or "+jobFailureUnsettledSQL(recent)+")")
 	case query.open:
 		conditions = append(conditions, "j.status in ('queued', 'running', 'waiting_for_review')")
 	case query.status != "":
@@ -599,6 +604,9 @@ func (api *projectAPI) listJobRecords(ctx context.Context, conditions []string, 
 	if err := api.attachJobSourceFiles(ctx, jobs); err != nil {
 		return nil, err
 	}
+	if err := api.attachJobFailuresSettled(ctx, jobs); err != nil {
+		return nil, err
+	}
 	if len(jobs) == 0 {
 		return jobs, nil
 	}
@@ -672,6 +680,9 @@ func (api *projectAPI) projectJobDetailHandler(r *http.Request, actor projectAct
 	}
 	jobs := []jobWithProjectRecord{job}
 	if err := api.attachJobSourceFiles(r.Context(), jobs); err != nil {
+		return nil, 0, err
+	}
+	if err := api.attachJobFailuresSettled(r.Context(), jobs); err != nil {
 		return nil, 0, err
 	}
 	if err := api.attachJobCustomFields(r.Context(), actor.organizationID, jobs); err != nil {
@@ -802,6 +813,9 @@ func (api *projectAPI) loadJobDetail(ctx context.Context, actor projectActor, jo
 	}
 	jobs := []jobWithProjectRecord{job}
 	if err := api.attachJobSourceFiles(ctx, jobs); err != nil {
+		return jobWithProjectRecord{}, err
+	}
+	if err := api.attachJobFailuresSettled(ctx, jobs); err != nil {
 		return jobWithProjectRecord{}, err
 	}
 	if err := api.attachJobCustomFields(ctx, actor.organizationID, jobs); err != nil {

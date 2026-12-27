@@ -2598,6 +2598,27 @@
       "when": 1798292256809,
       "tag": "0371_translation_key_project_key",
       "breakpoints": true
+    },
+    {
+      "idx": 372,
+      "version": "7",
+      "when": 1798318788894,
+      "tag": "0372_operations",
+      "breakpoints": true
+    },
+    {
+      "idx": 373,
+      "version": "7",
+      "when": 1798341572475,
+      "tag": "0373_translation_progress_counts",
+      "breakpoints": true
+    },
+    {
+      "idx": 374,
+      "version": "7",
+      "when": 1798371520709,
+      "tag": "0374_job_failure_dismissed",
+      "breakpoints": true
     }
   ]
 }

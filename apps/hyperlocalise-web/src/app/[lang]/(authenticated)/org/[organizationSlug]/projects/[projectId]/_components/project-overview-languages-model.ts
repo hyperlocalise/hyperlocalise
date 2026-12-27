@@ -71,7 +71,7 @@ export function isRetryQueued(job: OverviewJob) {
 export function openJobsByLocale(jobs: readonly OverviewJob[]): Map<string, OverviewJob[]> {
   const byLocale = new Map<string, OverviewJob[]>();
   for (const job of jobs.toSorted(newestFirst)) {
-    if (job.status === "succeeded" || job.status === "cancelled") continue;
+    if (job.status === "succeeded" || job.status === "cancelled" || job.failureSettled) continue;
     for (const locale of getJobTargetLocaleIds(job)) {
       const list = byLocale.get(locale) ?? [];
       list.push(job);

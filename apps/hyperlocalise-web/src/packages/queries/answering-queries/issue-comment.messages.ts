@@ -20,6 +20,11 @@ export const issueCommentMessages = defineMessages({
     id: "ZjehoJyiuS",
     description: "Under the AI agent's name in the @ mention list of a query comment",
   },
+  agentPickedUp: {
+    defaultMessage: "Hyperlocalise is on it",
+    id: "dFhRErhVsY",
+    description: "What the eyes emoji means that the AI agent puts on a query comment it works on",
+  },
   sectionTitle: {
     defaultMessage: "Comments",
     id: "kbpV8xkMoq",

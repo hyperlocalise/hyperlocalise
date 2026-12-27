@@ -17,6 +17,7 @@ import {
   type FailureCause,
   type FailureCounts,
 } from "@/lib/job-events/failure-cause";
+import { loadResultBeforeRetry } from "@/lib/translation/earlier-output-files";
 import { classifyModelFailure, NO_TRANSLATION_PROBLEM } from "@/lib/translation/model-failure";
 import { combineStringResults } from "./string-translation-by-model";
 import type { TranslationModelChoice } from "./translation-model-choice";
@@ -742,22 +743,30 @@ class TranslationJobCompletionService {
     /** The part of the run that crashed. */
     stage?: string;
   }) {
-    const didFail = await db.transaction(async (tx) => {
+    const settled = await db.transaction(async (tx) => {
+      // A run that retried the unfinished languages of a succeeded job does not fail it: the job is
+      // succeeded again with the files it had. Matches Fail in
+      // internal/filetranslation/joblifecycle/fail.go.
+      const before = await loadResultBeforeRetry(tx, input.jobId);
+      const finished = before?.unfinishedLocales.length === 0;
+      const failedLocales = before?.unfinishedLocales ?? input.failedLocales ?? [];
+      const status = before ? ("succeeded" as const) : ("failed" as const);
       const [updatedJob] = await updateJobs(tx, {
         set: {
-          status: "failed",
-          outcomePayload: {
-            code: input.code,
-            message: input.message,
-            ...(input.failedLocales && input.failedLocales.length > 0
-              ? { failedLocales: input.failedLocales }
-              : {}),
-            ...(input.followUpJobId ? { followUpJobId: input.followUpJobId } : {}),
-            ...(input.cause ? { cause: input.cause } : {}),
-            ...(input.failureCounts ? { failureCounts: input.failureCounts } : {}),
-            ...(input.stage ? { stage: input.stage } : {}),
-          },
-          lastError: input.message,
+          status,
+          outcomePayload: finished
+            ? { outputFiles: before.outputFiles }
+            : {
+                ...(before ? { outputFiles: before.outputFiles } : {}),
+                code: input.code,
+                message: input.message,
+                ...(failedLocales.length > 0 ? { failedLocales } : {}),
+                ...(input.followUpJobId ? { followUpJobId: input.followUpJobId } : {}),
+                ...(input.cause ? { cause: input.cause } : {}),
+                ...(input.failureCounts ? { failureCounts: input.failureCounts } : {}),
+                ...(input.stage ? { stage: input.stage } : {}),
+              },
+          lastError: before ? null : input.message,
           completedAt: new Date(),
         },
         where: and(
@@ -770,18 +779,18 @@ class TranslationJobCompletionService {
       });
 
       if (!updatedJob) {
-        return false;
+        return null;
       }
 
       await tx
         .update(schema.translationJobDetails)
-        .set({ outcomeKind: "error" })
+        .set({ outcomeKind: before ? "file_result" : "error" })
         .where(eq(schema.translationJobDetails.jobId, input.jobId));
 
-      return true;
+      return status;
     });
 
-    if (!didFail) {
+    if (!settled) {
       throw new Error(
         `translation job ${input.jobId} is not owned by workflow run ${input.workflowRunId}`,
       );
@@ -789,7 +798,7 @@ class TranslationJobCompletionService {
     // A job that stopped holds its unfinished strings no more, so Reports recounts its days.
     await captureJobStatus({
       jobId: input.jobId,
-      status: "failed",
+      status: settled,
     });
 
     serverAnalytics.track(PRODUCT_USAGE_ANALYTICS_EVENTS.translationJobFailed, {

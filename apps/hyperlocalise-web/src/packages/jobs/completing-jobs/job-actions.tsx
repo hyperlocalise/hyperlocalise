@@ -107,12 +107,15 @@ export function RetryJobButton({
   prominent = false,
   pending = false,
   disabled = false,
+  languageCount = 0,
   onRetry,
 }: {
   /** The one filled button of the page, as on a failed job. */
   prominent?: boolean;
   pending?: boolean;
   disabled?: boolean;
+  /** How many languages it retries, when that is not the whole job. */
+  languageCount?: number;
   onRetry: () => void;
 }) {
   return (
@@ -125,7 +128,11 @@ export function RetryJobButton({
       onClick={onRetry}
     >
       <ArrowClockwiseIcon data-icon="inline-start" />
-      <FormattedMessage {...messages.retryJob} />
+      {languageCount > 0 ? (
+        <FormattedMessage {...messages.retryLanguages} values={{ count: languageCount }} />
+      ) : (
+        <FormattedMessage {...messages.retryJob} />
+      )}
     </Button>
   );
 }

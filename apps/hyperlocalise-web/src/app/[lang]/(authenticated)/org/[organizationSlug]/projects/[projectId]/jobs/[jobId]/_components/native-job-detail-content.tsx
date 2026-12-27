@@ -140,6 +140,7 @@ import {
   canMarkTaskDone,
   canReopenTask,
   canRetryJob,
+  retryableLanguageCount,
   isProviderBackedJob,
 } from "./job-detail-types";
 
@@ -314,9 +315,13 @@ export function NativeJobDetailContent({
 
   const retryJob = useMutation({
     onMutate: clearFailures,
-    mutationFn: async () => {
+    mutationFn: async (scope: "remaining" | undefined) => {
       try {
-        const body = await goSvcClient.job.retry<JobDetailRecord>(organizationSlug, jobId);
+        const body = await goSvcClient.job.retry<JobDetailRecord>(
+          organizationSlug,
+          jobId,
+          scope ? { scope } : {},
+        );
         return body.job;
       } catch (error) {
         if (isJobAlreadyClosed(error)) {
@@ -861,6 +866,8 @@ export function NativeJobDetailContent({
     (canManageAnyJobs || (currentUserId !== undefined && job.createdByUserId === currentUserId)),
   );
   const showRetry = Boolean(job && canManageThisJob && canRetryJob(job));
+  // A job that finished without some languages retries only those.
+  const languagesToRetry = job && canManageThisJob ? retryableLanguageCount(job) : 0;
   const showCancel = Boolean(job && canManageThisJob && canCancelJob(job));
   const showMarkFailed = Boolean(job && canManageThisJob && canMarkJobFailed(job));
   const showReopen = Boolean(job && canManageThisJob && canReopenTask(job));
@@ -874,7 +881,7 @@ export function NativeJobDetailContent({
   const statusChanges = {
     onMarkDone: showMarkDone ? openMarkDoneDialog : undefined,
     onReopen: showReopen ? () => setReopenDialogOpen(true) : undefined,
-    onRetry: showRetry ? () => retryJob.mutate() : undefined,
+    onRetry: showRetry ? () => retryJob.mutate(undefined) : undefined,
     onCancel: showCancel ? () => setCancelDialogOpen(true) : undefined,
     onMarkFailed: showMarkFailed ? () => setMarkFailedDialogOpen(true) : undefined,
   };
@@ -944,14 +951,16 @@ export function NativeJobDetailContent({
     disabled: jobActionPending,
   };
   // A failed job's notice carries Retry next to the reason; the header keeps it otherwise.
-  const retryInNotice = isFailed && showRetry && showFailureNotice;
-  const retryInHeader = showRetry && !retryInNotice;
+  const showAnyRetry = showRetry || languagesToRetry > 0;
+  const retryInNotice = (isFailed || languagesToRetry > 0) && showAnyRetry && showFailureNotice;
+  const retryInHeader = showAnyRetry && !retryInNotice;
   const retryButton = (
     <RetryJobButton
       prominent={isFailed}
       pending={retryJob.isPending}
       disabled={jobActionPending}
-      onRetry={() => retryJob.mutate()}
+      languageCount={languagesToRetry}
+      onRetry={() => retryJob.mutate(languagesToRetry > 0 ? "remaining" : undefined)}
     />
   );
 

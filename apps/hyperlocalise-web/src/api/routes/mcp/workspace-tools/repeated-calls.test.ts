@@ -21,6 +21,7 @@ import { createAuthTestFixture } from "@/api/test-auth.fixture";
 import { db, schema } from "@/lib/database/client";
 
 import { createRepeatedCalls } from "./repeated-calls";
+import type { BranchChange } from "./workspace-tool";
 
 const fixture = createAuthTestFixture();
 afterEach(() => fixture.cleanup());
@@ -109,7 +110,41 @@ async function signIn() {
     return id;
   }
 
-  return { calls: createRepeatedCalls(auth), insertProject, insertVersion, insertJob, auth };
+  /** Writes the row go-svc writes for a branch change started with this key. */
+  async function insertOperation(
+    projectId: string,
+    idempotencyKey: string,
+    values: Partial<typeof schema.operations.$inferInsert> = {},
+  ) {
+    await db.insert(schema.operations).values({
+      organizationId,
+      projectId,
+      createdByUserId,
+      type: "branch",
+      params: {},
+      sendAfter: new Date(),
+      idempotencyKey,
+      ...values,
+    });
+  }
+
+  async function insertBranch(projectId: string, name: string) {
+    const [branch] = await db
+      .insert(schema.projectBranches)
+      .values({ organizationId, projectId, name })
+      .returning({ id: schema.projectBranches.id });
+    return branch!.id;
+  }
+
+  return {
+    calls: createRepeatedCalls(auth),
+    insertProject,
+    insertVersion,
+    insertJob,
+    insertOperation,
+    insertBranch,
+    auth,
+  };
 }
 
 describe("a repeated create_project call", () => {
@@ -216,5 +251,105 @@ describe("a repeated translate_file call", () => {
     expect(
       await calls.translateFile({ projectId, sourcePath, locales: ["fr-FR"] }, async () => "new"),
     ).toEqual({ created: "new" });
+  });
+});
+
+describe("a repeated branch change", () => {
+  const ended = (
+    status: "succeeded" | "failed",
+    branchId: string = randomUUID(),
+    minutesAgo = 1,
+  ) => ({
+    status,
+    completedAt: new Date(Date.now() - minutesAgo * 60_000),
+    ...(status === "succeeded" ? { result: { branch: { id: branchId, name: "x" } } } : {}),
+  });
+  const changes = (projectId: string) => {
+    const strategy = { strategy: "use_base" };
+    return {
+      create: { type: "branch.create", projectId, body: { name: "release" } },
+      sync: { type: "branch.sync", projectId, name: "release", body: strategy },
+      merge: { type: "branch.merge", projectId, name: "release", body: strategy },
+    } satisfies Record<string, BranchChange>;
+  };
+
+  it.each(["create", "sync", "merge"] as const)("follows a %s that is running", async (kind) => {
+    const { calls, insertProject, insertOperation } = await signIn();
+    const projectId = await insertProject();
+    const change = changes(projectId)[kind];
+
+    const [first, second] = await Promise.all([
+      calls.branchChange(change),
+      calls.branchChange(change),
+    ]);
+    expect(first.idempotencyKey).toBe(second.idempotencyKey);
+    const createdAt = new Date(Date.now() - 120_000);
+    await insertOperation(projectId, first.idempotencyKey, { status: "running", createdAt });
+    expect(await calls.branchChange(change)).toEqual({
+      idempotencyKey: first.idempotencyKey,
+      startedAt: createdAt,
+    });
+  });
+
+  it("starts new work for other input and after a failure", async () => {
+    const { calls, insertProject, insertOperation } = await signIn();
+    const projectId = await insertProject();
+    const { merge } = changes(projectId);
+    const { idempotencyKey } = await calls.branchChange(merge);
+    await insertOperation(projectId, idempotencyKey);
+    const other = await calls.branchChange({ ...merge, body: { strategy: "use_branch" } });
+    expect(other.idempotencyKey).not.toBe(idempotencyKey);
+
+    await db
+      .update(schema.operations)
+      .set(ended("failed"))
+      .where(eq(schema.operations.idempotencyKey, idempotencyKey));
+    const again = await calls.branchChange(merge);
+    expect(again.idempotencyKey).not.toBe(idempotencyKey);
+    // The second try is followed like the first.
+    await insertOperation(projectId, again.idempotencyKey);
+    expect((await calls.branchChange(merge)).idempotencyKey).toBe(again.idempotencyKey);
+  });
+
+  it("returns a create that just ended while its branch is there", async () => {
+    const { calls, insertProject, insertOperation, insertBranch } = await signIn();
+    const projectId = await insertProject();
+    const { create } = changes(projectId);
+    const { idempotencyKey } = await calls.branchChange(create);
+    const branchId = await insertBranch(projectId, "release");
+    await insertOperation(projectId, idempotencyKey, ended("succeeded", branchId));
+    expect((await calls.branchChange(create)).idempotencyKey).toBe(idempotencyKey);
+
+    await db.delete(schema.projectBranches).where(eq(schema.projectBranches.id, branchId));
+    expect((await calls.branchChange(create)).idempotencyKey).not.toBe(idempotencyKey);
+  });
+
+  it("returns a merge that just ended until the name is used again", async () => {
+    const { calls, insertProject, insertOperation, insertBranch } = await signIn();
+    const projectId = await insertProject();
+    const { merge } = changes(projectId);
+    const { idempotencyKey } = await calls.branchChange(merge);
+    await insertOperation(projectId, idempotencyKey, ended("succeeded"));
+    expect((await calls.branchChange(merge)).idempotencyKey).toBe(idempotencyKey);
+
+    const slashed = { ...merge, name: "/release" };
+    const { idempotencyKey: slashedKey } = await calls.branchChange(slashed);
+    await insertOperation(projectId, slashedKey, ended("succeeded"));
+    await insertBranch(projectId, "release");
+    expect((await calls.branchChange(merge)).idempotencyKey).not.toBe(idempotencyKey);
+    expect((await calls.branchChange(slashed)).idempotencyKey).not.toBe(slashedKey);
+  });
+
+  it("does not return a merge that ended eleven minutes ago, or any ended sync", async () => {
+    const { calls, insertProject, insertOperation } = await signIn();
+    const projectId = await insertProject();
+    const { merge, sync } = changes(projectId);
+    const merged = await calls.branchChange(merge);
+    await insertOperation(projectId, merged.idempotencyKey, ended("succeeded", undefined, 11));
+    expect((await calls.branchChange(merge)).idempotencyKey).not.toBe(merged.idempotencyKey);
+
+    const synced = await calls.branchChange(sync);
+    await insertOperation(projectId, synced.idempotencyKey, ended("succeeded"));
+    expect((await calls.branchChange(sync)).idempotencyKey).not.toBe(synced.idempotencyKey);
   });
 });

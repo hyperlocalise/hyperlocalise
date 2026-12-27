@@ -774,6 +774,11 @@ export async function completeAndTrackBillableUsage(input: {
   aiCreditCredentialSource?: AiCreditCredentialSource;
   /** Tokens the same work spent on other models, each charged at its own price. */
   otherModelUsage?: readonly ModelTokenUsage[];
+  /**
+   * Tells the runs of retried work apart: the work counts once, but each run is charged for its own
+   * tokens. Leave it out for work that ran once.
+   */
+  runKey?: string;
   jobId?: string;
   interactionId?: string;
   aiCreditSource?: string;
@@ -788,38 +793,50 @@ export async function completeAndTrackBillableUsage(input: {
   const tokenTotal = (pool: "inputTokens" | "outputTokens") =>
     allUsage.length > 0 ? allUsage.reduce((total, usage) => total + usage[pool], 0) : null;
 
-  const markUsageResult = await markUsageEventSucceededByOperationKey({
-    db: input.db,
-    operationKey: input.operationKey,
-    quantity: 1,
-    dimensions: {
-      ...input.dimensions,
-      autumn_event_name: input.autumnEventName,
-      unit: allUsage.length > 0 ? "model_tokens" : (input.unit ?? "unit"),
-      input_tokens: tokenTotal("inputTokens"),
-      output_tokens: tokenTotal("outputTokens"),
-    },
+  // Marking the row succeeded clears that it was counted: retried work counts only once.
+  const [reserved] = await (input.db ?? db)
+    .select({ status: schema.usageEvents.status })
+    .from(schema.usageEvents)
+    .where(eq(schema.usageEvents.operationKey, input.operationKey))
+    .limit(1);
+  let trackUsageResult: Result<TrackUsageEventResult, UsageControlError> = ok({
+    status: "already_tracked",
   });
+  if (reserved?.status !== "tracking_succeeded") {
+    const markUsageResult = await markUsageEventSucceededByOperationKey({
+      db: input.db,
+      operationKey: input.operationKey,
+      quantity: 1,
+      dimensions: {
+        ...input.dimensions,
+        autumn_event_name: input.autumnEventName,
+        unit: allUsage.length > 0 ? "model_tokens" : (input.unit ?? "unit"),
+        input_tokens: tokenTotal("inputTokens"),
+        output_tokens: tokenTotal("outputTokens"),
+      },
+    });
 
-  if (!markUsageResult.ok) {
-    return markUsageResult;
-  }
+    if (!markUsageResult.ok) {
+      return markUsageResult;
+    }
 
-  const productEvent = productUsageEventForAutumnEventName(input.autumnEventName);
-  if (productEvent) {
-    serverAnalytics.track(productEvent, {
-      status: "succeeded",
-      source: productUsageSourceForAutumnEventName(input.autumnEventName),
+    const productEvent = productUsageEventForAutumnEventName(input.autumnEventName);
+    if (productEvent) {
+      serverAnalytics.track(productEvent, {
+        status: "succeeded",
+        source: productUsageSourceForAutumnEventName(input.autumnEventName),
+      });
+    }
+
+    trackUsageResult = await trackUsageEventInAutumnByOperationKey({
+      db: input.db,
+      operationKey: input.operationKey,
+      autumnApiKey: input.autumnApiKey,
+      fetchFn: input.fetchFn,
     });
   }
 
-  const trackUsageResult = await trackUsageEventInAutumnByOperationKey({
-    db: input.db,
-    operationKey: input.operationKey,
-    autumnApiKey: input.autumnApiKey,
-    fetchFn: input.fetchFn,
-  });
-
+  const runSuffix = input.runKey ? `run:${input.runKey}` : undefined;
   const charges = [
     ...(tokenUsage
       ? [
@@ -827,6 +844,7 @@ export async function completeAndTrackBillableUsage(input: {
             tokenUsage,
             modelId: input.aiCreditModelId,
             credentialSource: input.aiCreditCredentialSource,
+            operationKeySuffix: runSuffix,
           },
         ]
       : []),
@@ -834,7 +852,9 @@ export async function completeAndTrackBillableUsage(input: {
       tokenUsage: usage,
       modelId,
       credentialSource,
-      operationKeySuffix: modelUsageKeySuffix({ modelId, credentialSource }),
+      operationKeySuffix: [runSuffix, modelUsageKeySuffix({ modelId, credentialSource })]
+        .filter(Boolean)
+        .join(":"),
     })),
   ];
   // A charge that fails must not stop the ones for the other models.

@@ -142,6 +142,8 @@ export type OverviewRisk = {
   assignedToAgent: boolean;
   dueAt: string | null;
   href: string | null;
+  /** The reader may dismiss this failure. Left out for a provider's jobs and by an older go-svc. */
+  canDismiss?: boolean;
 };
 
 export type OverviewRiskGroup = { total: number; items: OverviewRisk[] };

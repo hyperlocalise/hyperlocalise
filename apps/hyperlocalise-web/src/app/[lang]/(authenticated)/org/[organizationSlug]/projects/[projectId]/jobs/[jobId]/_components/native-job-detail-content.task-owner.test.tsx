@@ -484,10 +484,37 @@ describe("agent job detail", () => {
     renderPage({ canEditJobFields: true, canManageAnyJobs: true });
     expect(await screen.findByText("Some languages still need translation")).toBeVisible();
     expect(await screen.findByText(/^Unfinished languages:/)).toBeVisible();
+    expect(screen.queryByRole("button", { name: /^Retry/ })).toBeNull();
     expect(screen.getByRole("link", { name: "Open retry job" })).toHaveAttribute(
       "href",
       expect.stringContaining("job_retry"),
     );
+  });
+  it("retries only the languages a finished job left", async () => {
+    const job = {
+      ...agent,
+      status: "succeeded",
+      outcomePayload: { failedLocales: ["de-DE"], message: "the provider was busy" },
+    };
+    mocks.getJob.mockResolvedValue({ job });
+    mocks.listEvents.mockResolvedValue({ events: [] });
+    mocks.retry.mockResolvedValue({ job: { ...job, status: "queued", outcomePayload: null } });
+    renderPage({ canEditJobFields: true, canManageAnyJobs: true });
+    const retry = await screen.findByRole("button", { name: "Retry 1 language" });
+    expect(screen.queryByRole("button", { name: "Retry job" })).toBeNull();
+    await userEvent.click(retry);
+    await waitFor(() =>
+      expect(mocks.retry).toHaveBeenCalledExactlyOnceWith("acme", "job_1", { scope: "remaining" }),
+    );
+  });
+  it("offers no retry of the languages left to someone who can't manage the job", async () => {
+    mocks.getJob.mockResolvedValue({
+      job: { ...agent, status: "succeeded", outcomePayload: { failedLocales: ["de-DE"] } },
+    });
+    mocks.listEvents.mockResolvedValue({ events: [] });
+    renderPage({ canEditJobFields: true });
+    expect(await screen.findByText("Some languages still need translation")).toBeVisible();
+    expect(screen.queryByRole("button", { name: /^Retry/ })).toBeNull();
   });
   it("opens and dismisses the mark-failed confirmation while inspecting live context", async () => {
     const user = userEvent.setup();

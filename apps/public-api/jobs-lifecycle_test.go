@@ -250,6 +250,30 @@ func TestJobLifecycleDatabase(t *testing.T) {
 		require.ErrorIs(t, err, errJobActionUnavailable)
 	})
 
+	t.Run("cancel of a retry keeps the files the job had", func(t *testing.T) {
+		jobID := insertJob(t, "translation", "running", `{}`, nil)
+		fileID := "file_" + jobID
+		f.exec(t, `UPDATE jobs SET input_payload = '{"targetLocales":["fr-FR","de-DE"]}' WHERE id = $1`, jobID)
+		f.exec(t, `INSERT INTO translation_job_details (job_id, type) VALUES ($1, 'file')`, jobID)
+		f.exec(t, `INSERT INTO stored_files (id, organization_id, project_id, role, source_kind, storage_provider,
+				storage_key, storage_url, filename, content_type, byte_size, sha256)
+			SELECT $2, organization_id, project_id, 'output', 'job_output', 'vercel_blob', $2, $2, 'fr.json', 'application/json', 2, 'x'
+			FROM jobs WHERE id = $1`, jobID, fileID)
+		f.exec(t, `INSERT INTO job_events (job_id, organization_id, type, locale, payload)
+			SELECT j.id, j.organization_id, e.type, e.locale, e.payload FROM jobs j, (VALUES
+				('locale_completed', 'fr-FR', jsonb_build_object('fileId', $2::text)),
+				('job_retried', NULL, '{"targetLocales":["de-DE"],"previousStatus":"succeeded"}'::jsonb)) AS e(type, locale, payload)
+			WHERE j.id = $1`, jobID, fileID)
+		_, err := f.store.cancelJob(ctx, f.actor, jobID)
+		require.NoError(t, err)
+		status, outcome, _ := statusOf(t, jobID)
+		require.Equal(t, "cancelled", status)
+		require.Equal(t, map[string]any{
+			"code": "cancelled_by_user", "message": "Cancelled by user",
+			"outputFiles": []any{map[string]any{"fileId": fileID, "locale": "fr-FR", "filename": "fr.json"}},
+		}, outcome)
+	})
+
 	t.Run("cancel with later steps cancels the unfinished jobs after it", func(t *testing.T) {
 		machine := insertJob(t, "translation", "running", `{}`, nil)
 		edit := insertJob(t, "proofread", "queued", `{"workflowTaskStep":"edit"}`, nil)

@@ -41,6 +41,9 @@ import { generateAuthenticatedPageMetadata } from "@/lib/seo/authenticated-page-
 import { JobContentEditorPageContent } from "./_components/job-content-editor-page-content";
 import { TaskJobContentEditor } from "./_components/task-job-content-editor";
 
+// The task and its strings to show first are read here, so the browser must not show an earlier copy.
+export const unstable_dynamicStaleTime = 0;
+
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
   return generateAuthenticatedPageMetadata(params, "projectJobStrings");
 }

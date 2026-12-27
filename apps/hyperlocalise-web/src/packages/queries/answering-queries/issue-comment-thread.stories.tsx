@@ -60,6 +60,24 @@ export const Deleting: Story = {
   },
 };
 
+/** The agent works on the answer, and everyone in the thread sees it. */
+export const AgentPickedUp: Story = {
+  args: {
+    items: [
+      {
+        kind: "comment_thread",
+        root: issueCommentFixture({
+          agentReply: { status: "running", errorCode: null, replyCommentId: null },
+        }),
+        replies: [],
+      },
+    ],
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Hyperlocalise is on it")).toBeInTheDocument();
+  },
+};
+
 /** The agent didn't answer, and can be asked once more. */
 export const AgentFailed: Story = {
   args: {

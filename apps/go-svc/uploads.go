@@ -64,8 +64,11 @@ var (
 // uploadPurposeRule says who may upload for a purpose, whether it belongs to a project, and how
 // large a file may be. The feature that claims the upload checks its own permissions again.
 type uploadPurposeRule struct {
-	maxBytes        int64
-	requiresProject bool
+	maxBytes int64
+	// largeStringFiles lets the file types of largeStringFileExtensions go up to
+	// largeStringFileMaxBytes.
+	largeStringFiles bool
+	requiresProject  bool
 	// contentTypes, when set, lists the only content types accepted.
 	contentTypes []string
 	allow        func(projectActor) bool
@@ -73,10 +76,10 @@ type uploadPurposeRule struct {
 
 var uploadPurposeRules = map[string]uploadPurposeRule{
 	uploadPurposeProjectSource: {
-		maxBytes: projectFileUploadMaxBytes, requiresProject: true,
+		maxBytes: projectFileUploadMaxBytes, largeStringFiles: true, requiresProject: true,
 		allow: func(a projectActor) bool { return a.canMutateProjects() || canWriteBackTranslation(a) },
 	},
-	uploadPurposeTranslationImport: {maxBytes: projectFileUploadMaxBytes, requiresProject: true, allow: canImportTranslations},
+	uploadPurposeTranslationImport: {maxBytes: projectFileUploadMaxBytes, largeStringFiles: true, requiresProject: true, allow: canImportTranslations},
 	uploadPurposeBilingualImport:   {maxBytes: projectFileUploadMaxBytes, requiresProject: true, allow: canImportTranslations},
 	uploadPurposeJobReference: {
 		maxBytes: projectFileUploadMaxBytes, requiresProject: true,
@@ -93,6 +96,28 @@ var uploadPurposeRules = map[string]uploadPurposeRule{
 		// Only POST /internal/uploads starts these.
 		allow: func(projectActor) bool { return false },
 	},
+}
+
+// largeStringFileExtensions are the string files that stay cheap to read and write at
+// largeStringFileMaxBytes. YAML is left out because writing one of that size needs over 2 GB of
+// memory. Documents, images and videos are left out because later steps have their own 25 MB limits.
+var largeStringFileExtensions = map[string]struct{}{
+	".json": {}, ".jsonc": {}, ".arb": {},
+	".xlf": {}, ".xlif": {}, ".xliff": {},
+	".po": {}, ".pot": {},
+	".csv": {}, ".tsv": {},
+	".strings": {}, ".xcstrings": {}, ".xml": {}, ".resx": {}, ".resw": {},
+	".properties": {}, ".toml": {}, ".ini": {}, ".php": {}, ".ftl": {},
+}
+
+// maxBytesFor returns the limit for a file with this name.
+func (rule uploadPurposeRule) maxBytesFor(filename string) int64 {
+	if rule.largeStringFiles {
+		if _, ok := largeStringFileExtensions[strings.ToLower(path.Ext(filename))]; ok {
+			return largeStringFileMaxBytes
+		}
+	}
+	return rule.maxBytes
 }
 
 // canImportTranslations reports whether the actor may import a translated or bilingual file into a
@@ -215,7 +240,7 @@ func checkUploadFile(rule uploadPurposeRule, rawFilename, rawContentType string,
 	if size < 1 {
 		return "", "", projectFailure(http.StatusBadRequest, "invalid_upload_payload", "The file is empty")
 	}
-	if size > rule.maxBytes {
+	if size > rule.maxBytesFor(filename) {
 		return "", "", projectFailure(http.StatusRequestEntityTooLarge, "file_upload_too_large", "File upload is too large")
 	}
 	contentType := strings.TrimSpace(rawContentType)

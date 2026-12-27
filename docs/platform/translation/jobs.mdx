@@ -137,7 +137,18 @@ For a translation job in a queued or failed state, the detail page can offer **R
 
 When some languages of a failed job finished, its panel on the project overview also offers **Retry 2 languages** (or however many are left) and lists them. Only those languages run again: the finished ones keep their translations and output files. **Retry job** runs every language again. The job's activity shows which languages a retry covered.
 
+A file job can also succeed with some languages missing, for example when the AI provider was busy for a while. Its page then says **Some languages still need translation** and offers **Retry 1 language** (or however many are left). The same job runs again for those languages only, and you pay only for the AI the retry uses. If the retry finishes no language, it is not charged for AI tokens, as with any failed job: the job keeps the languages it had, and you can try again. If you cancel the retry, the job is cancelled but keeps the files it had.
+
 Retrying without fixing a malformed file or disconnected provider is unlikely to help. See [Translation failures](/platform/help/translation-failures).
+
+### Clear failures you no longer need
+
+A failed job stays under **Needs your attention** on the Overview, and in its project's failed count, until it is settled:
+
+- **On its own.** A failed file translation leaves once later jobs have translated the same file into every language it covered.
+- **When someone dismisses it.** Select **Dismiss** on its row on the Overview, or select failed jobs in **Jobs** and choose **Dismiss failures**. This applies to everyone in the workspace. Workspace managers and the person who created the job can do it. **Undo** on the Overview brings it back.
+
+Either way the job stays in **Jobs** as **Failed**, with its error. If someone retries it and it fails again, it asks for attention again. Failed content syncs, and jobs from a connected TMS, can't be dismissed.
 
 ## Stop an active native job
 

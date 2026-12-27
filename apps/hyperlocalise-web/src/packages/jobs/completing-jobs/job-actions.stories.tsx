@@ -60,6 +60,11 @@ export const Failed: Story = {
   args: { editorIsSecondary: true, retry: <RetryJobButton prominent onRetry={fn()} /> },
 };
 
+/** A job that finished without two of its languages. */
+export const PartlyFinished: Story = {
+  args: { retry: <RetryJobButton languageCount={2} onRetry={fn()} /> },
+};
+
 export const Retrying: Story = {
   args: {
     disabled: true,

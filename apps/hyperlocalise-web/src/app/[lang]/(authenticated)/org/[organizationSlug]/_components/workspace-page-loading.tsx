@@ -19,6 +19,7 @@ import {
   parseContentEditorRoute,
   parseProjectRoute,
 } from "@/components/app-shell/navigation-config";
+import { SkeletonTransition } from "@/components/app-shell/page-transition";
 import { PageShell } from "@/components/ui/page-shell";
 import { ContentEditorCompactWorkspaceSkeleton } from "@/packages/content-editor/arranging-panels/panel-skeletons";
 import { SettingsLayoutFrame } from "@/packages/workspace/browsing-settings/settings-layout";
@@ -46,6 +47,23 @@ export function WorkspacePageLoading() {
     );
   }
 
+  return (
+    <SkeletonTransition>
+      <PageSkeleton pathname={pathname} />
+    </SkeletonTransition>
+  );
+}
+
+/** What the `loading.tsx` files between two settings pages show. The menu stays in place. */
+export function SettingsPageLoading() {
+  return (
+    <SkeletonTransition>
+      <SettingsPageSkeleton />
+    </SkeletonTransition>
+  );
+}
+
+function PageSkeleton({ pathname }: { pathname: string }) {
   // The app shell leaves the menu, padding and scrolling of settings pages to them.
   if (isOrganizationSettingsPath(pathname)) {
     return (

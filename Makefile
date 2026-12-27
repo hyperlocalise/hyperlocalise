@@ -91,6 +91,11 @@ build-eval-lambda: ## build the eval Lambda bootstrap binary
 	@mkdir -p dist/eval-lambda
 	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o dist/eval-lambda/bootstrap ./apps/eval-lambda
 
+.PHONY: build-operations-lambda
+build-operations-lambda: ## build the operations Lambda bootstrap binary
+	@mkdir -p dist/operations-lambda
+	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o dist/operations-lambda/bootstrap ./apps/operations-lambda
+
 .PHONY: check-build-public-api
 check-build-public-api: ## check standalone public API service build
 	@go build -o /dev/null ./apps/public-api
@@ -233,6 +238,7 @@ bench-database: ## run the editor, file list, Harmonia, public API, QA, memory m
 	go test -run '^$$' -bench '^BenchmarkDatabase(BranchCreate|BranchMerge|FirstProgress)' -benchtime=1x -count=3 -timeout=30m ./apps/go-svc
 	go test -run '^$$' -bench '^BenchmarkDatabaseMemory(EntryStats|Library)' -benchtime=20x -timeout=30m ./apps/go-svc
 	go test -p 1 -run '^$$' -bench '^BenchmarkDatabase' -benchtime=1x -count=3 -timeout=30m ./apps/memory-interchange-lambda ./apps/glossary-interchange-lambda
+	go test -run '^$$' -bench '^BenchmarkDatabase' -benchtime=5x -count=3 -timeout=30m ./internal/projectmemory
 
 
 # Use a database you can drop: this fills it, and deleting 1,000,000 strings afterwards took over 13 minutes.

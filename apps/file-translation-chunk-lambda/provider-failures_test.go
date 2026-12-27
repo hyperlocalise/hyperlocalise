@@ -173,7 +173,7 @@ func TestChunkAfterTheProviderRecovers(t *testing.T) {
 		return len(response.BatchItemFailures) > 0
 	}
 	require.True(t, deliver("1"))
-	require.Equal(t, 9, provider.askedFor("Goodbye"), "three tries, and the client's own three in each")
+	require.Equal(t, 15, provider.askedFor("Goodbye"), "five tries, and the client's own three in each")
 
 	provider.answerGoodbye(func(w http.ResponseWriter, _ *http.Request) { writeCompletion(w, "stop", "Au revoir") })
 	require.False(t, deliver("2"))

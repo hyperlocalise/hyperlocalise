@@ -19,6 +19,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/customfield"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
+	"github.com/hyperlocalise/hyperlocalise/internal/operations"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -43,9 +44,12 @@ type projectAPI struct {
 	storedFiles *storedFileService
 	// objects deletes the screenshot images a branch merge or delete leaves behind.
 	objects *objectstore.Registry
+	// operations is nil until its queue is configured. Slow requests then answer when their work is
+	// done, also for a client that prefers an operation.
+	operations operations.Publisher
 
-	// savingWordCounts is true while word counts are saved after a progress request answered.
-	savingWordCounts atomic.Bool
+	// savingProgress is true while word counts and progress are saved after a progress request answered.
+	savingProgress atomic.Bool
 
 	testBeforeUpdateWrite func()
 	testBeforeLocaleLock  func()
@@ -176,6 +180,7 @@ func (api *projectAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	routeWholeBranch := func(pattern string, fn func(*http.Request, projectActor) (any, int, error)) {
 		registerAuthenticated(mux, verifier, pattern, api.handleWith(fn, false, projectBodyLimit, projectBranchTimeout))
 	}
+	api.registerOperations(mux, verifier)
 	route("GET "+projects, bindActor(api, (*projectAPI).listHandler))
 	route("POST "+projects, bindActor(api, (*projectAPI).createHandler))
 	api.registerTemplates(route)
@@ -290,6 +295,7 @@ func (api *projectAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	route("POST "+orgRoutePrefix+"/jobs/{jobId}/quality-sample/actions", bindActor(api, (*projectAPI).qualitySampleActionHandler))
 	route("PUT "+orgRoutePrefix+"/jobs/{jobId}/urgent", bindActor(api, (*projectAPI).orgJobUrgentHandler))
 	route("GET "+orgRoutePrefix+"/jobs/{jobId}/after-candidates", bindActor(api, (*projectAPI).orgJobAfterCandidatesHandler))
+	route("PUT "+orgRoutePrefix+"/jobs/failures/dismissed", bindActor(api, (*projectAPI).jobFailuresDismissedHandler))
 	route("POST "+orgRoutePrefix+"/jobs/bulk", bindActor(api, (*projectAPI).orgJobsBulkHandler))
 	routeFileUpload("POST "+project+"/job-reference-files", bindActor(api, (*projectAPI).projectJobReferenceFilesAddHandler))
 	routeAllowingVendor("GET "+orgRoutePrefix+"/jobs/{jobId}/reference-files", bindActor(api, (*projectAPI).jobReferenceFilesHandler))

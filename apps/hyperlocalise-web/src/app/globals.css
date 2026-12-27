@@ -952,6 +952,13 @@ html {
   }
 }
 
+/* A view transition draws what moves above the whole page. Give this to what floats over a page, so
+   it stays on top, unchanged. */
+@utility above-view-transitions {
+  view-transition-name: match-element;
+  view-transition-class: above-view-transitions;
+}
+
 /* Opens and closes a Collapsible panel by height. Transitions, not keyframes, so a second
    click mid-open reverses from where it is. Reduced motion keeps the fade and drops the height.
    The panel clips only while it moves, so focus rings and shadows inside an open one stay whole.
@@ -1971,12 +1978,84 @@ body:has([data-slot="selection-bar"]) .toaster[data-y-position="bottom"] {
   view-transition-name: none !important;
 }
 
+/* React's view transitions animate only what they name (page-transition.tsx, blog-post-cover.tsx).
+   The rest of the page stays live under them, so it changes at once and keeps taking clicks. */
+:root:not([data-theme-transition]) {
+  view-transition-name: none;
+}
+::view-transition {
+  pointer-events: none;
+}
+
+/* Old and new share one curve, so what is the same on both pages never dims. */
+::view-transition-group(.page-fade),
+::view-transition-group(.skeleton-fade) {
+  animation-name: none;
+}
+::view-transition-old(.page-fade),
+::view-transition-new(.page-fade) {
+  animation-duration: var(--duration-enter);
+  animation-timing-function: var(--ease-out-quint);
+  /* The scroll area changes width when a side menu comes or goes. Never stretch the text. */
+  height: 100%;
+  overflow: clip;
+  object-fit: none;
+  object-position: left top;
+}
+[dir="rtl"]::view-transition-old(.page-fade),
+[dir="rtl"]::view-transition-new(.page-fade) {
+  object-position: right top;
+}
+::view-transition-old(.skeleton-fade) {
+  animation-duration: var(--duration-enter);
+  animation-timing-function: var(--ease-out-quint);
+}
+
+/* A blog cover grows from its card. Cards and posts crop it differently, so crop, never stretch. */
+::view-transition-group(.blog-cover) {
+  animation-duration: 400ms;
+  animation-timing-function: var(--ease-out-quint);
+}
+::view-transition-image-pair(.blog-cover) {
+  overflow: clip;
+  border-radius: 14px;
+}
+::view-transition-old(.blog-cover),
+::view-transition-new(.blog-cover) {
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Its other half is out of view, so it has nowhere to grow from or to. */
+::view-transition-old(.blog-cover):only-child {
+  display: none;
+}
+::view-transition-new(.blog-cover):only-child {
+  animation: none;
+}
+
+::view-transition-group(.above-view-transitions),
+::view-transition-new(.above-view-transitions) {
+  animation: none;
+}
+::view-transition-old(.above-view-transitions) {
+  display: none;
+}
+
+/* What the keyboard starts shows its result at once (input-modality.tsx). */
+[data-input-modality="keyboard"]::view-transition-group(*),
+[data-input-modality="keyboard"]::view-transition-old(*),
+[data-input-modality="keyboard"]::view-transition-new(*) {
+  animation: none !important;
+}
+[data-input-modality="keyboard"]::view-transition-old(*) {
+  display: none;
+}
+
+/* Less motion: nothing travels or grows, and the fade stays. */
 @media (prefers-reduced-motion: reduce) {
-  ::view-transition-old(*),
-  ::view-transition-new(*),
   ::view-transition-group(*) {
-    animation-duration: 0s !important;
-    animation-delay: 0s !important;
+    animation-name: none !important;
   }
 }
 
@@ -2113,6 +2192,47 @@ body:has([data-slot="selection-bar"]) .toaster[data-y-position="bottom"] {
   --agent-trot-tilt: -1;
 }
 
+/* What the agent put on a message changes to something else (MessageReaction). */
+.message-reaction-in,
+.message-reaction-in [data-slot="language-list"] > * {
+  animation: message-reaction-in var(--duration-enter) var(--ease-out-quint) both;
+}
+
+/* The flags arrive one after the other, so the parent keeps still. */
+.message-reaction-in:has([data-slot="language-list"]) {
+  animation: none;
+}
+
+.message-reaction-in [data-slot="language-list"] > :nth-child(2) {
+  animation-delay: 40ms;
+}
+
+.message-reaction-in [data-slot="language-list"] > :nth-child(3) {
+  animation-delay: 80ms;
+}
+
+.message-reaction-in [data-slot="language-list"] > :nth-child(4) {
+  animation-delay: 120ms;
+}
+
+@keyframes message-reaction-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+/* One line of what the agent does takes the place of another (FadingLine). */
+.agent-line-in {
+  animation: agent-line-in var(--duration-enter) var(--ease-out-quint) both;
+}
+
+@keyframes agent-line-in {
+  from {
+    opacity: 0;
+  }
+}
+
 .agent-say {
   animation: agent-say var(--duration-enter) var(--ease-out-quint) 120ms both;
 }
@@ -2147,6 +2267,11 @@ body:has([data-slot="selection-bar"]) .toaster[data-y-position="bottom"] {
 
   .agent-dots circle {
     animation: none;
+  }
+
+  .message-reaction-in,
+  .message-reaction-in [data-slot="language-list"] > * {
+    animation-name: agent-line-in;
   }
 
   .agent-rainbow,

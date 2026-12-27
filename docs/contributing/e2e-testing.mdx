@@ -424,7 +424,7 @@ A test that claims or audits a website makes one. `newWebsiteDomain` in `helpers
 `web`, go-svc, public-api, harmonia and the worker Lambdas query Postgres through PgBouncer in transaction mode, so a query that such a pooler breaks fails a test. The settings are in `docker/pgbouncer-e2e/pgbouncer.ini`.
 
 - **What breaks:** whatever outlives a transaction, such as a named prepared statement, `SET`, `LISTEN`, a temporary table or a session advisory lock. In production it is lost only when another connection takes the next transaction. Here PgBouncer clears the connection every time, so the mistake always shows.
-- **What connects directly:** migrations, the seed, the tests, the installations the Slack bot keeps, and the lock of `file-translation-finish`.
+- **What connects directly:** migrations, the seed, the tests, the installations the Slack bot keeps, the lock of `file-translation-finish`, and the work of `operations`.
 - **Who is connected:** each service gives its name. PgBouncer's console lists them:
 
   ```bash
@@ -839,7 +839,7 @@ Start from these helpers:
 | `helpers/pipes-fixture.ts` | Find a provider's row on the Integrations page, allow access in a sign-in window, connect HubSpot, read a person's HubSpot token, and add an automation that imports the HubSpot mock's email. |
 | `helpers/visual-workflow-fixture.ts` | Describe, add, change and publish a visual workflow, send its webhook, open it in the editor, and read or wait for its runs and what each step did. |
 | `helpers/workflow-editor.ts` | Build a visual workflow on the canvas: start one from a template, add, connect and set up steps, save it, and read what keeps it from being published. |
-| `helpers/billing.ts` | Put a workspace on another plan. |
+| `helpers/billing.ts` | Put a workspace on another plan, read its plan and what it was charged for, and spend its allowance. |
 | `helpers/workspace-settings.ts` | Change a workspace's name or slug on General or through go-svc, and read what the database and WorkOS hold. |
 | `helpers/public-api.ts` | Create an API key in the UI, choose its scopes, edit or revoke it, and call public-api. |
 | `helpers/mcp-agent.ts` | Sign an MCP agent in as a person or as a new teammate with a role, upload a JSON source file as it does, and check the calls it is refused. |

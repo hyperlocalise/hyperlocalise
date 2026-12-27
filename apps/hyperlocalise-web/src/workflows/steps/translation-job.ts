@@ -914,6 +914,12 @@ export async function completeFileTranslationJobStep(input: {
   const { billedModelUsage } = await import("@/lib/translation/cli-token-usage");
   const { isErr } = await import("@/lib/primitives/result/results");
   const operationKey = `job:${input.jobId}:translation_jobs`;
+  // An earlier run may have been charged for its tokens already.
+  const [retry] = await db
+    .select({ id: schema.jobEvents.id })
+    .from(schema.jobEvents)
+    .where(and(eq(schema.jobEvents.jobId, input.jobId), eq(schema.jobEvents.type, "job_retried")))
+    .limit(1);
   const [jobForUsage] = await db
     .select({ organizationId: schema.jobs.organizationId })
     .from(schema.jobs)
@@ -930,6 +936,7 @@ export async function completeFileTranslationJobStep(input: {
     unit: "job",
     meter: { lineItemId: "ai.translate.tokens" },
     ...billedModelUsage(input.tokenUsage ?? []),
+    ...(retry ? { runKey: input.workflowRunId } : {}),
     jobId: input.jobId,
     aiCreditSource: "translation_job_complete",
   });

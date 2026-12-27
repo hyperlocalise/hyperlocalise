@@ -35,6 +35,18 @@ export const workspaceJobSelectionBarMessages = defineMessages({
     id: "j5Ie1SdLpL",
     description: "In the bar for selected jobs, after deleting selected jobs",
   },
+  dismissed: {
+    defaultMessage: "{count, plural, one {# failure dismissed} other {# failures dismissed}}",
+    id: "WWrO/j8Cu7",
+    description:
+      "In the bar for selected jobs, after dismissing the failures of selected jobs for everyone",
+  },
+  dismissSkipped: {
+    defaultMessage:
+      "{count, plural, one {# job isn't failed any more and is still selected} other {# jobs aren't failed any more and are still selected}}",
+    id: "mx9IWs9t82",
+    description: "Warning after dismissing failures when some jobs were retried in the meantime",
+  },
   cancelledWithLater: {
     defaultMessage:
       "{count, plural, one {# job cancelled, counting the later jobs} other {# jobs cancelled, counting the later jobs}}",

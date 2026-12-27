@@ -106,6 +106,8 @@ export type JobEventPayloads = {
   job_retried: {
     /** The languages a retry of the ones left covered. Missing when the whole job ran again. */
     targetLocales?: string[];
+    /** Set when the job had succeeded without these languages. If the retry fails, it does again. */
+    previousStatus?: "succeeded";
   };
   job_marked_failed: Record<string, never>;
   job_marked_done: Record<string, never>;

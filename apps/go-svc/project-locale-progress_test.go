@@ -470,7 +470,7 @@ func TestProgressDoesNotWaitForWordCountsToBeStored(t *testing.T) {
 	}
 
 	require.NoError(t, edit.Commit(t.Context()))
-	require.Eventually(t, func() bool { return !api.savingWordCounts.Load() }, 30*time.Second, 20*time.Millisecond)
+	require.Eventually(t, func() bool { return !api.savingProgress.Load() }, 30*time.Second, 20*time.Millisecond)
 	var stored int
 	var edited *int
 	require.NoError(t, scope.Pool.QueryRow(t.Context(), `
@@ -499,13 +499,13 @@ func TestProgressDoesNotWaitForAnImport(t *testing.T) {
 
 	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 	defer cancel()
-	unsaved, err := api.fillNativeSourceWordCounts(ctx, scope.OrganizationID, scope.ProjectID)
+	unsaved, err := api.fillNativeSourceWordCounts(ctx, scope.OrganizationID, scope.ProjectID, progressScope{all: true})
 	require.NoError(t, err)
 	require.Len(t, unsaved, 1, "the held string's count is returned, not stored")
 	require.Equal(t, 2, unsaved[0].words)
 
 	require.NoError(t, held.Commit(t.Context()))
-	unsaved, err = api.fillNativeSourceWordCounts(ctx, scope.OrganizationID, scope.ProjectID)
+	unsaved, err = api.fillNativeSourceWordCounts(ctx, scope.OrganizationID, scope.ProjectID, progressScope{all: true})
 	require.NoError(t, err)
 	require.Empty(t, unsaved)
 }

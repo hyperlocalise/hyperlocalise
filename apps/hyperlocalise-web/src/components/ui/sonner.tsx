@@ -54,7 +54,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
   return (
     <div
       ref={keepAboveModals}
-      className="inset-auto m-0 size-0 overflow-visible border-0 bg-transparent p-0"
+      className="above-view-transitions inset-auto m-0 size-0 overflow-visible border-0 bg-transparent p-0"
     >
       <Sonner
         dir={direction}

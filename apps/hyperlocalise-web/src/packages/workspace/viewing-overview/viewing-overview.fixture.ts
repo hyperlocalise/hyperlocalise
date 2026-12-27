@@ -404,6 +404,30 @@ export const overviewAttentionStateFixture: OverviewAdaptiveState = {
   summary: { ...overviewSummaryFixture, failedAutomations: 1 },
 };
 
+/** Failed agent jobs that the reader may dismiss. */
+export const overviewFailedJobsStateFixture: OverviewAdaptiveState = {
+  ...overviewAttentionStateFixture,
+  mode: {
+    kind: "attention",
+    risks: {
+      total: 2,
+      items: ["en-US.json", "help-center.json"].map((name) =>
+        overviewRiskFixture({
+          id: `job_${name}`,
+          kind: "job_failed",
+          title: { kind: "text", text: name },
+          status: "failed",
+          targetLocales: ["es-ES", "ja-JP"],
+          assignedToAgent: true,
+          dueAt: null,
+          canDismiss: true,
+        }),
+      ),
+    },
+    projectCount: 1,
+  },
+};
+
 export const overviewAssignmentsFixture: OverviewAssignment[] = [
   {
     id: "job_home",

@@ -24,7 +24,7 @@ import type {
   ToolUIPart,
   UIMessage,
 } from "ai";
-import { memo, useState, type ReactNode } from "react";
+import { memo, useState, type ComponentProps, type ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { ConversationEmptyState } from "@/packages/ai/chatting-with-ai/conversation-empty-state";
@@ -32,7 +32,7 @@ import {
   AgentTodoProgress,
   getAgentTodoItems,
 } from "@/packages/ai/chatting-with-ai/agent-todo-progress";
-import { AgentPulse } from "@/packages/ai/chatting-with-ai/agent-pulse";
+import { AgentMessageHead } from "@/packages/ai/chatting-with-ai/agent-message-head";
 import { AiElementErrorBoundary } from "@/packages/ai/chatting-with-ai/ai-element-error-boundary";
 import { MessageResponse } from "@/packages/ai/chatting-with-ai/message-response";
 import {
@@ -46,7 +46,6 @@ import {
   SourcesContent,
   SourcesTrigger,
 } from "@/packages/ai/chatting-with-ai/sources";
-import { Shimmer } from "@/packages/ai/chatting-with-ai/shimmer";
 import { ExploreToolActivity } from "@/packages/ai/chatting-with-ai/explore-tool-activity";
 import {
   getImageToolOutput,
@@ -64,7 +63,6 @@ import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
-import { Marker, MarkerContent, MarkerIcon } from "@/components/ui/marker";
 import {
   Message,
   MessageAvatar,
@@ -72,6 +70,7 @@ import {
   MessageContent,
   MessageFooter,
 } from "@/components/ui/message";
+import { MessageReaction } from "@/components/ui/message-reaction";
 import {
   MessageScroller,
   MessageScrollerButton,
@@ -91,6 +90,12 @@ import type {
 import { cn } from "@/lib/primitives/cn";
 import { RelativeTime } from "@/components/ui/relative-time";
 
+import {
+  agentReaction,
+  agentReactionLabel,
+  isReactionOnly,
+  isReactionToolPart,
+} from "./agent-reaction";
 import { conversationMessageListMessages } from "./conversation-message-list.messages";
 import {
   conversationPerson,
@@ -223,7 +228,7 @@ function renderMessageItems({
   let keptFailedReply = false;
   const isActiveStreamStreaming = isStreaming && activeStream?.status === "streaming";
 
-  const items = messages.map((message, index) => {
+  const items = messages.flatMap((message, index) => {
     const previousMessage = messages[index - 1];
     const itemKey = getMessageItemKey(message, previousMessage);
 
@@ -236,11 +241,13 @@ function renderMessageItems({
       keptFailedReply = true;
     } else if (isStreamedReply) {
       renderedStream = true;
+      if (!isActiveStreamStreaming && isReactionOnly(activeStream.message.parts)) return [];
       return (
         <MessageScrollerItem key={itemKey} messageId={message.id}>
           <AssistantStreamMessage
             message={activeStream.message}
             isStreaming={isActiveStreamStreaming}
+            hasFailed={false}
             createdAt={message.createdAt}
             creditExhaustedNotice={activeStream.aiCreditExhausted ? creditExhaustedNotice : null}
             onRenderError={onRenderError}
@@ -249,6 +256,10 @@ function renderMessageItems({
       );
     }
 
+    if (message.senderType === "agent" && isReactionOnly(message.parts)) return [];
+
+    const nextMessage = messages[index + 1];
+    const isAnswered = activeStream?.responseToMessageId === message.id;
     return (
       <MessageScrollerItem
         key={itemKey}
@@ -259,6 +270,14 @@ function renderMessageItems({
           conversationId={conversationId}
           currentUser={currentUser}
           message={message}
+          replyParts={
+            isAnswered && activeStream.status !== "error"
+              ? activeStream.message.parts
+              : nextMessage?.senderType === "agent"
+                ? nextMessage.parts
+                : null
+          }
+          isAnswering={isAnswered && isActiveStreamStreaming}
           // Only the latest reply's question is still open.
           onSelectClarificationOption={
             index === messages.length - 1 && !activeStream ? onSelectClarificationOption : undefined
@@ -271,7 +290,14 @@ function renderMessageItems({
   });
 
   const answeredMessage = messages.at(keptFailedReply ? -2 : -1);
-  if (activeStream && !renderedStream && answeredMessage?.id === activeStream.responseToMessageId) {
+  if (
+    activeStream &&
+    !renderedStream &&
+    answeredMessage?.id === activeStream.responseToMessageId &&
+    (isActiveStreamStreaming ||
+      activeStream.status === "error" ||
+      !isReactionOnly(activeStream.message.parts))
+  ) {
     const replyKey = replyItemKey(activeStream.responseToMessageId);
     items.push(
       <MessageScrollerItem
@@ -281,6 +307,7 @@ function renderMessageItems({
         <AssistantStreamMessage
           message={activeStream.message}
           isStreaming={isActiveStreamStreaming}
+          hasFailed={activeStream.status === "error"}
           createdAt={null}
           creditExhaustedNotice={activeStream.aiCreditExhausted ? creditExhaustedNotice : null}
           onRenderError={onRenderError}
@@ -326,6 +353,8 @@ const PersistedMessage = memo(function PersistedMessage({
   conversationId,
   currentUser,
   message,
+  replyParts,
+  isAnswering,
   onSelectClarificationOption,
   loadFullToolOutput,
   onRenderError,
@@ -333,6 +362,10 @@ const PersistedMessage = memo(function PersistedMessage({
   conversationId: string;
   currentUser: InboxCurrentUser;
   message: ConversationMessage;
+  /** The agent's reply to this message, which says what mark it gets. */
+  replyParts?: UIMessage["parts"] | null;
+  /** That reply is being written now. */
+  isAnswering: boolean;
   onSelectClarificationOption?: (option: string) => void;
   loadFullToolOutput?: LoadFullToolOutput;
   onRenderError: OnRenderError;
@@ -343,9 +376,21 @@ const PersistedMessage = memo(function PersistedMessage({
     message.senderType === "user"
       ? conversationPerson(message.senderEmail, currentUser, intl)
       : null;
+  const reaction = role === "user" ? agentReaction(replyParts, { isAnswering }) : null;
 
   return (
-    <MessageFrame role={role} sender={sender} createdAt={message.createdAt}>
+    <MessageFrame
+      role={role}
+      sender={sender}
+      createdAt={message.createdAt}
+      reaction={
+        <MessageReaction
+          reaction={reaction}
+          label={agentReactionLabel(reaction, intl)}
+          announce={isAnswering}
+        />
+      }
+    >
       <Rows spacing="1.5u">
         {message.senderType === "user" ? (
           <TypographyP preserveWhitespace lineHeight="relaxed" tone="inherit" wrapStyle="pretty">
@@ -457,6 +502,7 @@ function isImageAttachment(attachment: ConversationMessageAttachment) {
 function AssistantStreamMessage({
   createdAt,
   creditExhaustedNotice,
+  hasFailed,
   isStreaming,
   message,
   onRenderError,
@@ -464,12 +510,25 @@ function AssistantStreamMessage({
   createdAt: string | null;
   /** Set when the reply was refused for used-up credit, and shown instead of it. */
   creditExhaustedNotice: ReactNode;
+  hasFailed: boolean;
   isStreaming: boolean;
   message: UIMessage;
   onRenderError: OnRenderError;
 }) {
+  const statusText = message.parts.findLast(isStatusPart)?.data.message;
+  const status = {
+    key: statusText ?? "working",
+    text: statusText ?? <FormattedMessage {...conversationMessageListMessages.workingMarker} />,
+  };
+
   return (
-    <MessageFrame role="assistant" createdAt={createdAt}>
+    <MessageFrame
+      role="assistant"
+      createdAt={createdAt}
+      isWorking={isStreaming}
+      status={isStreaming && !hasReplyStarted(message.parts) ? status : null}
+      hasFailed={hasFailed || message.parts.some((part) => part.type === "data-interrupted")}
+    >
       {creditExhaustedNotice ?? (
         <AssistantMessageParts
           message={message}
@@ -486,12 +545,22 @@ function MessageFrame({
   children,
   createdAt,
   role,
+  reaction,
+  isWorking = false,
+  status,
+  hasFailed,
 }: {
   /** Who wrote it. The agent has none. */
   sender?: Person | null;
   children: ReactNode;
   createdAt: string | null;
   role: "user" | "assistant";
+  /** What the agent put on a person's message. */
+  reaction?: ReactNode;
+  isWorking?: boolean;
+  /** What the agent does, until its reply starts. */
+  status?: ComponentProps<typeof AgentMessageHead>["status"];
+  hasFailed?: boolean;
 }) {
   const [sentAt] = useState(() => Date.now());
   // A message being written has no time yet.
@@ -501,10 +570,13 @@ function MessageFrame({
     return (
       <Message>
         <MessageContent>
+          <AgentMessageHead
+            isWorking={isWorking}
+            status={status}
+            time={isWorking ? null : timestamp}
+            failed={hasFailed}
+          />
           {children}
-          <MessageFooter>
-            <TypographyMuted size="xsmall">{timestamp}</TypographyMuted>
-          </MessageFooter>
         </MessageContent>
       </Message>
     );
@@ -520,6 +592,7 @@ function MessageFrame({
       <MessageContent>
         <MessageBubble>{children}</MessageBubble>
         <MessageFooter>
+          {reaction}
           <TypographyMuted size="xsmall">{timestamp}</TypographyMuted>
         </MessageFooter>
       </MessageContent>
@@ -545,13 +618,12 @@ function AssistantMessageParts({
 }) {
   const reasoningParts = message.parts.filter(isReasoningPart);
   const sourceParts = message.parts.filter(isSourcePart);
-  const toolParts = message.parts.filter(isToolPart);
+  const toolParts = message.parts.filter(isVisibleToolPart);
   const latestTodoCallId = toolParts.findLast(isTodoWritePart)?.toolCallId;
   const visibleToolParts = toolParts.filter(
     (part) => !isTodoWritePart(part) || part.toolCallId === latestTodoCallId,
   );
   const toolBlocks = groupToolActivityBlocks(visibleToolParts);
-  const statusPart = message.parts.findLast(isStatusPart);
   const toolProgressByCallId = new Map(
     message.parts
       .filter(isToolProgressPart)
@@ -667,19 +739,6 @@ function AssistantMessageParts({
         >
           <MessageResponse isAnimating={isStreaming}>{text}</MessageResponse>
         </AiElementErrorBoundary>
-      ) : isStreaming && reasoningParts.length === 0 && visibleToolParts.length === 0 ? (
-        <Marker role="status">
-          <MarkerIcon>
-            <AgentPulse />
-          </MarkerIcon>
-          <MarkerContent>
-            <Shimmer as="span">
-              {statusPart?.data.message ?? (
-                <FormattedMessage {...conversationMessageListMessages.workingMarker} />
-              )}
-            </Shimmer>
-          </MarkerContent>
-        </Marker>
       ) : null}
       {clarification && clarification.options.length > 0 && onSelectClarificationOption ? (
         <ClarificationOptions
@@ -883,6 +942,21 @@ function AssistantSources({ parts }: { parts: SourcePart[] }) {
 
 function isReasoningPart(part: UIMessage["parts"][number]): part is ReasoningUIPart {
   return part.type === "reasoning";
+}
+
+/** A reaction shows on the message it answers, not in the reply. */
+function isVisibleToolPart(part: UIMessage["parts"][number]): part is ToolPart {
+  return isToolPart(part) && !isReactionToolPart(part);
+}
+
+/** There is something to read, so the agent's name takes the place of what it does. */
+function hasReplyStarted(parts: UIMessage["parts"]) {
+  return parts.some(
+    (part) =>
+      isReasoningPart(part) ||
+      isVisibleToolPart(part) ||
+      (part.type === "text" && part.text.length > 0),
+  );
 }
 
 function isStatusPart(part: UIMessage["parts"][number]): part is UIMessage["parts"][number] & {

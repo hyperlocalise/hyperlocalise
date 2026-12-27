@@ -20187,6 +20187,10 @@
     "defaultMessage": "Promote when a job chain finishes",
     "description": "Switch on a Master translation memory that promotes approved translations automatically when the last job of a chain is done"
   },
+  "C0Knp0/x5N": {
+    "defaultMessage": "Large branches take a few minutes. You can leave this page, and the branch will still be created.",
+    "description": "Shown under the form when creating a version branch takes over ten seconds"
+  },
   "C0MonGFPO5": {
     "defaultMessage": "Couldn't upload the file",
     "description": "Under the header of an open file, when an upload was not saved. The reason follows"
@@ -21522,6 +21526,10 @@
   "Cx/AirNdqn": {
     "defaultMessage": "Prompts",
     "description": "App shell breadcrumb title for domain prompt explorer"
+  },
+  "Cx1KeWS6mg": {
+    "defaultMessage": "Try again in a moment.",
+    "description": "Reason under an error on a failed job's row when the service gave no reason"
   },
   "Cx1Njo4s84": {
     "defaultMessage": "Someone mentions you, or comments on a string or query of yours",
@@ -27771,6 +27779,10 @@
     "defaultMessage": "The QA scan of {title} failed",
     "description": "Subject of an email about one notification. title is the name of the project"
   },
+  "HH5u0YKDKf": {
+    "defaultMessage": "Dismiss",
+    "description": "Button on a failed job under Needs your attention: takes it off this list for everyone in the workspace. The job itself stays."
+  },
   "HH6o2Xt4Pi": {
     "defaultMessage": "Onboarding CTA idioms vary by market",
     "description": "Knowledge mock UI memory feed item: glossary decision"
@@ -28778,6 +28790,10 @@
   "I+PnVz1uJd": {
     "defaultMessage": "Changed sections are drafted with your glossary and product UI labels, so instructions match what customers see in the app.",
     "description": "help-center-localisation use case page: guide › steps › #2 › body"
+  },
+  "I/9w8Z8mH2": {
+    "defaultMessage": "Hyperlocalise reacted with a heart",
+    "description": "Read aloud and shown on hover for the heart the AI agent puts on a thank-you"
   },
   "I/zmVO4p42": {
     "defaultMessage": "ElevenLabs offers enterprise security and data controls. Checking scripts against your own policies and per-market sign-off aren't listed for dubbing.",
@@ -32490,6 +32506,10 @@
   "Kph9F7aQfL": {
     "defaultMessage": "Tool",
     "description": "Fallback tool name when the tool type cannot be derived"
+  },
+  "Kq+AGAqtW9": {
+    "defaultMessage": "This job changed in the meantime. Reload the page to see how it is now.",
+    "description": "Reason under an error when a failed job can't be dismissed because it was retried or deleted, or the person may no longer change it"
   },
   "KqN6JNicdp": {
     "defaultMessage": "Work on several files or languages",
@@ -45435,6 +45455,10 @@
     "defaultMessage": "Editor, translation memory and glossary",
     "description": "Transifex alternative page: comparison row 1 label"
   },
+  "U6cbp3xN9R": {
+    "defaultMessage": "Hyperlocalise took on {languages}",
+    "description": "What the flags mean that the AI agent puts on a message. languages is a list of language names"
+  },
   "U6gKeaJ24q": {
     "defaultMessage": "Source",
     "description": "Find and replace option: change the source texts of memory entries"
@@ -49091,6 +49115,10 @@
     "defaultMessage": "Not enough AI credit left",
     "description": "Beside a button that starts AI work, for people who may not see amounts: it may cost more than the workspace has left"
   },
+  "WWrO/j8Cu7": {
+    "defaultMessage": "{count, plural, one {# failure dismissed} other {# failures dismissed}}",
+    "description": "In the bar for selected jobs, after dismissing the failures of selected jobs for everyone"
+  },
   "WWvaz7E4Kq": {
     "defaultMessage": "Dubbing and subtitles",
     "description": "Phrase alternative page: comparison row 4 label"
@@ -51086,6 +51114,10 @@
   "XzqRCb9LWK": {
     "defaultMessage": "Workspace",
     "description": "Role permission matrix group for workspace settings and billing"
+  },
+  "XzxBeykyR+": {
+    "defaultMessage": "Hyperlocalise reacted with a party popper",
+    "description": "Read aloud and shown on hover for the emoji the AI agent puts on good news"
   },
   "Y+GGq4mrCj": {
     "defaultMessage": "Only what changed on this branch is merged. Translations and approvals changed on the parent since are kept; a string changed on both is a conflict.",
@@ -53286,6 +53318,10 @@
   "ZaGIQ3cs1k": {
     "defaultMessage": "Can we localise Canva designs without rebuilding layouts?",
     "description": "Canva integration FAQ about layouts"
+  },
+  "ZaHDJRsLMo": {
+    "defaultMessage": "Couldn't bring the failure back",
+    "description": "Error on a dismissed job's row when Undo did not work"
   },
   "ZaJNHlo0t0": {
     "defaultMessage": "Smartling can supply translators. Hyperlocalise gives the translators you choose a full TMS with a better developer workflow.",
@@ -55855,6 +55891,10 @@
     "defaultMessage": "Overwrite Intercom drafts when remote target is newer",
     "description": "Checkbox in the Intercom settings of an automation"
   },
+  "bJMtdZQ+ZF": {
+    "defaultMessage": "Creating the branch",
+    "description": "Shown under the form while a version branch is being created"
+  },
   "bJPgIG0M7T": {
     "defaultMessage": "Branch",
     "description": "Label next to the project files branch filter select"
@@ -58267,6 +58307,10 @@
     "defaultMessage": "Localise image ads and social creatives for every market",
     "description": "ad-creative-localisation use case page: hero › headline"
   },
+  "d0x4INjdHy": {
+    "defaultMessage": "Dismissed",
+    "description": "Shown on a failed job's row after it was dismissed for the whole workspace. An Undo button stands in the same row."
+  },
   "d0zROLTglv": {
     "defaultMessage": "Job Completed",
     "description": "Activity log event type label for a job marked done"
@@ -58682,6 +58726,10 @@
   "dFceO2Ft7y": {
     "defaultMessage": "Hide {panel}",
     "description": "Button on a content editor panel's tab that hides the panel; it can be shown again from the Layout menu"
+  },
+  "dFhRErhVsY": {
+    "defaultMessage": "Hyperlocalise is on it",
+    "description": "What the eyes emoji means that the AI agent puts on a query comment it works on"
   },
   "dFhZUOgAE4": {
     "defaultMessage": "{locale} ({count, number})",
@@ -59126,6 +59174,10 @@
   "dZDkxNottH": {
     "defaultMessage": "Earlier review decisions didn’t carry over to this scan. Findings you ignored or reclassified before may show again; the next scan carries them.",
     "description": "QA run notice when ignores and reclassifications from earlier scans were not copied"
+  },
+  "dZVw/7kz1i": {
+    "defaultMessage": "Large branches take a few minutes. You can leave this page, and the merge will still finish.",
+    "description": "Shown in the merge dialog when merging a version branch takes over ten seconds"
   },
   "dZcHfTdmF2": {
     "defaultMessage": "Numbered list",
@@ -59898,6 +59950,10 @@
   "e296qwjEWW": {
     "defaultMessage": "Dashboards for cost, savings and leverage. Exporting to a data warehouse is an add-on.",
     "description": "Compare table Phrase cell for cost and vendor reports"
+  },
+  "e2ZnhYrlhK": {
+    "defaultMessage": "Hyperlocalise is on it",
+    "description": "What the eyes emoji means that the AI agent puts on a message it started on"
   },
   "e2gE6iUGhS": {
     "defaultMessage": "{strings} · {words}",
@@ -63891,6 +63947,10 @@
     "defaultMessage": "Scheduled run · 1st of month",
     "description": "Automations mock UI trigger label for keyword research schedule"
   },
+  "gh7OUlEO53": {
+    "defaultMessage": "Dismiss failures",
+    "description": "Button that takes the failed jobs among the selected ones off Needs your attention for everyone. The jobs stay."
+  },
   "ghPP/AIYfg": {
     "defaultMessage": "Biggest problem first, then the easiest to fix.",
     "description": "Says in which order the problems are"
@@ -64198,6 +64258,10 @@
   "gwDCKFTW0S": {
     "defaultMessage": "Only when the source contains “{text}”.",
     "description": "Follows what a custom QA check looks for: the source text it is limited to"
+  },
+  "gwPt4pmpQq": {
+    "defaultMessage": "Merging the branch",
+    "description": "Shown in the merge dialog while a version branch is being merged"
   },
   "gwUFWWEPWF": {
     "defaultMessage": "Choose a project.",
@@ -64534,6 +64598,10 @@
   "hB5ZTWFDwg": {
     "defaultMessage": "Overwrite Mailchimp copies when the remote copy is newer.",
     "description": "Explains the selected automation overwrites newer Mailchimp copies on push"
+  },
+  "hBCLp+nJk6": {
+    "defaultMessage": "Retry {count, plural, one {# language} other {# languages}}",
+    "description": "Button that retries only the languages a finished job could not translate"
   },
   "hBFCneKjWx": {
     "defaultMessage": "The concept has no term in the glossary's source language.",
@@ -67574,6 +67642,10 @@
   "jOnADVIS+5": {
     "defaultMessage": "Localise a Canvas onboarding journey",
     "description": "Braze workflow example title"
+  },
+  "jOyovcZsH6": {
+    "defaultMessage": "A large branch can take a few minutes. Keep this page open to see when it is done.",
+    "description": "Shown when syncing a version branch takes longer than ten seconds"
   },
   "jP0mfL7DgW": {
     "defaultMessage": "{planName}: {priceLabel} per month",
@@ -72699,6 +72771,10 @@
     "defaultMessage": "Draft with the PR description, diff, and glossary, using the model you choose.",
     "description": "github-release-localisation use case page: capabilities › items › #3 › body"
   },
+  "mx9IWs9t82": {
+    "defaultMessage": "{count, plural, one {# job isn't failed any more and is still selected} other {# jobs aren't failed any more and are still selected}}",
+    "description": "Warning after dismissing failures when some jobs were retried in the meantime"
+  },
   "mxeQQYVS7G": {
     "defaultMessage": "Workflow",
     "description": "Type of automation whose steps are drawn on a canvas"
@@ -73262,6 +73338,10 @@
   "nJrwOIdAwj": {
     "defaultMessage": "Want a copy? Export it before you delete it.",
     "description": "Suggests exporting a translation memory before deleting it. Next to the Export first link"
+  },
+  "nJt7lBFhEv": {
+    "defaultMessage": "Syncing {name}",
+    "description": "Shown in the sync confirmation while a version branch is synced from its parent"
   },
   "nJvRveEDal": {
     "defaultMessage": "Access token expires {expiresAt}",
@@ -87938,6 +88018,10 @@
   "xeqCGSaHwJ": {
     "defaultMessage": "Hyperlab",
     "description": "App shell breadcrumb title for Hyperlab"
+  },
+  "xetvaC4vm4": {
+    "defaultMessage": "Couldn't dismiss the failure",
+    "description": "Error on a failed job's row when dismissing it did not work"
   },
   "xevs+G7G2z": {
     "defaultMessage": "Ready to copy",

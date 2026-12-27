@@ -367,7 +367,7 @@ describe("file translation pipeline", () => {
 
     // @journey translate.language
     it(
-      "finishes the other languages when one fails, and tries that one again once",
+      "finishes the other languages when one fails, and starts no other job",
       async () => {
         const strings = { broken: "MOCK_AI_FAIL_de-DE", fine: "Sign out" };
         const file = await addSourceFile(workspace, {
@@ -384,18 +384,10 @@ describe("file translation pipeline", () => {
           mockTranslations(strings, "fr-FR"),
         );
 
-        const followUpId = job.outcome.followUpJobId;
-        expect(followUpId).toBeTruthy();
-        const followUp = await waitForFileJob(followUpId!);
-        expect(followUp.runId).toMatch(PIPELINE_RUN);
-        expect(followUp).toMatchObject({
-          status: "failed",
-          outcome: { failedLocales: ["de-DE"] },
-        });
-        // It fails the same way, and no third job follows.
-        expect(followUp.outcome.followUpJobId).toBeUndefined();
+        // The job tried the language again itself.
+        expect(job.outcome.followUpJobId).toBeUndefined();
         await waitForIdleWorker(PREPARE);
-        expect(await db.$count(schema.jobs, eq(schema.jobs.projectId, file.projectId))).toBe(2);
+        expect(await db.$count(schema.jobs, eq(schema.jobs.projectId, file.projectId))).toBe(1);
       },
       TEST_TIMEOUT,
     );
@@ -424,9 +416,9 @@ describe("file translation pipeline", () => {
     it(
       "translates only what is missing when its message comes back after a busy time",
       async () => {
-        // A delivery gives up on a string after 9 requests: 3 tries of the worker, and each is up to
-        // 3 requests of its client. The 10th is in the second delivery.
-        const strings = busyStrings(10);
+        // A delivery gives up on a string after 15 requests: 5 tries of the worker, and each is up to
+        // 3 requests of its client. The 16th is in the second delivery.
+        const strings = busyStrings(16);
         const file = await addSourceFile(workspace, { strings });
         const jobId = await startFileJob(file);
         const job = await waitForFileJob(jobId);
@@ -439,7 +431,7 @@ describe("file translation pipeline", () => {
           chunksFailed: 0,
         });
 
-        expect(await answersFor(strings.busy)).toEqual([...Array<number>(10).fill(429), 200]);
+        expect(await answersFor(strings.busy)).toEqual([...Array<number>(16).fill(429), 200]);
         // The job page says what the job waited for.
         const retries = await db
           .select({ locale: schema.jobEvents.locale, payload: schema.jobEvents.payload })
@@ -487,8 +479,7 @@ describe("file translation pipeline", () => {
         });
         expect(await readTranslations(file.projectId, "fr-FR")).toEqual({});
         await waitForRun(jobId, "failed");
-        // Its one automatic retry, so it does not run on into the next test.
-        expect((await waitForFileJob(job.outcome.followUpJobId!)).status).toBe("failed");
+        expect(job.outcome.followUpJobId).toBeUndefined();
       },
       TEST_TIMEOUT,
     );

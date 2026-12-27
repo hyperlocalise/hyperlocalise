@@ -38,7 +38,6 @@ import {
   writeImportSettingsStep,
   writeSourceIngestFileStep,
 } from "./steps/source-file-ingest";
-import { getStoredFileContentStep } from "./steps/translation-job";
 import {
   enqueueFileTranslationsImportedActivityStep,
   extractTranslationImportEntriesStep,
@@ -187,16 +186,16 @@ async function extractAndImport(event: TranslationFileImportEventData) {
   let sandboxId: string | null = null;
 
   try {
-    const [storedFile, content] = await Promise.all([
-      getStoredFileMetadataStep(event.storedFileId, event.organizationId),
-      getStoredFileContentStep(event.storedFileId, event.organizationId),
-    ]);
+    const storedFile = await getStoredFileMetadataStep(event.storedFileId, event.organizationId);
 
     const inputFilename = sanitizeSandboxFilename(basename(parsePath) || storedFile.filename);
     ({ sandboxId } = await createSourceIngestSandboxStep());
 
     await prepareSourceIngestSandboxStep(sandboxId);
-    const written = await writeSourceIngestFileStep(sandboxId, inputFilename, content);
+    const written = await writeSourceIngestFileStep(sandboxId, inputFilename, {
+      id: event.storedFileId,
+      organizationId: event.organizationId,
+    });
 
     const sourceLocale = isSpreadsheet
       ? await getProjectSourceLocaleStep({
