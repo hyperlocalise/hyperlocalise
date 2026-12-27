@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted. Creating and merging version branches, and downloads from a TMS, use it. Imports and exports of glossaries and translation memories follow its rules for lost work.
+Accepted. Creating, merging and syncing version branches, and downloads from a TMS, use it. Imports and exports of glossaries and translation memories follow its rules for lost work.
 
 ## Context
 
