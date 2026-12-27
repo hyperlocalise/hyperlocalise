@@ -164,6 +164,7 @@ export async function runContentfulAgent(
         agent_surface: "contentful",
         entry_id: run.entryId,
       },
+      meter: { lineItemId: "ai.agent.tokens" },
       extractTokenUsage: extractGenerateResultTokenUsage,
       run: () =>
         agent.generate({

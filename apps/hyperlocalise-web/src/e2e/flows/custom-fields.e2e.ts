@@ -23,6 +23,7 @@ import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { db, schema } from "@/lib/database/client";
 import { definingFieldsMessages } from "@/packages/custom-fields/defining-fields/defining-fields.messages";
 import { fillingInFieldsMessages } from "@/packages/custom-fields/filling-in-fields/filling-in-fields.messages";
+import { tableColumnsMessages } from "@/components/ui/table-columns.messages";
 import { listingByFieldsMessages } from "@/packages/custom-fields/listing-by-fields/listing-by-fields.messages";
 import { jobsViewSwitchMessages } from "@/packages/jobs/tracking-jobs/jobs-view-switch.messages";
 import { projectDialogMessages } from "@/packages/projects/editing-projects/project-dialog.messages";
@@ -138,7 +139,10 @@ function tableRow(page: Page, name: string) {
 async function chooseFromColumn(page: Page, field: string, action: Parameters<typeof uiText>[0]) {
   await page
     .getByRole("columnheader", { name: field })
-    .getByRole("button", { name: field, exact: true })
+    .getByRole("button", {
+      name: uiText(tableColumnsMessages.columnMenu, { name: field }),
+      exact: true,
+    })
     .click();
   await page.getByRole("menuitem", { name: uiText(action), exact: true }).click();
 }
@@ -349,7 +353,7 @@ describe("the workspace's own fields", () => {
       }, SAVED);
 
       // The largest budget comes first, and jobs without one last. A reload keeps it.
-      await chooseFromColumn(page, "Budget", listingByFieldsMessages.sortDown);
+      await page.getByRole("button", { name: "Budget", exact: true }).click();
       const names = page.getByRole("rowheader");
       const firstNames = async () => (await names.allTextContents()).slice(0, 2);
       const sorted = [

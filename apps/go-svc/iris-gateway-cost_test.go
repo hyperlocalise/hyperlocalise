@@ -104,10 +104,11 @@ func TestCollectIrisGenerationIDs(t *testing.T) {
 	collectIrisGenerationIDs(ctx, http.Header{"X-Vercel-Ai-Gateway-Generation-Id": {"gen_header"}, "X-Request-Id": {"gen_not_this"}}, nil)
 	collectIrisGenerationIDs(ctx, nil, []byte(`{"id":"gen_body","object":"chat.completion"}`))
 	collectIrisGenerationIDs(ctx, nil, []byte(`{"generation_id":"gen_field"}`))
+	collectIrisGenerationIDs(ctx, nil, []byte(`{"text":"hello","providerMetadata":{"gateway":{"generationId":"gen_metadata"}}}`))
 	collectIrisGenerationIDs(ctx, nil, []byte(`{"id":"chatcmpl_123"}`))
 	collectIrisGenerationIDs(ctx, nil, []byte(`{"id":"gen_body"}`))
 	collectIrisGenerationIDs(ctx, nil, []byte(`not json`))
-	require.Equal(t, []string{"gen_header", "gen_body", "gen_field"}, collector.list())
+	require.Equal(t, []string{"gen_header", "gen_body", "gen_field", "gen_metadata"}, collector.list())
 }
 
 func TestIrisGatewayProviderPutsGenerationIDsOnTheJobsOutput(t *testing.T) {

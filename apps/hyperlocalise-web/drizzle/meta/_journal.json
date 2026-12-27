@@ -2637,8 +2637,15 @@
     {
       "idx": 377,
       "version": "7",
-      "when": 1798410714735,
-      "tag": "0377_live_preview_urls",
+      "when": 1798410966078,
+      "tag": "0377_user_table_layouts",
+      "breakpoints": true
+    },
+    {
+      "idx": 378,
+      "version": "7",
+      "when": 1798411384991,
+      "tag": "0378_live_preview_urls",
       "breakpoints": true
     }
   ]

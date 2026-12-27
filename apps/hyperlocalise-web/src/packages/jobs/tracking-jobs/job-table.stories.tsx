@@ -11,14 +11,12 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { fn } from "storybook/test";
 
+import { customFieldValuesFixture } from "@/packages/custom-fields/defining-fields/custom-fields.fixture";
 import {
-  customFieldValuesFixture,
-  jobFieldsFixture,
-} from "@/packages/custom-fields/defining-fields/custom-fields.fixture";
-import { useFieldTableFixture } from "@/packages/custom-fields/listing-by-fields/field-table.fixture";
-import { DEFAULT_FIELD_TABLE_VIEW } from "@/packages/custom-fields/listing-by-fields/field-table-view";
+  fieldTableDataFixture,
+  useFieldTableFixture,
+} from "@/packages/custom-fields/listing-by-fields/field-table.fixture";
 
 import { JobTable } from "./job-table";
 import { renderStoryJobLink, storyNow, trackedJobs } from "./tracked-jobs.fixture";
@@ -35,12 +33,7 @@ const meta = {
   tags: ["autodocs"],
   args: {
     jobs,
-    fields: {
-      fields: jobFieldsFixture,
-      view: DEFAULT_FIELD_TABLE_VIEW,
-      onViewChange: fn(),
-      onChange: fn(),
-    },
+    fields: fieldTableDataFixture,
     now: storyNow,
     isLoading: false,
     emptyLabel: "No jobs match your search or filters.",

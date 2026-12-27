@@ -61,9 +61,12 @@ export type TrackedJob = {
  */
 type JobLinkKind =
   | "title"
+  /** A plain link, for a card or the name of a table row. */
   | "card"
   | "details"
   | "content-editor"
+  /** The same in a row of a table, as low as the row allows. */
+  | "row-content-editor"
   | "card-content-editor"
   | "quiet";
 

@@ -18,6 +18,7 @@ import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 
 import { ContentEditorImageFileViewerPane } from "./image-file-viewer";
+import { SAMPLE_VIDEO_EN } from "@/packages/content-editor/editing-videos/video-samples.fixture";
 import { ContentEditorImagePreview } from "./image-preview";
 import { SAMPLE_IMAGE_SOURCE, SAMPLE_VIDEO } from "./media-samples.fixture";
 import { ContentEditorVideoFileViewerPane } from "./video-file-viewer";
@@ -59,6 +60,7 @@ export const Previews: Story = {
           fixedFrame
         />
         <ContentEditorImagePreview src={null} alt="" />
+        <ContentEditorVideoPreview src={SAMPLE_VIDEO_EN} className="h-40" fixedFrame />
         <ContentEditorVideoPreview src={null} />
       </Rows>
     </Box>

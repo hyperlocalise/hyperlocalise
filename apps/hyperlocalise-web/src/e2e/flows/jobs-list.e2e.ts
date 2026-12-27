@@ -329,16 +329,12 @@ describe("finding jobs on the jobs list", () => {
     expect(groupNames).toEqual(DATE_GROUP_ORDER.map((group) => uiText(jobListMessages[group])));
 
     for (const group of DATE_GROUP_ORDER) {
-      // The page's own section holds every group: the group's section is the last, innermost one.
-      const section = page
-        .locator("section")
-        .filter({
-          has: page.getByRole("button", {
-            name: new RegExp(`^${uiText(jobListMessages[group])} \\d+$`),
-            expanded: true,
-          }),
-        })
-        .last();
+      const section = page.locator("tbody").filter({
+        has: page.getByRole("button", {
+          name: new RegExp(`^${uiText(jobListMessages[group])} \\d+$`),
+          expanded: true,
+        }),
+      });
       const text = await section.innerText();
       // `world.jobs` is newest first, so each group's titles must come in this order.
       const positions = jobsWhere((job) => job.group === group).map((job) =>

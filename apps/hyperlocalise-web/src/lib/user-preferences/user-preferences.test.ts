@@ -38,6 +38,8 @@ describe("user preferences", () => {
         editorOneLine: true,
         editorTextSize: 150,
         editorTipsSeen: ["tour", 3, "nudge:grid+qa"],
+        tableRowSize: "comfortable",
+        tableLayouts: { jobs: { order: ["due"] } },
       }),
     ).toEqual({
       theme: "dark",
@@ -49,6 +51,8 @@ describe("user preferences", () => {
       editorOneLine: true,
       editorTextSize: 150,
       editorTipsSeen: ["tour", "nudge:grid+qa"],
+      tableRowSize: "comfortable",
+      tableLayouts: { jobs: { order: ["due"] } },
     });
   });
 

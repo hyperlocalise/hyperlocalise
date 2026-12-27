@@ -12,29 +12,46 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { NoValue } from "@/components/ui/no-value";
-import { createElement, useEffect, useMemo, useState } from "react";
-import { ArrowRightIcon, CaretDownIcon } from "@phosphor-icons/react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useIntl } from "react-intl";
 
-import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
+import { LanguageList } from "@/components/ui/language";
 import { Box } from "@/components/ui/layout/box";
-import { Column } from "@/components/ui/layout/column";
-import { Rows } from "@/components/ui/layout/rows";
-import { Skeleton } from "@/components/ui/skeleton";
-import { StatusBadge, StatusMark } from "@/components/ui/status-badge";
+import { Row } from "@/components/ui/layout/row";
+import { NoValue } from "@/components/ui/no-value";
+import { StatusBadge } from "@/components/ui/status-badge";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableGroupRow,
+  TableHead,
+  TableHeader,
+  TableLoadingRows,
+  TableRow,
+  TableRowHeader,
+} from "@/components/ui/table";
+import {
+  TableColumnHead,
+  TableColumnWidths,
+  useTableColumnControls,
+  type TableControlledColumn,
+} from "@/components/ui/table-column-head";
+import { TABLE_COLUMN_REM, tableColumnWidths } from "@/components/ui/table-column-layout";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { Text, TypographyP } from "@/components/ui/typography";
+import { Text } from "@/components/ui/typography";
+import { TableRowSizeProvider, useTableLayout } from "@/components/ui/use-table-layout";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { useRangeSelection } from "@/hooks/use-range-selection";
-import { cn } from "@/lib/primitives/cn";
 
-import { JobActions } from "./describing-jobs/job-actions";
+import { jobActionsMessages } from "./describing-jobs/job-actions.messages";
 import { JobAssignees } from "./describing-jobs/job-assignees";
 import { JobDueDate } from "./describing-jobs/job-due-date";
-import { JobTitle } from "./describing-jobs/job-title";
+import { JobRowName } from "./describing-jobs/job-row-name";
 import { jobListMessages as messages } from "./job-list.messages";
 import { isJobStatus, JOB_STATUS_KINDS } from "./job-status";
+import { jobTableMessages } from "./job-table.messages";
 import type { JobLinkRenderer, TrackedJob } from "./tracked-job";
 
 /** Ticks for bulk actions; the list shows checkboxes only when it is given one. */
@@ -89,103 +106,114 @@ function groupJobsByDate(jobs: TrackedJob[], now: number, timeZone?: string) {
   return Array.from(groups, ([date, rows]) => ({ date, jobs: rows }));
 }
 
-function JobRowSkeleton() {
-  return (
-    <Box display="flex" alignY="center" spacing="1.5u" paddingX="1.5u" paddingY="1u">
-      <Skeleton height={4} width={64} maxWidth="1/2" />
-      <Skeleton height={4} width={16} align="end" />
-      <Skeleton height={4} width={20} />
-      <Skeleton height={4} width={10} />
-    </Box>
-  );
-}
+type JobColumnId =
+  | "name"
+  | "status"
+  | "project"
+  | "assignees"
+  | "languages"
+  | "due"
+  | "updated"
+  | "actions";
 
-function GroupSelectCheckbox({
-  jobs,
-  label,
-  selection,
-}: {
-  jobs: TrackedJob[];
+type JobColumn = TableControlledColumn & {
+  id: JobColumnId;
   label: string;
-  selection: JobListSelection;
-}) {
+  width: keyof typeof TABLE_COLUMN_REM;
+};
+
+/** The columns of the list, for the list and for the menu above it. */
+export function useJobListColumns({ showProject }: { showProject: boolean }): JobColumn[] {
   const intl = useIntl();
-  const selectedCount = jobs.filter((job) => selection.isSelected(job.id)).length;
-  const checked =
-    selectedCount === 0 ? false : selectedCount === jobs.length ? true : "indeterminate";
-
-  return (
-    <Box paddingStart="1.5u">
-      {" "}
-      <Checkbox
-        checked={checked}
-        disabled={selection.disabled}
-        aria-label={intl.formatMessage(messages.selectGroupAria, { date: label })}
-        onCheckedChange={() =>
-          selection.onSetMany(
-            jobs.map((job) => job.id),
-            checked !== true,
-          )
-        }
-      />
-    </Box>
-  );
+  const columns: JobColumn[] = [
+    { id: "name", label: intl.formatMessage(jobTableMessages.job), primary: true, width: "fill" },
+    { id: "status", label: intl.formatMessage(jobTableMessages.status), width: "medium" },
+    { id: "project", label: intl.formatMessage(jobTableMessages.project), width: "compact" },
+    { id: "assignees", label: intl.formatMessage(jobTableMessages.assignees), width: "narrow" },
+    { id: "languages", label: intl.formatMessage(jobTableMessages.languages), width: "medium" },
+    { id: "due", label: intl.formatMessage(jobTableMessages.due), width: "compact" },
+    { id: "updated", label: intl.formatMessage(jobTableMessages.updated), width: "narrow" },
+    {
+      id: "actions",
+      label: intl.formatMessage(jobTableMessages.actions),
+      actions: true,
+      width: "compact",
+    },
+  ];
+  return columns.filter(({ id }) => showProject || id !== "project");
 }
 
-function DateGroupHeader({
-  label,
-  count,
-  collapsed,
-  onToggle,
-}: {
-  label: string;
-  count: number;
-  collapsed: boolean;
-  onToggle: () => void;
-}) {
-  const chevron = collapsed ? ArrowRightIcon : CaretDownIcon;
+/** The list keeps the same columns as the table of jobs. */
+export const useJobListLayout = () => useTableLayout("jobs");
 
+function JobStatusBadge({ job }: { job: TrackedJob }) {
+  const intl = useIntl();
   return (
-    <button
-      type="button"
-      className="flex w-full items-center gap-2 px-3 py-2 text-start text-sm font-medium text-foreground pointer-coarse:min-h-11 hover:bg-accent-muted"
-      aria-expanded={!collapsed}
-      onClick={onToggle}
+    <StatusBadge
+      status={isJobStatus(job.status) ? JOB_STATUS_KINDS[job.status] : "queued"}
+      maxWidth="full"
     >
-      {createElement(chevron, { className: "size-3.5 text-muted-foreground" })}
-      <Text tagName="span" size="inherit">
-        {label}
-      </Text>
-      <Badge variant="outline" size="sm" numeric="tabular">
-        {count}
-      </Badge>
-    </button>
+      {job.statusLabel ?? intl.formatMessage(messages.otherGroup)}
+    </StatusBadge>
   );
 }
 
-/** The status with its name, or only its circle where the row is too narrow for both. */
-function JobRowStatus({ job }: { job: TrackedJob }) {
+/** The time for a job of today or yesterday, or else the day. All of it shows on hover. */
+function JobUpdated({ job, now, showTime }: { job: TrackedJob; now: number; showTime: boolean }) {
   const intl = useIntl();
-  const kind = isJobStatus(job.status) ? JOB_STATUS_KINDS[job.status] : "queued";
-  const label = job.statusLabel ?? intl.formatMessage(messages.otherGroup);
+  const updated = new Date(job.updatedAt);
+  if (Number.isNaN(updated.getTime())) return <NoValue />;
+  const yearOf = (date: Date | number) => intl.formatDate(date, { year: "numeric" });
   return (
-    <>
-      <Tooltip>
-        <TooltipTrigger render={<span className="flex shrink-0 @2xl:hidden" />}>
-          <StatusMark status={kind} label={label} />
-        </TooltipTrigger>
-        <TooltipContent>{label}</TooltipContent>
-      </Tooltip>
-      <span className="hidden w-36 min-w-0 shrink-0 @2xl:flex">
-        <StatusBadge status={kind} maxWidth="full">
-          {label}
-        </StatusBadge>
-      </span>
-    </>
+    <Tooltip>
+      <TooltipTrigger render={<time dateTime={job.updatedAt} />}>
+        {showTime
+          ? intl.formatTime(updated)
+          : intl.formatDate(updated, {
+              day: "numeric",
+              month: "short",
+              year: yearOf(updated) === yearOf(now) ? undefined : "numeric",
+            })}
+      </TooltipTrigger>
+      <TooltipContent>
+        {intl.formatDate(updated, { dateStyle: "medium", timeStyle: "short" })}
+      </TooltipContent>
+    </Tooltip>
+  );
+}
+
+/** On a phone the facts are under the name, because the columns have no room. */
+function JobFacts({
+  job,
+  now,
+  showProject,
+  showTime,
+}: {
+  job: TrackedJob;
+  now: number;
+  showProject: boolean;
+  showTime: boolean;
+}) {
+  return (
+    <Text tagName="div" size="xsmall" tone="subtle">
+      <Row spacing="1.5u" spacingY="0.5u" alignY="center" wrap="wrap" constrainChildren={false}>
+        <JobStatusBadge job={job} />
+        {job.dueDate ? <JobDueDate job={job} now={now} /> : null}
+        <LanguageList locales={job.locales} show="code" limit={3} />
+        {showProject && job.projectName ? (
+          <Text tagName="span" size="inherit" dir="auto" lang="">
+            {job.projectName}
+          </Text>
+        ) : null}
+        {job.assigneeNames.length > 0 ? <JobAssignees job={job} /> : null}
+        <JobUpdated job={job} now={now} showTime={showTime} />
+      </Row>
+    </Text>
   );
 }
 
 function JobListRow({
+  columns,
   isNew,
   job,
   now,
@@ -195,6 +223,7 @@ function JobListRow({
   showProject,
   showTime,
 }: {
+  columns: readonly JobColumn[];
   /** Just created: it flashes once. */
   isNew: boolean;
   job: TrackedJob;
@@ -207,93 +236,79 @@ function JobListRow({
   showTime: boolean;
 }) {
   const intl = useIntl();
-  const updated = new Date(job.updatedAt);
   const isSelected = selection?.isSelected(job.id) ?? false;
+  const cells: Record<Exclude<JobColumnId, "name" | "actions">, ReactNode> = {
+    status: <JobStatusBadge job={job} />,
+    project: (
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <Row spacing="1u" alignY="center" width="auto" minWidth="0" constrainChildren={false} />
+          }
+        >
+          {job.source.mark}
+          <Text tagName="span" size="small" lineClamp={1} minWidth="0" dir="auto" lang="">
+            {job.projectName ?? intl.formatMessage(messages.workspaceFallback)}
+          </Text>
+          <VisuallyHidden>{job.source.name}</VisuallyHidden>
+        </TooltipTrigger>
+        <TooltipContent>{job.source.label}</TooltipContent>
+      </Tooltip>
+    ),
+    assignees:
+      job.assigneeNames.length > 0 || job.isAgent ? <JobAssignees job={job} /> : <NoValue />,
+    languages: <LanguageList locales={job.locales} show="code" limit={2} />,
+    due: <JobDueDate job={job} now={now} />,
+    updated: <JobUpdated job={job} now={now} showTime={showTime} />,
+  };
 
   return (
-    <div
-      className={cn(
-        "flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-sm",
-        isSelected ? "bg-primary-muted/40" : "hover:bg-accent-muted",
-        isNew && "animate-suggestion-flash motion-reduce:animate-none",
-      )}
-      data-selected={isSelected || undefined}
-    >
+    <TableRow selected={isSelected} flash={isNew}>
       {selection ? (
-        <Checkbox
-          checked={isSelected}
-          disabled={selection.disabled}
-          aria-label={intl.formatMessage(messages.selectJobAria, { name: job.name })}
-          onCheckedChange={(checked, { shiftKey }) => onSelect(job.id, checked === true, shiftKey)}
-        />
+        <TableCell stackAtStart>
+          <Checkbox
+            checked={isSelected}
+            disabled={selection.disabled}
+            aria-label={intl.formatMessage(messages.selectJobAria, { name: job.name })}
+            onCheckedChange={(checked, { shiftKey }) =>
+              onSelect(job.id, checked === true, shiftKey)
+            }
+          />
+        </TableCell>
       ) : null}
-      <Column minWidth="8rem" alignY="center">
-        {job.detailHref ? (
-          renderJobLink({
-            href: job.detailHref,
-            kind: "title",
-            children: <JobTitle job={job} />,
-          })
+      {columns.map((column) =>
+        column.id === "name" ? (
+          <TableRowHeader key={column.id}>
+            <Box data-column-content={column.id} minWidth="0">
+              <JobRowName job={job} renderJobLink={renderJobLink} />
+              <Box hideAbove="small" paddingTop="0.5u">
+                <JobFacts job={job} now={now} showProject={showProject} showTime={showTime} />
+              </Box>
+            </Box>
+          </TableRowHeader>
+        ) : column.id === "actions" ? (
+          <TableCell key={column.id} align="end">
+            {job.editorHref
+              ? renderJobLink({
+                  href: job.editorHref,
+                  kind: "row-content-editor",
+                  children: intl.formatMessage(jobActionsMessages.openEditor),
+                })
+              : null}
+          </TableCell>
         ) : (
-          <Box minWidth="0" paddingX="0" paddingY="0.5u">
-            <JobTitle job={job} />
-          </Box>
-        )}
-      </Column>
-      <JobRowStatus job={job} />
-      {showProject ? (
-        <div className="hidden w-36 min-w-0 @5xl:block">
-          <TypographyP lineClamp={1} size="small">
-            {job.projectName ?? intl.formatMessage(messages.workspaceFallback)}
-          </TypographyP>
-          {job.source.label}
-        </div>
-      ) : null}
-      {job.assigneeNames.length > 0 ? <JobAssignees job={job} /> : null}
-      <span
-        className={cn("shrink-0 justify-end @5xl:flex @5xl:w-32", job.dueDate ? "flex" : "hidden")}
-      >
-        {job.dueDate ? <JobDueDate job={job} now={now} /> : null}
-      </span>
-      <Column
-        tagName="span"
-        width="5rem"
-        alignY="center"
-        textAlign="end"
-        textNumeric="tabular"
-        textSize="xsmall"
-        textTone="subtle"
-      >
-        {Number.isNaN(updated.getTime()) ? (
-          <NoValue />
-        ) : (
-          <Tooltip>
-            <TooltipTrigger render={<time dateTime={job.updatedAt} />}>
-              {showTime
-                ? intl.formatTime(updated)
-                : intl.formatDate(updated, {
-                    day: "numeric",
-                    month: "short",
-                    year:
-                      intl.formatDate(updated, { year: "numeric" }) ===
-                      intl.formatDate(now, { year: "numeric" })
-                        ? undefined
-                        : "numeric",
-                  })}
-            </TooltipTrigger>
-            <TooltipContent>
-              {intl.formatDate(updated, { dateStyle: "medium", timeStyle: "short" })}
-            </TooltipContent>
-          </Tooltip>
-        )}
-      </Column>
-      <Box pushToEnd flexSize="fixed">
-        <JobActions job={job} renderJobLink={renderJobLink} />
-      </Box>
-    </div>
+          <TableCell key={column.id} hideBelow="small">
+            <Box data-column-content={column.id} minWidth="0">
+              {cells[column.id]}
+            </Box>
+          </TableCell>
+        ),
+      )}
+    </TableRow>
   );
 }
 
+/** The jobs by the day they last changed. People can resize, move and hide the columns. */
 export function JobList({
   emptyLabel,
   isLoading,
@@ -316,7 +331,7 @@ export function JobList({
   showProject: boolean;
 }) {
   const intl = useIntl();
-  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+  const [collapsed, setCollapsed] = useState<Partial<Record<DateGroup, boolean>>>({});
   const clock = useListTime(now);
   const groups = useMemo(
     () => groupJobsByDate(jobs, clock, intl.timeZone),
@@ -328,37 +343,20 @@ export function JobList({
     selectedCount: selection?.count ?? 0,
     onSelect: (jobIds, selected) => selection?.onSetMany(jobIds, selected),
   });
+  const table = useJobListLayout();
+  const controls = useTableColumnControls({
+    columns: useJobListColumns({ showProject }),
+    layout: table.layout,
+    onLayoutChange: table.onLayoutChange,
+    // The jobs of each day are newest first.
+    sort: null,
+    onSortChange: () => {},
+  });
+  const { shown } = controls;
+  const widths = tableColumnWidths(shown, table.layout.widths);
+  const span = shown.length + (selection ? 1 : 0);
 
-  if (isLoading) {
-    return (
-      <Box
-        role="status"
-        overflow="hidden"
-        borderRadius="panel"
-        border="standard"
-        background="surface"
-        aria-busy="true"
-        aria-label={intl.formatMessage(messages.loadingAria)}
-      >
-        <Box
-          display="flex"
-          alignY="center"
-          spacing="1u"
-          border="bottom"
-          paddingX="1.5u"
-          paddingY="1u"
-        >
-          <Skeleton shape="round" size={4} />
-          <Skeleton height={4} width={24} />
-        </Box>
-        {Array.from({ length: 5 }).map((_, index) => (
-          <JobRowSkeleton key={index} />
-        ))}
-      </Box>
-    );
-  }
-
-  if (jobs.length === 0) {
+  if (!isLoading && jobs.length === 0) {
     return (
       <Box
         borderRadius="panel"
@@ -376,51 +374,107 @@ export function JobList({
   }
 
   return (
-    <div className="@container overflow-hidden rounded-xl border bg-card">
-      {groups.map((group, groupIndex) => {
-        const isCollapsed = collapsed[group.date] ?? false;
-        const label = intl.formatMessage(messages[group.date]);
-        return (
-          <section
-            key={group.date}
-            className={cn(groupIndex > 0 && "border-t")}
-            data-date-group={group.date}
-          >
-            <Box display="flex" alignY="center" background="faint">
+    <TableRowSizeProvider value={table.rowSize}>
+      <Box ref={controls.root}>
+        <Table
+          aria-label={intl.formatMessage(isLoading ? messages.loadingAria : jobTableMessages.label)}
+          stackBelow="small"
+          layout="fixed"
+          density={table.rowSize === "compact" ? "one-line" : "two-lines"}
+          minWidth={{ rem: widths.total + (selection ? TABLE_COLUMN_REM.icon : 0) }}
+          stickyFirstColumn={selection ? "after-checkbox" : true}
+          stickyOn="above-phones"
+          stickyLastColumn
+          frame="card"
+          rowHover
+          busy={isLoading}
+        >
+          <TableColumnWidths widths={widths} hasCheckbox={selection !== undefined} stacks />
+          <TableHeader background="muted">
+            <TableRow>
               {selection ? (
-                <GroupSelectCheckbox jobs={group.jobs} label={label} selection={selection} />
+                <TableHead hideLabel>{intl.formatMessage(messages.selectColumn)}</TableHead>
               ) : null}
-              <DateGroupHeader
-                label={label}
-                count={group.jobs.length}
-                collapsed={isCollapsed}
-                onToggle={() =>
-                  setCollapsed((current) => ({ ...current, [group.date]: !isCollapsed }))
-                }
-              />
-            </Box>
-            {isCollapsed ? null : (
-              <Box border="top" borderTone="faint">
-                <Rows spacing="0" dividers="faint">
-                  {group.jobs.map((job) => (
-                    <JobListRow
-                      key={job.id}
-                      isNew={newJobIds?.has(job.id) ?? false}
-                      job={job}
-                      now={clock}
-                      showTime={group.date === "today" || group.date === "yesterday"}
-                      renderJobLink={renderJobLink}
-                      selection={selection}
-                      onSelect={select}
-                      showProject={showProject}
-                    />
-                  ))}
-                </Rows>
-              </Box>
-            )}
-          </section>
-        );
-      })}
-    </div>
+              {shown.map((column) =>
+                column.actions ? (
+                  <TableHead key={column.id} hideLabel>
+                    {column.label}
+                  </TableHead>
+                ) : (
+                  <TableColumnHead
+                    key={column.id}
+                    column={column}
+                    controls={controls}
+                    sortable={false}
+                  />
+                ),
+              )}
+            </TableRow>
+          </TableHeader>
+          {isLoading ? (
+            <TableBody>
+              <TableLoadingRows columns={span} rows={5} />
+            </TableBody>
+          ) : (
+            groups.map((group) => {
+              const isCollapsed = collapsed[group.date] ?? false;
+              const label = intl.formatMessage(messages[group.date]);
+              const selectedCount = group.jobs.filter((job) =>
+                selection?.isSelected(job.id),
+              ).length;
+              const isAllSelected = selectedCount === group.jobs.length;
+              return (
+                <TableBody key={group.date}>
+                  <TableGroupRow
+                    colSpan={span}
+                    count={intl.formatNumber(group.jobs.length)}
+                    collapsed={isCollapsed}
+                    onToggle={() =>
+                      setCollapsed((current) => ({ ...current, [group.date]: !isCollapsed }))
+                    }
+                    leading={
+                      selection ? (
+                        <Checkbox
+                          checked={
+                            selectedCount === 0 ? false : isAllSelected ? true : "indeterminate"
+                          }
+                          disabled={selection.disabled}
+                          aria-label={intl.formatMessage(messages.selectGroupAria, { date: label })}
+                          onCheckedChange={() =>
+                            selection.onSetMany(
+                              group.jobs.map((job) => job.id),
+                              !isAllSelected,
+                            )
+                          }
+                        />
+                      ) : null
+                    }
+                  >
+                    {label}
+                  </TableGroupRow>
+                  {isCollapsed
+                    ? null
+                    : group.jobs.map((job) => (
+                        <JobListRow
+                          key={job.id}
+                          columns={shown}
+                          isNew={newJobIds?.has(job.id) ?? false}
+                          job={job}
+                          now={clock}
+                          renderJobLink={renderJobLink}
+                          selection={selection}
+                          onSelect={select}
+                          showProject={showProject}
+                          showTime={group.date === "today" || group.date === "yesterday"}
+                        />
+                      ))}
+                </TableBody>
+              );
+            })
+          )}
+        </Table>
+        <VisuallyHidden aria-live="polite">{controls.announcement}</VisuallyHidden>
+      </Box>
+    </TableRowSizeProvider>
   );
 }

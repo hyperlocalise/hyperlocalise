@@ -136,9 +136,9 @@ describe("plainCueText", () => {
 
 describe("video times", () => {
   it.each([
-    [0, "0:00"],
+    [0, "0:00.0"],
     [5200, "0:05.2"],
-    [65_000, "1:05"],
+    [65_000, "1:05.0"],
     [3_661_900, "1:01:01.9"],
   ])("formats %i and reads it back", (ms, text) => {
     expect(formatVideoTime(ms)).toBe(text);

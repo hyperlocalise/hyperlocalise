@@ -2506,7 +2506,7 @@ export function ProjectFileContentEditorWorkspace({
       segment: ContentEditorSegment,
       targetText: string,
       intelligence?: ContentEditorSegmentIntelligence,
-      options?: { acceptsMachineTranslation?: boolean },
+      options?: { acceptsMachineTranslation?: boolean; rewrite?: boolean },
     ) => {
       const concordancePayload =
         intelligence &&
@@ -2540,6 +2540,7 @@ export function ProjectFileContentEditorWorkspace({
           agentContext: intelligence?.agentContext ?? null,
           maxLength: segment.maxLength,
           acceptsMachineTranslation: options?.acceptsMachineTranslation,
+          rewrite: options?.rewrite,
           ...concordancePayload,
         },
       });

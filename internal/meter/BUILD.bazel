@@ -5,7 +5,7 @@ go_library(
     srcs = [
         "client.go",
         "meter.go",
-        "modes.go",
+        "split.go",
     ],
     importpath = "github.com/hyperlocalise/hyperlocalise/internal/meter",
     visibility = ["//:__subpackages__"],
@@ -24,6 +24,7 @@ go_test(
     srcs = [
         "client_test.go",
         "meter_test.go",
+        "split_test.go",
     ],
     embed = [":meter"],
     deps = [

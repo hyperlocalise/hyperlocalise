@@ -16,6 +16,7 @@ import { SendMessageCommand, SQSClient } from "@aws-sdk/client-sqs";
 import { awsCredentialsProvider } from "@vercel/oidc-aws-credentials-provider";
 import { eq } from "drizzle-orm";
 
+import { isUsageBillingEnabled } from "@/lib/billing/usage-billing-flag";
 import { db, schema } from "@/lib/database/client";
 import { env } from "@/lib/env";
 import { resolveWorkspaceFileTranslationPipelineFlag } from "@/lib/flags/workspace-flags";
@@ -36,6 +37,8 @@ export type FileTranslationPrepareMessage = {
   version: 1;
   jobId: string;
   runId: string;
+  /** How the job's tokens are charged, left out for the old way. The Lambdas cannot read flags. */
+  metered?: true;
   /** Run only these of the job's languages. */
   targetLocales?: string[];
   /** The model of each language, as the AI Gateway names it. Left out when all use the default. */
@@ -133,6 +136,7 @@ export async function startFileTranslationPipeline(
   const eligible = await runsOnPipeline(jobId, targetLocales);
   if (!eligible) return null;
   const runId = `ftp_${randomUUID()}`;
+  const metered = await isUsageBillingEnabled(db, eligible.organizationId);
   await sqsClient().send(
     new SendMessageCommand({
       QueueUrl: prepareQueueUrl()!,
@@ -140,6 +144,7 @@ export async function startFileTranslationPipeline(
         version: 1,
         jobId,
         runId,
+        ...(metered ? { metered } : {}),
         ...(targetLocales?.length ? { targetLocales } : {}),
         ...(eligible.localeModels ? { localeModels: eligible.localeModels } : {}),
       } satisfies FileTranslationPrepareMessage),

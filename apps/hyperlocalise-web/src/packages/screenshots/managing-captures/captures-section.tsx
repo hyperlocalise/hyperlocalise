@@ -63,7 +63,7 @@ import type {
   ProjectCaptureProblem,
   ProjectCaptureSource,
 } from "@/packages/screenshots/describing-screenshots/capture";
-import { formatVideoTime } from "@/packages/screenshots/describing-screenshots/video-time";
+import { mediaTime } from "@/lib/primitives/media/media-time";
 import { List, ListItem } from "@/components/ui/list";
 import { SearchField } from "@/components/ui/search-field";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -490,7 +490,7 @@ function CaptureGroupCard({
               )}
             </Box>
             <Box>{captureViewportLabel(capture)}</Box>
-            {latest.durationMs ? <Box>{formatVideoTime(latest.durationMs)}</Box> : null}
+            {latest.durationMs ? <Box>{mediaTime(latest.durationMs / 1000)}</Box> : null}
             <Box>
               <FormattedMessage
                 {...messages.mappedKeys}

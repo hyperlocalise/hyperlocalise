@@ -195,6 +195,11 @@ export const projectsPageViewMessages = defineMessages({
     id: "OUDcVk0AHJ",
     description: "Placeholder for the projects search field",
   },
+  otherProjects: {
+    defaultMessage: "Other projects",
+    id: "4q1oDhTCiQ",
+    description: "Heading of the projects that are not pinned, below the pinned ones",
+  },
   filterAll: {
     defaultMessage: "All",
     id: "F25y8G/ydQ",

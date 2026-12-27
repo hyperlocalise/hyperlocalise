@@ -14,6 +14,8 @@ export type MarkdownSelectionAiRequest = {
   selectedText: string;
   instruction: string;
   documentContext: string;
+  /** Whether it changes the selected text, instead of translating the original again. */
+  rewrite: boolean;
 };
 
 export type MarkdownSelectionAiResult = {

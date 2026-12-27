@@ -17,9 +17,10 @@ import { useIntl } from "react-intl";
 
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { operationProgressMessages } from "@/components/ui/operation-progress.messages";
+import { useTableLayout } from "@/components/ui/use-table-layout";
 import {
   readBrowserLocalStorageItem,
-  writeBrowserLocalStorageItem,
+  removeBrowserLocalStorageItem,
 } from "@/lib/primitives/browser-local-storage/browser-local-storage";
 import {
   fieldsUsedOn,
@@ -38,6 +39,7 @@ import { customFieldsMessages as messages } from "./custom-fields.messages";
 import { useCustomFields } from "./use-custom-fields";
 import { useSetCustomFieldValues } from "./use-set-custom-field-values";
 
+/** Where the hidden columns were before `useTableLayout` kept them. */
 const hiddenFieldsKey = (target: CustomFieldTarget) => `hidden-custom-fields:${target}:v1`;
 
 export type FieldTableSource = FieldTableData & {
@@ -59,9 +61,9 @@ export function useFieldTable({
 }: {
   organizationSlug: string;
   target: CustomFieldTarget;
-  /** Kept with the list's filters. The hidden columns are kept in the browser. */
-  view: Omit<FieldTableView, "hiddenFieldIds">;
-  onViewChange: (change: Partial<Omit<FieldTableView, "hiddenFieldIds">>) => void;
+  /** Kept with the list's filters. The columns are kept in the browser. */
+  view: FieldTableView;
+  onViewChange: (change: Partial<FieldTableView>) => void;
 }): FieldTableSource & { customFields: ReturnType<typeof useCustomFields> } {
   const intl = useIntl();
   const customFields = useCustomFields(organizationSlug);
@@ -78,10 +80,14 @@ export function useFieldTable({
       if (isNew) setAddedFieldId(saved.id);
     },
   });
-  const [hiddenFieldIds, setHiddenFieldIds] = useState<readonly string[]>([]);
+  const table = useTableLayout(`${target}s`);
+  const { layout, onLayoutChange } = table;
   useEffect(() => {
-    setHiddenFieldIds(readHiddenFieldIds(readBrowserLocalStorageItem(hiddenFieldsKey(target))));
-  }, [target]);
+    const hidden = readHiddenFieldIds(readBrowserLocalStorageItem(hiddenFieldsKey(target)));
+    if (hidden.length === 0) return;
+    onLayoutChange({ hidden: [...new Set([...layout.hidden, ...hidden])] });
+    removeBrowserLocalStorageItem(hiddenFieldsKey(target));
+  }, [target, layout.hidden, onLayoutChange]);
 
   const save = (field: CustomField, run: () => Promise<unknown>) => {
     failure.clear();
@@ -97,15 +103,10 @@ export function useFieldTable({
     customFields,
     fields,
     isUseful: fields.length > 0 || (canManage && customFields.query.isSuccess),
-    view: { ...view, hiddenFieldIds },
+    view,
+    table,
     addedFieldId,
-    onViewChange: ({ hiddenFieldIds: hidden, ...change }) => {
-      if (hidden) {
-        setHiddenFieldIds(hidden);
-        writeBrowserLocalStorageItem(hiddenFieldsKey(target), JSON.stringify(hidden));
-      }
-      if (Object.keys(change).length > 0) onViewChange(change);
-    },
+    onViewChange,
     onChange: ({ id }, field, value) => save(field, () => setValues([id], { [field.id]: value })),
     onAddOption: canManage
       ? ({ id, values }, field, name) =>

@@ -134,6 +134,7 @@ export async function runRepositoryAgentInProcess(input: {
     operationKey: input.start.usage.operationKey,
     source: input.start.usage.source,
     dimensions: input.start.usage.dimensions,
+    meter: { lineItemId: "ai.agent.tokens" },
     extractTokenUsage: extractGenerateResultTokenUsage,
     aiCreditModelId: input.start.model,
     run: () =>

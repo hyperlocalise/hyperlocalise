@@ -147,6 +147,7 @@ export function useTranslationMemoriesTableColumns(
       id: "languages",
       label: intl.formatMessage(translationMemoriesTableMessages.languagesColumn),
       width: "wide",
+      kind: "number",
       sortValue: (memory) => memory.localeCoverage.length,
       cell: (memory) => (
         <LanguageList

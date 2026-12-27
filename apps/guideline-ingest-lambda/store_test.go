@@ -7,8 +7,11 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
+	"github.com/hyperlocalise/hyperlocalise/internal/textextract"
+	billingv1 "github.com/hyperlocalise/hyperlocalise/proto/billing/v1"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/encoding/protojson"
 )
 
 type documentFixture struct {
@@ -92,11 +95,11 @@ func TestPostgresDocumentStoreTransitionsOnlyCurrentProcessingRevision(t *testin
 	f := newDocumentFixture(t)
 	id, revisionID := f.insert(t, statusProcessing, nil, nil)
 
-	updated, err := f.store.MarkReady(t.Context(), id, uuid.NewString(), "stale", false)
+	updated, err := f.store.MarkReady(t.Context(), id, uuid.NewString(), "stale", false, nil)
 	require.NoError(t, err)
 	require.False(t, updated)
 
-	updated, err = f.store.MarkReady(t.Context(), id, revisionID, "Use formal tone.", true)
+	updated, err = f.store.MarkReady(t.Context(), id, revisionID, "Use formal tone.", true, nil)
 	require.NoError(t, err)
 	require.True(t, updated)
 	status, content, errorCode, indexed, truncated := f.row(t, id)
@@ -106,7 +109,7 @@ func TestPostgresDocumentStoreTransitionsOnlyCurrentProcessingRevision(t *testin
 	require.Nil(t, indexed)
 	require.True(t, truncated)
 
-	updated, err = f.store.MarkReady(t.Context(), id, revisionID, "again", false)
+	updated, err = f.store.MarkReady(t.Context(), id, revisionID, "again", false, nil)
 	require.NoError(t, err)
 	require.False(t, updated)
 
@@ -119,6 +122,45 @@ func TestPostgresDocumentStoreTransitionsOnlyCurrentProcessingRevision(t *testin
 	_, _, _, indexed, _ = f.row(t, id)
 	require.NotNil(t, indexed)
 	require.Equal(t, revisionID, *indexed)
+}
+
+func TestPostgresDocumentStoreRecordsAScanOnceWithItsText(t *testing.T) {
+	f := newDocumentFixture(t)
+	id, revisionID := f.insert(t, statusProcessing, &f.projectID, nil)
+	usage := &scanUsage{organizationID: f.organizationID, projectID: f.projectID, tokens: textextract.VisionUsage{
+		Model: "openai/gpt-6-luna", ResponseID: "gen_1", InputTokens: 900, OutputTokens: 100, CachedTokens: 400, ReasoningTokens: 60,
+	}}
+	rows := func() []int {
+		var ledger, outbox int
+		require.NoError(t, f.pool.QueryRow(t.Context(), `
+            select (select count(*) from usage_events where organization_id = $1 and source = 'guideline_scan_text' and status = 'tracking_succeeded' and quantity = 1000),
+                   (select count(*) from usage_outbox where organization_id = $1)`, f.organizationID).Scan(&ledger, &outbox))
+		return []int{ledger, outbox}
+	}
+
+	// A newer upload replaced the revision, so its text is not kept.
+	updated, err := f.store.MarkReady(t.Context(), id, uuid.NewString(), "stale", false, usage)
+	require.NoError(t, err)
+	require.False(t, updated)
+	require.Equal(t, []int{0, 0}, rows())
+
+	for _, want := range []bool{true, false} {
+		updated, err = f.store.MarkReady(t.Context(), id, revisionID, "Use formal tone.", false, usage)
+		require.NoError(t, err)
+		require.Equal(t, want, updated)
+		require.Equal(t, []int{1, 1}, rows())
+	}
+
+	var payload []byte
+	require.NoError(t, f.pool.QueryRow(t.Context(), `select payload from usage_outbox where organization_id = $1`, f.organizationID).Scan(&payload))
+	record := &billingv1.RecordRequest{}
+	require.NoError(t, protojson.Unmarshal(payload, record))
+	require.Equal(t, "ai.agent.tokens", record.GetLineItemId())
+	require.Equal(t, "1000", record.GetQuantity())
+	require.Equal(t, "gen_1", record.GetProviderGenerationId())
+	require.Equal(t, f.projectID, record.GetProjectId())
+	tokens := record.GetTokens()
+	require.Equal(t, []int64{500, 400, 40, 60}, []int64{tokens.GetInputTokens(), tokens.GetCacheReadTokens(), tokens.GetOutputTokens(), tokens.GetReasoningTokens()})
 }
 
 func TestPostgresDocumentStoreMarkFailed(t *testing.T) {
@@ -138,7 +180,7 @@ func TestPostgresDocumentStoreMarkFailed(t *testing.T) {
 
 func TestPostgresDocumentStoreWrapsQueryErrors(t *testing.T) {
 	f := newDocumentFixture(t)
-	_, err := f.store.MarkReady(t.Context(), "not-a-uuid", uuid.NewString(), "", false)
+	_, err := f.store.MarkReady(t.Context(), "not-a-uuid", uuid.NewString(), "", false, nil)
 	require.ErrorContains(t, err, "mark guideline document ready")
 	err = f.store.MarkFailed(t.Context(), "not-a-uuid", uuid.NewString(), "no_text")
 	require.ErrorContains(t, err, "mark guideline document failed")

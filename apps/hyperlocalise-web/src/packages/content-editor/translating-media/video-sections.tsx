@@ -184,6 +184,7 @@ export const ContentEditorEditorVideoTargetSection = observer(
         ) : (
           <ContentEditorVideoPreview
             src={previewSrc}
+            sound="translation"
             emptyLabel={intl.formatMessage(translatingMediaMessages.videoTargetEmpty)}
           />
         )}

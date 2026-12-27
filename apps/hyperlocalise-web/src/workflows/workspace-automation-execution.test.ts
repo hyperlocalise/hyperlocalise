@@ -84,7 +84,7 @@ vi.mock("@ai-sdk/workflow", () => ({
 
         const execute = this.options.tools[choice.toolName]!.execute;
         await execute({}, { toolCallId: `call-${stepNumber}` }).catch(() => undefined);
-        steps.push({ stepNumber });
+        steps.push({ stepNumber, usage: { totalTokens: 42 } });
 
         const stops = await Promise.all(
           stopConditions.map((stop) => Promise.resolve(stop({ steps }))),
@@ -94,7 +94,7 @@ vi.mock("@ai-sdk/workflow", () => ({
         }
       }
 
-      return { text: "Digest ready", usage: { totalTokens: 42 } };
+      return { text: "Digest ready", usage: { totalTokens: 42 }, steps };
     }
   },
 }));
@@ -184,6 +184,7 @@ describe("workspaceAutomationExecutionWorkflow", () => {
       planTools: ["list_issues", "notify_slack"],
       state: stateAfter("list_issues", "notify_slack"),
       usage: { totalTokens: 42 },
+      steps: [{ usage: { totalTokens: 42 } }, { usage: { totalTokens: 42 } }],
     });
     expect(mocks.generateOptions[0]?.timeout).toBe(
       workspaceOrchestratorDeadlineMs(["list_issues", "notify_slack"]),

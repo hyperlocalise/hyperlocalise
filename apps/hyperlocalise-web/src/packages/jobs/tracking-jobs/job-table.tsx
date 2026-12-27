@@ -12,17 +12,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { ReactNode } from "react";
-import { FormattedMessage, useIntl } from "react-intl";
+import { useIntl } from "react-intl";
 
 import { LanguageList } from "@/components/ui/language";
-import { Box } from "@/components/ui/layout/box";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { Text } from "@/components/ui/typography";
-import {
-  FieldTable,
-  type FieldTableColumn,
-} from "@/packages/custom-fields/listing-by-fields/field-table";
+import { FieldTable } from "@/packages/custom-fields/listing-by-fields/field-table";
+import type { FieldTableColumn } from "@/packages/custom-fields/listing-by-fields/field-table-columns";
 import type {
   FieldTableData,
   FieldTableRow,
@@ -30,7 +26,7 @@ import type {
 import { NO_CUSTOM_FIELD_VALUES } from "@/packages/custom-fields/defining-fields/custom-field";
 
 import { JobDueDate } from "./describing-jobs/job-due-date";
-import { JobTitle } from "./describing-jobs/job-title";
+import { JobRowName } from "./describing-jobs/job-row-name";
 import type { JobListSelection } from "./job-list";
 import { jobListMessages } from "./job-list.messages";
 import { isJobStatus, JOB_STATUS_KINDS } from "./job-status";
@@ -38,6 +34,57 @@ import { jobTableMessages as messages } from "./job-table.messages";
 import type { JobLinkRenderer, TrackedJob } from "./tracked-job";
 
 type JobTableRow = FieldTableRow & { job: TrackedJob };
+
+/** The columns that are not fields, for the table and for the menu above it. */
+export function useJobTableColumns({
+  showProject,
+  now,
+}: {
+  showProject: boolean;
+  now?: number;
+}): FieldTableColumn<JobTableRow>[] {
+  const intl = useIntl();
+  const project: FieldTableColumn<JobTableRow> = {
+    id: "project",
+    label: intl.formatMessage(messages.project),
+    width: "medium",
+    render: ({ job }) => (
+      <Text size="small" lineClamp={1} dir="auto" lang="">
+        {job.projectName ?? intl.formatMessage(jobListMessages.workspaceFallback)}
+      </Text>
+    ),
+  };
+  return [
+    {
+      id: "status",
+      kind: "status",
+      label: intl.formatMessage(messages.status),
+      width: "medium",
+      render: ({ job }) => (
+        <StatusBadge
+          status={isJobStatus(job.status) ? JOB_STATUS_KINDS[job.status] : "queued"}
+          maxWidth="full"
+        >
+          {job.statusLabel ?? intl.formatMessage(jobListMessages.otherGroup)}
+        </StatusBadge>
+      ),
+    },
+    ...(showProject ? [project] : []),
+    {
+      id: "languages",
+      label: intl.formatMessage(messages.languages),
+      width: "medium",
+      render: ({ job }) => <LanguageList locales={job.locales} show="code" limit={2} />,
+    },
+    {
+      id: "due",
+      kind: "date",
+      label: intl.formatMessage(messages.due),
+      width: "compact",
+      render: ({ job }) => <JobDueDate job={job} now={now} />,
+    },
+  ];
+}
 
 /** Jobs with a column for each of the workspace's own fields, in the order they come in. */
 export function JobTable({
@@ -65,61 +112,11 @@ export function JobTable({
   renderJobLink: JobLinkRenderer;
 }) {
   const intl = useIntl();
-  const project: FieldTableColumn<JobTableRow> = {
-    id: "project",
-    heading: <FormattedMessage {...messages.project} />,
-    width: "medium",
-    render: ({ job }) => (
-      <Text size="small" lineClamp={1} dir="auto" lang="">
-        {job.projectName ?? intl.formatMessage(jobListMessages.workspaceFallback)}
-      </Text>
-    ),
-  };
-  const columns: FieldTableColumn<JobTableRow>[] = [
-    {
-      id: "status",
-      heading: <FormattedMessage {...messages.status} />,
-      width: "medium",
-      render: ({ job }) => (
-        <StatusBadge
-          status={isJobStatus(job.status) ? JOB_STATUS_KINDS[job.status] : "queued"}
-          maxWidth="full"
-        >
-          {job.statusLabel ?? intl.formatMessage(jobListMessages.otherGroup)}
-        </StatusBadge>
-      ),
-    },
-    ...(showProject ? [project] : []),
-    {
-      id: "languages",
-      heading: <FormattedMessage {...messages.languages} />,
-      width: "medium",
-      render: ({ job }) => <LanguageList locales={job.locales} show="code" limit={2} />,
-    },
-    {
-      id: "due",
-      heading: <FormattedMessage {...messages.due} />,
-      width: "medium",
-      render: ({ job }) => <JobDueDate job={job} now={now} />,
-    },
-  ];
-  const renderName = ({ job }: JobTableRow): ReactNode =>
-    job.detailHref ? (
-      renderJobLink({
-        href: job.detailHref,
-        kind: "title",
-        children: <JobTitle job={job} showLanguages={false} />,
-      })
-    ) : (
-      <Box minWidth="0">
-        <JobTitle job={job} showLanguages={false} />
-      </Box>
-    );
-
+  const columns = useJobTableColumns({ showProject, now });
   return (
     <FieldTable
       label={intl.formatMessage(messages.label)}
-      nameHeading={<FormattedMessage {...messages.job} />}
+      nameLabel={intl.formatMessage(messages.job)}
       rows={jobs.map((job) => ({
         id: job.id,
         name: job.name,
@@ -129,7 +126,7 @@ export function JobTable({
       }))}
       columns={columns}
       data={fields}
-      renderName={renderName}
+      renderName={({ job }) => <JobRowName job={job} renderJobLink={renderJobLink} />}
       selection={selection}
       highlightedIds={newJobIds}
       isLoading={isLoading}
