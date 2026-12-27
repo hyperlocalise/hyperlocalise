@@ -39,7 +39,7 @@ function storyRevision(
   text: string,
   createdAt: string,
   displayName: string,
-  isCurrent = false,
+  rest: Partial<CatSegmentRevision> = {},
 ): CatSegmentRevision {
   return {
     id,
@@ -50,15 +50,17 @@ function storyRevision(
     sourceJobId: null,
     operationId: null,
     restoredFromRevisionId: null,
-    isCurrent,
+    isCurrent: false,
     createdAt,
     actor: { kind: "user", displayName, userId: `user-${displayName}` },
+    ...rest,
   };
 }
 
 /** A string's history for stories: translated, approved, then edited after approval. */
 export const contentEditorActivityLogStoryHistory = {
   activityLogs: [
+    storyEntry("activity-comment", "string_segment_commented", "2026-12-10T09:30:00.000Z", "Linh"),
     storyEntry(
       "activity-edit",
       "string_segment_translation_updated",
@@ -66,7 +68,6 @@ export const contentEditorActivityLogStoryHistory = {
       "Linh",
       { revisionId: "revision-2" },
     ),
-    storyEntry("activity-comment", "string_segment_commented", "2026-12-10T09:30:00.000Z", "Linh"),
     storyEntry("activity-approve", "string_segment_approved", "2026-12-08T15:00:00.000Z", "Sam"),
     storyEntry(
       "activity-translate",
@@ -82,13 +83,27 @@ export const contentEditorActivityLogStoryHistory = {
       "Thẻ bảng điều khiển hiển thị số đánh giá còn cần phê duyệt.",
       "2026-12-10T09:20:00.000Z",
       "Linh",
-      true,
+      { isCurrent: true, origin: "machine_post_edited" },
     ),
     storyRevision(
       "revision-1",
       "Thẻ bảng điều khiển hiển thị số bản dịch cần duyệt.",
       "2026-12-08T11:00:00.000Z",
       "Sam",
+      { origin: "machine_post_edited" },
+    ),
+    storyRevision(
+      "revision-0",
+      "Thẻ bảng điều khiển hiển thị số đánh giá.",
+      "2026-12-07T16:02:00.000Z",
+      "Agent",
+      {
+        provenance: "translation_job",
+        origin: "machine",
+        sourceJobId: "job-1",
+        operationId: "job:job-1",
+        actor: { kind: "agent", displayName: "Agent", userId: null },
+      },
     ),
   ],
 };

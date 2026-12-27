@@ -4,6 +4,8 @@ go 1.27.3
 
 replace github.com/crowdin/crowdin-api-client-go => ./third_party/crowdin-api-client-go
 
+replace gopkg.in/yaml.v3 => ./third_party/yaml.v3
+
 require (
 	charm.land/bubbles/v2 v2.2.2
 	charm.land/bubbletea/v2 v2.4.1

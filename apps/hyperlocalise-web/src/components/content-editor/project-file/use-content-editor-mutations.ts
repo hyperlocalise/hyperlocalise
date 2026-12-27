@@ -506,13 +506,16 @@ export function useContentEditorMutations(input: {
   // Without live sync, an edit made offline waits for the network.
   const editOptions = liveSync ? LIVE_EDIT_OPTIONS : undefined;
 
-  /** A save adds a version, to the string's history and to what its translation is compared with. */
-  const refreshRevisions = () =>
-    void queryClient
-      .invalidateQueries({
-        queryKey: segmentRevisionsQueryKeyRoot(input.organizationSlug, input.projectId),
-      })
-      .catch(() => undefined);
+  /** A save adds to the string's history, and to what its translation is compared with. */
+  const refreshRevisions = () => {
+    const project = [input.organizationSlug, input.projectId] as const;
+    for (const queryKey of [
+      segmentRevisionsQueryKeyRoot(...project),
+      ["content-editor-activity-logs", ...project],
+    ]) {
+      void queryClient.invalidateQueries({ queryKey }).catch(() => undefined);
+    }
+  };
 
   /**
    * Says under a string why its save was refused, unless its field already shows the newer text

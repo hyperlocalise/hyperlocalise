@@ -23,9 +23,9 @@ import {
 
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 
-import { SegmentRevisions } from "./content-editor-segment-revisions";
+import { ContentEditorStringHistory } from "./content-editor-string-history";
 
-function revision(id: string, status: string, isCurrent = false) {
+function revision(id: string, day: number, status: string, isCurrent = false) {
   return {
     id,
     text: `Text of ${id}`,
@@ -36,7 +36,7 @@ function revision(id: string, status: string, isCurrent = false) {
     sourceJobId: null,
     operationId: `operation-${id}`,
     restoredFromRevisionId: null,
-    createdAt: "2026-11-16T00:00:00.000Z",
+    createdAt: `2026-11-0${day}T00:00:00.000Z`,
     actor: { kind: "user", displayName: "Ada", userId: "user-1" },
   };
 }
@@ -44,13 +44,14 @@ function revision(id: string, status: string, isCurrent = false) {
 function renderHistory(taskScope: ContentEditorTaskScope | null) {
   const client = {
     cat: {
+      activityLogs: vi.fn(async () => ({ activityLogs: [], nextCursor: null })),
       segmentRevisions: vi.fn(async () => ({
         revisions: [
-          revision("current", "draft", true),
-          revision("approved", "approved"),
-          revision("rejected", "rejected"),
-          revision("draft", "draft"),
-          revision("machine", "needs_review"),
+          revision("current", 5, "draft", true),
+          revision("approved", 4, "approved"),
+          revision("rejected", 3, "rejected"),
+          revision("draft", 2, "draft"),
+          revision("machine", 1, "needs_review"),
         ],
         nextCursor: null,
       })),
@@ -71,11 +72,13 @@ function renderHistory(taskScope: ContentEditorTaskScope | null) {
     },
   };
   const history = (
-    <SegmentRevisions
+    <ContentEditorStringHistory
       scope={{ client: client as never, organizationSlug: "acme", projectId: "p1" }}
       segmentId="a-1"
       sourcePath="a.json"
       targetLocale="de"
+      filter="all"
+      onFilterChange={() => {}}
     />
   );
   renderWithContentEditorProviders(
@@ -85,6 +88,7 @@ function renderHistory(taskScope: ContentEditorTaskScope | null) {
       history
     ),
   );
+  return client;
 }
 
 const count = (name: string) => screen.queryAllByRole("button", { name }).length;
@@ -101,11 +105,12 @@ describe("a string's history for someone here through a task", () => {
   });
 
   it("offers Restore on every earlier version through a task, and no Undo", async () => {
-    renderHistory({ taskScoped: true });
+    const client = renderHistory({ taskScoped: true });
 
     await screen.findAllByRole("button", { name: "Restore this version" });
     expect(count("Restore this version")).toBe(4);
     expect(count("Undo this change everywhere")).toBe(0);
+    expect(client.cat.activityLogs).not.toHaveBeenCalled();
   });
 });
 
