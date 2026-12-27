@@ -2113,6 +2113,47 @@ body:has([data-slot="selection-bar"]) .toaster[data-y-position="bottom"] {
   --agent-trot-tilt: -1;
 }
 
+/* What the agent put on a message changes to something else (MessageReaction). */
+.message-reaction-in,
+.message-reaction-in [data-slot="language-list"] > * {
+  animation: message-reaction-in var(--duration-enter) var(--ease-out-quint) both;
+}
+
+/* The flags arrive one after the other, so the parent keeps still. */
+.message-reaction-in:has([data-slot="language-list"]) {
+  animation: none;
+}
+
+.message-reaction-in [data-slot="language-list"] > :nth-child(2) {
+  animation-delay: 40ms;
+}
+
+.message-reaction-in [data-slot="language-list"] > :nth-child(3) {
+  animation-delay: 80ms;
+}
+
+.message-reaction-in [data-slot="language-list"] > :nth-child(4) {
+  animation-delay: 120ms;
+}
+
+@keyframes message-reaction-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+/* One line of what the agent does takes the place of another (FadingLine). */
+.agent-line-in {
+  animation: agent-line-in var(--duration-enter) var(--ease-out-quint) both;
+}
+
+@keyframes agent-line-in {
+  from {
+    opacity: 0;
+  }
+}
+
 .agent-say {
   animation: agent-say var(--duration-enter) var(--ease-out-quint) 120ms both;
 }
@@ -2147,6 +2188,11 @@ body:has([data-slot="selection-bar"]) .toaster[data-y-position="bottom"] {
 
   .agent-dots circle {
     animation: none;
+  }
+
+  .message-reaction-in,
+  .message-reaction-in [data-slot="language-list"] > * {
+    animation-name: agent-line-in;
   }
 
   .agent-rainbow,

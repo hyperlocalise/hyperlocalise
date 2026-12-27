@@ -55,6 +55,8 @@ const FOUNDATION = [
   /^src\/lib\/projects\/pretranslation-policy$/,
   // Which folders and language file paths a content sync takes, by the same rules as the server.
   /^src\/lib\/agents\/content-sync\/content-sync-(paths|types)$/,
+  // Which emoji the agent may put on a message, shared with the tool that offers them.
+  /^src\/lib\/agent-contracts\/agent-reaction$/,
   // Which addresses from outside are safe to link to.
   /^src\/lib\/security\/safe-external-url$/,
   // The text of a message, also where there is no page around it.
