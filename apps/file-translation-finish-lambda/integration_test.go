@@ -79,7 +79,6 @@ type finishFixture struct {
 	runID     string
 	handler   *finishHandler
 	jobs      *flakyJobs
-	queue     *fakeQueue
 	autumn    *trackingAutumn
 }
 
@@ -175,7 +174,6 @@ func seedFinish(t *testing.T, segments map[string][][3]string) *finishFixture {
 	f.autumn = &trackingAutumn{}
 	logger := slog.New(slog.NewJSONHandler(io.Discard, nil))
 	f.jobs = &flakyJobs{lifecycleJobs: lifecycleJobs{Store: &joblifecycle.Store{Pool: pool, Autumn: f.autumn.client(t), Logger: logger}}}
-	f.queue = &fakeQueue{}
 	f.handler = &finishHandler{
 		logger: logger,
 		// The lock keeps its connection while the job finishes, so it has a pool of its own, as in
@@ -184,10 +182,8 @@ func seedFinish(t *testing.T, segments map[string][][3]string) *finishFixture {
 		results:     &postgresResults{pool: pool},
 		files:       &storedFiles{service: &storedfile.Service{DB: pool, Objects: objects}},
 		jobs:        f.jobs,
-		prepare:     f.queue,
 		maxReceives: defaultMaxReceives,
 		now:         time.Now,
-		newRunID:    newPipelineRunID(uuid.NewString),
 	}
 	return f
 }
@@ -270,10 +266,9 @@ func TestFinishStoresOutputsAndCompletesOnceAcrossReruns(t *testing.T) {
 	require.NoError(t, f.pool.QueryRow(ctx, `select quantity, model_id from usage_events where operation_key = $1`,
 		"job:"+f.jobID+":translation_jobs:ai_tokens").Scan(&quantity, &model))
 	require.Equal(t, 160, quantity, "every chunk's tokens")
-	require.Empty(t, f.queue.bodies)
 }
 
-func TestFinishSendsAFollowUpForAFailedLocale(t *testing.T) {
+func TestFinishMakesNoOtherJobForAFailedLocale(t *testing.T) {
 	f := seedFinish(t, map[string][][3]string{
 		"fr-FR": {{"a", "accepted", "Bonjour"}, {"b", "accepted", "Au revoir"}},
 		"de-DE": {{"a", "accepted", "Hallo"}, {"b", "failed", ""}},
@@ -283,22 +278,8 @@ func TestFinishSendsAFollowUpForAFailedLocale(t *testing.T) {
 	require.Equal(t, []string{"succeeded", "done"}, []string{jobStatus, runStatus})
 	require.Equal(t, []any{"de-DE"}, outcome["failedLocales"])
 	require.Equal(t, joblifecycle.CodeLocaleTranslationFailed, outcome["code"])
-	followUpID, _ := outcome["followUpJobId"].(string)
-	require.NotEmpty(t, followUpID)
-
-	var targets []string
-	var parent string
-	require.NoError(t, f.pool.QueryRow(context.Background(), `
-select array(select jsonb_array_elements_text(input_payload->'targetLocales')), input_payload->'metadata'->>'parentJobId'
-from jobs where id = $1`, followUpID).Scan(&targets, &parent))
-	require.Equal(t, []string{"de-DE"}, targets)
-	require.Equal(t, f.jobID, parent)
-	require.Len(t, f.queue.bodies, 1)
-	message, err := pipeline.DecodePrepare(f.queue.bodies[0])
-	require.NoError(t, err)
-	require.Equal(t, followUpID, message.JobID)
-	require.True(t, strings.HasPrefix(message.RunID, "ftp_"))
-	require.Equal(t, []string{f.orgID}, f.queue.groups)
+	require.NotContains(t, outcome, "followUpJobId")
+	require.Equal(t, 1, f.count(t, `select count(*) from jobs where organization_id = $1::uuid`, f.orgID))
 	require.Equal(t, 1, f.count(t, `select count(*) from job_events where job_id = $1 and type = 'locale_failed' and locale = 'de-DE'`, f.jobID))
 }
 
@@ -322,7 +303,7 @@ func TestFinishFailsTheJobWhenEveryLocaleFailed(t *testing.T) {
 	require.Equal(t, 1, f.count(t, `select count(*) from job_events where job_id = $1 and type = 'locale_failed' and locale = 'de-DE' and payload = '{"cause": "model_rate_limited", "failureCounts": {"model_rate_limited": 1}}'`, f.jobID))
 	require.Equal(t, 1, f.count(t, `select count(*) from job_events where job_id = $1 and type = 'job_failed' and payload->>'cause' = 'model_rate_limited'`, f.jobID))
 	require.Equal(t, []any{"fr-FR", "de-DE"}, outcome["failedLocales"])
-	require.NotEmpty(t, outcome["followUpJobId"])
+	require.NotContains(t, outcome, "followUpJobId")
 	require.Equal(t, 0, f.count(t, `select count(*) from stored_files where source_job_id = $1`, f.jobID))
 	require.Equal(t, 0, f.autumn.tracks)
 }

@@ -1,16 +1,15 @@
 // Package joblifecycle moves a file translation job through its life for the Lambdas that run it:
 // claim it for a run, record its progress events, its generation provenance and context snapshot,
-// complete or fail it (with Reports and billing), queue a follow-up job for the locales that
-// failed, and tell whether it was cancelled.
+// complete or fail it (with Reports and billing), and tell whether it was cancelled.
 //
 // It ports the web app's file translation workflow steps: claimTranslationJobStep and
 // failTranslationJobStep (src/lib/translation/jobs.ts), completeFileTranslationJobStep
 // (src/workflows/steps/translation-job.ts), the job events writer
 // (src/lib/job-events/job-events-writer.ts), recordJobGenerationProvenance, the context snapshot of
-// assembleFileTranslationContextStep (src/workflows/file-translation-job.ts), the follow-up job
-// (src/workflows/steps/file-translation-follow-up.ts and createFileTranslationJob) and billing
+// assembleFileTranslationContextStep (src/workflows/file-translation-job.ts) and billing
 // (completeAndTrackBillableUsage in src/lib/billing/usage-control.ts). Rows, events and statuses
-// are the ones the web app writes. Keep them in step.
+// are the ones the web app writes. Keep them in step, except for the workflow's follow-up job: here
+// a job retries its own strings, so it never makes another one.
 package joblifecycle
 
 import (
@@ -39,32 +38,12 @@ type Pool interface {
 	Begin(context.Context) (pgx.Tx, error)
 }
 
-// ActivityEvent is an activity log event about a job, as the web app's job-automation-events.ts
-// sends it.
-type ActivityEvent struct {
-	EventType         string
-	OrganizationID    string
-	ActorKind         string
-	ActorUserID       *string
-	ActorCredentialID *string
-	TargetID          string
-	TargetKind        string
-	Payload           map[string]any
-}
-
-// ActivityPublisher sends activity log events, for example to the activity log SQS queue.
-type ActivityPublisher interface {
-	PublishActivity(context.Context, ActivityEvent) error
-}
-
 // Store is what the lifecycle needs from its surroundings.
 type Store struct {
 	Pool Pool
 	// Autumn tracks usage and checks AI features. Nil, or without a key, leaves usage
 	// tracking_pending and refuses AI features, as the web app does without AUTUMN_API_KEY.
 	Autumn *autumn.Client
-	// Activity sends activity log events. Nil skips them.
-	Activity ActivityPublisher
 	// Logger gets warnings about best-effort writes. Nil uses slog.Default.
 	Logger *slog.Logger
 	// Now is the clock. Nil uses time.Now.

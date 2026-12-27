@@ -37,7 +37,7 @@ import { uiText } from "./ui-text";
 import { waitForDone } from "./done-mark";
 
 const FILES_PAGE_TIMEOUT_MS = 60_000;
-/** Time for an AI job on a file, and the follow-up it starts when it fails, to end. */
+/** Time for an AI job on a file, and the follow-up a workflow job starts when it fails, to end. */
 const FILE_JOB_WORK = { timeout: 180_000, interval: 1_000 };
 
 /** A file to upload, with its content. */
@@ -292,7 +292,7 @@ async function readTranslationJobs(projectId: string) {
 
 /**
  * Has the agent translate a file, as `translateFileInBrowser` does, and waits until the work is
- * done. Returns the jobs it took: a job that fails starts a follow-up before it ends.
+ * done. Returns the jobs it took: a workflow job that fails starts a follow-up before it ends.
  */
 export async function translateFileAndWait(
   page: Page,

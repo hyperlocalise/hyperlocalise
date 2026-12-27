@@ -13,11 +13,12 @@
 import { and, eq, inArray, notExists, sql, type SQL } from "drizzle-orm";
 
 import { enqueueJobCancelledActivity } from "@/lib/activity-log/job-automation-events";
-import { db, schema, type DatabaseClient } from "@/lib/database/client";
+import { db, schema, type DatabaseClient, type DatabaseTransaction } from "@/lib/database/client";
 import { updateJobs } from "@/lib/job-change-events/job-writes";
 import { recordJobEvents } from "@/lib/job-events/job-events-writer";
 import { err, ok, type Result } from "@/lib/primitives/result/results";
 import { captureJobStatus } from "@/lib/reporting/capture";
+import { loadResultBeforeRetry } from "@/lib/translation/earlier-output-files";
 
 import { taskStepOfJob } from "./person-task";
 
@@ -59,14 +60,29 @@ export async function cancelNativeJob(input: {
 }): Promise<Result<{ id: string; laterJobIds: string[] }, CancelNativeJobError>> {
   const database = input.database ?? db;
 
-  const cancelAll = async (tx: DatabaseClient) => {
+  const cancelAll = async (tx: DatabaseTransaction) => {
+    // Stopping a retry of a succeeded job's unfinished languages keeps the files it had. Matches
+    // KeepFilesOnCancel in internal/filetranslation/joblifecycle/retry.go.
+    const before = await loadResultBeforeRetry(tx, input.jobId);
+    const cancelled = cancelledSet("cancelled_by_user", "Cancelled by user");
     const [root] = await updateJobs(tx, {
-      set: cancelledSet("cancelled_by_user", "Cancelled by user"),
+      set: before
+        ? {
+            ...cancelled,
+            outcomePayload: { ...cancelled.outcomePayload, outputFiles: before.outputFiles },
+          }
+        : cancelled,
       where: and(eq(schema.jobs.id, input.jobId), input.accessWhere, openNativeJobWhere(tx)),
       returning: cancelledJobFields,
       // The change event names who cancelled, so they are not told about their own action.
       actorUserId: input.actorUserId,
     });
+    if (root && before) {
+      await tx
+        .update(schema.translationJobDetails)
+        .set({ outcomeKind: "file_result" })
+        .where(eq(schema.translationJobDetails.jobId, root.id));
+    }
     if (!root || !input.cascade) {
       return { root, later: [] };
     }
@@ -90,9 +106,7 @@ export async function cancelNativeJob(input: {
     return { root, later };
   };
 
-  const { root, later } = input.cascade
-    ? await database.transaction(cancelAll)
-    : await cancelAll(database);
+  const { root, later } = await database.transaction(cancelAll);
 
   if (!root) {
     const [existing] = await database
