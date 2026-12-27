@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, count, desc, eq, inArray, sql, type SQL } from "drizzle-orm";
 
 import type { ProjectSourceStringEntry } from "@/api/routes/project/project.schema";
 import { db, schema, type DatabaseClient } from "@/lib/database/client";
@@ -30,7 +30,11 @@ import { applySegmentEdits, isSegmentJoinKey, normalizeSegmentEdits } from "./se
 import { sourceEdgeWhitespaceSignificant } from "./source-edge-whitespace";
 import { isYamlFilename } from "./yaml-locale-root";
 import { withYamlPluralForms } from "./yaml-plural-forms";
-import { SYNC_REPORT_KEY_LIMIT, type SourceFileSyncReport } from "./source-file-sync-report";
+import {
+  SYNC_REPORT_KEY_LIMIT,
+  type SourceFileStringChanges,
+  type SourceFileSyncReport,
+} from "./source-file-sync-report";
 
 const logger = createLogger("reconcile-source-file-translation-keys");
 
@@ -267,33 +271,34 @@ export async function reconcileSourceFileTranslationKeys(input: {
         layout: documentKeyLayout,
       });
     }
-    const { clashes } = await new ProjectTranslationService().upsertKeysFromEntries(
-      {
-        ...input,
-        entries,
-        ...(input.sourceHtml
-          ? {
-              inlineTagsByKey: withJoinMarkerTags(
-                htmlInlineTagsForTexts(
-                  input.sourceHtml,
-                  new Map(entries.map((entry) => [entry.key, entry.text])),
+    const { added, changedKeyIds, clashes } =
+      await new ProjectTranslationService().upsertKeysFromEntries(
+        {
+          ...input,
+          entries,
+          ...(input.sourceHtml
+            ? {
+                inlineTagsByKey: withJoinMarkerTags(
+                  htmlInlineTagsForTexts(
+                    input.sourceHtml,
+                    new Map(entries.map((entry) => [entry.key, entry.text])),
+                  ),
+                  entries,
                 ),
-                entries,
-              ),
-            }
-          : officeInlineTagsByKey(entries)),
-        preserveEmptySourceText: true,
-        sendApprovedToReviewOnSourceChange:
-          project?.approvedTranslationsOnSourceChange === "needs_review" &&
-          !version.keepApprovedTranslations,
-        keepTranslationsCurrentOnSourceChange: version.keepApprovedTranslations === true,
-        sourceTextEditable: project?.sourceTextEditable ?? false,
-        sourceWhitespaceInsignificant: input.sourceHtml !== undefined,
-        sourceEdgeWhitespaceSignificant: sourceEdgeWhitespaceSignificant(file.sourcePath),
-        syncActor,
-      },
-      tx,
-    );
+              }
+            : officeInlineTagsByKey(entries)),
+          preserveEmptySourceText: true,
+          sendApprovedToReviewOnSourceChange:
+            project?.approvedTranslationsOnSourceChange === "needs_review" &&
+            !version.keepApprovedTranslations,
+          keepTranslationsCurrentOnSourceChange: version.keepApprovedTranslations === true,
+          sourceTextEditable: project?.sourceTextEditable ?? false,
+          sourceWhitespaceInsignificant: input.sourceHtml !== undefined,
+          sourceEdgeWhitespaceSignificant: sourceEdgeWhitespaceSignificant(file.sourcePath),
+          syncActor,
+        },
+        tx,
+      );
     if (input.sourceHtml) {
       const { trimHtmlTranslationLayoutSpace } = await import("./html-key-follow");
       await trimHtmlTranslationLayoutSpace(tx, {
@@ -332,10 +337,24 @@ export async function reconcileSourceFileTranslationKeys(input: {
     // later read with other file settings leaves out strings the uploaded file still has. Only
     // keys hidden this way are unhidden.
     const keepsMissingKeys = rereadsReconciledVersion || !version.deleteMissingKeys;
-    await unhideKeysSyncHid(tx, {
+    const shownAgain = await unhideKeysSyncHid(tx, {
       repositorySourceFileId: file.id,
       sourceFileVersionId: version.id,
     });
+    const missingFromVersion = and(
+      eq(schema.projectTranslationKeys.organizationId, input.organizationId),
+      eq(schema.projectTranslationKeys.projectId, input.projectId),
+      eq(schema.projectTranslationKeys.repositorySourceFileId, file.id),
+      sql`${schema.projectTranslationKeys.sourceFileVersionId} IS DISTINCT FROM ${version.id}::uuid`,
+    );
+    // Before the keys are hidden or deleted. A later read of the same version only follows a
+    // change of settings, so it keeps the first counts.
+    const stringChanges: SourceFileStringChanges | null = rereadsReconciledVersion
+      ? version.stringChanges
+      : {
+          ...addedAndChanged({ added, changedKeyIds, shownAgain }),
+          removed: await countVisibleFileKeys(tx, missingFromVersion),
+        };
     if (keepsMissingKeys) {
       missingKeys = await hideKeysMissingFromSync(tx, {
         organizationId: input.organizationId,
@@ -344,16 +363,7 @@ export async function reconcileSourceFileTranslationKeys(input: {
         keepVersionId: version.id,
       });
     } else {
-      await tx
-        .delete(schema.projectTranslationKeys)
-        .where(
-          and(
-            eq(schema.projectTranslationKeys.organizationId, input.organizationId),
-            eq(schema.projectTranslationKeys.projectId, input.projectId),
-            eq(schema.projectTranslationKeys.repositorySourceFileId, file.id),
-            sql`${schema.projectTranslationKeys.sourceFileVersionId} IS DISTINCT FROM ${version.id}::uuid`,
-          ),
-        );
+      await tx.delete(schema.projectTranslationKeys).where(missingFromVersion);
     }
     // Clashes are kept whatever brought the file in, so the next sync can settle them; the
     // whole list, since settling needs each clash's file text.
@@ -388,10 +398,38 @@ export async function reconcileSourceFileTranslationKeys(input: {
         ingestedAt: new Date(),
         ingestError: null,
         syncReport,
+        stringChanges,
       })
       .where(eq(schema.repositorySourceFileVersions.id, version.id));
     return { status: "ingested" as const, ...(syncReport ? { syncReport } : {}) };
   });
+}
+
+/** A string that an earlier version left out counts as added when it comes back, not as changed. */
+function addedAndChanged(read: {
+  added: number;
+  changedKeyIds: string[];
+  shownAgain: { id: string; pluralTargetOnly: boolean }[];
+}): Pick<SourceFileStringChanges, "added" | "changed"> {
+  const shownAgain = new Set(read.shownAgain.map((key) => key.id));
+  return {
+    added: read.added + read.shownAgain.filter((key) => !key.pluralTargetOnly).length,
+    changed: read.changedKeyIds.filter((id) => !shownAgain.has(id)).length,
+  };
+}
+
+async function countVisibleFileKeys(database: DatabaseClient, where: SQL | undefined) {
+  const [row] = await database
+    .select({ count: count() })
+    .from(schema.projectTranslationKeys)
+    .where(
+      and(
+        where,
+        eq(schema.projectTranslationKeys.isHidden, false),
+        eq(schema.projectTranslationKeys.pluralTargetOnly, false),
+      ),
+    );
+  return row?.count ?? 0;
 }
 
 const RELEASE_BATCH_SIZE = 1000;
