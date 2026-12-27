@@ -145,6 +145,40 @@ func TestFinalizeGlossaryImportColumnMapping(t *testing.T) {
 	require.JSONEq(t, `{"reportId":"`+tbx+`","operation":"import","status":"queued"}`, body)
 }
 
+// The operations sweep sends every queued run, so a refused request may not leave one behind.
+func TestGlossaryInterchangeUnavailableQueuesNothing(t *testing.T) {
+	api, scope, publisher := glossaryImportTestAPI(t, "admin")
+	id := scope.MustGlossary(t, "", "Product terms", "en-US")
+	reportID := uploadGlossaryImport(t, api, scope, id, "csv", "en\ncart\n")
+	importTerms := func() (int, string) {
+		rec := glossaryRequest(api, scope, "POST", scope.OrgPath("/glossaries/"+id+"/concepts/import"), `{"reportId":"`+reportID+`","mode":"merge"}`)
+		return rec.Code, rec.Body.String()
+	}
+	export := func() (int, string) {
+		rec := glossaryRequest(api, scope, "POST", scope.OrgPath("/glossaries/"+id+"/export?format=tbx"), "")
+		return rec.Code, rec.Body.String()
+	}
+
+	api.interchange = nil
+	for _, request := range []func() (int, string){importTerms, export} {
+		status, body := request()
+		require.Equal(t, http.StatusServiceUnavailable, status, body)
+		require.Contains(t, body, "glossary_interchange_unavailable")
+	}
+	var total, waiting int
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select count(*), count(*) filter (where status='upload_pending' and send_after is null) from glossary_import_runs where glossary_id=$1`, id).Scan(&total, &waiting))
+	require.Equal(t, 1, total, "the refused export must not be saved")
+	require.Equal(t, 1, waiting, "the refused import must still wait for its upload")
+
+	// The same upload can be imported once the queue is back.
+	api.interchange = publisher
+	for _, request := range []func() (int, string){importTerms, export} {
+		status, body := request()
+		require.Equal(t, http.StatusAccepted, status, body)
+	}
+	require.Len(t, publisher.messages, 2)
+}
+
 func TestCommitGlossaryImportPreviewOnce(t *testing.T) {
 	api, scope, publisher := glossaryImportTestAPI(t, "admin")
 	id := scope.MustGlossary(t, "", "Product terms", "en-US")
