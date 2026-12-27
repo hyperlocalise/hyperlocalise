@@ -24,6 +24,9 @@ import { Row } from "@/components/ui/layout/row";
 
 import { groupByTmsProvider } from "./listing-glossaries/provider-groups";
 import { GroupedTable } from "@/components/ui/grouped-table";
+import { TableColumnsMenu } from "@/components/ui/table-columns-menu";
+import type { TableSort } from "@/components/ui/table-column-layout";
+import { useTableLayout } from "@/components/ui/use-table-layout";
 import { PageShell } from "@/components/ui/page-shell";
 
 import {
@@ -46,6 +49,21 @@ import { GlossariesEmptyState } from "./glossaries-empty-state";
 import { useGlossariesTableColumns } from "./listing-glossaries/glossaries-table";
 import { ConnectProviderButton } from "./connect-provider-button";
 import { glossariesPageViewMessages } from "./glossaries-page-view.messages";
+
+/** The orders of the server that belong to a column. */
+const COLUMN_SORTS: Partial<Record<GlossarySort, TableSort>> = {
+  name_asc: { columnId: "name", descending: false },
+  name_desc: { columnId: "name", descending: true },
+  updated_asc: { columnId: "updated", descending: false },
+  updated_desc: { columnId: "updated", descending: true },
+};
+const DEFAULT_SORT: GlossarySort = "updated_desc";
+
+function sortOfColumn(sort: TableSort | null): GlossarySort {
+  if (sort?.columnId === "name") return sort.descending ? "name_desc" : "name_asc";
+  if (sort?.columnId === "updated") return sort.descending ? "updated_desc" : "updated_asc";
+  return DEFAULT_SORT;
+}
 
 /** The glossaries of the workspace and of a connected TMS, or what one is for while there are none. */
 export function GlossariesPageView({
@@ -136,6 +154,7 @@ export function GlossariesPageView({
 }) {
   const intl = useIntl();
   const columns = useGlossariesTableColumns(links);
+  const table = useTableLayout("glossaries");
   const loadingRows = useLoadingRows(
     "glossaries",
     nativeQuery.isSuccess && externalQuery.isSuccess
@@ -274,6 +293,7 @@ export function GlossariesPageView({
           onFilterChange={onFilterChange}
           onClearAll={onClearFilters}
           onSortChange={onSortChange}
+          columnsMenu={showTable ? <TableColumnsMenu columns={columns} table={table} /> : null}
         />
       )}
 
@@ -307,6 +327,12 @@ export function GlossariesPageView({
         <GroupedTable
           ariaLabel={intl.formatMessage(glossariesPageViewMessages.pageTitle)}
           columns={columns}
+          table={table}
+          serverSort={{
+            columnIds: ["name", "updated"],
+            sort: COLUMN_SORTS[sort] ?? null,
+            onSortChange: (next) => onSortChange(sortOfColumn(next)),
+          }}
           getRowId={(glossary) => glossary.id}
           groups={
             showsOneList
