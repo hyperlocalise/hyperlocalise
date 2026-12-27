@@ -2,6 +2,7 @@ package memorymatch
 
 import (
 	"context"
+	"math"
 	"slices"
 	"strconv"
 	"strings"
@@ -65,13 +66,18 @@ type WordQueries struct {
 
 // LoadWordQueries builds the queries to search the memories with. It reads how common words are, and
 // how many entries the memories have, from the statistics PostgreSQL keeps of memory_entries. Before
-// the first ANALYZE there are none, no word is left out and no string asks for two words. A memory too
-// small to be in the statistics counts as empty.
+// the first ANALYZE there are none and no word is left out.
+//
+// The statistics can miss a large memory: they list only the largest ones, and an import of millions
+// of entries can wait long for the next ANALYZE. So when they say that the memories are small, their
+// entries are counted, up to manyMatches. If there are that many, their number is unknown, and every
+// string of enough words asks for two of them.
 func LoadWordQueries(ctx context.Context, db RowQuerier, memoryIDs, sourceTexts []string) (WordQueries, error) {
 	var positions []int
 	var words []string
 	var shares []float64
 	var entries float64
+	var entriesKnown bool
 	err := db.QueryRow(ctx, `
         with common_words as materialized (
             select word, share
@@ -84,21 +90,32 @@ func LoadWordQueries(ctx context.Context, db RowQuerier, memoryIDs, sourceTexts 
             from unnest($1::text[]) with ordinality as text(source, position)
             cross join lateral unnest(tsvector_to_array(to_tsvector('simple', text.source))) as word
             left join common_words using (word)
+        ), listed as materialized (
+            select coalesce(sum(memory.share), 0)
+                * (select greatest(reltuples, 0) from pg_class where oid = 'public.memory_entries'::regclass) as entries
+            from pg_stats s
+            cross join lateral unnest(s.most_common_vals::text::text[], s.most_common_freqs) as memory(id, share)
+            where s.schemaname = 'public' and s.tablename = 'memory_entries' and s.attname = 'memory_id'
+              and memory.id = any($2::text[])
         )
         select coalesce(array_agg(position order by position, share desc nulls last, word), '{}'),
             coalesce(array_agg(word order by position, share desc nulls last, word), '{}'),
             coalesce(array_agg(coalesce(share, 0)::float8 order by position, share desc nulls last, word), '{}'),
-            coalesce((
-                select sum(memory.share) * (select greatest(reltuples, 0) from pg_class where oid = 'public.memory_entries'::regclass)
-                from pg_stats s
-                cross join lateral unnest(s.most_common_vals::text::text[], s.most_common_freqs) as memory(id, share)
-                where s.schemaname = 'public' and s.tablename = 'memory_entries' and s.attname = 'memory_id'
-                  and memory.id = any($2::text[])
-            ), 0)::float8
+            (select entries from listed)::float8,
+            (select entries from listed) >= $3::bigint or (
+                select count(*) from (
+                    select from unnest($2::text[]) as searched(id)
+                    cross join lateral (select from memory_entries e where e.memory_id = searched.id::uuid limit $3::bigint) entry
+                    limit $3::bigint
+                ) counted
+            ) < $3::bigint
         from words`,
-		sourceTexts, memoryIDs).Scan(&positions, &words, &shares, &entries)
+		sourceTexts, memoryIDs, manyMatches).Scan(&positions, &words, &shares, &entries, &entriesKnown)
 	if err != nil {
 		return WordQueries{}, err
+	}
+	if !entriesKnown {
+		entries = math.Inf(1)
 	}
 	queries := WordQueries{
 		Close:  make([]string, len(sourceTexts)),
@@ -118,7 +135,8 @@ func LoadWordQueries(ctx context.Context, db RowQuerier, memoryIDs, sourceTexts 
 }
 
 // wordQueries builds one string's queries from its distinct words, the most common first. shares are
-// the parts of all entries that have each word, and entries is how many the searched memories have.
+// the parts of all entries that have each word, and entries is how many the searched memories have,
+// infinite when that is unknown.
 func wordQueries(source string, words []string, shares []float64, entries float64) (closest, search, rank string) {
 	quoted := make([]string, len(words))
 	for i, word := range words {
@@ -141,7 +159,7 @@ func wordQueries(source string, words []string, shares []float64, entries float6
 	for _, share := range shares[leftOut:] {
 		matches += share * entries
 	}
-	if matches >= manyMatches {
+	if matches >= manyMatches || math.IsInf(entries, 1) {
 		// The words before each one already ask for it beside them.
 		for i := max(leftOut, len(words)-closeWordLimit); i+1 < len(words); i++ {
 			pairs = append(pairs, beside(quoted[i], quoted[i+1:]))
