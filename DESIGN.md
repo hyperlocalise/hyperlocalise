@@ -667,6 +667,9 @@ Token values are in [`DESIGN-TOKENS.md`](apps/hyperlocalise-web/DESIGN-TOKENS.md
   Lint: `hyperlocalise/motion-tokens` for smooth scrolling.
   Example: [`spinner.tsx`](apps/hyperlocalise-web/src/components/ui/spinner.tsx) and [`scroll-behavior.ts`](apps/hyperlocalise-web/src/lib/primitives/scroll-behavior.ts).
   <!-- 2026-12-23: proposed in the animation review, approved with "write all" -->
+- **Moving to another page fades the page area once, and a loading skeleton fades out over the page that replaces it. The header, rail and footer stay still, and pages never slide.** Filters, query-string tabs, refreshed data and the content editor change at once. `AppShellClient` and `loading.tsx` do this already, so a page adds nothing.
+  Why: people switch pages all day. A short fade softens the jump, and a slide would make each switch feel slower.
+  Example: [`page-transition.tsx`](apps/hyperlocalise-web/src/components/app-shell/page-transition.tsx). What floats over pages, such as the chat dock, needs the `above-view-transitions` class.
 - **Expandable sections always glide open and closed, except when opened from the keyboard. Use `Collapsible` or `Accordion`, which do both and put `className` on an element inside the panel, so padding never makes it jump.**
   Why: a section that pops open makes the content below it jump. Padding on the panel is part of its measured height, so it snaps at both ends.
   Example: [`collapsible.tsx`](apps/hyperlocalise-web/src/components/ui/collapsible.tsx).
