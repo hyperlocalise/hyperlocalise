@@ -21,6 +21,7 @@ import {
 } from "@/lib/primitives/browser-local-storage/browser-local-storage";
 
 import {
+  DEFAULT_TABLE_COLUMN_LAYOUT,
   isDefaultTableColumnLayout,
   parseTableColumnLayout,
   type TableColumnLayout,
@@ -67,6 +68,48 @@ function subscribe(listener: () => void) {
   };
 }
 
+/** What a person changed in a list, for the app to keep with their account. */
+export type TableSettingsChange = {
+  rowSize?: TableRowSize;
+  /** By list id. A list that was reset has an empty layout. */
+  layouts?: Readonly<Record<string, TableColumnLayout>>;
+};
+
+const changeListeners = new Set<(change: TableSettingsChange) => void>();
+
+function announce(change: TableSettingsChange) {
+  for (const listener of changeListeners) listener(change);
+}
+
+/** Tells the app each time a person changes a list here, not when `applyTableSettings` does. */
+export function onTableSettingsChange(listener: (change: TableSettingsChange) => void) {
+  changeListeners.add(listener);
+  return () => {
+    changeListeners.delete(listener);
+  };
+}
+
+/** Puts what the person set up in another browser in place. Lists it doesn't name stay as they are. */
+export function applyTableSettings({
+  rowSize,
+  layouts = {},
+}: {
+  rowSize?: TableRowSize;
+  /** As the account has them, so not checked yet. */
+  layouts?: Readonly<Record<string, unknown>>;
+}) {
+  const put = (key: string, value: string | null) => {
+    if (read(key) !== value) save(key, value);
+  };
+  if (rowSize) put(ROW_SIZE_KEY, rowSize);
+  for (const [listId, value] of Object.entries(layouts)) {
+    put(layoutKey(listId), layoutText(parseTableColumnLayout(value)));
+  }
+}
+
+const layoutText = (layout: TableColumnLayout) =>
+  isDefaultTableColumnLayout(layout) ? null : JSON.stringify(layout);
+
 function useSaved(key: string) {
   const value = useSyncExternalStore(
     subscribe,
@@ -88,7 +131,14 @@ function parseLayout(text: string | null) {
 export function useTableRowSizePreference() {
   const [value, setValue] = useSaved(ROW_SIZE_KEY);
   const rowSize: TableRowSize = value === "comfortable" ? "comfortable" : "compact";
-  return [rowSize, setValue as (next: TableRowSize) => void] as const;
+  const setRowSize = useCallback(
+    (next: TableRowSize) => {
+      setValue(next);
+      announce({ rowSize: next });
+    },
+    [setValue],
+  );
+  return [rowSize, setRowSize] as const;
 }
 
 /** How a person has set up one list, and how to change it. */
@@ -104,25 +154,26 @@ export type TableLayoutState = {
   onReset: () => void;
 };
 
-/** The columns of the list with this id, kept for this person in this browser. */
+/** The columns of the list with this id, kept in this browser, and by the app with the person's account. */
 export function useTableLayout(listId: string): TableLayoutState {
   const [value, setValue] = useSaved(layoutKey(listId));
   const [rowSize, onRowSizeChange] = useTableRowSizePreference();
   const [sort, onSortChange] = useState<TableSort | null>(null);
   const layout = useMemo(() => parseLayout(value), [value]);
+  const saveLayout = (next: TableColumnLayout) => {
+    setValue(layoutText(next));
+    announce({ layouts: { [listId]: next } });
+  };
 
   return {
     layout,
-    onLayoutChange: (change) => {
-      const next = { ...parseLayout(read(layoutKey(listId))), ...change };
-      setValue(isDefaultTableColumnLayout(next) ? null : JSON.stringify(next));
-    },
+    onLayoutChange: (change) => saveLayout({ ...parseLayout(read(layoutKey(listId))), ...change }),
     rowSize,
     onRowSizeChange,
     sort,
     onSortChange,
     isChanged: !isDefaultTableColumnLayout(layout),
-    onReset: () => setValue(null),
+    onReset: () => saveLayout(DEFAULT_TABLE_COLUMN_LAYOUT),
   };
 }
 
