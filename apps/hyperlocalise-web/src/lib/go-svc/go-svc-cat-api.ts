@@ -47,6 +47,7 @@ import type {
   ProjectCaptureVideoScan,
   ProjectCaptureVideoSearch,
 } from "@/packages/screenshots/describing-screenshots/capture";
+import type { CatActivityLogItem } from "./go-svc-cat-activity.types";
 import type {
   CatConcordanceSearchBody,
   CatConcordanceSearchResponse,
@@ -278,11 +279,11 @@ export class GoSvcCatApi {
   activityLogs(
     organizationSlug: string,
     projectId: string,
-    query: ProjectFileContentEditorActivityLogQuery,
+    query: ProjectFileContentEditorActivityLogQuery & { include?: "details" },
     options: GoSvcRequestOptions = {},
   ) {
     return this.request.json<{
-      activityLogs: GoSvcRecord[];
+      activityLogs: CatActivityLogItem[];
       nextCursor?: string | null;
     }>(catPath(organizationSlug, projectId, "activity-logs"), { query, ...options });
   }
