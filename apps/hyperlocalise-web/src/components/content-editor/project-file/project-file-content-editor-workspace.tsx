@@ -2993,6 +2993,7 @@ export function ProjectFileContentEditorWorkspace({
         alignY="center"
         alignX="center"
         spacing="1u"
+        padding="2u"
         textTone="critical"
       >
         <WarningCircleIcon className="size-4" />
@@ -3156,10 +3157,7 @@ export function ProjectFileContentEditorWorkspace({
                                               retainedSegmentIdentityRef,
                                               enabled: Boolean(contentEditorFile),
                                             }}
-                                            className={cn(
-                                              "min-h-0 flex-1",
-                                              isFullscreen && "rounded-lg border border-border",
-                                            )}
+                                            className="min-h-0 flex-1"
                                             navigation={{}}
                                             editing={
                                               taskScoped
