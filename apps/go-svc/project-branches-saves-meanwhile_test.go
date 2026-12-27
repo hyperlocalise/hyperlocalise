@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"testing"
+	"time"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
@@ -175,12 +176,26 @@ func TestBranchSyncsAtTheSameTimeAddAStringOnce(t *testing.T) {
 		insert into project_translation_keys (organization_id, project_id, key, branch_name, source_text, normalized_source_text)
 		values ($1, $2, 'loose', 'main', 'Text', 'text')`, m.scope.OrganizationID, m.scope.ProjectID)
 	input := nativeproject.SyncBranchInput{ProjectID: m.scope.ProjectID, Name: "feature", Strategy: "use_base"}
-	pool := testenv.PoolWithHook(t, afterComparing, 1, func(*pgx.Conn) {
-		_, err := nativeproject.SyncBranch(context.Background(), m.scope.Pool, input)
-		require.NoError(t, err)
+	// The second sync runs into what the first one has written and not committed, and waits for it.
+	second := make(chan error, 1)
+	pool := testenv.PoolWithHook(t, "set last_synced_at", 1, func(*pgx.Conn) {
+		go func() {
+			_, err := nativeproject.SyncBranch(context.Background(), m.scope.Pool, input)
+			second <- err
+		}()
+		require.Eventually(t, func() bool {
+			var waiting bool
+			err := m.scope.Pool.QueryRow(context.Background(), `
+				select exists (
+					select 1 from pg_stat_activity
+					where datname = current_database() and wait_event_type = 'Lock' and query like '%project_branch_synced_keys%'
+				)`).Scan(&waiting)
+			return err == nil && waiting
+		}, 10*time.Second, 10*time.Millisecond)
 	})
 	_, err := nativeproject.SyncBranch(t.Context(), pool, input)
 	require.NoError(t, err)
+	require.NoError(t, <-second)
 	var added int
 	require.NoError(t, m.scope.Pool.QueryRow(t.Context(), `
 		select count(*) from project_translation_keys where project_id = $1 and branch_name = 'feature' and key = 'loose'`,
