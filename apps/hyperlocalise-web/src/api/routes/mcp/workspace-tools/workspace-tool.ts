@@ -71,6 +71,15 @@ export type FindFreshStringContext = (input: {
 /** What an identical call made before, or the result of making it now. */
 type MadeOnce<T> = { repeatedId: string; created?: undefined } | { created: T };
 
+/** A create, sync or merge of a branch, with the body go-svc gets. */
+export type BranchChange = { projectId: string } & (
+  | {
+      type: "branch.create";
+      body: { name: string; baseBranchName?: string; title?: string | null };
+    }
+  | { type: "branch.sync" | "branch.merge"; name: string; body: { strategy: string } }
+);
+
 /** Keeps a call that an agent sends twice from making two of the same thing. */
 export type RepeatedCalls = {
   createProject: <T>(
@@ -89,6 +98,11 @@ export type RepeatedCalls = {
     input: { projectId: string; sourcePath: string; locales: string[]; forceEmpty?: boolean },
     create: () => Promise<T>,
   ) => Promise<MadeOnce<T>>;
+  /**
+   * The idempotency key of a branch change, with which go-svc returns the work an identical call
+   * started. `startedAt` is when that was, or now for new work.
+   */
+  branchChange: (change: BranchChange) => Promise<{ idempotencyKey: string; startedAt: Date }>;
 };
 
 export type WorkspaceToolRegistry = {

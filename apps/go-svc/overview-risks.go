@@ -35,6 +35,8 @@ type overviewRiskItem struct {
 	AssignedToAgent bool     `json:"assignedToAgent"`
 	DueAt           *string  `json:"dueAt"`
 	Href            *string  `json:"href"`
+	// Whether the reader may dismiss this failure (job-failure.go).
+	CanDismiss bool `json:"canDismiss"`
 }
 
 type overviewRiskGroup struct {
@@ -85,7 +87,7 @@ func (api *overviewAPI) listJobRisks(ctx context.Context, actor overviewActor, n
                        when coalesce(e.due_date, j.due_at) < $4 then '`+overviewRiskOverdue+`'
                        else '`+overviewRiskDueSoon+`'
                    end as risk_kind,
-                   j.updated_at
+                   j.updated_at, j.created_by_user_id::text as created_by
             from jobs j
             left join review_job_details r on r.job_id = j.id
             left join sync_job_details s on s.job_id = j.id
@@ -94,16 +96,7 @@ func (api *overviewAPI) listJobRisks(ctx context.Context, actor overviewActor, n
             where `+overviewJobsVisibleSQL()+`
               and `+overviewSyncedJobVisibleSQL()+`
               and (
-                  (j.status = 'failed' and not (j.kind = 'sync' and exists (
-                      -- The same sync has worked since, so nothing is blocked any more.
-                      select 1 from jobs later
-                      join sync_job_details ls on ls.job_id = later.id
-                      where later.organization_id = j.organization_id
-                        and later.project_id is not distinct from j.project_id
-                        and later.kind = 'sync' and later.status = 'succeeded'
-                        and later.created_at > j.created_at
-                        and ls.connector_kind = s.connector_kind and ls.direction = s.direction
-                  )))
+                  `+jobFailureUnsettledSQL+`
                   or (j.status in (`+overviewOpenJobStatusesSQL+`) and coalesce(e.due_date, j.due_at) <= $5)
               )
         ), ranked as (
@@ -119,7 +112,7 @@ func (api *overviewAPI) listJobRisks(ctx context.Context, actor overviewActor, n
         )
         select k.id, k.kind, k.status, k.input_payload, k.project_id, k.project_name, k.title, k.target_locales,
                k.assigned_users, k.criteria, k.target_locale, k.connector_kind, k.direction, k.due_at,
-               k.connected, k.risk_kind, k.total, coalesce(k.assignee_type = 'agent', false),
+               k.connected, k.risk_kind, k.total, coalesce(k.assignee_type = 'agent', false), k.created_by,
                `+overviewPersonNameSQL("u")+`, t.name
         from ranked k
         left join users u on u.id = k.owner_user_id
@@ -145,18 +138,20 @@ func (api *overviewAPI) listJobRisks(ctx context.Context, actor overviewActor, n
 			title                            overviewJobTitleInput
 			externalLocales, assignedUsers   []byte
 			reviewLocale, ownerName, ownTeam *string
+			createdBy                        *string
 			dueAt                            *time.Time
 		)
 		if err := rows.Scan(
 			&title.ID, &title.Kind, &row.item.Status, &title.InputPayload, &row.item.ProjectID, &row.item.ProjectName,
 			&title.ExternalTitle, &externalLocales, &assignedUsers, &title.ReviewCriteria, &reviewLocale,
 			&title.SyncConnectorKind, &title.SyncDirection, &dueAt,
-			&row.connected, &row.item.Kind, &row.total, &row.item.AssignedToAgent, &ownerName, &ownTeam,
+			&row.connected, &row.item.Kind, &row.total, &row.item.AssignedToAgent, &createdBy, &ownerName, &ownTeam,
 		); err != nil {
 			return native, connected, err
 		}
 		row.item.ID = title.ID
 		row.item.Source = "job"
+		row.item.CanDismiss = row.item.Status == "failed" && !row.connected && actor.mayDismissJobFailure(createdBy)
 		row.item.JobKind, _ = overviewJobKindValue(title.Kind, "")
 		row.item.TargetLocales = overviewRiskLocales(decodeOverviewStringSlice(externalLocales), reviewLocale, title.InputPayload)
 		row.item.Owners = []string{}
@@ -180,7 +175,15 @@ func (api *overviewAPI) listJobRisks(ctx context.Context, actor overviewActor, n
 	if err := api.enrichOverviewJobTitleInputs(ctx, actor.organizationID, titles); err != nil {
 		return native, connected, err
 	}
+	access := projectManageAccess{
+		db: api.pool, organizationID: actor.organizationID, userID: actor.userID, role: actor.role, orgWide: actor.canReadAllTeams(),
+	}
 	for i, row := range found {
+		if row.item.CanDismiss {
+			if row.item.CanDismiss, err = access.allows(ctx, row.item.ProjectID); err != nil {
+				return native, connected, err
+			}
+		}
 		title := resolveOverviewJobTitle(titles[i])
 		row.item.Title = &title
 		group := &native

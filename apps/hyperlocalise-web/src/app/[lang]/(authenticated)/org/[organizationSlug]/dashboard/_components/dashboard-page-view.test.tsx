@@ -13,7 +13,7 @@
 // @vitest-environment happy-dom
 
 import type { ComponentProps, ReactNode } from "react";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { IntlProvider } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
@@ -27,6 +27,7 @@ import {
   overviewCaughtUpStateFixture,
   overviewDefaultStateFixture,
   overviewEmptyFixture,
+  overviewFailedJobsStateFixture,
   overviewFixture,
   overviewPersonalStateFixture,
   overviewSetupStateFixture,
@@ -230,6 +231,104 @@ describe("DashboardPageView states", () => {
 
     expect(screen.queryByRole("link", { name: /^Assign:/ })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: /^View: Checkout/ })).toBeInTheDocument();
+  });
+
+  it("dismisses a failure and keeps Undo when the section would be empty", async () => {
+    const dashboard = (props: Partial<ComponentProps<typeof DashboardPageView>>) => (
+      <IntlProvider locale="en" messages={{}}>
+        <TooltipProvider>
+          <DashboardPageView
+            organizationSlug="acme"
+            overview={overviewFixture}
+            adaptive={overviewFailedJobsStateFixture}
+            onNewRequest={() => undefined}
+            {...props}
+          />
+        </TooltipProvider>
+      </IntlProvider>
+    );
+    const failureDismissal = {
+      onSetDismissed: vi.fn(async () => undefined),
+      onReload: vi.fn(async () => undefined),
+    };
+    const { rerender } = render(dashboard({ failureDismissal }));
+    const dismiss = screen.getByRole("button", { name: /^Dismiss: en-US.json/ });
+    dismiss.focus();
+    fireEvent.click(dismiss);
+
+    const undo = await screen.findByRole("button", { name: /^Undo: en-US.json/ });
+    expect(failureDismissal.onSetDismissed).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "job_en-US.json" }),
+      true,
+    );
+    expect(screen.queryByRole("link", { name: /^View error: en-US.json/ })).not.toBeInTheDocument();
+    await waitFor(() => expect(undo).toBeEnabled());
+
+    rerender(dashboard({ failureDismissal, adaptive: overviewDefaultStateFixture }));
+    expect(screen.getByRole("region", { name: "Needs your attention" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /^Undo: en-US.json/ }));
+    await waitFor(() =>
+      expect(failureDismissal.onSetDismissed).toHaveBeenLastCalledWith(
+        expect.objectContaining({ id: "job_en-US.json" }),
+        false,
+      ),
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole("region", { name: "Needs your attention" })).toBeNull(),
+    );
+  });
+
+  it("shows a dismissed failure as failed again when a retry failed", async () => {
+    const failureDismissal = {
+      onSetDismissed: async () => undefined,
+      onReload: async () => undefined,
+    };
+    const dashboard = (adaptive: typeof overviewFailedJobsStateFixture) => (
+      <IntlProvider locale="en" messages={{}}>
+        <TooltipProvider>
+          <DashboardPageView
+            organizationSlug="acme"
+            overview={overviewFixture}
+            adaptive={adaptive}
+            failureDismissal={failureDismissal}
+            onNewRequest={() => undefined}
+          />
+        </TooltipProvider>
+      </IntlProvider>
+    );
+    const { rerender } = render(dashboard(overviewFailedJobsStateFixture));
+    fireEvent.click(screen.getByRole("button", { name: /^Dismiss: en-US.json/ }));
+    await screen.findByRole("button", { name: /^Undo: en-US.json/ });
+
+    rerender(dashboard(overviewDefaultStateFixture));
+    expect(screen.getByRole("button", { name: /^Undo: en-US.json/ })).toBeInTheDocument();
+    rerender(dashboard(overviewFailedJobsStateFixture));
+    // The announcement for screen readers has the same text, outside the section.
+    const section = within(screen.getByRole("region", { name: "Needs your attention" }));
+    expect(section.queryByText("Dismissed")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Dismiss: en-US.json/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /^View error: en-US.json/ })).toBeInTheDocument();
+  });
+
+  it("says on the row why a failure was not dismissed", async () => {
+    renderDashboard({
+      adaptive: overviewFailedJobsStateFixture,
+      failureDismissal: {
+        onSetDismissed: () => Promise.reject(new Error("This job changed in the meantime.")),
+        onReload: async () => undefined,
+      },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /^Dismiss: help-center.json/ }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("This job changed in the meantime.");
+    expect(screen.getByRole("button", { name: /^Dismiss: help-center.json/ })).toBeInTheDocument();
+  });
+
+  it("offers no Dismiss on work that is only late", () => {
+    renderDashboard({
+      adaptive: overviewAttentionStateFixture,
+      failureDismissal: { onSetDismissed: async () => undefined, onReload: async () => undefined },
+    });
+    expect(screen.queryByRole("button", { name: /^Dismiss:/ })).not.toBeInTheDocument();
   });
 
   it("offers to load risks again after a failure", () => {

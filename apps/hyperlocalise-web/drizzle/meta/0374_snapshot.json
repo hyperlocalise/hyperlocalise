@@ -1,5 +1,5 @@
 {
-  "id": "5ad453af-224b-4004-bf1b-990b61f525ee",
+  "id": "17ee0ad3-edae-417b-9eb9-21fc2ac2f0ec",
   "prevId": "e598bdf6-e8db-43cd-bd50-b6599f348eb4",
   "version": "7",
   "dialect": "postgresql",
@@ -3610,13 +3610,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
-        },
-        "live_preview_urls": {
-          "name": "live_preview_urls",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
         },
         "cat_grouping_revision": {
           "name": "cat_grouping_revision",
@@ -22210,6 +22203,18 @@
           "primaryKey": false,
           "notNull": false
         },
+        "failure_dismissed_at": {
+          "name": "failure_dismissed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "failure_dismissed_by_user_id": {
+          "name": "failure_dismissed_by_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "due_at": {
           "name": "due_at",
           "type": "timestamp with time zone",
@@ -22749,6 +22754,19 @@
           "tableTo": "interactions",
           "columnsFrom": [
             "interaction_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "jobs_failure_dismissed_by_user_id_users_id_fk": {
+          "name": "jobs_failure_dismissed_by_user_id_users_id_fk",
+          "tableFrom": "jobs",
+          "tableTo": "users",
+          "columnsFrom": [
+            "failure_dismissed_by_user_id"
           ],
           "columnsTo": [
             "id"

@@ -14,7 +14,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
 
@@ -23,12 +23,14 @@ import { UpdateAnnouncer } from "@/components/app-shell/update-announcer/update-
 import { useOptionalUserPreferences } from "@/components/user-preferences/user-preferences-provider";
 import { WorkspaceQaAttentionCard } from "@/components/qa/workspace-qa-attention-card";
 import { WORKSPACE_FEATURE_UNAVAILABLE_REASON } from "@/lib/flags/workos-flag-entities";
+import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import {
   OVERVIEW_PROJECT_LIMIT,
   mergeOverviewProjectsWithLive,
   type OverviewLiveProjectSource,
 } from "@/lib/workspace/overview-snapshot-model";
+import type { OverviewFailureDismissal } from "@/packages/workspace/viewing-overview/overview-page";
 import type { WorkspaceOverviewSnapshot } from "@/packages/workspace/viewing-overview/overview";
 import {
   getStartedDownloadedMark,
@@ -78,6 +80,7 @@ export function DashboardPageContent({
   const searchParams = useSearchParams();
   const { chatDock } = useAppShellStore();
   const { client: goSvcClient } = useGoSvcClient();
+  const queryClient = useQueryClient();
   const handledFeatureUnavailableRef = useRef(false);
 
   useEffect(() => {
@@ -221,6 +224,40 @@ export function DashboardPageContent({
         },
   });
 
+  const failureDismissal: OverviewFailureDismissal = {
+    onSetDismissed: async (risk, dismissed) => {
+      let result;
+      try {
+        const body = await goSvcClient.job.setFailuresDismissed(
+          organizationSlug,
+          [risk.id],
+          dismissed,
+        );
+        result = body.jobs[0];
+      } catch (error) {
+        throw new Error(
+          goSvcErrorMessage(error, intl.formatMessage(dashboardPageContentMessages.tryAgain)),
+          { cause: error },
+        );
+      }
+      if (result?.outcome === "updated") return;
+      throw new Error(intl.formatMessage(dashboardPageContentMessages.failureChanged));
+    },
+    onReload: async () => {
+      // The Jobs and project pages leave settled failures out too.
+      for (const list of ["jobs", "project-overview-jobs"]) {
+        void queryClient.invalidateQueries({ queryKey: [list, organizationSlug] });
+      }
+      await Promise.all(
+        ["risks", "projects"].map((section) =>
+          queryClient.invalidateQueries({
+            queryKey: overviewSectionQueryKey(organizationSlug, section),
+          }),
+        ),
+      );
+    },
+  };
+
   // A launch can wait while a workspace is being set up.
   const showsLaunches = adaptive.mode.kind !== "loading" && !adaptive.getStarted;
 
@@ -258,6 +295,7 @@ export function DashboardPageContent({
         }}
         onNewRequest={() => chatDock.openNewTab()}
         onHideGetStarted={hideGetStarted}
+        failureDismissal={failureDismissal}
         qaAttentionCard={<WorkspaceQaAttentionCard organizationSlug={organizationSlug} />}
         slackConnectCard={<SlackConnectInviteBanner organizationSlug={organizationSlug} />}
       />

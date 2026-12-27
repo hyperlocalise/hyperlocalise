@@ -34,7 +34,7 @@ func TestEditorCatMemorySearchLeavesOutCommonWords(t *testing.T) {
 	_, err = scope.Pool.Exec(t.Context(), `analyze memory_entries`)
 	require.NoError(t, err)
 
-	queries, err := memorymatch.LoadWordQueries(t.Context(), scope.Pool, []string{
+	queries, err := memorymatch.LoadWordQueries(t.Context(), scope.Pool, []string{memoryID}, []string{
 		"Save " + common + " " + rare,
 		// One in three words at most is left out, so none of two.
 		common + " " + rare,
@@ -91,5 +91,34 @@ func TestEditorCatMemorySearchFindsCloseAndDistantEntries(t *testing.T) {
 		rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/concordance"), string(body))
 		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 		require.Contains(t, rec.Body.String(), `"targetText":"`+want+`"`, source)
+	}
+}
+
+// PostgreSQL's statistics say how many entries the searched memories have, so the same string asks
+// for two words in a memory where many entries share its words, and not in a small one.
+func TestEditorCatMemorySearchCountsEntriesOfSearchedMemories(t *testing.T) {
+	_, scope := editorCatTestAPI(t, "translator")
+	large, small := scope.MustMemory(t, "", "Large TM"), scope.MustMemory(t, "", "Small TM")
+	// Words that no other test's entries hold.
+	suffix := strings.ReplaceAll(uuid.NewString(), "-", "")
+	source := "alpha" + suffix + " beta" + suffix + " gamma" + suffix + " delta" + suffix + " epsilon" + suffix
+	mustMemoryEntry(t, scope, small, "en", "fr", source, "Petit")
+	_, err := scope.Pool.Exec(t.Context(), `
+        insert into memory_entries (
+            memory_id, source_locale, target_locale, source_text, normalized_source_text, target_text,
+            match_score, provenance, created_by_user_id
+        )
+        select $1, 'en', 'fr', text, text, 'Grand ' || n, 100, 'manual', $2
+        from generate_series(1, 6000) as n
+        cross join lateral (select $3::text || ' item' || n as text) as texts`,
+		large, scope.UserID, source)
+	require.NoError(t, err)
+	_, err = scope.Pool.Exec(t.Context(), `analyze memory_entries`)
+	require.NoError(t, err)
+	for memoryID, want := range map[string]bool{large: true, small: false} {
+		queries, err := memorymatch.LoadWordQueries(t.Context(), scope.Pool, []string{memoryID}, []string{source})
+		require.NoError(t, err)
+		require.Equal(t, want, queries.Close[0] != "")
+		require.NotEmpty(t, queries.Search[0])
 	}
 }

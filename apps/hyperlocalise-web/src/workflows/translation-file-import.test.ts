@@ -40,9 +40,6 @@ const workflowRuntime = vi.hoisted(() => ({ sleep: vi.fn() }));
 vi.mock("workflow", () => workflowRuntime);
 vi.mock("./steps/source-file-ingest", () => ingestSteps);
 vi.mock("./steps/translation-file-import", () => importSteps);
-vi.mock("./steps/translation-job", () => ({
-  getStoredFileContentStep: vi.fn(async () => Buffer.from("workbook")),
-}));
 vi.mock("@/lib/translation/sandbox-cli-version", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/translation/sandbox-cli-version")>()),
   sandboxCliParsesOffice: () => cliRelease.parsesOffice,

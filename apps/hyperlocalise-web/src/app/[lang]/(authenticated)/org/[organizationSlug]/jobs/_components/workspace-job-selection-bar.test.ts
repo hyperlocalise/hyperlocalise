@@ -46,6 +46,9 @@ describe("summarizeBulkJobResults", () => {
     expect(summarizeBulkJobResults("delete", failed).skipped).toEqual([
       [messages.deleteSkipped, 1],
     ]);
+    expect(summarizeBulkJobResults("dismiss_failures", failed).skipped).toEqual([
+      [messages.dismissSkipped, 1],
+    ]);
   });
 
   it("counts the later tasks a cascade cancelled once, leaving out ticked ones", () => {

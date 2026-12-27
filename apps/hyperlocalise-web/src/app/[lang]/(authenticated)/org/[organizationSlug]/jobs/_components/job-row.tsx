@@ -62,6 +62,8 @@ export type ApiJob = {
   /** A manager marked the whole job, or this many of its files, as urgent. */
   urgent?: boolean;
   urgentFileCount?: number;
+  /** The job failed, but someone dismissed that or later work replaced it. Native jobs only. */
+  failureSettled?: boolean;
   externalTargetLocales: string[] | null;
   externalAssignedUsers: string[] | null;
   externalSyncState: string | null;
