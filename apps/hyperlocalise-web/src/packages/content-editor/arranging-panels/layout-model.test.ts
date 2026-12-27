@@ -74,6 +74,7 @@ describe("content editor layout model", () => {
         "qa",
         "comments",
         "queries",
+        "how-translated",
         "glossary",
         "guideline",
         "style-guide",

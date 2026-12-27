@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { AiMarkState } from "@/packages/content-editor/explaining-translations/ai-mark";
 import { observer } from "mobx-react-lite";
 import { contentEditorFailuresMessages as failureMessages } from "@/packages/content-editor/showing-failures/failures.messages";
 import { useAttemptOnString } from "@/components/content-editor/failures/use-attempt-on-string";
@@ -22,6 +23,7 @@ import { getCatShortcutHotkey } from "@/packages/content-editor/using-shortcuts/
 import { isNativeContentEditorProviderKind } from "@/components/content-editor/shared/content-editor-native-project";
 import { ContentEditorSideBySidePanel } from "@/components/content-editor/side-by-side/content-editor-side-by-side-panel";
 import { useStringScreenshots } from "@/components/content-editor/side-by-side/use-string-screenshots";
+import { useAiMarks } from "@/components/content-editor/side-by-side/use-ai-marks";
 import { useTmBestMatches } from "@/components/content-editor/side-by-side/use-tm-best-matches";
 import type { NearbyStrings } from "@/packages/content-editor/browsing-strings/nearby-strings";
 import type { StringScreenshot } from "@/packages/content-editor/previewing-strings/string-screenshot-thumbnail";
@@ -38,6 +40,7 @@ import {
 } from "../../content-editor-workspace-context";
 import {
   readViewInputs,
+  selectAiMarkRows,
   selectAiRecommendationFailure,
   selectEditorNavigation,
   selectSegmentFormatChecks,
@@ -77,6 +80,14 @@ const ContentEditorGridWithLoadedColumns = observer(function ContentEditorGridWi
     segments: inputs.queueSegments,
     enabled: hasStrings && showTmMatchColumn,
   });
+  const aiMarkBySegmentId = useAiMarks({
+    client: goSvcClient,
+    organizationSlug: inputs.organizationSlug,
+    projectId: inputs.projectId,
+    targetLocale: store.fileContext.targetLocale,
+    rows: showTmMatchColumn ? selectAiMarkRows(store) : [],
+    enabled: hasStrings && showTmMatchColumn,
+  });
   const screenshotBySegmentId = useStringScreenshots({
     source: inputs.dependencies.services?.stringScreenshots,
     segments: inputs.queueSegments,
@@ -87,6 +98,7 @@ const ContentEditorGridWithLoadedColumns = observer(function ContentEditorGridWi
     <ContentEditorGrid
       nearbyStrings={nearbyStrings}
       tmMatchPercentBySegmentId={showTmMatchColumn ? tmMatchPercentBySegmentId : undefined}
+      aiMarkBySegmentId={showTmMatchColumn ? aiMarkBySegmentId : undefined}
       screenshotBySegmentId={showScreenshotColumn ? screenshotBySegmentId : undefined}
     />
   );
@@ -94,11 +106,13 @@ const ContentEditorGridWithLoadedColumns = observer(function ContentEditorGridWi
 
 const ContentEditorGrid = observer(function ContentEditorGrid({
   tmMatchPercentBySegmentId,
+  aiMarkBySegmentId,
   screenshotBySegmentId,
   nearbyStrings,
 }: {
   nearbyStrings?: NearbyStrings;
   tmMatchPercentBySegmentId?: ReadonlyMap<string, number>;
+  aiMarkBySegmentId?: ReadonlyMap<string, AiMarkState>;
   screenshotBySegmentId?: ReadonlyMap<string, StringScreenshot>;
 }) {
   const store = useContentEditorWorkspace();
@@ -257,6 +271,11 @@ const ContentEditorGrid = observer(function ContentEditorGrid({
         onUseTmMatch={(segmentId, match) => editing.onUseTmMatch(segmentId, match)}
         showTmMatchColumn={showTmMatchColumn}
         tmMatchPercentBySegmentId={tmMatchPercentBySegmentId}
+        aiMarkBySegmentId={aiMarkBySegmentId}
+        onShowHowTranslated={(segmentId) => {
+          navigation.onSelectSegment(segmentId);
+          store.showTool("how-translated");
+        }}
         screenshotBySegmentId={screenshotBySegmentId}
         primaryActionLabel={shell.primaryActionLabel}
         segmentShareUrl={inputs.buildSegmentShareUrl?.(focusedSegment) ?? null}

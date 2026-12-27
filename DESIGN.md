@@ -371,6 +371,12 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Example: the Versions story in [`content-editor-segment-revisions.stories.tsx`](apps/hyperlocalise-web/src/components/content-editor/activity-log/content-editor-segment-revisions.stories.tsx).
   <!-- 2026-12-24: "work on all 5", about five suggested rules; this is the fourth (HL-2404) -->
 
+- **Why AI wrote a translation is one click from the string: [`HowTranslated`](apps/hyperlocalise-web/src/packages/content-editor/explaining-translations/how-translated.tsx), the "How it was translated" panel.** It names the glossary terms, TM matches and context AI got, and says what to check first.
+  In the grid, `AiMark` sits under the match percentage, with an amber sign when there is something to check. It adds no height to a row. Say what was recorded, not a guess: there is no AI confidence percentage, and a translation from before this was saved says so. A term is "Not in the translation", never "wrong", because an inflected form can look missing.
+  Why: a translator checks AI text faster when they see what it was told, and which term it missed.
+  Example: [`how-translated.stories.tsx`](apps/hyperlocalise-web/src/packages/content-editor/explaining-translations/how-translated.stories.tsx).
+  <!-- 2026-12-27: "We don't want to add more spaces/line to the compact row", then "How about display the below the match %" (HL-2623) -->
+
 - **AI features carry the unicorn, never a sparkle. Use [`UnicornIcon`](apps/hyperlocalise-web/src/components/unicorn-icon/unicorn-icon.tsx), or an icon for the action itself when AI is not the point. The unicorn keeps its own colours, so when colour also carries meaning, such as severity, put it next to the coloured icon instead of replacing it.**
   Why: a sparkle says "AI" the way every other product does, and the unicorn is ours in both the web app and Iris.
   Lint: `hyperlocalise/no-sparkles-icon`. Icons people pick for themselves, such as project and column icons, may still offer a sparkle.

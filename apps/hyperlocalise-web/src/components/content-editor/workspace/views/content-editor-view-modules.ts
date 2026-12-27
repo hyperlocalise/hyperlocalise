@@ -30,6 +30,7 @@ export const CONTENT_EDITOR_VIEW_MODULES: Record<
   multilingual: () => import("./surfaces/content-editor-multilingual-view"),
   "file-preview": () => import("./surfaces/content-editor-file-preview-view"),
   tm: () => import("./tools/content-editor-tm-view"),
+  "how-translated": () => import("./tools/content-editor-how-translated-view"),
   key: () => import("./tools/content-editor-key-view"),
   visual: () => import("./tools/content-editor-visual-view"),
   source: () => import("./tools/content-editor-source-view"),

@@ -39,6 +39,7 @@ import {
   contentEditorSegmentsFixture,
 } from "@/components/content-editor/shared/content-editor.fixture";
 
+import type { ProjectFileContentEditorTranslation } from "@/api/routes/project/project.schema";
 import type { ContentEditorPageActions } from "@/components/content-editor/page/content-editor-page-shell";
 import { ContentEditorWorkspaceContainer } from "./content-editor-workspace-container";
 import { useOptionalCatWorkspace } from "./content-editor-workspace-context";
@@ -60,6 +61,8 @@ type ContentEditorPageShellStoryViewProps = {
   /** Opens the files as part of a project, for panels that read the project (Activity). */
   inProject?: boolean;
   onSetFileHidden?: ContentEditorPageActions["onSetFileHidden"];
+  /** Who wrote each saved translation, which a project page loads with the text. */
+  originOf?: (segmentId: string) => Pick<ProjectFileContentEditorTranslation, "origin" | "version">;
 } & Omit<ComponentProps<typeof ContentEditorWorkspaceContainer>, "initialState">;
 
 export function ContentEditorPageShellStoryView({
@@ -72,6 +75,7 @@ export function ContentEditorPageShellStoryView({
   simulateLoad = false,
   inProject = false,
   onSetFileHidden,
+  originOf,
   ...workspaceProps
 }: ContentEditorPageShellStoryViewProps) {
   const [selectedSourcePath, setSelectedSourcePath] = useState(initialSelectedSourcePath);
@@ -150,7 +154,9 @@ export function ContentEditorPageShellStoryView({
         <ContentEditorWorkspaceSkeleton />
       ) : (
         <ContentEditorTmSearchContext.Provider value={inProject ? storyTmSearch : null}>
-          {simulateLoad && phase === "ready" ? <StoryTargets state={state} /> : null}
+          {(simulateLoad || originOf) && phase === "ready" ? (
+            <StoryTargets state={state} originOf={originOf} />
+          ) : null}
           <StoryKeyDetailsEditing enabled={inProject}>
             <StoryWorkspaceContainer
               inProject={inProject}
@@ -200,12 +206,18 @@ export function ContentEditorPageShellStoryView({
 }
 
 /** The project fetches targets separately when the store starts with an empty queue. */
-function StoryTargets({ state }: { state: ContentEditorWorkspaceState }) {
+function StoryTargets({
+  state,
+  originOf,
+}: {
+  state: ContentEditorWorkspaceState;
+  originOf?: ContentEditorPageShellStoryViewProps["originOf"];
+}) {
   const store = useOptionalCatWorkspace();
   useEffect(() => {
     if (!store) return;
     for (const segment of state.segments ?? []) {
-      if (!store.hasHydratedTarget(segment.id)) {
+      if (originOf || !store.hasHydratedTarget(segment.id)) {
         store.applySegmentTarget(
           segment.id,
           segment.targetText
@@ -213,12 +225,14 @@ function StoryTargets({ state }: { state: ContentEditorWorkspaceState }) {
                 text: segment.targetText,
                 externalTranslationId: null,
                 isApproved: segment.status === "reviewed",
+                ...(segment.status === "reviewed" ? { status: "approved" as const } : {}),
+                ...originOf?.(segment.id),
               }
             : null,
         );
       }
     }
-  }, [state, store]);
+  }, [originOf, state, store]);
   return null;
 }
 
