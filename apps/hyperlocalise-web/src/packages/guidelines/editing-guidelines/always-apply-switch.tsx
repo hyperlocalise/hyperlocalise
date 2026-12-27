@@ -19,6 +19,7 @@ import { Switch } from "@/components/ui/switch";
 export function GuidelineAlwaysApplySwitch({
   label,
   size = "small",
+  hideLabel = false,
   checked,
   disabled,
   mark,
@@ -26,6 +27,8 @@ export function GuidelineAlwaysApplySwitch({
 }: {
   label: string;
   size?: "xsmall" | "small";
+  /** For a column that has the label as its heading. */
+  hideLabel?: boolean;
   checked: boolean;
   disabled: boolean;
   /** What just worked, from `useDoneMark`. */
@@ -43,13 +46,17 @@ export function GuidelineAlwaysApplySwitch({
         disabled={disabled}
         onCheckedChange={onCheckedChange}
       />
-      <Box position="relative" textSize={size} textTone="subtle">
-        {/* The label keeps its room, so nothing beside it moves. */}
-        <label htmlFor={switchId} className={mark ? "invisible" : undefined}>
-          {label}
-        </label>
-        {mark ? <div className="absolute inset-y-0 start-0 flex items-center">{mark}</div> : null}
-      </Box>
+      {hideLabel ? (
+        mark
+      ) : (
+        <Box position="relative" textSize={size} textTone="subtle">
+          {/* The label keeps its room, so nothing beside it moves. */}
+          <label htmlFor={switchId} className={mark ? "invisible" : undefined}>
+            {label}
+          </label>
+          {mark ? <div className="absolute inset-y-0 start-0 flex items-center">{mark}</div> : null}
+        </Box>
+      )}
     </Box>
   );
 }

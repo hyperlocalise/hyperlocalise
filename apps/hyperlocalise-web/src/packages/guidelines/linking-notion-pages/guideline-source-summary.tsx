@@ -27,22 +27,10 @@ import { guidelineSourceMessages as messages } from "./guideline-source.messages
 /** The page a guideline takes its text from: its link, when it was read, and what is wrong with it. */
 export function GuidelineSourceSummary({ source }: { source: GuidelineSource }) {
   const intl = useIntl();
-  const title = source.title || intl.formatMessage(messages.untitled);
   return (
     <Rows spacing="0.5u">
       <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
-        <a
-          href={source.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={intl.formatMessage(messages.openInNotion, { title })}
-          className="inline-flex min-w-0 items-center gap-1.5 text-xs font-medium text-foreground underline-offset-4 hover:underline"
-        >
-          <SimpleBrandIcon icon={siNotion} colored className="size-3.5 shrink-0" />
-          <Text tagName="span" size="inherit" lineClamp={1}>
-            {title}
-          </Text>
-        </a>
+        <GuidelineSourceLink source={source} />
         <Text tagName="span" size="xsmall" tone="subtle">
           <FormattedMessage
             {...(source.errorCode ? messages.lastRead : messages.lastChecked)}
@@ -61,5 +49,25 @@ export function GuidelineSourceSummary({ source }: { source: GuidelineSource }) 
         </Text>
       ) : null}
     </Rows>
+  );
+}
+
+/** The link to the page in Notion that a guideline takes its text from. */
+export function GuidelineSourceLink({ source }: { source: GuidelineSource }) {
+  const intl = useIntl();
+  const title = source.title || intl.formatMessage(messages.untitled);
+  return (
+    <a
+      href={source.url}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={intl.formatMessage(messages.openInNotion, { title })}
+      className="inline-flex max-w-full min-w-0 items-center gap-1.5 align-middle text-xs font-medium text-foreground underline-offset-4 hover:underline"
+    >
+      <SimpleBrandIcon icon={siNotion} colored className="size-3.5 shrink-0" />
+      <Text tagName="span" size="inherit" lineClamp={1}>
+        {title}
+      </Text>
+    </a>
   );
 }
