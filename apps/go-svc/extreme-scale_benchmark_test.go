@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -102,6 +103,19 @@ func BenchmarkDatabaseExtremeProject(b *testing.B) {
 				if list.name == "open one file" || list.name == "open all files" {
 					benchmarkPeople(b, list.name, 50, open)
 				}
+			}
+			for _, list := range editorScrollRequests {
+				path := editorListPath(scope, list.query, shape.strings)
+				var first struct {
+					ContentEditorQueue editorCatQueueFile `json:"contentEditorQueue"`
+				}
+				require.NoError(b, json.Unmarshal(editorCatRequestScope(editor, scope, http.MethodGet, path, "").Body.Bytes(), &first))
+				segments := first.ContentEditorQueue.Segments
+				require.NotEmpty(b, segments)
+				benchmarkPeople(b, "scroll: "+list.name, 1, func() *httptest.ResponseRecorder {
+					next := fmt.Sprintf("%s&offset=%d&afterId=%s", path, len(segments), segments[len(segments)-1].ExternalStringID)
+					return editorCatRequestScope(editor, scope, http.MethodGet, next, "")
+				})
 			}
 			benchmarkPeople(b, "preview a replace", 1, func() *httptest.ResponseRecorder {
 				return editorCatRequestScope(editor, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/replace/preview"),

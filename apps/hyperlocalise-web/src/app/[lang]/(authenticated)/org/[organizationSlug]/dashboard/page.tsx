@@ -11,7 +11,8 @@
  * Version 2.0 or later.
  */
 import { hasCapability, isWorkspaceOperatorRole } from "@/api/auth/policy";
-import { evaluateWorkspaceFeatureFlags } from "@/lib/flags/workspace-flags";
+import { autumnFeatureIds } from "@/lib/billing/autumn-ids";
+import { getAutumnWorkspaceBooleanFeatureEnabled } from "@/lib/flags/workspace-flags";
 import { requireAppAuthContext } from "@/lib/workos/app-auth";
 import { generateAuthenticatedPageMetadata } from "@/lib/seo/authenticated-page-metadata";
 
@@ -36,15 +37,18 @@ async function OrganizationDashboardPageContent({
 }) {
   const { organizationSlug } = await params;
   const auth = await requireAppAuthContext({ organizationSlug });
-  const flags = await evaluateWorkspaceFeatureFlags(auth);
+  const [hasAutomations, hasQueries] = await Promise.all([
+    getAutumnWorkspaceBooleanFeatureEnabled(autumnFeatureIds.automations, auth),
+    getAutumnWorkspaceBooleanFeatureEnabled(autumnFeatureIds.queriesBoard, auth),
+  ]);
   const { role } = auth.membership;
 
   return (
     <DashboardPageContent
       organizationSlug={organizationSlug}
       userId={auth.user.localUserId}
-      automationsEnabled={flags.automations && isWorkspaceOperatorRole(role)}
-      queriesEnabled={flags.queriesBoard}
+      automationsEnabled={hasAutomations && isWorkspaceOperatorRole(role)}
+      queriesEnabled={hasQueries}
       viewer={{
         isContributor: role === "translator" || role === "reviewer",
         canManageJobs: isWorkspaceOperatorRole(role),

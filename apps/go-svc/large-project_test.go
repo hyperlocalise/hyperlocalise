@@ -111,6 +111,14 @@ var editorListRequests = []struct{ name, query string }{
 	{"match any filter", "sourcePath=*&queueFilter=untranslated&queueAdvanced=" + url.QueryEscape(`{"match":"any","comments":"with","statuses":["needs_review"],"qaIssues":"with"}`)},
 }
 
+// editorScrollRequests are lists that the editor reads on from the last string it has.
+var editorScrollRequests = []struct{ name, query string }{
+	{"all files", "sourcePath=*"},
+	{"search", "sourcePath=*&search=settings"},
+	{"filter by untranslated", "sourcePath=*&queueFilter=untranslated"},
+	{"match any filter", "sourcePath=*&queueFilter=untranslated&queueAdvanced=" + url.QueryEscape(`{"match":"any","comments":"with","statuses":["needs_review"],"qaIssues":"with"}`)},
+}
+
 func editorListPath(scope *testenv.Scope, query string, stringCount int) string {
 	if strings.Contains(query, "%[1]d") {
 		query = fmt.Sprintf(query, stringCount-editorCatDefaultLimit)
