@@ -65,6 +65,12 @@ func TestBranchOperationsHoldOneDirectConnectionWhileTheyRun(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, operations.StatusSucceeded, outcome.Status, "%v", outcome.Err)
 
+	synced, _, err := branchops.StartSync(ctx, scope.Pool, noQueue{}, request, branchops.Sync{Name: "release", Strategy: "use_base"})
+	require.NoError(t, err)
+	outcome, err = worker.Work(ctx, synced.ID)
+	require.NoError(t, err)
+	require.Equal(t, operations.StatusSucceeded, outcome.Status, "%v", outcome.Err)
+
 	target := "main"
 	merged, _, err := branchops.StartMerge(ctx, scope.Pool, noQueue{}, request, branchops.Merge{SourceName: "release", TargetName: &target, Strategy: "use_branch"})
 	require.NoError(t, err)
@@ -74,7 +80,7 @@ func TestBranchOperationsHoldOneDirectConnectionWhileTheyRun(t *testing.T) {
 
 	_, err = worker.Sweep(ctx, noQueue{})
 	require.NoError(t, err)
-	require.Len(t, direct, 2, "one for each operation, and none for the sweep")
+	require.Len(t, direct, 3, "one for each operation, and none for the sweep")
 	for _, pool := range direct {
 		require.EqualValues(t, 1, pool.Stat().MaxConns())
 		require.Zero(t, pool.Stat().TotalConns(), "the connection is closed when the operation ends")

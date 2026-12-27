@@ -168,12 +168,12 @@ func (api *projectAPI) sourceChanges(ctx context.Context, actor projectActor, pr
 		}
 	}
 
-	pending, err := api.fillNativeSourceWordCounts(ctx, actor.organizationID, projectID)
+	pending, err := api.fillNativeSourceWordCounts(ctx, actor.organizationID, projectID, progressScope{all: true})
 	if err != nil {
 		return nil, err
 	}
-	defer api.startNativeWordCountSave(ctx, projectID, pending)
-	countJoin, args := nativeWordCountJoinSQL(pending, branch, false,
+	defer api.startProgressSave(ctx, projectID, pending, nil)
+	countJoin, args := nativeWordCountJoinSQL(pending, branch,
 		[]any{actor.organizationID, projectID, branch, targetLocales})
 	// One row per file with its totals (locale ''), then rows per file and language that count the
 	// changed strings with nothing to draft: those with a text, and those locked without one. The

@@ -178,7 +178,7 @@ func TestBranchSyncFindsEveryChange(t *testing.T) {
 	require.ElementsMatch(t, want, inBatches)
 	require.Less(t, loaded, len(from), "strings that cannot differ are not loaded")
 
-	_, err = SyncBranch(ctx, scope.Pool, scope.ProjectID, "feature", "use_branch")
+	_, err = SyncBranch(ctx, scope.Pool, SyncBranchInput{ProjectID: scope.ProjectID, Name: "feature", Strategy: "use_branch"})
 	require.NoError(t, err)
 	comparison, _, _ = compare()
 	for batch := range comparison.batchesOf(branchApplyGroup, comparison.needs) {

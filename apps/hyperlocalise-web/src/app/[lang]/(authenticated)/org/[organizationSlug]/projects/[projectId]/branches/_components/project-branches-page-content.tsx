@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 
@@ -64,6 +64,14 @@ export function ProjectBranchesPageContent({
   const [syncBranchName, setSyncBranchName] = useState<string | null>(null);
   const [deleteBranchName, setDeleteBranchName] = useState<string | null>(null);
 
+  // Leaving the page stops asking how a create, sync or merge is doing. go-svc still finishes it.
+  const waiting = useRef<AbortController | null>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    waiting.current = controller;
+    return () => controller.abort();
+  }, []);
+
   const branchesQuery = useQuery({
     queryKey: projectBranchesQueryKey(organizationSlug, projectId),
     enabled: !isProviderProject && !loading,
@@ -93,11 +101,12 @@ export function ProjectBranchesPageContent({
   const createBranch = useMutation({
     onMutate: createFailure.clear,
     mutationFn: () =>
-      client.projectBranch.createAndWait(organizationSlug, projectId, {
-        name,
-        title: title.trim() || null,
-        baseBranchName: copyFromBranchName,
-      }),
+      client.projectBranch.createAndWait(
+        organizationSlug,
+        projectId,
+        { name, title: title.trim() || null, baseBranchName: copyFromBranchName },
+        { signal: waiting.current?.signal },
+      ),
     onSuccess: async (body) => {
       setName("");
       setTitle("");
@@ -105,6 +114,10 @@ export function ProjectBranchesPageContent({
       done.show(intl.formatMessage(doneMarkMessages.created), body.branch.name);
     },
     onError: (error) => {
+      if (waiting.current?.signal.aborted) {
+        // Nothing failed. The list is read again when the person comes back.
+        return invalidate();
+      }
       const failed = intl.formatMessage(messages.createFailed);
       createFailure.show(failed, goSvcErrorMessage(error, failed));
     },
@@ -125,14 +138,20 @@ export function ProjectBranchesPageContent({
 
   const syncBranch = useMutation({
     mutationFn: (branchName: string) =>
-      client.projectBranch.syncAndWait(organizationSlug, projectId, branchName, {
-        strategy: "use_base",
-      }),
+      client.projectBranch.syncAndWait(
+        organizationSlug,
+        projectId,
+        branchName,
+        { strategy: "use_base" },
+        { signal: waiting.current?.signal },
+      ),
     onSuccess: async (body) => {
       setSyncBranchName(null);
       await invalidate();
       done.show(intl.formatMessage(messages.synced), body.branch.name);
     },
+    // The dialog shows a failure. A sync that was left goes on, so the list is read again later.
+    onError: () => (waiting.current?.signal.aborted ? invalidate() : undefined),
   });
 
   const deleteBranch = useMutation({
@@ -165,16 +184,22 @@ export function ProjectBranchesPageContent({
   const mergeBranchMutation = useMutation({
     onMutate: mergeFailure.clear,
     mutationFn: (branchName: string) =>
-      client.projectBranch.mergeAndWait(organizationSlug, projectId, branchName, {
-        strategy: mergeStrategy,
-        propagateRemovals,
-      }),
+      client.projectBranch.mergeAndWait(
+        organizationSlug,
+        projectId,
+        branchName,
+        { strategy: mergeStrategy, propagateRemovals },
+        { signal: waiting.current?.signal },
+      ),
     onSuccess: async (_body, mergedName) => {
       setMergeBranch(null);
       await invalidate();
       done.show(intl.formatMessage(messages.mergedBadge), mergedName);
     },
     onError: (error) => {
+      if (waiting.current?.signal.aborted) {
+        return invalidate();
+      }
       const failed = intl.formatMessage(messages.mergeFailed);
       mergeFailure.show(failed, goSvcErrorMessage(error, failed));
     },

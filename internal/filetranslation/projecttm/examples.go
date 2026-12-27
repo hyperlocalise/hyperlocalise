@@ -58,7 +58,7 @@ func SimilarTranslations(ctx context.Context, db DB, search ExampleSearch) ([][]
 	if err != nil {
 		return nil, fmt.Errorf("read memory penalties: %w", err)
 	}
-	queries, err := memorymatch.LoadWordQueries(ctx, db, search.Texts)
+	queries, err := memorymatch.LoadWordQueries(ctx, db, memoryIDs, search.Texts)
 	if err != nil {
 		return nil, fmt.Errorf("prepare memory search: %w", err)
 	}

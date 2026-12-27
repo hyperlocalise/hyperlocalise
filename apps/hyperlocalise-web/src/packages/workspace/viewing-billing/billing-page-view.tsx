@@ -332,7 +332,7 @@ export function BillingPageView({
           {offers.map((offer) => {
             const isCurrentPlan = offer.id === plan.id;
             return (
-              <Box key={offer.id} border="top" paddingY="1.5u">
+              <Box key={offer.id} border="top" paddingY="1.5u" data-testid="billing-plan-offer">
                 <Row spacing="2u" align="spaceBetween" alignY="center">
                   <Rows spacing="0.5u">
                     <Text size="small" weight="medium" tone="content">

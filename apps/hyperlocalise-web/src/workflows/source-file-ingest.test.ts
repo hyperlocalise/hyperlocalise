@@ -99,7 +99,7 @@ describe("sourceFileIngestWorkflow reconciliation", () => {
     expect(mocks.writeSourceIngestFileStep).toHaveBeenCalledWith(
       expect.anything(),
       "en.json",
-      "{}",
+      { id: "stored", organizationId: "org" },
       { sourceTextOnly: true },
     );
     expect(mocks.reconcileSourceFileTranslationKeysStep).toHaveBeenCalledWith({
@@ -110,6 +110,7 @@ describe("sourceFileIngestWorkflow reconciliation", () => {
       workflowRunId: "run",
       entries: [],
       sourcePath: "en.json",
+      storedFileId: "stored",
     });
     expect(mocks.dispatchSourceUploadAutomationsStep).toHaveBeenCalledOnce();
     expect(mocks.markSourceFileIngestStateStep).not.toHaveBeenCalled();
@@ -315,7 +316,7 @@ describe("sourceFileIngestWorkflow documents", () => {
     expect(mocks.parseHlEntriesStep).toHaveBeenCalledWith({});
     // Reconcile gets the source too, to move split-key translations onto sentence keys.
     expect(mocks.reconcileSourceFileTranslationKeysStep).toHaveBeenCalledWith(
-      expect.objectContaining({ sourcePath: "pages/home.html", sourceContent: "{}" }),
+      expect.objectContaining({ sourcePath: "pages/home.html", storedFileId: "stored" }),
     );
   });
 

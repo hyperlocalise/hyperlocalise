@@ -39,7 +39,8 @@ import {
 
 const logger = createLogger("source-format-translation-download");
 
-const RENDER_TIMEOUT_MS = 30_000;
+/** Large files take turns in go-svc, for up to 25 seconds. */
+const RENDER_TIMEOUT_MS = 65_000;
 const SPAN_SOURCE_PAGE_SIZE = 2_000;
 
 /** Key suffix of one sentence of a string that SRX segmentation split at ingest. */
@@ -57,8 +58,8 @@ const OWN_DOWNLOAD_FORMATS: ReadonlySet<SupportedTranslationFileFormat> = new Se
   "pdf",
 ]);
 
-/** go-svc's limit for the source file, the same as the project upload limit. */
-const RENDER_SOURCE_MAX_BYTES = 25 * 1024 * 1024;
+/** go-svc's limit for the source file, the same as the largest project upload. */
+const RENDER_SOURCE_MAX_BYTES = 50 * 1024 * 1024;
 
 /**
  * A file written in its own format, or `unavailable` when it could not be written (no

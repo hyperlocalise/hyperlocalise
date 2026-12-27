@@ -48,7 +48,7 @@ const PLANS = {
   enterprise: {
     name: "Enterprise",
     price: null,
-    features: GROWTH_FEATURES,
+    features: { ...GROWTH_FEATURES, automations: UNLIMITED },
   },
 };
 const NEW_CUSTOMER_PLAN = "growth";

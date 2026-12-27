@@ -229,7 +229,7 @@ func (api *editorCatAPI) searchConcordanceMemory(r *http.Request, actor editorCa
 	if err != nil || len(memories.ids) == 0 {
 		return []editorCatMemoryMatch{}, err
 	}
-	queries, err := memorymatch.LoadWordQueries(r.Context(), api.Pool, []string{sourceText})
+	queries, err := memorymatch.LoadWordQueries(r.Context(), api.Pool, memories.ids, []string{sourceText})
 	if err != nil {
 		return nil, err
 	}

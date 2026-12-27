@@ -163,4 +163,25 @@ describe("runOperation", () => {
     await rejected;
     expect(fetchMock).toHaveBeenCalledOnce();
   });
+
+  it("does not abort the request that starts the work", async () => {
+    const controller = new AbortController();
+    let respond!: (response: Response) => void;
+    const fetchMock = vi.fn().mockReturnValueOnce(
+      new Promise<Response>((resolve) => {
+        respond = resolve;
+      }),
+    );
+    const created = create(fetchMock, controller.signal);
+    const rejected = expect(created).rejects.toMatchObject({ name: "AbortError" });
+    await vi.advanceTimersByTimeAsync(0);
+    controller.abort();
+    expect((fetchMock.mock.calls[0]![1] as RequestInit).signal).toBeUndefined();
+
+    // The waiting ends at once, not when go-svc answers.
+    await rejected;
+    respond(answer(202, operation("queued"), "1"));
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
 });

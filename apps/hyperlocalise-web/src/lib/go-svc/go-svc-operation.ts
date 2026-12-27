@@ -31,7 +31,8 @@ const FAILED_READ_WAIT_MS = 5_000;
  * Starts an action that can take minutes, and waits until it has ended. go-svc may also answer when
  * the work is done, because it treats `Prefer` as a wish; that answer has the shape of `T` too.
  *
- * Aborting stops the waiting, not the action.
+ * Aborting stops the waiting, not the action. The request that starts it is therefore never aborted:
+ * go-svc may be doing the work inside it. Only its answer is no longer waited for.
  */
 export async function runOperation<T>(
   request: GoSvcRequest,
@@ -40,6 +41,7 @@ export async function runOperation<T>(
   body: unknown,
   { signal, ...options }: GoSvcRequestOptions = {},
 ): Promise<T> {
+  signal?.throwIfAborted();
   // The browser may lose the answer after the action started. The key makes the second request
   // return the same action.
   const headers = { Prefer: "respond-async", "Idempotency-Key": crypto.randomUUID() };
@@ -48,17 +50,17 @@ export async function runOperation<T>(
       method: "POST",
       body,
       headers,
-      signal,
       ...options,
     });
-    return { response, answer: await readAnswer(response, signal) };
+    return { response, answer: await readAnswer(response) };
   };
-  const started = await start().catch((error: unknown) => {
+  const starting = start().catch((error: unknown) => {
     if (error instanceof GoSvcClientError && error.code === "network_error") {
       return start();
     }
     throw error;
   });
+  const started = await unlessAborted(starting, signal);
   if (started.response.status !== 202) {
     return started.answer as T;
   }
@@ -121,6 +123,18 @@ function isPassing(error: unknown): boolean {
 function retryAfterMs(response: Response): number {
   const seconds = Number(response.headers.get("Retry-After"));
   return (seconds > 0 ? seconds : DEFAULT_WAIT_SECONDS) * 1_000;
+}
+
+/** Rejects as soon as `signal` aborts, and leaves the work itself alone. */
+function unlessAborted<T>(work: Promise<T>, signal?: AbortSignal): Promise<T> {
+  if (!signal) {
+    return work;
+  }
+  return new Promise((resolve, reject) => {
+    const stop = () => reject(signal.reason);
+    signal.addEventListener("abort", stop, { once: true });
+    work.then(resolve, reject).finally(() => signal.removeEventListener("abort", stop));
+  });
 }
 
 function wait(ms: number, signal?: AbortSignal): Promise<void> {

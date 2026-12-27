@@ -15,6 +15,7 @@ import { attachDatabasePool } from "@vercel/functions";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 
+import { hideValuesInQueryErrors } from "@/lib/database/hide-query-values";
 import { env } from "@/lib/env";
 import * as schema from "@/lib/database/schema";
 
@@ -30,6 +31,8 @@ const POOL_IDLE_TIMEOUT_MS = 5_000;
 const connectionString = env.DATABASE_POOLER_URL ?? env.DATABASE_URL;
 
 function createDatabase() {
+  hideValuesInQueryErrors();
+
   const pool = new Pool({
     connectionString,
     max: POOL_MAX_CONNECTIONS,
