@@ -19,7 +19,7 @@ import (
 // every translation instead takes seconds in a large project.
 //
 // The database marks a file, or one language of it, in the transaction that changes it (migration
-// 0372), and a mark is never trusted away: a read takes the marks, the stored rows and the strings
+// 0373), and a mark is never trusted away: a read takes the marks, the stored rows and the strings
 // from one snapshot, leaves out the stored rows that are marked, and counts those files and
 // languages again. So an answer is as exact as one counted from the translations. After the answer,
 // recountProgress stores the new counts and deletes the marks it counted.
@@ -231,7 +231,7 @@ func (api *projectAPI) readProgress(
 	}
 	var pending []nativeWordCount
 	var scope progressScope
-	// stored is false on a database without the tables of migration 0372. Everything is counted
+	// stored is false on a database without the tables of migration 0373. Everything is counted
 	// there, as before, so this service and the migration can go out in either order.
 	stored := true
 	read := func() error {

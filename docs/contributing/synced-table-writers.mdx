@@ -143,7 +143,7 @@ Every code path that writes a synced table today, and how it meets the rules. **
 
 ## Progress counts
 
-The same tables also mark which files and languages must be counted again for project and file progress (migration `0372`, `translation_progress_marks`). Writers do nothing for it. When you add a column that progress depends on, add it to `mark_translation_progress`. When you change which strings or translations count, raise `progressRulesVersion` in `apps/go-svc/translation-progress-counts.go`, so that every project is counted again.
+The same tables also mark which files and languages must be counted again for project and file progress (migration `0373`, `translation_progress_marks`). Writers do nothing for it. When you add a column that progress depends on, add it to `mark_translation_progress`. When you change which strings or translations count, raise `progressRulesVersion` in `apps/go-svc/translation-progress-counts.go`, so that every project is counted again.
 
 ### Branches (`internal/nativeproject/branches.go`)
 

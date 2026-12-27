@@ -69,4 +69,49 @@ describe("mergeContentEditorQueuePages", () => {
       wordCount: 7,
     });
   });
+
+  it("keeps the size of the last page that counted the list", () => {
+    const row = (id: string) => ({
+      externalStringId: id,
+      key: id,
+      sourceText: id,
+      context: null,
+      type: null,
+    });
+    const first = queuePage([row("1")], {
+      offset: 0,
+      limit: 1,
+      returnedCount: 1,
+      totalCount: 40,
+      hasMore: true,
+      wordCount: 7,
+    });
+    const second = queuePage([row("2")], {
+      offset: 1,
+      limit: 1,
+      returnedCount: 1,
+      totalCount: 3,
+      hasMore: true,
+      isTotalPartial: true,
+    });
+    expect(mergeContentEditorQueuePages([first, second])?.pagination).toMatchObject({
+      totalCount: 40,
+      wordCount: 7,
+      hasMore: true,
+    });
+
+    // Other people took rows out of the list since it was counted: its end shows how many are left.
+    const last = queuePage([row("3")], {
+      offset: 2,
+      limit: 1,
+      returnedCount: 1,
+      totalCount: 3,
+      hasMore: false,
+      isTotalPartial: true,
+    });
+    expect(mergeContentEditorQueuePages([first, second, last])?.pagination).toMatchObject({
+      totalCount: 3,
+      hasMore: false,
+    });
+  });
 });

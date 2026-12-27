@@ -2602,8 +2602,15 @@
     {
       "idx": 372,
       "version": "7",
-      "when": 1798318027324,
-      "tag": "0372_translation_progress_counts",
+      "when": 1798318788894,
+      "tag": "0372_operations",
+      "breakpoints": true
+    },
+    {
+      "idx": 373,
+      "version": "7",
+      "when": 1798341572475,
+      "tag": "0373_translation_progress_counts",
       "breakpoints": true
     }
   ]

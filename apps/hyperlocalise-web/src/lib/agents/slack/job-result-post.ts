@@ -23,7 +23,7 @@ import { addInteractionMessage } from "@/lib/conversations/interactions";
 import { db, schema } from "@/lib/database/client";
 import { env } from "@/lib/env";
 import { getStoredFileContent, getStoredFileForJobScope } from "@/lib/file-storage/records";
-import { storedFileAppUrl } from "@/lib/file-storage/stored-file-app-url";
+import { storedFileAppUrl } from "@/lib/file-storage/stored-file-app-path";
 import type { JobChangeEventRecord } from "@/lib/job-change-events/job-change-events-contract";
 import { createLogger } from "@/lib/log";
 import {

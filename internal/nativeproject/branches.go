@@ -1,7 +1,6 @@
 package nativeproject
 
 import (
-	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -108,6 +107,8 @@ type MergeChange struct {
 	// ConflictedTranslations changed on both sides, or on the source side of a key whose source
 	// text is in conflict; written only with use_branch.
 	ConflictedTranslations []MergeTranslation `json:"conflictedTranslations"`
+	// targetID is the target's string that a removal hides.
+	targetID string
 }
 
 // MergeTranslation is one locale on a merge change.
@@ -199,42 +200,77 @@ type CreateBranchInput struct {
 	BaseBranchName  *string
 	CreatedByUserID string
 	Clone           *bool
+	// BaseBranchID, when set, is the only branch to start from. Another one that took its name since
+	// is refused as branch_not_found.
+	BaseBranchID string
+	// BeforeCommit runs last in the transaction that makes the branch, so what it writes is saved
+	// with the branch or not at all. May be nil.
+	BeforeCommit BranchHook
+}
+
+// BranchHook gets the branch that a transaction made or merged into.
+type BranchHook func(ctx context.Context, tx pgx.Tx, branchID, branchName string) error
+
+func (hook BranchHook) run(ctx context.Context, tx pgx.Tx, branch branchRow) error {
+	if hook == nil {
+		return nil
+	}
+	return hook(ctx, tx, branch.ID, branch.Name)
+}
+
+// CheckCreateBranch reports why CreateBranch would refuse input, without making anything. It returns
+// the ID of the branch that the new one would start from.
+func CheckCreateBranch(ctx context.Context, db DB, input CreateBranchInput) (baseID string, err error) {
+	base, err := checkCreateBranch(ctx, db, input)
+	if err != nil {
+		return "", err
+	}
+	return base.ID, nil
+}
+
+// checkCreateBranch returns the branch that the new one starts from.
+func checkCreateBranch(ctx context.Context, db DB, input CreateBranchInput) (*branchRow, error) {
+	name := NormalizeBranchName(input.Name)
+	if !ValidBranchName(name) {
+		return nil, branchErr("invalid_branch_name")
+	}
+	if input.BaseBranchName != nil && strings.TrimSpace(*input.BaseBranchName) != "" && !ValidBranchName(*input.BaseBranchName) {
+		return nil, branchErr("invalid_branch_name")
+	}
+	if err := validateBranchTitle(trimmedTitle(input.Title)); err != nil {
+		return nil, err
+	}
+	taken, err := findActiveByName(ctx, db, input.ProjectID, name)
+	if err != nil {
+		return nil, err
+	}
+	if taken != nil {
+		return nil, branchErr("branch_name_taken")
+	}
+	// Files and strings belong to a branch by name, so the new branch would take over what a merged
+	// branch of that name kept.
+	if kept, err := branchHasContent(ctx, db, input.ProjectID, name); err != nil {
+		return nil, err
+	} else if kept {
+		return nil, branchErr("branch_name_taken")
+	}
+	base, err := resolveBaseBranch(ctx, db, input.ProjectID, input.BaseBranchName)
+	if err != nil {
+		return nil, err
+	}
+	if base == nil || (input.BaseBranchID != "" && input.BaseBranchID != base.ID) {
+		return nil, branchErr("branch_not_found")
+	}
+	return base, nil
 }
 
 // CreateBranch clones an active branch. clone defaults to true.
 func CreateBranch(ctx context.Context, pool Pool, input CreateBranchInput) (BranchRecord, error) {
-	name := NormalizeBranchName(input.Name)
-	if !ValidBranchName(name) {
-		return BranchRecord{}, branchErr("invalid_branch_name")
-	}
-	if input.BaseBranchName != nil && strings.TrimSpace(*input.BaseBranchName) != "" && !ValidBranchName(*input.BaseBranchName) {
-		return BranchRecord{}, branchErr("invalid_branch_name")
-	}
-	title := trimmedTitle(input.Title)
-	if err := validateBranchTitle(title); err != nil {
-		return BranchRecord{}, err
-	}
-	taken, err := findActiveByName(ctx, pool, input.ProjectID, name)
+	base, err := checkCreateBranch(ctx, pool, input)
 	if err != nil {
 		return BranchRecord{}, err
 	}
-	if taken != nil {
-		return BranchRecord{}, branchErr("branch_name_taken")
-	}
-	// Files and strings belong to a branch by name, so the new branch would take over what a merged
-	// branch of that name kept.
-	if kept, err := branchHasContent(ctx, pool, input.ProjectID, name); err != nil {
-		return BranchRecord{}, err
-	} else if kept {
-		return BranchRecord{}, branchErr("branch_name_taken")
-	}
-	base, err := resolveBaseBranch(ctx, pool, input.ProjectID, input.BaseBranchName)
-	if err != nil {
-		return BranchRecord{}, err
-	}
-	if base == nil {
-		return BranchRecord{}, branchErr("branch_not_found")
-	}
+	name, title := NormalizeBranchName(input.Name), trimmedTitle(input.Title)
 	tx, err := pool.Begin(ctx)
 	if err != nil {
 		return BranchRecord{}, err
@@ -260,6 +296,9 @@ func CreateBranch(ctx context.Context, pool Pool, input CreateBranchInput) (Bran
 		}
 	}
 	if err := recordClonedKeys(ctx, tx, input.ProjectID, created.ID, name, base.Name); err != nil {
+		return BranchRecord{}, err
+	}
+	if err := input.BeforeCommit.run(ctx, tx, created); err != nil {
 		return BranchRecord{}, err
 	}
 	if err := tx.Commit(ctx); err != nil {
@@ -372,7 +411,11 @@ func PreviewMerge(ctx context.Context, db DB, projectID, sourceName string, targ
 	if err != nil {
 		return nil, err
 	}
-	return diffBranchKeys(ctx, db, projectID, source.Name, target.Name, mergeBaseSide(source, target), *source)
+	comparison, err := compareBranches(ctx, db, projectID, source, target)
+	if err != nil {
+		return nil, err
+	}
+	return comparison.preview(ctx, db)
 }
 
 // mergeBaseSide: a branch's recorded base is what it shares with its parent, so it holds only
@@ -396,13 +439,49 @@ type MergeBranchInput struct {
 	// ActorUserID is recorded on the revisions and sync changes the merge writes; empty records
 	// the system.
 	ActorUserID string
+	// SourceID and TargetID, when set, are the only branches to merge. Another one that took a name
+	// since is refused as branch_not_found.
+	SourceID, TargetID string
+	// BeforeCommit runs last in the transaction that merges, with the target. What it writes is
+	// saved with the merge or not at all. It runs again when the merge starts over. May be nil.
+	BeforeCommit BranchHook
+}
+
+// CheckMergeBranch reports why MergeBranch would refuse input, without merging anything. It returns
+// the IDs of the branches that would be merged.
+func CheckMergeBranch(ctx context.Context, db DB, input MergeBranchInput) (sourceID, targetID string, err error) {
+	if err := validateOptionalBranchName(input.TargetName); err != nil {
+		return "", "", err
+	}
+	source, target, err := checkMergeBranch(ctx, db, input)
+	if err != nil {
+		return "", "", err
+	}
+	return source.ID, target.ID, nil
+}
+
+func checkMergeBranch(ctx context.Context, db DB, input MergeBranchInput) (source, target *branchRow, err error) {
+	source, target, err = mergePair(ctx, db, input.ProjectID, input.SourceName, input.TargetName)
+	if err != nil {
+		return nil, nil, err
+	}
+	if (input.SourceID != "" && input.SourceID != source.ID) || (input.TargetID != "" && input.TargetID != target.ID) {
+		return nil, nil, branchErr("branch_not_found")
+	}
+	if child, err := hasActiveChild(ctx, db, source.ID); err != nil {
+		return nil, nil, err
+	} else if child {
+		return nil, nil, branchErr("has_child_branches")
+	}
+	return source, target, nil
 }
 
 // MergeBranch copies accepted changes onto the parent and marks the source merged.
 // deleteAfter defaults to true, which removes the source branch's files and keys after moving
 // their history (revisions, comments and issue links) onto the matching strings of the target. The source
 // branch's screenshots always move to the target. It returns the screenshot images a merge
-// replaced, which the caller deletes from object storage.
+// replaced, which the caller deletes from object storage, also when there is an error: the merge may
+// be saved when only the read after it failed.
 //
 // A string that somebody saves while the merge runs makes it start over, so that the save is
 // compared too. After a few tries it returns branch_busy, and nothing is merged.
@@ -421,24 +500,14 @@ func MergeBranch(ctx context.Context, pool Pool, input MergeBranchInput) (Branch
 }
 
 func mergeBranchOnce(ctx context.Context, pool Pool, input MergeBranchInput) (BranchRecord, []ScreenshotObject, error) {
-	source, target, err := mergePair(ctx, pool, input.ProjectID, input.SourceName, input.TargetName)
+	source, target, err := checkMergeBranch(ctx, pool, input)
 	if err != nil {
 		return BranchRecord{}, nil, err
 	}
-	if child, err := hasActiveChild(ctx, pool, source.ID); err != nil {
-		return BranchRecord{}, nil, err
-	} else if child {
-		return BranchRecord{}, nil, branchErr("has_child_branches")
-	}
-	sourceKeys, err := loadKeySnapshots(ctx, pool, input.ProjectID, source.Name)
+	comparison, err := compareBranches(ctx, pool, input.ProjectID, source, target)
 	if err != nil {
 		return BranchRecord{}, nil, err
 	}
-	targetKeys, err := loadKeySnapshots(ctx, pool, input.ProjectID, target.Name)
-	if err != nil {
-		return BranchRecord{}, nil, err
-	}
-	changes := diffKeySnapshots(sourceKeys, targetKeys, mergeBaseSide(source, target), *source, nil)
 	tx, err := pool.Begin(ctx)
 	if err != nil {
 		return BranchRecord{}, nil, err
@@ -447,21 +516,11 @@ func mergeBranchOnce(ctx context.Context, pool Pool, input MergeBranchInput) (Br
 	if err := synctag.Tag(ctx, tx, synctag.UserOrSystem(input.ActorUserID)); err != nil {
 		return BranchRecord{}, nil, err
 	}
-	synced, err := loadSyncedKeys(ctx, tx, *source)
+	synced, err := mergeComparedKeys(ctx, tx, input, source, target, comparison)
 	if err != nil {
 		return BranchRecord{}, nil, err
 	}
-	if err := applyBranchChanges(ctx, tx, source.OrganizationID, input.ProjectID, source.Name, target.Name, changes, input.Strategy, applyOptions{
-		baseSide:          mergeBaseSide(source, target),
-		baseSettings:      synced.settings,
-		sourceKeys:        sourceKeys,
-		targetKeys:        targetKeys,
-		propagateRemovals: input.PropagateRemovals,
-		actorUserID:       input.ActorUserID,
-	}); err != nil {
-		return BranchRecord{}, nil, err
-	}
-	if err := lockUnchangedBranch(ctx, tx, input.ProjectID, source.Name, sourceKeys); err != nil {
+	if err := lockUnchangedBranch(ctx, tx, input.ProjectID, source.Name, comparison.from); err != nil {
 		return BranchRecord{}, nil, err
 	}
 	if err := copyAddedFiles(ctx, tx, source, target.Name); err != nil {
@@ -500,21 +559,63 @@ func mergeBranchOnce(ctx context.Context, pool Pool, input MergeBranchInput) (Br
 			return BranchRecord{}, nil, err
 		}
 	}
+	if err := input.BeforeCommit.run(ctx, tx, *target); err != nil {
+		return BranchRecord{}, nil, err
+	}
 	if err := tx.Commit(ctx); err != nil {
 		return BranchRecord{}, nil, err
 	}
+	// The merge is saved, so the images are returned whatever happens now.
 	refreshed, err := findByID(ctx, pool, target.ID)
 	if err != nil {
-		return BranchRecord{}, nil, err
+		return BranchRecord{}, removed, err
 	}
 	if refreshed == nil {
-		return BranchRecord{}, nil, branchErr("branch_not_found")
+		return BranchRecord{}, removed, branchErr("branch_not_found")
 	}
 	record, err := recordWithCounts(ctx, pool, input.ProjectID, *refreshed)
 	if err != nil {
-		return BranchRecord{}, nil, err
+		return BranchRecord{}, removed, err
 	}
 	return record, removed, nil
+}
+
+// mergeComparedKeys writes the strings that differ onto the target, a batch at a time.
+func mergeComparedKeys(ctx context.Context, tx pgx.Tx, input MergeBranchInput, source, target *branchRow, comparison branchComparison) (syncedKeys, error) {
+	synced, usable, err := findSyncedKeys(ctx, tx, *source)
+	if err != nil {
+		return syncedKeys{}, err
+	}
+	applier := newBranchApplier(tx, source.OrganizationID, input.ProjectID, source.Name, target.Name, input.Strategy, applyOptions{
+		baseSide:          comparison.baseSide,
+		propagateRemovals: input.PropagateRemovals,
+		actorUserID:       input.ActorUserID,
+	})
+	for batch := range comparison.batches(branchApplyGroup, input.PropagateRemovals) {
+		sourceKeys, targetKeys, err := comparison.loadComparedKeys(ctx, tx, batch)
+		if err != nil {
+			return syncedKeys{}, err
+		}
+		changes := comparison.changes(sourceKeys, targetKeys, nil)
+		if usable && comparison.baseSide == branchBaseOnFrom {
+			ids := make([]string, len(targetKeys))
+			for i, key := range targetKeys {
+				ids[i] = key.id
+			}
+			if applier.opts.baseSettings, err = loadSyncedSettings(ctx, tx, `branch_id = $1 and parent_key_id = any($2::uuid[])`, source.ID, ids); err != nil {
+				return syncedKeys{}, err
+			}
+		}
+		if err := applier.applyChanges(ctx, changes, sourceKeys, targetKeys); err != nil {
+			return syncedKeys{}, err
+		}
+	}
+	// The strings' places are read now. A place that changed since the branches were compared makes
+	// the merge start over, as any other change on the source branch does.
+	return synced, applier.placeAdded(ctx, func(path string) ([]positionedKey, error) {
+		keys, _, err := loadPositionedKeys(ctx, tx, input.ProjectID, source.Name, path)
+		return keys, err
+	})
 }
 
 // SyncBranch brings the parent's changes since the last sync (or the branch point) into the
@@ -549,23 +650,10 @@ func syncBranchOnce(ctx context.Context, pool Pool, projectID, name, strategy st
 	if base == nil || base.Status != "active" {
 		return BranchRecord{}, branchErr("branch_not_found")
 	}
-	// The parent is read once. An import or an edit that commits there while the sync runs is left
-	// for the next sync: what the sync writes, the bases it records and the keys it marks as
-	// received all come from this one read.
-	parentKeys, err := loadKeySnapshots(ctx, pool, projectID, base.Name)
+	comparison, err := compareForSync(ctx, pool, projectID, base, branch)
 	if err != nil {
 		return BranchRecord{}, err
 	}
-	branchKeys, err := loadKeySnapshots(ctx, pool, projectID, branch.Name)
-	if err != nil {
-		return BranchRecord{}, err
-	}
-	synced, err := loadSyncedKeys(ctx, pool, *branch)
-	if err != nil {
-		return BranchRecord{}, err
-	}
-	changes := diffKeySnapshots(parentKeys, branchKeys, branchBaseOnTo, *branch, synced.settings)
-	written := map[string]bool{}
 	tx, err := pool.Begin(ctx)
 	if err != nil {
 		return BranchRecord{}, err
@@ -575,20 +663,7 @@ func syncBranchOnce(ctx context.Context, pool Pool, projectID, name, strategy st
 	if err := synctag.Tag(ctx, tx, synctag.UserOrSystem("")); err != nil {
 		return BranchRecord{}, err
 	}
-	if err := applyBranchChanges(ctx, tx, branch.OrganizationID, projectID, base.Name, branch.Name, changes, strategy, applyOptions{
-		baseSide:     branchBaseOnTo,
-		baseSettings: synced.settings,
-		written:      written,
-		sourceKeys:   parentKeys,
-		targetKeys:   branchKeys,
-		keepHidden:   true,
-	}); err != nil {
-		return BranchRecord{}, err
-	}
-	if err := rebaseBranch(ctx, tx, projectID, branch.Name, parentKeys, branchKeys); err != nil {
-		return BranchRecord{}, err
-	}
-	if err := synced.record(ctx, tx, branch.ID, parentKeys, branchKeys, written); err != nil {
+	if err := comparison.apply(ctx, tx, projectID, base, branch, strategy); err != nil {
 		return BranchRecord{}, err
 	}
 	if _, err := tx.Exec(ctx, `
@@ -938,17 +1013,23 @@ func (k keySnapshot) translation(locale string) *translationSnapshot {
 	return nil
 }
 
-// loadKeySnapshots reads a branch's keys with their translations in one statement. Two would each
-// see their own moment, and an edit committing between them would pair the earlier source text with
-// the later translation.
-func loadKeySnapshots(ctx context.Context, db DB, projectID, branchName string) ([]keySnapshot, error) {
+// loadKeySnapshotsByID reads the strings with the ids, in their order.
+func loadKeySnapshotsByID(ctx context.Context, db DB, ids [][16]byte) ([]keySnapshot, error) {
+	return queryKeySnapshots(ctx, db, `unnest($1::uuid[]) with ordinality as wanted(id, place)
+		join project_translation_keys k on k.id = wanted.id`, `order by wanted.place`, ids)
+}
+
+// queryKeySnapshots reads the strings k that from gives, with rest after it in the statement. It reads
+// strings and translations in one statement. Two would each see their own moment, and an edit
+// committing between them would pair the earlier source text with the later translation.
+func queryKeySnapshots(ctx context.Context, db DB, from, rest string, args ...any) ([]keySnapshot, error) {
 	rows, err := db.Query(ctx, `
 		select k.id, k.key, k.source_text, k.context, k.type, k.max_length, k.tags, k.is_hidden, f.source_path,
 			k.created_at, k.updated_at, k.branch_base_source_text, k.plural_category, k.plural_target_only,
 			k.imported_source_text, k.design_url, k.hidden_by_sync_at, k.context_edited_at,
 			k.metadata::text, k.inline_tags::text, k.position, k.source_approved_at, k.source_approved_by_user_id::text,
 			coalesce(translations.list, '[]'), `+keyStampSQL+`
-		from project_translation_keys k
+		from `+from+`
 		cross join lateral (
 			select `+translationStampSQL+` as stamp, json_agg(json_build_object(
 				'locale', t.target_locale, 'text', t.text, 'status', t.status, 'provenance', t.provenance,
@@ -959,7 +1040,7 @@ func loadKeySnapshots(ctx context.Context, db DB, projectID, branchName string) 
 			where t.translation_key_id = k.id
 		) translations
 		left join repository_source_files f on f.id = k.repository_source_file_id
-		where k.project_id = $1 and k.branch_name = $2`, projectID, branchName)
+		`+rest, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -993,7 +1074,7 @@ func loadKeySnapshots(ctx context.Context, db DB, projectID, branchName string) 
 	return keys, rows.Err()
 }
 
-// translationRow is one translation in the JSON that loadKeySnapshots reads.
+// translationRow is one translation in the JSON that queryKeySnapshots reads.
 type translationRow struct {
 	Locale           string     `json:"locale"`
 	Text             string     `json:"text"`
@@ -1080,24 +1161,15 @@ func keyChangedSinceBase(key keySnapshot) bool {
 	return false
 }
 
-// diffBranchKeys lists what copying fromBranch onto toBranch would write, comparing each value
-// with its base (see DecideBranchValue). branch is the version branch of the pair; its cut
-// stands in for the base where none was recorded.
-func diffBranchKeys(ctx context.Context, db DB, projectID, fromBranch, toBranch string, baseSide branchBaseSide, branch branchRow) ([]MergeChange, error) {
-	fromKeys, err := loadKeySnapshots(ctx, db, projectID, fromBranch)
-	if err != nil {
-		return nil, err
-	}
-	toKeys, err := loadKeySnapshots(ctx, db, projectID, toBranch)
-	if err != nil {
-		return nil, err
-	}
-	return diffKeySnapshots(fromKeys, toKeys, baseSide, branch, nil), nil
-}
-
-// diffKeySnapshots is diffBranchKeys on keys already read. received holds the parent keys
-// the branch received, for a sync; nil when that is not known.
-func diffKeySnapshots(fromKeys, toKeys []keySnapshot, baseSide branchBaseSide, branch branchRow, received map[string]*branchSettings) []MergeChange {
+// diffKeySnapshots lists what copying one branch's keys onto another's would write, comparing each
+// value with its base (see DecideBranchValue). branch is the version branch of the pair; its cut
+// stands in for the base where none was recorded. received holds the parent keys the branch
+// received, for a sync; nil when that is not known.
+//
+// The keys can be a part of the branches: any fromKeys, with all toKeys of the same path and key, and
+// any other toKeys that no key of the from branch matches. recordedBase reports whether any key at all
+// of the side that holds the bases has one.
+func diffKeySnapshots(fromKeys, toKeys []keySnapshot, baseSide branchBaseSide, branch branchRow, recordedBase bool, received map[string]*branchSettings) []MergeChange {
 	cut := branchCut(branch)
 	toByID := map[string]keySnapshot{}
 	for _, key := range toKeys {
@@ -1106,25 +1178,15 @@ func diffKeySnapshots(fromKeys, toKeys []keySnapshot, baseSide branchBaseSide, b
 	fromIDs := map[string]bool{}
 	// Keys the branch had from its parent and an upload to the branch removed.
 	removedIDs := map[string]bool{}
-	branchRecordedBase := false
 	// A sync reads the base from the branch (the receiving side); a branch made without cloning,
 	// or before bases were recorded, has none, and every parent key it lacks is new to it.
 	// A sync brings in every parent key and moves the cut, so after one a missing key is a removed
 	// one even when the branch has no key left to hold a base.
-	toRecordedBase := baseSide == branchBaseOnTo && branch.LastSyncedAt != nil
-	for _, key := range toKeys {
-		if key.baseSourceText != nil {
-			toRecordedBase = true
-			break
-		}
-	}
+	toRecordedBase := baseSide == branchBaseOnTo && (branch.LastSyncedAt != nil || recordedBase)
 	changes := []MergeChange{}
 	for _, from := range fromKeys {
 		identity := keyIdentity(from.sourcePath, from.key)
 		fromIDs[identity] = true
-		if baseSide == branchBaseOnFrom && from.baseSourceText != nil {
-			branchRecordedBase = true
-		}
 		to, ok := toByID[identity]
 		if from.removedByUpload() && (baseSide != branchBaseOnTo || !ok) {
 			// One hidden before the branch point was removed on the parent, not here.
@@ -1201,7 +1263,7 @@ func diffKeySnapshots(fromKeys, toKeys []keySnapshot, baseSide branchBaseSide, b
 	}
 	// Keys the branch removed: only a branch that recorded its base can tell a removal from a
 	// key it never had.
-	if baseSide == branchBaseOnFrom && branchRecordedBase {
+	if baseSide == branchBaseOnFrom && recordedBase {
 		for _, to := range toKeys {
 			identity := keyIdentity(to.sourcePath, to.key)
 			if to.isHidden {
@@ -1214,6 +1276,7 @@ func diffKeySnapshots(fromKeys, toKeys []keySnapshot, baseSide branchBaseSide, b
 			changes = append(changes, MergeChange{
 				Kind: "removed", SourcePath: to.sourcePath, Key: to.key, SourceText: to.sourceText,
 				TargetSourceText: &targetText, Translations: []MergeTranslation{}, ConflictedTranslations: []MergeTranslation{},
+				targetID: to.id,
 			})
 		}
 	}
@@ -1401,7 +1464,7 @@ func placeAddedKeys(ctx context.Context, db DB, projectID, targetBranch, path st
 	for i, key := range moved {
 		ids[i], positions[i] = key.id, key.position
 	}
-	// A new place is not an edit, so updated_at stays: diffBranchKeys compares it with the cut.
+	// A new place is not an edit, so updated_at stays: diffKeySnapshots compares it with the cut.
 	if _, err := db.Exec(ctx, `
 		update project_translation_keys k
 		set position = placed.position
@@ -1410,20 +1473,6 @@ func placeAddedKeys(ctx context.Context, db DB, projectID, targetBranch, path st
 		return fmt.Errorf("place added branch keys: %w", err)
 	}
 	return nil
-}
-
-// positionedSnapshots returns the strings of a file that have a place, in order, as they were read.
-func positionedSnapshots(snapshots []keySnapshot, path string) []positionedKey {
-	keys := []positionedKey{}
-	for _, snap := range snapshots {
-		if snap.position != nil && snap.sourcePath != nil && *snap.sourcePath == path {
-			keys = append(keys, positionedKey{id: snap.id, key: snap.key, position: *snap.position})
-		}
-	}
-	slices.SortFunc(keys, func(a, b positionedKey) int {
-		return cmp.Or(cmp.Compare(a.position, b.position), cmp.Compare(a.key, b.key), cmp.Compare(a.id, b.id))
-	})
-	return keys
 }
 
 // loadPositionedKeys returns the strings of a file on a branch that have a place, in order, and
@@ -1506,7 +1555,7 @@ func positionsWithAdded(source, target []positionedKey, added map[string]string)
 // branchKeyPairs pairs strings of two branches that have the same file path and key: from[i] is the
 // id on one branch and to[i] the id on the other.
 type branchKeyPairs struct {
-	from, to []string
+	from, to [][16]byte
 }
 
 // branchKeyPairsSQL is the pairs given as the parameters $1 and $2.
@@ -1517,7 +1566,7 @@ const branchKeyPairsSQL = `select * from unnest($1::uuid[], $2::uuid[]) as pair(
 // branch with every string of the other. That takes minutes on a large project.
 func loadBranchKeyPairs(ctx context.Context, db DB, projectID, fromName, toName string) (branchKeyPairs, error) {
 	rows, err := db.Query(ctx, `
-		select k.id::text, k.branch_name = $3, f.source_path, k.key
+		select k.id, k.branch_name = $3, f.source_path, k.key
 		from project_translation_keys k
 		left join repository_source_files f on f.id = k.repository_source_file_id
 		where k.project_id = $1 and k.branch_name in ($2, $3)`, projectID, fromName, toName)
@@ -1525,117 +1574,43 @@ func loadBranchKeyPairs(ctx context.Context, db DB, projectID, fromName, toName 
 		return branchKeyPairs{}, fmt.Errorf("pair branch keys: %w", err)
 	}
 	defer rows.Close()
-	type stringOnBranch struct{ id, identity string }
-	from := []stringOnBranch{}
-	to := map[string][]string{}
+	// Both branches can be large, so this holds no text.
+	type stringOnBranch struct{ id, identity [16]byte }
+	from, to := []stringOnBranch{}, []stringOnBranch{}
 	for rows.Next() {
-		var id, key string
+		var key string
 		var onTo bool
 		var path *string
-		if err := rows.Scan(&id, &onTo, &path, &key); err != nil {
+		var found stringOnBranch
+		if err := rows.Scan(&found.id, &onTo, &path, &key); err != nil {
 			return branchKeyPairs{}, fmt.Errorf("pair branch keys: %w", err)
 		}
-		identity := keyIdentity(path, key)
+		found.identity = identityDigest(path, key)
 		if onTo {
-			to[identity] = append(to[identity], id)
+			to = append(to, found)
 		} else {
-			from = append(from, stringOnBranch{id: id, identity: identity})
+			from = append(from, found)
 		}
 	}
 	if err := rows.Err(); err != nil {
 		return branchKeyPairs{}, fmt.Errorf("pair branch keys: %w", err)
 	}
-	pairs := branchKeyPairs{from: []string{}, to: []string{}}
+	slices.SortFunc(to, func(a, b stringOnBranch) int { return slices.Compare(a.identity[:], b.identity[:]) })
+	pairs := branchKeyPairs{from: make([][16]byte, 0, len(from)), to: make([][16]byte, 0, len(from))}
 	for _, key := range from {
+		first, _ := slices.BinarySearchFunc(to, key.identity, func(other stringOnBranch, identity [16]byte) int {
+			return slices.Compare(other.identity[:], identity[:])
+		})
 		// Strings in no file can share a key.
-		for _, id := range to[key.identity] {
+		for _, other := range to[first:] {
+			if other.identity != key.identity {
+				break
+			}
 			pairs.from = append(pairs.from, key.id)
-			pairs.to = append(pairs.to, id)
+			pairs.to = append(pairs.to, other.id)
 		}
 	}
 	return pairs, nil
-}
-
-// rebaseBranch records the parent's values as the branch's base after a sync, so the next merge or
-// sync compares against what both sides now share. parentKeys are the values the sync copied, not
-// the parent's current ones: a change the parent made since would otherwise read as already synced,
-// and the branch's older value as a change to merge over it. branchKeys are the branch's keys before
-// the sync; only bases that differ are written.
-//
-// A locked translation the branch did not change keeps its base: the sync skipped the parent's
-// newer one, and taking that as the base would make the old text look like the branch's own change.
-func rebaseBranch(ctx context.Context, db DB, projectID, branchName string, parentKeys, branchKeys []keySnapshot) error {
-	before := make(map[string]keySnapshot, len(branchKeys))
-	for _, key := range branchKeys {
-		before[keyIdentity(key.sourcePath, key.key)] = key
-	}
-	var keyPaths, textPaths []*string
-	var keys, sourceTexts, textKeys, locales []string
-	var texts, statuses []*string
-	addText := func(key keySnapshot, locale string, text, status *string) {
-		textPaths = append(textPaths, key.sourcePath)
-		textKeys = append(textKeys, key.key)
-		locales = append(locales, locale)
-		texts = append(texts, text)
-		statuses = append(statuses, status)
-	}
-	for _, parent := range parentKeys {
-		branch := before[keyIdentity(parent.sourcePath, parent.key)]
-		if branch.baseSourceText == nil || *branch.baseSourceText != parent.sourceText {
-			keyPaths = append(keyPaths, parent.sourcePath)
-			keys = append(keys, parent.key)
-			sourceTexts = append(sourceTexts, parent.sourceText)
-		}
-		for _, t := range parent.translations {
-			held := branch.translation(t.locale)
-			if held == nil || held.baseText == nil || *held.baseText != t.text ||
-				held.baseStatus == nil || *held.baseStatus != t.status {
-				addText(parent, t.locale, &t.text, &t.status)
-			}
-		}
-		// The parent has no translation here, so there is none to share.
-		for _, held := range branch.translations {
-			if held.baseText != nil && parent.translation(held.locale) == nil {
-				addText(parent, held.locale, nil, nil)
-			}
-		}
-	}
-	if len(keys) > 0 {
-		if _, err := db.Exec(ctx, `
-			update project_translation_keys bk
-			set branch_base_source_text = v.source_text
-			from unnest($3::text[], $4::text[], $5::text[]) as v(source_path, key, source_text)
-			where bk.project_id = $1 and bk.branch_name = $2 and bk.key = v.key
-				and (select f.source_path from repository_source_files f where f.id = bk.repository_source_file_id)
-					is not distinct from v.source_path`,
-			projectID, branchName, keyPaths, keys, sourceTexts); err != nil {
-			return fmt.Errorf("rebase branch keys: %w", err)
-		}
-	}
-	if len(textKeys) > 0 {
-		if _, err := db.Exec(ctx, `
-			update project_translations bt
-			set branch_base_text = v.text, branch_base_status = v.status::project_translation_status
-			from unnest($3::text[], $4::text[], $5::text[], $6::text[], $7::text[])
-				as v(source_path, key, locale, text, status)
-			join project_translation_keys bk on bk.project_id = $1 and bk.branch_name = $2 and bk.key = v.key
-			left join repository_source_files f on f.id = bk.repository_source_file_id
-			where bt.translation_key_id = bk.id and bt.target_locale = v.locale
-				and f.source_path is not distinct from v.source_path
-				and not (
-					bt.branch_base_text is not distinct from bt.text
-					and bt.branch_base_status is not distinct from bt.status
-					and exists (
-						select 1 from project_cat_segment_locks l
-						where l.organization_id = bt.organization_id and l.project_id = bt.project_id
-							and l.external_string_id = bt.translation_key_id::text and l.target_locale = bt.target_locale
-					)
-				)`,
-			projectID, branchName, textPaths, textKeys, locales, texts, statuses); err != nil {
-			return fmt.Errorf("rebase branch translations: %w", err)
-		}
-	}
-	return nil
 }
 
 // moveBranchHistory moves a merged branch's revisions, comments, issue links and activity onto the

@@ -90,6 +90,8 @@ func TestCORSMiddleware(t *testing.T) {
 	require.Contains(t, preflightRec.Header().Get("Access-Control-Allow-Headers"), "Authorization")
 	require.Contains(t, preflightRec.Header().Get("Access-Control-Allow-Headers"), "X-Iris-Thread-Id")
 	require.Contains(t, preflightRec.Header().Get("Access-Control-Allow-Headers"), "X-Iris-Thread-Title")
+	require.Contains(t, preflightRec.Header().Get("Access-Control-Allow-Headers"), "Idempotency-Key")
+	require.Contains(t, preflightRec.Header().Get("Access-Control-Allow-Headers"), "Prefer")
 	require.Equal(t, "Origin", preflightRec.Header().Get("Vary"))
 	require.Equal(t, "7200", preflightRec.Header().Get("Access-Control-Max-Age"))
 
@@ -108,6 +110,7 @@ func TestCORSMiddleware(t *testing.T) {
 	require.Equal(t, "https://hyperlocalize.com", getRec.Header().Get("Access-Control-Allow-Origin"))
 	require.Contains(t, getRec.Header().Get("Access-Control-Expose-Headers"), "X-Export-Extension")
 	require.Contains(t, getRec.Header().Get("Access-Control-Expose-Headers"), "Idempotent-Replayed")
+	require.Contains(t, getRec.Header().Get("Access-Control-Expose-Headers"), "Location, Retry-After")
 
 	t.Setenv("GO_SVC_CORS_ORIGINS", "https://preview.example:443")
 	preview := httptest.NewRequest(http.MethodOptions, "http://api.hyperlocalise.com/v1/orgs/acme/teams", nil)
