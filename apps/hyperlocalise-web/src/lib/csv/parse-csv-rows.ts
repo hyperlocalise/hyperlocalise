@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-export function parseCsvRows(content: string): string[][] {
+export function parseCsvRows(content: string, delimiter: "," | "\t" | ";" = ","): string[][] {
   const rows: string[][] = [];
   let row: string[] = [];
   let cell = "";
@@ -29,7 +29,7 @@ export function parseCsvRows(content: string): string[][] {
       quoted = !quoted;
       continue;
     }
-    if (char === "," && !quoted) {
+    if (char === delimiter && !quoted) {
       row.push(cell.trim());
       cell = "";
       continue;

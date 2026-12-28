@@ -125,6 +125,7 @@ const reviewOfManager = {
   onBulkUnlock: fn(),
   onSetLocked: fn(),
   onEditKeyTags: fn(),
+  onEditKeyLimits: fn(),
   onCreateKeyTask: fn(),
 };
 
@@ -162,6 +163,23 @@ export const ManageFromTheButton: Story = {
       ["seg-02"],
       expect.any(Function),
     );
+  },
+};
+
+/** Right-clicking a ticked string sets one character limit on all of them. */
+export const LimitForSeveralStrings: Story = {
+  args: RightClickOnString.args,
+  play: async ({ canvas, userEvent: user }) => {
+    await user.click(await canvas.findByRole("button", { name: "Select" }));
+    await user.click(await canvas.findByRole("button", { name: /^Select all loaded/ }));
+    await user.pointer({
+      keys: "[MouseRight]",
+      target: await canvas.findByText(/ready for localization/),
+    });
+    await user.click(await screen.findByRole("menuitem", { name: /^Character limit…/ }));
+    await waitFor(() => expect(reviewOfManager.onEditKeyLimits).toHaveBeenCalled());
+    const [ids] = reviewOfManager.onEditKeyLimits.mock.lastCall!;
+    await expect(ids.length).toBeGreaterThan(1);
   },
 };
 

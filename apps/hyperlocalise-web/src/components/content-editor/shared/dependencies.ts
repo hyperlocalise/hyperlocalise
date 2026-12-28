@@ -167,6 +167,8 @@ export interface ContentEditorWorkspaceReview {
   onCreateKeyTask?: (segmentIds: string[], onSaved: () => void) => void;
   /** Opens the tag dialog for the ticked strings (native projects). */
   onEditKeyTags?: (segmentIds: string[], onSaved: () => void) => void;
+  /** Opens the character limit dialog for the ticked strings (native projects). */
+  onEditKeyLimits?: (segmentIds: string[], onSaved: () => void) => void;
 }
 
 export type ContentEditorStringScreenshots = {

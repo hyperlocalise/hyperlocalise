@@ -26,6 +26,12 @@ export const contentEditorRowContextMenuMessages = defineMessages({
     id: "sHYpkOnV7h",
     description: "Right-click menu item that opens the string to translate it",
   },
+  openInLanguage: {
+    defaultMessage: "Open in {language}",
+    id: "Yk6spFizzx",
+    description:
+      "Right-click menu item on a translation in the table of all languages: opens the string in that language, such as French",
+  },
   selectedStrings: {
     defaultMessage: "{count, plural, one {# selected string} other {# selected strings}}",
     id: "VTWafSFVf/",
@@ -62,6 +68,12 @@ export const contentEditorRowContextMenuMessages = defineMessages({
     id: "rmUm2mfhew",
     description:
       "Right-click menu item that opens the dialog to edit the labels of the selected strings",
+  },
+  characterLimit: {
+    defaultMessage: "Character limit…",
+    id: "Y1X6qxZtS0",
+    description:
+      "Right-click menu item that opens the dialog to set one character limit on the selected strings. The limit they share stands beside it",
   },
   createTask: {
     defaultMessage: "Create job…",

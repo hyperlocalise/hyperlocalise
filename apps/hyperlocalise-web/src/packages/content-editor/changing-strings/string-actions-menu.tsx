@@ -22,6 +22,7 @@ import {
   ArrowUUpLeftIcon,
   EyeIcon,
   EyeSlashIcon,
+  RulerIcon,
   TagIcon,
 } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
@@ -77,7 +78,10 @@ function useStringManagement(segment: ContentEditorSegment | undefined) {
   const toggleHidden = onThisString(segment.isHidden ? selection.unhide : selection.hide);
   const editLabels = onThisString(selection.editLabels);
   const createTask = onThisString(selection.createTask);
-  return toggleHidden || editLabels || createTask ? { toggleHidden, editLabels, createTask } : null;
+  const editLimit = onThisString(selection.editLimit);
+  return toggleHidden || editLabels || editLimit || createTask
+    ? { toggleHidden, editLabels, editLimit, createTask }
+    : null;
 }
 
 export const ContentEditorSegmentActionsMenu = observer(function ContentEditorSegmentActionsMenu({
@@ -206,6 +210,12 @@ export const ContentEditorSegmentActionsMenu = observer(function ContentEditorSe
               <DropdownMenuItem onClick={manage.editLabels}>
                 <TagIcon aria-hidden />
                 <FormattedMessage {...contentEditorRowContextMenuMessages.labels} />
+              </DropdownMenuItem>
+            ) : null}
+            {manage.editLimit ? (
+              <DropdownMenuItem onClick={manage.editLimit}>
+                <RulerIcon aria-hidden />
+                <FormattedMessage {...contentEditorRowContextMenuMessages.characterLimit} />
               </DropdownMenuItem>
             ) : null}
             {manage.createTask ? (

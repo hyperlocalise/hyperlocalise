@@ -37,10 +37,13 @@ const STRINGS = ["Save changes", "Delete workspace", "Invite people"].map(
     sourceLocale: "en",
     targetLocale: "de-DE",
     status: index === 0 ? "needs_review" : "pending",
+    // The first two share a limit.
+    ...(index < 2 ? { maxLength: 24 } : {}),
   }),
 );
 
 const openString = fn();
+const editLimit = fn();
 
 function StringRows() {
   const [controller] = useState(() => createDropdownMenuController<string>());
@@ -91,6 +94,7 @@ function Example({ checked: initial }: { checked: string[] }) {
         hide: fn(),
         lock: fn(),
         editLabels: fn(),
+        editLimit,
         createTask: fn(),
         shareUrlOf: () => "https://example.com/string",
       }}
@@ -132,5 +136,8 @@ export const SeveralStrings: Story = {
     // The strings differ, so no status stands beside Approve.
     await expect(within(menu).getByRole("menuitem", { name: "Approve 2 strings" })).toBeVisible();
     await expect(within(menu).queryByRole("menuitem", { name: "Open string" })).toBeNull();
+    // Both strings have the same limit, so it stands beside the item that changes it.
+    await fireEvent.click(within(menu).getByRole("menuitem", { name: "Character limit… 24" }));
+    await expect(editLimit).toHaveBeenCalledOnce();
   },
 };

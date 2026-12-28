@@ -163,6 +163,9 @@ type editorCatQueueFile struct {
 	TeamName                  *string                    `json:"teamName,omitempty"`
 	ProjectTeamSlug           *string                    `json:"projectTeamSlug,omitempty"`
 	DocumentView              *editorCatDocumentView     `json:"documentView,omitempty"`
+	// FilePreview is the file and its translated copy, to look at while its strings are translated.
+	// A file with a DocumentView has them there.
+	FilePreview *editorCatFilePreview `json:"filePreview,omitempty"`
 	// LottieSourceURL is the source animation of a Lottie file, which the editor plays with the
 	// translations in it.
 	LottieSourceURL *string              `json:"lottieSourceUrl,omitempty"`
@@ -183,6 +186,11 @@ type editorCatDocumentView struct {
 	SourceAssetURL   *string `json:"sourceAssetUrl,omitempty"`
 	TargetAssetURL   *string `json:"targetAssetUrl,omitempty"`
 	ImageVariantID   *string `json:"imageVariantId,omitempty"`
+}
+
+type editorCatFilePreview struct {
+	SourceAssetURL string `json:"sourceAssetUrl"`
+	TargetAssetURL string `json:"targetAssetUrl"`
 }
 
 type editorCatQueueQuery struct {
@@ -366,9 +374,11 @@ func (api *editorCatAPI) loadQueue(r *http.Request, actor editorCatActor, projec
 					view, viewErr = api.generatedFileDocumentView(r, actor, project, query, sourceFileID)
 				} else {
 					view, viewErr = api.loadDocumentView(r, actor, project, query)
-					// A Markdown file with strings is written from them, as HTML is: File view shows
-					// the download, so a saved translation shows in the document.
-					if viewErr == nil && view != nil && isEditorCatMarkdown(query.sourcePath) {
+					// A document with strings is written from them, as HTML is: File view shows the
+					// download, so a saved translation shows in the document. An AsciiDoc file is
+					// saved as a whole, so its saved copy stays: a save has to name the copy it
+					// replaces, or it could drop someone else's text.
+					if viewErr == nil && view != nil && (view.TargetAssetURL == nil || !isEditorCatAsciiDoc(query.sourcePath)) {
 						targetURL := editorCatGeneratedDownloadPath(actor.OrganizationSlug, project.ID, query.sourcePath, query.targetLocale, query.branch)
 						view.TargetAssetURL = &targetURL
 					}
@@ -378,6 +388,8 @@ func (api *editorCatAPI) loadQueue(r *http.Request, actor editorCatActor, projec
 				}
 				queue.DocumentView = view
 			}
+		} else if err == nil && queue.sourceFileID != "" {
+			queue.FilePreview, err = api.textFilePreview(r.Context(), actor, project, query, queue.sourceFileID)
 		}
 	}
 	if err != nil {
@@ -537,6 +549,19 @@ func (api *editorCatAPI) latestSourceAssetURL(ctx context.Context, actor editorC
 	}
 	url := editorCatAssetPath(actor.OrganizationSlug, project.ID, *storedFileID)
 	return &url, nil
+}
+
+// textFilePreview points File view at a string file and at the copy the web app writes from its
+// translations. It is nil when the file's upload was not kept.
+func (api *editorCatAPI) textFilePreview(ctx context.Context, actor editorCatActor, project editorCatProject, query editorCatQueueQuery, sourceFileID string) (*editorCatFilePreview, error) {
+	sourceURL, err := api.latestSourceAssetURL(ctx, actor, project, sourceFileID)
+	if err != nil || sourceURL == nil {
+		return nil, err
+	}
+	return &editorCatFilePreview{
+		SourceAssetURL: *sourceURL,
+		TargetAssetURL: editorCatGeneratedDownloadPath(actor.OrganizationSlug, project.ID, query.sourcePath, query.targetLocale, query.branch),
+	}, nil
 }
 
 func (api *editorCatAPI) loadAllFilesQueue(r *http.Request, actor editorCatActor, project editorCatProject, query editorCatQueueQuery) (editorCatQueueFile, error) {

@@ -76,7 +76,7 @@ it("sends ten issues at a time, counts them, and keeps only what failed selected
   );
   second.resolve();
 
-  await waitFor(() => expect(onSettled).toHaveBeenCalledWith(["issue_3"]));
+  await waitFor(() => expect(onSettled).toHaveBeenCalledWith(["issue_3"], expect.any(Array)));
   expect(mocks.bulkActions.mock.calls.map(([, body]) => body.issues.length)).toEqual([10, 2]);
   expect(result.current.actionResult.shown).toEqual({
     title: "11 queries updated",
@@ -98,7 +98,9 @@ it("keeps the issues it never got to when it is stopped", async () => {
   act(() => result.current.countedProgress.onStop?.());
   first.resolve();
 
-  await waitFor(() => expect(onSettled).toHaveBeenCalledWith(["issue_10", "issue_11"]));
+  await waitFor(() =>
+    expect(onSettled).toHaveBeenCalledWith(["issue_10", "issue_11"], expect.any(Array)),
+  );
   expect(result.current.actionResult.shown).toEqual({
     title: undefined,
     reasons: ["Stopped. 10 queries were changed. The rest are still selected."],
@@ -114,7 +116,7 @@ it("shows no count for one request and says nothing when no issue needed the cha
   act(() => result.current.runBulkAction({ action: "unassign", issues: issues(3) }));
   expect(result.current.countedProgress).toEqual({});
 
-  await waitFor(() => expect(onSettled).toHaveBeenCalledWith([]));
+  await waitFor(() => expect(onSettled).toHaveBeenCalledWith([], expect.any(Array)));
   expect(result.current.actionResult.shown).toBeNull();
 });
 
@@ -126,7 +128,9 @@ it("offers to try again only what the server never answered about", async () => 
   const { result, onSettled } = setup();
 
   act(() => result.current.runBulkAction({ action: "unassign", issues: issues(12) }));
-  await waitFor(() => expect(onSettled).toHaveBeenCalledWith(["issue_3", "issue_10", "issue_11"]));
+  await waitFor(() =>
+    expect(onSettled).toHaveBeenCalledWith(["issue_3", "issue_10", "issue_11"], expect.any(Array)),
+  );
   await waitFor(() => expect(result.current.actionResult.shown?.title).toBe("9 queries updated"));
 
   mocks.bulkActions.mockClear();

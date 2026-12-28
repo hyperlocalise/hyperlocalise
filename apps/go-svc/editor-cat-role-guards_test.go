@@ -74,6 +74,10 @@ func TestEditorCatTranslatorCannotApproveOrManageStrings(t *testing.T) {
 			`{"sourcePath":"a.json","externalStringId":"` + keyID + `","maxLength":80}`,
 		},
 		{
+			"max length of several strings", http.MethodPost, "/files/detail/cat/strings/max-length",
+			`{"sourcePath":"a.json","externalStringIds":["` + keyID + `"],"maxLength":80}`,
+		},
+		{
 			"approve image", http.MethodPatch, "/files/detail/cat/images/status",
 			`{"sourcePath":"hero.png","targetLocale":"fr","status":"approved"}`,
 		},
