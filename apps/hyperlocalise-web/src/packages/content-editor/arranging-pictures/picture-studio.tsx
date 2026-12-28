@@ -13,16 +13,25 @@
  * Version 2.0 or later.
  */
 /* oxlint-disable hyperlocalise/no-raw-html -- the places of the screen follow its own width, which layout components do not */
-import { MinusIcon, PlusIcon } from "@phosphor-icons/react";
+import {
+  ArrowsInSimpleIcon,
+  ArrowsOutSimpleIcon,
+  FrameCornersIcon,
+  MinusIcon,
+  PlusIcon,
+} from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
+import { Shortcut } from "@/components/ui/shortcuts/shortcut";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Text } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
 import { pictureStudioMessages as messages } from "./picture-studio.messages";
+import { ONLY_PICTURE_KEY, useStudioKeys, WIDE_KEY, type StudioViews } from "./use-studio-keys";
 
 /**
  * Draws the languages of the picture. The one on the stage is the original or the localised one,
@@ -43,6 +52,7 @@ export type StudioLanguages = (stage: {
  * no room beside the picture, the words are below it and the whole screen scrolls.
  */
 export function PictureStudio({
+  views,
   languages,
   bar,
   stage,
@@ -52,6 +62,8 @@ export function PictureStudio({
   panelLabel,
   panel,
 }: {
+  /** With it people can give the picture more room, with F, or see it alone, with H. */
+  views?: StudioViews;
   /** The picture in every language: on the left, or above the picture in a narrow studio. */
   languages?: ReactNode;
   /** What the picture is, and how it is shown. */
@@ -65,43 +77,88 @@ export function PictureStudio({
   panelLabel: string;
   panel: ReactNode;
 }) {
+  const intl = useIntl();
+  useStudioKeys(views);
+  const isAlone = views?.view === "picture";
+  // The panels become cards over the stage. The same elements stay, so a video keeps playing.
+  const isWide = views?.view === "wide";
+  const card =
+    isWide &&
+    "@3xl/studio:self-start @3xl/studio:max-h-full @3xl/studio:overflow-hidden @3xl/studio:rounded-xl @3xl/studio:border @3xl/studio:shadow-floating";
+  const strip = isWide && "@3xl/studio:rounded-xl @3xl/studio:border @3xl/studio:shadow-floating";
+
   return (
-    <div className="@container/studio flex min-h-0 flex-1 flex-col overflow-y-auto bg-background">
+    <div
+      className={cn(
+        "@container/studio relative flex min-h-0 flex-1 flex-col overflow-y-auto",
+        views && views.view !== "studio" ? "bg-muted-opaque" : "bg-background",
+      )}
+    >
+      {isAlone ? (
+        <div className="absolute end-3 bottom-3 z-20 rounded-lg bg-card shadow-floating">
+          <Button
+            size="xs"
+            variant="outline"
+            // Where it was pressed is gone, so the keyboard goes on from here.
+            autoFocus
+            onClick={() => views?.onViewChange("wide")}
+          >
+            {intl.formatMessage(messages.showPanels)}
+            <Shortcut keys={ONLY_PICTURE_KEY} />
+          </Button>
+        </div>
+      ) : null}
       {/* A window too low for the picture and its tools scrolls instead of squeezing them. */}
       <div
         className={cn(
-          "flex flex-col @3xl/studio:grid @3xl/studio:h-full @3xl/studio:min-h-[32rem] @3xl/studio:grid-cols-[minmax(0,1fr)_20rem]",
-          languages
-            ? "@3xl/studio:grid-rows-[auto_minmax(0,1fr)] @5xl/studio:grid-rows-[minmax(0,1fr)] @5xl/studio:grid-cols-[14rem_minmax(0,1fr)_20rem] @[96rem]/studio:grid-cols-[15rem_minmax(0,1fr)_25rem]"
-            : "@3xl/studio:grid-rows-[minmax(0,1fr)] @5xl/studio:grid-cols-[minmax(0,1fr)_25rem]",
+          "flex flex-col",
+          isAlone
+            ? "h-full"
+            : [
+                "@3xl/studio:grid @3xl/studio:h-full @3xl/studio:min-h-[32rem] @3xl/studio:grid-cols-[minmax(0,1fr)_20rem]",
+                languages
+                  ? "@3xl/studio:grid-rows-[auto_minmax(0,1fr)] @5xl/studio:grid-cols-[14rem_minmax(0,1fr)_20rem] @5xl/studio:grid-rows-[minmax(0,1fr)] @[96rem]/studio:grid-cols-[15rem_minmax(0,1fr)_25rem]"
+                  : "@3xl/studio:grid-rows-[minmax(0,1fr)] @5xl/studio:grid-cols-[minmax(0,1fr)_25rem]",
+                isWide && "@3xl/studio:gap-3 @3xl/studio:p-3",
+              ],
         )}
       >
         {languages ? (
-          <div className="flex min-h-0 min-w-0 flex-col border-b border-border-faint bg-card @3xl/studio:col-span-2 @5xl/studio:col-span-1 @5xl/studio:border-e @5xl/studio:border-b-0">
+          <div
+            className={cn(
+              "min-h-0 min-w-0 flex-col border-b border-border-faint bg-card @3xl/studio:col-span-2 @5xl/studio:col-span-1 @5xl/studio:border-e @5xl/studio:border-b-0",
+              isAlone ? "hidden" : "flex",
+              card,
+              isWide && "@5xl/studio:border-b",
+            )}
+          >
             {languages}
           </div>
         ) : null}
-        <div className="flex min-h-0 min-w-0 flex-col">
-          <Box
-            flexSize="fixed"
-            border="bottom"
-            borderTone="faint"
-            paddingX="2u"
-            paddingY="1u"
-            minHeight="header"
-            display="flex"
-            alignY="center"
-          >
-            <Row
-              spacing="1.5u"
-              alignX="spaceBetween"
+        <div
+          className={cn("flex min-h-0 min-w-0 flex-col", isAlone && "flex-1", isWide && "gap-3")}
+        >
+          <div className={cn("shrink-0 bg-card", isAlone && "hidden", strip)}>
+            <Box
+              border={isWide ? undefined : "bottom"}
+              borderTone="faint"
+              paddingX="2u"
+              paddingY="1u"
+              minHeight="header"
+              display="flex"
               alignY="center"
-              wrap="wrap"
-              constrainChildren={false}
             >
-              {bar}
-            </Row>
-          </Box>
+              <Row
+                spacing="1.5u"
+                alignX="spaceBetween"
+                alignY="center"
+                wrap="wrap"
+                constrainChildren={false}
+              >
+                {bar}
+              </Row>
+            </Box>
+          </div>
           <div
             className={cn(
               "grid min-h-0 flex-1 bg-muted-opaque @3xl/studio:grid-rows-[minmax(0,1fr)]",
@@ -110,37 +167,89 @@ export function PictureStudio({
           >
             {stage}
           </div>
-          {tools ? (
-            <Box
-              flexSize="fixed"
-              border="top"
-              borderTone="faint"
-              paddingX="2u"
-              paddingY="1u"
-              minHeight="header"
-              display="flex"
-              alignY="center"
-            >
-              <Row spacing="1.5u" alignY="center" wrap="wrap" constrainChildren={false}>
-                {tools}
-              </Row>
-            </Box>
-          ) : null}
-          {time ? (
-            <Box flexSize="fixed" border="top" borderTone="faint">
-              {time}
-            </Box>
-          ) : null}
+          <div className={cn("shrink-0 bg-card", isAlone && "hidden", strip)}>
+            {tools || views ? (
+              <Box
+                border={isWide ? undefined : "top"}
+                borderTone="faint"
+                paddingX="2u"
+                paddingY="1u"
+                minHeight="header"
+                display="flex"
+                alignY="center"
+              >
+                <Row spacing="1.5u" alignY="center" wrap="wrap" constrainChildren={false}>
+                  {tools}
+                  {views ? <ViewButtons {...views} /> : null}
+                </Row>
+              </Box>
+            ) : null}
+            {time ? (
+              <Box border="top" borderTone="faint">
+                {time}
+              </Box>
+            ) : null}
+          </div>
         </div>
         {/* oxlint-disable-next-line hyperlocalise/no-hand-made-side-panel -- always there: without room beside the picture it is below it */}
         <aside
           aria-label={panelLabel}
-          className="flex min-h-0 min-w-0 flex-col border-border-faint bg-card max-@3xl/studio:border-t @3xl/studio:border-s"
+          className={cn(
+            "min-h-0 min-w-0 flex-col border-border-faint bg-card max-@3xl/studio:border-t @3xl/studio:border-s",
+            isAlone ? "hidden" : "flex",
+            card,
+          )}
         >
           {panel}
         </aside>
       </div>
     </div>
+  );
+}
+
+/** The two ways to give the picture more room, at the end of its tools. */
+function ViewButtons({ view, onViewChange }: StudioViews) {
+  const intl = useIntl();
+  return (
+    <Box pushToEnd display="flex" alignY="center" spacing="0.5u">
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <Button
+              size="xs"
+              variant="ghost"
+              aria-label={intl.formatMessage(messages.wide)}
+              aria-pressed={view === "wide"}
+              onClick={() => onViewChange(view === "wide" ? "studio" : "wide")}
+            />
+          }
+        >
+          {view === "wide" ? (
+            <ArrowsInSimpleIcon aria-hidden />
+          ) : (
+            <ArrowsOutSimpleIcon aria-hidden />
+          )}
+          <Shortcut keys={WIDE_KEY} />
+        </TooltipTrigger>
+        <TooltipContent>{intl.formatMessage(messages.wide)}</TooltipContent>
+      </Tooltip>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <Button
+              size="xs"
+              variant="ghost"
+              aria-label={intl.formatMessage(messages.onlyPicture)}
+              onClick={() => onViewChange("picture")}
+            />
+          }
+        >
+          <FrameCornersIcon aria-hidden />
+          <Shortcut keys={ONLY_PICTURE_KEY} />
+        </TooltipTrigger>
+        <TooltipContent>{intl.formatMessage(messages.onlyPicture)}</TooltipContent>
+      </Tooltip>
+    </Box>
   );
 }
 

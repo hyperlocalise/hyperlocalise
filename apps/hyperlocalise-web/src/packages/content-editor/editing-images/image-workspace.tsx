@@ -24,6 +24,7 @@ import {
   StageZoom,
   type StudioLanguages,
 } from "@/packages/content-editor/arranging-pictures/picture-studio";
+import type { StudioViews } from "@/packages/content-editor/arranging-pictures/use-studio-keys";
 import { ImageCanvas } from "./image-canvas";
 import { textFrameId } from "./text-frames";
 import { ContentEditorFileGenerateDialog } from "@/packages/content-editor/generating-files/file-generate-dialog";
@@ -86,6 +87,8 @@ type ImageWorkspaceProps = {
   actions: ReactNode;
   /** The image in every language, beside the stage. */
   languages?: StudioLanguages;
+  /** How much room the picture gets. */
+  views?: StudioViews;
   onDirtyChange: (dirty: boolean) => void;
   onRegenerate?: (input: { instructions?: string }) => void | Promise<void>;
   /** Runs a targeted AI edit (markup, comment, erase, remove background) on the localised image. */
@@ -475,6 +478,7 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
   return (
     <>
       <PictureStudio
+        views={props.views}
         languages={props.languages?.({
           isOriginalShown: displaySource && !isComparing && !wipe && Boolean(props.targetSrc),
           onShowOriginal: () => changeView("source"),

@@ -21,6 +21,7 @@ import { ContentEditorSourceReviewBadge } from "@/packages/strings/describing-st
 import { ContentEditorWorkspaceVideo } from "./content-editor-workspace-video";
 import { imageViewerMessages } from "@/packages/content-editor/editing-images/image-viewer.messages";
 import type { StudioLanguages } from "@/packages/content-editor/arranging-pictures/picture-studio";
+import type { StudioViews } from "@/packages/content-editor/arranging-pictures/use-studio-keys";
 import { ContentEditorWorkspaceImage } from "./content-editor-workspace-image";
 
 import type { MarkdownSelectionAiConfig } from "@/packages/ai/rewriting-with-ai/rewriting-with-ai.types";
@@ -212,6 +213,7 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
   onRegenerate,
   onEditImage,
   pictureLanguages,
+  pictureViews,
   selectionAi,
   documentAssistant,
   className,
@@ -247,6 +249,8 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
   onEditImage?: (input: ContentEditorImageEditInput) => Promise<void>;
   /** An image or a video in every language, beside it. */
   pictureLanguages?: StudioLanguages;
+  /** How much room an image or a video gets. */
+  pictureViews?: StudioViews;
   className?: string;
   /** Edits a generated Office file through its segments instead of the file itself. */
   officeSegments?: ContentEditorOfficeSegmentFieldsConfig;
@@ -688,6 +692,7 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
             isLoading={isSegmentTargetLoading}
             actions={hasTargetFileActions ? targetFileActions : null}
             languages={pictureLanguages}
+            views={pictureViews}
             onDirtyChange={setImageLayersDirty}
             onRegenerate={onRegenerate}
             onEdit={onEditImage}
@@ -707,6 +712,7 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
             isLoading={isSegmentTargetLoading}
             actions={hasTargetFileActions ? targetFileActions : null}
             languages={pictureLanguages}
+            views={pictureViews}
             onDirtyChange={setVideoDirty}
             onRegenerate={onRegenerate}
           />
