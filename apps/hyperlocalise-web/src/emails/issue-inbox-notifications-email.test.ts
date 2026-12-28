@@ -147,7 +147,7 @@ describe("issue inbox notifications email strings sent back", () => {
     [{ type: "ai_credit_used_up" }, "This workspace has used all of its AI credit"],
     [
       { type: "plan_change_requested", planFeatureId: "queries-board", actorName: "Lena Fischer" },
-      "Lena Fischer asks for Queries",
+      "Lena Fischer asks for Queries. Open Billing to change your plan.",
     ],
     [{ type: "webhook_stopped" }, "this webhook was switched off"],
     [{ type: "content_sync_failed" }, "The latest sync failed"],

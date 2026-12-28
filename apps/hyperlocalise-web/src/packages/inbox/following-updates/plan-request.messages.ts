@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+"use client";
+
 import { defineMessages, type IntlShape } from "react-intl";
 
 /** What someone asks the admins for, by feature. */
