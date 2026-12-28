@@ -28,7 +28,6 @@ import {
   CommentReply,
   CommentReplyButton,
   CommentThread as CommentThreadRow,
-  MoreReplies,
 } from "@/components/ui/comment";
 import {
   DropdownMenu,
@@ -40,6 +39,7 @@ import { useFailureNotice } from "@/components/ui/failure-notice";
 import { stripMarkdown } from "@/lib/markdown/strip-markdown";
 import { CommentComposer } from "@/packages/documents/commenting/comment-composer";
 import { CommentText } from "@/packages/documents/commenting/comment-text";
+import { LongThread } from "@/packages/documents/commenting/long-thread";
 import { extractMentionIdsFromMarkdown } from "@/packages/documents/editing-markdown/mention-links";
 import { useMentionReader } from "@/packages/documents/editing-markdown/mention-reader";
 import type {
@@ -52,10 +52,6 @@ import type { ContentEditorCommentThreads } from "../comment-threads-context";
 import { commentAuthor } from "./comment-author";
 import type { CommentThread } from "./group-comment-threads";
 import type { FollowedThreads } from "./use-followed-threads";
-
-/** In a longer thread only the first two and the last two comments show at first. */
-const MOST_SHOWN = 6;
-const SHOWN_AT_EACH_END = 2;
 
 /** A comment with its replies, which people can answer, resolve and open again. */
 export function ContentEditorCommentThreadItem({
@@ -91,7 +87,6 @@ export function ContentEditorCommentThreadItem({
   const isResolved = Boolean(root.resolvedAt);
   // A thread that was resolved before folds. One resolved here stays open, with a way back.
   const [isOpen, setIsOpen] = useState(!isResolved);
-  const [showsAll, setShowsAll] = useState(false);
   const [replyOpen, setReplyOpen] = useState(false);
   const [replyDraft, setReplyDraft] = useState("");
   const [isSendingReply, setIsSendingReply] = useState(false);
@@ -202,10 +197,6 @@ export function ContentEditorCommentThreadItem({
       </DropdownMenu>
     ) : null;
 
-  const hiddenReplies =
-    showsAll || replies.length < MOST_SHOWN
-      ? []
-      : replies.slice(SHOWN_AT_EACH_END - 1, -SHOWN_AT_EACH_END);
   const shown = (comment: ContentEditorSegmentComment) => (
     <Comment
       key={comment.id}
@@ -243,20 +234,12 @@ export function ContentEditorCommentThreadItem({
       }
       notice={failure.notice}
     >
-      {shown(root)}
-      {hiddenReplies.length > 0 ? (
-        <>
-          {replies.slice(0, SHOWN_AT_EACH_END - 1).map(shown)}
-          <MoreReplies
-            count={hiddenReplies.length}
-            authors={hiddenReplies.map((reply) => commentAuthor(reply, threads.writer))}
-            onShow={() => setShowsAll(true)}
-          />
-          {replies.slice(-SHOWN_AT_EACH_END).map(shown)}
-        </>
-      ) : (
-        replies.map(shown)
-      )}
+      <LongThread
+        comments={[root, ...replies]}
+        authorOf={(comment) => commentAuthor(comment, threads.writer)}
+      >
+        {shown}
+      </LongThread>
       {canReply ? (
         <CommentReply author={{ kind: "person", ...threads.writer }}>
           {replyOpen ? (

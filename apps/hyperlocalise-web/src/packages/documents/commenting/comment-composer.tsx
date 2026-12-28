@@ -41,6 +41,7 @@ export function CommentComposer({
   images = null,
   autoFocus = false,
   failure,
+  mark,
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -63,6 +64,8 @@ export function CommentComposer({
   autoFocus?: boolean;
   /** Why it was not sent. The text stays in the box. */
   failure?: ReactNode;
+  /** A `DoneMark` before the buttons, once it is sent. */
+  mark?: ReactNode;
 }) {
   const [isUploading, setIsUploading] = useState(false);
   const isLocked = disabled || sending;
@@ -98,6 +101,7 @@ export function CommentComposer({
         className="border-0 bg-transparent p-0 text-sm shadow-none [&_.tiptap]:min-h-11 [&_.tiptap]:px-3 [&_.tiptap]:pt-2.5 [&_.tiptap]:leading-6 [&_img]:max-h-40 [&_img]:w-auto"
         footer={
           <>
+            {mark}
             <CommentBoxKeys />
             {onCancel ? (
               <Button type="button" variant="ghost" size="sm" disabled={sending} onClick={onCancel}>

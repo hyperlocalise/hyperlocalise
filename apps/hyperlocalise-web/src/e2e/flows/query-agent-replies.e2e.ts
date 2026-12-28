@@ -90,7 +90,7 @@ async function askAgent(page: Page, question: string) {
 
 async function expectAnswer(page: Page, place: string) {
   await page
-    .getByTestId("issue-comment")
+    .locator("[data-slot=comment]")
     .filter({ hasText: AGENT_DISPLAY_NAME })
     .getByText(place, { exact: true })
     .waitFor({ state: "visible", timeout: AGENT_ANSWER.timeout });
