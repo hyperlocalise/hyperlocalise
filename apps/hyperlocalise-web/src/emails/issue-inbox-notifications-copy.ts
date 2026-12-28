@@ -77,6 +77,16 @@ export function createEmailCopy(reader: EmailReader = DEFAULT_EMAIL_READER) {
       items.length === 1
         ? (items[0]!.ownText?.subject ?? oneSubject(intl, items[0]!))
         : unreadHeading(intl, items.length),
+    /** Fills in `{{words}}` in a workspace's own words, with its unit: "1,240 words". */
+    words: (item: EmailNotificationItem) =>
+      item.wordCount == null
+        ? intl.formatMessage({
+            defaultMessage: "no word count",
+            id: "wNdu9DPCgR",
+            description:
+              "Stands for the word count of a job whose words are not counted, inside a sentence of a notification email",
+          })
+        : wordsText(intl, item.wordCount),
     /** Fills in `{{due}}` in a workspace's own words. */
     due: (item: EmailNotificationItem) =>
       item.dueAt
@@ -1032,6 +1042,17 @@ function summaryOf(
   }
 }
 
+function wordsText(intl: IntlShape, count: number): string {
+  return intl.formatMessage(
+    {
+      defaultMessage: "{count, plural, one {# word} other {# words}}",
+      id: "VwqPrvz2Iw",
+      description: "Size of a new job without a due date, on its own line of an email",
+    },
+    { count },
+  );
+}
+
 function newTaskDetail(
   intl: IntlShape,
   { type, wordCount, dueAt }: EmailNotificationItem,
@@ -1057,14 +1078,7 @@ function newTaskDetail(
     );
   }
   if (wordCount) {
-    return intl.formatMessage(
-      {
-        defaultMessage: "{count, plural, one {# word} other {# words}}",
-        id: "VwqPrvz2Iw",
-        description: "Size of a new job without a due date, on its own line of an email",
-      },
-      { count: wordCount },
-    );
+    return wordsText(intl, wordCount);
   }
   return dueAt
     ? intl.formatMessage(

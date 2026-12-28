@@ -21,6 +21,12 @@
             },
             { "id": "editor.open.link", "title": "Open a link to one string", "who": "Anyone" },
             {
+              "id": "editor.open.projects",
+              "title": "Keep several projects open at once, each in its own browser tab",
+              "who": "Translator",
+              "missing": "No test yet."
+            },
+            {
               "id": "editor.open.last",
               "title": "Come back to the string that was open last, after a reload or another day",
               "who": "Translator"

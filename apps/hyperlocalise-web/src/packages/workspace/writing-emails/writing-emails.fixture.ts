@@ -40,11 +40,11 @@ export const savedEmailsFixture: SavedEmail[] = [
 
 export const emailRulesFixture: EmailRules = {
   locales: ["en", "de-DE", "fr-FR", "ja-JP"],
-  variables: () => ["recipient", "title", "project", "due", "workspace"],
+  variables: () => ["recipient", "title", "project", "words", "due", "workspace"],
   problem: (_field, text) => {
     const address = /https?:\/\/\S+/.exec(text);
     if (address) return { kind: "web_address", found: address[0] };
-    const variable = /\{\{(?!recipient|title|project|due|workspace)[^{}]*\}\}/.exec(text);
+    const variable = /\{\{(?!recipient|title|project|words|due|workspace)[^{}]*\}\}/.exec(text);
     return variable ? { kind: "unknown_variable", found: variable[0] } : null;
   },
 };
@@ -53,6 +53,7 @@ const VALUES: Record<string, string> = {
   recipient: "Maya",
   title: "Checkout page",
   project: "Online shop",
+  words: "1,240 words",
   due: "Tuesday, December 29",
   workspace: "Northwind",
 };

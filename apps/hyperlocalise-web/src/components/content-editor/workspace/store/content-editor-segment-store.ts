@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { makeAutoObservable, observableShallow } from "mobx";
+import { makeAutoObservable, observableRef, observableShallow } from "mobx";
 
 import type {
   ContentEditorSegmentComment,
@@ -23,10 +23,22 @@ import { ContentEditorSegmentDraft } from "./content-editor-segment-draft";
 
 export type ContentEditorSegmentWriteKind = "approve" | "draft";
 
+/** A cache of the strings' comments (e.g. TanStack Query), read instead of copied. */
+export interface ContentEditorServerCommentsSource {
+  /** Returns the same list until the comments change. */
+  get(segmentId: string): ContentEditorSegmentComment[] | undefined;
+  /** Calls `listener` whenever a segment's comments change. Returns an unsubscribe function. */
+  subscribe(listener: (segmentId: string) => void): () => void;
+}
+
 export class ContentEditorSegmentStore {
+  // Set here, or MobX would not observe it.
+  private commentsSource: ContentEditorServerCommentsSource | undefined = undefined;
+  /** Bumped when the source's comments change, so `commentsOf` readers read it again. */
+  private readonly commentsVersions = new Map<string, number>();
   /**
-   * Each segment's comments from the server. Shallow: lists are replaced whole by
-   * `setComments`, never changed in place.
+   * Comments that came with a snapshot, or were set without a source. Read them with
+   * {@link commentsOf}. Shallow: lists are replaced whole by `setComments`.
    */
   comments = new Map<string, ContentEditorSegmentComment[]>();
   openIssueCounts = new Map<string, number>();
@@ -47,7 +59,35 @@ export class ContentEditorSegmentStore {
   failedTargetSegmentIds = new Set<string>();
 
   constructor() {
-    makeAutoObservable(this, { comments: observableShallow }, { autoBind: true });
+    makeAutoObservable<this, "commentsSource">(
+      this,
+      { comments: observableShallow, commentsSource: observableRef },
+      { autoBind: true },
+    );
+  }
+
+  /** Reads comments from `source` from now on. Returns a function that detaches it. */
+  attachCommentsSource(source: ContentEditorServerCommentsSource) {
+    this.commentsSource = source;
+    return () => this.detachCommentsSource(source);
+  }
+
+  private detachCommentsSource(source: ContentEditorServerCommentsSource) {
+    if (this.commentsSource === source) this.commentsSource = undefined;
+  }
+
+  isCommentsSourceAttached() {
+    return this.commentsSource !== undefined;
+  }
+
+  /** A segment's comments, or undefined while they have not loaded. */
+  commentsOf(segmentId: string): ContentEditorSegmentComment[] | undefined {
+    this.commentsVersions.get(segmentId);
+    return this.commentsSource?.get(segmentId) ?? this.comments.get(segmentId);
+  }
+
+  noteCommentsChanged(segmentId: string) {
+    this.commentsVersions.set(segmentId, (this.commentsVersions.get(segmentId) ?? 0) + 1);
   }
 
   setQueueTargetLoadingSegmentIds(segmentIds: readonly string[]) {
@@ -92,9 +132,9 @@ export class ContentEditorSegmentStore {
     }
 
     return (
-      this.comments
-        .get(segmentId)
-        ?.some((comment) => comment.type === "issue" && isOpenIssueStatus(comment.status)) ?? false
+      this.commentsOf(segmentId)?.some(
+        (comment) => comment.type === "issue" && isOpenIssueStatus(comment.status),
+      ) ?? false
     );
   }
 
@@ -108,6 +148,7 @@ export class ContentEditorSegmentStore {
   /** Drops the segment data a snapshot replaces. Loading flags belong to live queries and stay. */
   clearSegmentData() {
     this.comments.clear();
+    this.commentsVersions.clear();
     this.openIssueCounts.clear();
     this.drafts.clear();
     this.failedTargetSegmentIds.clear();
@@ -127,6 +168,7 @@ export class ContentEditorSegmentStore {
   evict(segmentId: string) {
     this.drafts.delete(segmentId);
     this.comments.delete(segmentId);
+    this.commentsVersions.delete(segmentId);
     this.openIssueCounts.delete(segmentId);
     this.failedTargetSegmentIds.delete(segmentId);
   }
