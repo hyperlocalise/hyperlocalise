@@ -173,6 +173,7 @@ const ContentEditorFilePreviewView = observer(function ContentEditorFilePreviewV
       }
       filename={shell.fileContext.filename}
       pictureViews={pictureViews}
+      canAskAgent={inputs.canUseAiRecommendation}
       pictureLanguages={
         // A single language has nothing to choose from.
         multilingual?.onOpenTranslation && multilingual.targetLocales.length > 1 && pictureKind

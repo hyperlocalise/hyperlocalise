@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { useSampleAgent } from "@/packages/content-editor/asking-the-agent/picture-agent.fixture";
 import { sampleAiCost } from "@/components/ui/ai-cost.fixture";
 import { expect, fireEvent, fn, userEvent, waitFor } from "storybook/test";
 
@@ -132,6 +133,30 @@ export const WithLanguages: Story = {
 };
 
 export const Translated: Story = {};
+
+/** The same line as for images. The agent's words change the draft, never the video itself. */
+export const AskTheAgent: Story = {
+  render: function AskTheAgentStory(args) {
+    const agent = useSampleAgent([
+      { answer: "I made text 2 shorter.", words: { 2: "Geschenke, die bleiben" } },
+      { problem: "Couldn't finish the reply. Send your message again." },
+    ]);
+    return <ContentEditorVideoWorkspace {...args} agent={agent} />;
+  },
+  play: async ({ canvas }) => {
+    const ask = await canvas.findByRole("textbox", { name: "Ask the agent to change the words" });
+    const field = await canvas.findByRole("textbox", { name: "Exact replacement 2 (de)" });
+    const before = (field as HTMLTextAreaElement).value;
+    await userEvent.type(ask, "Shorter{Enter}");
+    await canvas.findByText("I made text 2 shorter.");
+    await waitFor(() => expect(field).toHaveValue("Geschenke, die bleiben"));
+    await userEvent.click(canvas.getByRole("button", { name: "Undo, text 2" }));
+    await expect(field).toHaveValue(before);
+
+    await userEvent.type(ask, "Again{Enter}");
+    await expect(await canvas.findByText(/^Couldn't finish the reply/)).toBeVisible();
+  },
+};
 
 /** A text goes to its moment, where its frame has the same number, and back again with Escape. */
 export const FramesAndMarks: Story = {

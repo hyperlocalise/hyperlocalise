@@ -51,6 +51,10 @@ import {
   type StudioLanguages,
 } from "@/packages/content-editor/arranging-pictures/picture-studio";
 import type { StudioViews } from "@/packages/content-editor/arranging-pictures/use-studio-keys";
+import { AgentWordChange } from "@/packages/content-editor/asking-the-agent/agent-word-change";
+import { AskAgent } from "@/packages/content-editor/asking-the-agent/ask-agent";
+import { useAgentWords } from "@/packages/content-editor/asking-the-agent/use-agent-words";
+import type { PictureAgent } from "@/packages/content-editor/asking-the-agent/word-changes";
 import { imageTextFieldId } from "@/packages/content-editor/editing-images/image-text-list";
 import { imageViewerMessages } from "@/packages/content-editor/editing-images/image-viewer.messages";
 import { TextFrames, textFrameId } from "@/packages/content-editor/editing-images/text-frames";
@@ -93,6 +97,8 @@ export function ContentEditorVideoWorkspace(props: {
   languages?: StudioLanguages;
   /** How much room the picture gets. */
   views?: StudioViews;
+  /** Whom to ask for other words. */
+  agent?: PictureAgent;
   onDirtyChange: (dirty: boolean) => void;
   onRegenerate?: (input: { instructions?: string }) => void | Promise<void>;
   /** How to find the text in a frame, or null for a video the app does not keep. */
@@ -163,6 +169,36 @@ export function ContentEditorVideoWorkspace(props: {
   // Also what people saved earlier and never generated.
   const needsVersion = dirty || draft.elements.some((element) => stateOf(element) === "outdated");
   const framed = isPlaying ? [] : draft.elements.filter((element) => isAtMoment(element, time));
+
+  // A text that stays as it is has no words to change.
+  const agentTexts = draft.elements.flatMap((element, index) =>
+    element.keepOriginal
+      ? []
+      : [
+          {
+            id: element.id,
+            number: index + 1,
+            source: element.text,
+            translation: element.replacement,
+            isPicked: element.id === selectedId,
+          },
+        ],
+  );
+  const agentWords = useAgentWords({
+    agent: props.agent,
+    texts: agentTexts,
+    canChange: !busy && !hasLoadFailed,
+    onChange: (words) => {
+      const texts = new Map(words.map(({ id, text }) => [id, text]));
+      setDraft({
+        ...draft,
+        elements: draft.elements.map((element) => ({
+          ...element,
+          replacement: texts.get(element.id) ?? element.replacement,
+        })),
+      });
+    },
+  });
 
   useEffect(() => {
     mountedRef.current = true;
@@ -374,6 +410,8 @@ export function ContentEditorVideoWorkspace(props: {
       if (isUnsaved && !(await refinements.save())) return;
       await props.onRegenerate({ instructions });
       await refinements.markMade(draft);
+      // The new video has them.
+      agentWords.keepAll();
       if (mountedRef.current) setView("target");
     } catch (cause) {
       if (mountedRef.current) {
@@ -587,6 +625,15 @@ export function ContentEditorVideoWorkspace(props: {
                   if (frame) frame.focus();
                   else document.getElementById(imageTextFieldId(listId, id))?.blur();
                 },
+                agentChangeOf: (id, number) => (
+                  <AgentWordChange
+                    words={agentWords}
+                    id={id}
+                    number={number}
+                    locale={targetLocale}
+                    disabled={busy}
+                  />
+                ),
               }}
               onExtract={() => void extract()}
               onAdd={addText}
@@ -644,6 +691,14 @@ export function ContentEditorVideoWorkspace(props: {
                 </Row>
               </Rows>
             </Box>
+          ) : null}
+          {props.agent && props.canEdit && agentTexts[0] ? (
+            <AskAgent
+              agent={props.agent}
+              words={agentWords}
+              pickedNumber={(agentTexts.find((text) => text.isPicked) ?? agentTexts[0]).number}
+              disabled={busy || hasLoadFailed}
+            />
           ) : null}
           {props.canEdit ? (
             <NextStep

@@ -588,7 +588,7 @@ describe("ContentEditorWorkspaceContainer UI", () => {
     );
 
     await waitFor(() =>
-      expect(screen.getByRole("heading", { name: /Translated · Vietnamese/i })).toBeInTheDocument(),
+      expect(screen.getByRole("heading", { name: /Localised · Vietnamese/i })).toBeInTheDocument(),
     );
     const preview = filePreviewPanel(/Original · English/i);
     expect(preview.getByRole("tab", { name: "Sound" })).toBeInTheDocument();

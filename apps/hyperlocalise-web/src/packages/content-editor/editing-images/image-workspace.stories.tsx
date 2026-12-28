@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { useSampleAgent } from "@/packages/content-editor/asking-the-agent/picture-agent.fixture";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
 import { SampleLanguages } from "@/packages/content-editor/arranging-pictures/picture-languages.fixture";
@@ -119,6 +120,44 @@ export const WithLanguages: Story = {
 };
 
 export const Translated: Story = {};
+
+/** The agent's words go in the list, old beside new. A text someone changed meanwhile stays theirs. */
+export const AskTheAgent: Story = {
+  render: function AskTheAgentStory(args) {
+    const agent = useSampleAgent([
+      {
+        answer: "I made texts 1 and 2 shorter, so they fit their frames.",
+        words: { 1: "In jeder Sprache", 2: "Los geht’s" },
+      },
+    ]);
+    return <ContentEditorImageWorkspace {...args} agent={agent} />;
+  },
+  play: async ({ canvas }) => {
+    const field = (number: number) =>
+      canvas.getByRole("textbox", { name: `Exact replacement ${number} (de)` });
+    const ask = await canvas.findByRole("textbox", { name: "Ask the agent to change the words" });
+    const before = (field(2) as HTMLTextAreaElement).value;
+
+    await userEvent.type(ask, "Make both shorter{Enter}");
+    await expect(canvas.getByText("The agent is working on the words…")).toBeVisible();
+    // Typed while the agent works, so it stays.
+    await userEvent.type(field(1), "!");
+    await canvas.findByText(/^I made texts 1 and 2 shorter/);
+    await waitFor(() => expect(field(2)).toHaveValue("Los geht’s"));
+    await expect(field(1)).not.toHaveValue("In jeder Sprache");
+
+    await userEvent.click(canvas.getByRole("button", { name: "Undo, text 2" }));
+    await expect(field(2)).toHaveValue(before);
+    await userEvent.click(canvas.getByRole("button", { name: "Use, text 1" }));
+    await expect(field(1)).toHaveValue("In jeder Sprache");
+
+    // Asked again, now with nobody typing.
+    await userEvent.clear(field(1));
+    await userEvent.type(ask, "Make both shorter{Enter}");
+    await expect(await canvas.findByText("The agent changed 2 texts")).toBeVisible();
+    await expect(canvas.getByRole("button", { name: "Keep, text 1" })).toBeInTheDocument();
+  },
+};
 
 /** The frames are on the translated image, and picking a text opens its translation beside it. */
 export const FramesOnTranslated: Story = {

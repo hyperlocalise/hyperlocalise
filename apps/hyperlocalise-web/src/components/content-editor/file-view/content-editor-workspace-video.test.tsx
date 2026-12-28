@@ -38,6 +38,7 @@ function answerWith(refinements: VideoRefinements = EMPTY_VIDEO_REFINEMENTS) {
 const sourceSrc = "/api/orgs/test/projects/project-1/assets/file-1";
 function show(overrides: Partial<React.ComponentProps<typeof ContentEditorWorkspaceVideo>> = {}) {
   const props = {
+    segmentId: "picture",
     sourceSrc,
     targetSrc: "/translated.mp4",
     sourceLocale: "en",
