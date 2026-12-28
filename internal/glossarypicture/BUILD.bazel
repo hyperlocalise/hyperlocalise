@@ -1,0 +1,21 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "glossarypicture",
+    srcs = ["glossarypicture.go"],
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/glossarypicture",
+    visibility = ["//:__subpackages__"],
+    deps = [
+        "//internal/objectstore",
+        "@com_github_google_uuid//:uuid",
+        "@com_github_jackc_pgx_v5//:pgx",
+        "@com_github_jackc_pgx_v5//pgconn",
+    ],
+)
+
+go_test(
+    name = "glossarypicture_test",
+    srcs = ["glossarypicture_test.go"],
+    embed = [":glossarypicture"],
+    deps = ["@com_github_stretchr_testify//require"],
+)

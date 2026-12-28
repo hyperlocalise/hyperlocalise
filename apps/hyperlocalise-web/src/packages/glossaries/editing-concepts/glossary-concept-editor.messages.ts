@@ -160,6 +160,47 @@ export const glossaryConceptEditorMessages = defineMessages({
     id: "PO+O1tp1vE",
     description: "Label for concept notes",
   },
+  pictureLabel: {
+    defaultMessage: "Picture",
+    id: "T1IS90teSd",
+    description: "Label for the picture of a glossary concept",
+  },
+  dropPicture: {
+    defaultMessage: "Drop a picture here",
+    id: "wdNG3zQpJA",
+    description: "Title of the area where people add a picture to a glossary concept",
+  },
+  pictureHint: {
+    defaultMessage: "PNG, JPEG or WebP, up to {limit}. Translators see it beside the string.",
+    id: "YAO+VJY4NH",
+    description:
+      "Below the area where people add a picture to a glossary concept. Limit is a size, such as 5 MB",
+  },
+  addingPicture: {
+    defaultMessage: "Adding…",
+    id: "r13WQaoUpt",
+    description: "Shown while the picture of a glossary concept uploads",
+  },
+  replacePicture: {
+    defaultMessage: "Replace",
+    id: "OBmqEumGeF",
+    description: "Button that picks another picture for a glossary concept",
+  },
+  removePicture: {
+    defaultMessage: "Remove",
+    id: "YnzEnaQNpj",
+    description: "Button that takes the picture off a glossary concept",
+  },
+  pictureNotLoaded: {
+    defaultMessage: "This picture can't be shown.",
+    id: "qtSWcUvTcY",
+    description: "In place of the picture of a glossary concept that could not be loaded",
+  },
+  addPictureFailed: {
+    defaultMessage: "Couldn't add the picture. Try again.",
+    id: "ireJQssblJ",
+    description: "Error when the upload of a picture for a glossary concept failed",
+  },
   urlLabel: {
     defaultMessage: "URL",
     id: "26SC3nQ3ca",

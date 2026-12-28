@@ -154,6 +154,7 @@ GET /v1/orgs/{}/glossaries/{}/import-reports/{}/backup
 POST /v1/orgs/{}/glossaries/{}/import-reports/{}/commit
 GET /v1/orgs/{}/glossaries/{}/import-reports/{}/download
 POST /v1/orgs/{}/glossaries/{}/import-reports/{}/inspect
+POST /v1/orgs/{}/glossaries/{}/pictures
 GET /v1/orgs/{}/glossaries/{}/projects
 POST /v1/orgs/{}/glossaries/{}/projects
 PUT /v1/orgs/{}/glossaries/{}/projects

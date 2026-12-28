@@ -36,6 +36,8 @@ import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { waitForDone } from "../helpers/done-mark";
 import { glossaryGuidanceMessages } from "../../packages/content-editor/using-glossaries/glossary-guidance.messages";
 import { contentEditorGlossaryChecksMessages } from "../../packages/content-editor/using-glossaries/glossary-checks.messages";
+import { glossaryConceptEditorMessages } from "@/packages/glossaries/editing-concepts/glossary-concept-editor.messages";
+import { conceptPictureMessages } from "@/packages/glossaries/showing-pictures/concept-picture.messages";
 import { glossaryHeaderMessages } from "@/packages/glossaries/editing-glossaries/glossary-header.messages";
 import {
   defaultProjectIcon,
@@ -99,9 +101,12 @@ import {
 } from "../helpers/editor-glossary-tm-fixture";
 import { callGoSvc, captureGoSvcAuth, goSvcOrgUrl } from "../helpers/glossary-access-fixture";
 import {
+  conceptPath,
   countGlossaryTermRows,
+  expectPictureLoaded,
   glossaryPath,
   liveConceptIds,
+  PNG_PICTURE,
   readConcept,
 } from "../helpers/glossary-concept-fixture";
 import { readMemoryEntries } from "../helpers/library-fixture";
@@ -295,6 +300,77 @@ describe("glossary and translation memory help in the editor", () => {
             .getByText(uiText(glossaryConceptCardMessages.glossaryNote), { exact: true })
             .count(),
         ).toBe(0);
+      },
+      TEST_TIMEOUT_MS,
+    );
+
+    // @journey editor.suggest.term > editor.suggest.term.picture
+    it(
+      "shows a translator the picture a manager put on a concept, and none from another site",
+      async () => {
+        const OPEN_CART = "Open the cart";
+        const { page, identity, project, file } = await asAdmin([
+          { key: "glossary.checkout", sourceText: GO_TO_CHECKOUT },
+          { key: "glossary.cart", sourceText: OPEN_CART },
+        ]);
+        const glossary = await seedEditorGlossary(project, [CHECKOUT_CONCEPT, CART_CONCEPT]);
+        const [checkoutId, cartId] = glossary.conceptIds;
+        // A picture on another site, as an import can bring.
+        const ELSEWHERE = "https://pictures.example.com/cart.png";
+        await db
+          .update(schema.glossaryConcepts)
+          .set({ figure: ELSEWHERE })
+          .where(eq(schema.glossaryConcepts.id, cartId!));
+
+        await openPage(
+          page,
+          conceptPath(project.organizationSlug, glossary.id, checkoutId!),
+          "page-glossary-concept",
+        );
+        await page
+          .getByTestId("page-glossary-concept")
+          .locator('input[type="file"]')
+          .setInputFiles({ name: "checkout.png", mimeType: "image/png", buffer: PNG_PICTURE });
+        const picture = (scope: Locator, name: string) =>
+          scope.getByRole("button", {
+            name: uiText(conceptPictureMessages.open, { name }),
+            exact: true,
+          });
+        await expectPictureLoaded(picture(page.locator("body"), "checkout"));
+        await page
+          .getByRole("button", {
+            name: uiText(glossaryConceptEditorMessages.saveChanges),
+            exact: true,
+          })
+          .click();
+        await vi.waitFor(async () => {
+          const [concept] = await db
+            .select({ figure: schema.glossaryConcepts.figure })
+            .from(schema.glossaryConcepts)
+            .where(eq(schema.glossaryConcepts.id, checkoutId!));
+          expect(concept!.figure).toMatch(/^file_/);
+        }, SAVED);
+
+        const { userId } = await signInMember(page, identity, "translator");
+        await seedNamedProjectTeam(project, [userId]);
+        const requested: string[] = [];
+        page.on("request", (request) => requested.push(request.url()));
+        await openContentEditor(page, project, file.sourcePath);
+        await openRow(editorRow(page, GO_TO_CHECKOUT));
+        await openEditorTool(page, "glossary");
+        const shown = picture(conceptCard(page, "checkout"), "checkout");
+        await expectPictureLoaded(shown);
+        await shown.click();
+        const viewer = page.getByRole("dialog", { name: "checkout", exact: true });
+        await viewer.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+        await page.keyboard.press("Escape");
+        await viewer.waitFor({ state: "detached", timeout: UI_TIMEOUT_MS });
+
+        await openRow(editorRow(page, OPEN_CART));
+        const cart = conceptCard(page, "cart");
+        await cart.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+        expect(await picture(cart, "cart").count()).toBe(0);
+        expect(requested.filter((url) => url.startsWith(ELSEWHERE))).toEqual([]);
       },
       TEST_TIMEOUT_MS,
     );

@@ -13,6 +13,7 @@
 import { glossaryConceptEditorMessages } from "@/packages/glossaries/editing-concepts/glossary-concept-editor.messages";
 import { and, asc, count, eq, isNull } from "drizzle-orm";
 import type { Locator, Page, Request, Route } from "playwright";
+import { expect, vi } from "vite-plus/test";
 
 import { glossaryDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-detail-page-content.messages";
 import { db, schema } from "@/lib/database/client";
@@ -198,6 +199,25 @@ export async function glossaryIdsInWorkspace(organizationId: string, name?: stri
 
 export function glossaryPath(organizationSlug: string, glossaryId: string) {
   return organizationPath(organizationSlug, `/glossaries/${glossaryId}`);
+}
+
+/** One pixel. */
+export const PNG_PICTURE = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+  "base64",
+);
+
+/** Waits until the browser has drawn a concept's picture, found by the button that opens it. */
+export async function expectPictureLoaded(picture: Locator) {
+  await vi.waitFor(
+    async () =>
+      expect(
+        await picture
+          .locator("img")
+          .evaluate((image) => (image as HTMLImageElement).naturalWidth, null, { timeout: 5_000 }),
+      ).toBeGreaterThan(0),
+    { timeout: 30_000, interval: 500 },
+  );
 }
 
 export function conceptPath(organizationSlug: string, glossaryId: string, conceptId: string) {

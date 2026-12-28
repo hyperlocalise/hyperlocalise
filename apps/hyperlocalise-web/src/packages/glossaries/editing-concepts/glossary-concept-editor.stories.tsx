@@ -11,9 +11,12 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn, screen, waitFor } from "storybook/test";
+import { useState } from "react";
+import { expect, fn, screen, userEvent as createUser, waitFor } from "storybook/test";
 
-import type { EditedTerm } from "./edited-concept";
+import { conceptPictureUrl } from "@/packages/glossaries/showing-pictures/concept-picture.fixture";
+
+import type { EditedConcept, EditedTerm } from "./edited-concept";
 import { GlossaryConceptEditor } from "./glossary-concept-editor";
 import { GlossaryConceptStore } from "./glossary-concept-store";
 
@@ -37,7 +40,7 @@ function term(id: string, overrides: Partial<EditedTerm>): EditedTerm {
   };
 }
 
-function savedConcept() {
+function savedConcept(overrides: Partial<EditedConcept> = {}) {
   const store = new GlossaryConceptStore({ creating: false });
   store.setSourceLocale("en-US");
   store.hydrateFromServer({
@@ -52,8 +55,22 @@ function savedConcept() {
       term("term-1", {}),
       term("term-2", { locale: "fr-FR", term: "Agence", gender: "feminine", status: "draft" }),
     ],
+    ...overrides,
   });
   return store;
+}
+
+function conceptWithPicture() {
+  return savedConcept({
+    primaryTerm: "Bezel",
+    subject: "Watches",
+    definition: "The ring around the glass of a watch.",
+    figure: "file_old",
+    terms: [
+      term("term-1", { term: "Bezel" }),
+      term("term-2", { locale: "fr-FR", term: "Lunette", gender: "feminine" }),
+    ],
+  });
 }
 
 function newConcept() {
@@ -75,6 +92,8 @@ const meta = {
     canContribute: true,
     historyLink: <a href="/org/acme/glossaries/glossary-1/concepts/concept-1/history" />,
     termsPage: { returned: 2, total: 2, hasMore: false, nextCursor: null, loading: false },
+    pictureUrl: () => conceptPictureUrl,
+    onUploadPicture: fn(async () => ({ id: "file_new" })),
     onCancel: fn(),
     onSave: fn(async () => {}),
     onDelete: fn(async () => {}),
@@ -123,3 +142,75 @@ export const NewConcept: Story = {
 };
 
 export const ReadOnly: Story = { args: { canContribute: false } };
+
+/** Adds a picture, which goes with the concept on Save. */
+export const AddPicture: Story = {
+  render: function Render(args) {
+    const [store] = useState(() => savedConcept());
+    return <GlossaryConceptEditor {...args} store={store} />;
+  },
+  play: async ({ args, canvas, canvasElement, userEvent }) => {
+    const uploader = createUser.setup({ pointerEventsCheck: 0 });
+    const input = canvasElement.querySelector<HTMLInputElement>('input[type="file"]')!;
+    // The input is hidden behind the area, so skip the check for a pointer.
+    await uploader.upload(input, new File(["png"], "bezel.png", { type: "image/png" }));
+    await expect(await canvas.findByRole("img", { name: "Agency" })).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(args.onSave).toHaveBeenCalledOnce());
+  },
+};
+
+export const WithPicture: Story = {
+  render: function Render(args) {
+    const [store] = useState(conceptWithPicture);
+    return <GlossaryConceptEditor {...args} store={store} />;
+  },
+};
+
+export const RemovePicture: Story = {
+  ...WithPicture,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Remove" }));
+    await expect(canvas.queryByRole("img", { name: "Bezel" })).not.toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Save changes" })).toBeEnabled();
+  },
+};
+
+/** The upload failed. The concept stays as it was. */
+export const PictureNotAdded: Story = {
+  ...AddPicture,
+  args: {
+    onUploadPicture: fn(async () => {
+      throw new Error("File upload is too large");
+    }),
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const uploader = createUser.setup({ pointerEventsCheck: 0 });
+    const input = canvasElement.querySelector<HTMLInputElement>('input[type="file"]')!;
+    // The input is hidden behind the area, so skip the check for a pointer.
+    await uploader.upload(input, new File(["png"], "bezel.png", { type: "image/png" }));
+    await expect(await canvas.findByRole("alert")).toHaveTextContent("File upload is too large");
+    await expect(canvas.getByRole("button", { name: "Save changes" })).toBeDisabled();
+  },
+};
+
+export const ReadOnlyWithPicture: Story = {
+  ...WithPicture,
+  args: { canContribute: false },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("img", { name: "Bezel" })).toBeVisible();
+    await expect(canvas.queryByRole("button", { name: "Replace" })).not.toBeInTheDocument();
+  },
+};
+
+/** An imported concept names a picture on another site, which is never loaded on its own. */
+export const PictureOnAnotherSite: Story = {
+  render: function Render(args) {
+    const [store] = useState(() => savedConcept({ figure: "https://example.com/bezel.png" }));
+    return <GlossaryConceptEditor {...args} store={store} />;
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("https://example.com/bezel.png")).toBeVisible();
+    await expect(canvas.queryByRole("img", { name: "Agency" })).not.toBeInTheDocument();
+  },
+};

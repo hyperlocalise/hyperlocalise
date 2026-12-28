@@ -27,6 +27,8 @@ type editorCatGlossaryTerm struct {
 	Note       string `json:"note,omitempty"`
 	SourceNote string `json:"sourceNote,omitempty"`
 	TargetNote string `json:"targetNote,omitempty"`
+	// PictureFileID is the stored picture of the term's concept, served by GET .../files/{fileId}.
+	PictureFileID string `json:"pictureFileId,omitempty"`
 	// The glossary the term comes from. GlossaryIcon is left out when the glossary keeps its
 	// automatic icon, which apps pick from GlossaryID.
 	GlossaryID   string       `json:"glossaryId"`
@@ -141,7 +143,7 @@ const (
 func (api *editorCatAPI) searchConcordanceGlossary(r *http.Request, actor editorCatActor, project editorCatProject, sourceLocale, targetLocale, sourceText string) ([]editorCatGlossaryTerm, error) {
 	rows, err := api.Pool.Query(r.Context(), `
         select st.id::text, st.term, coalesce(tt.term, ''), coalesce(tt.forbidden, false), st.case_sensitive, not st.include_word_forms, pg.priority,
-               coalesce(c.definition, ''), coalesce(c.note, ''), st.note, coalesce(tt.note, ''),
+               coalesce(c.definition, ''), coalesce(c.note, ''), st.note, coalesce(tt.note, ''), coalesce(c.figure, ''),
                g.id::text, g.name, g.icon, coalesce(st.concept_id::text, ''), coalesce(tt.id::text, ''),
                st.concept_id is not null and ($10::boolean or ($11::boolean and g.control_level='team' and exists (
                    select 1 from team_memberships m where m.team_id=g.team_id and m.user_id=$8)))
@@ -171,8 +173,9 @@ func (api *editorCatAPI) searchConcordanceGlossary(r *http.Request, actor editor
 		var caseSensitive, exactFormOnly bool
 		var priority int
 		var icon []byte
+		var figure string
 		if err := rows.Scan(&term.ID, &term.Source, &term.Target, &term.Forbidden, &caseSensitive, &exactFormOnly, &priority,
-			&term.Definition, &term.Note, &term.SourceNote, &term.TargetNote,
+			&term.Definition, &term.Note, &term.SourceNote, &term.TargetNote, &figure,
 			&term.GlossaryID, &term.GlossaryName, &icon, &term.ConceptID, &term.TargetTermID, &term.CanEdit); err != nil {
 			return nil, err
 		}
@@ -192,6 +195,7 @@ func (api *editorCatAPI) searchConcordanceGlossary(r *http.Request, actor editor
 		for _, text := range []*string{&term.Definition, &term.Note, &term.SourceNote, &term.TargetNote} {
 			*text = strings.TrimSpace(*text)
 		}
+		term.PictureFileID = uploadedPictureID(figure)
 		term.GlossaryIcon = storedProjectIcon(icon)
 		term.Approved = !term.Forbidden && term.Target != ""
 		terms = append(terms, term)

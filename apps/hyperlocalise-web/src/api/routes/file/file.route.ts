@@ -24,6 +24,10 @@ import { getStoredFileStore } from "@/lib/file-storage/stored-file-store";
 import type { FileStorageAdapter } from "@/lib/file-storage/types";
 import { createStoredFile } from "@/lib/file-storage/records";
 import {
+  canReadGlossaryPicture,
+  readGlossaryPictureGlossaryId,
+} from "@/lib/glossary/glossary-picture-access";
+import {
   canReadCommentImage,
   readCommentImagePlace,
 } from "@/lib/projects/content-editor/comment-image-access";
@@ -59,7 +63,7 @@ function isAllowedEditorImageContentType(contentType: string) {
   return (editorImageContentTypes as readonly string[]).includes(normalized);
 }
 
-/** A vendor is let in for the pictures in their comments, and for no other file. */
+/** A vendor is let in for the pictures in their comments and beside their terms, and for no other file. */
 async function canReadFile(
   auth: ApiAuthContext,
   file: Parameters<typeof canAccessStoredFile>[1] & {
@@ -70,6 +74,10 @@ async function canReadFile(
   const commentImage = readCommentImagePlace(file);
   if (commentImage) {
     return canReadCommentImage(auth, commentImage);
+  }
+  const pictureGlossaryId = readGlossaryPictureGlossaryId(file);
+  if (pictureGlossaryId) {
+    return canReadGlossaryPicture(auth, pictureGlossaryId);
   }
   return !isInVendorTeam(auth) && canAccessStoredFile(auth, file);
 }
