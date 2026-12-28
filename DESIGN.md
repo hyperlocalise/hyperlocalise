@@ -216,6 +216,22 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Example: the Features and Statuses stories in [`app-icons.stories.tsx`](apps/hyperlocalise-web/src/components/ui/app-icons.stories.tsx).
   <!-- 2026-12-24: "some icons shouldn't be confusing like question mark for queries, usually it meant for help", then chose "One icon per meaning, everywhere" -->
 
+- **An icon's size follows the text beside it. There are four sizes.**
+
+  | Size | Class      | Where                                                                                  |
+  | ---- | ---------- | -------------------------------------------------------------------------------------- |
+  | 14px | `size-3.5` | Beside 12px text, and in buttons up to 24px high                                       |
+  | 16px | `size-4`   | Beside 14px and 16px text, and in higher buttons, also when the button has only an icon |
+  | 20px | `size-5`   | In the side rails, and beside a page title                                             |
+  | 24px | `size-6`   | The picture on an empty screen or a large tile                                         |
+
+  Buttons, menus, tabs, badges and fields size the icons in them, so an icon there has no size of its own. In a component that goes beside text of any size, `size-icon` picks 14px or 16px from the font size.
+  Why: with sizes two pixels apart and no rule, neighbours never matched, and the smallest icons, such as QA problems, were the hardest to see.
+  Not for: marks inside a circle, a checkbox or an avatar, brand logos and [`FileKindIcon`](apps/hyperlocalise-web/src/components/ui/file-kind-icon.tsx).
+  Lint: `hyperlocalise/icon-size`.
+  Example: the Sizes story in [`app-icons.stories.tsx`](apps/hyperlocalise-web/src/components/ui/app-icons.stories.tsx).
+  <!-- 2026-12-28: chose "A. Follow the text" from three mock-ups (HL-2633) -->
+
 - **Old and new text is always [`ChangedText`](apps/hyperlocalise-web/src/components/ui/changed-text.tsx): removed words red and struck through, added words green and underlined, and the rest of the text plain. Texts with little or nothing in common show the old one, an arrow and the new one. Dates, numbers, statuses and lists are never marked word by word: set `whole`.**
   In a table with a column for each version, mark each side in its own column with `show`.
   Why: a reviewer looks for what changed, and should not have to compare two sentences or learn a second set of marks. The lines keep the marks clear without color.
@@ -370,7 +386,7 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   | -------------------------------------- | ------------------------------------ | ---------------------------------------------------------------- |
   | There is enough credit                 | The cost and what is left            | Starts the work                                                  |
   | It may cost more than what is left     | The same in amber, and a warning     | "Start anyway"                                                   |
-  | No credit is left                      | "No AI credit left" and when it renews | "Change plan", for people who can. Others read whom to ask     |
+  | No credit is left                      | "No AI credit left" and when it renews | "Change plan", or "Ask an admin" for people who can't change it |
   | It runs on the workspace's own key     | "Billed to your OpenAI key"          | Starts the work                                                  |
   | The cost is not known                  | "Cost isn't known yet"               | Starts the work                                                  |
   | The person can't see billing           | "Enough AI credit left", no amounts  | Starts the work                                                  |
@@ -385,6 +401,26 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Not for: a cost of $0.00 when it is only unknown, or a dialog of its own that says that the credit ran out.
   Example: the AI Work stories in [`form-dialog.stories.tsx`](apps/hyperlocalise-web/src/components/ui/form-dialog.stories.tsx), and every case in [`ai-cost.stories.tsx`](apps/hyperlocalise-web/src/components/ui/ai-cost.stories.tsx).
   <!-- 2026-12-25: "Work on all" about showing AI cost before it runs, then chose "B. Beside the button" from three mock-ups (HL-2507) -->
+
+- **A button that uses one of what the plan counts says how many are left, and once none is, the way out takes its place. Give a `FormDialog` the `planLimit`, or put [`PlanLimitedAction`](apps/hyperlocalise-web/src/components/ui/plan-limit.tsx) around another button. `usePlanLimit` gives you the props.**
+
+  | The plan                          | The line says                                                          | The button                                        |
+  | --------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------- |
+  | Has some left                     | "3 of 5 seats left" and a blue bar                                     | Does its work                                     |
+  | Is 80% used                       | The same in amber                                                      | Does its work                                     |
+  | Has none left                     | "No seats left on Starter" in red, and what the next plan has          | "Change plan", or "Ask an admin"                  |
+  | Has less than is used             | "7 seats used, Starter has 5", and that nothing is taken away          | "Change plan", or "Ask an admin"                  |
+  | Doesn't have it                   | "Integrations come with Starter", not in red, because nothing is wrong | "Change plan", or "Ask an admin"                  |
+  | Has no limit, or isn't known      | Nothing                                                                | Does its work                                     |
+
+  Only admins can change the plan. Everyone else asks one, which sends an Inbox message, and then reads who was asked instead of the button. [`usePlanWayOut`](apps/hyperlocalise-web/src/components/billing/use-plan-limits.ts) knows which of the two a person gets, so never link to Billing by hand.
+  A page of a feature that isn't in the plan is a [`PlanFeaturePage`](apps/hyperlocalise-web/src/components/plan-feature-page/plan-feature-page.tsx), and a box or card is a [`MissingPlanFeature`](apps/hyperlocalise-web/src/components/billing/plan-button.tsx). Both name the plan that has it.
+  Lint: `hyperlocalise/one-name`, which stops "Upgrade plan".
+
+  Why: people filled in a form and were refused only when they sent it, and translators got a button to a page they can't open.
+  Not for: a limit that isn't about the plan, such as the size of a file.
+  Example: every case in [`plan-limit.stories.tsx`](apps/hyperlocalise-web/src/components/ui/plan-limit.stories.tsx).
+  <!-- 2026-12-28: chose "A, with Ask an admin" from three mock-ups (HL-2638) -->
 
 - **Every chart can be read without pointing at it: a scale from 0, a legend with each part's total and share, and the last date always named. Use the charts in `components/ui`: [`BarChart`](apps/hyperlocalise-web/src/components/ui/bar-chart.tsx), [`LineChart`](apps/hyperlocalise-web/src/components/ui/line-chart.tsx), [`RankedBars`](apps/hyperlocalise-web/src/components/ui/ranked-bars.tsx), [`SplitBar`](apps/hyperlocalise-web/src/components/ui/split-bar.tsx) and [`Sparkline`](apps/hyperlocalise-web/src/components/ui/sparkline.tsx).**
   - Colors: blue, teal, purple, pink and brown, in that order, and grey for "Other". Every pair is easy to tell apart, also with color blindness, so a series keeps its color when others are left out. Red, amber and green mean a status, such as open errors, and never a series.
@@ -604,11 +640,13 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Example: [`image-text-list.tsx`](apps/hyperlocalise-web/src/packages/content-editor/editing-images/image-text-list.tsx) and [`video-text-list.tsx`](apps/hyperlocalise-web/src/packages/content-editor/editing-videos/video-text-list.tsx).
   <!-- 2026-12-25: picked "List beside" over "On the picture" and "Rows below" in a prototype for images, and over "Timeline" and "Scene by scene" for videos; the quote is from 2026-12-24 -->
 
-- **Images and videos are edited on the same screen, [`PictureStudio`](apps/hyperlocalise-web/src/packages/content-editor/arranging-pictures/picture-studio.tsx): the picture fits the middle on a neutral stage, its tools and its time are below it, and its words are beside it and scroll by themselves. One button at the end of the words is the next step, with the same words for both: Localise, Update when changes wait, Regenerate when none do. What went wrong is said above that button. Every language is on the left with a small picture and where it stands, or in a strip above the picture where the screen is narrow, and opening one saves the words first.**
+- **Images and videos are edited on the same screen, [`PictureStudio`](apps/hyperlocalise-web/src/packages/content-editor/arranging-pictures/picture-studio.tsx): the picture fits the middle on a neutral stage, its tools and its time are below it, and its words are beside it and scroll by themselves. One button at the end of the words is the next step, with the same words for both: Localise, Update when changes wait, Regenerate when none do. What went wrong is said above that button. Every language is on the left with a small picture and where it stands, or in a strip above the picture where the screen is narrow, and opening one saves the words first. F gives the picture the room of the other panels, with its own panels as cards on the stage, and H shows it alone. The same elements stay, so a video keeps playing.**
   Why: people move between images and videos of one campaign, and shouldn't look for the same step in two places.
   Example: [`image-workspace.tsx`](apps/hyperlocalise-web/src/packages/content-editor/editing-images/image-workspace.tsx) and [`video-workspace.tsx`](apps/hyperlocalise-web/src/packages/content-editor/editing-videos/video-workspace.tsx).
   <!-- 2026-12-28: "I like studio with the flexibility option for wider focus on the assets", then "Build it, Iris first" (HL-2630) -->
 
+- **The agent works beside a picture, in a line under its words that is at the same place for images and videos ([`AskAgent`](apps/hyperlocalise-web/src/packages/content-editor/asking-the-agent/ask-agent.tsx)). What it changes shows under each text as old and new with Keep and Undo. It only changes the draft: the person saves and updates the picture. A text that someone changed while the agent worked stays theirs, and the agent's words are offered with Use and Dismiss. "Open chat" shows the whole conversation.**
+  <!-- 2026-12-28: "this should allow collaboration ui ux with agent" (HL-2630) -->
 - **Sound looks the same everywhere: the original above a line and its translation below it, on one time scale ([`SoundWave`](apps/hyperlocalise-web/src/components/ui/sound-wave.tsx)). The original is grey and the translation has its speaker's color. What people hear is strong and the other is pale. Amber is what is still heard after the original has ended, with the length in words beside it. A sound on its own is on both sides of the line.**
   Why: translators check whether the new speech starts, pauses and ends with the original, and two waves on one line show that before they press Play.
   - A video on its own is a [`VideoPlayer`](apps/hyperlocalise-web/src/components/ui/video-player.tsx), never the browser's own controls. Other players call `claimPlayback` first.

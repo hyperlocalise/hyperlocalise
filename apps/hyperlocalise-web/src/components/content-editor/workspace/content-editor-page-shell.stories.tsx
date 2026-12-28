@@ -13,9 +13,14 @@
 import { http, HttpResponse } from "msw";
 import { segmentKeyText } from "@/packages/strings/describing-strings/string-key-text.story-helpers";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { useState, type ComponentProps, type ReactNode } from "react";
+import { useLayoutEffect, useState, type ComponentProps, type ReactNode } from "react";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
+import {
+  AppShellStoreProvider,
+  useAppShellStore,
+} from "@/components/app-shell/store/app-shell-store-context";
+import { pictureAgentMswHandlers } from "@/components/content-editor/file-view/picture-agent-msw-handlers";
 import { BranchFilter } from "@/packages/projects/managing-branches/branch-filter";
 import { nativeProjectBranchesFixture } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files.fixture";
 import {
@@ -492,6 +497,86 @@ export const PictureLanguages: Story = {
         }),
       ).toHaveAttribute("aria-current", "true"),
     );
+  },
+};
+
+/** F gives the picture the room of the other panels, H shows it alone, and both lead back. */
+export const PictureWideView: Story = {
+  ...PictureLanguages,
+  play: async ({ canvas }) => {
+    const languages = await canvas.findByRole("list", { name: "Languages" });
+    // The preview covers the other panels, so what is on the screen in their place tells.
+    const { left, top, width, height } = canvas
+      .getByRole("tab", { name: "Edit string" })
+      .getBoundingClientRect();
+    const isEditStringCovered = () =>
+      !document
+        .elementFromPoint(left + width / 2, top + height / 2)
+        ?.closest('[role="tab"]')
+        ?.textContent?.includes("Edit string");
+    await expect(isEditStringCovered()).toBe(false);
+
+    await userEvent.keyboard("f");
+    await waitFor(() => expect(isEditStringCovered()).toBe(true));
+    await expect(canvas.getByRole("button", { name: "Wide view" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    // The same elements stay, so a video would keep playing.
+    await expect(languages).toBeVisible();
+
+    await userEvent.keyboard("h");
+    await waitFor(() => expect(languages).not.toBeVisible());
+    await userEvent.click(canvas.getByRole("button", { name: /^Show panels/ }));
+    await waitFor(() => expect(languages).toBeVisible());
+  },
+};
+
+/** The bar at the bottom of the real page names the workspace, which turns the chat on. */
+function StoryWithChat({ children }: { children: ReactNode }) {
+  const { chatDock } = useAppShellStore();
+  useLayoutEffect(() => chatDock.setOrganizationSlug("story"), [chatDock]);
+  return children;
+}
+
+/** The web chat's agent changes the words of a picture, from the line under them. */
+export const PictureAgent: Story = {
+  args: { ...PictureLanguages.args, initialSelectedSourcePath: "onboarding/walkthrough.mp4" },
+  parameters: {
+    ...PictureLanguages.parameters,
+    msw: {
+      handlers: [
+        ...pictureAgentMswHandlers,
+        ...contentEditorPictureLanguagesMswHandlers,
+        ...contentEditorActivityLogMswHandlers,
+        ...contentEditorGlossaryConceptsMswHandlers,
+        ...contentEditorMultilingualStoryMswHandlers,
+      ],
+    },
+  },
+  decorators: [
+    (Story) => (
+      <AppShellStoreProvider defaultNavigationGroups={[]}>
+        <StoryWithChat>
+          <Story />
+        </StoryWithChat>
+      </AppShellStoreProvider>
+    ),
+  ],
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Add text manually" }));
+    await userEvent.type(canvas.getByRole("textbox", { name: "Source text 1" }), "Get started");
+    const translation = canvas.getByRole("textbox", { name: /^Exact replacement 1/ });
+    await userEvent.type(translation, "Bắt đầu sử dụng ngay hôm nay");
+    await userEvent.type(
+      canvas.getByRole("textbox", { name: "Ask the agent to change the words" }),
+      "Make text 1 shorter{Enter}",
+    );
+    await expect(await canvas.findByText("Text 1 is shorter now.")).toBeVisible();
+    await waitFor(() => expect(translation).toHaveValue("Bắt đầu ngay"));
+    await expect(canvas.getByRole("button", { name: "Open chat" })).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Undo, text 1" }));
+    await expect(translation).toHaveValue("Bắt đầu sử dụng ngay hôm nay");
   },
 };
 

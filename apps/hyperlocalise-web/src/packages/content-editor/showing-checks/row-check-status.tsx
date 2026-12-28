@@ -73,7 +73,7 @@ export function ContentEditorSideBySideQaStatus({
         role="status"
         aria-label={intl.formatMessage(rowChecksMessages.formatCheckLoading)}
       >
-        <Spinner size="xs" />
+        <Spinner size="sm" />
       </span>
     );
   }
@@ -98,7 +98,7 @@ export function ContentEditorSideBySideQaStatus({
         }
       >
         <Box display="inline-flex" alignItems="center" gap="0.5u">
-          <ContentEditorFormatCheckStatusIcon status={status ?? "pass"} className="size-3" />
+          <ContentEditorFormatCheckStatusIcon status={status ?? "pass"} className="size-3.5" />
           {status ? (
             <Text
               tone={FORMAT_CHECK_TEXT_TONES[formatCheckTone(status)]}

@@ -215,7 +215,7 @@ function WhatAiUsed({
                       <MatchScore percent={match.matchPercent} />
                     )}
                     {match.memoryName ? (
-                      <Text tagName="span" size="xsmall">
+                      <Text tagName="span" size="xsmall" breakBehavior="anywhere">
                         {match.memoryName}
                       </Text>
                     ) : null}
@@ -343,7 +343,7 @@ function TermLine({
       >
         {term.source}
       </mark>{" "}
-      <ForwardIcon aria-hidden className="inline size-3 text-muted-foreground" />{" "}
+      <ForwardIcon aria-hidden className="inline size-4 text-muted-foreground" />{" "}
       <Text tagName="span" size="inherit" lang={contentLang(targetLocale)}>
         {term.target}
       </Text>

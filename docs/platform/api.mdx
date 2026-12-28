@@ -522,6 +522,7 @@ Permission: `jobs:read`
       { "fileId": "file_...", "locale": "fr-FR", "filename": "fr.json" }
     ],
     "failedLocales": [],
+    "incompleteFiles": [],
     "followUpJobId": null,
     "sourceFile": { "fileId": "file_...", "path": "locales/en.json", "branch": "main" },
     "sourceLocale": "en",
@@ -534,6 +535,8 @@ Permission: `jobs:read`
 ```
 
 `failedLocales` lists the languages the job did not translate in full. A job can be `succeeded` and still list some: the other languages are ready, so check it before you use the result. `followUpJobId` is the job Hyperlocalise started to try those languages again, or `null` if there is none. Read that job for their outcome. `failedLocales` is empty while a job is unfinished. A `failed` job can also stop before any language, and then only `lastError` says why.
+
+`incompleteFiles` lists files for languages in `failedLocales` where at most 5% of the strings failed: `{ "fileId", "locale", "filename", "failedCount", "totalCount" }`. The failed strings hold their source text, or are empty in formats such as XLIFF that can mark a string as untranslated. These files are never in `outputFiles`, so an integration that delivers `outputFiles` does not ship them. A `succeeded` job can have only incomplete files, with `outputFiles` empty. The list is empty when there are none.
 
 `delivery` says how the job did against `dueAt`: `on_time` (finished by it), `late` (finished after it), `overdue` (still open past it) or `pending` (still open before it). It is `null` when the job has no due date, or failed or was cancelled. The [`delivery` report](#raw-data-for-your-own-calculations) counts it across jobs.
 

@@ -77,6 +77,16 @@ export function createEmailCopy(reader: EmailReader = DEFAULT_EMAIL_READER) {
       items.length === 1
         ? (items[0]!.ownText?.subject ?? oneSubject(intl, items[0]!))
         : unreadHeading(intl, items.length),
+    /** Fills in `{{words}}` in a workspace's own words, with its unit: "1,240 words". */
+    words: (item: EmailNotificationItem) =>
+      item.wordCount == null
+        ? intl.formatMessage({
+            defaultMessage: "no word count",
+            id: "wNdu9DPCgR",
+            description:
+              "Stands for the word count of a job whose words are not counted, inside a sentence of a notification email",
+          })
+        : wordsText(intl, item.wordCount),
     /** Fills in `{{due}}` in a workspace's own words. */
     due: (item: EmailNotificationItem) =>
       item.dueAt
@@ -214,6 +224,12 @@ export function emailSubjectLabel(
       return intl.formatMessage({
         defaultMessage: "AI credit",
         id: "vh9tYQs3Ie",
+        description: "Kind of thing a notification email is about, shown before its name",
+      });
+    case "plan":
+      return intl.formatMessage({
+        defaultMessage: "Plan",
+        id: "W+21FESeHx",
         description: "Kind of thing a notification email is about, shown before its name",
       });
     case "webhook":
@@ -600,6 +616,16 @@ function oneSubject(intl: IntlShape, item: EmailNotificationItem): string {
         },
         { title },
       );
+    case "plan_change_requested":
+      return intl.formatMessage(
+        {
+          defaultMessage: "{actor} asks for a bigger plan in {title}",
+          id: "nln1z4K4pI",
+          description:
+            "Subject of an email about one notification. title is the name of the workspace",
+        },
+        { actor, title },
+      );
     case "webhook_stopped":
       return intl.formatMessage(
         {
@@ -633,6 +659,113 @@ type SentenceTags<T> = {
 /** For someone who reaches a string only through their task, news about it is about that task. */
 function isAboutString({ subjectKind }: EmailNotificationItem): boolean {
   return subjectKind === "string" || subjectKind === "job";
+}
+
+/** What someone asks an admin for. The Inbox says the same, from messages that only the browser has. */
+function planRequestSentence(intl: IntlShape, item: EmailNotificationItem): string {
+  const values = { actor: item.actorName };
+  switch (item.planFeatureId) {
+    case "seats":
+      return intl.formatMessage(
+        {
+          defaultMessage: "{actor} asks for more seats. Open Billing to change your plan.",
+          id: "fOLW2RaT1D",
+          description: "Line of a notification email to someone who can change the plan",
+        },
+        values,
+      );
+    case "projects":
+      return intl.formatMessage(
+        {
+          defaultMessage: "{actor} asks for more projects. Open Billing to change your plan.",
+          id: "FuCWzPQOWQ",
+          description: "Line of a notification email to someone who can change the plan",
+        },
+        values,
+      );
+    case "automations":
+      return intl.formatMessage(
+        {
+          defaultMessage: "{actor} asks for more automations. Open Billing to change your plan.",
+          id: "BHxkM4u1x2",
+          description: "Line of a notification email to someone who can change the plan",
+        },
+        values,
+      );
+    case "integrations":
+      return intl.formatMessage(
+        {
+          defaultMessage: "{actor} asks for more integrations. Open Billing to change your plan.",
+          id: "GdIexqljLQ",
+          description: "Line of a notification email to someone who can change the plan",
+        },
+        values,
+      );
+    case "guideline_checks":
+      return intl.formatMessage(
+        {
+          defaultMessage:
+            "{actor} asks for more guideline checks. Open Billing to change your plan.",
+          id: "e8tsYec6cL",
+          description: "Line of a notification email to someone who can change the plan",
+        },
+        values,
+      );
+    case "ai_tokens":
+      return intl.formatMessage(
+        {
+          defaultMessage: "{actor} asks for more AI credit. Open Billing to change your plan.",
+          id: "Kv+KuYK+EI",
+          description: "Line of a notification email to someone who can change the plan",
+        },
+        values,
+      );
+    case "ai_features":
+      return intl.formatMessage(
+        {
+          defaultMessage: "{actor} asks for AI features. Open Billing to change your plan.",
+          id: "KexOzhpTb3",
+          description: "Line of a notification email to someone who can change the plan",
+        },
+        values,
+      );
+    case "guidelines":
+      return intl.formatMessage(
+        {
+          defaultMessage: "{actor} asks for Guidelines. Open Billing to change your plan.",
+          id: "rgAK+ULijv",
+          description: "Line of a notification email to someone who can change the plan",
+        },
+        values,
+      );
+    case "queries-board":
+      return intl.formatMessage(
+        {
+          defaultMessage: "{actor} asks for Queries. Open Billing to change your plan.",
+          id: "RU1H9/tfru",
+          description: "Line of a notification email to someone who can change the plan",
+        },
+        values,
+      );
+    case "automation_workflow":
+      return intl.formatMessage(
+        {
+          defaultMessage: "{actor} asks for workflows. Open Billing to change your plan.",
+          id: "qEEcW6exB+",
+          description: "Line of a notification email to someone who can change the plan",
+        },
+        values,
+      );
+    default:
+      return intl.formatMessage(
+        {
+          defaultMessage: "{actor} asks for a bigger plan. Open Billing to change your plan.",
+          id: "YX3W9IrARl",
+          description: "Line of a notification email to someone who can change the plan",
+        },
+        values,
+      );
+  }
 }
 
 function sentenceOf<T>(
@@ -1001,6 +1134,8 @@ function summaryOf(
         id: "5BBfAchMcl",
         description: "Line of a notification email",
       });
+    case "plan_change_requested":
+      return planRequestSentence(intl, item);
     case "webhook_stopped":
       return intl.formatMessage({
         defaultMessage:
@@ -1032,6 +1167,17 @@ function summaryOf(
   }
 }
 
+function wordsText(intl: IntlShape, count: number): string {
+  return intl.formatMessage(
+    {
+      defaultMessage: "{count, plural, one {# word} other {# words}}",
+      id: "VwqPrvz2Iw",
+      description: "Size of a new job without a due date, on its own line of an email",
+    },
+    { count },
+  );
+}
+
 function newTaskDetail(
   intl: IntlShape,
   { type, wordCount, dueAt }: EmailNotificationItem,
@@ -1057,14 +1203,7 @@ function newTaskDetail(
     );
   }
   if (wordCount) {
-    return intl.formatMessage(
-      {
-        defaultMessage: "{count, plural, one {# word} other {# words}}",
-        id: "VwqPrvz2Iw",
-        description: "Size of a new job without a due date, on its own line of an email",
-      },
-      { count: wordCount },
-    );
+    return wordsText(intl, wordCount);
   }
   return dueAt
     ? intl.formatMessage(

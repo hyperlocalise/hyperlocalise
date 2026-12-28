@@ -21,6 +21,12 @@
             },
             { "id": "editor.open.link", "title": "Open a link to one string", "who": "Anyone" },
             {
+              "id": "editor.open.projects",
+              "title": "Keep several projects open at once, each in its own browser tab",
+              "who": "Translator",
+              "missing": "No test yet."
+            },
+            {
               "id": "editor.open.last",
               "title": "Come back to the string that was open last, after a reload or another day",
               "who": "Translator"
@@ -74,6 +80,11 @@
                   "id": "editor.find.search.word",
                   "title": "Search for a whole word only",
                   "who": "Translator"
+                },
+                {
+                  "id": "editor.find.search.regex",
+                  "title": "Search with a regular expression",
+                  "who": "Translator"
                 }
               ]
             },
@@ -96,6 +107,11 @@
                 {
                   "id": "editor.find.sort.length",
                   "title": "Sort by the length of the translation",
+                  "who": "Translator"
+                },
+                {
+                  "id": "editor.find.sort.inline-tags",
+                  "title": "Sort by the number of tags inside the text, such as bold or links",
                   "who": "Translator"
                 }
               ]
@@ -157,6 +173,16 @@
             {
               "id": "editor.find.numbers",
               "title": "Show only the strings that are just numbers, or leave them out",
+              "who": "Translator"
+            },
+            {
+              "id": "editor.find.inline-tags",
+              "title": "Show only the strings with tags inside the text, or leave them out",
+              "who": "Translator"
+            },
+            {
+              "id": "editor.find.memory-match",
+              "title": "Show only the strings filled from a memory match of some score",
               "who": "Translator"
             },
             {
@@ -566,6 +592,23 @@
           "id": "editor.menu",
           "title": "Right-click one or several strings to change them",
           "who": "Translator"
+        },
+        {
+          "id": "editor.copy-all",
+          "title": "Copy the whole translation of a file at once",
+          "who": "Translator",
+          "steps": [
+            {
+              "id": "editor.copy-all.document",
+              "title": "With the links and code of a document",
+              "who": "Translator"
+            },
+            {
+              "id": "editor.copy-all.branch",
+              "title": "On a branch, only its strings",
+              "who": "Translator"
+            }
+          ]
         }
       ]
     },

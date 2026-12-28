@@ -483,7 +483,7 @@ function ActivityLogRow({
       {" · "}
       <TargetIcon
         aria-hidden
-        className="me-1 inline size-3.5 align-text-bottom text-muted-foreground"
+        className="me-1 inline size-4 align-text-bottom text-muted-foreground"
       />
       {item.target.href ? (
         links.renderTarget(item.target.href, {
@@ -572,7 +572,7 @@ function ActivityLogRow({
             aria-controls={detailsId}
             onClick={() => setDetailsOpen((open) => !open)}
           >
-            <DisclosureIcon size={10} weight="bold" aria-hidden="true" open={detailsOpen} />
+            <DisclosureIcon size={14} weight="bold" aria-hidden="true" open={detailsOpen} />
             {intl.formatMessage(messages.showDetails)}
           </button>
         </>

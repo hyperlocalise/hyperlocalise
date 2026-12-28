@@ -90,7 +90,7 @@ export function JobPropertiesGroup({
           <WithFailureNotice notice={null} done={statusDone}>
             <JobStatusControl
               statusLabel={statusLabel}
-              icon={<StatusIcon status={statusIcon} size="small" />}
+              icon={<StatusIcon status={statusIcon} />}
               actions={statusActions}
               disabled={disabled}
             />

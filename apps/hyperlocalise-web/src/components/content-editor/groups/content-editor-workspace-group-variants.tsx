@@ -14,7 +14,7 @@
  */
 import { useEffect, type ComponentProps, type ReactNode } from "react";
 
-import { UpgradePlanButton } from "@/components/billing/upgrade-plan-button";
+import { PlanButton } from "@/components/billing/plan-button";
 import { useAttemptOnString } from "@/components/content-editor/failures/use-attempt-on-string";
 import { useAiFeaturesUpgradeHref } from "@/lib/billing/ai-features-upgrade-href";
 import {
@@ -181,11 +181,7 @@ function ContentEditorWorkspaceGroupVariantList(
       drafts={workspace?.multilingualDrafts}
       upgradeButton={
         upgradeHref ? (
-          <UpgradePlanButton
-            organizationSlug={upgradeHref.organizationSlug}
-            variant="ghost"
-            size="xs"
-          />
+          <PlanButton organizationSlug={upgradeHref.organizationSlug} variant="ghost" size="xs" />
         ) : undefined
       }
       attempt={(title, run) => attemptOnString(segment.id, title, run)}

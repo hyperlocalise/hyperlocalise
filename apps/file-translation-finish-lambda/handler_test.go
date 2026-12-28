@@ -339,6 +339,70 @@ func TestFinishCompletesWithoutAFailedLocale(t *testing.T) {
 	}
 }
 
+func TestFinishMakesAnIncompleteFileWhenFewStringsFailed(t *testing.T) {
+	h := newHarness()
+	h.store.progress = map[string]localeProgress{"de-DE": failedStrings(20, "model_timeout", 1)}
+	deliver(h.handler, finishRecord(finishBody, "1"))
+
+	done := h.jobs.completed[0]
+	if len(done.OutputFiles) != 1 || done.OutputFiles[0].Locale != "fr-FR" {
+		t.Fatalf("an incomplete file must not be an output file: %+v", done.OutputFiles)
+	}
+	want := joblifecycle.IncompleteFile{
+		OutputFile: joblifecycle.OutputFile{
+			FileID: storedfile.JobOutputID("job_1", "ftp_1", "de-DE"), Locale: "de-DE", Filename: "messages-de-DE.json",
+		},
+		FailedCount: 1, TotalCount: 20,
+	}
+	if !slices.Equal(done.IncompleteFiles, []joblifecycle.IncompleteFile{want}) ||
+		!slices.Equal(done.FailedLocales, []string{"de-DE"}) || done.Cause != "model_timeout" {
+		t.Fatalf("complete: %+v", done)
+	}
+	if got := string(h.files.stored[1].Content); !strings.Contains(got, "Hallo") || !strings.Contains(got, "Goodbye") {
+		t.Fatalf("file: %s", got)
+	}
+	last := h.jobs.events[len(h.jobs.events)-1]
+	payload := last.Payload.(map[string]any)
+	if last.Type != joblifecycle.EventLocaleFailed || payload["fileId"] != want.FileID || payload["failedCount"] != 1 || payload["totalCount"] != 20 {
+		t.Fatalf("event: %+v", last)
+	}
+}
+
+func TestFinishMakesNoFileAboveTheLimit(t *testing.T) {
+	h := newHarness()
+	h.store.progress = map[string]localeProgress{"de-DE": failedStrings(100, "model_timeout", 6)}
+	deliver(h.handler, finishRecord(finishBody, "1"))
+	if done := h.jobs.completed[0]; len(done.IncompleteFiles) != 0 || len(h.files.stored) != 1 {
+		t.Fatalf("complete: %+v", done)
+	}
+}
+
+func TestFinishSucceedsWithOnlyIncompleteFiles(t *testing.T) {
+	h := newHarness()
+	h.store.progress = map[string]localeProgress{
+		"fr-FR": failedStrings(20, "model_timeout", 1), "de-DE": failedStrings(20, "model_timeout", 1),
+	}
+	deliver(h.handler, finishRecord(finishBody, "1"))
+	if len(h.jobs.failed) != 0 || len(h.jobs.completed) != 1 {
+		t.Fatalf("complete %d fail %d", len(h.jobs.completed), len(h.jobs.failed))
+	}
+	if done := h.jobs.completed[0]; len(done.OutputFiles) != 0 || len(done.IncompleteFiles) != 2 {
+		t.Fatalf("complete: %+v", done)
+	}
+}
+
+func TestFinishKeepsWhyStringsFailedWhenAnIncompleteFileCannotBeWritten(t *testing.T) {
+	h := newHarness()
+	h.files.source.Content = []byte(`{not json`)
+	h.store.progress = map[string]localeProgress{
+		"fr-FR": failedStrings(20, "model_timeout", 1), "de-DE": failedStrings(20, "model_timeout", 1),
+	}
+	deliver(h.handler, finishRecord(finishBody, "1"))
+	if len(h.jobs.failed) != 1 || h.jobs.failed[0].Cause != "model_timeout" {
+		t.Fatalf("fail: %+v", h.jobs.failed)
+	}
+}
+
 func TestFinishCountsPrepareFailedLocales(t *testing.T) {
 	h := newHarness()
 	h.store.run.Plan.FailedLocales = []string{"fr-FR"}

@@ -246,7 +246,7 @@ function CustomerIoContentGroup({
             { name: intl.formatMessage(group.label) },
           )}
         >
-          <DisclosureIcon open={expandedGroups} className="size-4" />
+          <DisclosureIcon open={expandedGroups} />
         </Button>
         <GroupIcon className={TREE_ICON_CLASS} weight="fill" />
         <Text tagName="span" minWidth="0" lineClamp={1} size="small" weight="medium">
@@ -307,7 +307,7 @@ function CustomerIoContentGroup({
                         { name: resource.name },
                       )}
                     >
-                      <DisclosureIcon open={expanded} className="size-4" />
+                      <DisclosureIcon open={expanded} />
                     </Button>
                     <Checkbox
                       checked={checked}

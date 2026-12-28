@@ -149,7 +149,7 @@ export function ProjectOverviewWordProgress({
             className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
           >
             <FormattedMessage {...messages.viewReport} />
-            <ForwardIcon className="size-3.5" />
+            <ForwardIcon className="size-4" />
           </Link>
         ) : null}
       </Row>

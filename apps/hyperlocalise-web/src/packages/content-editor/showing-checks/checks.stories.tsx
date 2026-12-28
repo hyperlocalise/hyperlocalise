@@ -226,6 +226,29 @@ export const GrammarWhileTyping: Story = {
   ),
 };
 
+/** A translation that is still the one of a close memory match, for another source text. */
+export const UneditedMemoryMatch: Story = {
+  render: () => (
+    <Rows spacing="1u">
+      <Text>Votre facture est prête à être téléchargée</Text>
+      <ContentEditorSideBySideInlineQa
+        formatChecks={[
+          {
+            id: "qa-unedited-match",
+            label: "Unedited memory match",
+            status: "warn",
+            category: "qa",
+            message:
+              "Same as the translation of a close memory match, “Your invoice is ready to download” (88%). Check whether it needs a change.",
+          },
+        ]}
+        targetText="Votre facture est prête à être téléchargée"
+        onFix={fn()}
+      />
+    </Rows>
+  ),
+};
+
 export const OtherRows: Story = {
   render: () => (
     <Rows spacing="2u">

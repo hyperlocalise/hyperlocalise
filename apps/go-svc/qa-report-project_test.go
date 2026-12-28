@@ -55,6 +55,7 @@ func TestProjectQaReportSettingsFillMissingUnreachablePlural(t *testing.T) {
 	require.Equal(t, qaCheckSetting{Enabled: false, Severity: "warning"}, response.Settings.Checks["guideline"])
 	require.Equal(t, qaCheckSetting{Enabled: false, Severity: "warning"}, response.Settings.Checks["quality_estimate"])
 	require.Equal(t, qaCheckSetting{Enabled: false, Severity: "warning"}, response.Settings.Checks["grammar"])
+	require.Equal(t, qaCheckSetting{Enabled: false, Severity: "warning"}, response.Settings.Checks["unedited_match"])
 	require.Equal(t, qaCheckSetting{Enabled: true, Severity: "warning"}, response.Settings.Checks["whitespace_mismatch"])
 	require.Equal(t, qaCheckSetting{Enabled: true, Severity: "error"}, response.Settings.Checks["not_localized"])
 }
@@ -504,16 +505,23 @@ func TestProjectLatestFindings(t *testing.T) {
 	}
 }
 
-func TestPatchProjectQaSettingsKeepsGrammarForOlderApps(t *testing.T) {
+func TestPatchProjectQaSettingsKeepsNewerChecksForOlderApps(t *testing.T) {
+	for _, checkType := range []string{"grammar", "unedited_match"} {
+		t.Run(checkType, func(t *testing.T) { testKeepsCheckForOlderApps(t, checkType) })
+	}
+}
+
+func testKeepsCheckForOlderApps(t *testing.T, checkType string) {
+	t.Helper()
 	api, scope := qaReportTestAPI(t, "admin")
-	patch := func(grammar *qaCheckSetting) qaCheckSetting {
+	patch := func(setting *qaCheckSetting) qaCheckSetting {
 		checks := map[string]qaCheckSetting{}
 		for check := range qaPolicyCheckTypes {
 			checks[check] = qaCheckSetting{Enabled: true, Severity: "warning"}
 		}
-		delete(checks, "grammar")
-		if grammar != nil {
-			checks["grammar"] = *grammar
+		delete(checks, checkType)
+		if setting != nil {
+			checks[checkType] = *setting
 		}
 		body, err := json.Marshal(map[string]any{"checks": checks})
 		require.NoError(t, err)
@@ -521,7 +529,7 @@ func TestPatchProjectQaSettingsKeepsGrammarForOlderApps(t *testing.T) {
 		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 		var policy []byte
 		require.NoError(t, scope.Pool.QueryRow(t.Context(), `select qa_check_policy from projects where id=$1`, scope.ProjectID).Scan(&policy))
-		return qaChecksFromPolicy(policy)["grammar"]
+		return qaChecksFromPolicy(policy)[checkType]
 	}
 
 	require.Equal(t, qaCheckSetting{Enabled: false, Severity: "warning"}, patch(nil), "off until someone turns it on")

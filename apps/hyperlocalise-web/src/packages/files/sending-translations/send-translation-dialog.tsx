@@ -265,7 +265,7 @@ export function SendTranslationDialog({
                 ) : null
               }
             >
-              <SetValue icon={<ClockIcon className="size-3.5" aria-hidden />}>
+              <SetValue icon={<ClockIcon className="size-4" aria-hidden />}>
                 <ExactTime value={lastSend.sentAt} />
               </SetValue>
             </OptionRow>

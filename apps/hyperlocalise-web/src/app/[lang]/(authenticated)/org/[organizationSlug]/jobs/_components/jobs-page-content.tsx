@@ -72,6 +72,7 @@ import { JobsPageView } from "./jobs-page-view";
 import { jobsPageContentMessages } from "./jobs-page-content.messages";
 import { jobsListViewFormat, jobsSavedViewList } from "./jobs-list-url-state";
 import { jobDueDate } from "./jobs-view-helpers";
+import { readEveryJob, readEveryJobNumbers } from "./read-every-job";
 import { useJobNumbers } from "./use-job-numbers";
 import { useJobPlanFilters } from "./use-job-plan-filters";
 import { useJobsListUrlState } from "./use-jobs-list-url-state";
@@ -216,9 +217,11 @@ async function fetchNativeProjectJobs(
   relationship?: "available",
   fields?: JobFieldQuery,
   plan?: JobPlanQuery,
+  after?: string,
 ) {
   const body = await jobApi.listProject<JobListResponse>(organizationSlug, projectId, {
     ...plan,
+    ...(after === undefined ? {} : { after }),
     limit: 100,
     ...fieldQueryParams(fields),
     ...(relationship ? { relationship } : {}),
@@ -318,6 +321,27 @@ export const JobsPageContent = observer(function JobsPageContent({
   });
   const tmsJobsQueryKey = buildTmsJobsQueryKey(organizationSlug, { scope, projectId });
 
+  const fetchNativeJobs = (fields: JobFieldQuery | undefined, after?: string) =>
+    projectId
+      ? fetchNativeProjectJobs(
+          goSvcClient.job,
+          organizationSlug,
+          projectId,
+          statusFilter,
+          availableOnly ? "available" : undefined,
+          fields,
+          planQuery,
+          after,
+        )
+      : fetchNativeWorkspaceJobs(
+          goSvcClient.job,
+          organizationSlug,
+          statusFilter,
+          availableOnly ? "available" : undefined,
+          fields,
+          planQuery,
+          after,
+        );
   const nativeJobsQuery = useQuery({
     queryKey: nativeJobsQueryKey,
     // The jobs already here are put in the new order at once, while the service looks for others.
@@ -328,28 +352,7 @@ export const JobsPageContent = observer(function JobsPageContent({
       !isProviderProjectScope &&
       !waitsForFields &&
       (scope !== "personal" || !projectId),
-    queryFn: async () => {
-      if (projectId) {
-        return fetchNativeProjectJobs(
-          goSvcClient.job,
-          organizationSlug,
-          projectId,
-          statusFilter,
-          availableOnly ? "available" : undefined,
-          jobFields,
-          planQuery,
-        );
-      }
-
-      return fetchNativeWorkspaceJobs(
-        goSvcClient.job,
-        organizationSlug,
-        statusFilter,
-        availableOnly ? "available" : undefined,
-        jobFields,
-        planQuery,
-      );
-    },
+    queryFn: () => fetchNativeJobs(jobFields),
   });
   const assignedNativeJobsQuery = useQuery({
     queryKey: [...nativeJobsQueryKey, "assigned"],
@@ -490,7 +493,7 @@ export const JobsPageContent = observer(function JobsPageContent({
                 <DropdownMenuTrigger render={<Button type="button" size="sm" />}>
                   <PlusIcon />
                   <FormattedMessage {...jobsPageContentMessages.createJob} />
-                  <CaretDownIcon className="size-3" aria-hidden />
+                  <CaretDownIcon aria-hidden />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" width="sm">
                   <DropdownMenuItem onClick={() => pageStore.setCreateJobOpen(true)}>
@@ -519,6 +522,16 @@ export const JobsPageContent = observer(function JobsPageContent({
         numbersOf={numbersOf}
         pageStore={pageStore}
         planFilters={planFilters}
+        nativeJobsReader={{
+          readJobs: async (onRead) => {
+            const { jobs, isTooMany } = await readEveryJob(
+              (after) => fetchNativeJobs(jobFields, after),
+              onRead,
+            );
+            return { jobs: toNativeJobRows(toJobRows(jobs)), isTooMany };
+          },
+          readNumbers: (jobIds) => readEveryJobNumbers(goSvcClient.job, organizationSlug, jobIds),
+        }}
         organizationSlug={organizationSlug}
         projectId={projectId}
         renderError={renderProductionJobsError}

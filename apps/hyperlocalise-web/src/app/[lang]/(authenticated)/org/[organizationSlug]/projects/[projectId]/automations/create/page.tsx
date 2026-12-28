@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { FeatureTeaserPage } from "@/components/feature-teaser/feature-teaser-page";
+import { PlanFeaturePage } from "@/components/plan-feature-page/plan-feature-page";
 import { canUseWorkspaceAutomationAssistant } from "@/lib/agents/workspace-automation-assistant-access";
 import { getMergedWorkspaceAutomationTemplates } from "@/lib/agents/workspace-automation-templates.server";
 import { autumnFeatureIds } from "@/lib/billing/autumn-ids";
@@ -45,7 +45,7 @@ async function ProjectCreateAutomationPageLoader({
   ]);
 
   if (!automationsEnabled) {
-    return <FeatureTeaserPage feature="automations" />;
+    return <PlanFeaturePage feature="automations" organizationSlug={organizationSlug} />;
   }
 
   // Workflows belong to the workspace, so a project starts agents alone.

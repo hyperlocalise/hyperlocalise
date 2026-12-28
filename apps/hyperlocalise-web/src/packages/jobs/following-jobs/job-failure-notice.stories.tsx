@@ -59,3 +59,28 @@ export const PartialWithRetryJob: Story = {
     action: undefined,
   },
 };
+
+/** Only a few strings of a language failed, so its file is there to download but not delivered. */
+export const PartialWithIncompleteFile: Story = {
+  args: {
+    variant: "partial",
+    details: {
+      reason: null,
+      failedLocales: ["de-DE"],
+      followUpJobId: null,
+      code: null,
+      cause: "model_timeout",
+      incompleteFiles: [
+        {
+          fileId: "file_de",
+          locale: "de-DE",
+          filename: "messages-de-DE.json",
+          failedCount: 12,
+          totalCount: 19674,
+        },
+      ],
+    },
+    action: <Button size="sm">Retry 1 language</Button>,
+    onDownloadIncomplete: async () => {},
+  },
+};

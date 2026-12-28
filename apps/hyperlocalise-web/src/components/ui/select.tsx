@@ -17,7 +17,7 @@ import * as SDK from "@ui-sdk/react/select";
 import { CaretUpDownIcon, CheckIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { CONTROL_SIZES, type FieldControlSize } from "@/components/ui/control-size";
+import { CONTROL_ICONS, CONTROL_SIZES, type FieldControlSize } from "@/components/ui/control-size";
 import { useTopLayerContainer } from "@/components/ui/popout-document";
 import { useViewOnly, ViewOnlyValue } from "@/components/ui/view-only-fields";
 import { cn } from "@/lib/primitives/cn";
@@ -139,7 +139,7 @@ function SelectTrigger({
         TRIGGER_WIDTHS[width],
         sizing.height,
         sizing.padding,
-        sizing.icon,
+        textSize === "xsmall" ? CONTROL_ICONS.compact : CONTROL_ICONS.default,
         size === "sm" ? CONTROL_SIZES.default.gap : sizing.gap,
         size === "compact" && "py-1 *:data-[slot=select-value]:gap-1",
         TRIGGER_VARIANTS[variant],

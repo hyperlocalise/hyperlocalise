@@ -24,7 +24,7 @@ export type ContentEditorChangesToggle = { shown: boolean; toggle: () => void };
 export function ShowChangesButton({ changes }: { changes: ContentEditorChangesToggle }) {
   return (
     <Button type="button" variant="ghost" size="xs" onClick={changes.toggle}>
-      <GitDiffIcon className="size-3" aria-hidden />
+      <GitDiffIcon aria-hidden />
       <FormattedMessage {...(changes.shown ? messages.hideChanges : messages.showChanges)} />
     </Button>
   );
@@ -38,7 +38,7 @@ export function ContentEditorShowChangesMenuItem({
 }) {
   return (
     <DropdownMenuItem onClick={changes.toggle}>
-      <GitDiffIcon className="size-4" aria-hidden />
+      <GitDiffIcon aria-hidden />
       <FormattedMessage {...(changes.shown ? messages.hideChanges : messages.showChanges)} />
     </DropdownMenuItem>
   );

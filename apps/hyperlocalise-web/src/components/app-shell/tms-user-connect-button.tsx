@@ -130,7 +130,7 @@ export function TmsUserConnectButton({
         pendingLabel={<FormattedMessage {...tmsUserConnectButtonMessages.connecting} />}
         onClick={handleClick}
       >
-        <KeyIcon className="size-4" data-icon="inline-start" />
+        <KeyIcon data-icon="inline-start" />
         <FormattedMessage {...tmsUserConnectButtonMessages.connect} values={{ provider: label }} />
       </Button>
 

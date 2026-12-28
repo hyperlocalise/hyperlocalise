@@ -1067,6 +1067,14 @@ export async function translateKeyBatch(input: {
         result.memory = { ...result.memory, [locale]: (result.memory?.[locale] ?? 0) + 1 };
       }
       if (written.length > 0) {
+        await recordTranslationJobKeyInputs({
+          jobId: input.jobId,
+          translationKeyId: key.id,
+          targetLocales: written,
+          inputFor: (targetLocale) => ({
+            memoryMatchScore: matched.find(({ locale }) => locale === targetLocale)?.score ?? 0,
+          }),
+        });
         await recordKeyTranslationCompletions({
           organizationId: input.organizationId,
           jobId: input.jobId,

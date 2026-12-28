@@ -16,6 +16,7 @@ import { cloneElement, type ReactElement, type ReactNode } from "react";
 import { ClipboardTextIcon, GearIcon } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
 
+import { TIME_COLUMN_SIZE } from "@/components/ui/table-column-layout";
 import { Button } from "@/components/ui/button";
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { ListTable, type GroupedTableColumn } from "@/components/ui/grouped-table";
@@ -159,7 +160,7 @@ export function QaProjectsTable({
       id: "last-scan",
       label: intl.formatMessage(qaProjectsTableMessages.lastScanColumn),
       kind: "date",
-      width: "compact",
+      ...TIME_COLUMN_SIZE,
       sortValue: ({ row }) => (row.lastSuccessfulAt ? Date.parse(row.lastSuccessfulAt) : null),
       cell: ({ row }) => (
         <RelativeTime

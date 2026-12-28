@@ -110,7 +110,7 @@ export const ContentEditorEditorImageSourceSection = observer(
                   />
                 }
               >
-                <ImageIcon className="size-3" aria-hidden />
+                <ImageIcon aria-hidden />
                 <FormattedMessage
                   {...(treatAsImage
                     ? translatingMediaMessages.treatAsText
@@ -131,7 +131,7 @@ export const ContentEditorEditorImageSourceSection = observer(
               pending={isBusy}
               onClick={onRegenerate}
             >
-              <ArrowClockwiseIcon className="size-3" aria-hidden data-icon="inline-start" />
+              <ArrowClockwiseIcon aria-hidden data-icon="inline-start" />
               <FormattedMessage {...translatingMediaMessages.regenerateImage} />
             </Button>
           ) : null}
@@ -222,7 +222,7 @@ export const ContentEditorEditorImageTargetSection = observer(
               pending={isBusy}
               onClick={onRegenerate}
             >
-              <ArrowClockwiseIcon className="size-3" aria-hidden data-icon="inline-start" />
+              <ArrowClockwiseIcon aria-hidden data-icon="inline-start" />
               <FormattedMessage {...translatingMediaMessages.regenerateImage} />
             </Button>
           ) : null}

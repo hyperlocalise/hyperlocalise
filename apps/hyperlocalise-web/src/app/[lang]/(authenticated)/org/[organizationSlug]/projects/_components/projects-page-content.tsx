@@ -23,6 +23,7 @@ import { useFieldTable } from "@/components/custom-fields/use-field-table";
 import { TmsUserConnectionErrorPanel } from "@/components/app-shell/tms-user-connection-prompt";
 import { useOpenCreateFromUrl } from "@/hooks/use-open-create-from-url";
 import { goSvcErrorMessage, withGoSvcErrorReason } from "@/lib/go-svc/go-svc-error";
+import { planLimitsQueryKey, usePlanLimit } from "@/components/billing/use-plan-limits";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { loadingError } from "@/lib/loading-error";
 import { projectTemplatesQueryKey } from "@/lib/projects/project-templates/project-templates-query-key";
@@ -131,6 +132,10 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
   });
 
   // The command menu and a new workspace's overview link here with the dialog open.
+  const projectLimit = usePlanLimit(organizationSlug, "projects", { enabled: canEditProjects });
+  const refreshPlanLimits = () =>
+    void queryClient.invalidateQueries({ queryKey: planLimitsQueryKey(organizationSlug) });
+
   useOpenCreateFromUrl(() => pageStore.openCreateProjectDialog(), { ready: canEditProjects });
 
   return (
@@ -172,6 +177,7 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
       templates={projectTemplatesQuery.data ?? []}
       fields={fieldTable}
       canEditProjects={canEditProjects}
+      projectLimit={projectLimit}
       canManageTemplates={canManageTemplates}
       onCreate={async (values) => {
         const body = await withGoSvcErrorReason(
@@ -179,7 +185,8 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
             organizationSlug,
             toProjectPayload(values, { mode: "create" }),
           ),
-        );
+          // Also when it was refused: the last one can have gone meanwhile.
+        ).finally(refreshPlanLimits);
         return body.project;
       }}
       onEdit={async (project, values) => {
@@ -195,7 +202,9 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
         );
       }}
       onDelete={({ projectId, confirmName }) =>
-        withGoSvcErrorReason(goSvcClient.project.delete(organizationSlug, projectId, confirmName))
+        withGoSvcErrorReason(
+          goSvcClient.project.delete(organizationSlug, projectId, confirmName),
+        ).finally(refreshPlanLimits)
       }
       onSaveAsTemplate={async ({ projectId, name }) => {
         await withGoSvcErrorReason(

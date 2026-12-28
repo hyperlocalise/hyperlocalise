@@ -30,7 +30,7 @@ export function IssuePanelLink({
       className="inline-flex items-center gap-1 hover:text-foreground hover:underline"
     >
       {children}
-      {newTab ? <ArrowSquareOutIcon aria-hidden className="size-3 rtl:-scale-x-100" /> : null}
+      {newTab ? <ArrowSquareOutIcon aria-hidden className="size-icon rtl:-scale-x-100" /> : null}
     </a>
   );
 }

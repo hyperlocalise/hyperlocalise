@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import { canUseWorkspaceAutomationAssistant } from "@/lib/agents/workspace-automation-assistant-access";
-import { FeatureTeaserPage } from "@/components/feature-teaser/feature-teaser-page";
+import { PlanFeaturePage } from "@/components/plan-feature-page/plan-feature-page";
 import { autumnFeatureIds } from "@/lib/billing/autumn-ids";
 import {
   evaluateWorkspaceFeatureFlags,
@@ -47,7 +47,7 @@ async function AutomationDetailPageLoader({
   );
 
   if (!automationsEnabled) {
-    return <FeatureTeaserPage feature="automations" />;
+    return <PlanFeaturePage feature="automations" organizationSlug={organizationSlug} />;
   }
 
   const [flags, assistantEnabled] = await Promise.all([

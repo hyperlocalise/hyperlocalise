@@ -25,6 +25,7 @@ import { Grid } from "@/components/ui/layout/grid";
 import { Rows } from "@/components/ui/layout/rows";
 import { PageHeader } from "@/components/ui/page-header";
 import { PageShell } from "@/components/ui/page-shell";
+import { PlanLimitedAction, type PlanLimitProps } from "@/components/ui/plan-limit";
 import { SearchField } from "@/components/ui/search-field";
 import { Section } from "@/components/ui/section";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -83,6 +84,7 @@ export function IntegrationsOverview({
   categories,
   hidesConnections = false,
   notice,
+  integrationLimit,
   failure,
 }: {
   categories: readonly IntegrationCategory[];
@@ -90,6 +92,8 @@ export function IntegrationsOverview({
   hidesConnections?: boolean;
   /** Why people were sent to this page, when they asked for another. */
   notice?: ReactNode;
+  /** The integrations that are left on the plan. Null while it is not known. */
+  integrationLimit?: PlanLimitProps | null;
   /** Why connecting a product did not work, for people who come back from it. */
   failure?: { title: string; description: string } | null;
 }) {
@@ -112,6 +116,7 @@ export function IntegrationsOverview({
           title={intl.formatMessage(messages.pageTitle)}
           titleVisibility="visible"
           description={intl.formatMessage(messages.pageDescription)}
+          actions={<PlanLimitedAction planLimit={integrationLimit} />}
           controls={
             <SearchField
               pageSearch

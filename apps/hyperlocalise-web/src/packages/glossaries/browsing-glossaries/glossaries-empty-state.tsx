@@ -50,13 +50,13 @@ function GlossaryPreview() {
         renderRow={({ source, target, kept }, delay) => (
           <>
             <FirstRunLine width={source} />
-            <ForwardIcon className="size-3 shrink-0 text-muted-foreground" />
+            <ForwardIcon className="size-3.5 shrink-0 text-muted-foreground" />
             <FirstRunLine width={target} delay={kept ? undefined : delay} />
             <FirstRunMark delay={delay}>
               {kept ? (
-                <PadlockIcon className="size-3 text-muted-foreground" />
+                <PadlockIcon className="size-3.5 text-muted-foreground" />
               ) : (
-                <CheckIcon weight="bold" className="size-3 text-foreground" />
+                <CheckIcon weight="bold" className="size-3.5 text-foreground" />
               )}
             </FirstRunMark>
           </>

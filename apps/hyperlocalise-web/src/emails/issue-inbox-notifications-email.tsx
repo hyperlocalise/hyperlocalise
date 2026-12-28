@@ -47,6 +47,7 @@ export type EmailNotificationSubjectKind =
   | "guideline"
   | "project"
   | "aiCredit"
+  | "plan"
   | "webhook"
   | "contentSync";
 
@@ -73,6 +74,8 @@ export type EmailNotificationItem = {
   proposalCount?: number | null;
   /** Jobs that are not done yet in a project with a due date. */
   openJobCount?: number | null;
+  /** `plan_change_requested`: what is asked for. */
+  planFeatureId?: string | null;
   /** Source words of a task that is new to the reader. */
   wordCount?: number | null;
   dueAt?: string | null;

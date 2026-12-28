@@ -76,6 +76,11 @@ describe("a workspace's own notification emails", () => {
         .getByRole("button", { name: uiText(messages.insertNamed, { field: subject }) })
         .click();
       await page.getByRole("menuitem", { name: uiText(messages.variableTitle) }).click();
+      await page.keyboard.type(", ");
+      await email
+        .getByRole("button", { name: uiText(messages.insertNamed, { field: subject }) })
+        .click();
+      await page.getByRole("menuitem", { name: uiText(messages.variableWords) }).click();
 
       // A web address is refused before anything is sent or saved.
       await text(message).click();
@@ -95,7 +100,7 @@ describe("a workspace's own notification emails", () => {
       await vi.waitFor(async () => {
         const [test, ...others] = await emailsTo(admin.email);
         expect(others).toEqual([]);
-        expect(test?.subject).toMatch(/^For you: /);
+        expect(test?.subject).toMatch(/^For you: .+, 1,240 words$/);
         expect(test?.text).toContain("please confirm within two hours.");
       }, SAVED);
 
@@ -108,7 +113,7 @@ describe("a workspace's own notification emails", () => {
       expect(saved).toMatchObject({
         type: "job_assigned",
         locale: "all",
-        subject: "For you: {{title}}",
+        subject: "For you: {{title}}, {{words}}",
         message: "Hi {{recipient}}, please confirm within two hours.",
       });
 
@@ -118,7 +123,8 @@ describe("a workspace's own notification emails", () => {
       await announceChanges([task]);
       await vi.waitFor(async () => {
         const [sent] = await notificationEmailsTo(ana.identity.email);
-        expect(sent?.subject).toBe("For you: Checkout texts");
+        // The task's one string: "Pay now" and a made-up word.
+        expect(sent?.subject).toBe("For you: Checkout texts, 3 words");
         expect(sent?.text).toContain("Hi Ana, please confirm within two hours.");
       }, SAVED);
     },

@@ -119,6 +119,9 @@ func qaChecksFromPolicy(policy []byte) map[string]qaCheckSetting {
 	if _, ok := checks[qapolicy.GrammarCheckType]; !ok {
 		checks[qapolicy.GrammarCheckType] = qaCheckSetting{Enabled: false, Severity: "warning"}
 	}
+	if _, ok := checks[qapolicy.UneditedMatchCheckType]; !ok {
+		checks[qapolicy.UneditedMatchCheckType] = qaCheckSetting{Enabled: false, Severity: "warning"}
+	}
 	return checks
 }
 
@@ -373,14 +376,16 @@ func keepCustomChecks(checks map[string]qaCheckSetting, saved []byte) {
 	}
 }
 
-// keepGrammarCheck puts the project's saved grammar rule back into a request that does not name it:
-// an app from before the check existed sends every other check, and must not switch it off.
-func keepGrammarCheck(checks map[string]qaCheckSetting, saved []byte) {
+// keepNewerChecks puts the project's saved rules back into a request that does not name them: an app
+// from before a check existed sends every other check, and must not switch it off.
+func keepNewerChecks(checks map[string]qaCheckSetting, saved []byte) {
 	if checks == nil {
 		return
 	}
-	if _, named := checks[qapolicy.GrammarCheckType]; !named {
-		checks[qapolicy.GrammarCheckType] = qaChecksFromPolicy(saved)[qapolicy.GrammarCheckType]
+	for _, checkType := range []string{qapolicy.GrammarCheckType, qapolicy.UneditedMatchCheckType} {
+		if _, named := checks[checkType]; !named {
+			checks[checkType] = qaChecksFromPolicy(saved)[checkType]
+		}
 	}
 }
 
@@ -401,7 +406,7 @@ func (api *qaReportAPI) patchProjectQaSettings(ctx context.Context, actor qaRepo
 		return nil, 0, err
 	}
 	keepCustomChecks(body.Checks, project.QaCheckPolicy)
-	keepGrammarCheck(body.Checks, project.QaCheckPolicy)
+	keepNewerChecks(body.Checks, project.QaCheckPolicy)
 	keepAISpelling(body.Checks, project.QaCheckPolicy)
 	cadence := project.QaScanCadence
 	if body.Cadence != nil {

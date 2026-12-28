@@ -350,7 +350,7 @@ export function PartOfSpeechPicker({
             {intl.formatMessage(showName ? messages.partOfSpeechLabel : messages.setValue)}
           </Text>
         )}
-        <CaretDownIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+        <CaretDownIcon className="shrink-0 text-muted-foreground" aria-hidden="true" />
       </PopoverTrigger>
       <PopoverContent align="start" sideOffset={4} padding="0">
         <Command query={search} onQueryChange={setSearch}>

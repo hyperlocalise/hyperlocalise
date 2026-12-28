@@ -744,6 +744,9 @@ export const memoryEntries = pgTable(
       table.sourceLocale,
       table.normalizedSourceText,
     ),
+    // Finds the entries with a string's translation, for the unedited match check. A translation can
+    // be too long for an index, so it holds the hash.
+    index("idx_memory_entries_memory_target_md5").on(table.memoryId, sql`md5(${table.targetText})`),
   ],
 );
 

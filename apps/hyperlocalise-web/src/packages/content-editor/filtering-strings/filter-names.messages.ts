@@ -182,6 +182,18 @@ export const filterNameMessages = defineMessages({
     id: "y3MXwKkcGd",
     description: "CAT queue sort option that sorts segments by longest translation first",
   },
+  sortInlineTagsDesc: {
+    defaultMessage: "Most inline tags first",
+    id: "Iia5X5n0Fi",
+    description:
+      "CAT queue sort option that puts the segments with the most tags in their source text, such as <b>, first",
+  },
+  sortInlineTagsAsc: {
+    defaultMessage: "Fewest inline tags first",
+    id: "JjW+MKZJyV",
+    description:
+      "CAT queue sort option that puts the segments with the fewest tags in their source text, such as <b>, first",
+  },
   sortUpdatedDesc: {
     defaultMessage: "Recently updated",
     id: "xhbua3jYsa",

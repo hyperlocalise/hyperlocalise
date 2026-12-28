@@ -23,6 +23,8 @@ import type {
   InboxNotificationType,
 } from "@/packages/inbox/browsing-inbox/inbox-notification";
 import { inboxNotificationsMessages as messages } from "@/packages/inbox/browsing-inbox/inbox-notifications.messages";
+import { formatPlanUsed } from "@/packages/inbox/following-updates/plan-request.messages";
+import { formatPlanRequested } from "@/packages/inbox/following-updates/inbox-update-row";
 import { inboxBellMessages } from "@/packages/inbox/following-updates/inbox-bell.messages";
 
 import { UpdatePanelFrame, UpdatePanelHeader } from "./framing-panels/update-panel-frame";
@@ -33,6 +35,7 @@ type WorkspaceUpdateType = Extract<
   | "project_overdue"
   | "ai_credit_low"
   | "ai_credit_used_up"
+  | "plan_change_requested"
   | "webhook_stopped"
   | "content_sync_failed"
 >;
@@ -46,6 +49,10 @@ const UPDATES: Record<WorkspaceUpdateType, { text: MessageDescriptor; action: Me
     ai_credit_used_up: {
       text: messages.aiCreditUsedUpPanel,
       action: inboxBellMessages.openBilling,
+    },
+    plan_change_requested: {
+      text: messages.planRequestPlan,
+      action: inboxBellMessages.changePlan,
     },
     webhook_stopped: {
       text: messages.webhookStoppedPanel,
@@ -66,7 +73,33 @@ export function isWorkspaceUpdate(
   return Object.hasOwn(UPDATES, notification.type);
 }
 
-/** A project's due date, AI credit, a webhook that was switched off, or a sync that failed. */
+/** What someone asks for, and how much of it is used. */
+function PlanRequestText({ notification }: { notification: WorkspaceUpdate }) {
+  const intl = useIntl();
+  const { planFeatureId = "", planName, planUsed = 0, planLimit = 0 } = notification.payload;
+  const used = planName
+    ? formatPlanUsed(intl, {
+        featureId: planFeatureId,
+        used: planUsed,
+        limit: planLimit,
+        plan: planName,
+      })
+    : null;
+  return (
+    <>
+      <Text size="small" weight="medium" wrapStyle="pretty">
+        {formatPlanRequested(notification, intl)}
+      </Text>
+      {planName ? (
+        <Text size="small" wrapStyle="pretty">
+          {used ?? intl.formatMessage(messages.planRequestPlan, { plan: planName })}
+        </Text>
+      ) : null}
+    </>
+  );
+}
+
+/** A project's due date, AI credit, someone who asks for a bigger plan, a webhook that was switched off, or a sync that failed. */
 export function WorkspaceUpdatePanel({
   notification,
   reason = null,
@@ -91,9 +124,13 @@ export function WorkspaceUpdatePanel({
           <DueDate value={payload.dueAt} />
         </Text>
       ) : null}
-      <Text size="small" wrapStyle="pretty">
-        {intl.formatMessage(text, { count: payload.openJobCount ?? 1 })}
-      </Text>
+      {type === "plan_change_requested" ? (
+        <PlanRequestText notification={notification} />
+      ) : (
+        <Text size="small" wrapStyle="pretty">
+          {intl.formatMessage(text, { count: payload.openJobCount ?? 1 })}
+        </Text>
+      )}
       {reason ? (
         <Alert announce="static" intent="destructive" size="compact">
           <Text size="small">{reason}</Text>

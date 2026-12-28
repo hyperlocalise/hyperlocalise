@@ -61,69 +61,105 @@ For Transcreation and Hyperlocalisation, choose **How far to go**:
 
 Add an optional **Prompt** with tone, terms to keep, or what the market should feel. Then select **Localise** (or **Localise _N_ markets**).
 
-Each market gets its own page beside the original, with its flag, name, and locale code. A progress card shows while it's localising, and a **_market_ is ready** message appears when it's done. You can undo a new version from that message.
+Each market gets its own version, with its flag, name, and locale code. A progress card shows while it's localising, and a **_market_ is ready** message appears when it's done. You can undo a new version from that message.
 
 ## 4. Review and fix each market
 
-Select a market's page to review it. Its action bar has **Regenerate**, **Find text**, **Edit copy**, **Export**, and **Delete market**.
+Once an image has a market, it opens in the **Language** view. Switch between the two views in the editor header:
+
+- **Language** shows one market at a time, with its picture and its words side by side.
+- **Edit** shows the original on the canvas, with a page beside it for each market.
+
+The Language view has three parts:
+
+| Where | What it shows |
+| --- | --- |
+| **Languages**, on the left | The original and every market, each with a small picture and its status, such as **Localised**, **Not localised**, or **2 changes to apply**. **Add market** is at the end. |
+| The picture, in the middle | The market you picked, with a numbered frame on each piece of text. |
+| **Words**, on the right | Every text in the image, with the same numbers as on the picture. |
+
+Click a text in either place to pick it in both.
 
 ### Fix text on the image
 
-Use this when a market's version is nearly right but one line needs changing.
+Use this when a market's version is nearly right but a line needs changing.
 
-1. Select the market's page, then **Find text**. Hyperlocalise reads the version and draws a box around each piece of text.
-2. Click a box to edit it. The **Text on image · _locale_** panel opens in the Inspector.
-3. For each box you can:
-   - Change the **On image** wording, and see the **Original**.
-   - Use a **Translation memory** match with **Use**.
-   - See the **Glossary** terms that apply.
-   - Get an **AI suggestion** with **Suggest**.
-   - Add a **Note for this box**, or tick **Keep it on one line**.
-4. Read **Checks** for problems, such as a glossary term that wasn't used, a forbidden term, or **Needs about _N_% of the space. It may not fit.**
+1. Pick the market on the left.
+2. If the words aren't listed yet, select **Extract text**. Hyperlocalise reads the picture and lists every text on it.
+3. Change the translation under the original. If the original was misread, select the pencil beside it (**Fix detected text**).
+4. Look for the amber signs. **May not fit** means the words need more room than the picture has, and **Cut off** means the picture already shows them cut off.
 5. Select **Apply _N_ changes** to redraw the text.
 
-Drag on the image to box text Hyperlocalise didn't find. Hold <kbd>S</kbd> to see the original. Select **Read again** to re-read the version.
+For the text you picked, the area below the list has:
 
-### Review all the copy before you regenerate
+- **AI suggestion**: select **Suggest** for another wording, then **Use** to take it.
+- **Checks**: problems such as an unused glossary term, a forbidden term, or **Needs about _N_% of the space. It may not fit.**
+- **Translation memory**: select **Use** to take a match.
+- **Glossary**: the terms in this text.
+- **Guidelines**: select **Check guidelines** to test the wording against them.
+- **Note for this box**: anything the model should know about this text.
 
-Use the copy panel to set the exact wording for every text region, then regenerate the version with it.
+Select **Extract again** to read the version again. If Hyperlocalise missed a text, switch to **Edit**, select the market's page, and drag a box around the text.
 
-1. Select a market's page, then **Edit copy**. The copy panel opens at the bottom of the canvas.
-2. Select **Extract text**. The panel lists every string in the image, for example **6 strings in this image**. Select **Show regions** to see where each one is.
-3. Check each row. Badges show where a translation came from: **Memory**, **AI**, **Edited**, **TM · approved**, or **TM match**. Add a **Note for this text** for anything the model should know, or **Reset to AI** to undo your edit.
-4. Use the column on the right:
-   - **Glossary** lists the terms in this image, with **Forbidden** and **Keep** terms.
+### Set the wording before you draw the picture
+
+You can review every line first, so the picture is drawn with your wording.
+
+1. Pick the market, then select **Extract text**.
+2. Select **Translate _N_ texts** to fill in the empty ones. Lines you've already translated are kept.
+3. Check each line. An icon shows who wrote it, and **TM · approved** or **TM match** shows that it's in translation memory. Select **Reset to AI** to undo your edit.
+4. Use the buttons at the top of the words:
+   - **Glossary** lists the terms in this image, including the ones marked **Forbidden** or **Keep**.
    - **Guidelines** shows the guidelines that apply.
-   - **Notes for this market** holds instructions for every region, such as tone or what must stay in the picture.
-   - **Translate** fills empty translations.
-5. Select **Save & regenerate** (or **Localise again**) to draw the version with your wording.
-6. Select **Save to translation memory** to reuse the approved copy next time.
+   - **Notes** holds instructions for the whole market, such as tone or what must stay in the picture.
+5. Select **Save & localise**. The button says **Save & regenerate** when the market already has a picture.
+6. Select **Save to memory** to reuse the approved copy next time.
 
-Switch markets with the tabs at the top of the panel.
+To keep your edits without drawing the picture yet, select **Save**.
+
+### Compare with the original
+
+Above the picture, select **Compare** to see the original beside the market's version, or **Single** to see one picture. In the single view, hold <kbd>S</kbd> to see the original for a moment. The eye button hides the frames.
+
+### Give the picture more room
+
+- **Wide view** (<kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>&#92;</kbd>) fills the window with the picture. The panels float over it, and the words show one text at a time.
+- **Show/Hide UI** (<kbd>⌘</kbd> <kbd>&#92;</kbd>) hides everything but the picture.
+
+Press the same keys to go back.
+
+### Ask Iris for a change
+
+The **Ask Iris** line under the words asks the agent about the text you picked. Type a request, or choose a suggestion such as **Three shorter versions** or **Make every text fit**.
+
+When Iris changes a text, you see the old and new wording. Select **Keep** or **Undo** for each one, or **Keep all** or **Undo all**. The picture stays the same until you select **Apply _N_ changes**.
 
 ### Edit the picture
 
-Select the original or a market's version to open the edit bar:
+Select the original in **Edit**, or a market's version in either view, to open the edit bar. **Edit image** has:
 
 - **Markup**: draw where to change, then describe the change.
-- **Comment**: pin notes on the image, then apply them.
-- **Remove BG** and **Erase**.
-- **Resize** to Square, Portrait 4:5, Tall 2:3, Story 9:16, Landscape 3:2, or Wide 16:9.
+- **Pin instructions**: pin notes on the image, then apply them.
+- **Erase** and **Remove background**.
+
+The original also has **Resize**: Square, Portrait 4:5, Tall 2:3, Story 9:16, Landscape 3:2, or Wide 16:9.
 
 ## 5. Keep markets up to date
+
+Select **Edit** in the header to see every market's page side by side.
 
 - **The original changed.** Each market shows **Outdated**. Select **Update** on one page, or **Update _N_ outdated** to update them all.
 - **Markets that haven't been localised yet.** Select **Localise** on the page, or **Localise _N_ markets** for all of them.
 - **A market you edited by hand.** Batch actions skip it, so your edits aren't lost. To replace your edits, select **Regenerate** on its page and confirm.
-- **Remove a market.** Select **Delete market**. The version, its edits, and its notes are removed. The copy reviewed for that market is kept in case you add it back.
+- **Remove a market.** Open the **⋯** menu beside the market's name and select **Delete market**. The version, its edits, and its notes are removed. The copy reviewed for that market is kept in case you add it back.
 
 To change the size of every version, resize the original. Markets keep the original's shape.
 
 ## 6. Export every market
 
-- **All markets at once.** Click an empty part of the canvas, then select **Export all _N_ versions…** in the Inspector. Hyperlocalise writes one PNG per market into the creative's `exports/` folder.
-- **One market.** Select **Export** on its page.
-- **The original.** Select **Export image…** in the Inspector, or press <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>E</kbd> and choose **Full HD**, **2k Quad HD**, or **4K Ultra HD**.
+- **All markets at once.** Open **Export** in the editor header and select **All _N_ versions**. Hyperlocalise writes one PNG per market into the creative's `exports/` folder.
+- **One market.** Open the **⋯** menu beside the market's name and select **Export**.
+- **The original.** Open **Export** in the header and select **This image…**, or press <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>E</kbd>. Then choose **Full HD**, **2k Quad HD**, or **4K Ultra HD**.
 
 See [Export](/desktop/creatives/export) for more.
 

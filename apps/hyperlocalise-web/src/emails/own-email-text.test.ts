@@ -66,6 +66,31 @@ describe("a workspace's own words in a notification email", () => {
     expect(html).toContain("https://app.example/unsubscribe");
   });
 
+  it.each([
+    [1240, "1,240 words"],
+    [1, "1 word"],
+    [0, "0 words"],
+    // An image, or a job of another TMS.
+    [null, "no word count"],
+  ])("fills in a word count of %s as %s", (wordCount, words) => {
+    const own = withOwnText(
+      { ...samples[0], wordCount },
+      {
+        text: { subject: "{{title}}: {{words}}", message: "" },
+        copy,
+        recipient: "Maya",
+        project: null,
+        workspace: "Northwind",
+      },
+    );
+    expect(own.ownText?.subject).toBe(`Checkout page: ${words}`);
+  });
+
+  it("writes the word count in the reader's language", () => {
+    const german = createEmailCopy({ ...DEFAULT_EMAIL_READER, locale: "de-DE" });
+    expect(german.words(samples[0])).toBe("1.240 Wörter");
+  });
+
   it("keeps our words for a text that is left blank", () => {
     const ours = emailOf(null, 1);
     const own = emailOf({ subject: " ", message: "Please confirm." }, 1);

@@ -56,7 +56,7 @@ export function GlossaryChangeList({ changes }: { changes: GlossaryHistoryChange
         <Collapsible>
           <CollapsibleTrigger variant="text" size="xsmall">
             <FormattedMessage {...messages.moreFields} values={{ count: rest.length }} />
-            <CaretDownIcon aria-hidden className="size-3 group-aria-expanded:rotate-180" />
+            <CaretDownIcon aria-hidden className="size-3.5 group-aria-expanded:rotate-180" />
           </CollapsibleTrigger>
           <CollapsibleContent paddingTop="1u">
             <Fields changes={rest} />

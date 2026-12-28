@@ -265,7 +265,7 @@ export function ContentEditorSegmentMaxLengthEditor({
                     />
                   }
                 >
-                  <PencilSimpleIcon className="size-3" />
+                  <PencilSimpleIcon />
                 </TooltipTrigger>
                 <TooltipContent>
                   {intl.formatMessage(lengthLimitMessages.maxLengthEdit)}
@@ -285,7 +285,7 @@ export function ContentEditorSegmentMaxLengthEditor({
                       />
                     }
                   >
-                    <XIcon className="size-3" />
+                    <XIcon />
                   </TooltipTrigger>
                   <TooltipContent>
                     {intl.formatMessage(removeLimitMessages.removeLimit)}
@@ -335,7 +335,7 @@ export function ContentEditorSegmentMaxLengthEditor({
             aria-label={intl.formatMessage(lengthLimitMessages.maxLengthEdit)}
             onClick={() => setIsEditing(true)}
           >
-            <PencilSimpleIcon className="size-3.5 text-warning" />
+            <PencilSimpleIcon className="text-warning" />
           </Button>
         ) : null}
       </div>

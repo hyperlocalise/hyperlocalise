@@ -32,7 +32,8 @@ import type {
 } from "@/packages/inbox/following-conversations/conversation";
 import { WorkspaceReplyComposer } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/workspace-reply-composer";
 import { AiSwitchedOffNotice } from "@/components/ai-switch/ai-switched-off-notice";
-import { UpgradePlanButton } from "@/components/billing/upgrade-plan-button";
+import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
+import { MissingPlanFeature } from "@/components/billing/plan-button";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -207,7 +208,7 @@ export const ChatDockPanel = observer(function ChatDockPanel({
       }
 
       // Read now: the person may move to another row before the message is saved.
-      const pageContext = store.pageContext;
+      const pageContext = store.messageContext;
 
       // The agent is still answering: hold the message and send it when the turn ends.
       if (!tab.isPending && streamController.isStreaming(tab.id)) {
@@ -360,7 +361,7 @@ export const ChatDockPanel = observer(function ChatDockPanel({
                 render={<Link href={`/org/${organizationSlug}/inbox/${tab.id}`} />}
               >
                 <FormattedMessage {...chatDockMessages.openInInbox} />
-                <ForwardIcon className="size-3.5" />
+                <ForwardIcon />
               </Button>
             ) : null}
             <Button
@@ -383,7 +384,7 @@ export const ChatDockPanel = observer(function ChatDockPanel({
                 store.closeTab(tab.id);
               }}
             >
-              <XIcon className="size-3.5" />
+              <XIcon />
             </Button>
           </Row>
         </Box>
@@ -443,7 +444,11 @@ export const ChatDockPanel = observer(function ChatDockPanel({
         ) : aiFeaturesAccess.status === "denied" ? (
           <Box border="top">
             <Box paddingX="1.5u" paddingY="1u">
-              <UpgradePlanButton organizationSlug={organizationSlug} size="sm" />
+              <MissingPlanFeature
+                organizationSlug={organizationSlug}
+                feature="ai_features"
+                icon={<UnicornIcon />}
+              />
             </Box>
           </Box>
         ) : aiFeaturesAccess.status === "allowed" ? (

@@ -30,9 +30,9 @@ import {
 import { FormattedMessage } from "react-intl";
 
 import {
+  aiCreditWayOut,
   AiCostLine,
   AiCostWarning,
-  ChangePlanButton,
   isOutOfCredit,
   isShortOfCredit,
   StartAnyway,
@@ -51,6 +51,14 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { formDialogMessages as messages } from "@/components/ui/form-dialog.messages";
+import {
+  ClosePlanAsk,
+  isPlanAsked,
+  isPlanLimitReached,
+  PlanLimitLine,
+  PlanWayOutButton,
+  type PlanLimitProps,
+} from "@/components/ui/plan-limit";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
@@ -81,6 +89,7 @@ export function FormDialog({
   progress,
   note,
   aiCost,
+  planLimit,
   otherAction,
   expanded,
   submitLabel,
@@ -132,6 +141,11 @@ export function FormDialog({
    * when the AI credit is too low, and offers to change the plan when there is none.
    */
   aiCost?: AiCost | null;
+  /**
+   * For a dialog that uses one of what the plan counts, such as a seat: how many are left, beside
+   * the buttons. Once none is, the way out takes the place of the button that sends.
+   */
+  planLimit?: PlanLimitProps | null;
   /** A second thing to do, as a `Button` at the start of the footer, such as Print or Delete. */
   otherAction?: ReactNode;
   /**
@@ -158,13 +172,16 @@ export function FormDialog({
   const warningId = useId();
   const outOfCredit = isOutOfCredit(aiCost);
   const shortOfCredit = isShortOfCredit(aiCost);
+  const planReached = isPlanLimitReached(planLimit?.limit);
+  const blocked = outOfCredit || planReached;
+  const wayOut = planReached ? planLimit?.wayOut : aiCreditWayOut(aiCost);
   const shownErrors = errors.filter((error) => error !== undefined);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     // A dialog opened from another one must not send that one too.
     event.stopPropagation();
-    if (!submitDisabled && !outOfCredit && !pending && !expanded && !closeOnly) onSubmit?.();
+    if (!submitDisabled && !blocked && !pending && !expanded && !closeOnly) onSubmit?.();
   }
 
   function submitFromKeyboard(event: KeyboardEvent<HTMLFormElement>) {
@@ -266,7 +283,8 @@ export function FormDialog({
               // On phones it goes above the buttons instead of into a narrow column beside them.
               className="me-auto min-w-0 text-sm text-foreground tabular-nums empty:hidden max-sm:basis-full sm:flex-1"
             >
-              {expanded ? null : note}
+              {expanded || planReached ? null : note}
+              {planLimit && !expanded ? <PlanLimitLine {...planLimit} /> : null}
               {aiCost && !expanded ? <AiCostLine cost={aiCost} /> : null}
             </div>
             {expanded ? (
@@ -280,6 +298,10 @@ export function FormDialog({
               <Button autoFocus={!top} variant="outline" onClick={() => onOpenChange(false)}>
                 {closeOnly}
               </Button>
+            ) : blocked && !pending && isPlanAsked(wayOut) ? (
+              <Button autoFocus={!top} variant="outline" onClick={() => onOpenChange(false)}>
+                <ClosePlanAsk />
+              </Button>
             ) : (
               <>
                 <Button
@@ -289,8 +311,8 @@ export function FormDialog({
                 >
                   <FormattedMessage {...messages.cancel} />
                 </Button>
-                {aiCost && outOfCredit && !pending ? (
-                  <ChangePlanButton cost={aiCost} />
+                {blocked && !pending ? (
+                  <PlanWayOutButton wayOut={wayOut} />
                 ) : (
                   <Button
                     type="submit"
@@ -347,7 +369,7 @@ export function FormDialogSteps({
           )}
         >
           {index < currentIndex ? (
-            <CheckCircleIcon aria-hidden weight="fill" className="size-4 text-success" />
+            <CheckCircleIcon aria-hidden weight="fill" className="size-3.5 text-success" />
           ) : (
             <span
               aria-hidden

@@ -14,6 +14,7 @@ go_library(
         "complete.go",
         "events.go",
         "fail.go",
+        "incomplete.go",
         "lifecycle.go",
         "locales.go",
         "meter.go",

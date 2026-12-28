@@ -191,7 +191,7 @@ function SearchResultRow({
                   }
                 }}
               >
-                <PlusIcon className="size-3.5" />
+                <PlusIcon />
                 <FormattedMessage {...messages.insert} />
               </Button>
             ) : null}

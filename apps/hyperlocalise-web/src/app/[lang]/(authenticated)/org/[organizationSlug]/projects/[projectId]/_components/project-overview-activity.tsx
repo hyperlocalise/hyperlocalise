@@ -294,7 +294,7 @@ function ActivityList({
         className="inline-flex w-fit items-center gap-1 text-sm font-medium text-primary hover:underline"
       >
         <FormattedMessage {...messages.viewAllJobs} />
-        <ForwardIcon className="size-3.5" />
+        <ForwardIcon className="size-4" />
       </Link>
     </Rows>
   );

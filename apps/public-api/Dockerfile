@@ -22,6 +22,7 @@ RUN go install "github.com/DataDog/orchestrion@$(go list -m -f '{{.Version}}' gi
 
 # Copy all of internal/ so new shared packages compile without Dockerfile edits.
 COPY internal ./internal
+COPY proto ./proto
 COPY apps/public-api ./apps/public-api
 
 # The build cache mount makes rebuilds incremental where the builder keeps

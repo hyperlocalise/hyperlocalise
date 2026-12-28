@@ -245,6 +245,8 @@ export class ContentEditorLayoutStore {
   private reading: LayoutReading | null = null;
   /** Someone changed the width while they were reading, so it is theirs from then on. */
   private readingWidthIsOwn = false;
+  /** The centre is maximized for the wide view of a picture, not because someone asked for it. */
+  private isWideForPicture = false;
   private undoStack: UndoEntry[] = [];
   private nextUndoId = 1;
   private applyingUndo = false;
@@ -269,6 +271,7 @@ export class ContentEditorLayoutStore {
       | "undoStack"
       | "reading"
       | "readingWidthIsOwn"
+      | "isWideForPicture"
       | "nextUndoId"
       | "applyingUndo"
       | "pendingOwn"
@@ -286,6 +289,7 @@ export class ContentEditorLayoutStore {
         undoStack: observableRef,
         reading: observableRef,
         readingWidthIsOwn: false,
+        isWideForPicture: false,
         nextUndoId: false,
         applyingUndo: false,
         pendingOwn: false,
@@ -485,7 +489,11 @@ export class ContentEditorLayoutStore {
   /** The layout as it is saved: without the areas tucked away, or widened, for the open file. */
   get savedModel() {
     if (!this.model) return null;
-    const model = untuckContentEditorLayoutAreas(this.model);
+    const { maximizedTabsetId, ...untucked } = untuckContentEditorLayoutAreas(this.model);
+    const model = {
+      ...untucked,
+      ...(maximizedTabsetId && !this.isWideForPicture ? { maximizedTabsetId } : {}),
+    };
     return this.reading ? endLayoutReading(model, this.reading) : model;
   }
 
@@ -744,6 +752,21 @@ export class ContentEditorLayoutStore {
   /** Maximizes the centre over the other panels, or restores them. */
   toggleCenterMaximized() {
     this.requestChange(toggleContentEditorLayoutCenterMaximized, null, { undoable: false });
+  }
+
+  /** The wide view of a picture takes the place of the other panels for as long as it lasts. */
+  setWideForPicture(isWide: boolean) {
+    if (isWide === this.isWideForPicture) return;
+    const isMaximized = this.baseModel?.maximizedTabsetId !== undefined;
+    // Maximized by hand already: then it also stays so afterwards.
+    if (isWide && isMaximized) return;
+    this.isWideForPicture = isWide;
+    if (isWide !== isMaximized) {
+      this.requestChange(toggleContentEditorLayoutCenterMaximized, null, {
+        undoable: false,
+        own: false,
+      });
+    }
   }
 
   undo() {

@@ -191,53 +191,53 @@ export function MemoryHeader({
                   />
                 }
               >
-                <DotsThreeIcon className="size-4" weight="bold" />
+                <DotsThreeIcon weight="bold" />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" minWidth="xs">
                 {can.edit ? (
                   <DropdownMenuItem onClick={() => onOpenDialog("details")}>
-                    <PencilSimpleIcon className="size-4" />
+                    <PencilSimpleIcon />
                     <FormattedMessage {...messages.editDetails} />
                   </DropdownMenuItem>
                 ) : null}
                 {can.edit ? (
                   <>
                     <DropdownMenuItem onClick={() => onOpenDialog("import")}>
-                      <UploadSimpleIcon className="size-4" />
+                      <UploadSimpleIcon />
                       <FormattedMessage {...messages.importAction} />
                     </DropdownMenuItem>
                     <DropdownMenuItem render={links.align}>
-                      <ColumnsIcon className="size-4" />
+                      <ColumnsIcon />
                       <FormattedMessage {...messages.alignAction} />
                     </DropdownMenuItem>
                   </>
                 ) : null}
                 {can.replace ? (
                   <DropdownMenuItem onClick={() => onOpenDialog("find-replace")}>
-                    <MagnifyingGlassIcon className="size-4" />
+                    <MagnifyingGlassIcon />
                     <FormattedMessage {...messages.findReplaceAction} />
                   </DropdownMenuItem>
                 ) : null}
                 <DropdownMenuItem onClick={() => onOpenDialog("export")}>
-                  <DownloadSimpleIcon className="size-4" />
+                  <DownloadSimpleIcon />
                   <FormattedMessage {...messages.exportAction} />
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => onOpenDialog("import-history")}>
-                  <ClockIcon className="size-4" />
+                  <ClockIcon />
                   <FormattedMessage {...messages.importHistory} />
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={() => onOpenDialog("projects")}>
-                  <FolderSimpleIcon className="size-4" />
+                  <FolderSimpleIcon />
                   <FormattedMessage {...messages.manageProjects} />
                 </DropdownMenuItem>
                 <DropdownMenuItem render={links.analysis}>
-                  <ReportsIcon className="size-4" />
+                  <ReportsIcon />
                   <FormattedMessage {...messages.analysisAction} />
                 </DropdownMenuItem>
                 {can.edit ? (
                   <DropdownMenuItem render={links.settings}>
-                    <GearIcon className="size-4" />
+                    <GearIcon />
                     <FormattedMessage {...messages.settingsAction} />
                   </DropdownMenuItem>
                 ) : null}
@@ -246,7 +246,7 @@ export function MemoryHeader({
                   <>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem variant="destructive" onClick={() => onOpenDialog("delete")}>
-                      <TrashIcon className="size-4" />
+                      <TrashIcon />
                       <FormattedMessage {...messages.deleteMemory} />
                     </DropdownMenuItem>
                   </>

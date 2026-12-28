@@ -15,6 +15,7 @@
 import { useState } from "react";
 import { CheckIcon, XIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
+import { TIME_COLUMN_SIZE } from "@/components/ui/table-column-layout";
 import { useSelectionResult } from "@/components/ui/selection-result";
 import { useRemovedRow } from "@/hooks/use-removed-row";
 import { useFailureNotice } from "@/components/ui/failure-notice";
@@ -267,8 +268,7 @@ export function GlossaryProposalsTable({
       id: "proposed",
       label: intl.formatMessage(messages.columnDate),
       kind: "date",
-      width: "compact",
-      minRem: 7.75,
+      ...TIME_COLUMN_SIZE,
       sortValue: ({ createdAt }) => Date.parse(createdAt),
       cell: ({ createdAt }) => <RelativeTime value={createdAt} />,
     },

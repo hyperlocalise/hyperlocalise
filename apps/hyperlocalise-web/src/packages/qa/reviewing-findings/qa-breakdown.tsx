@@ -198,7 +198,7 @@ function BreakdownRowContent({ row, max }: { row: QaBreakdownRow; max: number })
             {row.severity.warnings > 0 ? (
               <Text tagName="span" size="small" weight="medium" tone="warn" numeric="tabular">
                 <VisuallyHidden>{intl.formatMessage(m.warningsFilter)} </VisuallyHidden>
-                <WarningIcon aria-hidden weight="fill" className="me-1 inline size-3.5" />
+                <WarningIcon aria-hidden weight="fill" className="me-1 inline size-4" />
                 {intl.formatNumber(row.severity.warnings)}
               </Text>
             ) : null}

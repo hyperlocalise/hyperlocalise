@@ -133,12 +133,12 @@ export function DictionaryStatusMenu({
         }
       >
         {pending ? (
-          <Spinner size="xs" />
+          <Spinner size="sm" />
         ) : (
           <StatusMark status={STATUS_KINDS[status]} size="small" />
         )}
         {label}
-        <CaretDownIcon aria-hidden className="size-3" />
+        <CaretDownIcon aria-hidden />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" width="lg">
         {STATUSES.map((option) => (
@@ -163,7 +163,7 @@ export function DictionaryStatusMenu({
             {option === status ? (
               <CheckCircleIcon
                 aria-label={intl.formatMessage(dictionaryStatusMessages.current)}
-                className="mt-0.5 size-4 text-primary"
+                className="mt-0.5 text-primary"
               />
             ) : null}
           </DropdownMenuItem>

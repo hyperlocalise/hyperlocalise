@@ -82,7 +82,7 @@ export function AutomationOwnerPicker({
             tone="muted"
             weight="regular"
           >
-            <UserIcon className="size-4" />
+            <UserIcon />
             <VisuallyHidden>
               <FormattedMessage {...messages.ownerLabel} />:{" "}
             </VisuallyHidden>
@@ -91,7 +91,7 @@ export function AutomationOwnerPicker({
             ) : (
               triggerLabel
             )}
-            <CaretDownIcon className="size-3.5" />
+            <CaretDownIcon />
           </Button>
         }
         width="xl"

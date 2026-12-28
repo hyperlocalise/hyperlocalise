@@ -65,7 +65,7 @@ export function AiMark({
       <UnicornIcon aria-hidden className="size-3.5 shrink-0" />
       <FormattedMessage {...messages.mark} />
       {state === "check" ? (
-        <WarningIcon aria-hidden weight="fill" className="size-3 shrink-0 text-warning" />
+        <WarningIcon aria-hidden weight="fill" className="size-3.5 shrink-0 text-warning" />
       ) : null}
     </button>
   );

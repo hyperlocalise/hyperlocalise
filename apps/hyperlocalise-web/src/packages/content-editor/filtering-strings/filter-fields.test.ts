@@ -25,6 +25,7 @@ import {
   queueFilterMatch,
   selectedQueueFilterValues,
   setCommentTextFilter,
+  setMemoryMatchFilter,
   setQueueFilterMatch,
   toggleQueueFilterValue,
   type ContentEditorQueueFilterField,
@@ -240,14 +241,18 @@ describe("queue filter fields", () => {
     });
   });
 
-  it("does not count whole words as a filter, and keeps them when filters are cleared", () => {
+  it("does not count how the search matches as a filter, and keeps it when filters are cleared", () => {
     const filters: ContentEditorQueueFilters = {
       filter: "hidden",
-      advanced: { wholeWord: true, jobId: "job_1" },
+      advanced: { wholeWord: true, regex: true, jobId: "job_1" },
     };
     expect(countQueueFilterFields(filters)).toBe(1);
     expect(queueFilterMatch(filters)).toBeNull();
-    expect(clearQueueFilters(filters).advanced).toEqual({ wholeWord: true, jobId: "job_1" });
+    expect(clearQueueFilters(filters).advanced).toEqual({
+      wholeWord: true,
+      regex: true,
+      jobId: "job_1",
+    });
   });
 
   it("takes a value off when it is chosen again", () => {
@@ -293,6 +298,33 @@ describe("queue filter fields", () => {
     expect(on(toggleQueueFilterValue(filters, "repetitions", "repeated"))).toEqual({
       numbers: ["not_only"],
     });
+  });
+
+  it("filters by inline tags, beside the labels people give a string", () => {
+    const filters = choose(["labels", "checkout"], ["inline_tags", "with"]);
+    expect(filters.advanced).toMatchObject({ includeLabelIds: ["checkout"], inlineTags: "with" });
+    expect(on(filters)).toEqual({ labels: ["checkout"], inline_tags: ["with"] });
+    expect(on(toggleQueueFilterValue(filters, "inline_tags", "without"))).toEqual({
+      labels: ["checkout"],
+      inline_tags: ["without"],
+    });
+  });
+
+  it("filters by the score of a memory match, as one field", () => {
+    const band = choose(["memory_match", "85-94"]);
+    expect(band.advanced).toEqual({ memoryMatchFrom: 85, memoryMatchTo: 94 });
+    expect(on(band)).toEqual({ memory_match: ["85-94"] });
+    expect(countQueueFilterFields(band)).toBe(1);
+    expect(toggleQueueFilterValue(band, "memory_match", "100").advanced).toEqual({
+      memoryMatchFrom: 100,
+      memoryMatchTo: 100,
+    });
+    expect(clearQueueFilterField(band, "memory_match").advanced).toBeUndefined();
+
+    const typed = setMemoryMatchFilter(band, { from: 80 });
+    expect(typed.advanced).toEqual({ memoryMatchFrom: 80 });
+    expect(on(typed)).toEqual({ memory_match: ["custom"] });
+    expect(on(setMemoryMatchFilter(typed, {}))).toEqual({});
   });
 
   it("keeps the strings of a task when filters are cleared", () => {

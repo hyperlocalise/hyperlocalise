@@ -26,6 +26,8 @@ import { contentEditorFormatChecksMessages } from "../../packages/content-editor
 import { qaCleanScanMessages } from "@/packages/qa/reviewing-findings/qa-clean-scan.messages";
 import { qaCheckMessages } from "@/packages/qa/setting-checks/qa-check-label.messages";
 import { db, schema } from "@/lib/database/client";
+import { uneditedMatchMessage } from "@/lib/qa/unedited-match";
+import { memoryMatchScore } from "@/lib/reporting/memory-match-index";
 import type {
   TranslationQaCheckType,
   TranslationQaSeverity,
@@ -53,6 +55,7 @@ import {
   filterFindings,
   runScan,
 } from "../helpers/qa-findings-fixture";
+import { attachMemory, seedMemory, seedMemoryEntries } from "../helpers/library-fixture";
 import { uiText } from "../helpers/ui-text";
 
 const UI_TIMEOUT_MS = 30_000;
@@ -488,6 +491,58 @@ describe("QA checks", () => {
       expect(await readFindings(run.id)).toEqual([findingLine("compare", custom)]);
 
       await changeTranslation(file.keyIds.compare!, "Comparez notre cloud avec les autres");
+      const last = await runScan(page, project);
+      expect(await readFindings(last.id)).toEqual([]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey qa.check.unedited
+  it(
+    "warn about a close memory match that nobody edited, once an admin turns the check on",
+    async () => {
+      const close = "Your invoice is ready to download";
+      const translated = "Votre facture est prête à être téléchargée";
+      const copied = "Your invoices are ready to download";
+      const known = "The invoice is ready to download";
+      const { page, project, file } = await provisionProject([
+        { key: "invoices", sourceText: copied, text: translated },
+        // The other memory entry says that this one is right.
+        { key: "known", sourceText: known, text: translated },
+      ]);
+      const memory = await seedMemory(project.organizationId);
+      await seedMemoryEntries(memory.id, { [close]: translated, [known]: translated });
+      await attachMemory(project, memory.id);
+      const unedited: ExpectedCheck = {
+        checkType: "unedited_match",
+        severity: "warning",
+        message: uneditedMatchMessage({
+          sourceText: close,
+          matchPercent: memoryMatchScore(copied, close),
+        }),
+      };
+
+      // Off by default.
+      const first = await runScan(page, project);
+      expect(await readFindings(first.id)).toEqual([]);
+
+      await changeQaSettings(page, project, "tabChecks", async (dialog) => {
+        await chooseQaLevel(
+          qaLevelField(dialog, uiText(qaCheckMessages.unedited_match)),
+          qaSettingsDialogMessages.levelWarning,
+        );
+      });
+      await openContentEditor(page, project, file.sourcePath);
+      await openQaPanel(page);
+      await expectEditorProblem(page, copied, unedited);
+      await expectEditorProblem(page, known, null);
+      const second = await runScan(page, project);
+      expect(await readFindings(second.id)).toEqual([findingLine("invoices", unedited)]);
+
+      await changeTranslation(
+        file.keyIds.invoices!,
+        "Vos factures sont prêtes à être téléchargées",
+      );
       const last = await runScan(page, project);
       expect(await readFindings(last.id)).toEqual([]);
     },

@@ -317,7 +317,7 @@ export function AppPreferencesForm({
           >
             <VisuallyHidden>{intl.formatMessage(messages.languageTitle)} </VisuallyHidden>
             {languageName}
-            <CaretDownIcon className="size-4" aria-hidden="true" />
+            <CaretDownIcon aria-hidden="true" />
           </Button>
           {renderLanguageDialog({ open: languageOpen, onOpenChange: setLanguageOpen })}
         </SettingsItem>

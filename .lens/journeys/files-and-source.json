@@ -165,8 +165,18 @@
               "who": "Manager"
             },
             {
+              "id": "files.format.excel.sheets",
+              "title": "Choose which sheets of an Excel file are translated",
+              "who": "Manager"
+            },
+            {
               "id": "files.format.word",
               "title": "Word keeps lists, styles and pictures",
+              "who": "Manager"
+            },
+            {
+              "id": "files.format.office.alt",
+              "title": "Translate the picture descriptions of Word and PowerPoint files",
               "who": "Manager"
             },
             {

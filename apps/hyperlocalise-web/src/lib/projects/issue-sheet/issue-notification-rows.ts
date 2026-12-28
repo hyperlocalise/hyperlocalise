@@ -61,7 +61,7 @@ export type NotificationRow = {
   organizationId: string;
   organizationSlug: string | null;
   organizationName: string;
-  /** Null for what belongs to the workspace: glossaries, approval requests, failed runs, webhooks and AI credit. */
+  /** Null for what belongs to the workspace: glossaries, approval requests, failed runs, webhooks, AI credit and plan requests. */
   projectId: string | null;
   projectName: string | null;
   glossaryId: string | null;
@@ -84,6 +84,7 @@ export type NotificationRow = {
     stringCount?: number;
     proposalCount?: number;
     openJobCount?: number;
+    planFeatureId?: string;
     wordCount?: number;
     /** `guideline_source_failed`: the guideline. */
     guidelineDocumentId?: string;
@@ -198,6 +199,7 @@ function subjectKind(row: NotificationRow): EmailNotificationSubjectKind {
   if (row.type === "guideline_source_failed") return "guideline";
   if (row.type === "project_due_soon" || row.type === "project_overdue") return "project";
   if (row.type === "ai_credit_low" || row.type === "ai_credit_used_up") return "aiCredit";
+  if (row.type === "plan_change_requested") return "plan";
   if (row.type === "webhook_stopped") return "webhook";
   if (row.type === "content_sync_failed") return "contentSync";
   return "qa";
@@ -237,6 +239,7 @@ function subjectGroupKey(row: NotificationRow, kind: EmailNotificationSubjectKin
       return `guideline:${row.id}`;
     case "project":
     case "aiCredit":
+    case "plan":
     case "webhook":
     case "contentSync":
       return `${kind}:${row.id}`;
@@ -270,6 +273,7 @@ export function toEmailItem(
     stringCount: row.payload.stringCount ?? null,
     proposalCount: row.payload.proposalCount ?? null,
     openJobCount: row.payload.openJobCount ?? null,
+    planFeatureId: row.payload.planFeatureId ?? null,
     wordCount: row.payload.wordCount ?? null,
     dueAt: row.payload.dueAt ?? null,
     previousDueAt: row.payload.previousDueAt ?? null,
@@ -398,6 +402,7 @@ export async function partitionByProjectAccess(
         (await recipientIsOperator(row, database))) ||
       ((row.type === "ai_credit_low" ||
         row.type === "ai_credit_used_up" ||
+        row.type === "plan_change_requested" ||
         row.type === "webhook_stopped") &&
         (await recipientIsOperator(row, database, { adminOnly: true }))) ||
       (row.projectId !== null &&

@@ -37,6 +37,7 @@ const VARIABLE_NAMES: Record<EmailVariable, MessageDescriptor> = {
   title: messages.variableTitle,
   actor: messages.variableActor,
   project: messages.variableProject,
+  words: messages.variableWords,
   due: messages.variableDue,
   workspace: messages.variableWorkspace,
 };

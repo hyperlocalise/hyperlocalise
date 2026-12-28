@@ -328,6 +328,12 @@ export const qaSettingsDialogMessages = defineMessages({
     id: "4+39WZ0Y1Q",
     description: "One-line help for the capitalization QA check",
   },
+  check_unedited_match: {
+    defaultMessage:
+      "The translation is the same as a close memory match, whose source text is different.",
+    id: "Fb6yzJP6NZ",
+    description: "One-line help for the unedited memory match QA check",
+  },
   check_custom_check: {
     defaultMessage:
       "Text that a translation must not have, or must have. The level is the same for all of them.",

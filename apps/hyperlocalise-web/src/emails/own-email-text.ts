@@ -50,6 +50,7 @@ export function withOwnText(
     actor: item.actorName,
     // Only work without a project falls back to the workspace it is in.
     project: project ?? workspace,
+    words: copy.words(item),
     due: copy.due(item),
     workspace,
   };
@@ -124,6 +125,7 @@ export function sampleNotifications(
     stringCount: 3,
     proposalCount: 3,
     openJobCount: 3,
+    planFeatureId: "seats",
     wordCount,
     dueAt: dueIn(days * 24),
     previousDueAt: dueIn((days - 1) * 24),

@@ -14,7 +14,7 @@ import { index, jsonb, pgTable, primaryKey, text, timestamp, uuid } from "drizzl
 
 import { jobs } from "./jobs";
 import { projectTranslationKeys } from "./project-strings";
-import type { TranslationJobKeyInput } from "@/lib/translation/translation-job-key-input";
+import type { StoredTranslationJobKeyInput } from "@/lib/translation/translation-job-key-input";
 
 /**
  * The keys of a key job (`translation_job_details.type = keys`). The job's languages stay in
@@ -39,7 +39,8 @@ export const translationJobKeys = pgTable(
 
 /**
  * What the model was given for each string a key job translated, and what a person should check,
- * so the content editor can say how a translation was made. File jobs keep the same in
+ * so the content editor can say how a translation was made. For a string the memory filled, it is
+ * the score of the match. File jobs keep the same in
  * `file_translation_segments` and `file_translation_chunks`. A run that translates the string again
  * replaces it.
  */
@@ -53,7 +54,7 @@ export const translationJobKeyInputs = pgTable(
       .notNull()
       .references(() => projectTranslationKeys.id, { onDelete: "cascade" }),
     targetLocale: text("target_locale").notNull(),
-    input: jsonb("input").$type<TranslationJobKeyInput>().notNull(),
+    input: jsonb("input").$type<StoredTranslationJobKeyInput>().notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [

@@ -188,9 +188,11 @@ func TestCustomChecksFollowTheLocaleLevel(t *testing.T) {
 	require.Empty(t, CustomChecks([]byte(`not json`), "fr"))
 }
 
-func TestValidCheckPolicyLeavesGrammarOffWhenItIsMissing(t *testing.T) {
+func TestValidCheckPolicyLeavesNewerChecksOffWhenTheyAreMissing(t *testing.T) {
 	policy := DefaultCheckPolicy()
 	delete(policy, GrammarCheckType)
+	delete(policy, UneditedMatchCheckType)
 	require.True(t, ValidCheckPolicy(policy))
 	require.Equal(t, CheckSetting{Enabled: false, Severity: "warning"}, policy[GrammarCheckType])
+	require.Equal(t, CheckSetting{Enabled: false, Severity: "warning"}, policy[UneditedMatchCheckType])
 }

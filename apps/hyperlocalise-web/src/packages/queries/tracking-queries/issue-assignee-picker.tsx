@@ -38,6 +38,7 @@ function UnassignedAvatar() {
       className="inline-flex size-5 shrink-0 items-center justify-center rounded-full border border-dashed border-muted-foreground/50 text-muted-foreground"
       aria-hidden
     >
+      {/* oxlint-disable-next-line hyperlocalise/icon-size -- a mark inside a circle */}
       <UserIcon className="size-3" />
     </span>
   );
@@ -78,7 +79,7 @@ function AssigneeButton({
                 {name}
               </Text>
             </span>
-            <CaretDownIcon className="size-4 shrink-0 text-muted-foreground" />
+            <CaretDownIcon className="shrink-0 text-muted-foreground" />
           </>
         )}
       </TooltipTrigger>

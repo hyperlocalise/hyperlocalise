@@ -12,6 +12,7 @@
  */
 import { useState } from "react";
 import { PlugIcon } from "@phosphor-icons/react";
+import { TIME_COLUMN_SIZE } from "@/components/ui/table-column-layout";
 import { GlossariesIcon } from "@/components/ui/app-icons";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
@@ -275,7 +276,7 @@ const ORDER_COLUMNS: GroupedTableColumn<Order>[] = [
     id: "updated",
     label: "Updated",
     kind: "date",
-    width: "compact",
+    ...TIME_COLUMN_SIZE,
     sortValue: (row) => Date.parse(row.updated),
     cell: (row) => <RelativeTime value={row.updated} />,
   },

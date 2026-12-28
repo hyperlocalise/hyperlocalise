@@ -82,6 +82,8 @@ export const ContentEditorQueueToolbarConnected = observer(
     onBulkDeleteComments,
     onDownloadFilteredView,
     isDownloadingFilteredView = false,
+    onCopyTranslation,
+    copyTranslationProgress,
     onImportBilingualFile,
     isImportingBilingualFile = false,
     findReplace,
@@ -116,6 +118,8 @@ export const ContentEditorQueueToolbarConnected = observer(
     onBulkDeleteComments?: () => void;
     onDownloadFilteredView?: (format: ContentEditorFilteredExportFormat) => void;
     isDownloadingFilteredView?: boolean;
+    onCopyTranslation?: (unsavedCount: number) => void;
+    copyTranslationProgress?: { completed: number; total?: number } | null;
     onImportBilingualFile?: CatBilingualImportHandler;
     isImportingBilingualFile?: boolean;
     findReplace?: ContentEditorFindReplaceHandlers;
@@ -264,6 +268,8 @@ export const ContentEditorQueueToolbarConnected = observer(
         isBulkActionStopping={bulk.isStopping}
         onDownloadFilteredView={onDownloadFilteredView}
         isDownloadingFilteredView={isDownloadingFilteredView}
+        onCopyTranslation={onCopyTranslation}
+        copyTranslationProgress={copyTranslationProgress}
         onImportBilingualFile={onImportBilingualFile}
         isImportingBilingualFile={isImportingBilingualFile}
         findReplace={findReplace}

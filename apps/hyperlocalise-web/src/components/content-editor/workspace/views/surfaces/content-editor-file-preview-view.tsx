@@ -33,6 +33,7 @@ import {
 import { loadOriginalDocumentContext } from "../../content-editor-original-document-context";
 import { ContentEditorPanelErrorBoundary } from "../../content-editor-panel-error-boundary";
 import { useContentEditorWorkspace } from "../../content-editor-workspace-context";
+import { usePictureView } from "./use-picture-view";
 import {
   previewSegmentCandidates,
   SavedTranslationsTracker,
@@ -54,7 +55,19 @@ const ContentEditorFilePreviewView = observer(function ContentEditorFilePreviewV
   const [savedTranslations] = useState(() => new SavedTranslationsTracker());
   const inputs = readViewInputs(store);
   const editorSegment = inputs.selectedSegment;
-  if (!editorSegment) {
+  const capabilities = editorSegment
+    ? resolveCatFileViewCapabilities({
+        sourcePath: editorSegment.sourcePath ?? inputs.shell.fileContext.sourcePath,
+        contentKind: editorSegment.contentKind,
+        providerKind: inputs.shell.fileContext.providerKind,
+      })
+    : null;
+  const pictureKind =
+    capabilities?.viewerId === "image" || capabilities?.viewerId === "video"
+      ? capabilities.viewerId
+      : null;
+  const pictureViews = usePictureView(store, capabilities ? pictureKind !== null : undefined);
+  if (!editorSegment || !capabilities) {
     return null;
   }
 
@@ -63,11 +76,6 @@ const ContentEditorFilePreviewView = observer(function ContentEditorFilePreviewV
   const { canEdit, canApprove, isNativeProject } = selectWorkspacePermissions(store);
   const { hasPreviousSegment, hasNextSegment } = selectEditorNavigation(store);
   const selectedSegmentIntelligence = selectSegmentIntelligence(store, editorSegment.id);
-  const capabilities = resolveCatFileViewCapabilities({
-    sourcePath: editorSegment.sourcePath ?? shell.fileContext.sourcePath,
-    contentKind: editorSegment.contentKind,
-    providerKind: shell.fileContext.providerKind,
-  });
   const fileViewSegment = overlayCatDocumentFileViewSegment(editorSegment, shell.fileContext);
   // The target Office file is generated from segment translations, so edits go to segments.
   const isGeneratedFileView =
@@ -135,10 +143,6 @@ const ContentEditorFilePreviewView = observer(function ContentEditorFilePreviewV
       : null;
 
   const { multilingual } = inputs;
-  const pictureKind =
-    capabilities.viewerId === "image" || capabilities.viewerId === "video"
-      ? capabilities.viewerId
-      : null;
   const isMakingImage = isContentEditorImageGenerating({
     isPending: inputs.isImageGenerating ?? false,
     pendingExternalStringId: inputs.generatingImageSegmentId,
@@ -168,6 +172,8 @@ const ContentEditorFilePreviewView = observer(function ContentEditorFilePreviewV
           : undefined
       }
       filename={shell.fileContext.filename}
+      pictureViews={pictureViews}
+      canAskAgent={inputs.canUseAiRecommendation}
       pictureLanguages={
         // A single language has nothing to choose from.
         multilingual?.onOpenTranslation && multilingual.targetLocales.length > 1 && pictureKind

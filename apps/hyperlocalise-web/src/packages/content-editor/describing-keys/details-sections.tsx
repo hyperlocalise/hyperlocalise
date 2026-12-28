@@ -196,7 +196,7 @@ export const ContentEditorDetailsSection = observer(function ContentEditorDetail
             <DisclosureIcon
               aria-hidden
               open={!collapsed}
-              className="size-3 shrink-0 text-muted-foreground"
+              className="size-4 shrink-0 text-muted-foreground"
             />
           </button>
         ) : (

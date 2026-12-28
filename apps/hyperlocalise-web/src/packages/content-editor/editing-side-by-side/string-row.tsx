@@ -659,7 +659,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
             />
           }
         >
-          <ImageIcon className="size-3" aria-hidden />
+          <ImageIcon aria-hidden />
           <FormattedMessage
             {...(treatAsImage
               ? translatingMediaMessages.treatAsText
@@ -685,7 +685,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
             />
           }
         >
-          <VideoIcon className="size-3" aria-hidden />
+          <VideoIcon aria-hidden />
           <FormattedMessage
             {...(treatAsVideo
               ? translatingMediaMessages.treatAsText
@@ -828,7 +828,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
           pending={isSavingDraft}
           disabled={!canTriggerReview}
         >
-          <FloppyDiskIcon className="size-3.5" data-icon="inline-start" />
+          <FloppyDiskIcon data-icon="inline-start" />
           <FormattedMessage {...translationActionsMessages.draftAction} />
         </Button>
       ) : null}
@@ -919,7 +919,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
         </DropdownMenuItem>
       ) : aiSuggestionText ? (
         <DropdownMenuItem disabled={isTargetLoading} onClick={onUseAiSuggestion}>
-          <UnicornIcon className="size-4" aria-hidden />
+          <UnicornIcon aria-hidden />
           <FormattedMessage {...translationActionsMessages.useAiSuggestion} />
         </DropdownMenuItem>
       ) : onGenerateAiRecommendation ? (
@@ -928,7 +928,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
           disabled={isOutOfCredit(aiCost)}
           onClick={onGenerateAiRecommendation}
         >
-          <UnicornIcon className="size-4" aria-hidden />
+          <UnicornIcon aria-hidden />
           <SmallAiActionLabel cost={aiCost}>
             <FormattedMessage {...suggestionsMessages.generateAiSuggestion} />
           </SmallAiActionLabel>
@@ -966,21 +966,21 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
             disabled={isTargetLoading}
             onClick={() => onTargetChange(segment.sourceText)}
           >
-            <CopyIcon className="size-4" aria-hidden />
+            <CopyIcon aria-hidden />
             {copySourceLabel}
           </DropdownMenuItem>
           <DropdownMenuItem
             disabled={isTargetLoading || segment.targetText.length === 0}
             onClick={() => onTargetChange("")}
           >
-            <EraserIcon className="size-4" aria-hidden />
+            <EraserIcon aria-hidden />
             {clearTargetLabel}
           </DropdownMenuItem>
         </>
       ) : null}
       {showReviewActions && onSaveDraft ? (
         <DropdownMenuItem disabled={!canTriggerReview} onClick={onSaveDraft}>
-          <FloppyDiskIcon className="size-4" aria-hidden />
+          <FloppyDiskIcon aria-hidden />
           <FormattedMessage {...translationActionsMessages.draftAction} />
         </DropdownMenuItem>
       ) : null}
@@ -990,17 +990,13 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
           disabled={isActionBlocked || sourceReview?.isPending}
           onClick={() => void sourceReview?.approve([segment.id])}
         >
-          <CheckIcon className="size-4" aria-hidden />
+          <CheckIcon aria-hidden />
           <FormattedMessage {...contentEditorSourceReviewMessages.approve} />
         </DropdownMenuItem>
       ) : null}
       {showToolbarLockToggle && onToggleLocked ? (
         <DropdownMenuItem disabled={isActionBlocked} onClick={() => void toggleLockedFromMenu()}>
-          {segment.isLocked ? (
-            <OpenPadlockIcon className="size-4" aria-hidden />
-          ) : (
-            <PadlockIcon className="size-4" aria-hidden />
-          )}
+          {segment.isLocked ? <OpenPadlockIcon aria-hidden /> : <PadlockIcon aria-hidden />}
           <FormattedMessage
             {...(segment.isLocked
               ? contentEditorLockedStringMessages.unlock
@@ -1069,11 +1065,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
               />
             }
           >
-            {isApproving ? (
-              <Spinner size="xs" />
-            ) : (
-              <CheckIcon className="size-3" weight="bold" aria-hidden />
-            )}
+            {isApproving ? <Spinner size="sm" /> : <CheckIcon weight="bold" aria-hidden />}
           </TooltipTrigger>
           <TooltipContent>
             {resolvedPrimaryActionLabel}

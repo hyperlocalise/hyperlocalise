@@ -363,7 +363,7 @@ function CommandMenuRow({
               </>
             ) : null}
             {command.shortcut ? <Shortcut keys={command.shortcut} aria-hidden /> : null}
-            {"opens" in command ? <NextIcon aria-hidden className="size-3.5" /> : null}
+            {"opens" in command ? <NextIcon aria-hidden className="size-4" /> : null}
           </span>
         </>
       )}

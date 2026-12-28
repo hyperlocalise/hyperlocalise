@@ -341,7 +341,7 @@ function DeleteToolButton({
       onClick={onClick}
       tone="critical-on-hover"
     >
-      <TrashIcon className="size-4" />
+      <TrashIcon />
     </Button>
   );
 }
@@ -456,7 +456,7 @@ function HeaderModelSelector({
             <FormattedMessage {...automationEditorMessages.modelLabel} />:{" "}
           </VisuallyHidden>
           <FormattedMessage {...AUTOMATION_MODEL_MESSAGES[form.model]} />
-          <CaretDownIcon className="size-3.5" />
+          <CaretDownIcon className="size-4" />
         </TooltipTrigger>
         <TooltipContent>
           {intl.formatMessage(automationEditorMessages.modelDescription)}
@@ -554,9 +554,9 @@ function HeaderProjectSelector({
           />
         }
       >
-        <FoldersIcon className="size-4" />
+        <FoldersIcon />
         {isLoading ? <Skeleton shape="round" height={3.5} width={20} /> : triggerLabel}
-        <CaretDownIcon className="size-3.5" />
+        <CaretDownIcon />
       </DropdownMenuTrigger>
       <DropdownMenuContent minWidth="xs" align="start">
         <DropdownMenuGroup>
@@ -575,7 +575,7 @@ function HeaderProjectSelector({
           ) : null}
           {selectableProjects.map((project) => (
             <DropdownMenuItem key={project.id} onClick={() => handleProjectSelect(project.id)}>
-              <FoldersIcon className="size-4" />
+              <FoldersIcon />
               {project.name}
               {activeProjectId === project.id ? (
                 <DropdownMenuHint>
@@ -775,7 +775,7 @@ function SkillsSettings({
               />
             }
           >
-            <PlusIcon className="size-4" />
+            <PlusIcon />
             <FormattedMessage {...automationEditorMessages.addSkill} />
           </DropdownMenuTrigger>
           <DropdownMenuContent width="xs" align="start" sideOffset={2}>
@@ -784,7 +784,7 @@ function SkillsSettings({
               return (
                 <DropdownMenuSub key={category}>
                   <DropdownMenuSubTrigger>
-                    <CategoryIcon className="size-4" />
+                    <CategoryIcon />
                     <Box tagName="span" flexSize="grow">
                       <FormattedMessage {...SKILL_CATEGORY_LABELS[category]} />
                     </Box>
@@ -929,11 +929,7 @@ function SuggestionChip({
 
         onClick={() => onAdd(suggestion)}
       >
-        {suggestion.kind === "skill" ? (
-          <SkillIcon skill={suggestion.skill} className="size-3.5" />
-        ) : (
-          <PlusIcon className="size-3.5" />
-        )}
+        {suggestion.kind === "skill" ? <SkillIcon skill={suggestion.skill} /> : <PlusIcon />}
         {name}
         {unavailableHint ? (
           <Text tagName="span" tone="subtle" size="inherit">

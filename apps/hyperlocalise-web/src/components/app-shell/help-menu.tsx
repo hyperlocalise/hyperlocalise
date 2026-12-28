@@ -44,7 +44,7 @@ export function HelpMenuItems({
     <>
       <WhatsNewItem organizationSlug={organizationSlug} onOpen={onOpenWhatsNew} />
       <DropdownMenuItem render={<a href={`mailto:${SUPPORT_EMAIL}`} />}>
-        <HeadsetIcon className="size-4" />
+        <HeadsetIcon />
         <FormattedMessage {...messages.emailSupport} />
       </DropdownMenuItem>
     </>
@@ -73,7 +73,7 @@ export function HelpMenu({ organizationSlug }: { organizationSlug: string }) {
                   </VisuallyHidden>
                 </>
               ) : null}
-              <CaretUpIcon aria-hidden className="size-3" />
+              <CaretUpIcon aria-hidden />
             </Button>
           }
         />

@@ -17,6 +17,7 @@ import Link from "next/link";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 
+import { usePlanLimit } from "@/components/billing/use-plan-limits";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { buildAutomationsPath } from "@/components/app-shell/navigation-config";
 import type { WorkspaceAutomationTemplate } from "@/lib/agents/workspace-automation-templates";
@@ -99,6 +100,7 @@ export function AutomationsCreatePageContent({
       organizationSlug={organizationSlug}
       projectId={projectId}
       templates={templates}
+      automationLimit={usePlanLimit(organizationSlug, "automations")}
       assistant={assistant}
       workflowAccess={workflowAccess}
       offersTms={offersTms}

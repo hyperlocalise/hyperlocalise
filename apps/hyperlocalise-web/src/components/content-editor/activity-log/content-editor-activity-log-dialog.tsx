@@ -93,7 +93,7 @@ export function ContentEditorActivityLogButton({
             />
           }
         >
-          <ClockCounterClockwiseIcon className="size-4" />
+          <ClockCounterClockwiseIcon />
         </TooltipTrigger>
         <TooltipContent>{intl.formatMessage(messages.openAria)}</TooltipContent>
       </Tooltip>

@@ -132,7 +132,7 @@ function FlowStrip({ steps }: { steps: readonly FlowStep[] }) {
         const StepIcon = step.icon;
         return (
           <Box tagName="span" key={index} display="inline-flex" alignY="center" spacing="0.5u">
-            {index > 0 ? <NextIcon className="size-3 text-subtle-foreground" /> : null}
+            {index > 0 ? <NextIcon className="size-3.5 text-subtle-foreground" /> : null}
             <Box
               tagName="span"
               display="inline-flex"
@@ -206,7 +206,7 @@ export function WorkflowTemplateCards({
   templateIds,
   recommendedId,
   access,
-  upgradeButton,
+  planNotice,
   creatingTemplateId,
   failure = null,
   disabled,
@@ -216,7 +216,8 @@ export function WorkflowTemplateCards({
   templateIds: readonly WorkflowTemplateId[];
   recommendedId?: WorkflowTemplateId;
   access: Exclude<AutomationWorkflowAccess, "hidden">;
-  upgradeButton: ReactNode;
+  /** Says which plan has workflows. */
+  planNotice: ReactNode;
   creatingTemplateId: WorkflowTemplateId | null;
   /** Says why no workflow was created from a template, under its card. */
   failure?: { templateId: WorkflowTemplateId | null; notice: ReactNode } | null;
@@ -229,21 +230,13 @@ export function WorkflowTemplateCards({
     <Rows spacing="2u">
       {access === "upgrade" ? (
         <Box
-          display="flex"
-          flexWrap="wrap"
-          alignY="center"
-          alignX="spaceBetween"
-          spacing="1u"
           borderRadius="medium"
           border="standard"
           background="faint"
           paddingX="2u"
           paddingY="1.5u"
         >
-          <Text tagName="span" size="small" tone="subtle">
-            <FormattedMessage {...accessMessages.workflowUpgradeNote} />
-          </Text>
-          {upgradeButton}
+          {planNotice}
         </Box>
       ) : access === "restricted" ? (
         <Text tagName="span" size="small" tone="subtle">
@@ -287,7 +280,7 @@ export function WorkflowTemplateCards({
                         {creating ? null : (
                           <ForwardIcon
                             aria-hidden
-                            className="size-3 transition-transform group-hover:translate-x-0.5"
+                            className="size-3.5 transition-transform group-hover:translate-x-0.5"
                           />
                         )}
                       </Box>

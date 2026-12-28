@@ -31,6 +31,7 @@ import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { PageHeader } from "@/components/ui/page-header";
 import { PageShell } from "@/components/ui/page-shell";
+import { PlanLimitedAction, type PlanLimitProps } from "@/components/ui/plan-limit";
 import { SearchField } from "@/components/ui/search-field";
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { TableColumnsMenu } from "@/components/ui/table-columns-menu";
@@ -189,6 +190,7 @@ export const ProjectsPageView = observer(function ProjectsPageView({
   templates,
   fields,
   canEditProjects = false,
+  projectLimit,
   canManageTemplates = false,
   onCreate,
   onEdit,
@@ -215,6 +217,8 @@ export const ProjectsPageView = observer(function ProjectsPageView({
   };
   /** Lets people create, edit, copy and delete projects. */
   canEditProjects?: boolean;
+  /** The projects that are left on the plan. Null while it is not known. */
+  projectLimit?: PlanLimitProps | null;
   /** Lets people save projects as templates and share any project. */
   canManageTemplates?: boolean;
   /** Creates a project, or the copy of one. The message of an error is the reason to show. */
@@ -622,7 +626,11 @@ export const ProjectsPageView = observer(function ProjectsPageView({
     <PageShell minWidth="0" data-testid="page-projects">
       <PageHeader
         title={intl.formatMessage(projectsPageViewMessages.pageTitle)}
-        actions={canEditProjects && !isFirstVisit ? createProjectAction : null}
+        actions={
+          canEditProjects && !isFirstVisit ? (
+            <PlanLimitedAction planLimit={projectLimit}>{createProjectAction}</PlanLimitedAction>
+          ) : null
+        }
       />
 
       {isFirstVisit ? null : (
@@ -861,6 +869,7 @@ export const ProjectsPageView = observer(function ProjectsPageView({
         templates={templates}
         fields={fields?.fields}
         canCopyAccess={canManageTemplates}
+        planLimit={projectLimit}
         isSaving={isSavingProject}
         failure={projectFailure.notice}
         onOpenChange={(open) => {

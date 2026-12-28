@@ -23,6 +23,7 @@ import { useRemovedRow } from "@/hooks/use-removed-row";
 import { GuidelinePassage } from "@/packages/qa/reviewing-findings/guideline-passage";
 import { useSpellcheckDictionaryContext } from "./spellcheck-dictionary";
 
+import { useGuidelineLimit } from "./guideline-limit-context";
 import { contentEditorGuidelineCheckMessages } from "./guideline-checks.messages";
 import { guidelineCheckNeedsExplain } from "./guideline-check-rules";
 import { contentEditorFormatChecksMessages } from "./format-checks.messages";
@@ -71,6 +72,7 @@ const problemKey = (check: ContentEditorFormatCheck) =>
 /** What a check found. A problem's name takes its colour; the reason stays dark to read easily. */
 function FormatCheckText({ check }: { check: ContentEditorFormatCheck }) {
   const intl = useIntl();
+  const guidelineLimit = useGuidelineLimit(check);
   const isProblem = check.status !== "pass";
   return (
     <>
@@ -83,7 +85,7 @@ function FormatCheckText({ check }: { check: ContentEditorFormatCheck }) {
         <VisuallyHidden>{formatCheckStatusLabel(check.status, intl)}</VisuallyHidden> {check.label}
       </Text>
       <Text size="small" breakBehavior="anywhere" tone={isProblem ? "content" : "subtle"}>
-        {check.message}
+        {guidelineLimit ?? check.message}
       </Text>
     </>
   );

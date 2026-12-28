@@ -92,7 +92,7 @@ export function DictionaryLocalePicker({
         <Text tagName="span" size="xsmall" tone="subtle">
           {intl.formatMessage(messages.triggerWords, { count: currentCount })}
         </Text>
-        <CaretUpDownIcon aria-hidden className="size-4 text-muted-foreground" />
+        <CaretUpDownIcon aria-hidden className="text-muted-foreground" />
       </PopoverTrigger>
       <PopoverContent align="start" padding="0" width="xl" sideOffset={6}>
         <Command filter={false} query={query} onQueryChange={setQuery}>
@@ -131,7 +131,7 @@ export function DictionaryLocalePicker({
                 disabled={!canAddTyped}
                 onSelect={() => typed && select(typed)}
               >
-                <PlusCircleIcon aria-hidden className="size-4 text-primary" />
+                <PlusCircleIcon aria-hidden className="text-primary" />
                 <Text tagName="span" weight="semibold" size="inherit">
                   {canAddTyped && typed
                     ? intl.formatMessage(messages.addTypedLocale, { locale: typed })
@@ -175,7 +175,7 @@ function LocaleItem({
       {selected ? (
         <CheckCircleIcon
           aria-label={intl.formatMessage(messages.selected)}
-          className="size-4 text-primary"
+          className="text-primary"
         />
       ) : (
         <span aria-hidden className="size-4" />

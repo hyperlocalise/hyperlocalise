@@ -199,7 +199,7 @@ function AddManyForm({
           <FormattedMessage {...messages.checkFirst} />
         ) : chunks.length > 0 && !checked ? (
           <Row spacing="1u" alignY="center" width="auto">
-            <Spinner size="xs" />
+            <Spinner size="sm" />
             <FormattedMessage {...messages.checking} />
           </Row>
         ) : checked && checked.invalid > 0 ? (

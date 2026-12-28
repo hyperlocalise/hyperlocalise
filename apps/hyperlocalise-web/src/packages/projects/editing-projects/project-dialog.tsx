@@ -32,6 +32,7 @@ import { DatePickerButton } from "@/components/ui/date-input";
 import { usePassedDueDay } from "@/components/ui/due-date";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { FormDialog, FormDialogName, FormDialogText } from "@/components/ui/form-dialog";
+import type { PlanLimitProps } from "@/components/ui/plan-limit";
 import { PropertyMenu, PropertyPill } from "@/components/ui/property-menu";
 import { COMMON_LOCALES } from "@/lib/i18n/locales";
 import { calendarDay, displayTimeZone, endOfCalendarDay } from "@/lib/time-zone/calendar-day";
@@ -76,6 +77,7 @@ export function ProjectDialog({
   initialValues,
   templates = [],
   fields = NO_FIELDS,
+  planLimit,
   canCopyAccess = false,
   isSaving,
   failure,
@@ -94,6 +96,8 @@ export function ProjectDialog({
   fields?: readonly CustomField[];
   /** Offers to share a copy with the people its original is shared with. */
   canCopyAccess?: boolean;
+  /** The projects that are left on the plan. Null while it is not known. */
+  planLimit?: PlanLimitProps | null;
   isSaving: boolean;
   /** Why the last save didn't work. */
   failure?: ReactNode;
@@ -285,6 +289,7 @@ export function ProjectDialog({
       pending={isSaving}
       onSubmit={handleSubmit}
       failure={failure}
+      planLimit={mode === "create" ? planLimit : null}
       errors={[errors.sourceLocale, errors.targetLocales]}
       warning={passedDueDay}
       note={

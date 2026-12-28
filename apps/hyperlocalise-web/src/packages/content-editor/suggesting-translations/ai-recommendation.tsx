@@ -134,7 +134,7 @@ export function ContentEditorEditorAiRecommendation({
               useActions
             ) : (
               <Button variant="outline" size="xs" onClick={onUseAiSuggestion} disabled={isLoading}>
-                <CheckIcon className="size-3" aria-hidden />
+                <CheckIcon aria-hidden />
                 <FormattedMessage {...suggestionsMessages.use} />
               </Button>
             )}
@@ -154,7 +154,7 @@ export function ContentEditorEditorAiRecommendation({
                       />
                     }
                   >
-                    <ArrowClockwiseIcon className="size-3" aria-hidden data-icon="inline-start" />
+                    <ArrowClockwiseIcon aria-hidden data-icon="inline-start" />
                     {hasSuggestion ? (
                       <FormattedMessage {...suggestionsMessages.regenerate} />
                     ) : (

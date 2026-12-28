@@ -240,6 +240,7 @@ export class ChatStreamController {
   rememberPageContext(messageId: string | undefined, pageContext?: ChatDockPageContext | null) {
     if (messageId && pageContext) {
       this.pageContextByMessageId.set(messageId, pageContext);
+      this.store.pictures.rememberAsked(messageId, pageContext.picture);
     }
   }
 

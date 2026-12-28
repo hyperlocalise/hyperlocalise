@@ -101,9 +101,12 @@ export function wholeFileMatchesAdvancedQueueFilter(
       on: filter.stringType,
       matches: wholeFileStringTypeMatches(subject.contentKind, filter.stringType),
     },
-    // A whole file is neither text that repeats nor a number.
+    // A whole file is neither text that repeats nor a number, and has no tags.
     { on: filter.repetitions, matches: filter.repetitions === "not_repeated" },
     { on: filter.numbers, matches: filter.numbers === "not_only" },
+    { on: filter.inlineTags, matches: filter.inlineTags === "without" },
+    // Memory matches fill strings.
+    { on: filter.memoryMatchFrom || filter.memoryMatchTo, matches: false },
     {
       on: filter.translationStatus,
       matches: wholeFileTranslationMatches(subject.hasTarget, filter.translationStatus),

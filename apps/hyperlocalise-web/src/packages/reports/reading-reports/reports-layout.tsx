@@ -214,7 +214,7 @@ function ReportsStatus({
             />
           }
         >
-          <InfoIcon aria-hidden className="size-3.5" />
+          <InfoIcon aria-hidden />
         </PopoverTrigger>
         <PopoverContent align="end" spacing="1u">
           <Text size="inherit">{intl.formatMessage(messages.freshness)}</Text>

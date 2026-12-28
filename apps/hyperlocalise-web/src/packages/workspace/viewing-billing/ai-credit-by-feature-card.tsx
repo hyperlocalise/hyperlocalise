@@ -57,7 +57,7 @@ export function AiCreditByFeatureCard({
           children: (
             <>
               <FormattedMessage {...messages.viewAiUsage} />
-              <ForwardIcon aria-hidden className="size-3.5" />
+              <ForwardIcon aria-hidden className="size-4" />
             </>
           ),
         })}

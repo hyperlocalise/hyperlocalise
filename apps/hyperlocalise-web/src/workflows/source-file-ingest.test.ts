@@ -20,7 +20,8 @@ const mocks = vi.hoisted(() => ({
   writeSourceIngestFileStep: vi.fn(),
   extractSourceIngestEntriesStep: vi.fn(),
   extractBilingualDocumentEntriesStep: vi.fn(),
-  extractWorkbookWithHeadersFootersStep: vi.fn(),
+  extractWorkbookStringsStep: vi.fn(),
+  extractOfficeWithAltTextStep: vi.fn(),
   extractOfficeSourceEntriesStep: vi.fn(),
   loadSourceFileImportSettingsStep: vi.fn(),
   loadSourceFileSegmentationStep: vi.fn(),
@@ -534,17 +535,41 @@ describe("sourceFileIngestWorkflow for a workbook with page headers and footers"
     const entries = { "Sheet1!header:left": "Report" };
     const importSettings = { excel: { columns: {}, headersFooters: true } };
     mocks.loadSourceFileImportSettingsStep.mockResolvedValue(importSettings);
-    mocks.extractWorkbookWithHeadersFootersStep.mockResolvedValue(entries);
+    mocks.extractWorkbookStringsStep.mockResolvedValue(entries);
     mocks.parseHlEntriesStep.mockResolvedValue([{ key: "Sheet1!header:left", text: "Report" }]);
 
     await expect(
       sourceFileIngestWorkflow({ ...event, sourcePath: "copy/prices.xlsx" }),
     ).resolves.toEqual({ status: "ingested", importedKeyCount: 1 });
 
-    expect(mocks.extractWorkbookWithHeadersFootersStep).toHaveBeenCalledExactlyOnceWith({
+    expect(mocks.extractWorkbookStringsStep).toHaveBeenCalledExactlyOnceWith({
       organizationId: "org",
       projectId: "project",
       storedFileId: "stored",
+      importSettings,
+    });
+    expect(mocks.parseHlEntriesStep).toHaveBeenCalledWith(entries);
+    expect(mocks.createSourceIngestSandboxStep).not.toHaveBeenCalled();
+  });
+});
+
+describe("sourceFileIngestWorkflow for a Word file with picture descriptions", () => {
+  it("reads it without a sandbox, whose CLI does not know the setting", async () => {
+    cliRelease.parsesOffice = true;
+    const entries = { "word/document.xml#alt:0": "A map" };
+    const importSettings = { excel: { columns: {} }, office: { altText: true } };
+    mocks.loadSourceFileImportSettingsStep.mockResolvedValue(importSettings);
+    mocks.extractOfficeWithAltTextStep.mockResolvedValue(entries);
+    mocks.parseHlEntriesStep.mockResolvedValue([{ key: "word/document.xml#alt:0", text: "A map" }]);
+
+    await expect(
+      sourceFileIngestWorkflow({ ...event, sourcePath: "docs/guide.docx" }),
+    ).resolves.toEqual({ status: "ingested", importedKeyCount: 1 });
+
+    expect(mocks.extractOfficeWithAltTextStep).toHaveBeenCalledExactlyOnceWith({
+      organizationId: "org",
+      storedFileId: "stored",
+      sourcePath: "docs/guide.docx",
       importSettings,
     });
     expect(mocks.parseHlEntriesStep).toHaveBeenCalledWith(entries);

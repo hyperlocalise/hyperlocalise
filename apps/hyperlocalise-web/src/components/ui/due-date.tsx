@@ -104,7 +104,7 @@ export function DueDateIcon({ value, closed = false, now: fixedNow }: DueDateVal
       data-slot="due-date-icon"
       data-urgency={urgency}
       weight={urgency === "upcoming" ? "regular" : "fill"}
-      className={cn("size-3.5 shrink-0", ICON_CLASS_NAMES[urgency])}
+      className={cn("size-icon shrink-0", ICON_CLASS_NAMES[urgency])}
     />
   );
 }
