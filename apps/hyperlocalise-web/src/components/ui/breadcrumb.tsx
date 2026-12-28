@@ -18,6 +18,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { NextIcon } from "@/components/ui/app-icons";
 import { type WithoutStyling, withoutLayoutOverrides } from "@/components/ui/layout/tokens";
+import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/primitives/cn";
 import { DotsThreeCircleIcon } from "@phosphor-icons/react";
 import { breadcrumbMessages } from "@/components/ui/breadcrumb.messages";
@@ -42,6 +43,22 @@ function Breadcrumb(props: WithoutStyling<React.ComponentProps<"nav">>) {
  */
 const hiddenWhenNarrow =
   "max-lg:nth-last-[n+6]:hidden max-md:nth-last-[n+4]:hidden max-sm:nth-last-[n+2]:hidden";
+
+/**
+ * The way back to the page someone came from, before a path that does not hold that page. Its name
+ * is cut off before the path is. A phone has no room for both.
+ */
+function BreadcrumbOrigin({ children }: { children: React.ReactNode }) {
+  return (
+    <div
+      data-slot="breadcrumb-origin"
+      className="me-1 hidden max-w-32 shrink-0 items-center gap-1 sm:flex lg:max-w-48 [&>a]:min-w-0 [&>a]:shrink"
+    >
+      {children}
+      <Separator orientation="vertical" length="short" />
+    </div>
+  );
+}
 
 /** Keeps the path on one line. On a narrow screen only its last steps show. */
 function BreadcrumbList(props: WithoutStyling<React.ComponentProps<"ol">>) {
@@ -153,6 +170,7 @@ function BreadcrumbEllipsis(props: WithoutStyling<React.ComponentProps<"span">>)
 export {
   Breadcrumb,
   BreadcrumbList,
+  BreadcrumbOrigin,
   BreadcrumbItem,
   BreadcrumbLink,
   BreadcrumbPage,

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useKeptFilters } from "@/components/app-shell/store/use-kept-filters";
 import { PlusIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
@@ -152,6 +153,7 @@ export function AutomationsPageView({
     ...NO_AUTOMATION_FILTERS,
     type: initialTypeFilter,
   });
+  useKeptFilters("automations", filters, setFilters);
   const automationsBasePath = buildAutomationsPath(organizationSlug, { projectId });
   const createHref = `${automationsBasePath}/create`;
 

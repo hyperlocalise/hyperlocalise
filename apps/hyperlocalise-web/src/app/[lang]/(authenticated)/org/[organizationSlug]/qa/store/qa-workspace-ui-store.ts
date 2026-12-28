@@ -18,6 +18,7 @@ import {
   emptyQaFindingFilters,
   hasQaFindingFilters,
   QA_FILTER_ALL,
+  type QaFindingFilterState,
   type QaFindingFocus,
 } from "@/packages/qa/reviewing-findings/qa-filters-store";
 import type { QaFindingFilterKey } from "@/packages/qa/reviewing-findings/qa-finding-filter-bar";
@@ -83,6 +84,19 @@ export class QaWorkspaceUiStore {
     if (filter.projectId) this.projectId = filter.projectId;
     applyQaFindingFocus(this, filter);
     this.tab = "findings";
+  }
+
+  restoreFilters({
+    search,
+    projectId,
+    tab,
+    ...filters
+  }: QaFindingFilterState & { search: string; projectId: string; tab: string }) {
+    Object.assign(this, filters);
+    this.projectId = projectId;
+    this.tab = tab;
+    this.search.setDraft(search);
+    this.search.commit();
   }
 
   clearFilters({ keepSearch = false } = {}) {

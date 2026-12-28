@@ -323,8 +323,18 @@ describe("QA scan findings", () => {
       await expectOpen(2);
       await page.keyboard.press(QA_PREVIOUS_KEY);
       await expectOpen(1);
+
+      // The address is a link to the open finding, and Back closes it.
+      await page.reload();
+      await expectOpen(1);
       await page.keyboard.press("Escape");
       await panel.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+      expect(page.url()).not.toContain("finding=");
+      await openFinding(page, keys[0]);
+      await expectOpen(0);
+      await page.goBack();
+      await panel.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+      expect(new URL(page.url()).pathname).toMatch(/\/qa$/);
     },
     TEST_TIMEOUT_MS,
   );
@@ -368,21 +378,16 @@ describe("QA scan findings", () => {
         .getByRole("link", { name: issue!.identifier!, exact: true })
         .click({ timeout: UI_TIMEOUT_MS });
       const openInEditor = { name: uiText(issueStatusPanelMessages.openInEditor) };
-      const [editor] = await Promise.all([
-        page.context().waitForEvent("page", { timeout: 60_000 }),
-        page
-          .getByRole("button", openInEditor)
-          .or(page.getByRole("link", openInEditor))
-          .first()
-          .click({ timeout: 60_000 }),
-      ]);
-      try {
-        await editorRow(editor, "Your trial lasts 14 days")
-          .and(editor.locator("[data-focused]"))
-          .waitFor({ timeout: 60_000 });
-      } finally {
-        await editor.close();
-      }
+      // Our own pages open in the same tab.
+      await page
+        .getByRole("button", openInEditor)
+        .or(page.getByRole("link", openInEditor))
+        .first()
+        .click({ timeout: 60_000 });
+      await editorRow(page, "Your trial lasts 14 days")
+        .and(page.locator("[data-focused]"))
+        .waitFor({ timeout: 60_000 });
+      expect(page.context().pages()).toHaveLength(1);
     },
     TEST_TIMEOUT_MS,
   );

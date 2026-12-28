@@ -87,6 +87,16 @@ export class ProjectsPageStore {
     this.resetPagination();
   }
 
+  /** Shows the list as it was left, with as many projects. */
+  restoreList(
+    list: Pick<ProjectsPageStore, "searchQuery" | "sourceFilter" | "tableView" | "visibleCount">,
+  ) {
+    this.searchQuery = list.searchQuery;
+    this.sourceFilter = list.sourceFilter;
+    this.tableView = list.tableView;
+    this.visibleCount = list.visibleCount;
+  }
+
   resetPagination() {
     this.visibleCount = PROJECTS_PAGE_SIZE;
   }

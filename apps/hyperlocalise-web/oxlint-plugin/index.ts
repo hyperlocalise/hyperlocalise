@@ -13,6 +13,7 @@
 import { definePlugin } from "@oxlint/plugins";
 
 import dialogShape from "./rules/dialog-shape.ts";
+import ownPagesSameTab from "./rules/own-pages-same-tab.ts";
 import personAvatar from "./rules/person-avatar.ts";
 import viewOnlyFields from "./rules/view-only-fields.ts";
 import startEndClasses from "./rules/start-end-classes.ts";
@@ -75,6 +76,7 @@ export default definePlugin({
   meta: { name: "hyperlocalise" },
   rules: {
     "view-only-fields": viewOnlyFields,
+    "own-pages-same-tab": ownPagesSameTab,
     "person-avatar": personAvatar,
     "dialog-shape": dialogShape,
     "failure-message-opening": failureMessageOpening,

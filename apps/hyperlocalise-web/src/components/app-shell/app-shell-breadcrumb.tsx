@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { Fragment } from "react";
+import { Fragment, useEffect, type ComponentProps } from "react";
 import { usePathname } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
@@ -24,6 +24,7 @@ import {
   BreadcrumbItem,
   BreadcrumbLink,
   BreadcrumbList,
+  BreadcrumbOrigin,
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
@@ -170,6 +171,25 @@ function resolveSelectorCrumbKind(
   return null;
 }
 
+/** A link back: it opens the page with the filters and at the place it was left with. */
+const TrailLink = observer(function TrailLink({
+  href,
+  onClick,
+  ...props
+}: ComponentProps<typeof OrgNavLink>) {
+  const { trail } = useAppShellStore();
+  return (
+    <OrgNavLink
+      {...props}
+      href={trail.hrefAsLeft(href)}
+      onClick={(event) => {
+        onClick?.(event);
+        trail.goBackTo(href);
+      }}
+    />
+  );
+});
+
 function BreadcrumbCrumbContent({
   crumb,
   isLast,
@@ -198,7 +218,7 @@ function BreadcrumbCrumbContent({
 
   return (
     <Tooltip whenTruncated>
-      <TooltipTrigger render={<BreadcrumbLink render={<OrgNavLink href={crumb.href} />} />}>
+      <TooltipTrigger render={<BreadcrumbLink render={<TrailLink href={crumb.href} />} />}>
         {crumb.label}
       </TooltipTrigger>
       <TooltipContent>{crumb.label}</TooltipContent>
@@ -280,36 +300,38 @@ function CrumbIcon({ crumb, current }: { crumb: AppShellBreadcrumbItem; current:
   return Icon ? <Icon aria-hidden weight={current ? "fill" : "regular"} /> : null;
 }
 
-/** On a phone, where the path has no room, one arrow leads to the page above. */
-function PhoneWayUp({
-  parent: { label, href, isLoading },
-  iconOnly,
+/** An arrow and the name of the page it leads to, such as "← My Jobs". */
+function BackLink({
+  href,
+  name,
+  variant,
+  iconOnly = false,
 }: {
-  parent: AppShellBreadcrumbItem;
-  iconOnly: boolean;
+  href: string;
+  /** Left out while it loads. */
+  name?: string;
+  variant: "secondary" | "ghost";
+  iconOnly?: boolean;
 }) {
   const intl = useIntl();
-  const showsName = !iconOnly && !isLoading;
+  const showsName = !iconOnly && Boolean(name);
+  const size = variant === "secondary" ? "xs" : "sm";
   return (
-    <Box hideAbove="small" minWidth="0">
-      <Button
-        variant="ghost"
-        size={showsName ? "sm" : "icon-sm"}
-        aria-label={
-          isLoading
-            ? intl.formatMessage(messages.back)
-            : intl.formatMessage(messages.backTo, { name: label })
-        }
-        render={<OrgNavLink href={href ?? ""} />}
-      >
-        <BackIcon data-icon="inline-start" />
-        {showsName ? (
-          <Text tagName="span" size="inherit" lineClamp={1}>
-            {label}
-          </Text>
-        ) : null}
-      </Button>
-    </Box>
+    <Button
+      variant={variant}
+      size={showsName ? size : `icon-${size}`}
+      aria-label={
+        name ? intl.formatMessage(messages.backTo, { name }) : intl.formatMessage(messages.back)
+      }
+      render={<TrailLink href={href} />}
+    >
+      <BackIcon data-icon="inline-start" />
+      {showsName ? (
+        <Text tagName="span" size="inherit" lineClamp={1}>
+          {name}
+        </Text>
+      ) : null}
+    </Button>
   );
 }
 
@@ -428,6 +450,12 @@ export const AppShellBreadcrumb = observer(function AppShellBreadcrumb({
     }),
   );
 
+  const page = breadcrumbs.at(-1);
+  const pageName = page?.isLoading ? undefined : page?.label;
+  useEffect(() => {
+    if (pageName) store.trail.setName(pageName);
+  }, [pageName, pathname, store]);
+
   if (breadcrumbs.length === 1) {
     const crumb = breadcrumbs[0]!;
 
@@ -457,7 +485,7 @@ export const AppShellBreadcrumb = observer(function AppShellBreadcrumb({
     ) : null;
 
   const parent = breadcrumbs.slice(0, -1).findLast((crumb) => crumb.href);
-  const page = breadcrumbs.at(-1);
+  const { origin } = store.trail;
   const path = (
     <BreadcrumbList>
       {breadcrumbs.map((crumb, index) => {
@@ -509,7 +537,22 @@ export const AppShellBreadcrumb = observer(function AppShellBreadcrumb({
 
   return (
     <Breadcrumb>
-      {parent ? <PhoneWayUp parent={parent} iconOnly={Boolean(page?.icon)} /> : null}
+      {/* A phone has no room for the path, so one arrow leads back, or else to the page above. */}
+      {origin || parent?.href ? (
+        <Box hideAbove="small" minWidth="0">
+          <BackLink
+            variant="ghost"
+            iconOnly={Boolean(page?.icon)}
+            href={origin?.href ?? parent?.href ?? ""}
+            name={origin ? origin.name : parent?.isLoading ? undefined : parent?.label}
+          />
+        </Box>
+      ) : null}
+      {origin ? (
+        <BreadcrumbOrigin>
+          <BackLink variant="secondary" href={origin.href} name={origin.name} />
+        </BreadcrumbOrigin>
+      ) : null}
       {/* A page of the app is named in the path only, while a thing has its name on its page. */}
       {parent && !page?.icon ? (
         <Box hideBelow="small" minWidth="0">

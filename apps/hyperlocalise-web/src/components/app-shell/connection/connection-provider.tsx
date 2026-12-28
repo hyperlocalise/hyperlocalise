@@ -91,10 +91,15 @@ export function ConnectionProvider({ children }: { children: ReactNode }) {
   }, [harmonia, store]);
 
   // Changes that TanStack Query holds back while the browser is offline. They are only in memory.
+  // Settings that the app saves by itself, such as the tips someone has seen, are nobody's work.
   useEffect(() => {
     const mutations = queryClient.getMutationCache();
     const count = () =>
-      store.setInTab(mutations.getAll().filter(({ state }) => state.isPaused).length);
+      store.setInTab(
+        mutations
+          .getAll()
+          .filter(({ state, meta }) => state.isPaused && meta?.isPersonsWork !== false).length,
+      );
     count();
     const stop = mutations.subscribe(count);
     const warn = (event: BeforeUnloadEvent) => {

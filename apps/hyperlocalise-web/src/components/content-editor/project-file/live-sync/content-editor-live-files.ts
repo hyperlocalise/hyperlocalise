@@ -10,13 +10,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { editedKey } from "@/lib/harmonia/replica";
 import type {
   ContentEditorLiveDrafts,
   ContentEditorStringFocus,
 } from "@/packages/content-editor/working-together/live-editing";
 import type { Query, QueryClient, QueryKey } from "@tanstack/react-query";
 import type { ScopeView } from "@/lib/harmonia/harmonia-client";
-import type { HarmoniaReads } from "@/lib/harmonia/harmonia-provider";
+import type { HarmoniaReads, HarmoniaScopeInput } from "@/lib/harmonia/harmonia-provider";
 import {
   ContentEditorPresenceStore,
   presenceFileKey as liveFileKey,
@@ -26,6 +27,12 @@ import {
   parseProjectFileCatSegmentTargetQueryKey,
   SEGMENT_TARGET_QUERY_KEY_PREFIX,
 } from "../content-editor-segment-target-key";
+import {
+  FileParts,
+  fileStringCount,
+  MAX_WHOLE_FILE_STRINGS,
+  type FileView,
+} from "@/lib/harmonia/file-parts";
 import {
   isInFile,
   type ContentEditorLiveFile,
@@ -38,8 +45,15 @@ import {
  * screen, and the rest keep reading over REST until they are scrolled to.
  */
 export const MAX_LIVE_FILES = 16;
-/** Files in one language followed at once. The gateway allows 64 for one connection. */
+/**
+ * Scopes followed at once: a file in one language is one, and each part of a large file is one more.
+ * The gateway allows 64 for one connection.
+ */
 export const MAX_LIVE_SCOPES = 48;
+/** Parts of one large file followed at once: about 400 strings, with 50 in a page. */
+export const MAX_FILE_PARTS = 8;
+/** The same in a language that is on screen besides the open one. */
+export const MAX_OTHER_LOCALE_PARTS = 2;
 /** Scrolling settles this long before the files on screen are followed. */
 export const LIVE_FOLLOW_DELAY_MS = 200;
 
@@ -66,7 +80,7 @@ export class ContentEditorLiveFiles {
     private readonly reads: HarmoniaReads,
     private readonly deps: {
       drafts: () => ContentEditorLiveDrafts | null;
-      receive: (file: ContentEditorLiveFile, view: ScopeView) => void;
+      receive: (file: ContentEditorLiveFile, view: FileView) => void;
     },
   ) {}
 
@@ -125,12 +139,7 @@ export class ContentEditorLiveFiles {
         if (keyId === undefined) continue;
         this.isFocusSent = true;
         this.reads.setFocus({
-          scope: {
-            projectId: input.projectId,
-            branch: input.branch,
-            fileId: file.fileId,
-            locale: file.targetLocale,
-          },
+          scope: this.scopeOf(file),
           keyId,
           editing: focus.editing,
         });
@@ -140,6 +149,13 @@ export class ContentEditorLiveFiles {
     if (!this.isFocusSent) return;
     this.isFocusSent = false;
     this.reads.setFocus(null);
+  }
+
+  /** The scope that a file's edits and focus go with. */
+  scopeOf({ fileId, targetLocale, parts }: ContentEditorLiveFile): HarmoniaScopeInput {
+    const { projectId, branch } = this.input!;
+    const scope = { projectId, branch, fileId, locale: targetLocale };
+    return parts ? { ...scope, part: "activity" } : scope;
   }
 
   matches(scope: ContentEditorLiveScope) {
@@ -197,7 +213,10 @@ export class ContentEditorLiveFiles {
   noteOnScreen(queryKey: QueryKey) {
     if (this.followTimer || !this.input) return;
     const cell = parseProjectFileCatSegmentTargetQueryKey(queryKey);
-    if (!cell || !this.matches(cell) || this.find(cell.sourcePath, this.input.targetLocale)) return;
+    if (!cell || !this.matches(cell)) return;
+    const file = this.find(cell.sourcePath, this.input.targetLocale);
+    const shown = this.find(cell.sourcePath, cell.targetLocale);
+    if (file && (!shown?.parts || shown.parts.follows(cell.externalStringId))) return;
     this.followTimer = setTimeout(() => {
       this.followTimer = undefined;
       this.followFiles();
@@ -276,14 +295,16 @@ export class ContentEditorLiveFiles {
     if (!input) return;
     const files = this.filesToFollow(input);
     const others = this.otherLocales.filter((locale) => locale !== input.targetLocale);
-    const wanted = new Map(
-      [input.targetLocale, ...others]
-        .flatMap((targetLocale) =>
-          [...files].map(([fileId, sourcePath]) => ({ fileId, sourcePath, targetLocale })),
-        )
-        .slice(0, MAX_LIVE_SCOPES)
-        .map((file) => [liveFileKey(file.fileId, file.targetLocale), file]),
-    );
+    const wanted = new Map<string, { fileId: string; sourcePath: string; targetLocale: string }>();
+    let room = MAX_LIVE_SCOPES;
+    for (const targetLocale of [input.targetLocale, ...others]) {
+      for (const [fileId, sourcePath] of files) {
+        const key = liveFileKey(fileId, targetLocale);
+        room -= this.files.get(key)?.parts ? 1 + this.partLimit(targetLocale) : 1;
+        if (room < 0) break;
+        wanted.set(key, { fileId, sourcePath, targetLocale });
+      }
+    }
     for (const [key, file] of this.files) {
       if (wanted.has(key)) continue;
       this.files.delete(key);
@@ -291,23 +312,87 @@ export class ContentEditorLiveFiles {
       file.stop();
     }
     for (const [key, { fileId, sourcePath, targetLocale }] of wanted) {
-      if (!this.files.has(key)) this.follow(fileId, sourcePath, targetLocale);
+      const file = this.files.get(key);
+      if (!file) this.follow(fileId, sourcePath, targetLocale);
+      else if (file.parts) this.followParts(file, file.parts);
     }
   }
 
+  private partLimit(targetLocale: string) {
+    return targetLocale === this.input?.targetLocale ? MAX_FILE_PARTS : MAX_OTHER_LOCALE_PARTS;
+  }
+
+  /** The person's own work first, then what is on screen, then what the list loaded last. */
+  private followParts(file: ContentEditorLiveFile, parts: FileParts) {
+    const { fileId, targetLocale, view } = file;
+    const listed = this.input!.rows.flatMap((row) =>
+      row.sourceFileId === fileId ? [row.externalStringId] : [],
+    );
+    parts.load(listed);
+    const drafts = this.deps.drafts();
+    const edited = (view?.pending ?? []).flatMap((edit) => editedKey(view, edit) ?? []);
+    const focused = this.focus?.targetLocale === targetLocale ? this.focus.segmentIds : [];
+    const onScreen = this.queriesFor(SEGMENT_TARGET_QUERY_KEY_PREFIX, file, "all").flatMap(
+      ({ query, segmentId }) => (query.getObserversCount() > 0 ? [segmentId] : []),
+    );
+    const needed = [
+      ...focused,
+      ...listed.filter((id) => drafts?.isDirty(id, targetLocale)),
+      ...edited,
+      ...onScreen,
+      // Before any row is on screen, the start of the list is about to be.
+      ...(onScreen.length === 0 ? listed.slice(0, 1) : []),
+    ];
+    parts.follow(needed, this.partLimit(targetLocale));
+  }
+
+  /** Follows a file whole, unless it can be too large for that: then its activity says so first. */
   private follow(fileId: string, sourcePath: string, targetLocale: string) {
-    const { projectId, branch } = this.input!;
     const file: ContentEditorLiveFile = { fileId, sourcePath, targetLocale, stop: () => {} };
     const key = liveFileKey(fileId, targetLocale);
     this.files.set(key, file);
-    file.stop = this.reads.subscribe(
-      { projectId, branch, fileId, locale: targetLocale },
-      (view) => {
-        if (this.files.get(key) === file) this.deps.receive(file, view);
-      },
-      (peers) => {
-        if (this.files.get(key) === file) this.presence.setPeers(key, targetLocale, peers);
-      },
-    );
+    const isFollowed = () => this.files.get(key) === file;
+    const receive = (view: FileView) => {
+      if (isFollowed()) this.deps.receive(file, view);
+    };
+    const scope = this.scopeOf(file);
+    const subscribe = (part: HarmoniaScopeInput["part"], listener: (view: ScopeView) => void) =>
+      this.reads.subscribe({ ...scope, part }, listener, (peers) => {
+        if (isFollowed()) this.presence.setPeers(key, targetLocale, peers);
+      });
+    // No file of the list has more strings than the list.
+    if ((this.input?.stringCount ?? Infinity) <= MAX_WHOLE_FILE_STRINGS) {
+      file.stop = subscribe(undefined, receive);
+      return;
+    }
+    const stopActivity = subscribe("activity", (activity) => {
+      if (!isFollowed()) return;
+      if (file.parts) return file.parts.receiveActivity(activity);
+      const count = fileStringCount(activity);
+      const isOffline = typeof navigator !== "undefined" && !navigator.onLine;
+      if (count === undefined && !(activity.status === "unavailable" && isOffline)) {
+        if (activity.status !== "connecting") receive(activity);
+        return;
+      }
+      // Offline, only a file followed whole before has rows in the browser.
+      if (count === undefined || count <= MAX_WHOLE_FILE_STRINGS) {
+        stopActivity();
+        file.stop = subscribe(undefined, receive);
+        return;
+      }
+      const parts = new FileParts(
+        (keyIds, listener) => this.reads.subscribe({ ...scope, part: { keyIds } }, listener),
+        receive,
+      );
+      file.parts = parts;
+      file.stop = () => {
+        stopActivity();
+        parts.stop();
+      };
+      parts.receiveActivity(activity);
+      // Its parts leave less room for other files and languages.
+      this.followFiles();
+    });
+    file.stop = stopActivity;
   }
 }

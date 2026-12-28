@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useKeptFilters } from "@/components/app-shell/store/use-kept-filters";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { QaIcon } from "@/components/ui/app-icons";
 import Link from "next/link";
@@ -123,6 +124,11 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
   /** The last finding was just handled, and the list still says so. */
   const [keepsTable, setKeepsTable] = useState(false);
   const tab = pageStore.tab;
+  useKeptFilters(
+    "qa-findings",
+    { locale, checkType, severity, status, projectId, tab, search },
+    (kept) => pageStore.restoreFilters(kept),
+  );
   const filtered = pageStore.isFiltered;
   const reportsQuery = useWorkspaceQaReports(organizationSlug, { staleTime: 0 });
   const reports = reportsQuery.data?.reports ?? [];
@@ -413,6 +419,7 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
                     onKeepOpen={setKeepsTable}
                     key={`${projectId}-${locale}-${checkType}-${severity}-${status}-${search}`}
                     organizationSlug={organizationSlug}
+                    isFiltered={filtered}
                     findings={findings}
                     total={findingsQuery.data?.pages[0]?.total ?? 0}
                     shownCount={findings.length}

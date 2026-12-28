@@ -647,6 +647,11 @@
               "who": "Translator"
             },
             {
+              "id": "editor.live.large",
+              "title": "In a file with more than 50,000 strings",
+              "who": "Translator"
+            },
+            {
               "id": "editor.live.none",
               "title": "There is no live connection, and the editor works without it",
               "who": "Translator"

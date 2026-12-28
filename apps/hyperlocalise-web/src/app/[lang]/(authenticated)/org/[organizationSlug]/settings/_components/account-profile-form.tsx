@@ -12,10 +12,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useIntl } from "react-intl";
 
 import { useTextSetting } from "@/components/settings/use-text-setting";
+import { useChangesInTurn } from "@/hooks/use-changes-in-turn";
 import { withGoSvcErrorReason } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { AccountDetails } from "@/packages/workspace/setting-preferences/account-details";
@@ -33,25 +34,13 @@ export function AccountProfileForm(profile: {
   const { client } = useGoSvcClient();
   const failed = intl.formatMessage(messages.saveError);
 
-  const [saved, setSaved] = useState({
-    firstName: profile.firstName,
-    lastName: profile.lastName,
-  });
-
-  // One request holds both parts, so each save sends the other one as it was last saved. It waits
-  // for a save that is still going, or it would put the old text of the other part back.
-  const lastSaved = useRef(saved);
-  const lastSave = useRef<Promise<unknown>>(Promise.resolve());
-  function save(part: Partial<typeof saved>) {
-    const saving = lastSave.current.then(async () => {
-      const next = { ...lastSaved.current, ...part };
-      await withGoSvcErrorReason(client.account.updateProfile(next));
-      lastSaved.current = next;
-      setSaved(next);
-    });
-    lastSave.current = saving.catch(() => undefined);
-    return saving;
-  }
+  // One request holds both parts, so each save sends the other one as it was last saved.
+  const [loaded] = useState({ firstName: profile.firstName, lastName: profile.lastName });
+  const names = useChangesInTurn(loaded, (next) =>
+    withGoSvcErrorReason(client.account.updateProfile(next)),
+  );
+  const saved = names.value;
+  const save = (part: Partial<typeof saved>) => names.save((last) => ({ ...last, ...part }));
 
   const firstName = useTextSetting({
     saved: saved.firstName,

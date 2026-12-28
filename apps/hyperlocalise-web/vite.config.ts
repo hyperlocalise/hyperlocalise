@@ -205,6 +205,7 @@ export default defineConfig({
       "hyperlocalise/no-success-toast": "error",
       "hyperlocalise/dialog-shape": "error",
       "hyperlocalise/file-kind-icon": "error",
+      "hyperlocalise/own-pages-same-tab": "error",
       "hyperlocalise/person-avatar": "error",
       "hyperlocalise/view-only-fields": "error",
       "hyperlocalise/one-choice-control": "error",
@@ -304,6 +305,7 @@ export default defineConfig({
         rules: {
           "hyperlocalise/no-hand-made-side-panel": "off",
           "hyperlocalise/no-hover-only": "off",
+          "hyperlocalise/own-pages-same-tab": "off",
           "hyperlocalise/no-wide-fixed-width": "off",
           "hyperlocalise/no-hand-made-list-table": "off",
           "hyperlocalise/table-phone-layout": "off",

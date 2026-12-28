@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import { FileKindIcon } from "@/components/ui/file-kind-icon";
-import { useState, type ReactNode } from "react";
+import { useState, type ReactElement, type ReactNode } from "react";
 import { FlagIcon, LayoutIcon, TranslateIcon, UserIcon, XIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
 
@@ -188,6 +188,7 @@ export function IssueStatusPanel({
   files,
   trackerRows,
   contentEditorHref,
+  contentEditorLink,
   relationshipRows,
   statusSince = null,
   markAt,
@@ -212,6 +213,8 @@ export function IssueStatusPanel({
   trackerRows?: ReactNode;
   /** Where the string opens in the Content Editor, once the query has a file and a locale. */
   contentEditorHref: string | null;
+  /** The app's own link to `contentEditorHref`, so that the editor opens without a reload. */
+  contentEditorLink?: ReactElement;
   /** The queries it is linked to: `IssueRelationshipRows`. */
   relationshipRows?: ReactNode;
   /** When it got its status. Null while that is not known. */
@@ -292,7 +295,7 @@ export function IssueStatusPanel({
   // phone it is the button at the bottom.
   const editorLink =
     contentEditorHref && !isPhone ? (
-      <IssuePanelLink href={contentEditorHref} newTab>
+      <IssuePanelLink href={contentEditorHref} newTab={false} render={contentEditorLink}>
         <FormattedMessage {...messages.openInEditor} />
       </IssuePanelLink>
     ) : null;

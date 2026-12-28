@@ -229,6 +229,23 @@ export class ConceptListStore {
     this.filters = EMPTY_CONCEPT_FILTERS;
   }
 
+  /** What brings people back to the same page of the list, which a saved view does not hold. */
+  get place() {
+    return {
+      ...this.listState,
+      modifiedFrom: this.modifiedFrom,
+      cursor: this.cursor,
+      cursorStack: [...this.cursorStack],
+    };
+  }
+
+  returnTo({ modifiedFrom, cursor, cursorStack, ...list }: ConceptListStore["place"]) {
+    this.openListState(list);
+    this.modifiedFrom = modifiedFrom;
+    this.cursor = cursor;
+    this.cursorStack = cursorStack;
+  }
+
   get listState(): ConceptListState {
     return {
       search: this.search,

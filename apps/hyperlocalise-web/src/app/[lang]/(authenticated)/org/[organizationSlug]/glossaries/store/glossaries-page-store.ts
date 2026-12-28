@@ -89,6 +89,11 @@ export class GlossariesPageStore {
     }
   }
 
+  restoreFilters({ sort, ...filters }: GlossaryListFilters & { sort: GlossarySort }) {
+    Object.assign(this, filters);
+    this.sort = sort;
+  }
+
   setSort(sort: GlossarySort) {
     this.sort = sort;
   }
