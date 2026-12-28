@@ -85,7 +85,8 @@ export class BrowserDatabase {
   async close() {
     const { opened } = this;
     this.opened = undefined;
-    (await opened)?.close();
+    // One that could not be opened has nothing to let go of.
+    (await opened?.catch(() => undefined))?.close();
   }
 
   private open() {
@@ -96,7 +97,14 @@ export class BrowserDatabase {
       request.onerror = () => reject(request.error);
       request.onsuccess = () => {
         const db = request.result;
-        db.onversionchange = () => db.close();
+        const forget = () => {
+          if (this.opened === opened) this.opened = undefined;
+        };
+        db.onversionchange = () => {
+          db.close();
+          forget();
+        };
+        db.onclose = forget;
         resolve(db);
       };
     });

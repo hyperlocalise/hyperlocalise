@@ -199,6 +199,39 @@ describe("IndexedDbReplica", () => {
     expect((await stored()).keys.size).toBe(2);
   });
 
+  it("keeps the edits that wait when another tab made the queue again first", async () => {
+    const value = { keyId: "a", locale: "fr", text: "Salut" };
+    const waiting = pendingEdit(scope, { case: "saveTranslation", value } as never);
+    await replica.enqueue(owner, waiting);
+    await new Promise((resolve) => (indexedDB.deleteDatabase("harmonia").onsuccess = resolve));
+    const other = new IndexedDbReplica();
+    const { clientId } = await other.queue(owner);
+    const queue = await replica.queue(owner);
+    expect([queue.clientId, queue.counter]).toEqual([clientId, BigInt(1)]);
+    const ids = (await other.queue(owner)).edits.map(({ mutation }) => mutation.mutationId);
+    expect(ids).toEqual([waiting.mutation.mutationId]);
+  });
+
+  it("does not bring back edits that another tab retired", async () => {
+    const value = { keyId: "a", locale: "fr", text: "Salut" };
+    const waiting = pendingEdit(scope, { case: "saveTranslation", value } as never);
+    await replica.enqueue(owner, { ...waiting, createdAt: 0 });
+    await new IndexedDbReplica().retire(owner);
+    const { edits, rejected } = await replica.queue(owner);
+    expect([edits.length, rejected?.length]).toEqual([0, 1]);
+  });
+
+  it("does not store a file again that was closed by signing out", async () => {
+    const cache = file(["a"]);
+    await replica.load(owner, scope);
+    await replica.store(owner, scope, cache);
+    await new IndexedDbReplica().clearRows();
+    const storing = replica.store(owner, scope, cache);
+    replica.release(owner, scope);
+    await storing;
+    expect((await stored()).keys.size).toBe(0);
+  });
+
   describe("with a limit", () => {
     const fileScope = (fileId: string) => create(ScopeSchema, { ...scope, fileId });
     const size = CACHE_KINDS.reduce(

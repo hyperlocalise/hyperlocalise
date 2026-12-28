@@ -62,7 +62,7 @@ export class SavedLists<List extends object> {
         request.onerror = () => reject(request.error);
       });
     } catch {
-      this.database = undefined;
+      this.close();
       return undefined;
     }
   }
@@ -105,7 +105,12 @@ export class SavedLists<List extends object> {
     } catch {
       // The list still loads from the server. The browser can have cleared its storage, so the next
       // one opens the database again.
-      this.database = undefined;
+      this.close();
     }
+  }
+
+  private close() {
+    void this.database?.then((db) => db.close()).catch(() => {});
+    this.database = undefined;
   }
 }

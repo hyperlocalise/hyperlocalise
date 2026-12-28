@@ -110,6 +110,11 @@ export type RejectedEdit = Pending & {
 export type Outcome = { version: bigint } | { rejection: Rejected };
 export type EditIntent = NonNullable<MessageInitShape<typeof MutationSchema>["intent"]>;
 export type Queue = {
+  /**
+   * Stays the same for as long as the queue is stored. Another one means that the browser cleared
+   * its storage. Missing in queues stored before this existed.
+   */
+  storedId?: string;
   clientId: string;
   counter: bigint;
   edits: Pending[];

@@ -185,8 +185,12 @@ export type Phase = keyof typeof phases;
 export type PhaseResult = Record<string, number>;
 
 const parameters = new URLSearchParams(location.search);
-const phase = phases[parameters.get("phase") as Phase];
-void phase(Number(parameters.get("files")), parameters.get("script") ?? "latin")
+const runPhase = async (): Promise<PhaseResult> => {
+  const [, phase] = Object.entries(phases).find(([name]) => name === parameters.get("phase")) ?? [];
+  if (!phase) throw new Error("There is no such phase");
+  return phase(Number(parameters.get("files")), parameters.get("script") ?? "latin");
+};
+void runPhase()
   .then(
     (result: PhaseResult) => ({ result }),
     (error: unknown) => ({ error: String(error) }),

@@ -102,6 +102,18 @@ export function rowsOfOthers(owner: Owner) {
   return [IDBKeyRange.upperBound(lower, true), IDBKeyRange.lowerBound(upper, true)];
 }
 
+/** Adds the edits of a queue that is no longer stored to the one that took its place. */
+function putBack(queue: Queue, lost: Queue) {
+  const ids = new Set(queue.edits.map(({ mutation }) => mutation.mutationId));
+  for (const edit of structuredClone(lost.edits)) {
+    if (ids.has(edit.mutation.mutationId)) continue;
+    queue.counter += BigInt(1);
+    queue.edits.push({ ...edit, mutation: { ...edit.mutation, counter: queue.counter } });
+  }
+  const refused = structuredClone(lost.rejected ?? []);
+  if (refused.length) queue.rejected = [...refused, ...(queue.rejected ?? [])];
+}
+
 export class IndexedDbReplica implements Replica {
   private readonly queues: BrowserDatabase;
   private readonly rows: BrowserDatabase;
@@ -175,9 +187,12 @@ export class IndexedDbReplica implements Replica {
    */
   async store(owner: Owner, scope: Pending["scope"], cache: Cache): Promise<void> {
     const id = scopeId(owner, scope);
+    const name = this.lockName(id);
+    // Signing out closes the scope and deletes the rows. A save on its way must not bring them back.
+    const isOpen = this.opened.has(name) ? () => this.opened.has(name) : () => true;
     try {
-      if (await this.write(id, cache)) return;
-      await this.write(id, cache, await this.openedAnywhere());
+      if (await this.write(id, cache, isOpen)) return;
+      await this.write(id, cache, isOpen, await this.openedAnywhere());
     } catch (error) {
       // Nothing was written, so the next store writes everything.
       this.saved.delete(cache.keys);
@@ -186,12 +201,18 @@ export class IndexedDbReplica implements Replica {
   }
 
   /** Stores a scope, and says whether there was room. Without `kept`, nothing makes room for it. */
-  private write(id: string[], cache: Cache, kept?: ReadonlySet<string>): Promise<boolean> {
+  private write(
+    id: string[],
+    cache: Cache,
+    isOpen: () => boolean,
+    kept?: ReadonlySet<string>,
+  ): Promise<boolean> {
     return this.rows.run([SCOPES, CHUNKS], "readwrite", (tx) => {
       const scopes = tx.objectStore(SCOPES);
       const stored = tx.objectStore(CHUNKS);
       let fits = true;
       const save = (header: Header | undefined, others: Map<string[], Header>) => {
+        if (!isOpen()) return;
         const saved = this.saved.get(cache.keys);
         const isOwnSave = saved !== undefined && saved.revision === header?.revision;
         const now = Date.now();
@@ -286,12 +307,12 @@ export class IndexedDbReplica implements Replica {
     return `${this.rows.name}:${JSON.stringify(id)}`;
   }
 
-  /** Tells the other tabs that the scope is open, for as long as this one lives. */
+  /** Notes that the scope is open. With a limit, the other tabs can see that too. */
   private hold(id: string[]) {
     const name = this.lockName(id);
-    if (this.maxBytes === Infinity || this.opened.has(name)) return;
+    if (this.opened.has(name)) return;
     const closed = new Promise<void>((resolve) => this.opened.set(name, resolve));
-    if (typeof navigator === "undefined") return;
+    if (this.maxBytes === Infinity || typeof navigator === "undefined") return;
     void navigator.locks?.request(name, { mode: "shared" }, () => closed).catch(() => {});
   }
 
@@ -346,16 +367,20 @@ export class IndexedDbReplica implements Replica {
       const request: IDBRequest<Queue | undefined> = store.get(key);
       let queue: Queue;
       request.onsuccess = () => {
-        // Without a stored queue, the browser never had one or has cleared its storage since. Then
-        // the edits that wait are only here, and the server knows this client's counter.
+        const known = this.lastQueues.get(last);
         queue = request.result ??
-          structuredClone(this.lastQueues.get(last)) ?? {
+          structuredClone(known) ?? {
+            storedId: crypto.randomUUID(),
             clientId: crypto.randomUUID(),
             counter: BigInt(0),
             edits: [],
           };
+        // The browser cleared its storage, and another tab has made a new queue since. The edits
+        // that wait are only here. The server does not repeat one it already has.
+        const isCleared = known !== undefined && known.storedId !== queue.storedId;
+        if (isCleared) putBack(queue, known);
         change?.(queue);
-        if (change || !request.result) store.put(queue, key);
+        if (change || isCleared || !request.result) store.put(queue, key);
       };
       return () => queue;
     });
