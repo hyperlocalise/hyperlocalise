@@ -18,7 +18,6 @@ import { FormattedMessage, FormattedNumber, useIntl } from "react-intl";
 
 import { characterMeterMessages } from "@/packages/strings/describing-strings/character-meter.messages";
 import { Box } from "@/components/ui/layout/box";
-import { Column } from "@/components/ui/layout/column";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Meter, type MeterTone } from "@/components/ui/meter";
@@ -194,9 +193,9 @@ export function ContentEditorCharacterMeter({
           <span className="w-12 min-w-3 shrink">{meter}</span>
         ) : null}
         {left}
-        <Column tagName="span" width="content">
+        <Box tagName="span" display="flex" flexSize="fixed">
           {counts}
-        </Column>
+        </Box>
       </Row>
       {heard}
     </div>
