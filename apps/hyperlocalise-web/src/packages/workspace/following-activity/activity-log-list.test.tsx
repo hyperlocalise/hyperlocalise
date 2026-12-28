@@ -177,7 +177,9 @@ describe("ActivityLogList", () => {
     );
 
     await userEvent.hover(screen.getByText("22:00"));
-    expect(await screen.findByRole("tooltip")).toHaveTextContent("3 sept 2026, 22:00");
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(
+      "jueves, 3 de sept de 2026, 22:00Pago Pago (GMT-11)",
+    );
   });
 
   it("filters user-kind actors by user id", async () => {

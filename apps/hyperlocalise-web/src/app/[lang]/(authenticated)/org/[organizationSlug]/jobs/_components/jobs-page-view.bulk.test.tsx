@@ -340,7 +340,7 @@ describe("jobs list bulk actions", () => {
     const dueDate = document.querySelector("[data-slot='due-date']")!;
     expect(dueDate).toBeVisible();
     await userEvent.hover(dueDate);
-    expect((await screen.findByRole("tooltip")).textContent).toMatch(/^Nov 21, 2026/);
+    expect((await screen.findByRole("tooltip")).textContent).toMatch(/^Saturday, Nov 21, 2026/);
   });
 
   it.each([

@@ -37,17 +37,11 @@ import type {
   ContentEditorSegmentCommentInput,
 } from "@/packages/strings/describing-strings/string-types";
 
-import { formatCommentTimestamp } from "./format-comment-time";
 import type { CommentThread } from "./group-comment-threads";
 import type { FollowedThreads } from "./use-followed-threads";
+import { RelativeTime } from "@/components/ui/relative-time";
 
-function ThreadCommentBody({
-  comment,
-  intl,
-}: {
-  comment: ContentEditorSegmentComment;
-  intl: IntlShape;
-}) {
+function ThreadCommentBody({ comment }: { comment: ContentEditorSegmentComment }) {
   return (
     <Row spacing="1u" width="auto">
       <ContentEditorCommentAvatar author={comment.author} authorUserId={comment.authorUserId} />
@@ -73,7 +67,7 @@ function ThreadCommentBody({
           ) : null}
           {comment.createdAt ? (
             <Text tagName="span" size="inherit">
-              {formatCommentTimestamp(intl, comment.createdAt)}
+              <RelativeTime value={comment.createdAt} />
             </Text>
           ) : null}
         </Row>
@@ -204,7 +198,7 @@ export function ContentEditorCommentThreadItem({
             : intl.formatMessage(threadMessages.resolved)}
         </StatusBadge>
       ) : null}
-      <ThreadCommentBody comment={root} intl={intl} />
+      <ThreadCommentBody comment={root} />
       {replies.length > 0 ? (
         <Box
           tagName="ul"
@@ -216,7 +210,7 @@ export function ContentEditorCommentThreadItem({
         >
           {replies.map((reply) => (
             <Box tagName="li" key={reply.id}>
-              <ThreadCommentBody comment={reply} intl={intl} />
+              <ThreadCommentBody comment={reply} />
             </Box>
           ))}
         </Box>

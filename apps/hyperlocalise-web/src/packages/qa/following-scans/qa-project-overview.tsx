@@ -33,6 +33,7 @@ import type { ProjectQaReport } from "./qa-report";
 import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 import { formatPercentDone } from "@/lib/primitives/percent-done";
+import { formatDay } from "@/lib/time-zone/format-timestamp";
 
 import { qaTrendReports } from "./graphing-results/qa-project-trend";
 import { qaOverviewMessages } from "./qa-overview.messages";
@@ -94,9 +95,7 @@ export function QaProjectOverview({
     : "";
 
   const trend = qaTrendReports(reports, report.id);
-  const dates = trend.map((row) =>
-    intl.formatDate(row.completedAt ?? row.createdAt, { month: "short", day: "numeric" }),
-  );
+  const dates = trend.map((row) => formatDay(row.completedAt ?? row.createdAt, intl));
   const history = (label: string, values: number[], tone: SparklineTone) =>
     values.length > 1 ? (
       <Sparkline

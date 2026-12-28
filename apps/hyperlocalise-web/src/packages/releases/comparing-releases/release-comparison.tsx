@@ -59,6 +59,7 @@ import type { ComparedChange, ComparedReleases } from "./release-comparisons";
 import { ReleaseName } from "./release-history";
 import { releaseHistoryMessages as messages } from "./release-history.messages";
 import { personName } from "./release-person";
+import { ExactTime } from "@/components/ui/relative-time";
 
 const CHANGE_FILTERS = ["all", "added", "updated", "removed"] as const;
 type ChangeFilter = (typeof CHANGE_FILTERS)[number];
@@ -154,9 +155,7 @@ function ComparisonBody({
               values={{ name: personName(intl, release.publishedBy) }}
             />
             {" · "}
-            <time dateTime={release.releasedAt}>
-              {intl.formatDate(release.releasedAt, { dateStyle: "medium", timeStyle: "short" })}
-            </time>
+            <ExactTime value={release.releasedAt} />
             {/* Where an older release was served from is not saved. */}
             {release.isLive ? (
               <>

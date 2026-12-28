@@ -39,6 +39,7 @@ import { MarkdownEditor } from "@/packages/documents/editing-markdown/markdown-e
 import type { MarkdownImages } from "@/packages/documents/editing-markdown/markdown-editor.types";
 import { jobReferenceFilesMessages } from "@/packages/jobs/attaching-files/job-reference-files.messages";
 import { NewJobReferenceFiles } from "@/packages/jobs/attaching-files/new-job-reference-files";
+import { formatDay } from "@/lib/time-zone/format-timestamp";
 
 import { JobFileTree, type JobFileMeta } from "./job-file-tree";
 import type { JobStringScope } from "./job-plan";
@@ -341,7 +342,7 @@ export function NewJobDialog({
         >
           {dueAt
             ? intl.formatMessage(messages.dueDateValue, {
-                date: intl.formatDate(dueAt, { month: "short", day: "numeric" }),
+                date: formatDay(dueAt, intl),
               })
             : intl.formatMessage(messages.noDueDate)}
         </DatePickerButton>

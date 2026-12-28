@@ -31,6 +31,7 @@ import { PersonAvatar } from "@/components/ui/person-avatar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { Text } from "@/components/ui/typography";
+import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 
 import type { MemoryImportAttempt, MemoryImportStatus } from "./memory-import-attempt";
 import {
@@ -114,10 +115,7 @@ function ImportAttemptRow({
                     {...messages.attemptMeta}
                     values={{
                       actor,
-                      date: intl.formatDate(new Date(attempt.createdAt), {
-                        dateStyle: "medium",
-                        timeStyle: "short",
-                      }),
+                      date: formatTimestamp(attempt.createdAt, intl),
                     }}
                   />
                 </Row>

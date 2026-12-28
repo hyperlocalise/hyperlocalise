@@ -1,5 +1,3 @@
-"use client";
-
 /*
  * Copyright (c) 2026 Hyperlocalise Pty Ltd
  *
@@ -12,19 +10,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { IntlShape } from "react-intl";
+import { defineMessages } from "react-intl";
 
-export function formatCommentTimestamp(intl: IntlShape, createdAt: string) {
-  const parsed = Date.parse(createdAt);
-  if (Number.isNaN(parsed)) {
-    return createdAt;
-  }
-
-  return intl.formatDate(parsed, {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
-}
+export const formatTimestampMessages = defineMessages({
+  dayAndTime: {
+    id: "h3sRyXml/C",
+    defaultMessage: "{day}, {time}",
+    description:
+      "When something happened: a day and a time of day, such as 'Yesterday, 9:20 AM'. Only the punctuation and the order need translating.",
+  },
+});

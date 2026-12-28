@@ -53,6 +53,7 @@ import {
 } from "./release-comparisons";
 import { releaseHistoryMessages as messages } from "./release-history.messages";
 import { personName } from "./release-person";
+import { ExactTime } from "@/components/ui/relative-time";
 
 type FilterField = "publishedBy" | "dates";
 
@@ -174,11 +175,7 @@ function useReleaseColumns(
       kind: "date",
       width: "medium",
       sortValue: ({ releasedAt }) => Date.parse(releasedAt),
-      cell: ({ releasedAt }) => (
-        <time dateTime={releasedAt}>
-          {intl.formatDate(releasedAt, { dateStyle: "medium", timeStyle: "short" })}
-        </time>
-      ),
+      cell: ({ releasedAt }) => <ExactTime value={releasedAt} />,
     },
     {
       id: "actions",

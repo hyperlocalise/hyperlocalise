@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { FormattedMessage, type IntlShape } from "react-intl";
+import { FormattedMessage } from "react-intl";
 
 import { List } from "@/components/ui/list";
 import { Badge } from "@/components/ui/badge";
@@ -27,19 +27,17 @@ import { isOpenIssueStatus } from "@/packages/content-editor/filtering-strings/q
 import { commentsMessages } from "../comments.messages";
 import type { ContentEditorSegmentComment } from "@/packages/strings/describing-strings/string-types";
 
-import { formatCommentTimestamp } from "./format-comment-time";
+import { RelativeTime } from "@/components/ui/relative-time";
 
 /** A comment without replies, or an issue that can be resolved. */
 export function ContentEditorEditorCommentItem({
   comment,
-  intl,
   isResolvingComment,
   isPostingComment,
   resolvingCommentId,
   onResolveComment,
 }: {
   comment: ContentEditorSegmentComment;
-  intl: IntlShape;
   isResolvingComment: boolean;
   isPostingComment: boolean;
   resolvingCommentId: string | null;
@@ -85,7 +83,7 @@ export function ContentEditorEditorCommentItem({
             ) : null}
             {comment.createdAt ? (
               <Text tagName="span" size="inherit">
-                {formatCommentTimestamp(intl, comment.createdAt)}
+                <RelativeTime value={comment.createdAt} />
               </Text>
             ) : null}
             {comment.status ? <span className="capitalize">{comment.status}</span> : null}
@@ -121,7 +119,6 @@ export function ContentEditorEditorCommentItem({
 export function ContentEditorEditorCommentsList({
   comments,
   isLoading,
-  intl,
   isResolvingComment,
   isPostingComment,
   resolvingCommentId,
@@ -129,7 +126,6 @@ export function ContentEditorEditorCommentsList({
 }: {
   comments: ContentEditorSegmentComment[];
   isLoading: boolean;
-  intl: IntlShape;
   isResolvingComment: boolean;
   isPostingComment: boolean;
   resolvingCommentId: string | null;
@@ -172,7 +168,6 @@ export function ContentEditorEditorCommentsList({
         <ContentEditorEditorCommentItem
           key={comment.id}
           comment={comment}
-          intl={intl}
           isResolvingComment={isResolvingComment}
           isPostingComment={isPostingComment}
           resolvingCommentId={resolvingCommentId}

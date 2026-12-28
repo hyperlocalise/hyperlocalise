@@ -14,6 +14,7 @@ import type { IntlShape } from "react-intl";
 
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { calendarDaysBetween, displayTimeZone } from "@/lib/time-zone/calendar-day";
+import { formatDay } from "@/lib/time-zone/format-timestamp";
 
 import { overviewStateMessages as messages } from "./overview-state.messages";
 
@@ -25,17 +26,17 @@ export function calendarDaysUntil(value: string, now: number, intl: IntlShape) {
   return calendarDaysBetween(new Date(now), value, displayTimeZone(intl));
 }
 
-function formatDay(value: string, days: number, intl: IntlShape) {
+function nameDay(value: string, days: number, intl: IntlShape) {
   return days < DAYS_NAMED_BY_WEEKDAY
     ? intl.formatDate(value, { weekday: "long" })
-    : intl.formatDate(value, { month: "short", day: "numeric" });
+    : formatDay(value, intl);
 }
 
 export function formatNextDelivery(value: string, now: number, intl: IntlShape) {
   const days = calendarDaysUntil(value, now, intl);
   if (days <= 0) return intl.formatMessage(messages.nextDeliveryToday);
   if (days === 1) return intl.formatMessage(messages.nextDeliveryTomorrow);
-  return intl.formatMessage(messages.nextDeliveryOn, { date: formatDay(value, days, intl) });
+  return intl.formatMessage(messages.nextDeliveryOn, { date: nameDay(value, days, intl) });
 }
 
 /** How many of the person's assignments are late, and how many are due later today. */

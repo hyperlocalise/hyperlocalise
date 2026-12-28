@@ -39,6 +39,7 @@ import { distributionsMessages as tabMessages } from "@/packages/releases/browsi
 import { distributionChangeDialogsMessages } from "@/packages/releases/changing-distributions/distribution-change-dialogs.messages";
 import { distributionIntegrationMessages } from "@/packages/releases/connecting-apps/distribution-integration.messages";
 import { distributionDeliveryMessages } from "@/packages/releases/delivering-languages/distribution-delivery.messages";
+import { formatFullDay } from "@/lib/time-zone/format-timestamp";
 
 import { distributionDetailMessages as messages } from "./distribution-detail.messages";
 import { DetailSection } from "./showing-overview/detail-section";
@@ -208,7 +209,7 @@ export function DistributionDetail({
                 <FormattedMessage
                   {...messages.revokedTitle}
                   values={{
-                    date: intl.formatDate(distribution.revokedAt!, { dateStyle: "medium" }),
+                    date: formatFullDay(distribution.revokedAt!, intl),
                   }}
                 />
               </AlertTitle>

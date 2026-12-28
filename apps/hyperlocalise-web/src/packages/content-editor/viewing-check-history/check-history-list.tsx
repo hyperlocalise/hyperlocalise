@@ -26,6 +26,7 @@ import { LoadError } from "@/components/ui/load-error";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { Text } from "@/components/ui/typography";
+import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 import type { QaSegmentHistoryRun } from "./check-history-page";
 import type { QaRunSource } from "./check-history-page";
 
@@ -64,7 +65,7 @@ const DOT_TONES: Record<Tone, StatusDotTone> = {
 };
 
 function formatAt(intl: IntlShape, at: string) {
-  return intl.formatDate(at, { dateStyle: "medium", timeStyle: "short" });
+  return formatTimestamp(at, intl);
 }
 
 function runTone(run: QaSegmentHistoryRun): Tone {

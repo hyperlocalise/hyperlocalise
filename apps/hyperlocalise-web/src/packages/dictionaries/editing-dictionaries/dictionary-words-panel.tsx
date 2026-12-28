@@ -46,8 +46,9 @@ import type { DictionaryWord, DictionaryWordSort } from "./dictionary-word";
 import { cn } from "@/lib/primitives/cn";
 import { identityInitials, identityTintClass } from "@/lib/primitives/identity-visuals";
 
-import { DictionaryWordPopover, formatAdded } from "./inspecting-words/dictionary-word-popover";
+import { DictionaryWordPopover } from "./inspecting-words/dictionary-word-popover";
 import { dictionaryWordsPanelMessages as messages } from "./dictionary-words-panel.messages";
+import { RelativeTime } from "@/components/ui/relative-time";
 
 export type { DictionaryWordSort };
 
@@ -587,7 +588,7 @@ export function DictionaryWordsPanel({
                       </Box>
                     </td>
                     <td className="hidden px-3 py-2 text-muted-foreground sm:table-cell">
-                      {formatAdded(word.createdAt, now, intl)}
+                      <RelativeTime value={word.createdAt} now={now} />
                     </td>
                     {canEdit ? <td className="px-2 py-1 text-end">{removeButton(word)}</td> : null}
                   </tr>

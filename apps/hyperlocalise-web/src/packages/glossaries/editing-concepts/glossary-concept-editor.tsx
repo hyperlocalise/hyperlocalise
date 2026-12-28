@@ -28,7 +28,6 @@ import { TableCell, TableRow } from "@/components/ui/table";
 import { Text } from "@/components/ui/typography";
 import { ViewOnlyFields } from "@/components/ui/view-only-fields";
 import { cn } from "@/lib/primitives/cn";
-import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 
 import { ConceptFields } from "./describing-concepts/concept-fields";
 import type { EditedTerm } from "./edited-concept";
@@ -40,6 +39,7 @@ import { TermDetails } from "./listing-terms/term-details";
 import { TERM_COLUMNS, TermDetailsToggle, TermRow } from "./listing-terms/term-row";
 import { TermLanguageDialog } from "./picking-languages/term-language-dialog";
 import { TermReviewPanel } from "./reviewing-terms/term-review-panel";
+import { ExactTime } from "@/components/ui/relative-time";
 
 type TermMatchingDefaults = { caseSensitive: boolean; includeWordForms: boolean };
 
@@ -430,7 +430,6 @@ const SavedTerm = observer(function SavedTerm({
   canContribute: boolean;
   matchingDefaults: TermMatchingDefaults;
 }) {
-  const intl = useIntl();
   const draft = store.termDraftFor(term);
   if (store.deletedTermIds.has(term.id)) {
     return <RemovedTermRow term={draft.term} onUndo={() => store.restoreTerm(term.id)} />;
@@ -465,8 +464,8 @@ const SavedTerm = observer(function SavedTerm({
                 paddingTop="1.5u"
               >
                 <Text numeric="tabular" size="xsmall" tone="subtle">
-                  ID {term.id} · {formatTimestamp(term.createdAt, intl)} ·{" "}
-                  {formatTimestamp(term.updatedAt, intl)}
+                  ID {term.id} · <ExactTime value={term.createdAt} /> ·{" "}
+                  <ExactTime value={term.updatedAt} />
                 </Text>
                 {canContribute ? (
                   <DeleteTermButton onDelete={() => store.markTermForDeletion(term.id)} />

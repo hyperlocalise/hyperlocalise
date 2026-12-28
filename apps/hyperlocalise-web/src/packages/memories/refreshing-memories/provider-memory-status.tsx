@@ -57,7 +57,7 @@ function Freshness({ freshness }: { freshness: ProviderMemoryFreshness }) {
           lastSyncedAt ? (
             <FormattedMessage
               {...messages.lastSynced}
-              values={{ time: <RelativeTime value={lastSyncedAt} /> }}
+              values={{ time: <RelativeTime inSentence value={lastSyncedAt} /> }}
             />
           ) : undefined
         }

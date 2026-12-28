@@ -68,6 +68,7 @@ import { isJobSortColumn, NEWEST_JOBS_FIRST, sortJobs } from "./job-sort";
 import { isJobStatus, JOB_STATUS_KINDS } from "./job-status";
 import { jobTableMessages } from "./job-table.messages";
 import type { JobLinkRenderer, TrackedJob } from "./tracked-job";
+import { RelativeTime } from "@/components/ui/relative-time";
 
 /** Ticks for bulk actions; the list shows checkboxes only when it is given one. */
 export type JobListSelection = {
@@ -199,7 +200,7 @@ export function useJobListColumns({
       id: "updated",
       kind: "date",
       label: intl.formatMessage(jobTableMessages.updated),
-      width: "narrow",
+      width: "compact",
     },
     {
       id: "actions",
@@ -230,43 +231,17 @@ function JobStatusBadge({ job }: { job: TrackedJob }) {
   );
 }
 
-/** The time for a job of today or yesterday, or else the day. All of it shows on hover. */
-function JobUpdated({ job, now, showTime }: { job: TrackedJob; now: number; showTime: boolean }) {
-  const intl = useIntl();
-  const updated = new Date(job.updatedAt);
-  if (Number.isNaN(updated.getTime())) return <NoValue />;
-  const yearOf = (date: Date | number) => intl.formatDate(date, { year: "numeric" });
-  return (
-    <Tooltip>
-      <TooltipTrigger render={<time dateTime={job.updatedAt} />}>
-        {showTime
-          ? intl.formatTime(updated)
-          : intl.formatDate(updated, {
-              day: "numeric",
-              month: "short",
-              year: yearOf(updated) === yearOf(now) ? undefined : "numeric",
-            })}
-      </TooltipTrigger>
-      <TooltipContent>
-        {intl.formatDate(updated, { dateStyle: "medium", timeStyle: "short" })}
-      </TooltipContent>
-    </Tooltip>
-  );
-}
-
 /** On a phone the facts are under the name, because the columns have no room. */
 function JobFacts({
   columns,
   job,
   now,
   showProject,
-  showTime,
 }: {
   columns: readonly JobColumn[];
   job: TrackedJob;
   now: number;
   showProject: boolean;
-  showTime: boolean;
 }) {
   return (
     <Text tagName="div" size="xsmall" tone="subtle">
@@ -281,7 +256,7 @@ function JobFacts({
           </Text>
         ) : null}
         {job.assigneeNames.length > 0 ? <JobAssignees job={job} /> : null}
-        <JobUpdated job={job} now={now} showTime={showTime} />
+        <RelativeTime value={job.updatedAt} now={now} />
       </Row>
     </Text>
   );
@@ -297,7 +272,6 @@ function JobListRow({
   selection,
   onSelect,
   showProject,
-  showTime,
 }: {
   columns: readonly JobColumn[];
   /** Just created: it flashes once. */
@@ -310,7 +284,6 @@ function JobListRow({
   /** With `shiftKey`, every job from the last one ticked takes the same state. */
   onSelect: (jobId: string, selected: boolean, shiftKey: boolean) => void;
   showProject: boolean;
-  showTime: boolean;
 }) {
   const intl = useIntl();
   const isSelected = selection?.isSelected(job.id) ?? false;
@@ -341,7 +314,7 @@ function JobListRow({
     progress: <JobProgress job={job} />,
     comments: <JobOpenComments job={job} />,
     due: <JobDueDate job={job} now={now} />,
-    updated: <JobUpdated job={job} now={now} showTime={showTime} />,
+    updated: <RelativeTime value={job.updatedAt} now={now} />,
   };
 
   return (
@@ -365,13 +338,7 @@ function JobListRow({
               <Box data-column-content={column.id} minWidth="0">
                 <JobRowName job={job} renderJobLink={renderJobLink} />
                 <Box hideAbove="small" paddingTop="0.5u">
-                  <JobFacts
-                    columns={columns}
-                    job={job}
-                    now={now}
-                    showProject={showProject}
-                    showTime={showTime}
-                  />
+                  <JobFacts columns={columns} job={job} now={now} showProject={showProject} />
                 </Box>
               </Box>
             </TableRowHeader>
@@ -551,7 +518,6 @@ export function JobList({
                   selection={selection}
                   onSelect={select}
                   showProject={showProject}
-                  showTime={date === "today" || date === "yesterday"}
                 />
               ));
               if (date === null) return <TableBody key="sorted">{rows}</TableBody>;

@@ -27,7 +27,9 @@ import { Text } from "@/components/ui/typography";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { qaScanMessages } from "./qa-scan.messages";
 import { qaCheckMessages } from "@/packages/qa/setting-checks/qa-check-label.messages";
+import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 import { StopCircleIcon, WarningCircleIcon, WarningIcon } from "@phosphor-icons/react";
+import { ExactTime } from "@/components/ui/relative-time";
 
 type RunStatusReport = Pick<
   ProjectQaReport,
@@ -165,10 +167,7 @@ function QaFailureStatus({
           {lastSuccessfulAt ? (
             <Text wrapStyle="pretty" size="small">
               {intl.formatMessage(qaScanMessages.lastCompleted, {
-                date: intl.formatDate(lastSuccessfulAt, {
-                  dateStyle: "medium",
-                  timeStyle: "short",
-                }),
+                date: formatTimestamp(lastSuccessfulAt, intl),
               })}
             </Text>
           ) : null}
@@ -177,7 +176,7 @@ function QaFailureStatus({
       ) : null}
       <DescriptionList>
         <DescriptionItem label={intl.formatMessage(qaScanMessages.attemptedAt)} numeric>
-          {intl.formatDate(attemptedAt, { dateStyle: "medium", timeStyle: "short" })}
+          <ExactTime value={attemptedAt} />
         </DescriptionItem>
         <DescriptionItem label={intl.formatMessage(qaScanMessages.trigger)}>
           {intl.formatMessage(
@@ -307,7 +306,7 @@ function QaRunningStatus({
           <span className="max-w-prose text-pretty">
             <FormattedMessage
               {...qaScanMessages.stalledBody}
-              values={{ time: <RelativeTime value={report.updatedAt} now={now} /> }}
+              values={{ time: <RelativeTime inSentence value={report.updatedAt} now={now} /> }}
             />
           </span>
           {stopAction}
@@ -325,7 +324,7 @@ function QaRunningStatus({
           <Text tagName="span" size="xsmall" tone="subtle">
             <FormattedMessage
               {...qaScanMessages.runningStartedAt}
-              values={{ time: <RelativeTime value={startedAt} now={now} /> }}
+              values={{ time: <RelativeTime inSentence value={startedAt} now={now} /> }}
             />
           </Text>
         </Rows>

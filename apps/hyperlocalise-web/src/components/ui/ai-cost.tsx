@@ -22,6 +22,7 @@ import { Estimate } from "@/components/ui/estimate";
 import { Meter } from "@/components/ui/meter";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Spinner } from "@/components/ui/spinner";
+import { formatDay } from "@/lib/time-zone/format-timestamp";
 
 import { aiCostMessages as messages } from "./ai-cost.messages";
 
@@ -63,8 +64,6 @@ export type AiCost =
     };
 
 const formatUsd = (intl: IntlShape, value: number) => intl.formatNumber(value, USD);
-const formatDay = (intl: IntlShape, time: number) =>
-  intl.formatDate(time, { month: "short", day: "numeric" });
 
 function Line({ icon, children }: { icon: ReactNode; children: ReactNode }) {
   return (
@@ -183,7 +182,7 @@ export function AiCostLine({
         <span className="block">
           {[
             credit.resetAt
-              ? intl.formatMessage(messages.renews, { date: formatDay(intl, credit.resetAt) })
+              ? intl.formatMessage(messages.renews, { date: formatDay(credit.resetAt, intl) })
               : null,
             credit.changePlanHref ? null : intl.formatMessage(messages.askAdmin),
           ]
@@ -313,7 +312,7 @@ export function NoAiCredit({
   return (
     <Line icon={<WarningIcon weight="fill" className="text-destructive" />}>
       {resetAt ? (
-        <FormattedMessage {...messages.noneUntil} values={{ date: formatDay(intl, resetAt) }} />
+        <FormattedMessage {...messages.noneUntil} values={{ date: formatDay(resetAt, intl) }} />
       ) : (
         <FormattedMessage {...messages.noneNow} />
       )}{" "}
@@ -358,7 +357,7 @@ export function AiCostWarning({ cost }: { cost: AiCost }) {
       {credit.resetAt ? (
         <FormattedMessage
           {...messages.shortUntil}
-          values={{ date: formatDay(intl, credit.resetAt) }}
+          values={{ date: formatDay(credit.resetAt, intl) }}
         />
       ) : null}{" "}
       <FormattedMessage {...(credit.changePlanHref ? messages.shortChange : messages.shortAsk)} />

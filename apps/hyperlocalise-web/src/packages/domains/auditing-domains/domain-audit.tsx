@@ -13,7 +13,7 @@
  */
 import { NoValue } from "@/components/ui/no-value";
 import { Fragment, useId, useState, type ReactNode } from "react";
-import { FormattedDate, FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
+import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { StatusBadge, type StatusKind } from "@/components/ui/status-badge";
@@ -35,6 +35,7 @@ import {
   type DomainAuditStatus,
 } from "./domain-audit-run";
 import { domainAuditMessages as messages } from "./domain-audit.messages";
+import { ExactTime } from "@/components/ui/relative-time";
 
 type Dimension = keyof NonNullable<DomainAuditRun["dimensionScores"]>;
 
@@ -179,7 +180,7 @@ function RunHistory({
                   width="auto"
                 >
                   <Text tagName="span" numeric="tabular" size="inherit">
-                    <FormattedDate value={run.createdAt} dateStyle="medium" timeStyle="short" />
+                    <ExactTime value={run.createdAt} />
                   </Text>
                   <AuditStatusBadge status={run.status} />
                   {run.score != null ? (

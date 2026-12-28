@@ -43,6 +43,7 @@ import { taskCreateErrorMessage } from "@/lib/projects/jobs/task-overlap-error";
 import type { ModelChoice } from "@/lib/providers/shared/model-preferences";
 import { displayTimeZone, endOfCalendarDay } from "@/lib/time-zone/calendar-day";
 import { FIRST_DUE_DAY } from "@/lib/time-zone/due-urgency";
+import { formatDay } from "@/lib/time-zone/format-timestamp";
 
 import { contentEditorKeyTaskDialogMessages as messages } from "./content-editor-key-task-dialog.messages";
 import { invalidateProjectContentEditorData } from "./use-key-translation-job-refresh";
@@ -368,10 +369,7 @@ export function ContentEditorKeyTaskDialog({
             >
               {dueDate
                 ? intl.formatMessage(messages.dueDateValue, {
-                    date: intl.formatDate(endOfCalendarDay(dueDate, timeZone), {
-                      month: "short",
-                      day: "numeric",
-                    }),
+                    date: formatDay(endOfCalendarDay(dueDate, timeZone), intl),
                   })
                 : intl.formatMessage(messages.noDueDate)}
             </DatePickerButton>

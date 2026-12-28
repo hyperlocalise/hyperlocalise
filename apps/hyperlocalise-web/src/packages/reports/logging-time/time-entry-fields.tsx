@@ -24,6 +24,7 @@ import { parseDuration, writeDuration } from "@/packages/reports/measuring-work/
 
 import { formatDuration } from "@/packages/reports/showing-figures/report-format";
 import { logTimeDialogMessages as messages } from "./log-time-dialog.messages";
+import { formatFullDay } from "@/lib/time-zone/format-timestamp";
 
 const MAX_MINUTES = 24 * 60;
 
@@ -74,9 +75,7 @@ export function TimeEntryFields({
           onValueChange={onWorkDateChange}
           trigger={<PropertyPill showCaret icon={<CalendarBlankIcon />} />}
         >
-          {workDate === today
-            ? intl.formatMessage(messages.today)
-            : intl.formatDate(`${workDate}T00:00:00Z`, { dateStyle: "medium", timeZone: "UTC" })}
+          {workDate === today ? intl.formatMessage(messages.today) : formatFullDay(workDate, intl)}
         </DatePickerButton>
       </OptionRow>
       <OptionRow

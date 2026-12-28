@@ -47,7 +47,7 @@ const none = { text: "", version: 0, updatedAt: null, updatedBy: null };
 const note = (text: string, version: number, name = "Mia Tran") => ({
   text,
   version,
-  updatedAt: new Date(Date.now() - 5 * 3_600_000).toISOString(),
+  updatedAt: new Date(Date.now() - 5 * 60_000).toISOString(),
   updatedBy: { userId: name, name, avatarUrl: null },
 });
 const changedMeanwhile = () =>
@@ -96,7 +96,7 @@ describe("WorkspaceJobManagerNote", () => {
       text: "Budget is 4,000",
       baseVersion: 0,
     });
-    expect(await screen.findByText("5 hours ago")).toBeTruthy();
+    expect(await screen.findByText("5 minutes ago")).toBeTruthy();
     expect(screen.getByText("Saved", { selector: "[data-slot=done-mark]" })).toBeVisible();
     expect(button("Edit note")).toHaveFocus();
   });

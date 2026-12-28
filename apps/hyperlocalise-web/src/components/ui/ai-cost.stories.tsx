@@ -176,7 +176,7 @@ export const SmallActionOutOfCredit: Story = {
     </Row>
   ),
   play: async ({ canvas }) => {
-    await expect(canvas.getByText(/No AI credit left until Jan 1\./)).toBeVisible();
+    await expect(canvas.getByText(/No AI credit left until Jan 1(, 2027)?\./)).toBeVisible();
     await expect(canvas.getByRole("link", { name: "Change plan" })).toBeVisible();
   },
 };

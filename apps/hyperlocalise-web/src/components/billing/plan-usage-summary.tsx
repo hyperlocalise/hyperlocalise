@@ -39,6 +39,7 @@ import {
 } from "@/lib/billing/plan-usage";
 import { cn } from "@/lib/primitives/cn";
 import { Meter } from "@/components/ui/meter";
+import { formatDay } from "@/lib/time-zone/format-timestamp";
 
 import { planUsageSummaryMessages } from "./plan-usage-summary.messages";
 
@@ -317,10 +318,7 @@ function AiCreditQuickView({
                 <FormattedMessage
                   {...planUsageSummaryMessages.creditResets}
                   values={{
-                    date: intl.formatDate(new Date(meter.resetAt), {
-                      month: "short",
-                      day: "numeric",
-                    }),
+                    date: formatDay(meter.resetAt, intl),
                   }}
                 />
               </Text>

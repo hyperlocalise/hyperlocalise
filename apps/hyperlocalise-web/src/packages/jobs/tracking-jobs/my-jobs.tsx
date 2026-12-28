@@ -163,7 +163,7 @@ function JobTime({ job, now }: { job: MyJob; now: number }) {
       {dueDate ? (
         <DueDate value={dueDate} closed={isClosedJobStatus(job.status)} now={now} />
       ) : (
-        <RelativeTime value={job.completedAt ?? job.updatedAt} distant="relative" now={now} />
+        <RelativeTime value={job.completedAt ?? job.updatedAt} now={now} />
       )}
     </span>
   );

@@ -117,7 +117,7 @@ export const Populated: Story = {
     await expect(canvas.getByText("12 strings")).toBeInTheDocument();
     await expect(canvas.getByText("4 automatic")).toBeInTheDocument();
     await expect(canvas.getByText("Matching strings")).toBeInTheDocument();
-    await expect(canvas.getByText("Added by Ada Lovelace Dec 1, 2026")).toBeInTheDocument();
+    await expect(canvas.getByText(/^Added by Ada Lovelace Dec 1(, 2026)?$/)).toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: "Upload screenshots" })).toBeInTheDocument();
   },
 };

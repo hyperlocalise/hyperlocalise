@@ -18,6 +18,7 @@ import { useIntl } from "react-intl";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Spinner } from "@/components/ui/spinner";
+import { formatTimeOfDay } from "@/lib/time-zone/format-timestamp";
 
 import type { DocumentAutosaveStatus } from "./document-autosave";
 import { documentEditorMessages as messages } from "./document-editor.messages";
@@ -74,7 +75,7 @@ export function DocumentSaveStatus({
         <>
           <CheckIcon className="size-3.5" />
           {intl.formatMessage(messages.statusSavedAt, {
-            time: intl.formatTime(status.at, { hour: "numeric", minute: "2-digit" }),
+            time: formatTimeOfDay(status.at, intl),
           })}
         </>
       ) : (

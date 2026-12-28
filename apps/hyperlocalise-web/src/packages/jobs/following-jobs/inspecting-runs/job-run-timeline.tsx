@@ -28,12 +28,15 @@ import { cn } from "@/lib/primitives/cn";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text, Title } from "@/components/ui/typography";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Tooltip, TooltipTrigger } from "@/components/ui/tooltip";
 import { Language, LanguageList } from "@/components/ui/language";
 import { isRetryWaiting, remainingStrings, type JobActivityRun } from "../job-activity";
 import { jobActivityViewMessages as messages } from "../job-activity-view.messages";
 import { JobInspectorHost } from "../job-inspector-host";
 import { jobFailureCodeMessage, jobRetryCauseMessage } from "../job-failure-code";
+import { formatFullDay, formatTimeOfDay, formatTimestamp } from "@/lib/time-zone/format-timestamp";
+import { ExactTime } from "@/components/ui/relative-time";
+import { TimeTooltipContent } from "@/components/ui/relative-time";
 
 function stepMessage(step: JobEventRecord): ReactNode | null {
   const locale = step.locale ?? "";
@@ -527,8 +530,7 @@ function EventInspector({
     : context.length
       ? messages.contextDetails
       : messages.details;
-  const utc = (date: string) =>
-    intl.formatDate(date, { dateStyle: "medium", timeStyle: "medium", timeZone: "UTC" }) + " UTC";
+  const exact = (date: string) => <ExactTime value={date} seconds />;
   const info = (label: MessageDescriptor, value: ReactNode) => (
     <Grid columns={["35%", "fill"]} spacing="1u">
       <dt className="text-muted-foreground">
@@ -573,7 +575,7 @@ function EventInspector({
       </Row>
       <dl className="space-y-2 tabular-nums">
         {info(messages.event, step.type)}
-        {info(messages.recorded, utc(step.createdAt))}
+        {info(messages.recorded, exact(step.createdAt))}
         {info(messages.runId, step.workflowRunId ?? intl.formatMessage(messages.noRunId))}
         {info(messages.eventId, step.id)}
         {step.locale && info(messages.locale, <Language locale={step.locale} />)}
@@ -585,7 +587,7 @@ function EventInspector({
           info(messages.failureCause, step.payload.cause)}
         {step.type === "locale_retrying" &&
           step.payload.nextAttemptAt &&
-          info(messages.nextAttemptDue, utc(step.payload.nextAttemptAt))}
+          info(messages.nextAttemptDue, exact(step.payload.nextAttemptAt))}
         {step.type === "guideline_context" &&
           step.payload.step === "result" &&
           step.payload.code &&
@@ -697,7 +699,7 @@ function EventInspector({
               <br />
               {stepDetail(event)}
               <br />
-              {utc(event.createdAt)}
+              {exact(event.createdAt)}
             </Text>
           ))}
           {retries.map((event) => (
@@ -708,7 +710,7 @@ function EventInspector({
                   <Language locale={event.locale} show="name" /> ·
                 </>
               ) : null}{" "}
-              {utc(retryStartedAt(event))}
+              {exact(retryStartedAt(event))}
               {step.type === "job_failed" && (
                 <>
                   <br />
@@ -810,14 +812,7 @@ export function JobRunTimeline({
   const start = run.steps.find((step) => step.type === "job_started")?.createdAt;
   const running = run.stage === "preparing" || run.stage === "translating";
   const last = run.endedAt ?? (running ? new Date(now).toISOString() : run.steps.at(-1)?.createdAt);
-  const time = (date: string) =>
-    intl.formatTime(date, {
-      timeZone: "UTC",
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-      hour12: false,
-    });
+  const time = (date: string) => formatTimeOfDay(date, intl, { seconds: true });
   const inspector = selected ? (
     <div
       id={inspectorId}
@@ -862,7 +857,7 @@ export function JobRunTimeline({
               <Text tagName="span" size="xsmall" weight="regular" tone="subtle" numeric="tabular">
                 {start && last ? (
                   <>
-                    {intl.formatDate(start, { dateStyle: "medium", timeZone: "UTC" })} UTC ·{" "}
+                    {formatFullDay(start, intl)} ·{" "}
                     <FormattedMessage
                       {...(run.endedAt ? messages.duration : messages.elapsedTime)}
                       values={{ duration: elapsed(start, last) }}
@@ -953,7 +948,9 @@ export function JobRunTimeline({
                       >
                         {start ? elapsed(start, step.createdAt) : time(step.createdAt)}
                       </TooltipTrigger>
-                      <TooltipContent>{time(step.createdAt) + " UTC"}</TooltipContent>
+                      <TimeTooltipContent value={step.createdAt}>
+                        {formatTimestamp(step.createdAt, intl, { seconds: true })}
+                      </TimeTooltipContent>
                     </Tooltip>
                     <span className="relative flex h-full items-center justify-center before:absolute before:inset-y-0 before:w-px before:bg-border group-first/step:before:top-1/2 group-last/step:before:bottom-1/2">
                       <Status

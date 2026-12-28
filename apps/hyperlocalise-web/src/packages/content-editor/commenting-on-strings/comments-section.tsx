@@ -184,7 +184,6 @@ export const ContentEditorEditorCommentsSection = observer(
                 <ContentEditorEditorCommentItem
                   key={thread.root.id}
                   comment={thread.root}
-                  intl={intl}
                   isResolvingComment={isResolvingComment}
                   isPostingComment={isPostingComment}
                   resolvingCommentId={resolvingCommentId}
@@ -213,7 +212,6 @@ export const ContentEditorEditorCommentsSection = observer(
           <ContentEditorEditorCommentsList
             comments={segmentComments}
             isLoading={isLoading}
-            intl={intl}
             isResolvingComment={isResolvingComment}
             isPostingComment={isPostingComment}
             resolvingCommentId={resolvingCommentId}

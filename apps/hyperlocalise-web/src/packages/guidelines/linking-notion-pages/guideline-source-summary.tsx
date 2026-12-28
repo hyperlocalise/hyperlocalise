@@ -34,7 +34,7 @@ export function GuidelineSourceSummary({ source }: { source: GuidelineSource }) 
         <Text tagName="span" size="xsmall" tone="subtle">
           <FormattedMessage
             {...(source.errorCode ? messages.lastRead : messages.lastChecked)}
-            values={{ time: <RelativeTime value={source.checkedAt} /> }}
+            values={{ time: <RelativeTime inSentence value={source.checkedAt} /> }}
           />
         </Text>
       </Row>
