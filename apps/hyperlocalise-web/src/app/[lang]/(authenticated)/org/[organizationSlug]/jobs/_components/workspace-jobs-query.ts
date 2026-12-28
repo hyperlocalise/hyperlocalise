@@ -173,9 +173,11 @@ export async function fetchNativeWorkspaceJobs(
   relationship?: "assigned" | "created" | "available",
   fields?: JobFieldQuery,
   plan?: JobPlanQuery,
+  after?: string,
 ) {
   const body = await jobApi.list<JobListResponse>(organizationSlug, {
     ...plan,
+    ...(after === undefined ? {} : { after }),
     limit: NATIVE_JOBS_LIMIT,
     ...fieldQueryParams(fields),
     ...(relationship ? { relationship } : {}),

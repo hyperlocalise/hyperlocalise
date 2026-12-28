@@ -23,6 +23,32 @@ import {
 } from "@/packages/jobs/tracking-jobs/job-status.messages";
 
 export const jobsPageViewMessages = defineMessages({
+  jobsSheet: {
+    defaultMessage: "Jobs",
+    id: "gf9CaGYa/q",
+    description: "Name of the sheet in an Excel file with the list of jobs",
+  },
+  jobLinkHeading: {
+    defaultMessage: "Link",
+    id: "x1BRk3XMW9",
+    description: "Column heading over the web address of each job, in a file with the list of jobs",
+  },
+  downloadFailed: {
+    defaultMessage: "Couldn't download the jobs",
+    id: "v+AYoFk7la",
+    description: "Shown when the file with the list of jobs could not be made",
+  },
+  tooManyToDownload: {
+    defaultMessage:
+      "Couldn't download more than {count, plural, one {# job} other {# jobs}} at once",
+    id: "bBN7nwijhE",
+    description: "Shown when the list of jobs is too long for one file",
+  },
+  tooManyToDownloadHint: {
+    defaultMessage: "Filter the list, then download each part.",
+    id: "uXx/JRyuSH",
+    description: "What to do when the list of jobs is too long for one file",
+  },
   loadingJobs: {
     defaultMessage: "Loading jobs…",
     id: "Dwu72TwwL/",

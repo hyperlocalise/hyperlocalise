@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { serializeCsvRows } from "@/lib/csv/serialize-csv-rows";
+import { csvText, serializeCsvRows } from "@/lib/csv/serialize-csv-rows";
 import type { MatchBucket } from "@/packages/reports/measuring-work/match-bands";
 
 export type FileMatchBand = { bucket: MatchBucket; segments: number; words: number };
@@ -127,13 +127,6 @@ const CSV_BAND_NAMES: Record<MatchBucket, string> = {
   unavailable: "Not matched",
 };
 
-const FORMULA_START = /^\s*[=+\-@]|^[\t\r\n]/;
-
-/** Keeps a spreadsheet from running a name as a formula. */
-function textCell(value: string) {
-  return FORMULA_START.test(value) ? `'${value}` : value;
-}
-
 /** One language's breakdown as a CSV file, with a UTF-8 BOM for spreadsheets. */
 export function matchAnalysisCsv(input: {
   projectName: string;
@@ -146,7 +139,7 @@ export function matchAnalysisCsv(input: {
     input.sourcePath,
     analysis.targetLocale,
     analysis.memories.map((memory) => memory.name).join("; "),
-  ].map(textCell);
+  ].map(csvText);
   const row = (name: string, segments: number, words: number) => [
     ...context,
     name,
