@@ -505,6 +505,7 @@ export const glossaryHistoryEventSchema = z.object({
   locale: z.string().nullable().optional(),
   conceptExists: z.boolean().optional(),
   restorable: z.boolean().optional(),
+  versionRestorable: z.boolean().optional(),
   occurredAt: z.string().datetime(),
 });
 
