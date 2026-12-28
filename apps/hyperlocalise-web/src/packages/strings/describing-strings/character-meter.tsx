@@ -190,12 +190,13 @@ export function ContentEditorCharacterMeter({
     <div role="group" aria-label={label} data-state={state} className="min-w-0">
       <Row spacing="1u" alignY="center" width="auto" minWidth="0">
         {bar && meter ? (
-          <Column tagName="span" width="3rem" alignY="center">
-            {meter}
-          </Column>
+          // The bar gives way first where there is little room: the numbers say the same.
+          <span className="w-12 min-w-3 shrink">{meter}</span>
         ) : null}
         {left}
-        {counts}
+        <Column tagName="span" width="content">
+          {counts}
+        </Column>
       </Row>
       {heard}
     </div>
