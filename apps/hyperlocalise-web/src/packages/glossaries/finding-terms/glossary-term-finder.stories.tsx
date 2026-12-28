@@ -119,7 +119,10 @@ export const NotAdded: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: /^Add.*workspace/ }));
     const failure = await canvas.findByText("You can no longer change this glossary.");
-    await expect(canvas.getByRole("row", { name: /workspace/ })).toContainElement(failure);
+    // Right under the row of the term.
+    await expect(
+      canvas.getByRole("row", { name: /workspace/ }).nextElementSibling,
+    ).toContainElement(failure);
   },
 };
 

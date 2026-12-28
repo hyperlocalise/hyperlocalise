@@ -17,24 +17,20 @@ import { NoValue } from "@/components/ui/no-value";
 import { useState } from "react";
 import { PlusIcon, ArrowClockwiseIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
+import { CellText } from "@/components/ui/cell-text";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 
 import { useFailureNotice } from "@/components/ui/failure-notice";
+import { ListTable, type GroupedTableColumn } from "@/components/ui/grouped-table";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-  TableRowHeader,
-} from "@/components/ui/table";
+import { RowName } from "@/components/ui/row-name";
+import { TableColumnsMenu } from "@/components/ui/table-columns-menu";
 import { Text } from "@/components/ui/typography";
 
+import { useTableLayout } from "@/components/ui/use-table-layout";
 import { useAction } from "@/hooks/use-action";
 import { AddLinesDialog } from "@/packages/domains/researching-domains/add-lines-dialog";
 import { DomainResearchEmpty } from "@/packages/domains/researching-domains/domain-research-empty";
@@ -67,6 +63,10 @@ function parseKeywordLines(value: string) {
   return [...unique.values()];
 }
 
+/** How many places a keyword went up, or 0 while there is nothing to compare. */
+const rankChange = ({ position, previousPosition }: KeywordRank) =>
+  position !== null && previousPosition !== null ? previousPosition - position : 0;
+
 function formatSignedDelta(value: number) {
   return value > 0 ? `+${value}` : String(value);
 }
@@ -84,6 +84,7 @@ export function KeywordRanks({
   onRefresh?: () => Promise<unknown>;
 }) {
   const intl = useIntl();
+  const table = useTableLayout("keyword-ranks");
   const [addOpen, setAddOpen] = useState(false);
   const [isAdding, setIsAdding] = useState(false);
   const done = useDoneMark();
@@ -119,6 +120,83 @@ export function KeywordRanks({
     }
   }
 
+  const columns: GroupedTableColumn<KeywordRank>[] = [
+    {
+      id: "keyword",
+      label: intl.formatMessage(messages.columnKeyword),
+      primary: true,
+      sortValue: ({ keyword }) => keyword,
+      cell: ({ keyword }) => (
+        <RowName name={keyword} fullName={keyword} mark={done.markAt(rowPlace(keyword))} />
+      ),
+    },
+    {
+      id: "url",
+      label: intl.formatMessage(messages.columnUrl),
+      width: "text",
+      minRem: 10,
+      sortValue: ({ url }) => url,
+      cell: ({ url }) =>
+        url && (
+          <CellText tone="subtle" font="mono">
+            {url}
+          </CellText>
+        ),
+    },
+    {
+      id: "device",
+      label: intl.formatMessage(messages.columnDevice),
+      kind: "choice",
+      width: "compact",
+      minRem: 6.5,
+      sortValue: ({ device }) => device ?? "desktop",
+      cell: ({ device }) => (
+        <FormattedMessage
+          {...(device === "mobile" ? messages.deviceMobile : messages.deviceDesktop)}
+        />
+      ),
+    },
+    {
+      id: "position",
+      label: intl.formatMessage(messages.columnPosition),
+      numeric: true,
+      width: "narrow",
+      minRem: 6,
+      sortValue: ({ position }) => position,
+      cell: ({ position }) => position ?? <NoValue label={intl.formatMessage(messages.unranked)} />,
+    },
+    {
+      id: "change",
+      label: intl.formatMessage(messages.columnChange),
+      numeric: true,
+      width: "narrow",
+      minRem: 6,
+      sortValue: rankChange,
+      cell: (rank) => {
+        const change = rankChange(rank);
+        return (
+          <Text
+            tagName="span"
+            size="inherit"
+            tone={change > 0 ? "positive" : change < 0 ? "critical" : "subtle"}
+          >
+            {formatSignedDelta(change)}
+          </Text>
+        );
+      },
+    },
+    {
+      id: "volume",
+      label: intl.formatMessage(messages.columnVolume),
+      numeric: true,
+      width: "narrow",
+      minRem: 6,
+      // A keyword that was typed in has no volume until its research is saved.
+      sortValue: ({ volume }) => (volume > 0 ? volume : null),
+      cell: ({ volume }) => (volume > 0 ? <Estimate value={volume} precision="exact" /> : null),
+    },
+  ];
+
   return (
     <Box display="grid" spacing="2u">
       <Row spacing="1u" alignX="end" wrap="wrap" constrainChildren={false} width="auto">
@@ -146,6 +224,7 @@ export function KeywordRanks({
           <PlusIcon />
           <FormattedMessage {...messages.addCta} />
         </Button>
+        {ranks.length > 0 ? <TableColumnsMenu columns={columns} table={table} /> : null}
       </Row>
       {refreshFailure.notice}
 
@@ -161,103 +240,14 @@ export function KeywordRanks({
           }
         />
       ) : (
-        <Table
-          frame="outline"
-          layout="fixed"
-          minWidth="xlarge"
-          stackBelow="small"
-          aria-label={intl.formatMessage(messages.ranksTable)}
-        >
-          <TableHeader background="muted">
-            <TableRow>
-              <TableHead>
-                <FormattedMessage {...messages.columnKeyword} />
-              </TableHead>
-              <TableHead numeric width="narrow">
-                <FormattedMessage {...messages.columnPosition} />
-              </TableHead>
-              <TableHead numeric width="narrow">
-                <FormattedMessage {...messages.columnChange} />
-              </TableHead>
-              <TableHead>
-                <FormattedMessage {...messages.columnUrl} />
-              </TableHead>
-              <TableHead numeric width="narrow">
-                <FormattedMessage {...messages.columnVolume} />
-              </TableHead>
-              <TableHead numeric width="narrow">
-                <FormattedMessage {...messages.columnDevice} />
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {ranks.map((row) => {
-              const delta =
-                row.position != null && row.previousPosition != null
-                  ? row.previousPosition - row.position
-                  : 0;
-              return (
-                <TableRow key={row.id} flash={done.labelAt(rowPlace(row.keyword)) !== null}>
-                  <TableRowHeader overflow="truncate">
-                    <Row spacing="1u" alignY="center">
-                      <Text tagName="span" size="inherit" weight="medium" lineClamp={1}>
-                        {row.keyword}
-                      </Text>
-                      {done.markAt(rowPlace(row.keyword))}
-                    </Row>
-                  </TableRowHeader>
-                  <TableCell
-                    label={<FormattedMessage {...messages.columnPosition} />}
-                    numeric
-                    tone="subtle"
-                  >
-                    {row.position ?? <NoValue label={intl.formatMessage(messages.unranked)} />}
-                  </TableCell>
-                  <TableCell label={<FormattedMessage {...messages.columnChange} />} numeric>
-                    <Text
-                      tagName="span"
-                      size="inherit"
-                      tone={delta > 0 ? "positive" : delta < 0 ? "critical" : "subtle"}
-                    >
-                      {formatSignedDelta(delta)}
-                    </Text>
-                  </TableCell>
-                  <TableCell
-                    label={<FormattedMessage {...messages.columnUrl} />}
-                    mono
-                    overflow="truncate"
-                    tone="subtle"
-                  >
-                    {row.url}
-                  </TableCell>
-                  <TableCell
-                    label={<FormattedMessage {...messages.columnVolume} />}
-                    numeric
-                    tone="subtle"
-                  >
-                    {/* A keyword that was typed in has no volume until its research is saved. */}
-                    {row.volume > 0 ? (
-                      <Estimate value={row.volume} precision="exact" />
-                    ) : (
-                      <NoValue />
-                    )}
-                  </TableCell>
-                  <TableCell
-                    label={<FormattedMessage {...messages.columnDevice} />}
-                    align="end"
-                    tone="subtle"
-                  >
-                    <FormattedMessage
-                      {...(row.device === "mobile"
-                        ? messages.deviceMobile
-                        : messages.deviceDesktop)}
-                    />
-                  </TableCell>
-                </TableRow>
-              );
-            })}
-          </TableBody>
-        </Table>
+        <ListTable
+          ariaLabel={intl.formatMessage(messages.ranksTable)}
+          columns={columns}
+          table={table}
+          rows={ranks}
+          getRowId={({ id }) => id}
+          isNewRow={({ keyword }) => done.labelAt(rowPlace(keyword)) !== null}
+        />
       )}
       {onRefresh && ranks.some((row) => row.volume > 0) ? (
         <NumberSource kind="estimated">

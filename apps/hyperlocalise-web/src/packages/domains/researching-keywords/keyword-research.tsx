@@ -13,8 +13,8 @@
  * Version 2.0 or later.
  */
 import { Estimate, NumberSource } from "@/components/ui/estimate";
-import { NoValue } from "@/components/ui/no-value";
 import { useFailureNotice } from "@/components/ui/failure-notice";
+import { GroupedTable, type GroupedTableColumn } from "@/components/ui/grouped-table";
 import { Grid } from "@/components/ui/layout/grid";
 import { useEffect, useState } from "react";
 import { observer } from "mobx-react-lite";
@@ -25,8 +25,8 @@ import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useSelectionResult } from "@/components/ui/selection-result";
 
 import { Button } from "@/components/ui/button";
+import { NoValue } from "@/components/ui/no-value";
 import { Badge } from "@/components/ui/badge";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Box } from "@/components/ui/layout/box";
@@ -34,7 +34,6 @@ import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text, Title } from "@/components/ui/typography";
 import { SelectionBar, SelectionBarAction } from "@/components/ui/selection-bar";
-import { useRangeSelection } from "@/hooks/use-range-selection";
 import {
   Select,
   SelectContent,
@@ -43,18 +42,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-  TableStateRow,
-} from "@/components/ui/table";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { RowName } from "@/components/ui/row-name";
+import { TableColumnsMenu } from "@/components/ui/table-columns-menu";
+import { useTableLayout } from "@/components/ui/use-table-layout";
 
-import { keywordIdeasCsv } from "./keyword-filters";
+import { keywordIdeasCsv, type KeywordSort } from "./keyword-filters";
 import type { KeywordCatalog, KeywordIdea } from "./keyword-idea";
 import { formatKeywordIntent } from "./keyword-intent";
 import type { KeywordResearchApi } from "./keyword-research-api";
@@ -109,17 +101,9 @@ export const KeywordResearch = observer(function KeywordResearch({
   const rows = store.rows(catalog, live);
   const active = store.active(catalog, live);
   const selectedRows = store.selectedRows(catalog, live);
-  const allSelected = store.allSelected(catalog, live);
-  const select = useRangeSelection({
-    ids: rows.map((row) => row.id),
-    selectedCount: selectedRows.length,
-    onSelect: (ids, selected) => {
-      for (const id of ids) store.toggleSelected(id, selected);
-    },
-  });
   const activeFilterCount = store.activeFilterCount;
-  const columns = [
-    { field: "keyword", label: shared.columnKeyword },
+  const table = useTableLayout("keyword-ideas");
+  const metrics = [
     { field: "volume", label: shared.columnVolume, help: messages.volumeHelp },
     { field: "kd", label: shared.columnKd, help: messages.kdHelp },
     { field: "cpc", label: shared.columnCpc, help: messages.cpcHelp },
@@ -138,7 +122,7 @@ export const KeywordResearch = observer(function KeywordResearch({
   }
   function metric(row: KeywordIdea, field: "volume" | "kd" | "cpc" | "competition") {
     const value = row[field];
-    if (value == null) return <NoValue />;
+    if (value == null) return null;
     return (
       <Estimate
         value={value}
@@ -151,6 +135,54 @@ export const KeywordResearch = observer(function KeywordResearch({
       />
     );
   }
+  const columns: GroupedTableColumn<KeywordIdea>[] = [
+    {
+      id: "keyword",
+      label: t(shared.columnKeyword),
+      primary: true,
+      cell: (row) => (
+        <RowName
+          name={
+            <Button
+              type="button"
+              variant="link"
+              align="start"
+              width="shrink"
+              height="content"
+              tone="content"
+              aria-pressed={active?.id === row.id}
+              onClick={() => {
+                serpFailure.clear();
+                void controller.showKeyword(catalog, row);
+              }}
+            >
+              <Text tagName="span" size="inherit" weight="medium" lineClamp={1}>
+                {row.keyword}
+              </Text>
+            </Button>
+          }
+          fullName={row.keyword}
+        />
+      ),
+    },
+    {
+      id: "intent",
+      label: t(shared.columnIntent),
+      kind: "choice",
+      width: "compact",
+      minRem: 7.5,
+      cell: ({ intent }) => <Badge variant="outline">{formatKeywordIntent(intl, intent)}</Badge>,
+    },
+    ...metrics.map(({ field, label, help }): GroupedTableColumn<KeywordIdea> => ({
+      id: field,
+      label: t(label),
+      help: t(help),
+      numeric: true,
+      width: "narrow",
+      minRem: 6,
+      cell: (row) => metric(row, field),
+    })),
+  ];
   return (
     <Rows spacing="2u" minWidth="0">
       <form
@@ -212,35 +244,20 @@ export const KeywordResearch = observer(function KeywordResearch({
                   </Rows>
                 </Box>
                 <dl className="flex flex-wrap gap-4">
-                  {columns
-                    .filter((col) => col.field !== "keyword")
-                    .map((col) => (
-                      <Box key={col.field}>
-                        <dt className="text-xs text-muted-foreground">{t(col.label)}</dt>
-                        <dd className="mt-1 text-sm font-medium tabular-nums">
-                          {metric(active, col.field as "volume" | "kd" | "cpc" | "competition")}
-                        </dd>
-                      </Box>
-                    ))}
+                  {metrics.map(({ field, label }) => (
+                    <Box key={field}>
+                      <dt className="text-xs text-muted-foreground">{t(label)}</dt>
+                      <dd className="mt-1 text-sm font-medium tabular-nums">
+                        {metric(active, field) ?? <NoValue />}
+                      </dd>
+                    </Box>
+                  ))}
                 </dl>
               </Row>
             </Box>
           ) : null}
-          <Box
-            tagName="section"
-            minWidth="0"
-            overflow="hidden"
-            borderRadius="medium"
-            border="standard"
-          >
-            <Box
-              display="flex"
-              flexWrap="wrap"
-              alignY="center"
-              spacing="1u"
-              border="bottom"
-              padding="1.5u"
-            >
+          <Rows spacing="1u" minWidth="0">
+            <Box display="flex" flexWrap="wrap" alignY="center" spacing="1u">
               <Button
                 size="sm"
                 variant="outline"
@@ -255,18 +272,26 @@ export const KeywordResearch = observer(function KeywordResearch({
                 {t(messages.results, { count: rows.length })}
               </Text>
               {done.markAt()}
-              <Button
-                size="sm"
-                variant="ghost"
-                selfAlign="end"
-                disabled={!rows.length}
-                onClick={() => exportCsv(rows)}
-              >
-                {t(messages.export)}
-              </Button>
+              <Row spacing="1u" pushToEnd alignY="center" width="auto">
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  disabled={!rows.length}
+                  onClick={() => exportCsv(rows)}
+                >
+                  {t(messages.export)}
+                </Button>
+                <TableColumnsMenu columns={columns} table={table} />
+              </Row>
             </Box>
             {store.showFilters ? (
-              <Box id="keyword-filters" border="bottom" background="faint" padding="2u">
+              <Box
+                id="keyword-filters"
+                border="standard"
+                borderRadius="panel"
+                background="faint"
+                padding="2u"
+              >
                 <Grid columns={{ base: 1, small: 2 }} spacing="1.5u">
                   {(
                     [
@@ -344,97 +369,55 @@ export const KeywordResearch = observer(function KeywordResearch({
                 </Grid>
               </Box>
             ) : null}
-            <Table density="comfortable" stickyFirstColumn="after-checkbox" rowHover>
-              <TableHeader background="muted">
-                <TableRow>
-                  <TableHead width="icon">
-                    <Checkbox
-                      aria-label={t(messages.selectAll)}
-                      checked={allSelected ? true : selectedRows.length ? "indeterminate" : false}
-                      onCheckedChange={(checked) =>
-                        store.setSelectedIds(checked === true ? rows.map((row) => row.id) : [])
-                      }
-                    />
-                  </TableHead>
-                  {columns.map((col) => (
-                    <Tooltip key={col.field} disabled={!("help" in col)}>
-                      <TooltipTrigger
-                        render={
-                          <TableHead
-                            numeric={col.field !== "keyword"}
-                            sort={
-                              store.sort.field === col.field
-                                ? store.sort.direction === "asc"
-                                  ? "ascending"
-                                  : "descending"
-                                : "none"
-                            }
-                            onSort={() => store.toggleSort(col.field)}
-                          />
-                        }
-                      >
-                        {t(col.label)}
-                      </TooltipTrigger>
-                      <TooltipContent>{"help" in col ? t(col.help) : undefined}</TooltipContent>
-                    </Tooltip>
-                  ))}
-                  <TableHead>{t(shared.columnIntent)}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {rows.map((row) => (
-                  <TableRow key={row.id} selected={active?.id === row.id}>
-                    <TableCell width="icon">
-                      <Checkbox
-                        checked={store.selected.includes(row.id)}
-                        aria-label={t(shared.selectKeyword, { keyword: row.keyword })}
-                        onCheckedChange={(checked, { shiftKey }) =>
-                          select(row.id, checked === true, shiftKey)
-                        }
-                      />
-                    </TableCell>
-                    <TableCell>
-                      <button
-                        type="button"
-                        aria-pressed={active?.id === row.id}
-                        onClick={() => {
-                          serpFailure.clear();
-                          void controller.showKeyword(catalog, row);
-                        }}
-                        className="relative touch-area min-w-40 text-start font-medium underline-offset-4 hover:underline"
-                      >
-                        {row.keyword}
-                      </button>
-                    </TableCell>
-                    {(["volume", "kd", "cpc", "competition"] as const).map((field) => (
-                      <TableCell key={field} numeric tone="subtle">
-                        {metric(row, field)}
-                      </TableCell>
-                    ))}
-                    <TableCell>
-                      <Badge variant="outline">{formatKeywordIntent(intl, row.intent)}</Badge>
-                    </TableCell>
-                  </TableRow>
-                ))}
-                {!rows.length ? (
-                  <TableStateRow
-                    colSpan={columns.length + 2}
-                    align="center"
-                    title={t(
-                      live && keywords.length === 0 && !store.search
-                        ? shared.emptyDescription
-                        : messages.noMatches,
-                    )}
-                    action={
-                      <Button size="sm" variant="outline" onClick={() => controller.reset()}>
-                        {t(messages.resetSearch)}
-                      </Button>
-                    }
-                  />
-                ) : null}
-              </TableBody>
-            </Table>
-          </Box>
+            <GroupedTable
+              ariaLabel={t(shared.columnKeyword)}
+              columns={columns}
+              table={table}
+              showGroupHeaders={false}
+              groups={[
+                {
+                  id: "keywords",
+                  title: t(shared.columnKeyword),
+                  count: rows.length,
+                  items: rows,
+                  query: { isLoading: false, isError: false, isSuccess: true, error: null },
+                  emptyTitle: t(
+                    live && keywords.length === 0 && !store.search
+                      ? shared.emptyDescription
+                      : messages.noMatches,
+                  ),
+                  emptyAction: (
+                    <Button size="sm" variant="outline" onClick={() => controller.reset()}>
+                      {t(messages.resetSearch)}
+                    </Button>
+                  ),
+                },
+              ]}
+              getRowId={({ id }) => id}
+              isCurrentRow={({ id }) => id === active?.id}
+              onPhones="columns"
+              // The controller exports, saves and opens the first keyword in this order too.
+              serverSort={{
+                columnIds: columns.map(({ id }) => id),
+                sort: { columnId: store.sort.field, descending: store.sort.direction === "desc" },
+                onSortChange: (sort) =>
+                  store.setSort(
+                    sort && {
+                      field: sort.columnId as KeywordSort["field"],
+                      direction: sort.descending ? "desc" : "asc",
+                    },
+                  ),
+              }}
+              selection={{
+                selectedIds: new Set(store.selected),
+                onSelect: (ids, selected) => {
+                  for (const id of ids) store.toggleSelected(id, selected);
+                },
+                label: ({ keyword }) => t(shared.selectKeyword, { keyword }),
+                allLabel: t(messages.selectAll),
+              }}
+            />
+          </Rows>
           {live && rows.length > 0 ? (
             <NumberSource kind="estimated">{t(messages.numbersSource)}</NumberSource>
           ) : null}

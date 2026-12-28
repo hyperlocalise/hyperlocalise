@@ -13,25 +13,29 @@
  * Version 2.0 or later.
  */
 import { Estimate, NumberSource } from "@/components/ui/estimate";
-import { NoValue } from "@/components/ui/no-value";
 import { useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { ListTable, type GroupedTableColumn } from "@/components/ui/grouped-table";
 import { Box } from "@/components/ui/layout/box";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-  TableRowHeader,
-} from "@/components/ui/table";
+import { Row } from "@/components/ui/layout/row";
+import { RowName } from "@/components/ui/row-name";
+import { TableColumnsMenu } from "@/components/ui/table-columns-menu";
+import { useTableLayout } from "@/components/ui/use-table-layout";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 import { DomainResearchEmpty } from "./domain-research-empty";
 import { domainOverviewMessages as messages } from "./domain-overview.messages";
 import type { DomainRankings } from "./domain-research";
+
+/** A keyword or a page. */
+type RankedRow = {
+  name: string;
+  etv: number;
+  position?: number;
+  volume?: number;
+  keywordCount?: number;
+};
 
 /** The keywords and pages that bring a domain the most visits, one table at a time. */
 export function DomainOverviewTables({
@@ -44,27 +48,81 @@ export function DomainOverviewTables({
 }) {
   const intl = useIntl();
   const [tab, setTab] = useState<"keywords" | "pages">("keywords");
-  const rows = tab === "keywords" ? overview.topKeywords : overview.topPages;
+  const layouts = {
+    keywords: useTableLayout("domain-keywords"),
+    pages: useTableLayout("domain-pages"),
+  };
+  const table = layouts[tab];
+  const rows: RankedRow[] =
+    tab === "keywords"
+      ? overview.topKeywords.map((row) => ({ ...row, name: row.keyword }))
+      : overview.topPages.map((row) => ({ ...row, name: row.page }));
+  const FIGURE = { numeric: true, width: "compact", minRem: 6.5 } as const;
+  const columns: GroupedTableColumn<RankedRow>[] = [
+    {
+      id: "name",
+      label: intl.formatMessage(tab === "keywords" ? messages.columnKeyword : messages.columnPage),
+      primary: true,
+      sortValue: ({ name }) => name,
+      cell: ({ name }) => <RowName name={name} fullName={name} />,
+    },
+    ...(tab === "keywords"
+      ? [
+          {
+            ...FIGURE,
+            id: "position",
+            label: intl.formatMessage(messages.columnPosition),
+            sortValue: ({ position }: RankedRow) => position,
+            cell: ({ position }: RankedRow) => position,
+          },
+          {
+            ...FIGURE,
+            id: "volume",
+            label: intl.formatMessage(messages.columnVolume),
+            sortValue: ({ volume }: RankedRow) => volume,
+            cell: ({ volume = 0 }: RankedRow) => <Estimate value={volume} precision="exact" />,
+          },
+        ]
+      : [
+          {
+            ...FIGURE,
+            id: "keywords",
+            label: intl.formatMessage(messages.columnKeywords),
+            sortValue: ({ keywordCount }: RankedRow) => keywordCount,
+            cell: ({ keywordCount = 0 }: RankedRow) => intl.formatNumber(keywordCount),
+          },
+        ]),
+    {
+      ...FIGURE,
+      id: "traffic",
+      label: intl.formatMessage(messages.columnTraffic),
+      sortValue: ({ etv }) => etv,
+      cell: ({ etv }) => <Estimate value={etv} />,
+    },
+  ];
 
   return (
     <Box display="grid" spacing="2u">
-      <Tabs
-        value={tab}
-        onValueChange={(value) => {
-          if (value === "keywords" || value === "pages") {
-            setTab(value);
-          }
-        }}
-      >
-        <TabsList>
-          <TabsTrigger value="keywords">
-            <FormattedMessage {...messages.keywordsTab} />
-          </TabsTrigger>
-          <TabsTrigger value="pages">
-            <FormattedMessage {...messages.pagesTab} />
-          </TabsTrigger>
-        </TabsList>
-      </Tabs>
+      <Row spacing="1u" alignX="spaceBetween" alignY="center" constrainChildren={false}>
+        <Tabs
+          value={tab}
+          onValueChange={(value) => {
+            if (value === "keywords" || value === "pages") {
+              setTab(value);
+            }
+          }}
+        >
+          <TabsList>
+            <TabsTrigger value="keywords">
+              <FormattedMessage {...messages.keywordsTab} />
+            </TabsTrigger>
+            <TabsTrigger value="pages">
+              <FormattedMessage {...messages.pagesTab} />
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
+        {rows.length > 0 ? <TableColumnsMenu columns={columns} table={table} /> : null}
+      </Row>
 
       {rows.length === 0 ? (
         <DomainResearchEmpty
@@ -77,84 +135,15 @@ export function DomainOverviewTables({
             )
           }
         />
-      ) : tab === "keywords" ? (
-        <Table
-          stickyFirstColumn
-          frame="outline"
-          layout="fixed"
-          minWidth="medium"
-          aria-label={intl.formatMessage(messages.keywordsTab)}
-        >
-          <TableHeader background="muted">
-            <TableRow>
-              <TableHead>
-                <FormattedMessage {...messages.columnKeyword} />
-              </TableHead>
-              <TableHead numeric width="narrow">
-                <FormattedMessage {...messages.columnPosition} />
-              </TableHead>
-              <TableHead numeric width="narrow">
-                <FormattedMessage {...messages.columnVolume} />
-              </TableHead>
-              <TableHead numeric width="narrow">
-                <FormattedMessage {...messages.columnTraffic} />
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {overview.topKeywords.map((row) => (
-              <TableRow key={row.keyword}>
-                <TableRowHeader overflow="truncate">{row.keyword}</TableRowHeader>
-                <TableCell numeric tone="subtle">
-                  {row.position ?? <NoValue />}
-                </TableCell>
-                <TableCell numeric tone="subtle">
-                  <Estimate value={row.volume} precision="exact" />
-                </TableCell>
-                <TableCell numeric tone="subtle">
-                  <Estimate value={row.etv} />
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
       ) : (
-        <Table
-          stickyFirstColumn
-          frame="outline"
-          layout="fixed"
-          minWidth="medium"
-          aria-label={intl.formatMessage(messages.pagesTab)}
-        >
-          <TableHeader background="muted">
-            <TableRow>
-              <TableHead>
-                <FormattedMessage {...messages.columnPage} />
-              </TableHead>
-              <TableHead numeric width="narrow">
-                <FormattedMessage {...messages.columnKeywords} />
-              </TableHead>
-              <TableHead numeric width="narrow">
-                <FormattedMessage {...messages.columnTraffic} />
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {overview.topPages.map((row) => (
-              <TableRow key={row.page}>
-                <TableRowHeader overflow="truncate" mono weight="regular">
-                  {row.page}
-                </TableRowHeader>
-                <TableCell numeric tone="subtle">
-                  {intl.formatNumber(row.keywordCount)}
-                </TableCell>
-                <TableCell numeric tone="subtle">
-                  <Estimate value={row.etv} />
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+        <ListTable
+          ariaLabel={intl.formatMessage(tab === "pages" ? messages.pagesTab : messages.keywordsTab)}
+          columns={columns}
+          table={table}
+          rows={rows}
+          getRowId={({ name }) => name}
+          onPhones="columns"
+        />
       )}
       {rows.length > 0 && !sample ? (
         <NumberSource kind="estimated">

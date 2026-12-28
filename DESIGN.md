@@ -331,6 +331,7 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
 
   Why: rows were between 46 and 89px high, only one list sorted by its headings, and the same column sat in a different place in each list.
   Not for: a small table in a dialog or on a settings page. It has the same look, without `table`, so no menus on its headings. On phones rows stack, as [Small screens](#small-screens) says.
+  Lint: `hyperlocalise/no-hand-made-list-table`. The small tables it leaves alone are listed in `vite.config.ts`.
   Example: the People Set It Up story in [`grouped-table.stories.tsx`](apps/hyperlocalise-web/src/components/ui/grouped-table.stories.tsx).
   <!-- 2026-12-27: "Do all 4 separately" about four suggested design languages, then chose "A. One line" from a working mock-up (HL-2625) -->
 - **When a list gets narrower, its columns give way before anything slides out of sight. Chips slide under each other, then become a count such as "+4". The name gives way last.** Give a column that can shrink a `minRem`, and the languages `LANGUAGES_COLUMN_SIZE` with `<LanguageList collapses>`. Other chips use [`ChipStack`](apps/hyperlocalise-web/src/components/ui/chip-stack.tsx). The list slides sideways only once every column is at its narrowest. A column that somebody resized keeps its width.

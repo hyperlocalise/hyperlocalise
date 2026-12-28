@@ -23,6 +23,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { NumberSource } from "@/components/ui/estimate";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { ListTable, type GroupedTableColumn } from "@/components/ui/grouped-table";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import {
@@ -33,16 +34,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useTableLayout } from "@/components/ui/use-table-layout";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-  TableRowHeader,
-} from "@/components/ui/table";
+import { RowName } from "@/components/ui/row-name";
+import { TableColumnsMenu } from "@/components/ui/table-columns-menu";
 import { Text, Title, TypographyP } from "@/components/ui/typography";
 import { useAction } from "@/hooks/use-action";
 import { DomainResearchEmpty } from "@/packages/domains/researching-domains/domain-research-empty";
@@ -300,6 +295,8 @@ function ConnectionBar({ manageLink }: { manageLink: ReactElement }) {
   );
 }
 
+type SearchRow = SearchFigures & { name: string };
+
 function SearchConsoleTables({
   performance,
   tab,
@@ -310,27 +307,64 @@ function SearchConsoleTables({
   onTabChange: (tab: SearchConsoleTab) => void;
 }) {
   const intl = useIntl();
-  const rows = tab === "queries" ? performance.queries : performance.pages;
+  const layouts = {
+    queries: useTableLayout("search-queries"),
+    pages: useTableLayout("search-pages"),
+  };
+  const table = layouts[tab];
+  const rows: SearchRow[] =
+    tab === "queries"
+      ? performance.queries.map((row) => ({ ...row, name: row.query }))
+      : performance.pages.map((row) => ({ ...row, name: row.page }));
+  const figure = (
+    id: keyof SearchFigures,
+    label: string,
+    format?: Parameters<typeof intl.formatNumber>[1],
+  ): GroupedTableColumn<SearchRow> => ({
+    id,
+    label,
+    numeric: true,
+    width: "compact",
+    minRem: 6.5,
+    sortValue: (row) => row[id],
+    cell: (row) => intl.formatNumber(row[id], format),
+  });
+  const columns: GroupedTableColumn<SearchRow>[] = [
+    {
+      id: "name",
+      label: intl.formatMessage(tab === "pages" ? messages.columnPage : messages.columnQuery),
+      primary: true,
+      sortValue: ({ name }) => name,
+      cell: ({ name }) => <RowName name={name} fullName={name} />,
+    },
+    figure("clicks", intl.formatMessage(messages.clicks)),
+    figure("impressions", intl.formatMessage(messages.impressions)),
+    figure("ctr", intl.formatMessage(messages.ctr), { style: "percent", maximumFractionDigits: 2 }),
+    figure("position", intl.formatMessage(messages.position), { maximumFractionDigits: 1 }),
+  ];
 
   return (
     <Box display="grid" spacing="2u">
-      <Tabs
-        value={tab}
-        onValueChange={(value) => {
-          if (value === "queries" || value === "pages") {
-            onTabChange(value);
-          }
-        }}
-      >
-        <TabsList>
-          <TabsTrigger value="queries">
-            <FormattedMessage {...messages.queriesTab} />
-          </TabsTrigger>
-          <TabsTrigger value="pages">
-            <FormattedMessage {...messages.pagesTab} />
-          </TabsTrigger>
-        </TabsList>
-      </Tabs>
+      <Row spacing="1u" alignX="spaceBetween" alignY="center" constrainChildren={false}>
+        <Tabs
+          value={tab}
+          onValueChange={(value) => {
+            if (value === "queries" || value === "pages") {
+              onTabChange(value);
+            }
+          }}
+        >
+          <TabsList>
+            <TabsTrigger value="queries">
+              <FormattedMessage {...messages.queriesTab} />
+            </TabsTrigger>
+            <TabsTrigger value="pages">
+              <FormattedMessage {...messages.pagesTab} />
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
+        {rows.length > 0 ? <TableColumnsMenu columns={columns} table={table} /> : null}
+      </Row>
 
       {rows.length === 0 ? (
         <DomainResearchEmpty
@@ -343,96 +377,16 @@ function SearchConsoleTables({
           }
         />
       ) : (
-        <Table
-          stickyFirstColumn
-          frame="outline"
-          layout="fixed"
-          minWidth="large"
-          aria-label={intl.formatMessage(tab === "pages" ? messages.pagesTab : messages.queriesTab)}
-        >
-          <TableHeader background="muted">
-            <TableRow>
-              <TableHead>
-                {tab === "pages" ? (
-                  <FormattedMessage {...messages.columnPage} />
-                ) : (
-                  <FormattedMessage {...messages.columnQuery} />
-                )}
-              </TableHead>
-              <TableHead numeric width="narrow">
-                <FormattedMessage {...messages.clicks} />
-              </TableHead>
-              <TableHead numeric width="narrow">
-                <FormattedMessage {...messages.impressions} />
-              </TableHead>
-              <TableHead numeric width="narrow">
-                <FormattedMessage {...messages.ctr} />
-              </TableHead>
-              <TableHead numeric width="narrow">
-                <FormattedMessage {...messages.position} />
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {tab === "queries"
-              ? performance.queries.map((row) => (
-                  <SearchConsoleQueryRow key={row.query} row={row} />
-                ))
-              : performance.pages.map((row) => <SearchConsolePageRow key={row.page} row={row} />)}
-          </TableBody>
-        </Table>
+        <ListTable
+          ariaLabel={intl.formatMessage(tab === "pages" ? messages.pagesTab : messages.queriesTab)}
+          columns={columns}
+          table={table}
+          rows={rows}
+          getRowId={({ name }) => name}
+          onPhones="columns"
+        />
       )}
     </Box>
-  );
-}
-
-function SearchConsoleQueryRow({ row }: { row: SearchPerformance["queries"][number] }) {
-  return (
-    <TableRow>
-      <TableRowHeader overflow="truncate">{row.query}</TableRowHeader>
-      <SearchConsoleMetricCells
-        clicks={row.clicks}
-        impressions={row.impressions}
-        ctr={row.ctr}
-        position={row.position}
-      />
-    </TableRow>
-  );
-}
-
-function SearchConsolePageRow({ row }: { row: SearchPerformance["pages"][number] }) {
-  return (
-    <TableRow>
-      <TableRowHeader overflow="truncate" mono weight="regular">
-        {row.page}
-      </TableRowHeader>
-      <SearchConsoleMetricCells
-        clicks={row.clicks}
-        impressions={row.impressions}
-        ctr={row.ctr}
-        position={row.position}
-      />
-    </TableRow>
-  );
-}
-
-function SearchConsoleMetricCells({ clicks, impressions, ctr, position }: SearchFigures) {
-  const intl = useIntl();
-  return (
-    <>
-      <TableCell numeric tone="subtle">
-        {intl.formatNumber(clicks)}
-      </TableCell>
-      <TableCell numeric tone="subtle">
-        {intl.formatNumber(impressions)}
-      </TableCell>
-      <TableCell numeric tone="subtle">
-        {intl.formatNumber(ctr, { style: "percent", maximumFractionDigits: 2 })}
-      </TableCell>
-      <TableCell numeric tone="subtle">
-        {intl.formatNumber(position, { maximumFractionDigits: 1 })}
-      </TableCell>
-    </>
   );
 }
 
