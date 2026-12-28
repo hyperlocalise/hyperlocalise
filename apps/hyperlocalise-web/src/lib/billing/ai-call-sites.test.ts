@@ -149,7 +149,8 @@ const AI_CALL_SITES: Record<string, AiCallSite> = {
   },
   "lib/qa/grammar-check.ts": {
     lineItemId: "ai.check.tokens",
-    billed: "AI credit tokens, per page in lib/qa/grammar-page.ts",
+    billed:
+      "AI credit tokens, per page in lib/qa/grammar-page.ts, and per text open in the editor in lib/qa/live-grammar-check.ts",
   },
   "lib/qa/quality-estimation.ts": {
     lineItemId: "ai.check.tokens",

@@ -207,7 +207,7 @@ export function filterQaHistory(
  */
 export function checkTypeForRevisionCheckId(id: string): string {
   if (id === "length") return "length";
-  if (id === "spelling") return "spelling";
+  if (id.startsWith("spelling")) return "spelling";
   if (id === "guideline") return "guideline";
   if (id.startsWith("glossary")) return "glossary_violation";
   if (id.startsWith("qa-custom-check")) return "custom_check";

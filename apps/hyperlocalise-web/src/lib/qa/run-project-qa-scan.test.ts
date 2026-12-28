@@ -15,7 +15,7 @@ import "dotenv/config";
 import { randomUUID } from "node:crypto";
 
 import { MockLanguageModelV3 } from "ai/test";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const {
@@ -72,13 +72,14 @@ import { err } from "@/lib/primitives/result/results";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 import { uniqueTestProjectIdentifier } from "@/lib/projects/issue-identifier/test-project-identifier";
 import { hyperlocaliseManagedGatewayModelId } from "@/lib/providers/language-model";
+import { hyperlocaliseProofreadingModelId } from "@/lib/providers/managed-model-ids";
 import * as organizationLanguageModel from "@/lib/providers/organization-language-model";
 import { ensureDefaultWorkspaceTeam } from "@/lib/teams/default-workspace-team";
 import type { TranslationQaScanQueue } from "@/lib/workflow/types";
 
 import { DEFAULT_QA_POLICY, type QaCheckPolicy } from "@/packages/qa/setting-checks/qa-policy";
 import { DEFAULT_QA_SCORING_POLICY } from "@/packages/qa/setting-checks/qa-scoring";
-import type { GrammarGenerate } from "./grammar-check";
+import type { GrammarGenerate, GrammarModelOutput } from "./grammar-check";
 import { markTranslationQaScanIncomplete } from "./qa-scan-progress";
 import type { QeDecide, QeVisualContext } from "./quality-decision";
 import type { QeGenerate } from "./quality-estimation";
@@ -3190,7 +3191,12 @@ describe("quality estimation", () => {
   });
 
   describe("grammar", () => {
-    const wrongArticle = { text: "3 Tabletten", suggestion: "3 Tablette", explanation: "Number." };
+    const wrongArticle: Omit<GrammarModelOutput["mistakes"][number], "id"> = {
+      kind: "grammar",
+      text: "3 Tabletten",
+      suggestion: "3 Tablette",
+      explanation: "Number.",
+    };
 
     /** Reports `mistake` in every string that has its words. */
     function grammarModel(mistake = wrongArticle) {
@@ -3342,6 +3348,127 @@ describe("quality estimation", () => {
       expect((await findingsOf(runId)).map(({ checkType }) => checkType)).toEqual(["spelling"]);
     });
 
+    describe("spelling in Japanese", () => {
+      const text = "お客様の以見を入力してください";
+      const wrongKanji = {
+        kind: "spelling" as const,
+        text: "以見",
+        suggestion: "意見",
+        explanation: "Wrong kanji.",
+      };
+
+      async function setUpJapanese(policy: Partial<QaCheckPolicy> = {}) {
+        const setUp = await setUpGrammar(policy);
+        await db
+          .update(schema.projects)
+          .set({ targetLocales: ["ja-JP"] })
+          .where(eq(schema.projects.id, setUp.project.id));
+        await db
+          .update(schema.projectTranslations)
+          .set({ targetLocale: "ja-JP", text })
+          .where(eq(schema.projectTranslations.translationKeyId, setUp.keyId("dose")));
+        // The spellchecker says that it has no dictionary for the language.
+        const skipSpelling = (runId: string) =>
+          db
+            .update(schema.translationQaRuns)
+            .set({
+              summary: sql`jsonb_set(${schema.translationQaRuns.summary}, '{skippedChecksByLocale}', '{"ja-JP":["spelling"]}')`,
+            })
+            .where(eq(schema.translationQaRuns.id, runId));
+        await skipSpelling(setUp.runId);
+        return { ...setUp, skipSpelling };
+      }
+
+      it("reports a wrong character as spelling, and no longer says it was skipped", async () => {
+        const { page, runId } = await setUpJapanese({
+          spelling: { enabled: true, severity: "error" },
+        });
+        await estimateTranslationQaQualityPage({
+          ...page,
+          generateGrammar: grammarModel(wrongKanji),
+        });
+        expect(await findingsOf(runId)).toEqual([
+          expect.objectContaining({
+            checkType: "spelling",
+            severity: "error",
+            category: "spelling",
+            origin: "ai",
+            message: "Wrong kanji. Suggestion: 意見",
+            relatedTokens: ["以見", "意見"],
+            mqmSubcategory: "spelling",
+          }),
+        ]);
+        expect((await summaryOf(runId)).skippedChecksByLocale).toEqual({});
+      });
+
+      it("closes a finding once the character is corrected, but not when the model fails", async () => {
+        const { input, page, runId, keyId, skipSpelling } = await setUpJapanese();
+        await estimateTranslationQaQualityPage({
+          ...page,
+          generateGrammar: grammarModel(wrongKanji),
+        });
+        await completeTranslationQaScan(input);
+        await db
+          .update(schema.projectTranslations)
+          .set({ text: text.replace("以見", "意見") })
+          .where(eq(schema.projectTranslations.translationKeyId, keyId("dose")));
+
+        const scan = async (generateGrammar: GrammarGenerate) => {
+          const nextRun = await startNextRun(input);
+          await skipSpelling(nextRun);
+          await estimateTranslationQaQualityPage({ ...page, runId: nextRun, generateGrammar });
+          await completeTranslationQaScan({ ...input, runId: nextRun });
+          const [finding] = await findingsOf(runId);
+          const { skippedChecksByLocale } = await summaryOf(nextRun);
+          return { status: finding!.status, skippedChecksByLocale };
+        };
+        expect(await scan(vi.fn().mockRejectedValue(new Error("model down")))).toEqual({
+          status: "open",
+          skippedChecksByLocale: { "ja-JP": ["spelling"] },
+        });
+        expect(await scan(grammarModel(wrongKanji))).toEqual({
+          status: "resolved",
+          skippedChecksByLocale: {},
+        });
+      });
+
+      it("reports nothing when the spelling check is off", async () => {
+        const { page, runId } = await setUpJapanese({
+          spelling: { enabled: false, severity: "warning" },
+        });
+        await estimateTranslationQaQualityPage({
+          ...page,
+          generateGrammar: grammarModel(wrongKanji),
+        });
+        expect(await findingsOf(runId)).toEqual([]);
+      });
+
+      it("accepts a word of the project's dictionary that the characters are part of", async () => {
+        const { organization, project, page, runId } = await setUpJapanese();
+        const [library] = await db
+          .insert(schema.spellcheckDictionaries)
+          .values({ organizationId: organization.id, name: "Names", status: "active" })
+          .returning();
+        await db.insert(schema.spellcheckDictionaryWords).values({
+          dictionaryId: library!.id,
+          locale: "ja-JP",
+          word: "客様の以見",
+          wordNormalized: "客様の以見",
+        });
+        await db.insert(schema.projectSpellcheckDictionaries).values({
+          organizationId: organization.id,
+          projectId: project.id,
+          dictionaryId: library!.id,
+          priority: 0,
+        });
+        await estimateTranslationQaQualityPage({
+          ...page,
+          generateGrammar: grammarModel(wrongKanji),
+        });
+        expect(await findingsOf(runId)).toEqual([]);
+      });
+    });
+
     it("leaves a shared mistake out of the quality estimate, and keeps its other errors", async () => {
       const { page, runId } = await setUpGrammar({
         quality_estimate: { enabled: true, severity: "error" },
@@ -3480,7 +3607,7 @@ describe("quality estimation", () => {
           source: "translation_qa_grammar",
           lineItemId: "ai.check.tokens",
           tokenUsage: usage,
-          modelId: hyperlocaliseManagedGatewayModelId,
+          modelId: hyperlocaliseProofreadingModelId,
           credentialSource: "gateway",
           projectId: project.id,
         });
