@@ -125,6 +125,7 @@ export function sampleNotifications(
     stringCount: 3,
     proposalCount: 3,
     openJobCount: 3,
+    planFeatureId: "seats",
     wordCount,
     dueAt: dueIn(days * 24),
     previousDueAt: dueIn((days - 1) * 24),

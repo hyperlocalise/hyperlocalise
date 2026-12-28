@@ -1047,9 +1047,16 @@ Requires WorkOS session authentication and `DATABASE_URL`. Reads require
 | POST | `/billing/portal` | Open the Stripe customer portal |
 | POST | `/billing/topup` | Same as portal — add AI credit in Stripe, not fake credit packs |
 | GET | `/billing/resource-usage` | Count organization-wide workspace resources |
+| GET | `/plan-limits` | What the plan allows and how much of it is used, for every member |
+| POST | `/plan-limits/requests` | Ask the admins for a bigger plan (`{"featureId":"seats"}`) |
 | POST | `/billing/resource-usage/sync` | Push local resource usage deltas to Autumn |
 
-Response: `{ resourceUsage: { seats, projects, automations, integrations } }`.
+`/plan-limits` needs no billing permission and never holds amounts of money. People in vendor teams
+can't read it. When the billing service doesn't answer it fails, so that a client shows no limit
+instead of a guessed one. A request reaches the admins' Inbox once: while one made in the last three
+days for the same thing stands, another person gets that one back.
+
+`GET /billing/resource-usage` response: `{ resourceUsage: { seats, projects, automations, integrations } }`.
 
 Counts are calculated from PostgreSQL:
 

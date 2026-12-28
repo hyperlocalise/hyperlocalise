@@ -16,6 +16,7 @@ import { stripMarkdown } from "@/lib/markdown/strip-markdown";
 import { inboxBellMessages } from "@/packages/inbox/following-updates/inbox-bell.messages";
 import {
   formatNewDueDate,
+  formatPlanRequested,
   formatSyncFailed,
   formatUrgent,
 } from "@/packages/inbox/following-updates/inbox-update-row";
@@ -203,6 +204,8 @@ export function notificationPreviewText(
       return intl.formatMessage(inboxBellMessages.aiCreditLow);
     case "ai_credit_used_up":
       return intl.formatMessage(inboxBellMessages.aiCreditUsedUp);
+    case "plan_change_requested":
+      return formatPlanRequested(notification, intl);
     case "webhook_stopped":
       return intl.formatMessage(inboxBellMessages.webhookStopped);
     case "content_sync_failed":
