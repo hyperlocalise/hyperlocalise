@@ -21,7 +21,8 @@ import {
   type ScopeView,
 } from "./harmonia-client";
 import { HARMONIA_DATABASE, IndexedDbReplica } from "./indexed-db-replica";
-import irisQueue from "./recorded-queues/iris-1.0.0-rc.2.json";
+import irisRc1Queue from "./recorded-queues/iris-1.0.0-rc.1.json";
+import irisRc2Queue from "./recorded-queues/iris-1.0.0-rc.2.json";
 import webQueue from "./recorded-queues/web-2026-12-27.json";
 import { pendingEdit } from "./replica";
 import {
@@ -1452,7 +1453,8 @@ async function storeRecordedQueue(person: typeof owner, recorded: unknown) {
 }
 
 it.each([
-  ["iris-1.0.0-rc.2", irisQueue],
+  ["iris-1.0.0-rc.1", irisRc1Queue],
+  ["iris-1.0.0-rc.2", irisRc2Queue],
   ["web-2026-12-27", webQueue],
 ])("sends the edits that %s left in the browser", async (_name, recorded) => {
   const person = { userId: "ada", organizationId: "org-1" };

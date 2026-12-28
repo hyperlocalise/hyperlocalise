@@ -4,6 +4,7 @@ go_library(
     name = "recordings",
     srcs = ["recordings.go"],
     embedsrcs = [
+        "iris-1.0.0-rc.1.binpb",
         "iris-1.0.0-rc.2.binpb",
         "web-2026-12-27.binpb",
     ],

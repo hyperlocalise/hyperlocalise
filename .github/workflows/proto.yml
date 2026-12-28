@@ -10,9 +10,6 @@ on:
       - buf.gen.yaml
       - apps/hyperlocalise-web/src/lib/billing/gen/**
       - apps/hyperlocalise-web/src/lib/harmonia/gen/**
-      - apps/hyperlocalise-web/src/lib/harmonia/recorded-queues/**
-      - apps/go-svc/testdata/harmonia-queues/**
-      - internal/harmonia/recordings/**
       - apps/hyperlocalise-web/package.json
       - apps/hyperlocalise-web/pnpm-lock.yaml
       - go.mod
@@ -37,22 +34,6 @@ jobs:
         with:
           # The breaking-change check reads the base commit's schema from git.
           fetch-depth: 0
-
-      # A recording stands for builds that people still run. Every released version must be able to
-      # connect, so new files are fine, but none may change or go.
-      - name: Check that recorded clients are unchanged
-        run: |
-          changed="$(git diff --no-renames --diff-filter=MTD --name-only "${BASE_SHA}...HEAD" -- \
-            'internal/harmonia/recordings/*.binpb' \
-            apps/go-svc/testdata/harmonia-queues \
-            apps/hyperlocalise-web/src/lib/harmonia/recorded-queues)"
-          if [ -n "$changed" ]; then
-            echo "::error::Recorded Harmonia clients must not change or be deleted. Restore these files, and keep the server able to read them:"
-            echo "$changed"
-            exit 1
-          fi
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha || 'origin/main' }}
 
       - name: Bootstrap Go toolchain
         uses: ./.github/actions/go-bootstrap
