@@ -73,6 +73,11 @@ export const excelImportSettingsSchema = z.object({
   headersFooters: z.boolean().optional(),
 });
 
+export const officeImportSettingsSchema = z.object({
+  /** Also translate the descriptions that screen readers read aloud for pictures and shapes. */
+  altText: z.boolean().optional(),
+});
+
 export const repositorySourceFileImportSettingsSchema = z.object({
   html: htmlImportSettingsSchema.default({
     excludedElements: [],
@@ -89,6 +94,8 @@ export const repositorySourceFileImportSettingsSchema = z.object({
     icuSubfilter: false,
   }),
   excel: excelImportSettingsSchema.default({ columns: {} }),
+  /** Word and PowerPoint files. */
+  office: officeImportSettingsSchema.optional(),
 });
 
 export type RepositorySourceFileImportSettings = z.infer<
@@ -97,6 +104,7 @@ export type RepositorySourceFileImportSettings = z.infer<
 export type HtmlImportSettings = z.infer<typeof htmlImportSettingsSchema>;
 export type JsonImportSettings = z.infer<typeof jsonImportSettingsSchema>;
 export type ExcelImportSettings = z.infer<typeof excelImportSettingsSchema>;
+export type OfficeImportSettings = z.infer<typeof officeImportSettingsSchema>;
 
 export function defaultRepositorySourceFileImportSettings(): RepositorySourceFileImportSettings {
   return repositorySourceFileImportSettingsSchema.parse({});
@@ -152,6 +160,25 @@ export function readsExcelHeadersFooters(
   settings: RepositorySourceFileImportSettings | null | undefined,
 ): boolean {
   return settings?.excel.headersFooters === true && /\.xlsx$/i.test(sourcePath.trim());
+}
+
+export function officeImportSettingsAreActive(settings: OfficeImportSettings | undefined): boolean {
+  return settings?.altText === true;
+}
+
+/**
+ * Whether a Word or PowerPoint file's picture descriptions are translated. go-svc then reads the
+ * file, not the sandbox, for the same reason as a workbook's page headers and footers.
+ */
+export function readsOfficeAltText(
+  sourcePath: string,
+  settings: RepositorySourceFileImportSettings | null | undefined,
+): boolean {
+  return officeImportSettingsAreActive(settings?.office) && isOfficeDocumentPath(sourcePath);
+}
+
+function isOfficeDocumentPath(sourcePath: string): boolean {
+  return /\.(?:docx|pptx)$/i.test(sourcePath.trim());
 }
 
 function excelLocaleSlug(locale: string): string {
@@ -229,11 +256,14 @@ export function importSettingsAreActive(settings: RepositorySourceFileImportSett
   return (
     htmlImportSettingsAreActive(settings.html) ||
     jsonImportSettingsAreActive(settings.json) ||
-    excelImportSettingsAreActive(settings.excel)
+    excelImportSettingsAreActive(settings.excel) ||
+    officeImportSettingsAreActive(settings.office)
   );
 }
 
-export function sourcePathImportKind(sourcePath: string): "html" | "json" | "excel" | null {
+export function sourcePathImportKind(
+  sourcePath: string,
+): "html" | "json" | "excel" | "office" | null {
   const ext = sourcePath.split(".").pop()?.toLowerCase() ?? "";
   if (ext === "html" || ext === "htm") {
     return "html";
@@ -243,6 +273,9 @@ export function sourcePathImportKind(sourcePath: string): "html" | "json" | "exc
   }
   if (ext === "xlsx" || ext === "xls") {
     return "excel";
+  }
+  if (isOfficeDocumentPath(sourcePath)) {
+    return "office";
   }
   return null;
 }

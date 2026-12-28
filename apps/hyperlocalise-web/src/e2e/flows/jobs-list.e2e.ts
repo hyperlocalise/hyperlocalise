@@ -26,6 +26,8 @@ import { jobToolbarMessages } from "@/packages/jobs/tracking-jobs/job-toolbar.me
 import { jobsPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-page-view.messages";
 import { jobsViewSwitchMessages } from "@/packages/jobs/tracking-jobs/jobs-view-switch.messages";
 import { jobsSectionMessages } from "@/packages/jobs/tracking-jobs/jobs-section.messages";
+import { jobsDownloadMessages } from "@/packages/jobs/tracking-jobs/jobs-download.messages";
+import { parseCsvRows } from "@/lib/csv/parse-csv-rows";
 import { jobListMessages } from "@/packages/jobs/tracking-jobs/job-list.messages";
 import { jobBoardMessages } from "@/packages/jobs/tracking-jobs/job-board.messages";
 import { getJobStatusMessage } from "@/packages/jobs/tracking-jobs/job-status.messages";
@@ -50,6 +52,7 @@ import {
 import { chooseStatus, searchBox, waitForListQuery } from "../helpers/jobs-list-toolbar";
 import { toggleFilter } from "../helpers/filter-menu";
 import { pickViewIcon, savedView, saveViewButton, viewForm } from "../helpers/saved-views";
+import { readPlaywrightDownload } from "../helpers/project-files";
 import { uiText } from "../helpers/ui-text";
 
 /** Time for the first jobs to arrive from go-svc after the page opens. */
@@ -345,6 +348,39 @@ describe("finding jobs on the jobs list", () => {
     const noWords = await jobCell(page, noStrings!, uiText(jobTableMessages.words));
     await noWords.getByRole("img").waitFor();
     await expect(noWords.getByText("0", { exact: true }).count()).resolves.toBe(0);
+  }, 120_000);
+
+  // @journey home.jobs.download
+  it("downloads the jobs that match the filters, with the columns that are on", async () => {
+    const page = getE2ePage();
+    await openWorkspaceJobs(page);
+    await toggleFilter(page, uiText(jobPlanFilterMessages.language), /German.*de-DE/);
+    const german = jobsWhere((job) => job.language === "de-DE");
+    await expectShownJobs(page, german);
+
+    const saved = page.waitForEvent("download");
+    await page
+      .getByRole("button", { name: uiText(jobsDownloadMessages.download), exact: true })
+      .click();
+    await page
+      .getByRole("menuitem", { name: uiText(jobsDownloadMessages.csv), exact: true })
+      .click();
+    const file = await saved;
+    expect(file.suggestedFilename()).toMatch(/^jobs-\d{4}-\d{2}-\d{2}\.csv$/);
+    const text = (await readPlaywrightDownload(file)).toString("utf8").replace(/^\uFEFF/, "");
+    const [headings, ...rows] = parseCsvRows(text);
+
+    // The file has the list's columns in their order, and a link to each job.
+    const shown = (await page.getByRole("columnheader").allTextContents())
+      .map((heading) => heading.trim())
+      .filter((heading) => headings!.includes(heading));
+    expect(headings).toEqual([...shown, uiText(jobsPageViewMessages.jobLinkHeading)]);
+    expect(rows.map(([name]) => name).sort()).toEqual(german.map((job) => job.title).sort());
+    for (const job of german) {
+      const row = rows.find(([name]) => name === job.title)!;
+      expect(row).toContain(uiText(getJobStatusMessage(job.status)));
+      expect(row.at(-1)).toMatch(new RegExp(`/jobs/${job.id}$`));
+    }
   }, 120_000);
 
   // @journey home.jobs.save

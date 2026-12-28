@@ -215,7 +215,7 @@ function WhatAiUsed({
                       <MatchScore percent={match.matchPercent} />
                     )}
                     {match.memoryName ? (
-                      <Text tagName="span" size="xsmall">
+                      <Text tagName="span" size="xsmall" breakBehavior="anywhere">
                         {match.memoryName}
                       </Text>
                     ) : null}

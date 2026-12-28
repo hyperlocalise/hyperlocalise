@@ -594,12 +594,12 @@ func ooxmlHasLetter(text string) bool {
 	return false
 }
 
-// marshalOOXMLPart regenerates the paragraphs of one part that have a
+// marshalOOXMLPart regenerates the paragraphs and alternative texts of one part that have a
 // translation different from their source text. It returns nil when nothing
 // changes, so callers can copy the part unchanged.
 func marshalOOXMLPart(content []byte, root *ooxmlNode, paragraphs []*ooxmlParagraph, partName string, values map[string]string, writeText ooxmlTextWriter) []byte {
 	renderer := newOOXMLRenderer(content, root)
-	changed := false
+	changed := applyOOXMLAltTexts(renderer, root, partName, values)
 	for _, paragraph := range paragraphs {
 		value, ok := values[ooxmlEntryKey(partName, paragraph.index)]
 		if !ok || value == "" {

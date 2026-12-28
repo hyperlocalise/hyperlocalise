@@ -656,6 +656,7 @@ go_integration_test(
         "editor-cat-max-lengths_test.go",
         "editor-cat-memory-candidates_test.go",
         "editor-cat-memory-fragments_test.go",
+        "editor-cat-memory-match_test.go",
         "editor-cat-nearby-strings_test.go",
         "editor-cat-next-untranslated_test.go",
         "editor-cat-offline-size_test.go",

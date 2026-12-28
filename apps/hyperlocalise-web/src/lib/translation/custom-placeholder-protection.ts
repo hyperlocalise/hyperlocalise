@@ -42,6 +42,11 @@ const INTERNAL_MARKUP_PATTERN = new RegExp(
   "gu",
 );
 
+const OFFICE_MARKUP_PATTERN = new RegExp(
+  `${String.fromCharCode(0x1e)}HLOXPH_[A-F0-9]+_\\d+${String.fromCharCode(0x1f)}`,
+  "gu",
+);
+
 function customPlaceholderLiterals(
   text: string,
   patterns: readonly string[] | null | undefined,
@@ -99,11 +104,27 @@ export function findJobCustomPlaceholderMismatch(input: {
   translatedText: string;
   patterns: readonly string[] | null | undefined;
   approvedText?: string | null;
+  /** Also compare the tokens that stand for formatting and objects in Word and PowerPoint text. */
+  officeMarkup?: boolean;
 }): CustomPlaceholderMismatch | null {
   if (input.approvedText != null && input.approvedText === input.translatedText) {
     return null;
   }
-  return findCustomPlaceholderMismatch(input.sourceText, input.translatedText, input.patterns);
+  return (
+    findCustomPlaceholderMismatch(input.sourceText, input.translatedText, input.patterns) ??
+    (input.officeMarkup ? findOfficeMarkupMismatch(input.sourceText, input.translatedText) : null)
+  );
+}
+
+function findOfficeMarkupMismatch(
+  sourceText: string,
+  targetText: string,
+): CustomPlaceholderMismatch | null {
+  const expected = sourceText.match(OFFICE_MARKUP_PATTERN) ?? [];
+  const actual = targetText.match(OFFICE_MARKUP_PATTERN) ?? [];
+  const missing = multisetDifference(expected, actual);
+  const extra = multisetDifference(actual, expected);
+  return missing.length === 0 && extra.length === 0 ? null : { missing, extra };
 }
 
 /** Retry feedback for an answer that broke custom placeholders. Lists tokens, not customer text. */

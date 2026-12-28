@@ -24,6 +24,22 @@ paragraphs, for example `word/document.xml#12` or `word/footer1.xml#0`. Empty
 paragraphs count toward the position, so editing one paragraph does not change
 later keys. Adding or removing paragraphs does.
 
+## Picture descriptions
+
+Pictures, shapes, charts, and tables can carry alternative text, which screen readers
+read aloud. It is copied unchanged unless the
+[`import_settings`](/cli/configuration/i18n-config) of the file mapping ask for
+it:
+
+```json
+{ "office": { "altText": true } }
+```
+
+Each description is then one entry, such as `word/document.xml#alt:3`, and an
+older title is another, such as `word/document.xml#alt:3:title`. Descriptions
+without letters and names of image files are skipped. This needs a CLI newer
+than 1.21.0.
+
 ## Formatting placeholders
 
 A paragraph is translated in the formatting that covers most of its text. Text

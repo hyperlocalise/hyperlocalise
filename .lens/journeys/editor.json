@@ -171,6 +171,11 @@
               "who": "Translator"
             },
             {
+              "id": "editor.find.memory-match",
+              "title": "Show only the strings filled from a memory match of some score",
+              "who": "Translator"
+            },
+            {
               "id": "editor.find.nearby",
               "title": "See the strings before and after each result",
               "who": "Translator"

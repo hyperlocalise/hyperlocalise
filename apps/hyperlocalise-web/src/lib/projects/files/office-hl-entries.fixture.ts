@@ -12,22 +12,26 @@
  */
 import type { ExtractTranslationFileRequest } from "@/lib/go-svc/go-svc-client.types";
 import { readDocxEntries } from "@/lib/translation/ooxml/docx-document";
+import { readPptxEntries } from "@/lib/translation/ooxml/pptx-deck";
 import { loadXlsxWorkbook, readXlsxEntries } from "@/lib/translation/xlsx/xlsx-workbook";
 
 import type { HlEntriesPayload } from "./hl-entries";
 
 /**
- * A stand-in for go-svc's extract route on a Word or Excel file in tests: the app's Office reader,
+ * A stand-in for go-svc's extract route on an Office file in tests: the app's Office reader,
  * which the OOXML goldens and the Go parser's own tests hold to the same keys, given the request's
- * locales and Excel import settings as `hl entries` is.
+ * locales and import settings as `hl entries` is.
  */
 export async function officeHlEntries(input: {
   source: Uint8Array;
   request: ExtractTranslationFileRequest;
 }): Promise<HlEntriesPayload> {
   const payload: HlEntriesPayload = {};
-  if (/\.docx$/i.test(input.request.sourcePath)) {
-    const entries = await readDocxEntries(input.source);
+  if (/\.(?:docx|pptx)$/i.test(input.request.sourcePath)) {
+    const read = /\.docx$/i.test(input.request.sourcePath) ? readDocxEntries : readPptxEntries;
+    const entries = await read(input.source, {
+      altText: input.request.importSettings?.office?.altText,
+    });
     if (!entries.ok) {
       throw new Error(`extract_failed: ${entries.error.code}`);
     }
@@ -62,5 +66,7 @@ export async function officeHlEntries(input: {
     }
     return payload;
   }
-  throw new Error(`officeHlEntries reads only .docx and .xlsx, not ${input.request.sourcePath}`);
+  throw new Error(
+    `officeHlEntries reads only .docx, .pptx and .xlsx, not ${input.request.sourcePath}`,
+  );
 }

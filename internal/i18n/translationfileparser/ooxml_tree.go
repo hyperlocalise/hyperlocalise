@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"maps"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -252,21 +253,29 @@ func escapeOOXMLText(b *bytes.Buffer, text string) {
 	}
 }
 
+type ooxmlAttributePatch struct {
+	start, end int
+	value      []byte
+}
+
 // ooxmlRenderer writes a part back out, regenerating the paragraphs in pending
 // and copying every other byte from content.
 type ooxmlRenderer struct {
-	content  []byte
-	pending  map[*ooxmlNode]func(*bytes.Buffer)
-	dirty    map[*ooxmlNode]bool
-	parentOf map[*ooxmlNode]*ooxmlNode
+	content []byte
+	pending map[*ooxmlNode]func(*bytes.Buffer)
+	// attributes are new values for attributes of a start tag, in the order they are written.
+	attributes map[*ooxmlNode][]ooxmlAttributePatch
+	dirty      map[*ooxmlNode]bool
+	parentOf   map[*ooxmlNode]*ooxmlNode
 }
 
 func newOOXMLRenderer(content []byte, root *ooxmlNode) *ooxmlRenderer {
 	r := &ooxmlRenderer{
-		content:  content,
-		pending:  map[*ooxmlNode]func(*bytes.Buffer){},
-		dirty:    map[*ooxmlNode]bool{},
-		parentOf: map[*ooxmlNode]*ooxmlNode{},
+		content:    content,
+		pending:    map[*ooxmlNode]func(*bytes.Buffer){},
+		attributes: map[*ooxmlNode][]ooxmlAttributePatch{},
+		dirty:      map[*ooxmlNode]bool{},
+		parentOf:   map[*ooxmlNode]*ooxmlNode{},
 	}
 	var index func(*ooxmlNode)
 	index = func(n *ooxmlNode) {
@@ -281,7 +290,18 @@ func newOOXMLRenderer(content []byte, root *ooxmlNode) *ooxmlRenderer {
 
 func (r *ooxmlRenderer) replace(node *ooxmlNode, write func(*bytes.Buffer)) {
 	r.pending[node] = write
-	for n := r.parentOf[node]; n != nil && !r.dirty[n]; n = r.parentOf[n] {
+	r.markDirty(r.parentOf[node])
+}
+
+// replaceAttribute writes value over the bytes from start to end of node's start tag.
+func (r *ooxmlRenderer) replaceAttribute(node *ooxmlNode, start, end int, value []byte) {
+	r.attributes[node] = append(r.attributes[node], ooxmlAttributePatch{start: start, end: end, value: value})
+	slices.SortFunc(r.attributes[node], func(a, b ooxmlAttributePatch) int { return a.start - b.start })
+	r.markDirty(node)
+}
+
+func (r *ooxmlRenderer) markDirty(node *ooxmlNode) {
+	for n := node; n != nil && !r.dirty[n]; n = r.parentOf[n] {
 		r.dirty[n] = true
 	}
 }
@@ -300,6 +320,11 @@ func (r *ooxmlRenderer) render(b *bytes.Buffer, node *ooxmlNode) {
 		return
 	}
 	pos := node.start
+	for _, patch := range r.attributes[node] {
+		b.Write(r.content[pos:patch.start])
+		b.Write(patch.value)
+		pos = patch.end
+	}
 	for _, c := range node.children {
 		b.Write(r.content[pos:c.start])
 		r.render(b, c)
