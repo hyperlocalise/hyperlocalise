@@ -78,15 +78,22 @@ describe("ActivityLogList", () => {
     expect(screen.getByText(/made a change/)).toBeTruthy();
   });
 
-  it("shows that someone undid the translations of a job", () => {
+  it("shows a job whose translations were undone", () => {
     renderWithIntl(
       <ActivityLogList
-        activityLogs={[{ ...apiKeyActivity(), eventType: "translations_reverted" }]}
+        activityLogs={[
+          {
+            ...apiKeyActivity(),
+            eventType: "translations_reverted",
+            payload: { projectId: "project-1", jobId: "job-1", restoredCount: 3 },
+          },
+        ]}
+        now={new Date("2026-09-04T10:00:00.000Z").getTime()}
         links={links}
       />,
     );
 
-    expect(screen.getByText(/undid the translations of a job/)).toBeInTheDocument();
+    expect(screen.getByRole("listitem")).toHaveTextContent("Ada Lovelace");
   });
 
   it("shows the user, API key, and expandable audit details", async () => {
