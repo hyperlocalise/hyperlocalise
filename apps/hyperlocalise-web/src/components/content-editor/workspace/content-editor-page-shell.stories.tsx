@@ -495,6 +495,38 @@ export const PictureLanguages: Story = {
   },
 };
 
+/** F gives the picture the room of the other panels, H shows it alone, and both lead back. */
+export const PictureWideView: Story = {
+  ...PictureLanguages,
+  play: async ({ canvas }) => {
+    const languages = await canvas.findByRole("list", { name: "Languages" });
+    // The preview covers the other panels, so what is on the screen in their place tells.
+    const { left, top, width, height } = canvas
+      .getByRole("tab", { name: "Edit string" })
+      .getBoundingClientRect();
+    const isEditStringCovered = () =>
+      !document
+        .elementFromPoint(left + width / 2, top + height / 2)
+        ?.closest('[role="tab"]')
+        ?.textContent?.includes("Edit string");
+    await expect(isEditStringCovered()).toBe(false);
+
+    await userEvent.keyboard("f");
+    await waitFor(() => expect(isEditStringCovered()).toBe(true));
+    await expect(canvas.getByRole("button", { name: "Wide view" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    // The same elements stay, so a video would keep playing.
+    await expect(languages).toBeVisible();
+
+    await userEvent.keyboard("h");
+    await waitFor(() => expect(languages).not.toBeVisible());
+    await userEvent.click(canvas.getByRole("button", { name: /^Show panels/ }));
+    await waitFor(() => expect(languages).toBeVisible());
+  },
+};
+
 /**
  * Every filter is in the one Filter menu, and those that are on stay in a row above the
  * strings. The project's server narrows the list, so here the strings stay the same.

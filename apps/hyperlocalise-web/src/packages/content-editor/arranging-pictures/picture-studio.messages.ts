@@ -40,4 +40,19 @@ export const pictureStudioMessages = defineMessages({
     id: "8UfrCsa+8+",
     description: "Accessible name of the button that makes the whole picture fit its place again",
   },
+  wide: {
+    defaultMessage: "Wide view",
+    id: "rlIYf5BtnC",
+    description: "Button that gives a picture as much room as possible, with its panels floating",
+  },
+  onlyPicture: {
+    defaultMessage: "Only the picture",
+    id: "FLg0y8jSvS",
+    description: "Button that hides everything around a picture",
+  },
+  showPanels: {
+    defaultMessage: "Show panels",
+    id: "T8yFa8pf38",
+    description: "Button that shows the panels around a picture again",
+  },
 });
