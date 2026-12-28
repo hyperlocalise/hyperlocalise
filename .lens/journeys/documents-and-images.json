@@ -224,6 +224,12 @@
               "title": "Give the picture the whole window with one key",
               "who": "Translator",
               "missing": "No test yet."
+            },
+            {
+              "id": "document.image.ask",
+              "title": "Ask the agent to change the words of an image or video, and keep or undo each one",
+              "who": "Translator",
+              "missing": "No test yet."
             }
           ]
         },

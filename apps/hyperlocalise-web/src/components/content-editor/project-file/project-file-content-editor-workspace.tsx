@@ -134,7 +134,9 @@ import {
   type QaCheckPolicy,
 } from "@/packages/qa/setting-checks/qa-policy";
 import { applyEditorQaPolicy } from "@/lib/qa/editor-qa-policy";
+import type { ContentEditorWorkspaceServices } from "@/components/content-editor/shared/dependencies";
 import { fetchEditorGrammarChecks, type GrammarAnswerCache } from "./content-editor-grammar-checks";
+import { uneditedMatchFormatCheck } from "./content-editor-unedited-match";
 import {
   mergeLiveAndScanFormatChecks,
   withoutAcceptedSpelling,
@@ -1530,6 +1532,14 @@ export function ProjectFileContentEditorWorkspace({
         signal: options?.signal,
       }),
     [acceptsWord, grammarAnswers, intl, organizationSlug, projectId, qaPolicy],
+  );
+
+  const checkUneditedMatch = useCallback<
+    NonNullable<ContentEditorWorkspaceServices["checkUneditedMatch"]>
+  >(
+    (segment, value, matches, savedOrigin) =>
+      uneditedMatchFormatCheck({ segment, value, matches, savedOrigin, policy: qaPolicy }),
+    [qaPolicy],
   );
 
   const { getScanChecks, runQaChecks } = useCatScanFindings({
@@ -3421,6 +3431,14 @@ export function ProjectFileContentEditorWorkspace({
                                                 ).enabled &&
                                                 !taskScoped
                                                   ? runGuidelineExplain
+                                                  : undefined,
+                                              checkUneditedMatch:
+                                                isNativeProject &&
+                                                qaCheckLevelForLocale(
+                                                  qaPolicy.unedited_match,
+                                                  targetLocale,
+                                                ).enabled
+                                                  ? checkUneditedMatch
                                                   : undefined,
                                               runGrammarCheck:
                                                 isNativeProject &&
