@@ -36,6 +36,7 @@ import {
 
 export function DestinationTextField({
   label,
+  optional,
   help,
   error,
   value,
@@ -44,6 +45,7 @@ export function DestinationTextField({
   onChange,
 }: {
   label: MessageDescriptor;
+  optional?: boolean;
   help?: MessageDescriptor;
   error?: MessageDescriptor;
   value: string;
@@ -54,7 +56,7 @@ export function DestinationTextField({
   const id = useId();
   return (
     <Field density="compact" invalid={Boolean(error)}>
-      <FieldLabel htmlFor={id}>
+      <FieldLabel htmlFor={id} optional={optional}>
         <FormattedMessage {...label} />
       </FieldLabel>
       <Input

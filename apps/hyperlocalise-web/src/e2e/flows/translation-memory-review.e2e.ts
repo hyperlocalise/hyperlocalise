@@ -97,7 +97,7 @@ import { pickViewIcon, savedView, saveViewButton, viewForm } from "../helpers/sa
 import { selectAllRows, selectionBar } from "../helpers/selection-bar";
 import { chooseProperty } from "../helpers/property-menu";
 import { deleteDialog } from "../helpers/delete-dialog";
-import { uiText } from "../helpers/ui-text";
+import { optionalName, uiText } from "../helpers/ui-text";
 import { enableWorkspaceFlag } from "../helpers/workspace-flags";
 
 const pageMessages = {
@@ -326,7 +326,9 @@ describe("translation memory entries", () => {
       await dialog
         .getByText(uiText(placeholderMessages.allMatch, { count: 1 }), { exact: true })
         .waitFor({ state: "visible" });
-      await textField(dialog, uiText(addMemoryEntryDialogMessages.keyLabel)).fill("home.greeting");
+      await textField(dialog, optionalName(addMemoryEntryDialogMessages.keyLabel)).fill(
+        "home.greeting",
+      );
       await dialog.getByRole("combobox", { name: uiText(stateMessages.label) }).click();
       await page
         .getByRole("option", { name: uiText(listMessages.reviewPending), exact: true })

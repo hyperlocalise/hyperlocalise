@@ -192,7 +192,7 @@ export function AddMemoryEntryDialog({
             />
           </ViewOnlyFields>
         </OptionRow>
-        <OptionRow label={keyLabel} help={<FormattedMessage {...messages.keyHint} />}>
+        <OptionRow label={keyLabel} optional help={<FormattedMessage {...messages.keyHint} />}>
           <OptionInput
             label={keyLabel}
             icon={<KeyIcon />}

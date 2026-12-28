@@ -12,6 +12,7 @@
  */
 import { createIntl, type MessageDescriptor } from "react-intl";
 
+import { optionalMarkMessages } from "@/components/ui/optional-mark.messages";
 import { getAppMessages } from "@/lib/app-i18n/intl";
 import { DEFAULT_APP_LOCALE, type AppLocale } from "@/lib/app-i18n/locales";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
@@ -37,6 +38,11 @@ export function uiText(
       throw error;
     },
   }).formatMessage(message, values);
+}
+
+/** The whole name of a field that is marked Optional. */
+export function optionalName(message: MessageDescriptor) {
+  return `${uiText(message)} ${uiText(optionalMarkMessages.optional)}`;
 }
 
 /** A language's name as the app shows it, such as "French (France)". */

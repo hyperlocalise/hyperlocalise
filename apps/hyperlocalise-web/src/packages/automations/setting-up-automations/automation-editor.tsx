@@ -1322,6 +1322,7 @@ export function AutomationEditor({
 
           <EditorSection
             title={intl.formatMessage(automationEditorMessages.agentInstructionsSection)}
+            optional={form.skillIds.length > 0}
             unsaved={unsaved.has("instructions")}
             titleAside={
               <SuggestionChips

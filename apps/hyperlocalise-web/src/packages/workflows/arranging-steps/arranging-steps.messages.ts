@@ -239,8 +239,8 @@ export const arrangingStepsMessages = defineMessages({
     description: "Screen reader name of an optional data output of a workflow step",
   },
   optionalType: {
-    defaultMessage: "{type} (optional)",
-    id: "zSS1ZXjmSU",
+    defaultMessage: "{type}, optional",
+    id: "d8D9Lk3tsJ",
     description: "Type of an optional input or output of a workflow step, in its tooltip",
   },
   mergeInput: {

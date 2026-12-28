@@ -51,8 +51,8 @@ export const glossaryProposalsMessages = defineMessages({
     description: "Label of the optional note when proposing a term",
   },
   whyPlaceholder: {
-    defaultMessage: "Optional. Where you saw it, or what it means.",
-    id: "+PRWiZUmjK",
+    defaultMessage: "Where you saw it, or what it means.",
+    id: "xFBjnoIJB5",
     description: "Placeholder of the optional note when proposing a term",
   },
   submit: {
@@ -209,11 +209,6 @@ export const glossaryProposalsMessages = defineMessages({
     defaultMessage: "Note",
     id: "dO0mLLcBs1",
     description: "Label of the optional note when rejecting a term",
-  },
-  rejectNotePlaceholder: {
-    defaultMessage: "Optional",
-    id: "52Vw09/VhE",
-    description: "Placeholder of the optional note when rejecting a term",
   },
   approved: {
     defaultMessage: "{count, plural, one {Term approved} other {# terms approved}}",

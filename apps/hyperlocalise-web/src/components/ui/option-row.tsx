@@ -38,6 +38,7 @@ import {
 import { SwitchValue } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useViewOnly, ViewOnlyValue } from "@/components/ui/view-only-fields";
+import { OptionalMark } from "@/components/ui/optional-mark";
 import { UnsavedMark } from "@/components/ui/unsaved-mark";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { useRequired } from "@/components/ui/use-form-mistakes";
@@ -51,6 +52,7 @@ export function OptionRow({
   label,
   help,
   error,
+  optional = false,
   unsaved = false,
   children,
 }: {
@@ -59,6 +61,8 @@ export function OptionRow({
   help?: ReactNode;
   /** What is wrong with the value, in red below it. */
   error?: ReactNode;
+  /** Says "Optional" after the name, for a value that people can leave empty. */
+  optional?: boolean;
   /** Says "Not saved" after the value, for one that was changed in a `SaveForm`. */
   unsaved?: boolean;
   /**
@@ -76,6 +80,12 @@ export function OptionRow({
     >
       <span id={labelId} className="pt-1 text-muted-foreground">
         {label}
+        {optional ? (
+          <>
+            {" "}
+            <OptionalMark />
+          </>
+        ) : null}
       </span>
       <div className="min-w-0">
         {/* A value has 8px of its own, which this takes back. */}

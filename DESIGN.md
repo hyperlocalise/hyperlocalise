@@ -563,6 +563,13 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Example: the Wrong and Refused stories in [`text-setting.stories.tsx`](apps/hyperlocalise-web/src/components/settings/text-setting.stories.tsx), and Fields To Fix in [`form-dialog.stories.tsx`](apps/hyperlocalise-web/src/components/ui/form-dialog.stories.tsx).
   <!-- 2026-12-28: same request, shown in a mock-up before the "ok" -->
 
+- **A field that can stay empty says "Optional" in grey after its name. Nothing marks the fields that are needed: no red star, no "(required)".** The word is not in the name, the help or the placeholder. Where every field can stay empty, none says so.
+  Use `optional` on [`FieldLabel`](apps/hyperlocalise-web/src/components/ui/field.tsx), [`Label`](apps/hyperlocalise-web/src/components/ui/label.tsx) or [`OptionRow`](apps/hyperlocalise-web/src/components/ui/option-row.tsx). It is part of the name, so screen readers say it too.
+  Why: most fields are needed, so a star on each says little, and red is for mistakes. A word in brackets had a different look in every form.
+  Lint: `hyperlocalise/one-optional-mark`.
+  Example: the Optional story in [`field.stories.tsx`](apps/hyperlocalise-web/src/components/ui/field.stories.tsx).
+  <!-- 2026-12-28: same request, shown in a mock-up before the "ok" (HL-2640) -->
+
 - **A dialog asks before it closes when people typed something in it: "Discard your changes?", with Keep editing and Discard. A dialog with nothing new in it closes at once.** A search is not something to lose.
   `FormDialog` notices typed text by itself. Tell it with `hasChanges` when people choose more than they type, and give it `false` when closing loses nothing.
   Why: Escape and a click beside the dialog are easy to hit by accident, and what was typed can't be brought back.

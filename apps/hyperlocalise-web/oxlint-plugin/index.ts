@@ -50,6 +50,7 @@ import oneChangedText from "./rules/one-changed-text.ts";
 import oneChoiceControl from "./rules/one-choice-control.ts";
 import oneDateLook from "./rules/one-date-look.ts";
 import oneNothingFound from "./rules/one-nothing-found.ts";
+import oneOptionalMark from "./rules/one-optional-mark.ts";
 import oneSearchMark from "./rules/one-search-mark.ts";
 import iconSize from "./rules/icon-size.ts";
 import oneIconPerMeaning from "./rules/one-icon-per-meaning.ts";
@@ -108,6 +109,7 @@ export default definePlugin({
     "one-choice-control": oneChoiceControl,
     "one-date-look": oneDateLook,
     "one-nothing-found": oneNothingFound,
+    "one-optional-mark": oneOptionalMark,
     "one-search-mark": oneSearchMark,
     "icon-size": iconSize,
     "one-icon-per-meaning": oneIconPerMeaning,

@@ -159,6 +159,7 @@ function VisitorDialog({
       </OptionRow>
       <OptionRow
         label={<FormattedMessage {...messages.visitorLocaleLabel} />}
+        optional
         help={<FormattedMessage {...messages.visitorLocaleHint} />}
       >
         <OptionInput

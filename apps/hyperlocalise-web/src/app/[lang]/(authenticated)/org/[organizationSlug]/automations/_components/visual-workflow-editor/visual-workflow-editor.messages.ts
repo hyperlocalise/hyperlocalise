@@ -73,11 +73,6 @@ export const visualWorkflowEditorMessages = defineMessages({
     id: "a1/Cklodwn",
     description: "Label for GitHub installation repository id on trigger node",
   },
-  sourceUploadProjectId: {
-    defaultMessage: "Project ID (optional)",
-    id: "ImtoSoLxJY",
-    description: "Optional project filter for source upload trigger",
-  },
   publishFailed: {
     defaultMessage: "Couldn't publish the workflow",
     id: "jjhpc3qm/4",

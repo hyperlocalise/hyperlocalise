@@ -73,8 +73,8 @@ export const taskAnswerMessages = defineMessages({
     description: "Text of the dialog for declining or giving back a job: what happens next",
   },
   reasonLabel: {
-    defaultMessage: "Reason (optional)",
-    id: "P9fMb+dbc7",
+    defaultMessage: "Reason",
+    id: "ido8Q+Hjs3",
     description: "Label of the text field for why the reader declines a job",
   },
   reasonPlaceholder: {

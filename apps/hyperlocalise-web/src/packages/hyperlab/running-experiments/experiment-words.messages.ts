@@ -105,8 +105,8 @@ export const experimentWordsMessages = defineMessages({
     description: "Button that gives every version the same share",
   },
   variantAudienceHint: {
-    defaultMessage: "Optional. Use this when each version should reach a different group.",
-    id: "3+7H4nfe8E",
+    defaultMessage: "Use this when each version should reach a different group.",
+    id: "oEZAP+WmrV",
     description: "Hint for variant-level audience",
   },
   allocated: {
