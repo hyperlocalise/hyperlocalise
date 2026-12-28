@@ -173,7 +173,7 @@ export function ContentEditorEditGlossaryTermDialog({
         }
         submitIcon={<FloppyDiskIcon data-icon="inline-start" />}
         submitLabel={<FormattedMessage {...messages.save} />}
-        submitDisabled={!patch || isEmpty}
+        submitDisabled={!patch && !isEmpty}
         pending={save.isPending}
         onSubmit={() => {
           if (patch) save.start(patch);
@@ -204,7 +204,7 @@ export function ContentEditorEditGlossaryTermDialog({
               lang={contentLang(shownTerm.locale)}
               dir={localeDirection(shownTerm.locale)}
               value={draft.term}
-              error={isEmpty ? intl.formatMessage(messages.termRequired) : undefined}
+              required={intl.formatMessage(messages.termRequired)}
               disabled={save.isPending}
               maxLength={1000}
               onValueChange={(term) => setDraft({ ...draft, term })}

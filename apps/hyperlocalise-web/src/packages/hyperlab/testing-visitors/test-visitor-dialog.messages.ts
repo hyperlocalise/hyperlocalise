@@ -170,4 +170,9 @@ export const testVisitorDialogMessages = defineMessages({
     id: "7dcvMCu/dD",
     description: "Where the content is loaded from when it is not the hosted location",
   },
+  visitorIdRequired: {
+    defaultMessage: "Enter a visitor ID.",
+    id: "fUexTy7JDQ",
+    description: "Error when an experiment is tested without a visitor ID",
+  },
 });

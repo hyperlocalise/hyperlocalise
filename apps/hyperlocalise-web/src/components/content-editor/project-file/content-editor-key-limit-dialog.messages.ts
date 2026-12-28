@@ -57,4 +57,9 @@ export const contentEditorKeyLimitDialogMessages = defineMessages({
     id: "AwvCrlmPvj",
     description: "Error when saving one character limit on the ticked strings fails",
   },
+  limitRequired: {
+    defaultMessage: "Enter how many characters the text may have.",
+    id: "zc/Pbrf2TN",
+    description: "Error when a length limit is saved without a number",
+  },
 });

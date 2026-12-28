@@ -142,4 +142,9 @@ export const keywordRanksMessages = defineMessages({
     id: "tTEZCIaoo8",
     description: "Rank tracking result measured in mobile search",
   },
+  addRequired: {
+    defaultMessage: "Enter at least one keyword.",
+    id: "HXkQtG2Zcm",
+    description: "Error when the Add keywords dialog is sent empty",
+  },
 });

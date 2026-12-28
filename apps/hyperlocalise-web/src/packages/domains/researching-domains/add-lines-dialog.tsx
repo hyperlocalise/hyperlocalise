@@ -28,6 +28,7 @@ export function AddLinesDialog({
   label,
   placeholder,
   submitLabel,
+  required,
   countLabel,
   pending = false,
   failure,
@@ -40,6 +41,8 @@ export function AddLinesDialog({
   label: string;
   placeholder: string;
   submitLabel: string;
+  /** What to enter, such as "Enter at least one keyword." */
+  required: string;
   /** Says beside the button how many there are, such as "12 keywords". */
   countLabel: (count: number) => string;
   pending?: boolean;
@@ -79,7 +82,6 @@ export function AddLinesDialog({
       note={count > 0 ? countLabel(count) : null}
       submitIcon={<PlusIcon data-icon="inline-start" />}
       submitLabel={submitLabel}
-      submitDisabled={count === 0}
       pending={pending}
       onSubmit={() => void submit()}
     >
@@ -98,6 +100,7 @@ export function AddLinesDialog({
         label={label}
         placeholder={placeholder}
         value={value}
+        required={required}
         disabled={pending}
         onValueChange={setValue}
       />

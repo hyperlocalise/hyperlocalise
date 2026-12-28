@@ -84,12 +84,12 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Nobody is chosen yet, and the footer says what is missing. */
+/** Nobody is chosen yet, and Save says so. */
 export const Empty: Story = {
   play: async () => {
     const dialog = within(await screen.findByRole("dialog"));
-    await expect(await dialog.findByText("Add a person or team first.")).toBeInTheDocument();
-    await expect(dialog.getByRole("button", { name: "Save" })).toBeDisabled();
+    await userEvent.click(dialog.getByRole("button", { name: "Save" }));
+    await expect(await dialog.findByText("Add at least one person or team.")).toBeInTheDocument();
   },
 };
 
@@ -124,6 +124,7 @@ export const NarrowedToReviewers: Story = {
     await userEvent.click(await screen.findByRole("menuitemcheckbox", { name: "Reviewer" }));
     await userEvent.keyboard("{Escape}");
     await userEvent.type(dialog.getByRole("textbox", { name: "Remind after hours" }), "1.5");
+    await userEvent.tab();
     await expect(dialog.getByText("Enter a whole number from 1 to 720")).toBeInTheDocument();
     await userEvent.clear(dialog.getByRole("textbox", { name: "Remind after hours" }));
     await userEvent.click(dialog.getByRole("button", { name: "Save" }));

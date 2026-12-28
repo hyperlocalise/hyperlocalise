@@ -105,12 +105,15 @@ describe("ContentEditorKeyTaskDialog", () => {
     renderDialog();
 
     const create = screen.getByRole("button", { name: "Create job" });
-    expect(create).toBeDisabled();
+    await user.click(create);
+    expect(screen.getByText("Enter a title.")).toBeInTheDocument();
+    expect(screen.getByLabelText("Title")).toHaveFocus();
     await user.type(screen.getByLabelText("Title"), "Release 7");
-    expect(create).toBeEnabled();
+    expect(screen.queryByText("Enter a title.")).toBeNull();
     await toggle(user, "Target languages", [FRENCH, GERMAN]);
+    await user.click(create);
     expect(screen.getByText("Choose at least one target language.")).toBeInTheDocument();
-    expect(create).toBeDisabled();
+    expect(createJob).not.toHaveBeenCalled();
   });
 
   it("warns about a due date that has passed, and still creates the task", async () => {
@@ -179,7 +182,9 @@ describe("ContentEditorKeyTaskDialog", () => {
     await chooseAiTranslation(user);
     const translate = screen.getByRole("button", { name: "Translate" });
     await toggle(user, "Target languages", [GERMAN]);
-    expect(translate).toBeDisabled();
+    await user.click(translate);
+    expect(screen.getByText("Choose at least one target language.")).toBeInTheDocument();
+    expect(createJob).not.toHaveBeenCalled();
     await toggle(user, "Target languages", [FRENCH]);
     await user.click(screen.getByRole("combobox", { name: "Translations" }));
     await user.click(await screen.findByRole("option", { name: "Missing and not approved yet" }));
