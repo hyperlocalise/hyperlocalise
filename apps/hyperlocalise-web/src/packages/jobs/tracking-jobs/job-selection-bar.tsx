@@ -19,21 +19,12 @@ import {
   MinusIcon,
   ProhibitIcon,
   TrashIcon,
+  UserCircleDashedIcon,
   UserCircleIcon,
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { JobsIcon, UrgentIcon } from "@/components/ui/app-icons";
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandItems,
-  CommandList,
-  CommandSeparator,
-} from "@/components/ui/command";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DeleteDialog, DeleteDialogAffected } from "@/components/ui/delete-dialog";
@@ -46,15 +37,16 @@ import {
 import { LanguageList } from "@/components/ui/language";
 import { Label } from "@/components/ui/label";
 import { Box } from "@/components/ui/layout/box";
-import { Text } from "@/components/ui/typography";
 import { OperationProgress, type OperationProgressProps } from "@/components/ui/operation-progress";
-import { PersonAvatar } from "@/components/ui/person-avatar";
+import { PropertyMenu } from "@/components/ui/property-menu";
 import { SelectionBar, SelectionBarAction } from "@/components/ui/selection-bar";
+import { Text } from "@/components/ui/typography";
 import type { SelectionResultState } from "@/components/ui/selection-result";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
-import type { AvailabilityPeriod } from "@/packages/workspace/sharing-availability/availability";
-import { AvailabilityBadge } from "@/packages/workspace/sharing-availability/availability-badge";
+import { choosingPeopleMessages } from "@/packages/workspace/choosing-people/choosing-people.messages";
+import { peopleGroups } from "@/packages/workspace/choosing-people/people-options";
+import type { PersonChoice } from "@/packages/workspace/choosing-people/person-choice";
 
 import { JobDueDateForm } from "./job-due-date-form";
 import { jobSelectionBarMessages as messages } from "./job-selection-bar.messages";
@@ -84,15 +76,6 @@ export type SelectedJob = {
   dismissable?: boolean;
 };
 
-/** Someone a job can be given to. */
-export type JobSelectionPerson = {
-  id: string;
-  name: string;
-  email: string;
-  /** When they are away or have time, now or soon. */
-  availability?: readonly AvailabilityPeriod[];
-};
-
 /**
  * The bar shown under the jobs list while jobs are selected: assign them, set their due date or
  * urgency, cancel or delete them. Cancelling and deleting ask first.
@@ -120,7 +103,7 @@ export function JobSelectionBar({
   /** The selected jobs the list shows. */
   jobs: readonly SelectedJob[];
   people: {
-    list: readonly JobSelectionPerson[];
+    list: readonly PersonChoice[];
     isLoading: boolean;
     error?: string;
     /** Called when the list of people opens or closes, so they load only when needed. */
@@ -152,7 +135,6 @@ export function JobSelectionBar({
   const intl = useIntl();
   // What the questions are about: the selected jobs, or the one whose menu asked.
   const asked = question ?? { count, jobs };
-  const [assignOpen, setAssignOpen] = useState(false);
   const [dueOpen, setDueOpen] = useState(false);
   // Cancel also cancels every unfinished task that comes after each selected job.
   const [cancelLaterSteps, setCancelLaterSteps] = useState(false);
@@ -162,15 +144,8 @@ export function JobSelectionBar({
   const isPending = run !== null;
   const pendingCount = run?.count ?? count;
 
-  const openAssign = (open: boolean) => {
-    setAssignOpen(open);
-    people.onOpenChange?.(open);
-  };
-
-  const assign = (assigneeId: string | null) => {
-    openAssign(false);
+  const assign = (assigneeId: string | null) =>
     onAction({ action: "update", changes: { assigneeId } });
-  };
 
   const setDueAt = (dueAt: string | null) => {
     setDueOpen(false);
@@ -203,75 +178,41 @@ export function JobSelectionBar({
             : null
         }
       >
-        <Popover open={assignOpen} onOpenChange={openAssign}>
-          <PopoverTrigger render={<SelectionBarAction icon={<UserCircleIcon />} opensMenu />}>
-            <FormattedMessage {...messages.assign} />
-          </PopoverTrigger>
-          <PopoverContent align="end" padding="0" sideOffset={4}>
-            <Command>
-              <CommandInput placeholder={intl.formatMessage(messages.searchMembers)} />
-              <CommandList>
-                <CommandGroup>
-                  <CommandItem value="__unassign__" onSelect={() => assign(null)}>
-                    <FormattedMessage {...messages.unassign} />
-                  </CommandItem>
-                </CommandGroup>
-                {people.list.length > 0 ? <CommandSeparator /> : null}
-                <CommandGroup heading={intl.formatMessage(messages.membersGroup)}>
-                  <CommandItems
-                    items={people.list}
-                    search={(member) => ({
-                      label: member.name,
-                      keywords: [member.email],
-                    })}
-                  >
-                    {(member) => (
-                      <CommandItem
-                        key={member.id}
-                        value={member.id}
-                        onSelect={() => assign(member.id)}
-                      >
-                        <PersonAvatar userId={member.id} name={member.name} size="xs" />
-                        <Text
-                          tagName="span"
-                          minWidth="0"
-                          flexSize="grow"
-                          lineClamp={1}
-                          size="inherit"
-                        >
-                          <Text tagName="span" display="block" lineClamp={1} size="inherit">
-                            {member.name}
-                          </Text>
-                          {member.name !== member.email ? (
-                            <Text
-                              tagName="span"
-                              display="block"
-                              lineClamp={1}
-                              size="xsmall"
-                              tone="subtle"
-                            >
-                              {member.email}
-                            </Text>
-                          ) : null}
-                          <AvailabilityBadge periods={member.availability} />
-                        </Text>
-                      </CommandItem>
-                    )}
-                  </CommandItems>
-                </CommandGroup>
-              </CommandList>
-              <CommandEmpty>
-                {people.isLoading ? (
-                  <FormattedMessage {...messages.membersLoading} />
-                ) : people.error ? (
-                  people.error
-                ) : (
-                  <FormattedMessage {...messages.membersEmpty} />
-                )}
-              </CommandEmpty>
-            </Command>
-          </PopoverContent>
-        </Popover>
+        <PropertyMenu
+          name={intl.formatMessage(messages.assign)}
+          value={null}
+          empty
+          trigger={
+            <SelectionBarAction icon={<UserCircleIcon />} opensMenu>
+              <FormattedMessage {...messages.assign} />
+            </SelectionBarAction>
+          }
+          align="end"
+          width="xl"
+          searchPlaceholder={intl.formatMessage(choosingPeopleMessages.search)}
+          firstNumber={0}
+          loading={people.isLoading}
+          error={people.error}
+          onOpenChange={people.onOpenChange}
+          groups={[
+            {
+              id: "nobody",
+              options: [
+                {
+                  value: "__unassign__",
+                  label: intl.formatMessage(messages.unassign),
+                  icon: <UserCircleDashedIcon className="size-5 text-subtle-foreground" />,
+                  onSelect: () => assign(null),
+                },
+              ],
+            },
+            ...peopleGroups(intl, {
+              people: people.list,
+              locales: [...new Set(jobs.flatMap(({ locales }) => locales))],
+              onSelect: assign,
+            }),
+          ]}
+        />
 
         <Popover open={dueOpen} onOpenChange={setDueOpen}>
           <PopoverTrigger render={<SelectionBarAction icon={<CalendarBlankIcon />} opensMenu />}>

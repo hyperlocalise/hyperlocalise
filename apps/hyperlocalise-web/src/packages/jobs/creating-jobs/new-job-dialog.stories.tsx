@@ -85,7 +85,7 @@ const meta = {
       isLoading: false,
       onRetry: fn(),
     },
-    people: { options: people, reviewers: people, isLoading: false, loadError: null },
+    people: { options: people, reviewTeams: [], isLoading: false, loadError: null },
     agentAvailable: true,
     canSplitByWords: false,
     plan: {

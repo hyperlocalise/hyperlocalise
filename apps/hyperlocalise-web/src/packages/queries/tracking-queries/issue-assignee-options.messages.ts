@@ -1,5 +1,3 @@
-"use client";
-
 /*
  * Copyright (c) 2026 Hyperlocalise Pty Ltd
  *
@@ -14,10 +12,10 @@
  */
 import { defineMessages } from "react-intl";
 
-export const peopleMenuMessages = defineMessages({
-  search: {
-    defaultMessage: "Search people",
-    id: "NQsV/zslub",
-    description: "Search field above a list of people to choose from, by name or email address",
+export const issueAssigneeOptionsMessages = defineMessages({
+  agentFindsContext: {
+    defaultMessage: "Finds context",
+    id: "FLYEnYCDoL",
+    description: "Under the AI agent's name in the list of people: what it does when it is chosen",
   },
 });

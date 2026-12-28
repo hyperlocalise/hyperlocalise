@@ -76,6 +76,7 @@ export function WorkspaceIssueGroupedList<T extends IssueGroupedListItem>({
           organizationSlug={organizationSlug}
           projectId={issue.projectId}
           issueId={issue.id}
+          targetLocale={issue.targetLocale}
           assigneeUserId={issue.assigneeUserId}
           assigneeLabel={issue.assignee}
           disabled={disabled}
