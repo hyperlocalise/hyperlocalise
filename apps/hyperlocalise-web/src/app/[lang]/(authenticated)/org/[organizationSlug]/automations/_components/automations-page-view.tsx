@@ -114,8 +114,8 @@ export function AutomationsPageView({
   autoReview,
   autoReviewLoading = false,
   autoReviewError,
-  autoReviewSaving = false,
   onSaveAutoReview,
+  onAutoReviewDirtyChange,
   renderSavedViews,
   renderAutomationLink = defaultRenderAutomationLink,
   renderActionLink = defaultRenderActionLink,
@@ -138,8 +138,9 @@ export function AutomationsPageView({
   autoReview?: GithubAutoReviewSettings | null;
   autoReviewLoading?: boolean;
   autoReviewError?: unknown;
-  autoReviewSaving?: boolean;
-  onSaveAutoReview?: (input: GithubAutoReviewChange) => Promise<void>;
+  onSaveAutoReview: (input: GithubAutoReviewChange) => Promise<void>;
+  /** Whether an Auto-review prompt is typed and not saved. */
+  onAutoReviewDirtyChange?: (isDirty: boolean) => void;
   /** The person's saved views, above the list and its filters. */
   renderSavedViews?: (list: {
     filters: AutomationFilters;
@@ -220,8 +221,8 @@ export function AutomationsPageView({
           settings={autoReview}
           isLoading={autoReviewLoading}
           error={autoReviewError}
-          isSaving={autoReviewSaving}
           onSave={onSaveAutoReview}
+          onDirtyChange={onAutoReviewDirtyChange}
         />
       )}
 
