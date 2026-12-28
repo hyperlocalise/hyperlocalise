@@ -21,6 +21,7 @@ import { WorkspaceListHeader } from "@/components/workspace-list-header";
 import { TableColumnsMenu } from "@/components/ui/table-columns-menu";
 import { useTableLayout } from "@/components/ui/use-table-layout";
 import { PageShell } from "@/components/ui/page-shell";
+import { NothingFound } from "@/components/ui/nothing-found";
 import type {
   DictionaryCreateForm,
   DictionaryLinkRenderer,
@@ -137,12 +138,14 @@ export function DictionariesPageView({
           emptyTitle={intl.formatMessage(dictionariesPageViewMessages.emptyTitle)}
           emptyDescription={intl.formatMessage(dictionariesPageViewMessages.emptyDescription)}
           noResults={
-            searchQuery.trim()
-              ? {
-                  title: intl.formatMessage(dictionariesPageViewMessages.noFilterMatches),
-                  description: intl.formatMessage(dictionariesPageViewMessages.noResultsHelp),
-                }
-              : undefined
+            searchQuery.trim() ? (
+              <NothingFound
+                things="dictionaries"
+                size="compact"
+                query={searchQuery}
+                onClearSearch={() => onSearchQueryChange("")}
+              />
+            ) : undefined
           }
           count={totalCount ?? dictionaries.length}
           hasMore={hasNextPage}

@@ -227,7 +227,7 @@ describe("GuidelineDocumentsSection", () => {
     expect(within(table).getAllByRole("row")).toHaveLength(2);
     expect(within(table).getByRole("link", { name: "Scanned glossary" })).toBeInTheDocument();
     await user.type(search, " none");
-    expect(within(table).getByText("No guidelines match your search")).toBeInTheDocument();
+    expect(within(table).getByText("No guidelines match “scanned none”")).toBeInTheDocument();
   });
 
   it.each(["file_missing", "processing_stalled"])(

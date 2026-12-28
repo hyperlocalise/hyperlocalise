@@ -124,7 +124,7 @@ export const NoMatch: Story = {
   play: async ({ canvas }) => {
     const search = canvas.getByRole("searchbox", { name: "Search integrations" });
     await userEvent.type(search, "fax");
-    const empty = within((await canvas.findByText(/No integration matches/)).closest("main")!);
+    const empty = within((await canvas.findByText("No integrations match “fax”")).closest("main")!);
     // The field has a button with the same name.
     await userEvent.click(empty.getAllByRole("button", { name: "Clear search" }).at(-1)!);
     await waitFor(() => expect(canvas.getByText("Slack")).toBeVisible());

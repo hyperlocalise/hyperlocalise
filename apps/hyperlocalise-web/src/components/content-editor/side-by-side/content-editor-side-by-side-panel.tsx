@@ -134,7 +134,8 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
   queueFilter = "all",
   queueFilterQualifier,
   queueAdvanced,
-  onResetFilters,
+  onClearSearch,
+  onClearFilters,
   onSearchComments,
   organizationSlug,
   projectId,
@@ -203,8 +204,10 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
   queueFilter?: ContentEditorQueueFilter;
   queueFilterQualifier?: string;
   queueAdvanced?: ContentEditorAdvancedQueueFilter;
-  /** Turns off the filter, search and tags, from the empty state. */
-  onResetFilters?: () => void;
+  /** Empties the search, from the empty state. */
+  onClearSearch?: () => void;
+  /** Turns off the filters and tags and keeps the search, from the empty state. */
+  onClearFilters?: () => void;
   /** Looks for the search in comments instead, from the empty state. */
   onSearchComments?: () => void;
   /** Name the member or job of a "Translated by" filter in the empty state. */
@@ -274,8 +277,6 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
   const hasSearch = search.trim().length > 0;
   const hasActiveFilter = isContentEditorQueueFiltered({ ...activeFilters, search: "" });
   const emptyCopy = resolveContentEditorQueueEmptyCopy({
-    hasSearch,
-    hasActiveFilter,
     ingestState: fileContext.ingestState,
     ingestError: fileContext.ingestError,
   });
@@ -327,7 +328,8 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
             copy={emptyCopy}
             showSpinner={showExtractingSpinner}
             filters={activeFilters}
-            onReset={onResetFilters}
+            onClearSearch={onClearSearch}
+            onClearFilters={onClearFilters}
             onSearchComments={onSearchComments}
             organizationSlug={organizationSlug}
             projectId={projectId}

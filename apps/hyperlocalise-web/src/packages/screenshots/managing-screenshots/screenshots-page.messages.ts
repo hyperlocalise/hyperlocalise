@@ -445,21 +445,6 @@ export const screenshotsPageMessages = defineMessages({
     id: "jXtxl8q096",
     description: "Body of the empty Screenshots page for people who cannot upload",
   },
-  noResultsTitle: {
-    defaultMessage: "No screenshots match",
-    id: "/CeQuO733r",
-    description: "Title when no screenshots match the search and filters",
-  },
-  noResultsDescription: {
-    defaultMessage: "Try another search or clear the filters.",
-    id: "Un99xAtvnF",
-    description: "Body when no screenshots match the search and filters",
-  },
-  clearFilters: {
-    defaultMessage: "Clear filters",
-    id: "zXxKkgzd+w",
-    description: "Button that resets the screenshot search and filters",
-  },
   previousPage: {
     defaultMessage: "Previous",
     id: "cJk08upDvM",

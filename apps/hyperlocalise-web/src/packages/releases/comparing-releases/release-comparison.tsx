@@ -51,16 +51,14 @@ import type { Distribution } from "@/packages/releases/browsing-distributions/di
 import { distributionsMessages as tabMessages } from "@/packages/releases/browsing-distributions/distributions.messages";
 import { ListPagination } from "@/packages/workspace/paging-lists/list-pagination";
 import { paginate } from "@/packages/workspace/paging-lists/paginate";
-import {
-  ReleasesEmpty,
-  ReleasesNoMatches,
-} from "@/packages/releases/browsing-distributions/releases-states";
+import { ReleasesEmpty } from "@/packages/releases/browsing-distributions/releases-states";
 
 import type { ComparedChange, ComparedReleases } from "./release-comparisons";
 import { ReleaseName } from "./release-history";
 import { releaseHistoryMessages as messages } from "./release-history.messages";
 import { personName } from "./release-person";
 import { ExactTime } from "@/components/ui/relative-time";
+import { NothingFound } from "@/components/ui/nothing-found";
 
 const CHANGE_FILTERS = ["all", "added", "updated", "removed"] as const;
 type ChangeFilter = (typeof CHANGE_FILTERS)[number];
@@ -379,7 +377,11 @@ function ComparisonChanges({
       ) : null}
 
       {matches.length === 0 ? (
-        <ReleasesNoMatches onClear={() => updateFilters(EMPTY_FILTERS)} />
+        <NothingFound
+          things="changes"
+          isFiltered
+          onClearFilters={() => updateFilters(EMPTY_FILTERS)}
+        />
       ) : (
         <Table
           stickyFirstColumn

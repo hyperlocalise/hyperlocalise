@@ -432,11 +432,6 @@ export const glossaryActivityMessages = defineMessages({
     id: "JpMLKukvDQ",
     description: "Toast when the activity log could not be downloaded",
   },
-  noMatches: {
-    defaultMessage: "No activity matches these filters",
-    id: "jEdO1ctpnx",
-    description: "Empty state when activity filters match nothing",
-  },
   view: {
     defaultMessage: "View",
     id: "i3O3Z6fOiZ",

@@ -472,8 +472,8 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
         totals={library.totals}
         filters={pageStore.filters}
         onFiltersChange={(changes) => pageStore.changeFilters(changes)}
-        onClearFilters={() => pageStore.clearFilters()}
-        hasActiveFilters={pageStore.hasActiveFilters(useLiveProviderMemories)}
+        onClearFilters={(options) => pageStore.clearFilters(options)}
+        hasOtherFilters={pageStore.hasOtherFilters(useLiveProviderMemories)}
         projects={filterProjects}
         tmsProjects={tmsProjects}
         providerKinds={providerKinds}

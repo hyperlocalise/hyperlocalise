@@ -29,14 +29,7 @@ import { FunnelSimpleIcon, XIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
 import type { ProjectLocaleProgressRow } from "@/api/routes/project/project.schema";
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
+import { EmptyDescription } from "@/components/ui/empty";
 import { Box } from "@/components/ui/layout/box";
 import { LoadError } from "@/components/ui/load-error";
 import {
@@ -60,6 +53,7 @@ import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { cn } from "@/lib/primitives/cn";
 import { Meter } from "@/components/ui/meter";
 import { LanguageFlag } from "@/components/ui/language";
+import { NothingFound } from "@/components/ui/nothing-found";
 import { percentDone } from "@/lib/primitives/percent-done";
 
 import type { ApiJob } from "../../../jobs/_components/job-row";
@@ -695,52 +689,25 @@ export function ProjectOverviewLanguages({
           <FormattedMessage {...messages.noLanguages} />
         </Text>
       ) : !busy && visible.length === 0 ? (
-        <Empty role="status" size="compact" frame="outline">
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <FunnelSimpleIcon />
-            </EmptyMedia>
-            <EmptyTitle>
-              {query.trim() && filter !== "all" ? (
-                <FormattedMessage
-                  {...messages.noMatchesInFilter}
-                  values={{ query: query.trim(), filter: filterLabel(filter, intl) }}
-                />
-              ) : query.trim() ? (
-                <FormattedMessage {...messages.noMatches} values={{ query: query.trim() }} />
-              ) : (
-                <FormattedMessage
-                  {...messages.noMatchesFilterOnly}
-                  values={{ filter: filterLabel(filter, intl) }}
-                />
-              )}
-            </EmptyTitle>
-            <EmptyDescription>
-              {filter !== "all" && counts[filter] > 0 ? (
+        <NothingFound
+          things="languages"
+          size="compact"
+          frame="outline"
+          query={query}
+          isFiltered={filter !== "all"}
+          onClearSearch={() => setQuery("")}
+          onClearFilters={() => setFilter("all")}
+          details={
+            query.trim() && filter !== "all" && counts[filter] > 0 ? (
+              <EmptyDescription>
                 <FormattedMessage
                   {...messages.noMatchesHint}
                   values={{ count: counts[filter], filter: filterLabel(filter, intl) }}
                 />
-              ) : (
-                <FormattedMessage {...messages.noMatchesGeneric} />
-              )}
-            </EmptyDescription>
-          </EmptyHeader>
-          <EmptyContent>
-            <Row spacing="1u" wrap="wrap" align="center">
-              {query.trim() ? (
-                <Button type="button" size="sm" onClick={() => setQuery("")}>
-                  <FormattedMessage {...messages.clearSearch} />
-                </Button>
-              ) : null}
-              {filter !== "all" ? (
-                <Button type="button" variant="outline" size="sm" onClick={() => setFilter("all")}>
-                  <FormattedMessage {...messages.removeStatusFilter} />
-                </Button>
-              ) : null}
-            </Row>
-          </EmptyContent>
-        </Empty>
+              </EmptyDescription>
+            ) : null
+          }
+        />
       ) : (
         <>
           {/* Desktop table */}

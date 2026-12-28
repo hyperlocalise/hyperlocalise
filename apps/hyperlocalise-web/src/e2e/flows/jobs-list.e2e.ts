@@ -19,13 +19,13 @@ import { beforeAll, describe, expect, it } from "vite-plus/test";
 import { jobsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-page-content.messages";
 import { tableColumnsMessages } from "@/components/ui/table-columns.messages";
 import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
+import { nothingFoundTitles } from "@/components/ui/nothing-found.messages";
 import { jobNumbersMessages } from "@/packages/jobs/tracking-jobs/describing-jobs/job-numbers.messages";
 import { jobPlanFilterMessages } from "@/packages/jobs/tracking-jobs/job-plan-filter.messages";
 import { jobTableMessages } from "@/packages/jobs/tracking-jobs/job-table.messages";
 import { jobToolbarMessages } from "@/packages/jobs/tracking-jobs/job-toolbar.messages";
 import { jobsPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-page-view.messages";
 import { jobsViewSwitchMessages } from "@/packages/jobs/tracking-jobs/jobs-view-switch.messages";
-import { jobsSectionMessages } from "@/packages/jobs/tracking-jobs/jobs-section.messages";
 import { jobsDownloadMessages } from "@/packages/jobs/tracking-jobs/jobs-download.messages";
 import { parseCsvRows } from "@/lib/csv/parse-csv-rows";
 import { jobListMessages } from "@/packages/jobs/tracking-jobs/job-list.messages";
@@ -569,8 +569,9 @@ describe("finding jobs on the jobs list", () => {
     const page = getE2ePage();
     await openWorkspaceJobs(page);
 
-    await searchBox(page).fill(`no job matches ${randomUUID()}`);
-    await page.getByText(uiText(jobsSectionMessages.noMatches), { exact: true }).waitFor();
+    const query = `no job matches ${randomUUID()}`;
+    await searchBox(page).fill(query);
+    await page.getByText(uiText(nothingFoundTitles.jobs, { query }), { exact: true }).waitFor();
     await expectShownJobs(page, []);
     await expect(
       page.getByText(uiText(jobsPageContentMessages.loadJobsFailed)).count(),

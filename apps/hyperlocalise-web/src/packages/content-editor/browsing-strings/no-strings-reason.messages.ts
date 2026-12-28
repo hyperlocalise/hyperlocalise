@@ -14,19 +14,6 @@
  */
 import { defineMessages } from "react-intl";
 
-export const noMatchingStringsMessages = defineMessages({
-  emptySearchResults: {
-    defaultMessage: "No strings match your search.",
-    id: "KUW3Df0Imj",
-    description: "Empty state when CAT queue search returns no segments",
-  },
-  emptyFilterResults: {
-    defaultMessage: "No strings match this filter.",
-    id: "OjqGpj5pY7",
-    description: "Empty state when CAT queue status filter returns no segments",
-  },
-});
-
 export const noStringsReasonMessages = defineMessages({
   emptyQueue: {
     defaultMessage: "No strings in queue.",

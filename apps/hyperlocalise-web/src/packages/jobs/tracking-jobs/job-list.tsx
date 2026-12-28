@@ -387,7 +387,8 @@ export function JobList({
   sort = null,
   onSortChange,
 }: {
-  emptyLabel: string;
+  /** Stands in for the jobs when a search or filters leave none. */
+  emptyLabel: ReactNode;
   isLoading: boolean;
   jobs: TrackedJob[];
   /** Jobs just created here, which flash once. */
@@ -452,7 +453,7 @@ export function JobList({
         border="standard"
         background="surface"
         paddingX="2u"
-        paddingY="6u"
+        paddingY="1u"
         textAlign="center"
         textSize="small"
         textTone="subtle"

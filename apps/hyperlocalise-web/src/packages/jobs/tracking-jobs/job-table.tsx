@@ -14,6 +14,7 @@
  */
 import { NoValue } from "@/components/ui/no-value";
 import { LANGUAGES_COLUMN_SIZE } from "@/components/ui/table-column-layout";
+import type { ReactNode } from "react";
 import { useIntl } from "react-intl";
 
 import { LanguageList } from "@/components/ui/language";
@@ -145,7 +146,8 @@ export function JobTable({
   now?: number;
   isLoading: boolean;
   /** Said when no job matches the search and the filters. */
-  emptyLabel: string;
+  /** Stands in for the jobs when a search or filters leave none. */
+  emptyLabel: ReactNode;
   showProject: boolean;
   selection?: JobListSelection;
   /** What the menu of a job can change. */

@@ -17,8 +17,6 @@ import { WarningIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import { Empty, EmptyContent, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Item, ItemActions, ItemContent, ItemGroup, ItemMedia } from "@/components/ui/item";
 import { Box } from "@/components/ui/layout/box";
 import { Grid } from "@/components/ui/layout/grid";
@@ -30,6 +28,7 @@ import { SearchField } from "@/components/ui/search-field";
 import { Section } from "@/components/ui/section";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text } from "@/components/ui/typography";
+import { NothingFound } from "@/components/ui/nothing-found";
 
 import {
   hasProducts,
@@ -141,18 +140,11 @@ export function IntegrationsOverview({
         ) : null}
 
         {hasMatches ? null : (
-          <Empty>
-            <EmptyHeader>
-              <EmptyTitle>
-                <FormattedMessage {...messages.noMatch} values={{ search: list.search }} />
-              </EmptyTitle>
-            </EmptyHeader>
-            <EmptyContent>
-              <Button variant="outline" onClick={() => setSearch("")}>
-                <FormattedMessage {...messages.clearSearch} />
-              </Button>
-            </EmptyContent>
-          </Empty>
+          <NothingFound
+            things="integrations"
+            query={list.search}
+            onClearSearch={() => setSearch("")}
+          />
         )}
 
         <Rows spacing="4u">

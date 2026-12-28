@@ -165,7 +165,7 @@ export function IssueSheetPageContent({
           searchDraft={searchDraft}
           onSearchDraftChange={setSearchDraft}
           onStateChange={updateState}
-          onClearFilters={clearFilters}
+          onClearFilters={() => clearFilters()}
           savedViews={savedViews}
           locales={projectQuery.data?.targetLocales ?? []}
           actions={
@@ -235,7 +235,16 @@ export function IssueSheetPageContent({
                 }}
                 empty={
                   <IssueListEmpty
-                    isFiltered={isIssueListFiltered(state)}
+                    nothingFound={
+                      isIssueListFiltered(state)
+                        ? {
+                            query: state.search,
+                            isFiltered: isIssueListFiltered({ ...state, search: "" }),
+                            onClearSearch: () => setSearchDraft(""),
+                            onClearFilters: () => clearFilters({ keepSearch: true }),
+                          }
+                        : null
+                    }
                     locales={projectQuery.data?.targetLocales ?? []}
                   />
                 }

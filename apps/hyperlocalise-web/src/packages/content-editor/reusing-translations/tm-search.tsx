@@ -20,7 +20,7 @@ import { ContentEditorTmNeedsReviewBadge } from "./tm-needs-review-badge";
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 
 import { PlusIcon } from "@phosphor-icons/react";
-import { FormattedMessage, useIntl } from "react-intl";
+import { FormattedMessage, type MessageDescriptor, useIntl } from "react-intl";
 
 import { insertTextIntoActiveContentEditorTarget } from "@/packages/content-editor/inserting-characters/target-insert";
 import { getCatShortcutLabel } from "@/packages/content-editor/using-shortcuts/keyboard-shortcuts";
@@ -39,6 +39,7 @@ import { SearchMatchProvider } from "@/components/ui/search-match";
 import { phraseMatcher } from "@/components/ui/search-match-ranges";
 import { SearchField } from "@/components/ui/search-field";
 import { LanguageRoute } from "@/components/ui/language";
+import { NothingFound } from "@/components/ui/nothing-found";
 import { useIsMac } from "@/hooks/use-is-mac";
 import { formatRelativeTimestamp } from "@/lib/time-zone/format-timestamp";
 
@@ -397,6 +398,19 @@ const FILTER_LABELS = {
   glossary: messages.filterGlossary,
 } satisfies Record<ContentEditorDetailsSearchFilter, unknown>;
 
+/** Where each choice of results comes from, for a search that finds nothing. */
+const SEARCHED = {
+  all: messages.searchedAll,
+  context: messages.searchedContext,
+  tm: messages.searchedTm,
+  glossary: messages.searchedGlossary,
+  tmPanel: messages.searchedTmAndProject,
+  glossaryPanel: messages.searchedGlossary,
+} satisfies Record<
+  ContentEditorDetailsSearchFilter | `${ContentEditorTmSearchPanel}Panel`,
+  MessageDescriptor
+>;
+
 function ContentEditorTmSearchForm({
   tmSearch,
   request,
@@ -552,9 +566,19 @@ function ContentEditorTmSearchForm({
         </Text>
       ) : null}
       {visibleResults && state.status === "done" && countResults(visibleResults) === 0 ? (
-        <Text size="xsmall" tone="subtlest" role="status">
-          <FormattedMessage {...messages.noResults} values={{ query: state.query }} />
-        </Text>
+        <NothingFound
+          things="matches"
+          size="compact"
+          query={state.query}
+          searched={<FormattedMessage {...SEARCHED[panel ? (`${panel}Panel` as const) : filter]} />}
+          isFiltered={!panel && filter !== "all"}
+          onClearSearch={() => {
+            setQuery("");
+            void runSearch("", scope);
+            inputRef.current?.focus();
+          }}
+          onClearFilters={() => setFilter("all")}
+        />
       ) : null}
       {visibleResults && state.status === "done" && countResults(visibleResults) > 0 ? (
         <SearchResults

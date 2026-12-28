@@ -51,13 +51,15 @@ export function useGlossaryActivityFilters() {
         setFrom(hours ? new Date(Date.now() - hours * HOUR_MS).toISOString() : null);
       }
     },
-    clear: () => {
-      setSearch("");
+    clear: ({ keepSearch = false } = {}) => {
+      if (!keepSearch) setSearch("");
       setSelected(NO_FILTERS);
       setFrom(null);
     },
     query,
     hasFilters: Object.keys(query).length > 0,
+    /** Whether anything other than the search narrows the list. */
+    hasOtherFilters: Object.keys(query).some((key) => key !== "search"),
   };
 }
 

@@ -66,11 +66,6 @@ export const guidelineListMessages = defineMessages({
     id: "8W6rl0KC0i",
     description: "Placeholder for searching guidelines by title or filename",
   },
-  noResults: {
-    defaultMessage: "No guidelines match your search",
-    id: "RE7FFeBXeh",
-    description: "Empty result after searching guidelines",
-  },
   emptyTitle: {
     defaultMessage: "No guidelines yet",
     id: "TgL7Tdom2s",

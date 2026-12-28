@@ -346,8 +346,10 @@ export interface ContentEditorWorkspaceViewProps {
   queueFilter?: ContentEditorQueueFilter;
   queueFilterQualifier?: string;
   queueAdvanced?: ContentEditorAdvancedQueueFilter;
-  /** Turns off the filter, search and tags; offered by an empty list. */
-  onResetQueueFilters?: () => void;
+  /** Empties the search; offered by an empty list. */
+  onClearQueueSearch?: () => void;
+  /** Turns off the filters and tags and keeps the search; offered by an empty list. */
+  onClearQueueFilters?: () => void;
   /** Looks for the search in comments instead; offered by an empty list. */
   onSearchQueueComments?: () => void;
   buildSegmentShareUrl?: (segment: ContentEditorSegment) => string | null;
