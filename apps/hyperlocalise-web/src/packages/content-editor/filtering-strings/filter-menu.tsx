@@ -20,6 +20,7 @@ import {
   ClockCounterClockwiseIcon,
   EyeIcon,
   HashIcon,
+  PercentIcon,
   RepeatIcon,
   TagIcon,
   TextTIcon,
@@ -53,6 +54,7 @@ import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import {
   advancedQueueFilterSupportsCommentText,
   advancedQueueFilterSupportsLabels,
+  advancedQueueFilterSupportsMemoryMatch,
   advancedQueueFilterSupportsPartialStatuses,
   advancedQueueFilterSupportsScreenshots,
   advancedQueueFilterSupportsSourceText,
@@ -90,6 +92,7 @@ import {
   selectedQueueFilterValues,
   setAdvancedQueueFilter,
   setCommentTextFilter,
+  setMemoryMatchFilter,
   setQueueFilterMatch,
   statusFilters,
   toggleQueueFilterValue,
@@ -97,6 +100,8 @@ import {
   type ContentEditorQueueFilters,
 } from "./filter-fields";
 import { CommentTextFilter } from "./comment-text-filter";
+import { MemoryMatchFilter, memoryMatchOptions } from "./memory-match-filter";
+import { memoryMatchRange } from "./memory-match-range";
 import { queueFilterMessageByValue } from "./filter-names";
 import { contentEditorTranslatedByMessages } from "./translated-by.messages";
 import type { RenderTranslatedByOptions, TranslatedByOption } from "./translated-by-options";
@@ -441,6 +446,22 @@ function buildFields({
     operator: "none",
     secondary: true,
     options: [any, ...qualifiers(Object.keys(TRANSLATION_ORIGIN_WRITERS))],
+  });
+  const memoryMatch = memoryMatchRange(advanced);
+  add(advancedQueueFilterSupportsMemoryMatch(providerKind), {
+    id: "memory_match",
+    label: text(messages.memoryMatch),
+    icon: <PercentIcon className="size-4" aria-hidden />,
+    choice: "one",
+    operator: "none",
+    secondary: true,
+    options: memoryMatchOptions(intl, memoryMatch),
+    footer: (
+      <MemoryMatchFilter
+        value={memoryMatch}
+        onChange={(range) => onChange(setMemoryMatchFilter(filters, range))}
+      />
+    ),
   });
   add(available.has("machine_translated"), {
     id: "machine_translated",
