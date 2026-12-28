@@ -37,7 +37,14 @@ import {
   type TimelineAction,
   type TimelineActor,
 } from "@/components/ui/timeline";
-import { CaretRightIcon, EnvelopeIcon, GlobeIcon, KeyIcon, TextTIcon } from "@phosphor-icons/react";
+import {
+  ArrowCounterClockwiseIcon,
+  CaretRightIcon,
+  EnvelopeIcon,
+  GlobeIcon,
+  KeyIcon,
+  TextTIcon,
+} from "@phosphor-icons/react";
 
 import type { ImplementedActivityEventType } from "@/lib/activity-log/activity-log-contract";
 import { formatModelName } from "@/lib/models/format-model-name";
@@ -277,7 +284,7 @@ function targetIcon(eventType: string): Icon {
     return IntegrationsIcon;
   }
   if (eventType === "translations_reverted") {
-    return SENT_BACK;
+    return ArrowCounterClockwiseIcon;
   }
   if (eventType.startsWith("project_")) {
     return ProjectsIcon;

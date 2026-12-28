@@ -113,6 +113,11 @@ const ContentEditorMultilingualView = observer(function ContentEditorMultilingua
       showSelection={queue.selectionMode}
       textSize={store.ui.textSize}
       onToggleSegmentChecked={selectToggleSegmentChecked(store)}
+      onAddToIssueSheet={
+        inputs.dependencies.review.onAddToIssueSheet
+          ? (segmentId) => void inputs.dependencies.review.onAddToIssueSheet?.(segmentId)
+          : undefined
+      }
       // Opening a cell selects its string, and the tool panels follow the cell's language.
       onSelectCell={(segment, locale, cell) => {
         // A plural form only other languages use is not in this queue, so the tools cannot
