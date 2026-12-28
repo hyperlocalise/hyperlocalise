@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn, waitFor } from "storybook/test";
+import { expect, fn, screen, waitFor } from "storybook/test";
 
 import type { MemorySettings } from "./memory-settings";
 import { MemorySettingsForm } from "./memory-settings-form";
@@ -43,20 +43,60 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
   play: async ({ args, canvas, userEvent }) => {
-    const save = canvas.getByRole("button", { name: "Save settings" });
-    await expect(save).toBeDisabled();
     const penalty = canvas.getByLabelText("Penalty for drafts");
     await userEvent.clear(penalty);
     await userEvent.type(penalty, "30");
     await expect(canvas.getByText(/Drafts score 70% at most/)).toBeVisible();
     await expect(args.onDirtyChange).toHaveBeenLastCalledWith(true);
-    await userEvent.click(save);
-    await expect(args.onSave).toHaveBeenCalledWith({ draftPenalty: 30 });
+    await userEvent.keyboard("{Enter}");
     await waitFor(() => expect(args.onDirtyChange).toHaveBeenLastCalledWith(false));
+    await expect(args.onSave).toHaveBeenCalledWith({ draftPenalty: 30 });
+    await expect(canvas.getByText("Saved")).toBeVisible();
   },
 };
 
 export const NoRules: Story = { args: { settings: { ...settings, localeFallbacks: [] } } };
+
+/** A new rule says what is missing, and is saved once it has both sides. */
+export const NewRule: Story = {
+  args: { settings: { ...settings, localeFallbacks: [] } },
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Add fallback rule" }));
+    await expect(canvas.getByText(/Choose at least one language/)).toBeVisible();
+    await expect(canvas.queryByRole("alert")).not.toBeInTheDocument();
+    await userEvent.type(
+      canvas.getByRole("combobox", { name: "When there is no match in" }),
+      "fr-CA",
+    );
+    await userEvent.click(await screen.findByRole("option", { name: /Canada/ }));
+    await userEvent.keyboard("{Escape}");
+    await expect(args.onSave).not.toHaveBeenCalled();
+    await userEvent.click(canvas.getByRole("combobox", { name: "Use matches from" }));
+    await userEvent.click(await screen.findByRole("option", { name: /French.*France/ }));
+    await waitFor(() => expect(canvas.getByText("Saved")).toBeVisible());
+    await expect(args.onSave).toHaveBeenCalledWith({
+      localeFallbacks: [{ locales: ["fr-CA"], fallbackLocale: "fr-FR", enabled: true }],
+    });
+  },
+};
+
+/** A removed rule can come back. */
+export const RemovedRule: Story = {
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.click(canvas.getAllByRole("button", { name: "Remove rule" })[0]!);
+    await waitFor(() =>
+      expect(args.onSave).toHaveBeenLastCalledWith({
+        localeFallbacks: [settings.localeFallbacks[1]],
+      }),
+    );
+    await waitFor(() => expect(canvas.getByText("Removed")).toBeVisible());
+    await userEvent.click(canvas.getByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(canvas.getByText("Restored")).toBeVisible());
+    await expect(args.onSave).toHaveBeenLastCalledWith({
+      localeFallbacks: settings.localeFallbacks,
+    });
+  },
+};
 
 export const HidePeopleAndProjects: Story = {
   play: async ({ args, canvas, userEvent }) => {
@@ -64,11 +104,12 @@ export const HidePeopleAndProjects: Story = {
     await userEvent.click(
       canvas.getByRole("radio", { name: "Only admins and localization managers" }),
     );
-    await userEvent.click(canvas.getByRole("button", { name: "Save settings" }));
+    await waitFor(() => expect(canvas.getByText("Saved")).toBeVisible());
     await expect(args.onSave).toHaveBeenCalledWith({ provenanceVisibility: "managers" });
   },
 };
 
+/** The switches show what is saved again, and Try again keeps the choice. */
 export const NotSaved: Story = {
   args: {
     onSave: fn(async () => {
@@ -76,8 +117,15 @@ export const NotSaved: Story = {
     }),
   },
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("checkbox", { name: /Add translations from projects/ }));
-    await userEvent.click(canvas.getByRole("button", { name: "Save settings" }));
+    const autoAdd = canvas.getByRole("switch", { name: /Add translations from projects/ });
+    await userEvent.click(autoAdd);
     await expect(await canvas.findByText("You can no longer edit this memory.")).toBeVisible();
+    await expect(autoAdd).toBeChecked();
+    const firstRule = canvas.getAllByRole("switch", { name: "On" })[0]!;
+    await userEvent.click(firstRule);
+    await waitFor(() =>
+      expect(canvas.getAllByText("You can no longer edit this memory.")).toHaveLength(2),
+    );
+    await expect(firstRule).toBeChecked();
   },
 };

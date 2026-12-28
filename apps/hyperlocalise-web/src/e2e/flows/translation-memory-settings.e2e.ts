@@ -62,6 +62,7 @@ import {
   seedEntries,
   snapshotEntries,
 } from "../helpers/translation-memory-fixture";
+import { textSettingButton } from "../helpers/text-setting";
 import { uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 300_000;
@@ -126,19 +127,19 @@ async function openSettings(page: Page, slug: string, memoryId: string) {
 }
 
 function minScoreBox(page: Page) {
-  return page.getByRole("spinbutton", { name: uiText(messages.minScore), exact: true });
+  return page.getByRole("textbox", { name: uiText(messages.minScore), exact: true });
 }
 
 function draftPenaltyBox(page: Page) {
-  return page.getByRole("spinbutton", { name: uiText(messages.draftPenalty), exact: true });
+  return page.getByRole("textbox", { name: uiText(messages.draftPenalty), exact: true });
 }
 
-function autoAddCheckbox(page: Page) {
-  return page.getByRole("checkbox", { name: uiText(messages.autoAdd), exact: true });
+function autoAddSwitch(page: Page) {
+  return page.getByRole("switch", { name: uiText(messages.autoAdd), exact: true });
 }
 
-function saveButton(page: Page) {
-  return page.getByRole("button", { name: uiText(messages.save), exact: true });
+function saveButton(page: Page, label: typeof messages.minScore) {
+  return textSettingButton(page, "save", uiText(label));
 }
 
 async function expectToast(page: Page, text: string) {
@@ -148,8 +149,8 @@ async function expectToast(page: Page, text: string) {
     .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 }
 
-async function save(page: Page) {
-  await saveButton(page).click();
+async function savePercent(page: Page, label: typeof messages.minScore) {
+  await saveButton(page, label).click();
   await waitForDone(page, doneMarkMessages.saved);
 }
 
@@ -204,7 +205,7 @@ describe("translation memory settings", () => {
       await page.getByRole("option").filter({ hasText: "fr-FR" }).click();
       await page.keyboard.press("Escape");
       await chooseLocale(settings, uiText(messages.fallbackSource), "fr-CA");
-      await save(page);
+      await waitForDone(page, doneMarkMessages.saved);
       const saved = {
         ...STARTING_SETTINGS,
         localeFallbacks: [{ locales: ["fr-FR"], fallbackLocale: "fr-CA", enabled: true }],
@@ -248,7 +249,7 @@ describe("translation memory settings", () => {
       await page
         .getByText(uiText(messages.draftPenaltyEffect, { score: 90 }), { exact: true })
         .waitFor({ state: "visible" });
-      await save(page);
+      await savePercent(page, messages.draftPenalty);
       await openStringWithTm(page, project, file.sourcePath, sourceText);
       const match = await waitForTmMatch(page, draft);
       await matchPercent(match, 90).waitFor({ state: "visible" });
@@ -259,7 +260,7 @@ describe("translation memory settings", () => {
       await page
         .getByText(uiText(messages.draftNeverSuggested, { score: 90 }), { exact: true })
         .waitFor({ state: "visible" });
-      await save(page);
+      await savePercent(page, messages.minScore);
       expect(await readSettings(memory.id)).toEqual({
         ...STARTING_SETTINGS,
         suggestionMinScore: 95,
@@ -282,8 +283,8 @@ describe("translation memory settings", () => {
       await attachMemoryWithRole(project, open.id, "working", { priority: 1 });
 
       await openSettings(page, slug, memory.id);
-      await autoAddCheckbox(page).click();
-      await save(page);
+      await autoAddSwitch(page).click();
+      await waitForDone(page, doneMarkMessages.saved);
       expect(await readSettings(memory.id)).toEqual({
         ...STARTING_SETTINGS,
         autoAddFromProjects: false,
@@ -342,7 +343,7 @@ describe("translation memory settings", () => {
       await settings
         .getByRole("radio", { name: uiText(messages.provenanceManagers), exact: true })
         .click();
-      await save(page);
+      await waitForDone(page, doneMarkMessages.saved);
       expect(await readSettings(memory.id)).toEqual({
         ...STARTING_SETTINGS,
         provenanceVisibility: "managers",
@@ -364,7 +365,7 @@ describe("translation memory settings", () => {
       const { page, slug, suffix, memory } = await provisionWorld("localization_manager");
       await openSettings(page, slug, memory.id);
       await minScoreBox(page).fill("40");
-      await saveButton(page).click();
+      await saveButton(page, messages.minScore).click();
       await page
         .getByText(uiText(messages.minScoreError, { min: 50, max: 100 }), { exact: true })
         .waitFor({ state: "visible" });
@@ -378,7 +379,7 @@ describe("translation memory settings", () => {
         failure,
       );
       try {
-        await saveButton(page).click();
+        await saveButton(page, messages.minScore).click();
         await expectToast(page, failure);
         expect(failSave.wasFailed()).toBe(true);
       } finally {
@@ -386,7 +387,7 @@ describe("translation memory settings", () => {
       }
       expect(await readSettings(memory.id)).toEqual(STARTING_SETTINGS);
       expect(await minScoreBox(page).inputValue()).toBe("80");
-      await save(page);
+      await savePercent(page, messages.minScore);
       expect(await readSettings(memory.id)).toEqual({
         ...STARTING_SETTINGS,
         suggestionMinScore: 80,
