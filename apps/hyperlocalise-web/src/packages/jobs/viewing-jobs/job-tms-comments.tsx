@@ -12,14 +12,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { NoValue } from "@/components/ui/no-value";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { List, ListItem } from "@/components/ui/list";
 import { Text } from "@/components/ui/typography";
-import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
+import { RelativeTime } from "@/components/ui/relative-time";
 
 import { jobTmsCommentsMessages as messages } from "./job-tms-comments.messages";
 
@@ -106,7 +105,7 @@ export function JobTmsComments({
                 <FormattedMessage {...messages.userLabel} values={{ userId: comment.userId }} />
               </Text>
               <Text tagName="span" size="xsmall" tone="subtle">
-                {comment.createdAt ? formatTimestamp(comment.createdAt, intl) : <NoValue />}
+                <RelativeTime value={comment.createdAt} />
               </Text>
             </Row>
             <Box paddingTop="1u">

@@ -126,6 +126,7 @@ describe("days", () => {
 describe("formatTimeZone", () => {
   it.each([
     ["Asia/Ho_Chi_Minh", "Ho Chi Minh (GMT+7)"],
+    ["Asia/Saigon", "Ho Chi Minh (GMT+7)"],
     ["America/New_York", "New York (GMT-5)"],
     ["UTC", "UTC"],
   ])("names %s as %s", (timeZone, name) => {

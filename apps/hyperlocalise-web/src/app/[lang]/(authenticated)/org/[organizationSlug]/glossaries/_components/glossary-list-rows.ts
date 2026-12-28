@@ -10,7 +10,6 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { IntlShape } from "@formatjs/intl";
 
 import type { GlossaryRecord } from "@/lib/glossary/glossary-api.schema";
 import { brandLogomarkSrc } from "@/lib/brand/brand-assets";

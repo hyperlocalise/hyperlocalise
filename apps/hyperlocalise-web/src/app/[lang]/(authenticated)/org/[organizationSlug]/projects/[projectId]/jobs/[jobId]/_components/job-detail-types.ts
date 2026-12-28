@@ -10,13 +10,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { IntlShape } from "react-intl";
 
 import { readJobFailureDetails } from "@/lib/projects/jobs/job-failure-details";
 import { isMarkableTask } from "@/lib/projects/jobs/person-task";
 import { isClosedJobStatus } from "@/packages/jobs/tracking-jobs/job-status";
 import type { CustomFieldValues } from "@/packages/custom-fields/defining-fields/custom-field";
-import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 
 export type JobFile = {
   id: string;
@@ -162,10 +160,6 @@ export function formatJobDetailKind(job: Pick<JobDetailRecord, "kind" | "type">)
   }
 
   return job.kind.replace("_", " ");
-}
-
-export function formatJobDetailDate(value: string, intl: Pick<IntlShape, "formatDate">) {
-  return formatTimestamp(value, intl);
 }
 
 export function canRunAgentOnNativeFileJob(job: JobDetailRecord) {

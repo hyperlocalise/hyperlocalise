@@ -57,8 +57,10 @@ export function TimeTooltipContent({ value, children }: { value: string; childre
   const intl = useIntl();
   return (
     <TooltipContent>
-      <span className="block">{children ?? formatExactTime(value, intl)}</span>
-      <span className="block">{formatTimeZone(value, intl)}</span>
+      <span>
+        <span className="block">{children ?? formatExactTime(value, intl)}</span>
+        <span className="block">{formatTimeZone(value, intl)}</span>
+      </span>
     </TooltipContent>
   );
 }

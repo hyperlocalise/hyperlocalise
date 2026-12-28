@@ -108,6 +108,18 @@ export function formatTimeOfDay(
   return intl.formatTime(value, { ...TIME, ...(seconds ? { second: "2-digit" } : {}) });
 }
 
+/** Browsers name some zones after a former name of the city. */
+const RENAMED_CITIES: Record<string, string> = {
+  "Asia/Calcutta": "Kolkata",
+  "Asia/Katmandu": "Kathmandu",
+  "Asia/Rangoon": "Yangon",
+  "Asia/Saigon": "Ho Chi Minh",
+  "Atlantic/Faeroe": "Faroe",
+  "America/Godthab": "Nuuk",
+  "Europe/Kiev": "Kyiv",
+  "Pacific/Enderbury": "Kanton",
+};
+
 /** The zone of the times on screen, with its offset at that moment: `Ho Chi Minh (GMT+7)`. */
 export function formatTimeZone(at: TimeValue, intl: Pick<IntlShape, "locale" | "timeZone">) {
   const timeZone = displayTimeZone(intl);
@@ -115,7 +127,8 @@ export function formatTimeZone(at: TimeValue, intl: Pick<IntlShape, "locale" | "
   const offset = new Intl.DateTimeFormat(intl.locale, { timeZone, timeZoneName: "shortOffset" })
     .formatToParts(new Date(at))
     .find((part) => part.type === "timeZoneName")?.value;
-  const city = timeZone.slice(timeZone.lastIndexOf("/") + 1).replaceAll("_", " ");
+  const city =
+    RENAMED_CITIES[timeZone] ?? timeZone.slice(timeZone.lastIndexOf("/") + 1).replaceAll("_", " ");
   return offset ? `${city} (${offset})` : city;
 }
 
