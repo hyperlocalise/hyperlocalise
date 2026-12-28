@@ -546,6 +546,8 @@ export type ImageLightboxProps = {
   title?: string | null;
   /** Opens the viewer on click. Leave it out and pass `open` to control the viewer. */
   trigger?: ReactNode;
+  /** What the trigger opens, for screen readers. Left out, it opens a screenshot. */
+  triggerLabel?: string;
   triggerClassName?: string;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -566,6 +568,7 @@ export function ImageLightbox({
   markers,
   title,
   trigger,
+  triggerLabel,
   triggerClassName,
   open: controlledOpen,
   onOpenChange,
@@ -615,7 +618,7 @@ export function ImageLightbox({
               )}
             />
           }
-          aria-label={intl.formatMessage(imageLightboxMessages.openPreview)}
+          aria-label={triggerLabel ?? intl.formatMessage(imageLightboxMessages.openPreview)}
         >
           {trigger}
         </DialogTrigger>

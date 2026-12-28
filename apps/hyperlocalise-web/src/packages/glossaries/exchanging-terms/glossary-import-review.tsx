@@ -17,7 +17,7 @@ import { ChangedText } from "@/components/ui/changed-text";
 import { Rows } from "@/components/ui/layout/rows";
 import { PageHeader } from "@/components/ui/page-header";
 import { useState, type ReactElement, type ReactNode } from "react";
-import { FormattedMessage, useIntl } from "react-intl";
+import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
 import { Empty, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -38,7 +38,10 @@ import {
 import { Text, Title } from "@/components/ui/typography";
 import { List, ListItem } from "@/components/ui/list";
 import { Language } from "@/components/ui/language";
-import { isGlossaryTextField } from "@/packages/glossaries/tracking-glossary-changes/glossary-changes";
+import {
+  glossaryFieldValue,
+  isGlossaryTextField,
+} from "@/packages/glossaries/tracking-glossary-changes/glossary-changes";
 
 import {
   glossaryImportFieldMessage,
@@ -348,6 +351,11 @@ function PreviewChanges({ rows }: { rows: readonly GlossaryImportPreviewRow[] })
   );
 }
 
+/** An uploaded picture reads as one, not as the id it has here. */
+function changedValue(field: string, value: string | null, intl: IntlShape) {
+  return field === "figure" && value ? glossaryFieldValue(field, value, intl) : value;
+}
+
 function ChangeList({ row }: { row: GlossaryImportPreviewRow }) {
   const intl = useIntl();
   const [expanded, setExpanded] = useState(false);
@@ -380,8 +388,8 @@ function ChangeList({ row }: { row: GlossaryImportPreviewRow }) {
                 </Text>
                 <bdi className="wrap-anywhere">
                   <ChangedText
-                    before={change.before}
-                    after={change.after}
+                    before={changedValue(change.field, change.before, intl)}
+                    after={changedValue(change.field, change.after, intl)}
                     locale={change.locale ?? undefined}
                     whole={!isGlossaryTextField(change.field)}
                   />
