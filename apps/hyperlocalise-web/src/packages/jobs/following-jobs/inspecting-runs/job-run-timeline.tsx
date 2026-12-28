@@ -117,6 +117,7 @@ function stepMessage(step: JobEventRecord): ReactNode | null {
     case "job_marked_done":
     case "job_reopened":
     case "job_details_changed":
+    case "job_undone":
       return null;
     default:
       return assertNever(step);

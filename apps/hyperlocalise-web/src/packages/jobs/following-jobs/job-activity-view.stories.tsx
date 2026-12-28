@@ -13,6 +13,8 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, userEvent, waitFor } from "storybook/test";
 
+import { UndoResultNotice } from "@/packages/strings/undoing-changes/undo-result-notice";
+
 import { buildJobActivity } from "./job-activity";
 import {
   failedThenRetriedJobEvents,
@@ -24,6 +26,7 @@ import {
 } from "./job-activity.fixture";
 import type { JobDetailChange, JobEventRecord } from "./job-event";
 import { JobActivityView } from "./job-activity-view";
+import { UndoJobButton } from "./undo-job-button";
 
 const NOW = JOB_ACTIVITY_FIXTURE_START + 5 * 60 * 1000;
 const CREATED_AT = new Date(JOB_ACTIVITY_FIXTURE_START - 60 * 1000).toISOString();
@@ -237,6 +240,91 @@ export const ChangedDuringARun: Story = {
     await waitFor(() => expect(canvas.getByText(/is translating/)).toBeVisible());
     const [first] = canvas.getAllByRole("listitem");
     await expect(first).toHaveTextContent("is translating");
+  },
+};
+
+/** The last run has the Undo. Undoing is a row of its own, and the run says what was left alone. */
+export const Undone: Story = {
+  args: {
+    now: JOB_ACTIVITY_FIXTURE_START + 9 * 60 * 1000,
+    items: buildJobActivity(
+      [
+        ...partialFailureJobEvents,
+        {
+          id: "undone",
+          jobId: "job_fixture",
+          workflowRunId: null,
+          actorUserId: "user-1",
+          type: "job_undone",
+          locale: null,
+          payload: { restoredCount: 337, skippedCount: 3 },
+          createdAt: at(8),
+        },
+      ],
+      { jobStatus: "succeeded" },
+    ),
+    undo: {
+      action: null,
+      notice: (
+        <UndoResultNotice
+          result={{
+            title: "337 translations went back",
+            reasons: ["3 translations were left as they are"],
+          }}
+          skippedCount={3}
+          skippedStrings={[
+            {
+              externalStringId: "s1",
+              key: "checkout.title",
+              sourceText: "Checkout",
+              targetLocale: "fr-FR",
+              reason: "changed",
+            },
+            {
+              externalStringId: "s2",
+              key: "cart.total",
+              sourceText: "Total: {amount}",
+              targetLocale: "fr-FR",
+              reason: "locked",
+            },
+            {
+              externalStringId: "s3",
+              key: "checkout.pay",
+              sourceText: "Pay now",
+              targetLocale: "de-DE",
+              reason: "changed",
+            },
+          ]}
+          onDismiss={() => {}}
+        />
+      ),
+    },
+  },
+  play: async ({ canvas }) => {
+    await waitFor(() => expect(canvas.getByText("337 went back")).toBeVisible());
+    const [first] = canvas.getAllByRole("listitem");
+    await expect(first).toHaveTextContent("Minh Cung undid the job's translations");
+  },
+};
+
+/** Before: the button is on the last run. */
+export const CanBeUndone: Story = {
+  args: {
+    items: buildJobActivity(partialFailureJobEvents, { jobStatus: "succeeded" }),
+    undo: {
+      action: (
+        <UndoJobButton
+          job={{ translationCount: 340, undoableCount: 337, tooLarge: false }}
+          onUndo={() => {}}
+        />
+      ),
+      notice: null,
+    },
+  },
+  play: async ({ canvas }) => {
+    await waitFor(() =>
+      expect(canvas.getByRole("button", { name: "Undo 337 translations" })).toBeVisible(),
+    );
   },
 };
 
