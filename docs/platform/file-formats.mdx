@@ -197,6 +197,25 @@ scanned page follows the plain one.
   left out. Upload them as a PDF of their own.
 - The `hl` CLI on your own computer does not read scans.
 
+## Preview files made of strings
+
+**File preview** shows a file made of strings beside its translation, as close to
+how people see it as the format allows. Select a text in the preview to open its
+string.
+
+| Files | What the preview shows |
+| --- | --- |
+| `.csv`, `.tsv` | A table |
+| `.srt`, `.vtt`, `.sbv` | Each subtitle with its times |
+| `.svg`, Lottie `.json` and `.lottie` | The drawing or the animation |
+| `.xlf`, `.xlif`, `.xliff`, `.sdlxliff`, `.mqxliff` | A page to read: headings, lists, bold text and placeholders instead of tags. A text with no translation shows its source, marked **Untranslated** |
+| `.xml`, `.resx`, `.resw` | A page to read: headings, paragraphs, lists and tables. Any other tag, and the name of an Android or .NET string, stands above its text |
+| `.json`, `.po`, `.strings` and others | The text of the file, with the translations in place |
+
+XML and XLIFF files don't say what the finished page looks like, so the preview
+doesn't show your own design. An XML file that can't be read, or is longer than
+4 million characters, shows its text.
+
 ## Edit Office files in File view
 
 File view shows a field for every segment, grouped by slide, part, or sheet,
