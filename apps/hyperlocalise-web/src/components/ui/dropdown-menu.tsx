@@ -73,7 +73,8 @@ function menuSizeClassName({ width = "auto", minWidth, maxHeight = "none" }: Men
 const SURFACE_CLASS_NAME = cn(
   "group/dropdown-menu flex max-h-(--available-height) flex-col overflow-hidden rounded-2xl bg-popover/95 text-popover-foreground shadow-floating ring-1 ring-border outline-none backdrop-blur-xl",
   "transition-opacity duration-100 ease-out-quint data-starting-style:opacity-0 data-ending-style:opacity-0 data-[modality=keyboard]:transition-none",
-  // A sheet on small touch screens, with `presentation="auto"`.
+  // A sheet on small touch screens, with `presentation="auto"`. ui-sdk slides it, so it doesn't fade.
+  "data-[presentation=sheet]:opacity-100 data-[presentation=sheet]:transition-none",
   "data-[presentation=sheet]:max-h-[85dvh] data-[presentation=sheet]:w-auto data-[presentation=sheet]:max-w-none data-[presentation=sheet]:rounded-b-none",
 );
 
@@ -120,6 +121,13 @@ function DropdownMenuContextTrigger({
   );
 }
 
+/** It still fades out, so the eye can follow it back to where it came from. */
+const NO_FADE_IN_CLASS_NAME =
+  "data-[presentation=popover]:data-open:transition-none data-[presentation=popover]:data-open:data-starting-style:opacity-100";
+
+/** Whether a menu fades in. Its submenus open the same way. */
+const FadeInContext = React.createContext(true);
+
 type DropdownMenuContentProps<Payload = unknown> = WithoutStyling<
   React.ComponentProps<typeof SDK.MenuContent<Payload>>
 > &
@@ -158,20 +166,21 @@ function DropdownMenuContent<Payload = unknown>({
 }) {
   const defaultContainer = useTopLayerContainer();
   return (
-    <SDK.MenuContent<Payload>
-      {...withoutLayoutOverrides(props)}
-      align={align}
-      sideOffset={sideOffset}
-      container={container ?? defaultContainer}
-      className={cn(
-        SURFACE_CLASS_NAME,
-        // It still fades out, so the eye can follow it back to the row.
-        !fadeIn && "data-open:transition-none data-open:data-starting-style:opacity-100",
-        menuSizeClassName({ width, minWidth, maxHeight }),
-      )}
-    >
-      {scrolling(children)}
-    </SDK.MenuContent>
+    <FadeInContext value={fadeIn}>
+      <SDK.MenuContent<Payload>
+        {...withoutLayoutOverrides(props)}
+        align={align}
+        sideOffset={sideOffset}
+        container={container ?? defaultContainer}
+        className={cn(
+          SURFACE_CLASS_NAME,
+          !fadeIn && NO_FADE_IN_CLASS_NAME,
+          menuSizeClassName({ width, minWidth, maxHeight }),
+        )}
+      >
+        {scrolling(children)}
+      </SDK.MenuContent>
+    </FadeInContext>
   );
 }
 
@@ -240,7 +249,7 @@ function DropdownMenuSubTrigger({
       {value === undefined ? null : (
         <span
           data-slot="dropdown-menu-value"
-          className="ms-auto flex max-w-40 min-w-0 items-center gap-1.5 ps-4 text-muted-foreground group-data-open/dropdown-menu-item:text-accent-foreground group-data-highlighted/dropdown-menu-item:text-accent-foreground"
+          className="ms-auto flex max-w-44 min-w-0 items-center gap-1.5 ps-4 text-muted-foreground group-data-open/dropdown-menu-item:text-accent-foreground group-data-highlighted/dropdown-menu-item:text-accent-foreground"
         >
           {value}
         </span>
@@ -261,12 +270,17 @@ function DropdownMenuSubContent({
   children,
   ...props
 }: DropdownMenuContentProps) {
+  const fadeIn = React.useContext(FadeInContext);
   return (
     <SDK.MenuSubContent
       {...withoutLayoutOverrides(props)}
       align={align}
       alignOffset={alignOffset}
-      className={cn(SURFACE_CLASS_NAME, menuSizeClassName({ width, minWidth, maxHeight }))}
+      className={cn(
+        SURFACE_CLASS_NAME,
+        !fadeIn && NO_FADE_IN_CLASS_NAME,
+        menuSizeClassName({ width, minWidth, maxHeight }),
+      )}
     >
       {scrolling(children)}
     </SDK.MenuSubContent>

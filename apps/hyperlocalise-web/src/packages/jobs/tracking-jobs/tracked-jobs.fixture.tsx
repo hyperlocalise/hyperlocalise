@@ -236,6 +236,23 @@ export const storyPeople = [
   { id: "user_tomas", name: "Tomás Almeida", email: "tomas@acme.test" },
 ];
 
+const WORST_CASE_NAMES = [
+  "Aleksandra Wiśniewska-Kowalczyk",
+  "bartholomew.fitzgerald@northwind-industries-holdings.example.com",
+  "J",
+  "نور الهدى عبد الرحمن",
+  "Đặng Thị Ngọc Hân",
+  "王秀英",
+  "🦊 Fox",
+  "Christopher Alexander Montgomery III",
+];
+
+/** A workspace of 64 people, some with the names that break a layout. */
+export const worstCasePeople = Array.from({ length: 64 }, (_, index) => {
+  const name = WORST_CASE_NAMES[index] ?? `Translator ${index + 1}`;
+  return { id: `user_${index + 1}`, name, email: `person-${index + 1}@example.com` };
+});
+
 /** What the menu of a job can change, for `editing`. */
 export function storyJobEditing(
   jobs: readonly TrackedJob[],

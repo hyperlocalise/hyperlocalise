@@ -123,6 +123,11 @@ export const jobRowMenuMessages = defineMessages({
     id: "+elLh3QHvj",
     description: "In the menu of a job while the list of people loads",
   },
+  peopleFailed: {
+    defaultMessage: "Couldn't load people",
+    id: "h7x0fq/+Xu",
+    description: "In the menu of a job when the list of people to give it to didn't load",
+  },
   peopleEmpty: {
     defaultMessage: "No people found",
     id: "sOOifRDa3A",

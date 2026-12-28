@@ -98,7 +98,7 @@ export type RowMenuContent = Omit<RowMenuProps, "children">;
 
 /**
  * The menu of one row or card. It opens at the pointer on a right-click or long press, and from the
- * `RowMenuButton` in the row, so both always offer the same. Order the items: open, change, share,
+ * `RowMenuButton` in the row, so both always offer the same. On a phone the button opens a sheet. Order the items: open, change, share,
  * then delete in red. Leave out what the person can't do.
  */
 export function RowMenu({ label, items, disabled = false, onOpenChange, children }: RowMenuProps) {
@@ -114,6 +114,7 @@ export function RowMenu({ label, items, disabled = false, onOpenChange, children
   return (
     <RowMenuContext value={{ label, hasItems, disabled, copied, copyLink }}>
       <DropdownMenu
+        presentation="auto"
         onOpenChange={(open, { event }) => {
           if (open) {
             const target = event?.type === "contextmenu" ? null : event?.target;

@@ -25,6 +25,7 @@ import {
   storyNow,
   trackedJobs,
   worstCaseJobs,
+  worstCasePeople,
 } from "./tracked-jobs.fixture";
 
 const meta = {
@@ -111,6 +112,22 @@ export const RightClickOnSelected: Story = {
     await waitFor(() => expect(within(menu).getByText("3 selected jobs")).toBeVisible());
     await expect(within(menu).getByRole("menuitem", { name: /Assignee Mixed/ })).toBeVisible();
     await expect(within(menu).queryByRole("menuitem", { name: "Open job" })).toBeNull();
+  },
+};
+
+/** The menu with long names, 64 people and every action. Try it at the edges of the window too. */
+export const RightClickWorstCase: Story = {
+  args: {
+    jobs: worstCaseJobs,
+    editing: storyJobEditing(worstCaseJobs, {
+      people: { list: worstCasePeople, isLoading: false },
+    }),
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: /^Actions for Q3-launch/ }));
+    const assignee = await screen.findByRole("menuitem", { name: /^Assignee Aleksandra/ });
+    await userEvent.click(assignee);
+    await waitFor(() => expect(screen.getByRole("menuitemradio", { name: "J" })).toBeVisible());
   },
 };
 

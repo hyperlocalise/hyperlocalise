@@ -176,3 +176,62 @@ export const OnACard: Story = {
     await waitFor(() => expect(screen.getByRole("menu")).toBeVisible());
   },
 };
+
+/** German names are long, and Vietnamese and Arabic names have tall letters or read the other way. */
+export const WorstCase: Story = {
+  render: () => (
+    <Table aria-label="Projekte" frame="card" rowHover density="one-line">
+      <TableBody>
+        {["Benachrichtigungseinstellungen", "J", "إعدادات الإشعارات والخصوصية"].map((name) => (
+          <RowMenu
+            key={name}
+            label={`Aktionen für ${name}`}
+            items={
+              <>
+                <RowMenuLinkItems link={<a href={`#${name}`} />} icon={<FolderOpenIcon />}>
+                  Benachrichtigungseinstellungen des Projekts öffnen
+                </RowMenuLinkItems>
+                <DropdownMenuSeparator />
+                <DropdownMenuSub>
+                  <DropdownMenuSubTrigger
+                    value={
+                      <>
+                        <PersonAvatar name="Aleksandra Wiśniewska-Kowalczyk" size="xs" />
+                        <Text tagName="span" size="inherit" lineClamp={1}>
+                          Aleksandra Wiśniewska-Kowalczyk
+                        </Text>
+                      </>
+                    }
+                  >
+                    <UserCircleIcon />
+                    Zuständigkeitsverantwortliche Person
+                  </DropdownMenuSubTrigger>
+                  <DropdownMenuSubContent>
+                    <DropdownMenuItem>Đặng Thị Ngọc Hân</DropdownMenuItem>
+                  </DropdownMenuSubContent>
+                </DropdownMenuSub>
+                <DropdownMenuItem variant="destructive">
+                  <TrashIcon />
+                  Projekt mit allen Übersetzungen unwiderruflich löschen…
+                </DropdownMenuItem>
+              </>
+            }
+          >
+            <TableRow>
+              <TableRowHeader>{name}</TableRowHeader>
+              <TableCell align="end">
+                <RowMenuButton />
+              </TableCell>
+            </TableRow>
+          </RowMenu>
+        ))}
+      </TableBody>
+    </Table>
+  ),
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Aktionen für J" }));
+    const item = await screen.findByRole("menuitem", { name: /löschen…$/ });
+    await waitFor(() => expect(item).toBeVisible());
+    await expect(item.scrollWidth).toBeLessThanOrEqual(item.clientWidth);
+  },
+};

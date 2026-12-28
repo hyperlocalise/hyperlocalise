@@ -100,6 +100,11 @@ function AssigneeItem({ editing }: { editing: JobMenuEditing }) {
   const { targets, people, disabled, onAction } = editing;
   const current = shared(targets, assigneeKey);
   const assignee = current === undefined ? undefined : targets[0]?.assignee;
+  // The current person comes first, so a long list doesn't hide the check.
+  const list = [
+    ...people.list.filter((person) => person.id === current),
+    ...people.list.filter((person) => person.id !== current),
+  ];
   return (
     <DropdownMenuSub>
       <DropdownMenuSubTrigger
@@ -139,7 +144,7 @@ function AssigneeItem({ editing }: { editing: JobMenuEditing }) {
             <UserCircleIcon />
             <FormattedMessage {...messages.nobody} />
           </DropdownMenuRadioItem>
-          {people.list.map((person) => (
+          {list.map((person) => (
             <DropdownMenuRadioItem
               key={person.id}
               value={person.id}
@@ -147,7 +152,14 @@ function AssigneeItem({ editing }: { editing: JobMenuEditing }) {
               closeOnSelect
             >
               <PersonAvatar userId={person.id} name={person.name} size="xs" />
-              <Text tagName="span" size="inherit" lineClamp={1} dir="auto" lang="">
+              <Text
+                tagName="span"
+                size="inherit"
+                lineClamp={2}
+                breakBehavior="anywhere"
+                dir="auto"
+                lang=""
+              >
                 {person.name}
               </Text>
             </DropdownMenuRadioItem>
@@ -158,7 +170,9 @@ function AssigneeItem({ editing }: { editing: JobMenuEditing }) {
             {people.isLoading ? (
               <FormattedMessage {...messages.peopleLoading} />
             ) : (
-              (people.error ?? <FormattedMessage {...messages.peopleEmpty} />)
+              <FormattedMessage
+                {...(people.error ? messages.peopleFailed : messages.peopleEmpty)}
+              />
             )}
           </DropdownMenuItem>
         ) : null}
