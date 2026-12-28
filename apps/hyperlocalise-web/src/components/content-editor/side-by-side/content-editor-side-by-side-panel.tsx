@@ -33,6 +33,7 @@ import {
 } from "@/packages/content-editor/filtering-strings/queue-filter";
 import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 import { selectFilteredWordCount } from "@/components/content-editor/workspace/views/content-editor-workspace-view-model";
+import { StringSearchMatches } from "@/packages/content-editor/filtering-strings/string-search-matches";
 import type { ContentEditorQueuePagination } from "@/packages/content-editor/browsing-strings/string-list-panel";
 import { stringListMessages } from "@/packages/content-editor/browsing-strings/string-list.messages";
 import { isSourceFileIngestInProgress } from "@/lib/projects/files/source-file-ingest-state";
@@ -336,67 +337,69 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
             scope="editor"
             resetKeys={[focusedSegmentId, segments.length]}
           >
-            <ContentEditorSideBySideVirtualList
-              segments={segments}
-              nearbyStrings={nearbyStrings}
-              focusedSegmentId={focusedSegmentId}
-              dirtySegmentIds={dirtySegmentIds}
-              canEdit={canEditTranslations}
-              loadingSegmentIds={loadingSegmentIds}
-              isApproving={isApproving}
-              isSavingDraft={isSavingDraft}
-              isPostingComment={isPostingComment}
-              isLookingUpContext={isLookingUpContext}
-              isAiSuggestionLoading={isAiSuggestionLoading}
-              isFormatChecksLoading={isFormatChecksLoading}
-              isImageBusy={isImageBusy}
-              isImageGenerating={isImageGenerating}
-              generatingImageSegmentId={generatingImageSegmentId}
-              canUseAiRecommendation={canUseAiRecommendation}
-              focusedIntelligence={focusedIntelligence}
-              aiRecommendationError={aiRecommendationError}
-              aiRecommendationCreditExhausted={aiRecommendationCreditExhausted}
-              formatChecks={formatChecks}
-              segmentFormatChecks={segmentFormatChecks}
-              formatCheckLoadingSegmentIds={formatCheckLoadingSegmentIds}
-              primaryActionLabel={primaryActionLabel}
-              segmentShareUrl={segmentShareUrl}
-              onFocusSegment={onFocusSegment}
-              onVisibleRangeChange={handleVisibleRangeChange}
-              onTargetChange={onTargetChange}
-              onApprove={onApprove}
-              onSaveDraft={onSaveDraft}
-              onAddToIssueSheet={onAddToIssueSheet}
-              onUseAiSuggestion={onUseAiSuggestion}
-              onUseTmMatch={onUseTmMatch}
-              onExplainGuideline={onExplainGuideline}
-              explainingGuidelineCheckId={explainingGuidelineCheckId}
-              onGenerateAiRecommendation={onGenerateAiRecommendation}
-              onTreatAsImage={onTreatAsImage}
-              onTreatAsVideo={onTreatAsVideo}
-              onRegenerateImage={onRegenerateImage}
-              onUploadImage={onUploadImage}
-              onToggleLocked={onToggleLocked}
-              checkedSegmentIds={checkedSegmentIds}
-              showSelection={showSelection}
-              onToggleSegmentChecked={onToggleSegmentChecked}
-              onRowSelectGesture={onRowSelectGesture}
-              hasMore={hasMoreQueue}
-              isLoadingMore={isFetchingPage}
-              onNearEnd={onLoadMoreQueue}
-              density={store.ui.density}
-              oneLine={store.ui.oneLine}
-              textSize={store.ui.textSize}
-              showSegmentNumbers={store.ui.showSegmentNumbers}
-              showTmMatchColumn={showTmMatch}
-              tmMatchPercentBySegmentId={tmMatchPercentBySegmentId}
-              aiMarkBySegmentId={aiMarkBySegmentId}
-              onShowHowTranslated={onShowHowTranslated}
-              showScreenshotColumn={screenshotBySegmentId !== undefined}
-              screenshotBySegmentId={screenshotBySegmentId}
-              showContextNotes={store.ui.showContextNotes}
-              renderRow={renderRow}
-            />
+            <StringSearchMatches search={search} options={queueAdvanced}>
+              <ContentEditorSideBySideVirtualList
+                segments={segments}
+                nearbyStrings={nearbyStrings}
+                focusedSegmentId={focusedSegmentId}
+                dirtySegmentIds={dirtySegmentIds}
+                canEdit={canEditTranslations}
+                loadingSegmentIds={loadingSegmentIds}
+                isApproving={isApproving}
+                isSavingDraft={isSavingDraft}
+                isPostingComment={isPostingComment}
+                isLookingUpContext={isLookingUpContext}
+                isAiSuggestionLoading={isAiSuggestionLoading}
+                isFormatChecksLoading={isFormatChecksLoading}
+                isImageBusy={isImageBusy}
+                isImageGenerating={isImageGenerating}
+                generatingImageSegmentId={generatingImageSegmentId}
+                canUseAiRecommendation={canUseAiRecommendation}
+                focusedIntelligence={focusedIntelligence}
+                aiRecommendationError={aiRecommendationError}
+                aiRecommendationCreditExhausted={aiRecommendationCreditExhausted}
+                formatChecks={formatChecks}
+                segmentFormatChecks={segmentFormatChecks}
+                formatCheckLoadingSegmentIds={formatCheckLoadingSegmentIds}
+                primaryActionLabel={primaryActionLabel}
+                segmentShareUrl={segmentShareUrl}
+                onFocusSegment={onFocusSegment}
+                onVisibleRangeChange={handleVisibleRangeChange}
+                onTargetChange={onTargetChange}
+                onApprove={onApprove}
+                onSaveDraft={onSaveDraft}
+                onAddToIssueSheet={onAddToIssueSheet}
+                onUseAiSuggestion={onUseAiSuggestion}
+                onUseTmMatch={onUseTmMatch}
+                onExplainGuideline={onExplainGuideline}
+                explainingGuidelineCheckId={explainingGuidelineCheckId}
+                onGenerateAiRecommendation={onGenerateAiRecommendation}
+                onTreatAsImage={onTreatAsImage}
+                onTreatAsVideo={onTreatAsVideo}
+                onRegenerateImage={onRegenerateImage}
+                onUploadImage={onUploadImage}
+                onToggleLocked={onToggleLocked}
+                checkedSegmentIds={checkedSegmentIds}
+                showSelection={showSelection}
+                onToggleSegmentChecked={onToggleSegmentChecked}
+                onRowSelectGesture={onRowSelectGesture}
+                hasMore={hasMoreQueue}
+                isLoadingMore={isFetchingPage}
+                onNearEnd={onLoadMoreQueue}
+                density={store.ui.density}
+                oneLine={store.ui.oneLine}
+                textSize={store.ui.textSize}
+                showSegmentNumbers={store.ui.showSegmentNumbers}
+                showTmMatchColumn={showTmMatch}
+                tmMatchPercentBySegmentId={tmMatchPercentBySegmentId}
+                aiMarkBySegmentId={aiMarkBySegmentId}
+                onShowHowTranslated={onShowHowTranslated}
+                showScreenshotColumn={screenshotBySegmentId !== undefined}
+                screenshotBySegmentId={screenshotBySegmentId}
+                showContextNotes={store.ui.showContextNotes}
+                renderRow={renderRow}
+              />
+            </StringSearchMatches>
           </ContentEditorPanelErrorBoundary>
         )}
 

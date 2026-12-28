@@ -136,6 +136,8 @@
   --color-primary-muted: var(--primary-muted);
   --color-primary-muted-hover: var(--primary-muted-hover);
   --color-primary-border: var(--primary-border);
+  --color-search-match: var(--search-match);
+  --color-search-match-foreground: var(--search-match-foreground);
   --color-warning: var(--warning);
   --color-warning-solid: var(--warning-solid);
   --color-warning-solid-hover: var(--warning-solid-hover);
@@ -526,6 +528,9 @@ code:not([dir]) {
   --info-muted: var(--ds-blue-100);
   --info-muted-hover: var(--ds-blue-200);
   --info-border: var(--ds-blue-500);
+  /* A marker pen, the same in light and dark. Only for the words that a search found. */
+  --search-match: oklch(89% 0.165 98);
+  --search-match-foreground: oklch(20% 0 0);
   --warning: var(--ds-amber-900);
   --warning-solid: var(--ds-amber-700);
   --warning-solid-hover: color-mix(in oklab, var(--warning-solid) 88%, oklch(100% 0 0));

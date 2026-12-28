@@ -34,6 +34,7 @@ import { ContentEditorQueueVirtualList, type StringRowBoundary } from "./string-
 import type { ContentEditorQueueFilter } from "@/packages/content-editor/filtering-strings/queue-filter";
 import { noStringsReasonMessages } from "./no-strings-reason.messages";
 import { stringListMessages } from "./string-list.messages";
+import { StringSearchMatches } from "@/packages/content-editor/filtering-strings/string-search-matches";
 import type { ContentEditorSegmentCheckHandler } from "@/packages/content-editor/changing-strings/string-checkbox";
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
@@ -168,22 +169,24 @@ export function ContentEditorQueuePanel({
               <FormattedMessage {...noStringsReasonMessages.extractingSegments} />
             </div>
           ) : null}
-          <ContentEditorQueueVirtualList
-            segments={segments}
-            nearbyStrings={nearbyStrings}
-            selectedSegmentId={selectedSegmentId}
-            dirtySegmentIds={dirtySegmentIds}
-            checkedSegmentIds={checkedSegmentIds}
-            showSelection={showSelection}
-            onToggleSegmentChecked={onToggleSegmentChecked}
-            onSelectSegment={onSelectSegment}
-            hasMore={hasMoreQueue}
-            isLoadingMore={isFetchingPage}
-            onNearEnd={onLoadMoreQueue}
-            density={density}
-            textSize={textSize}
-            RowBoundary={RowBoundary}
-          />
+          <StringSearchMatches search={search} options={queueAdvanced}>
+            <ContentEditorQueueVirtualList
+              segments={segments}
+              nearbyStrings={nearbyStrings}
+              selectedSegmentId={selectedSegmentId}
+              dirtySegmentIds={dirtySegmentIds}
+              checkedSegmentIds={checkedSegmentIds}
+              showSelection={showSelection}
+              onToggleSegmentChecked={onToggleSegmentChecked}
+              onSelectSegment={onSelectSegment}
+              hasMore={hasMoreQueue}
+              isLoadingMore={isFetchingPage}
+              onNearEnd={onLoadMoreQueue}
+              density={density}
+              textSize={textSize}
+              RowBoundary={RowBoundary}
+            />
+          </StringSearchMatches>
         </>
       )}
 

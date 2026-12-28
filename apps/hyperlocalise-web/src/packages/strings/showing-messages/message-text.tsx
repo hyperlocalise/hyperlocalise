@@ -15,6 +15,8 @@
 import { Fragment, useMemo, type ReactNode } from "react";
 
 import { MessageChip } from "@/components/ui/message-chip";
+import { SearchMatch, useSearchMatcher } from "@/components/ui/search-match";
+import { clipRanges, type SearchRange } from "@/components/ui/search-match-ranges";
 import { Text } from "@/components/ui/typography";
 
 import {
@@ -43,8 +45,11 @@ export interface MessageTextProps extends MessageChipOptions {
    * words in it, and `problem` turns it red, such as a tag that a check names.
    */
   drawChip?: (chip: MessageTextChip) => "hidden" | "text" | "problem" | undefined;
-  /** Draws the text between the chips, to mark words in it. */
-  renderText?: (text: string, key: string) => ReactNode;
+  /**
+   * Draws the text between the chips, to mark words in it. `matches` is what the search around this
+   * found in that piece, for `HiddenCharacterMarks`.
+   */
+  renderText?: (text: string, key: string, matches: readonly SearchRange[]) => ReactNode;
 }
 
 /**
@@ -69,25 +74,36 @@ export function MessageText({
     () => unmatchedIn(message, source === undefined ? translations : [source], options),
     [message, source, translations, options],
   );
-  const plain = (piece: string, key: string) => (
-    <Fragment key={key}>{renderText ? renderText(piece, key) : piece}</Fragment>
+  // Found in the whole text, because a match can start before a placeholder and end after it.
+  const matcher = useSearchMatcher();
+  const found = matcher?.(message.text) ?? [];
+  const plain = (piece: string, key: string, matches: readonly SearchRange[]) => (
+    <Fragment key={key}>
+      {renderText ? renderText(piece, key, matches) : <SearchMatch text={piece} ranges={matches} />}
+    </Fragment>
   );
+  let position = 0;
   const pieces = splitMessage(message.text, message.chips).map(({ key, text: piece, chip }) => {
+    const start = position;
+    // A chip can have a shorter label than the text it stands for.
+    position = chip ? chip.end : start + piece.length;
+    const matches = clipRanges(found, start, position);
     if (!chip) {
-      return plain(piece, key);
+      return plain(piece, key, matches);
     }
     const look = drawChip?.(chip);
     if (look === "hidden") {
       return null;
     }
     if (look === "text") {
-      return plain(piece, key);
+      return plain(piece, key, matcher?.(piece) ?? []);
     }
     return (
       <MessageChip
         key={key}
         kind={chip.kind}
         hint={chip.markup ? chip.literal : undefined}
+        isSearchMatch={matches.length > 0}
         problem={
           unmatched.has(chip)
             ? source === undefined

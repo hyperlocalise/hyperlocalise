@@ -111,6 +111,7 @@ import {
   CONTENT_EDITOR_SEGMENT_CHECKBOX_ATTRIBUTE,
   ContentEditorSegmentCheckbox,
 } from "@/packages/content-editor/changing-strings/string-checkbox";
+import { MatchPlace, useMatchPlace } from "@/packages/strings/describing-strings/match-place";
 import { ContentEditorSegmentKeyMeta } from "@/packages/strings/describing-strings/string-key";
 import { ContentEditorSegmentTags } from "@/packages/strings/describing-strings/string-tags";
 import { ContentEditorSegmentActionsMenu } from "@/packages/content-editor/changing-strings/string-actions-menu";
@@ -1179,6 +1180,9 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   const contextNote = note ? (
     <RowContextNote note={note} lineClamp={isCompact ? 1 : isFocused ? 6 : 2} />
   ) : null;
+  const matchPlace = useMatchPlace([segment.sourceText, segment.targetText, segment.key], () =>
+    note ? {} : { context: segment.contextLabel },
+  );
   const grid = sideBySideGrid({
     compact: isCompact,
     selection: Boolean(onCheckedChange),
@@ -1381,6 +1385,14 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                 sourcePath={segment.sourcePath}
                 inline
                 keyClassName="text-muted-foreground"
+                // In place of the path, because the line can't make a compact row taller.
+                detail={
+                  matchPlace ? (
+                    <Box minWidth="0" flexSize="grow" paddingStart="1u">
+                      <MatchPlace {...matchPlace} />
+                    </Box>
+                  ) : undefined
+                }
               />
             </>
           ) : (
@@ -1416,6 +1428,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                   </ContentEditorChangedSource>
                 </Text>
                 {contextNote}
+                {matchPlace ? <MatchPlace {...matchPlace} /> : null}
               </Box>
               <div className={cn(CELL_FOOTER_CLASS_NAME, "@container/source-footer relative")}>
                 {sourceMeta}
@@ -1428,6 +1441,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
           {isAssetSegment ? (
             <>
               {contextNote}
+              {matchPlace ? <MatchPlace {...matchPlace} /> : null}
               <ContentEditorSegmentKeyMeta
                 segmentKey={segment.key}
                 sourcePath={segment.sourcePath}
