@@ -105,11 +105,6 @@ export const glossaryProposalsMessages = defineMessages({
     id: "b4twaR/FI1",
     description: "Where a proposal came from: an imported file",
   },
-  meta: {
-    defaultMessage: "{name} · {time}",
-    id: "aUeyudc+v7",
-    description: "Who proposed a term and when",
-  },
   someone: {
     defaultMessage: "Former member",
     id: "/dpijsJwph",
@@ -270,5 +265,15 @@ export const glossaryProposalsMessages = defineMessages({
     defaultMessage: "Load more",
     id: "YToMeLyMVY",
     description: "Button that loads more proposals",
+  },
+  columnReason: {
+    defaultMessage: "Reason",
+    id: "QuCa/CBBan",
+    description: "Column of the proposed terms: why somebody proposes this term",
+  },
+  columnDate: {
+    defaultMessage: "Proposed",
+    id: "TQNMJzu+1C",
+    description: "Column of the proposed terms: when somebody proposed this term",
   },
 });

@@ -2,7 +2,13 @@
 
 ## Status
 
-Accepted
+Superseded by the private design "Usage-based billing architecture". A private service,
+billing-svc, now holds all pricing, and product code only records what was used. See
+[Usage metering](../contributing/usage-metering.mdx).
+
+This record describes the older charge, which still applies to a workspace while the
+`workspace-usage-billing` flag is off for it. Do not add models or line items here. Prices were
+removed from this record because this repository is public.
 
 ## Decision
 
@@ -27,32 +33,20 @@ not fall back to them.
 
 **Fal and ElevenLabs.** Those vendors are not on AI Gateway. Models.dev has no Fal
 queue or ElevenLabs native invoice. Autumn cannot look up `fal-ai/flux-2-pro` or
-`eleven_v4`. Custom Autumn models, one frozen unit each:
-
-| Autumn `model_id` | Frozen unit | Vendor list price (13 Nov 2026) | `inputCost` | `outputCost` (USD × 1e6) |
-|-------------------|-------------|---------------------------------|-------------|--------------------------|
-| `custom/hyperlocalise-fal-image` | 1 image | $0.03 (Fal FLUX.2 Pro, first megapixel) | 0 | 30000 |
-| `custom/hyperlocalise-fal-video` | 1 video second | $0.168 (Fal Kling 3.0 Pro, audio on) | 0 | 168000 |
-| `custom/hyperlocalise-elevenlabs-second` | 1 audio second | $0.0025 (ElevenLabs Music $0.15/min) | 0 | 2500 |
-| `custom/hyperlocalise-elevenlabs-minute` | 1 TTS input-minute | $0.08 (ElevenLabs v4 / v3 / Multilingual v2, ~$0.08/min) | 0 | 80000 |
-| `custom/hyperlocalise-elevenlabs-dubbing` | 1 source-minute | $0.50 (ElevenLabs Dubbing v1, no watermark; iris calls `/v1/dubbing`) | 0 | 500000 |
-
-Sources: [Fal FLUX.2 Pro](https://fal.ai/models/fal-ai/flux-2-pro), [Fal Kling 3.0 Pro](https://fal.ai/models/fal-ai/kling-video/v3/pro/text-to-video), [ElevenLabs API pricing](https://elevenlabs.io/pricing/api).
+`eleven_v4`, so they use custom Autumn models, each with one frozen unit. The IDs and units
+are in the [go-svc README](../../apps/go-svc/README.md#elevenlabs-and-falai-clients). Their
+prices are set in Autumn only.
 
 **Gateway jobs with a known dollar cost.** Iris generation jobs on AI Gateway bill what
 Gateway charged (`total_cost` from `GET /v1/generation`), else Gateway's published price
 (`GET /v1/models`), when that is known. Autumn has no raw-dollar field on `trackTokens`, so the
-amount goes through one more custom model, one frozen unit each:
+amount goes through one more custom model, `custom/hyperlocalise-usd`, whose frozen unit is one
+micro-dollar of vendor cost.
 
-| Autumn `model_id` | Frozen unit | `inputCost` | `outputCost` (USD × 1e6) |
-|-------------------|-------------|-------------|--------------------------|
-| `custom/hyperlocalise-usd` | 1 micro-dollar of vendor cost | 0 | 1 |
+Never change a custom model's unit after usage exists. `custom/hyperlocalise-elevenlabs-audio`
+is retired.
 
-Markup applies to it as to every other model. Never change its unit.
-
-Spread the markup can absorb on one Fal-image / Fal-video ID: Fal schnell $0.003/MP, Seedream v4.5 $0.04/image, Bria RMBG $0.018/image; Seedance 2.5 ~$0.473/s at 720p, MiniMax H3 $0.13/s at 2K, Sync lipsync $3/min ($0.05/s). ElevenLabs SFX is $0.12/min ($0.002/s) vs Music $0.15/min. Split later with new IDs. Never change a custom model's unit after usage exists. `custom/hyperlocalise-elevenlabs-audio` is retired.
-
-Customer markup lives on the AI credit-system configuration, not in go-svc.
+Prices and customer markup are set outside this repository.
 
 Organization LLM keys (`organization_llm_provider_credentials`) skip the `ai_tokens` debit
 only for that language-model call. They do not pay Fal or ElevenLabs. Platform `FAL_KEY`

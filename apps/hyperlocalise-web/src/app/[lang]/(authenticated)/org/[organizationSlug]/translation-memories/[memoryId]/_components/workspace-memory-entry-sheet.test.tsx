@@ -306,7 +306,7 @@ describe("WorkspaceMemoryEntrySheet", () => {
     expect(screen.getByText(/Counted since .*Earlier suggestions are not known/)).toBeVisible();
     expect(screen.getByText("cart.checkout")).toBeInTheDocument();
     expect(screen.getByText("locales/en.json")).toBeInTheDocument();
-    const [, unknown, changed] = screen.getAllByRole("listitem");
+    const [changed, unknown] = screen.getAllByRole("listitem");
     expect(unknown).toHaveTextContent("The texts of this version were not kept.");
     expect(changed!.querySelector("del")).toHaveTextContent("Payer la commande");
     expect(changed!.querySelector("ins")).toHaveTextContent("Paiement");

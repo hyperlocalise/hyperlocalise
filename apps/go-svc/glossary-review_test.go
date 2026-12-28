@@ -297,6 +297,66 @@ func TestGlossaryHistoryRestoreAndSnapshot(t *testing.T) {
 	require.Equal(t, false, feed[0]["restorable"])
 }
 
+func TestGlossaryRestoreVersion(t *testing.T) {
+	api, scope := glossaryTestAPI(t, "admin")
+	glossaryID := scope.MustGlossary(t, "", "Versions", "en-US")
+	base := scope.OrgPath("/glossaries/" + glossaryID)
+	concept := glossaryCall(t, api, scope, "POST", base+"/concepts", `{"primaryTerm":"Cart","definition":"First","terms":[{"locale":"fr-FR","term":"Panier","status":"preferred"}]}`, 201)["concept"].(map[string]any)
+	conceptPath := base + "/concepts/" + concept["id"].(string)
+	var frenchID string
+	for _, term := range glossaryRows(concept["terms"]) {
+		if term["locale"] == "fr-FR" {
+			frenchID = term["id"].(string)
+		}
+	}
+	glossaryCall(t, api, scope, "PATCH", conceptPath, `{"definition":"Second"}`, 200)
+	glossaryCall(t, api, scope, "PATCH", conceptPath, `{"definition":"Third"}`, 200)
+	glossaryCall(t, api, scope, "PATCH", conceptPath+"/terms/"+frenchID, `{"term":"Chariot"}`, 200)
+
+	history := func() []map[string]any {
+		return glossaryRows(glossaryCall(t, api, scope, "GET", base+"/concepts/history?conceptId="+concept["id"].(string), "", 200)["events"])
+	}
+	restore := func(event map[string]any, status int) map[string]any {
+		return glossaryCall(t, api, scope, "POST", conceptPath+"/history/"+event["id"].(string)+"/restore-version", "", status)
+	}
+	events := history()
+	renamed, third, second := events[0], events[1], events[2]
+	require.Equal(t, false, renamed["versionRestorable"], "the term has this text now")
+	require.Equal(t, false, third["versionRestorable"])
+	require.Equal(t, true, second["versionRestorable"])
+	require.Contains(t, jsonText(t, restore(third, 409)), "glossary_history_nothing_to_restore")
+
+	// The row's own definition comes back, not the one before it, and the term is left alone.
+	restored := restore(second, 200)["concept"].(map[string]any)
+	require.Equal(t, "Second", restored["definition"])
+	require.Contains(t, jsonText(t, restored), "Chariot")
+
+	var added map[string]any
+	for _, event := range history() {
+		if event["eventType"] == "created" && event["termId"] == frenchID {
+			added = event
+		}
+	}
+	require.Equal(t, true, added["versionRestorable"])
+	require.Contains(t, jsonText(t, restore(added, 200)), "Panier")
+
+	glossaryCall(t, api, scope, "DELETE", conceptPath+"/terms/"+frenchID, "", 204)
+	deleted := history()[0]
+	require.Equal(t, []any{true, false}, []any{deleted["restorable"], deleted["versionRestorable"]}, "a deleted term comes back with its old values")
+	restore(deleted, 409)
+	restore(added, 409)
+	for _, event := range history() {
+		if event["termId"] == frenchID {
+			require.Equal(t, false, event["versionRestorable"], "the term is gone")
+		}
+	}
+
+	// The feed of a whole glossary has no way back.
+	for _, event := range glossaryRows(glossaryCall(t, api, scope, "GET", base+"/concepts/history", "", 200)["events"]) {
+		require.Equal(t, false, event["versionRestorable"])
+	}
+}
+
 func TestGlossarySaveProjectsBatch(t *testing.T) {
 	api, scope := glossaryTestAPI(t, "admin")
 	brand := scope.MustGlossary(t, "", "Brand", "en-US")

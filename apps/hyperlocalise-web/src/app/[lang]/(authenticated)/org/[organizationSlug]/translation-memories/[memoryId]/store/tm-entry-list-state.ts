@@ -12,7 +12,11 @@
  */
 import { canonicalizeLocale } from "@/lib/i18n/locales";
 import { firstDayOf, isDatePeriod } from "@/lib/time-zone/date-periods";
-import type { MemoryEntryFilters } from "@/packages/memories/browsing-entries/memory-entry-filters";
+import {
+  DEFAULT_MEMORY_ENTRY_SORT,
+  MEMORY_ENTRY_SORTS,
+  type MemoryEntryFilters,
+} from "@/packages/memories/browsing-entries/memory-entry-filters";
 import {
   MEMORY_ENTRY_REVIEW_STATUSES,
   type MemoryEntryReviewStatus,
@@ -22,7 +26,6 @@ export const TM_ENTRY_PAGE_SIZE = 50;
 export const TM_ENTRY_SEARCH_DEBOUNCE_MS = 250;
 export const TM_ENTRY_SEARCH_MAX_LENGTH = 200;
 
-const TM_ENTRY_SORTS = ["created_at", "updated_at"] as const;
 const TM_ENTRY_SORT_DIRS = ["asc", "desc"] as const;
 
 /** The filters of the list, with its page and the entry that is open. */
@@ -49,8 +52,7 @@ export type TmEntryListApiQuery = {
 
 const DEFAULT_STATE: TmEntryListUrlState = {
   search: "",
-  sort: "created_at",
-  sortDir: "desc",
+  ...DEFAULT_MEMORY_ENTRY_SORT,
 };
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -135,7 +137,7 @@ export function parseCanonicalLocaleParam(value: string | null | undefined): str
 }
 
 export function parseTmEntryListSearchParams(searchParams: URLSearchParams): TmEntryListUrlState {
-  const sort = readAllowedValue(searchParams, "sort", TM_ENTRY_SORTS) ?? DEFAULT_STATE.sort;
+  const sort = readAllowedValue(searchParams, "sort", MEMORY_ENTRY_SORTS) ?? DEFAULT_STATE.sort;
   const sortDir =
     readAllowedValue(searchParams, "sortDir", TM_ENTRY_SORT_DIRS) ?? DEFAULT_STATE.sortDir;
   const search = (searchParams.get("search") ?? "").trim().slice(0, TM_ENTRY_SEARCH_MAX_LENGTH);

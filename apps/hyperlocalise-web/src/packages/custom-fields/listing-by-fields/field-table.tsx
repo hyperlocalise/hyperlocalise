@@ -21,6 +21,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
+import { RowMenu, RowMenuButton, type RowMenuContent } from "@/components/ui/row-menu";
 import {
   Table,
   TableBody,
@@ -37,7 +38,7 @@ import {
   TableColumnWidths,
   useTableColumnControls,
 } from "@/components/ui/table-column-head";
-import { TABLE_COLUMN_REM, tableColumnWidths } from "@/components/ui/table-column-layout";
+import { tableColumnWidths } from "@/components/ui/table-column-layout";
 import { Text } from "@/components/ui/typography";
 import { TableRowSizeProvider } from "@/components/ui/use-table-layout";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
@@ -70,6 +71,7 @@ export function FieldTable<T extends FieldTableRow>({
   columns,
   data: { fields, view, table, addedFieldId, onViewChange, onChange, onAddOption, columnActions },
   renderName,
+  rowMenu,
   selection,
   highlightedIds,
   isLoading = false,
@@ -86,6 +88,8 @@ export function FieldTable<T extends FieldTableRow>({
   data: FieldTableData;
   /** A `RowName` with its link. */
   renderName: (row: T) => ReactNode;
+  /** The menu of a row, for a right-click and for the button at the end of the row. */
+  rowMenu: (row: T) => RowMenuContent;
   selection?: {
     isSelected: (id: string) => boolean;
     count: number;
@@ -113,9 +117,7 @@ export function FieldTable<T extends FieldTableRow>({
     columns: [
       { id: "name", label: nameLabel, primary: true, width: "fill", sortable: nameSortable },
       ...fieldTableColumns(columns, fields),
-      ...(columnActions
-        ? [{ id: "add", label: "", actions: true, width: "icon", sortable: false } as const]
-        : []),
+      { id: "actions", label: "", actions: true, width: "icon", sortable: false },
     ],
     layout: table.layout,
     onLayoutChange: table.onLayoutChange,
@@ -124,7 +126,9 @@ export function FieldTable<T extends FieldTableRow>({
       onViewChange({ sort: sort && { fieldId: sort.columnId, descending: sort.descending } }),
   });
   const { shown } = controls;
-  const widths = tableColumnWidths(shown, table.layout.widths);
+  const widths = tableColumnWidths(shown, table.layout.widths, {
+    hasCheckbox: selection !== undefined,
+  });
 
   // A new column is often past the edge, so the table moves to it. It stays where it is when a field
   // that somebody else added arrives, or when people come back to the table.
@@ -152,7 +156,7 @@ export function FieldTable<T extends FieldTableRow>({
           aria-label={label}
           layout="fixed"
           density={table.rowSize === "compact" ? "one-line" : "two-lines"}
-          minWidth={{ rem: widths.total + (selection ? TABLE_COLUMN_REM.icon : 0) }}
+          minWidth={{ rem: widths.total }}
           stickyFirstColumn={selection ? "after-checkbox" : true}
           stickyOn="all"
           scrollRef={scroller}
@@ -181,15 +185,21 @@ export function FieldTable<T extends FieldTableRow>({
               {shown.map((column) =>
                 column.actions ? (
                   <TableHead key={column.id} alignY="middle">
-                    <Button
-                      type="button"
-                      size="icon-xs"
-                      variant="quiet"
-                      aria-label={intl.formatMessage(messages.addField)}
-                      onClick={columnActions?.onAdd}
-                    >
-                      <PlusIcon />
-                    </Button>
+                    {columnActions ? (
+                      <Button
+                        type="button"
+                        size="icon-xs"
+                        variant="quiet"
+                        aria-label={intl.formatMessage(messages.addField)}
+                        onClick={columnActions.onAdd}
+                      >
+                        <PlusIcon />
+                      </Button>
+                    ) : (
+                      <VisuallyHidden>
+                        <FormattedMessage {...messages.rowActions} />
+                      </VisuallyHidden>
+                    )}
                   </TableHead>
                 ) : (
                   <TableColumnHead
@@ -242,53 +252,56 @@ export function FieldTable<T extends FieldTableRow>({
                       </TableGroupRow>
                     ) : null}
                     {entry.rows.map((row) => (
-                      <TableRow
-                        key={row.id}
-                        selected={selection?.isSelected(row.id)}
-                        flash={highlightedIds?.has(row.id)}
-                      >
-                        {selection ? (
-                          <TableCell>
-                            <Checkbox
-                              aria-label={intl.formatMessage(messages.selectNamed, {
-                                name: row.name,
-                              })}
-                              checked={selection.isSelected(row.id)}
-                              onCheckedChange={(on, { shiftKey }) =>
-                                select(row.id, on === true, shiftKey)
-                              }
-                            />
-                          </TableCell>
-                        ) : null}
-                        {shown.map((column) =>
-                          column.primary ? (
-                            <TableRowHeader key={column.id}>
-                              <Box data-column-content={column.id} minWidth="0">
-                                {renderName(row)}
-                              </Box>
-                            </TableRowHeader>
-                          ) : (
-                            <TableCell
-                              key={column.id}
-                              numeric={column.numeric}
-                              holdsPill={column.field !== undefined}
-                            >
-                              {column.field ? (
-                                <FieldCell
-                                  row={row}
-                                  field={column.field}
-                                  onChange={onChange}
-                                  onAddOption={onAddOption}
-                                />
-                              ) : column.render ? (
-                                <Box data-column-content={column.id} minWidth="0">
-                                  {column.render(row)}
-                                </Box>
-                              ) : null}
+                      <RowMenu key={row.id} {...rowMenu(row)}>
+                        <TableRow
+                          selected={selection?.isSelected(row.id)}
+                          flash={highlightedIds?.has(row.id)}
+                        >
+                          {selection ? (
+                            <TableCell>
+                              <Checkbox
+                                aria-label={intl.formatMessage(messages.selectNamed, {
+                                  name: row.name,
+                                })}
+                                checked={selection.isSelected(row.id)}
+                                onCheckedChange={(on, { shiftKey }) =>
+                                  select(row.id, on === true, shiftKey)
+                                }
+                              />
                             </TableCell>
-                          ),
-                        )}
-                      </TableRow>
+                          ) : null}
+                          {shown.map((column) =>
+                            column.primary ? (
+                              <TableRowHeader key={column.id}>
+                                <Box data-column-content={column.id} minWidth="0">
+                                  {renderName(row)}
+                                </Box>
+                              </TableRowHeader>
+                            ) : (
+                              <TableCell
+                                key={column.id}
+                                numeric={column.numeric}
+                                holdsPill={column.field !== undefined}
+                              >
+                                {column.field ? (
+                                  <FieldCell
+                                    row={row}
+                                    field={column.field}
+                                    onChange={onChange}
+                                    onAddOption={onAddOption}
+                                  />
+                                ) : column.render ? (
+                                  <Box data-column-content={column.id} minWidth="0">
+                                    {column.render(row)}
+                                  </Box>
+                                ) : column.actions ? (
+                                  <RowMenuButton />
+                                ) : null}
+                              </TableCell>
+                            ),
+                          )}
+                        </TableRow>
+                      </RowMenu>
                     ))}
                   </Fragment>
                 ))}

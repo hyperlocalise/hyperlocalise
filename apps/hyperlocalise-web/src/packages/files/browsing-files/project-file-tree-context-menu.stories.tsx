@@ -12,7 +12,7 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import type { ContextMenuOpenContext } from "@pierre/trees";
-import { expect, fn, screen, userEvent } from "storybook/test";
+import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
 
 import { ALL_FILE_CAPABILITIES, createBrowsedFile } from "./browsed-file.fixture";
 import { NO_FILE_CAPABILITIES } from "./file-actions";
@@ -22,7 +22,7 @@ const file = createBrowsedFile({ sourcePath: "marketing/pricing.json" });
 
 /** The tree gives the menu the row it opens from. */
 const context = {
-  anchorRect: { top: 24, right: 280, bottom: 48, left: 256 },
+  anchorRect: { top: 24, right: 280, bottom: 48, left: 256, x: 256, y: 24, width: 24, height: 24 },
   close: fn(),
 } as unknown as ContextMenuOpenContext;
 
@@ -52,11 +52,13 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 
-/** The settings open in place, below the row that opens them. */
+/** The settings open beside the row that opens them. */
 export const FileSettings: Story = {
   play: async () => {
     await userEvent.click(await screen.findByRole("menuitem", { name: "File settings" }));
-    await expect(screen.getByRole("menuitem", { name: "Segmentation" })).toBeVisible();
+    await waitFor(() =>
+      expect(screen.getByRole("menuitem", { name: "Segmentation" })).toBeVisible(),
+    );
   },
 };
 

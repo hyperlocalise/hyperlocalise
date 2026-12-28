@@ -69,6 +69,8 @@ const MAX_HEIGHT_CLASS_NAMES = {
   small: "max-h-[min(16rem,40vh)]",
   medium: "max-h-[min(24rem,50vh)]",
   large: "max-h-[min(36rem,70vh)]",
+  // As high as the container, which needs a height.
+  container: "max-h-full",
 } as const;
 
 const FRAME_CLASS_NAMES = {
@@ -84,6 +86,7 @@ const COLUMN_WIDTH_CLASS_NAMES = {
   compact: "w-36",
   medium: "w-48",
   wide: "w-56",
+  text: "w-80",
   quarter: "w-1/4",
   third: "w-1/3",
   half: "w-1/2",
@@ -139,7 +142,7 @@ const HIDE_BELOW_CLASS_NAMES = {
  */
 const STACK_BELOW_CLASS_NAMES = {
   small: cn(
-    "max-sm:block max-sm:min-w-0",
+    "max-sm:block max-sm:min-w-0 max-sm:[--table-menu-cell-line:0px] max-sm:[--table-menu-row-line:2px]",
     "max-sm:[&>thead]:hidden",
     "max-sm:[&>tbody]:block",
     "max-sm:[&>tbody>tr]:grid max-sm:[&>tbody>tr]:grid-cols-[minmax(0,1fr)] max-sm:[&>tbody>tr]:gap-3 max-sm:[&>tbody>tr]:px-(--table-cell-px) max-sm:[&>tbody>tr]:py-3",
@@ -153,7 +156,7 @@ const STACK_BELOW_CLASS_NAMES = {
     "max-sm:[&_[data-slot=table-cell-stack]]:flex max-sm:[&_[data-slot=table-cell-label]]:block max-sm:[&_[data-slot=table-cell-value]]:block",
   ),
   medium: cn(
-    "max-md:block max-md:min-w-0",
+    "max-md:block max-md:min-w-0 max-md:[--table-menu-cell-line:0px] max-md:[--table-menu-row-line:2px]",
     "max-md:[&>thead]:hidden",
     "max-md:[&>tbody]:block",
     "max-md:[&>tbody>tr]:grid max-md:[&>tbody>tr]:grid-cols-[minmax(0,1fr)] max-md:[&>tbody>tr]:gap-3 max-md:[&>tbody>tr]:px-(--table-cell-px) max-md:[&>tbody>tr]:py-3",
@@ -407,6 +410,35 @@ export type TableProps = TableElementProps<"table"> & {
   busy?: boolean;
 };
 
+const REFLOW_END_MS = 100;
+
+/**
+ * Marks the table while its width moves, such as while the menu glides open, so that parts that
+ * come and go with the width can fade. A width that changes at once, as from the keyboard, is
+ * already in place before the mark is, so nothing fades.
+ */
+function useReflowMark(ref: React.RefObject<HTMLDivElement | null>, isFluid: boolean) {
+  React.useEffect(() => {
+    const element = ref.current;
+    if (!element || !isFluid || typeof ResizeObserver === "undefined") return;
+    let width = element.offsetWidth;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const observer = new ResizeObserver(() => {
+      if (element.offsetWidth === width) return;
+      width = element.offsetWidth;
+      element.dataset.reflowing = "";
+      clearTimeout(timer);
+      timer = setTimeout(() => delete element.dataset.reflowing, REFLOW_END_MS);
+    });
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+      clearTimeout(timer);
+      delete element.dataset.reflowing;
+    };
+  }, [ref, isFluid]);
+}
+
 /**
  * Rows of values under column names, for comparing. For records in groups that load on their own, use
  * `GroupedTable`. For rows with one or two values, use `List`.
@@ -432,6 +464,7 @@ function Table({
   const containerRef = scrollRef ?? ownRef;
   const overflows = useOverflows(containerRef);
   useMoreAtEnd(containerRef, stickyFirstColumn !== false);
+  useReflowMark(containerRef, typeof minWidth !== "string");
   const stickyColumn = stickyFirstColumn === "after-checkbox" ? "second" : "first";
   const stickyEverywhere = stickyFirstColumn !== false && stickyOn === "all";
   const stickyAbovePhones = stickyFirstColumn !== false && stickyOn === "above-phones";
@@ -453,6 +486,8 @@ function Table({
           "relative w-full overflow-auto outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
           FRAME_CLASS_NAMES[frame],
           MAX_HEIGHT_CLASS_NAMES[maxHeight],
+          // Its columns follow its width: see `tableColumnWidths`.
+          typeof minWidth !== "string" && "[container-type:inline-size]",
           stickyOnPhones && STICKY_FIRST_COLUMN_CLASS_NAMES.container,
           stickyEverywhere && STICKY_AT_EVERY_WIDTH_CLASS_NAMES.container,
           stickyLastColumn && STICKY_LAST_COLUMN_CLASS_NAMES.container,
@@ -483,8 +518,12 @@ function Table({
               ? "[--table-row-hover:var(--accent-muted)]"
               : "[--table-row-hover:transparent]",
             // Collapsed borders scroll away with the rows, so a sticky header draws its own line.
-            stickyHeader &&
+            stickyHeader && [
               "[&>thead]:sticky [&>thead]:top-0 [&>thead]:z-10 [&>thead]:bg-background [&>thead]:shadow-[inset_0_-1px_0_var(--border)] [&>thead+tbody>tr:first-child]:border-t-0",
+              // The cell that stays covers that line, so it draws its own.
+              stickyFirstColumn === true &&
+                "ltr:[&>thead>tr>:first-child:not([colspan])]:shadow-[inset_0_-1px_0_var(--border),1px_0_0_var(--border-faint)] rtl:[&>thead>tr>:first-child:not([colspan])]:shadow-[inset_0_-1px_0_var(--border),-1px_0_0_var(--border-faint)]",
+            ],
             stackBelow && STACK_BELOW_CLASS_NAMES[stackBelow],
             stickyOnPhones === true && STICKY_FIRST_COLUMN_CLASS_NAMES.table,
             stickyOnPhones === true && STICKY_CELL_BACKGROUND_CLASS_NAMES[frame],
@@ -566,6 +605,20 @@ export type TableRowProps = TableElementProps<"tr"> & {
   flash?: boolean;
 };
 
+/**
+ * While its `RowMenu` is open, the row that the menu acts on stands out: the color of a selected row,
+ * stronger, and a line at its start. The pointer has often left the row by then. A row that stacks
+ * its cells has the line itself, not its first cell.
+ */
+const MENU_OPEN_ROW_CLASS_NAME = cn(
+  "data-open:bg-(--table-row-tint) data-open:[--table-row-hover:var(--table-row-tint)] data-open:[--table-row-tint:color-mix(in_oklab,var(--primary-muted)_75%,transparent)]",
+  "has-[[data-row-menu-button][data-open]]:bg-(--table-row-tint) has-[[data-row-menu-button][data-open]]:[--table-row-hover:var(--table-row-tint)] has-[[data-row-menu-button][data-open]]:[--table-row-tint:color-mix(in_oklab,var(--primary-muted)_75%,transparent)]",
+  "data-open:[&>:first-child]:shadow-[inset_var(--table-menu-cell-line,2px)_0_var(--primary)] data-open:rtl:[&>:first-child]:shadow-[inset_calc(-1*var(--table-menu-cell-line,2px))_0_var(--primary)]",
+  "data-open:shadow-[inset_var(--table-menu-row-line,0px)_0_var(--primary)] data-open:rtl:shadow-[inset_calc(-1*var(--table-menu-row-line,0px))_0_var(--primary)]",
+  "has-[[data-row-menu-button][data-open]]:[&>:first-child]:shadow-[inset_var(--table-menu-cell-line,2px)_0_var(--primary)] has-[[data-row-menu-button][data-open]]:rtl:[&>:first-child]:shadow-[inset_calc(-1*var(--table-menu-cell-line,2px))_0_var(--primary)]",
+  "has-[[data-row-menu-button][data-open]]:shadow-[inset_var(--table-menu-row-line,0px)_0_var(--primary)] has-[[data-row-menu-button][data-open]]:rtl:shadow-[inset_calc(-1*var(--table-menu-row-line,0px))_0_var(--primary)]",
+);
+
 function TableRow({
   selected = false,
   background = "none",
@@ -590,6 +643,7 @@ function TableRow({
           : ROW_BACKGROUND_CLASS_NAMES[background],
         props.onClick && "cursor-pointer",
         flash && "animate-suggestion-flash motion-reduce:animate-none",
+        MENU_OPEN_ROW_CLASS_NAME,
         weight && WEIGHT_CLASS_NAMES[weight],
         VERTICAL_ALIGN_CLASS_NAMES[alignY],
       )}

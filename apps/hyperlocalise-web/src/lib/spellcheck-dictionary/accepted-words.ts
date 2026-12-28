@@ -101,6 +101,26 @@ export function createSpellcheckPhraseMatcher(input: {
 }
 
 /**
+ * Tells whether accepted words cover every place where a flagged run of characters stands in a text
+ * without spaces, such as Chinese, where a word has no boundaries to look for. A correction often
+ * names only one character of a word.
+ */
+export function createUnspacedSpellcheckWordMatcher(input: {
+  words: readonly string[];
+}): (token: string, text: string) => boolean {
+  const words = input.words.flatMap((word) => normalizeSpellcheckWord(word)?.word ?? []);
+  return (token, text) => {
+    const flagged = token.normalize("NFC");
+    let rest = text.normalize("NFC");
+    if (!flagged || !rest.includes(flagged)) return false;
+    for (const word of words) {
+      if (word.includes(flagged)) rest = rest.replaceAll(word, "\0");
+    }
+    return !rest.includes(flagged);
+  };
+}
+
+/**
  * The written language of a locale: its language and script. Locales of one group are regional
  * variants of each other, such as en-US and en-GB; zh-CN and zh-TW are not. Keep it in step with
  * go-svc's dictionaryLocaleGroup.

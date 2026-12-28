@@ -283,6 +283,16 @@
                   "id": "editor.suggest.memory.lookup",
                   "title": "Look up a word in the memory, glossary and project",
                   "who": "Translator"
+                },
+                {
+                  "id": "editor.suggest.memory.provenance",
+                  "title": "See who approved a match, its project and when it changed",
+                  "who": "Translator"
+                },
+                {
+                  "id": "editor.suggest.memory.details",
+                  "title": "Choose which details of a memory match are shown",
+                  "who": "Translator"
                 }
               ]
             },
@@ -360,7 +370,18 @@
             }
           ]
         },
-        { "id": "editor.limit", "title": "Stay within the character limit", "who": "Translator" },
+        {
+          "id": "editor.limit",
+          "title": "Stay within the character limit",
+          "who": "Translator",
+          "steps": [
+            {
+              "id": "editor.limit.many",
+              "title": "Set one character limit for several strings together",
+              "who": "Manager"
+            }
+          ]
+        },
         {
           "id": "editor.split",
           "title": "Split a segment or join two",

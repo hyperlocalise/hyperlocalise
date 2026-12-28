@@ -543,7 +543,9 @@ export type GlossaryConceptPageQuery = {
   modifiedFrom?: string;
   modifiedTo?: string;
   includeArchived?: boolean;
-  sort?: "created_at" | "updated_at" | "primary_term";
+  sort?: "created_at" | "updated_at" | "primary_term" | "term" | "review_status";
+  /** The language to sort by. Only for the sort `term`, which needs it. */
+  sortLocale?: string;
   sortDir?: "asc" | "desc";
 };
 
@@ -622,7 +624,13 @@ export type MemoryEntryListQuery = GoSvcPageQuery & {
   modifiedFrom?: string;
   modifiedTo?: string;
   importBatchId?: string;
-  sort?: "created_at" | "updated_at";
+  sort?:
+    | "created_at"
+    | "updated_at"
+    | "source_text"
+    | "target_text"
+    | "review_status"
+    | "suggested_count";
   sortDir?: "asc" | "desc";
 };
 
@@ -785,6 +793,8 @@ export type MemorySettings = {
   suggestionMinScore: number;
   draftPenalty: number;
   autoAddFromProjects: boolean;
+  /** Who sees the people and projects behind the entries. `workspace` leaves vendors out. */
+  provenanceVisibility: "everyone" | "workspace" | "managers";
   localeFallbacks: MemoryLocaleFallback[];
 };
 

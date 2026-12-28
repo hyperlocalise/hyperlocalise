@@ -66,12 +66,15 @@ export type JobActivityAction = {
     | "job_marked_failed"
     | "job_marked_done"
     | "job_reopened"
-    | "job_details_changed";
+    | "job_details_changed"
+    | "job_undone";
   actorUserId: string | null;
   createdAt: string;
   /** What a `job_details_changed` row says is different now. */
   change?: JobDetailChange;
-  /** The languages a `job_retried` row covered, when it was not the whole job. */
+  /** What a `job_undone` row did to the job's translations. */
+  undone?: { restoredCount: number; skippedCount: number };
+  /** The languages a `job_retried` or `job_undone` row covered, when it was not the whole job. */
   locales?: string[];
 };
 
@@ -215,6 +218,7 @@ function applyRunEvent(run: JobActivityRun, event: JobEventRecord) {
     case "job_marked_done":
     case "job_reopened":
     case "job_details_changed":
+    case "job_undone":
       break;
     default:
       assertNever(event);
@@ -288,12 +292,17 @@ function settledStageForJobStatus(status: string): JobActivityRunStage {
  * `stopped` once a later item exists; the latest one follows the job status,
  * since terminal events are best-effort.
  */
+/** A change to the job's fields or an undo leaves the job's work where it was. */
+function movesWork(item: JobActivityItem) {
+  return item.kind === "run" || (item.type !== "job_details_changed" && item.type !== "job_undone");
+}
+
 /**
- * The newest item that says where the job's work is: field changes made since don't count, so
- * editing a failed job keeps its failed run as the latest.
+ * The newest item that says where the job's work is: field changes and undos made since don't
+ * count, so editing a failed job keeps its failed run as the latest.
  */
 export function latestWorkItem(items: readonly JobActivityItem[]): JobActivityItem | undefined {
-  return items.findLast((item) => !(item.kind === "action" && item.type === "job_details_changed"));
+  return items.findLast(movesWork);
 }
 
 export function buildJobActivity(
@@ -334,6 +343,18 @@ export function buildJobActivity(
       });
       continue;
     }
+    if (event.type === "job_undone") {
+      items.push({
+        kind: "action",
+        id: event.id,
+        type: event.type,
+        actorUserId: event.actorUserId,
+        createdAt: event.createdAt,
+        undone: event.payload,
+        locales: event.locale ? [event.locale] : undefined,
+      });
+      continue;
+    }
 
     const runId = event.workflowRunId ?? UNKNOWN_RUN_ID;
     let run = runsById.get(runId);
@@ -361,11 +382,9 @@ export function buildJobActivity(
   }
 
   // Editing a field does not end a run, so only a later run or action marks one stopped.
-  const endsRun = (item: JobActivityItem) =>
-    item.kind === "run" || item.type !== "job_details_changed";
   items.forEach((item, index) => {
     if (item.kind !== "run" || item.endedAt) return;
-    const stop = items.slice(index + 1).find(endsRun);
+    const stop = items.slice(index + 1).find(movesWork);
     if (stop) {
       item.stage = "stopped";
       item.stoppedAt = stop.kind === "run" ? stop.startedAt : stop.createdAt;

@@ -12,6 +12,7 @@
  */
 import { editTmSegmentMessages } from "../../packages/content-editor/reusing-translations/edit-tm-segment.messages";
 import { contentEditorTmDiffersBadgeMessages } from "../../packages/content-editor/reusing-translations/tm-differs-badge.messages";
+import { tmMatchDetailsMessages } from "../../packages/content-editor/reusing-translations/tm-match-details-menu.messages";
 import { tmMatchesMessages } from "../../packages/content-editor/reusing-translations/tm-matches.messages";
 import { randomUUID } from "node:crypto";
 
@@ -521,6 +522,57 @@ describe("glossary and translation memory help in the editor", () => {
           },
           { timeout: 90_000, interval: 2_000 },
         );
+      },
+      TEST_TIMEOUT_MS,
+    );
+
+    // @journey editor.suggest.memory > editor.suggest.memory.details
+    it(
+      "hides the details of a match that a translator turns off, also after a reload",
+      async () => {
+        const NEAR_CHECKOUT = "Go to the checkout";
+        const { page, project, file } = await asAdmin([
+          { key: "tm.checkout", sourceText: GO_TO_CHECKOUT },
+        ]);
+        await seedEditorMemory(
+          project,
+          { [NEAR_CHECKOUT]: CHECKOUT_IN_FRENCH },
+          { name: "Checkout memory" },
+        );
+        const openMatch = async () => {
+          await openContentEditor(page, project, file.sourcePath);
+          await openRow(editorRow(page, GO_TO_CHECKOUT));
+          await openEditorTool(page, "tm");
+          return waitForTmMatch(page, CHECKOUT_IN_FRENCH);
+        };
+        const score = memoryMatchScore(GO_TO_CHECKOUT, NEAR_CHECKOUT);
+        const match = await openMatch();
+        expect(await match.innerText()).toContain("Checkout memory");
+        expect(await match.innerText()).toContain(NEAR_CHECKOUT);
+
+        await toolPanel(page, "tm")
+          .getByRole("button", { name: uiText(tmMatchDetailsMessages.trigger), exact: true })
+          .click();
+        for (const detail of ["source", "memory"] as const) {
+          await page
+            .getByRole("menuitemcheckbox", {
+              name: uiText(tmMatchDetailsMessages[detail]),
+              exact: true,
+            })
+            .click();
+        }
+        await page.keyboard.press("Escape");
+
+        const expectHidden = async (shown: Locator) => {
+          await vi.waitFor(async () => {
+            const text = await shown.innerText();
+            expect(text).not.toContain("Checkout memory");
+            expect(text).not.toContain(NEAR_CHECKOUT);
+          }, SHOWN);
+          await matchPercent(shown, score).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+        };
+        await expectHidden(match);
+        await expectHidden(await openMatch());
       },
       TEST_TIMEOUT_MS,
     );

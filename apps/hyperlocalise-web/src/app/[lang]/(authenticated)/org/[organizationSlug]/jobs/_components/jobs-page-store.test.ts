@@ -66,6 +66,25 @@ describe("JobsPageStore", () => {
     expect(store.shownState).toEqual({ search: "", status: "failed" });
   });
 
+  it("sorts the list by a column, and opens the table only for a sort by a field", () => {
+    const store = new JobsPageStore("project_website", new URLSearchParams("sort=-due"));
+    expect(store.listSort).toEqual({ columnId: "due", descending: true });
+    store.setListSort(null);
+    expect(store.state.fieldSort).toBeUndefined();
+
+    store.openView({
+      search: "",
+      status: "all",
+      fieldSort: { fieldId: "name", descending: false },
+    });
+    expect(store.viewMode).toBe("row");
+
+    const fieldId = "0f6b6c3e-4d1a-4c3b-9a55-1f2e3d4c5b6a";
+    store.openView({ search: "", status: "all", fieldSort: { fieldId, descending: false } });
+    expect(store.viewMode).toBe("table");
+    expect(store.listSort).toBeNull();
+  });
+
   it("tracks create-job dialog chrome", () => {
     const store = new JobsPageStore(undefined, new URLSearchParams());
     expect(store.createJobOpen).toBe(false);

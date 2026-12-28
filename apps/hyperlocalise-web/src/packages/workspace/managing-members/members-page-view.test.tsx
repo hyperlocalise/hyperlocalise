@@ -234,8 +234,8 @@ describe("MembersPageView", () => {
     const onShow = vi.fn();
     renderMembersPage({ lastActive: { status: "hidden", byWorkosUserId: {}, onShow } });
 
-    expect(screen.getByRole("columnheader", { name: /Last active/ })).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Show when each member was last active" }));
+    expect(screen.queryByRole("columnheader", { name: /Last active/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Show last active" }));
 
     expect(onShow).toHaveBeenCalledTimes(1);
   });
@@ -281,7 +281,7 @@ describe("MembersPageView", () => {
       },
     });
 
-    expect(screen.getByRole("columnheader", { name: "Projects" })).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: /^Projects/ })).toBeInTheDocument();
     expect(screen.getByText("All projects")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /Show what Mina Chen can see$/ }));
 
@@ -309,7 +309,7 @@ describe("MembersPageView", () => {
   it("leaves out Projects for people who do not manage members", () => {
     renderMembersPage();
 
-    expect(screen.queryByRole("columnheader", { name: "Projects" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("columnheader", { name: /^Projects/ })).not.toBeInTheDocument();
   });
 
   it("links an active member to their contributions", async () => {

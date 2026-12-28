@@ -48,13 +48,14 @@ import {
   expectNoOverviewButtons,
   languageName,
   languageRow,
+  languagesTable,
   openOverview,
   overviewButton,
   readLanguageOrder,
   readProgressFromDatabase,
 } from "../helpers/project-overview";
 import { BACKGROUND_WORK } from "../helpers/public-api";
-import { uiPattern, uiText } from "../helpers/ui-text";
+import { uiPattern, uiPrefix, uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 180_000;
 /** An AI job runs in the background. */
@@ -351,7 +352,7 @@ describe("project overview", () => {
     async () => {
       const SPANISH = "es-ES";
       const untouched = ["it-IT", JAPANESE, "ko-KR", "pt-BR"];
-      // The search field shows from seven languages, and a page of the table has six.
+      // The search field shows from seven languages, and a page of the table has eight.
       const { page, project } = await signInWithProject([FRENCH, GERMAN, SPANISH, ...untouched]);
       await seedSourceFile(project, SOURCE_PATH, [
         { key: "title", sourceText: "Your basket" },
@@ -376,7 +377,7 @@ describe("project overview", () => {
 
       await openOverview(page, project);
       const all = byName([FRENCH, GERMAN, SPANISH, ...untouched]);
-      await expectOrder(all.slice(0, 6));
+      await expectOrder(all);
 
       const chooseFrom = async (current: MessageDescriptor, option: MessageDescriptor) => {
         await overviewButton(page, current).click({ timeout: UI_TIMEOUT_MS });
@@ -390,7 +391,7 @@ describe("project overview", () => {
       await chooseFrom(languagesMessages.statusApproved, languagesMessages.statusNotStarted);
       await expectOrder(byName(untouched));
       await overviewButton(page, languagesMessages.removeStatusFilter).click();
-      await expectOrder(all.slice(0, 6));
+      await expectOrder(all);
 
       const search = page.getByRole("searchbox", {
         name: uiText(languagesMessages.searchPlaceholder),
@@ -401,13 +402,17 @@ describe("project overview", () => {
       await search.fill(JAPANESE);
       await expectOrder([JAPANESE]);
       await overviewButton(page, languagesMessages.clearSearch).click();
-      await expectOrder(all.slice(0, 6));
+      await expectOrder(all);
 
       // Languages that are equally far stay in order of their names.
-      await chooseFrom(languagesMessages.sortAz, languagesMessages.sortMostTranslated);
-      await expectOrder([FRENCH, GERMAN, SPANISH, ...byName(untouched)].slice(0, 6));
-      await chooseFrom(languagesMessages.sortMostTranslated, languagesMessages.sortLeastTranslated);
-      await expectOrder([...byName(untouched), SPANISH, GERMAN]);
+      const translated = languagesTable(page)
+        .getByRole("columnheader", { name: uiPrefix(uiText(languagesMessages.columnTranslated)) })
+        .getByRole("button")
+        .first();
+      await translated.click();
+      await expectOrder([...byName([FRENCH, GERMAN]), SPANISH, ...byName(untouched)]);
+      await translated.click();
+      await expectOrder([...byName(untouched), SPANISH, ...byName([FRENCH, GERMAN])]);
     },
     TEST_TIMEOUT_MS,
   );

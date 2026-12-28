@@ -78,6 +78,24 @@ describe("ActivityLogList", () => {
     expect(screen.getByText(/made a change/)).toBeTruthy();
   });
 
+  it("shows a job whose translations were undone", () => {
+    renderWithIntl(
+      <ActivityLogList
+        activityLogs={[
+          {
+            ...apiKeyActivity(),
+            eventType: "translations_reverted",
+            payload: { projectId: "project-1", jobId: "job-1", restoredCount: 3 },
+          },
+        ]}
+        now={new Date("2026-09-04T10:00:00.000Z").getTime()}
+        links={links}
+      />,
+    );
+
+    expect(screen.getByRole("listitem")).toHaveTextContent("Ada Lovelace");
+  });
+
   it("shows the user, API key, and expandable audit details", async () => {
     const onActorFilter = vi.fn();
     const user = userEvent.setup();
@@ -158,7 +176,7 @@ describe("ActivityLogList", () => {
       </IntlProvider>,
     );
 
-    await userEvent.hover(screen.getByText("hace 1 hora"));
+    await userEvent.hover(screen.getByText("22:00"));
     expect(await screen.findByRole("tooltip")).toHaveTextContent("3 sept 2026, 22:00");
   });
 

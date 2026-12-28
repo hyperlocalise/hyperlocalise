@@ -23,6 +23,7 @@ const savedSettings = {
   suggestionMinScore: 75,
   draftPenalty: 5,
   autoAddFromProjects: true,
+  provenanceVisibility: "workspace",
   localeFallbacks: [
     { locales: ["fr-CA"], fallbackLocale: "fr-FR", enabled: true },
     { locales: ["de-AT", "de-CH"], fallbackLocale: "de-DE", enabled: true },

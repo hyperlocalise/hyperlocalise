@@ -44,6 +44,7 @@ import {
   TABLE_COLUMN_MAX_FIT,
   TABLE_COLUMN_MIN_WIDTH,
   TABLE_COLUMN_REM,
+  showColumn,
   visibleColumns,
   type tableColumnWidths,
   type ArrangedColumn,
@@ -58,11 +59,15 @@ export type TableControlledColumn = ArrangedColumn & {
   label: ReactNode;
   /** The label as plain text, for menus and screen readers. Needed when `label` isn't a string. */
   name?: string;
+  /** What the figures mean, for a heading that needs a sentence. Shows on hover and focus. */
+  help?: string;
   /** A decorative icon before the label. */
   icon?: ReactNode;
   /** Shows figures at the end of the column. */
   numeric?: boolean;
   kind?: TableColumnKind;
+  /** For a column that another menu of the list shows and hides, such as one for each language. */
+  onHide?: () => void;
 };
 
 /** The words of each kind for a menu: from the start, then the other way round. */
@@ -174,7 +179,8 @@ export function useTableColumnControls<C extends TableControlledColumn>({
   };
 
   const hide = (column: TableControlledColumn) => {
-    onLayoutChange({ hidden: [...layout.hidden, column.id] });
+    if (column.onHide) column.onHide();
+    else onLayoutChange(showColumn(column, layout, false));
     setAnnouncement(intl.formatMessage(messages.hiddenColumn, { name: tableColumnName(column) }));
   };
 
@@ -293,8 +299,8 @@ export function TableColumnWidths({
   return (
     <colgroup className={stacks ? "max-sm:hidden" : undefined}>
       {hasCheckbox ? <col style={{ width: `${TABLE_COLUMN_REM.icon}rem` }} /> : null}
-      {widths.columns.map(({ id, rem }) => (
-        <col key={id} style={rem === undefined ? undefined : { width: `${rem}rem` }} />
+      {widths.columns.map(({ id, width }) => (
+        <col key={id} style={width === undefined ? undefined : { width }} />
       ))}
       {widths.needsFiller ? <col /> : null}
     </colgroup>
@@ -332,11 +338,11 @@ export function TableColumnHead({
           {column.icon}
         </span>
       ) : null}
-      <Tooltip whenTruncated>
+      <Tooltip whenTruncated={!column.help}>
         <TooltipTrigger render={<span className="min-w-0 truncate" />}>
           {column.label}
         </TooltipTrigger>
-        <TooltipContent>{column.label}</TooltipContent>
+        <TooltipContent>{column.help ?? column.label}</TooltipContent>
       </Tooltip>
     </>
   );

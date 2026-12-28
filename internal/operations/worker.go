@@ -227,7 +227,7 @@ func settle(run *Run, err, cause error) Outcome {
 	case errors.Is(cause, errTime):
 		// It would take as long the next time.
 		return Outcome{Status: StatusFailed, Code: CodeTimeout, Err: &Failure{
-			Code: CodeTimeout, Message: "This took too long and was stopped. Nothing was changed.",
+			Code: CodeTimeout, Message: "This took too long and was stopped before it finished.",
 		}}
 	case run.attempt >= MaxAttempts:
 		return Outcome{Status: StatusFailed, Code: CodeInternal, Err: err}
@@ -236,9 +236,10 @@ func settle(run *Run, err, cause error) Outcome {
 	}
 }
 
-// internalFailure is what people read when the fault is ours.
+// internalFailure is what people read when the fault is ours. It does not say that nothing was
+// changed: some types save their work in parts, each safe to repeat.
 var internalFailure = &Failure{
-	Code: CodeInternal, Message: "Something went wrong on our side. Nothing was changed. Try again.", Retryable: true,
+	Code: CodeInternal, Message: "Something went wrong on our side before this finished. It is safe to try again.", Retryable: true,
 }
 
 // save writes the outcome, unless this try's transaction ended the operation already or another try

@@ -100,6 +100,36 @@ describe("ContentEditorLocaleSelect", () => {
     expect(onTargetLocaleChange).toHaveBeenCalledWith("ja");
   });
 
+  it("shows how much of the project is done in each language", async () => {
+    renderWithIntl(
+      <ContentEditorLocaleSelect
+        targetLocales={["fr", "es"]}
+        selectedTargetLocale="fr"
+        onTargetLocaleChange={vi.fn()}
+        progress={new Map([["fr", { translated: 99.6, approved: 40 }]])}
+      />,
+    );
+
+    await userEvent.setup().click(screen.getByRole("combobox", { name: "Target language" }));
+    expect(await screen.findByText("Translated across the project")).toBeInTheDocument();
+    const french = screen.getByRole("option", { name: /French/ });
+    expect(french).toHaveTextContent("99% translated, 40% approved");
+    expect(screen.getByRole("option", { name: /Spanish/ })).not.toHaveTextContent("%");
+  });
+
+  it("is plain text when there is only one language", () => {
+    renderWithIntl(
+      <ContentEditorLocaleSelect
+        targetLocales={["fr"]}
+        selectedTargetLocale="fr"
+        onTargetLocaleChange={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Target language" })).toHaveTextContent("French");
+  });
+
   it("shows an empty state when nothing matches", async () => {
     renderWithIntl(
       <ContentEditorLocaleSelect

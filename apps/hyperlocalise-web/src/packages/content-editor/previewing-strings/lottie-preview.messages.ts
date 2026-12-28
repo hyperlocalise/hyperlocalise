@@ -15,6 +15,16 @@
 import { defineMessages } from "react-intl";
 
 export const lottiePreviewMessages = defineMessages({
+  play: {
+    defaultMessage: "Play animation",
+    id: "62kkxhkU+G",
+    description: "Name of the icon button that starts a paused animation",
+  },
+  pause: {
+    defaultMessage: "Pause animation",
+    id: "yRpRAbO9ED",
+    description: "Name of the icon button that stops an animation that plays in a loop",
+  },
   title: {
     defaultMessage: "Animation preview",
     id: "RxnCQxP9ZO",

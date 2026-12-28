@@ -60,6 +60,12 @@ export const fileHistoryMessages = defineMessages({
     description:
       "Row in the history of a file. {name} is a person, an API key, the agent or a service such as GitHub. The strings need a review again",
   },
+  commentsDeletedOnStrings: {
+    defaultMessage: "{name} deleted comments on {count, plural, one {# string} other {# strings}}",
+    id: "EMwAT7obnq",
+    description:
+      "Row in the history of a file. {name} is a person, an API key, the agent or a service such as GitHub",
+  },
   lockedStrings: {
     defaultMessage: "{name} locked {count, plural, one {# string} other {# strings}}",
     id: "5iaH1iCZF6",

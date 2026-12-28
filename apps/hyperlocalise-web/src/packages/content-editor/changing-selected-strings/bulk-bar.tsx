@@ -67,6 +67,8 @@ export function ContentEditorBulkBar({
   actionLocale,
   onBulkCreateTask,
   onBulkEditTags,
+  onBulkEditLimits,
+  onBulkDeleteComments,
   onDone,
 }: {
   selectedCount: number;
@@ -91,6 +93,8 @@ export function ContentEditorBulkBar({
   actionLocale?: string;
   onBulkCreateTask?: () => void;
   onBulkEditTags?: () => void;
+  onBulkEditLimits?: () => void;
+  onBulkDeleteComments?: () => void;
   onDone: () => void;
 }) {
   const intl = useIntl();
@@ -123,6 +127,18 @@ export function ContentEditorBulkBar({
       key: "tags",
       handler: onBulkEditTags,
       message: bulkActionMessages.bulkEditTags,
+    },
+    {
+      key: "limits",
+      handler: onBulkEditLimits,
+      onBulkDeleteComments,
+      message: bulkActionMessages.bulkEditLimits,
+    },
+    {
+      key: "delete-comments",
+      handler: onBulkDeleteComments,
+      message: bulkActionMessages.bulkDeleteComments,
+      variant: "destructive" as const,
     },
   ].filter((action) => Boolean(action.handler));
 
@@ -186,7 +202,12 @@ export function ContentEditorBulkBar({
             {moreActions.length > 0 ? (
               <DropdownMenuGroup>
                 {moreActions.map((action) => (
-                  <DropdownMenuItem key={action.key} onClick={action.handler} disabled={!canMutate}>
+                  <DropdownMenuItem
+                    key={action.key}
+                    variant={action.variant}
+                    onClick={action.handler}
+                    disabled={!canMutate}
+                  >
                     <FormattedMessage {...action.message} values={{ language }} />
                   </DropdownMenuItem>
                 ))}

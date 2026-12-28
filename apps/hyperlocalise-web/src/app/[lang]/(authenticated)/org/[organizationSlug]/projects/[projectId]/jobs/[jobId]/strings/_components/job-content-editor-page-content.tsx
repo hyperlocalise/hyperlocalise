@@ -855,7 +855,7 @@ export function JobContentEditorPageContent({
           projectId,
           showFileSidebar: true,
         }}
-        backHref={taskHref}
+        back={{ to: "job", href: taskHref }}
         actions={{
           onSelectFile: handleJobFileChange,
           onSelectAllFiles: canUseAllFiles ? handleJobSelectAllFiles : undefined,
@@ -1047,7 +1047,7 @@ export function JobContentEditorPageContent({
           projectId,
           showFileSidebar: true,
         }}
-        backHref={taskHref}
+        back={{ to: "job", href: taskHref }}
         actions={{
           onSelectFile: () => undefined,
           onLocaleChange: handleLocaleChange,
@@ -1169,7 +1169,7 @@ export function JobContentEditorPageContent({
         projectId,
         showFileSidebar: true,
       }}
-      backHref={taskHref}
+      back={{ to: "job", href: taskHref }}
       actions={{
         onSelectFile: handleFileChange,
         onSelectAllFiles: canUseAllFiles

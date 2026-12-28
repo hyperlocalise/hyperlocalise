@@ -902,6 +902,14 @@ export const projectFileCatConcordanceTranslationMemoryMatchSchema = z.object({
   matchLocale: z.string().optional(),
   contextLabel: z.string().optional(),
   needsReview: z.boolean().optional(),
+  provenance: z
+    .object({
+      lastChangedAt: z.string().optional(),
+      approvedBy: z.string().optional(),
+      addedBy: z.string().optional(),
+      projectName: z.string().optional(),
+    })
+    .optional(),
   canEdit: z.boolean().optional(),
   canDelete: z.boolean().optional(),
   segmentRef: projectFileCatTmSegmentRefSchema.optional(),
@@ -1412,6 +1420,8 @@ export const projectFileCatResponseSchema = z.object({
         imageVariantId: z.string().nullable().optional(),
       })
       .optional(),
+    /** A string file and its translated copy, to look at. A file with a documentView has them there. */
+    filePreview: z.object({ sourceAssetUrl: z.string(), targetAssetUrl: z.string() }).optional(),
     ingestState: sourceFileIngestStateSchema.optional(),
     ingestError: z.string().nullable().optional(),
     /** Placeholder syntax for single-file queues. All Files queues set it per segment. */

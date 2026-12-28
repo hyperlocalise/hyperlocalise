@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 
@@ -29,10 +29,15 @@ import type {
   CustomFieldValue,
 } from "@/packages/custom-fields/defining-fields/custom-field";
 import { FieldSelectionAction } from "@/packages/custom-fields/listing-by-fields/field-selection-action";
+import { JobDueDateDialog } from "@/packages/jobs/tracking-jobs/job-due-date-form";
+import type { JobMenuEditing, JobMenuTarget } from "@/packages/jobs/tracking-jobs/job-row-menu";
 import {
   JobSelectionBar,
+  type JobSelectionAction,
   type JobSelectionConfirm,
+  type SelectedJob,
 } from "@/packages/jobs/tracking-jobs/job-selection-bar";
+import { isClosedJobStatus } from "@/packages/jobs/tracking-jobs/job-status";
 
 import { getJobName, getJobTargetLocaleIds, type JobRow } from "./job-row";
 import { workspaceJobSelectionBarMessages as messages } from "./workspace-job-selection-bar.messages";
@@ -107,17 +112,32 @@ export function summarizeBulkJobResults(
   return { changedIds, laterCount: laterIds.size, skipped: [...skipped] };
 }
 
+/** The server doesn't delete a job that is running or from a TMS. */
+const isDeletable = (job: JobRow) => job.status !== "running" && !job.externalProviderKind;
+
+const isCancellable = (job: JobRow) => !isClosedJobStatus(job.status) && !job.externalProviderKind;
+
+const isDismissable = (job: JobRow) =>
+  job.status === "failed" && !job.failureSettled && !job.externalProviderKind;
+
+function readAssignee(job: JobRow, memberId: string | null): JobMenuTarget["assignee"] {
+  if (job.assigneeType === "agent") return "agent";
+  const [name] = job.externalAssignedUsers ?? [];
+  return name ? { id: memberId, name } : null;
+}
+
 function memberLabel(member: { displayName: string; email: string }) {
   return member.displayName.trim() || member.email;
 }
 
 /**
- * `JobSelectionBar` for the ticked jobs, which it changes a few at a time. Each action runs on
- * every ticked job; jobs that cannot take it (a running job cannot be deleted, a finished one
+ * What people who manage jobs can do with them: the `JobSelectionBar` for the ticked jobs, and what
+ * the menu of a job can change. The menu acts on every ticked job when it opens on one of them, and
+ * otherwise on its own job. The bar says how both went. Jobs change a few at a time; those that cannot take it (a running job cannot be deleted, a finished one
  * cannot be cancelled) stay ticked and are counted in the message, so the person sees which are
  * left.
  */
-export function WorkspaceJobSelectionBar({
+export function WorkspaceJobActions({
   organizationSlug,
   selectedJobIds,
   jobs,
@@ -126,6 +146,7 @@ export function WorkspaceJobSelectionBar({
   onSelectAll,
   onClearSelection,
   onJobsSettled,
+  children,
 }: {
   organizationSlug: string;
   selectedJobIds: readonly string[];
@@ -143,20 +164,28 @@ export function WorkspaceJobSelectionBar({
   onClearSelection: () => void;
   /** Called with the jobs the action changed, so they can be unticked. */
   onJobsSettled: (changedJobIds: string[]) => void;
+  /** Draws the jobs with the bar below them. */
+  children: (actions: {
+    selectionBar: ReactNode;
+    editing: (jobId: string) => JobMenuEditing | null;
+  }) => ReactNode;
 }) {
   const intl = useIntl();
   const failure = useFailureNotice();
   const actionResult = useSelectionResult();
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
-  const [assignOpen, setAssignOpen] = useState(false);
+  const [peopleWanted, setPeopleWanted] = useState(false);
+  /** The jobs that a row's menu asked about, for a question or a calendar. */
+  const [menuJobIds, setMenuJobIds] = useState<readonly string[] | null>(null);
+  const [pickingDueDate, setPickingDueDate] = useState(false);
   const [confirm, setConfirm] = useState<JobSelectionConfirm | null>(null);
   const count = selectedJobIds.length;
   const selectedJobs = jobs.filter((job) => selectedJobIds.includes(job.id));
 
   const membersQuery = useQuery({
     queryKey: ["workspace-members", organizationSlug] as const,
-    enabled: assignOpen,
+    enabled: peopleWanted,
     queryFn: async () => {
       try {
         return await goSvcClient.member.list(organizationSlug);
@@ -290,66 +319,135 @@ export function WorkspaceJobSelectionBar({
     setConfirm(next);
   };
 
-  return (
-    <JobSelectionBar
-      count={count}
-      total={jobs.length}
-      jobs={selectedJobs.map((job) => ({
-        id: job.id,
-        name: getJobName(job, intl),
-        locales: getJobTargetLocaleIds(job),
-        dismissable: job.status === "failed" && !job.failureSettled && !job.externalProviderKind,
-        // The server doesn't delete a job that is running or from a TMS.
-        deletable: job.status !== "running" && !job.externalProviderKind,
-      }))}
-      people={{
-        list: members.map((member) => ({
-          id: member.workosUserId,
-          name: memberLabel(member),
-          email: member.email,
-          availability: member.availability,
-        })),
-        isLoading: membersQuery.isLoading,
-        error: membersQuery.error?.message,
-        onOpenChange: setAssignOpen,
-      }}
-      confirm={confirm}
-      onConfirmChange={changeConfirm}
-      run={isPending ? { count: pendingCount, progress: countedProgress } : null}
-      failure={failure.notice}
-      result={actionResult}
-      moreActions={
-        fields && onSetField ? (
-          <FieldSelectionAction
-            fields={fields}
-            onSet={(field, value) => setField.start({ jobIds: selectedJobIds, field, value })}
-          />
-        ) : null
+  const describe = (job: JobRow): SelectedJob => ({
+    id: job.id,
+    name: getJobName(job, intl),
+    locales: getJobTargetLocaleIds(job),
+    dismissable: isDismissable(job),
+    deletable: isDeletable(job),
+  });
+  const jobsById = new Map(jobs.map((job) => [job.id, job]));
+  const jobsOf = (jobIds: readonly string[]) => jobIds.flatMap((id) => jobsById.get(id) ?? []);
+  const memberIdOf = (userId: string | null | undefined) =>
+    members.find((member) => member.userId === userId)?.workosUserId ?? null;
+
+  const runAction = (input: JobSelectionAction, jobIds: readonly string[]) => {
+    switch (input.action) {
+      case "update": {
+        const { assigneeId, ...changes } = input.changes;
+        void runBulkAction(
+          {
+            action: "update",
+            changes:
+              assigneeId === undefined ? changes : { ...changes, ownerWorkosUserId: assigneeId },
+          },
+          jobIds,
+        );
+        return;
       }
-      onAction={(input) => {
-        switch (input.action) {
-          case "update": {
-            const { assigneeId, ...changes } = input.changes;
-            void runBulkAction({
-              action: "update",
-              changes:
-                assigneeId === undefined ? changes : { ...changes, ownerWorkosUserId: assigneeId },
-            });
-            return;
-          }
-          case "cancel":
-            void runBulkAction(input);
-            return;
-          // Only the jobs it names, because one that was running may have finished since.
-          case "delete":
-            void runBulkAction({ action: "delete" }, input.jobIds);
-            return;
-          case "dismiss_failures":
-            void runBulkAction({ action: "dismiss_failures" }, input.jobIds);
+      case "cancel":
+        void runBulkAction(input, jobIds);
+        return;
+      // Only the jobs it names, because one that was running may have finished since.
+      case "delete":
+        void runBulkAction({ action: "delete" }, input.jobIds);
+        return;
+      case "dismiss_failures":
+        void runBulkAction({ action: "dismiss_failures" }, input.jobIds);
+    }
+  };
+
+  const people = {
+    list: members.map((member) => ({
+      id: member.workosUserId,
+      name: memberLabel(member),
+      email: member.email,
+      availability: member.availability,
+    })),
+    isLoading: membersQuery.isLoading,
+    error: membersQuery.error?.message,
+  };
+
+  const editing = (jobId: string): JobMenuEditing | null => {
+    const jobIds = selectedJobIds.includes(jobId) ? selectedJobIds : [jobId];
+    const targets = jobsOf(jobIds);
+    // The server doesn't change a job from a TMS.
+    if (targets.every((job) => job.externalProviderKind)) return null;
+    return {
+      targets: targets.map((job) => ({
+        id: job.id,
+        assignee: readAssignee(job, memberIdOf(job.ownerUserId)),
+        dueAt: job.dueAt ?? null,
+        urgent: job.urgent === true,
+        cancellable: isCancellable(job),
+        deletable: isDeletable(job),
+        dismissable: isDismissable(job),
+      })),
+      people,
+      disabled: isPending,
+      onOpen: () => setPeopleWanted(true),
+      onAction: (input) => runAction(input, jobIds),
+      onPickDueDate: () => {
+        setMenuJobIds(jobIds);
+        setPickingDueDate(true);
+      },
+      onConfirm: (next) => {
+        // The question names the jobs that stay when it is about deleting.
+        setMenuJobIds(
+          next === "cancel" ? targets.filter(isCancellable).map((job) => job.id) : jobIds,
+        );
+        changeConfirm(next);
+      },
+    };
+  };
+
+  const asked = menuJobIds ? jobsOf(menuJobIds) : null;
+  const selectionBar = (
+    <>
+      <JobDueDateDialog
+        // Starts from the date of the jobs it opens for.
+        key={menuJobIds?.join()}
+        open={pickingDueDate}
+        count={menuJobIds?.length ?? 1}
+        value={asked && new Set(asked.map((job) => job.dueAt)).size === 1 ? asked[0]?.dueAt : null}
+        onOpenChange={setPickingDueDate}
+        onSubmit={(dueAt) => {
+          setPickingDueDate(false);
+          runAction({ action: "update", changes: { dueAt } }, menuJobIds ?? []);
+        }}
+      />
+      <JobSelectionBar
+        count={count}
+        total={jobs.length}
+        jobs={selectedJobs.map(describe)}
+        question={
+          menuJobIds
+            ? { count: menuJobIds.length, jobs: jobsOf(menuJobIds).map(describe) }
+            : undefined
         }
-      }}
-      onSelectAll={onSelectAll}
-      onClear={onClearSelection}
-    />
+        people={{ ...people, onOpenChange: (open) => open && setPeopleWanted(true) }}
+        confirm={confirm}
+        onConfirmChange={(next) => {
+          if (next) setMenuJobIds(null);
+          changeConfirm(next);
+        }}
+        run={isPending ? { count: pendingCount, progress: countedProgress } : null}
+        failure={failure.notice}
+        result={actionResult}
+        moreActions={
+          fields && onSetField ? (
+            <FieldSelectionAction
+              fields={fields}
+              onSet={(field, value) => setField.start({ jobIds: selectedJobIds, field, value })}
+            />
+          ) : null
+        }
+        onAction={(input) => runAction(input, confirm && menuJobIds ? menuJobIds : selectedJobIds)}
+        onSelectAll={onSelectAll}
+        onClear={onClearSelection}
+      />
+    </>
   );
+
+  return children({ selectionBar, editing });
 }

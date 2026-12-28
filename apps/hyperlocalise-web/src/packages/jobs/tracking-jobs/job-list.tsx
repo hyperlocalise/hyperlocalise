@@ -20,6 +20,7 @@ import { LanguageList } from "@/components/ui/language";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { NoValue } from "@/components/ui/no-value";
+import { RowMenu, RowMenuButton, type RowMenuContent } from "@/components/ui/row-menu";
 import { StatusBadge } from "@/components/ui/status-badge";
 import {
   Table,
@@ -38,7 +39,12 @@ import {
   useTableColumnControls,
   type TableControlledColumn,
 } from "@/components/ui/table-column-head";
-import { TABLE_COLUMN_REM, tableColumnWidths } from "@/components/ui/table-column-layout";
+import {
+  TABLE_COLUMN_REM,
+  tableColumnWidths,
+  LANGUAGES_COLUMN_SIZE,
+  type TableSort,
+} from "@/components/ui/table-column-layout";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Text } from "@/components/ui/typography";
 import { TableRowSizeProvider, useTableLayout } from "@/components/ui/use-table-layout";
@@ -48,8 +54,17 @@ import { useRangeSelection } from "@/hooks/use-range-selection";
 import { jobActionsMessages } from "./describing-jobs/job-actions.messages";
 import { JobAssignees } from "./describing-jobs/job-assignees";
 import { JobDueDate } from "./describing-jobs/job-due-date";
+import {
+  JobNumberFacts,
+  JobOpenComments,
+  JobProgress,
+  JobWords,
+} from "./describing-jobs/job-numbers";
 import { JobRowName } from "./describing-jobs/job-row-name";
 import { jobListMessages as messages } from "./job-list.messages";
+import { isJobNumberColumn } from "./job-number-columns";
+import { useJobRowMenu, type JobMenuEditing } from "./job-row-menu";
+import { isJobSortColumn, NEWEST_JOBS_FIRST, sortJobs } from "./job-sort";
 import { isJobStatus, JOB_STATUS_KINDS } from "./job-status";
 import { jobTableMessages } from "./job-table.messages";
 import type { JobLinkRenderer, TrackedJob } from "./tracked-job";
@@ -74,7 +89,8 @@ function useListTime(now?: number) {
   return now ?? clock;
 }
 
-function groupJobsByDate(jobs: TrackedJob[], now: number, timeZone?: string) {
+/** Jobs that are in the order of the day they last changed, a group for each. */
+function groupJobsByDate(jobs: readonly TrackedJob[], now: number, timeZone?: string) {
   const calendar = new Intl.DateTimeFormat("en-US", {
     timeZone,
     year: "numeric",
@@ -90,13 +106,8 @@ function groupJobsByDate(jobs: TrackedJob[], now: number, timeZone?: string) {
   }
   const today = dayNumber(now);
   const groups = new Map<DateGroup, TrackedJob[]>();
-  const sorted = jobs
-    .map((job) => {
-      const time = Date.parse(job.updatedAt);
-      return { job, time: Number.isFinite(time) ? time : -Infinity };
-    })
-    .sort((a, b) => b.time - a.time);
-  for (const { job, time } of sorted) {
+  for (const job of jobs) {
+    const time = Date.parse(job.updatedAt);
     const age = Number.isFinite(time) ? today - dayNumber(time) : Infinity;
     const key = age <= 0 ? "today" : age === 1 ? "yesterday" : age <= 7 ? "previousWeek" : "older";
     const group = groups.get(key);
@@ -112,6 +123,9 @@ type JobColumnId =
   | "project"
   | "assignees"
   | "languages"
+  | "words"
+  | "progress"
+  | "comments"
   | "due"
   | "updated"
   | "actions";
@@ -123,16 +137,70 @@ type JobColumn = TableControlledColumn & {
 };
 
 /** The columns of the list, for the list and for the menu above it. */
-export function useJobListColumns({ showProject }: { showProject: boolean }): JobColumn[] {
+export function useJobListColumns({
+  showProject,
+  showNumbers = true,
+}: {
+  showProject: boolean;
+  /** Off for the jobs of a TMS, whose strings we don't have to count. */
+  showNumbers?: boolean;
+}): JobColumn[] {
   const intl = useIntl();
   const columns: JobColumn[] = [
     { id: "name", label: intl.formatMessage(jobTableMessages.job), primary: true, width: "fill" },
-    { id: "status", label: intl.formatMessage(jobTableMessages.status), width: "medium" },
-    { id: "project", label: intl.formatMessage(jobTableMessages.project), width: "compact" },
+    {
+      id: "status",
+      kind: "status",
+      label: intl.formatMessage(jobTableMessages.status),
+      width: "medium",
+      minRem: 9.5,
+    },
+    {
+      id: "project",
+      label: intl.formatMessage(jobTableMessages.project),
+      width: "compact",
+      minRem: 6,
+    },
     { id: "assignees", label: intl.formatMessage(jobTableMessages.assignees), width: "narrow" },
-    { id: "languages", label: intl.formatMessage(jobTableMessages.languages), width: "medium" },
-    { id: "due", label: intl.formatMessage(jobTableMessages.due), width: "compact" },
-    { id: "updated", label: intl.formatMessage(jobTableMessages.updated), width: "narrow" },
+    {
+      id: "languages",
+      label: intl.formatMessage(jobTableMessages.languages),
+      ...LANGUAGES_COLUMN_SIZE,
+    },
+    {
+      id: "words",
+      kind: "number",
+      optional: true,
+      label: intl.formatMessage(jobTableMessages.words),
+      width: "narrow",
+    },
+    {
+      id: "progress",
+      kind: "number",
+      optional: true,
+      label: intl.formatMessage(jobTableMessages.progress),
+      width: "narrow",
+    },
+    {
+      id: "comments",
+      kind: "number",
+      optional: true,
+      label: intl.formatMessage(jobTableMessages.openComments),
+      width: "compact",
+      minRem: 7.75,
+    },
+    {
+      id: "due",
+      kind: "date",
+      label: intl.formatMessage(jobTableMessages.due),
+      width: "compact",
+    },
+    {
+      id: "updated",
+      kind: "date",
+      label: intl.formatMessage(jobTableMessages.updated),
+      width: "narrow",
+    },
     {
       id: "actions",
       label: intl.formatMessage(jobTableMessages.actions),
@@ -140,11 +208,15 @@ export function useJobListColumns({ showProject }: { showProject: boolean }): Jo
       width: "compact",
     },
   ];
-  return columns.filter(({ id }) => showProject || id !== "project");
+  return columns.filter(({ id }) =>
+    id === "project" ? showProject : showNumbers || !isJobNumberColumn(id),
+  );
 }
 
-/** The list keeps the same columns as the table of jobs. */
-export const useJobListLayout = () => useTableLayout("jobs");
+/** The list keeps the same columns as the table of jobs with their fields (`useFieldTable`). */
+export const JOB_LIST_TABLE_ID = "jobs";
+
+export const useJobListLayout = () => useTableLayout(JOB_LIST_TABLE_ID);
 
 function JobStatusBadge({ job }: { job: TrackedJob }) {
   const intl = useIntl();
@@ -184,11 +256,13 @@ function JobUpdated({ job, now, showTime }: { job: TrackedJob; now: number; show
 
 /** On a phone the facts are under the name, because the columns have no room. */
 function JobFacts({
+  columns,
   job,
   now,
   showProject,
   showTime,
 }: {
+  columns: readonly JobColumn[];
   job: TrackedJob;
   now: number;
   showProject: boolean;
@@ -200,6 +274,7 @@ function JobFacts({
         <JobStatusBadge job={job} />
         {job.dueDate ? <JobDueDate job={job} now={now} /> : null}
         <LanguageList locales={job.locales} show="code" limit={3} />
+        <JobNumberFacts job={job} columns={columns.map(({ id }) => id).filter(isJobNumberColumn)} />
         {showProject && job.projectName ? (
           <Text tagName="span" size="inherit" dir="auto" lang="">
             {job.projectName}
@@ -217,6 +292,7 @@ function JobListRow({
   isNew,
   job,
   now,
+  menu,
   renderJobLink,
   selection,
   onSelect,
@@ -228,6 +304,7 @@ function JobListRow({
   isNew: boolean;
   job: TrackedJob;
   now: number;
+  menu: RowMenuContent;
   renderJobLink: JobLinkRenderer;
   selection?: JobListSelection;
   /** With `shiftKey`, every job from the last one ticked takes the same state. */
@@ -246,7 +323,9 @@ function JobListRow({
             <Row spacing="1u" alignY="center" width="auto" minWidth="0" constrainChildren={false} />
           }
         >
-          {job.source.mark}
+          <Box display="flex" flexSize="fixed">
+            {job.source.mark}
+          </Box>
           <Text tagName="span" size="small" lineClamp={1} minWidth="0" dir="auto" lang="">
             {job.projectName ?? intl.formatMessage(messages.workspaceFallback)}
           </Text>
@@ -257,58 +336,75 @@ function JobListRow({
     ),
     assignees:
       job.assigneeNames.length > 0 || job.isAgent ? <JobAssignees job={job} /> : <NoValue />,
-    languages: <LanguageList locales={job.locales} show="code" limit={2} />,
+    languages: <LanguageList locales={job.locales} collapses empty={<NoValue />} />,
+    words: <JobWords job={job} />,
+    progress: <JobProgress job={job} />,
+    comments: <JobOpenComments job={job} />,
     due: <JobDueDate job={job} now={now} />,
     updated: <JobUpdated job={job} now={now} showTime={showTime} />,
   };
 
   return (
-    <TableRow selected={isSelected} flash={isNew}>
-      {selection ? (
-        <TableCell stackAtStart>
-          <Checkbox
-            checked={isSelected}
-            disabled={selection.disabled}
-            aria-label={intl.formatMessage(messages.selectJobAria, { name: job.name })}
-            onCheckedChange={(checked, { shiftKey }) =>
-              onSelect(job.id, checked === true, shiftKey)
-            }
-          />
-        </TableCell>
-      ) : null}
-      {columns.map((column) =>
-        column.id === "name" ? (
-          <TableRowHeader key={column.id}>
-            <Box data-column-content={column.id} minWidth="0">
-              <JobRowName job={job} renderJobLink={renderJobLink} />
-              <Box hideAbove="small" paddingTop="0.5u">
-                <JobFacts job={job} now={now} showProject={showProject} showTime={showTime} />
+    <RowMenu {...menu}>
+      <TableRow selected={isSelected} flash={isNew}>
+        {selection ? (
+          <TableCell stackAtStart>
+            <Checkbox
+              checked={isSelected}
+              disabled={selection.disabled}
+              aria-label={intl.formatMessage(messages.selectJobAria, { name: job.name })}
+              onCheckedChange={(checked, { shiftKey }) =>
+                onSelect(job.id, checked === true, shiftKey)
+              }
+            />
+          </TableCell>
+        ) : null}
+        {columns.map((column) =>
+          column.id === "name" ? (
+            <TableRowHeader key={column.id}>
+              <Box data-column-content={column.id} minWidth="0">
+                <JobRowName job={job} renderJobLink={renderJobLink} />
+                <Box hideAbove="small" paddingTop="0.5u">
+                  <JobFacts
+                    columns={columns}
+                    job={job}
+                    now={now}
+                    showProject={showProject}
+                    showTime={showTime}
+                  />
+                </Box>
               </Box>
-            </Box>
-          </TableRowHeader>
-        ) : column.id === "actions" ? (
-          <TableCell key={column.id} align="end">
-            {job.editorHref
-              ? renderJobLink({
-                  href: job.editorHref,
-                  kind: "row-content-editor",
-                  children: intl.formatMessage(jobActionsMessages.openEditor),
-                })
-              : null}
-          </TableCell>
-        ) : (
-          <TableCell key={column.id} hideBelow="small">
-            <Box data-column-content={column.id} minWidth="0">
-              {cells[column.id]}
-            </Box>
-          </TableCell>
-        ),
-      )}
-    </TableRow>
+            </TableRowHeader>
+          ) : column.id === "actions" ? (
+            <TableCell key={column.id} align="end">
+              <Row spacing="0.5u" alignX="end" alignY="center" constrainChildren={false}>
+                {job.editorHref
+                  ? renderJobLink({
+                      href: job.editorHref,
+                      kind: "row-content-editor",
+                      children: intl.formatMessage(jobActionsMessages.openEditor),
+                    })
+                  : null}
+                <RowMenuButton />
+              </Row>
+            </TableCell>
+          ) : (
+            <TableCell key={column.id} hideBelow="small">
+              <Box data-column-content={column.id} minWidth="0">
+                {cells[column.id]}
+              </Box>
+            </TableCell>
+          ),
+        )}
+      </TableRow>
+    </RowMenu>
   );
 }
 
-/** The jobs by the day they last changed. People can resize, move and hide the columns. */
+/**
+ * The jobs by the day they last changed, or one list in the order of another column. People can
+ * sort by the headings, and resize, move and hide the columns.
+ */
 export function JobList({
   emptyLabel,
   isLoading,
@@ -316,8 +412,12 @@ export function JobList({
   newJobIds,
   now,
   renderJobLink,
+  editing,
   selection,
   showProject,
+  showNumbers = true,
+  sort = null,
+  onSortChange,
 }: {
   emptyLabel: string;
   isLoading: boolean;
@@ -326,34 +426,55 @@ export function JobList({
   newJobIds?: ReadonlySet<string>;
   now?: number;
   renderJobLink: JobLinkRenderer;
+  /** What the menu of a job can change. */
+  editing?: (jobId: string) => JobMenuEditing | null;
   selection?: JobListSelection;
   /** Say which project each job is in, for a list of several projects. */
   showProject: boolean;
+  /** Off for the jobs of a TMS, whose words and comments we don't have. */
+  showNumbers?: boolean;
+  /** Null for the list's own order, newest first by day. */
+  sort?: TableSort | null;
+  /** Leave out for a list that can't be sorted. */
+  onSortChange?: (sort: TableSort | null) => void;
 }) {
   const intl = useIntl();
   const [collapsed, setCollapsed] = useState<Partial<Record<DateGroup, boolean>>>({});
   const clock = useListTime(now);
+  const shownSort = sort ?? NEWEST_JOBS_FIRST;
+  const isByDay = shownSort.columnId === NEWEST_JOBS_FIRST.columnId;
+  const sorted = useMemo(() => sortJobs(jobs, sort, intl.locale), [jobs, sort, intl.locale]);
   const groups = useMemo(
-    () => groupJobsByDate(jobs, clock, intl.timeZone),
-    [jobs, clock, intl.timeZone],
+    () =>
+      isByDay ? groupJobsByDate(sorted, clock, intl.timeZone) : [{ date: null, jobs: sorted }],
+    [sorted, isByDay, clock, intl.timeZone],
   );
   const select = useRangeSelection({
     // Jobs in a closed group are out of sight, so a range skips them.
-    ids: groups.flatMap((group) => (collapsed[group.date] ? [] : group.jobs.map((job) => job.id))),
+    ids: groups.flatMap((group) =>
+      group.date && collapsed[group.date] ? [] : group.jobs.map((job) => job.id),
+    ),
     selectedCount: selection?.count ?? 0,
     onSelect: (jobIds, selected) => selection?.onSetMany(jobIds, selected),
   });
+  const menuOf = useJobRowMenu({ renderJobLink, editing });
   const table = useJobListLayout();
   const controls = useTableColumnControls({
-    columns: useJobListColumns({ showProject }),
+    columns: useJobListColumns({ showProject, showNumbers }),
     layout: table.layout,
     onLayoutChange: table.onLayoutChange,
-    // The jobs of each day are newest first.
-    sort: null,
-    onSortChange: () => {},
+    sort: shownSort,
+    onSortChange: (next) => {
+      const isUsual =
+        next?.columnId === NEWEST_JOBS_FIRST.columnId &&
+        next.descending === NEWEST_JOBS_FIRST.descending;
+      onSortChange?.(isUsual ? null : next);
+    },
   });
   const { shown } = controls;
-  const widths = tableColumnWidths(shown, table.layout.widths);
+  const widths = tableColumnWidths(shown, table.layout.widths, {
+    hasCheckbox: selection !== undefined,
+  });
   const span = shown.length + (selection ? 1 : 0);
 
   if (!isLoading && jobs.length === 0) {
@@ -381,7 +502,7 @@ export function JobList({
           stackBelow="small"
           layout="fixed"
           density={table.rowSize === "compact" ? "one-line" : "two-lines"}
-          minWidth={{ rem: widths.total + (selection ? TABLE_COLUMN_REM.icon : 0) }}
+          minWidth={{ rem: widths.total }}
           stickyFirstColumn={selection ? "after-checkbox" : true}
           stickyOn="above-phones"
           stickyLastColumn
@@ -405,7 +526,7 @@ export function JobList({
                     key={column.id}
                     column={column}
                     controls={controls}
-                    sortable={false}
+                    sortable={onSortChange !== undefined && isJobSortColumn(column.id)}
                   />
                 ),
               )}
@@ -417,20 +538,37 @@ export function JobList({
             </TableBody>
           ) : (
             groups.map((group) => {
-              const isCollapsed = collapsed[group.date] ?? false;
-              const label = intl.formatMessage(messages[group.date]);
+              const { date } = group;
+              const rows = group.jobs.map((job) => (
+                <JobListRow
+                  key={job.id}
+                  columns={shown}
+                  isNew={newJobIds?.has(job.id) ?? false}
+                  job={job}
+                  now={clock}
+                  menu={menuOf(job)}
+                  renderJobLink={renderJobLink}
+                  selection={selection}
+                  onSelect={select}
+                  showProject={showProject}
+                  showTime={date === "today" || date === "yesterday"}
+                />
+              ));
+              if (date === null) return <TableBody key="sorted">{rows}</TableBody>;
+              const isCollapsed = collapsed[date] ?? false;
+              const label = intl.formatMessage(messages[date]);
               const selectedCount = group.jobs.filter((job) =>
                 selection?.isSelected(job.id),
               ).length;
               const isAllSelected = selectedCount === group.jobs.length;
               return (
-                <TableBody key={group.date}>
+                <TableBody key={date}>
                   <TableGroupRow
                     colSpan={span}
                     count={intl.formatNumber(group.jobs.length)}
                     collapsed={isCollapsed}
                     onToggle={() =>
-                      setCollapsed((current) => ({ ...current, [group.date]: !isCollapsed }))
+                      setCollapsed((current) => ({ ...current, [date]: !isCollapsed }))
                     }
                     leading={
                       selection ? (
@@ -452,22 +590,7 @@ export function JobList({
                   >
                     {label}
                   </TableGroupRow>
-                  {isCollapsed
-                    ? null
-                    : group.jobs.map((job) => (
-                        <JobListRow
-                          key={job.id}
-                          columns={shown}
-                          isNew={newJobIds?.has(job.id) ?? false}
-                          job={job}
-                          now={clock}
-                          renderJobLink={renderJobLink}
-                          selection={selection}
-                          onSelect={select}
-                          showProject={showProject}
-                          showTime={group.date === "today" || group.date === "yesterday"}
-                        />
-                      ))}
+                  {isCollapsed ? null : rows}
                 </TableBody>
               );
             })

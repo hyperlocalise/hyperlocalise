@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { ReactNode } from "react";
-import { ArrowDownIcon } from "@phosphor-icons/react";
+import { ArrowDownIcon, ArrowUpIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
@@ -19,6 +19,7 @@ import { EmptyScene } from "@/components/ui/empty-scene";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
+import type { TableSort } from "@/components/ui/table-column-layout";
 import { TableColumnsMenu } from "@/components/ui/table-columns-menu";
 import { Title, TypographyP } from "@/components/ui/typography";
 
@@ -27,6 +28,7 @@ import type { FieldTableData } from "@/packages/custom-fields/listing-by-fields/
 
 import { JobBoard } from "./job-board";
 import { JobList, useJobListColumns, useJobListLayout, type JobListSelection } from "./job-list";
+import type { JobMenuEditing } from "./job-row-menu";
 import { JobTable, useJobTableColumns } from "./job-table";
 import { jobsSectionMessages as messages } from "./jobs-section.messages";
 import type { JobsView } from "./jobs-view-switch";
@@ -77,26 +79,39 @@ function TableTitle({ fields, showProject }: { fields: FieldTableData; showProje
   );
 }
 
-function ListHeader({ showProject }: { showProject: boolean }) {
-  const columns = useJobListColumns({ showProject });
+function ListHeader({
+  showProject,
+  showNumbers,
+  sort,
+}: {
+  showProject: boolean;
+  showNumbers: boolean;
+  sort: TableSort | null;
+}) {
+  const columns = useJobListColumns({ showProject, showNumbers });
   const table = useJobListLayout();
+  const sortedBy = sort && columns.find(({ id }) => id === sort.columnId);
+  const SortIcon = sortedBy && !sort.descending ? ArrowUpIcon : ArrowDownIcon;
   return (
     <Row spacing="0" alignX="spaceBetween" alignY="center">
       <Title tagName="h2" typographyRole="card-title">
         <FormattedMessage {...messages.allJobs} />
       </Title>
       <Row spacing="1u" alignY="center" width="auto" constrainChildren={false}>
-        <Row
-          tagName="span"
-          spacing="0.5u"
-          alignY="center"
-          textSize="small"
-          textTone="subtle"
-          width="auto"
-        >
-          <ArrowDownIcon aria-hidden className="size-4" />
-          <FormattedMessage {...messages.lastUpdated} />
-        </Row>
+        {/* On wider screens the heading of the column has the arrow. */}
+        <Box hideAbove="small">
+          <Row
+            tagName="span"
+            spacing="0.5u"
+            alignY="center"
+            textSize="small"
+            textTone="subtle"
+            width="auto"
+          >
+            <SortIcon aria-hidden className="size-4" />
+            {sortedBy ? sortedBy.label : <FormattedMessage {...messages.lastUpdated} />}
+          </Row>
+        </Box>
         {/* On phones the rows have no columns. */}
         <Box hideBelow="small">
           <TableColumnsMenu columns={columns} table={table} />
@@ -141,8 +156,11 @@ export function JobsSection({
   locales,
   selection,
   selectionBar,
+  editing,
   fields,
   notice,
+  sort = null,
+  onSortChange,
   renderJobLink,
 }: {
   /** Shown above the board. The list has its own heading. */
@@ -167,10 +185,16 @@ export function JobsSection({
   selection?: JobListSelection;
   /** Shown under the jobs while some are selected. */
   selectionBar?: ReactNode;
+  /** What the menu of a job can change, for people who manage jobs. */
+  editing?: (jobId: string) => JobMenuEditing | null;
   /** The workspace's own fields, which the table needs. */
   fields?: FieldTableData;
   /** Why a value of the table was not saved. */
   notice?: ReactNode;
+  /** The column the list is sorted by. The table has its own in `fields`. */
+  sort?: TableSort | null;
+  /** Leave out for a list that can't be sorted. */
+  onSortChange?: (sort: TableSort | null) => void;
   renderJobLink: JobLinkRenderer;
 }) {
   const intl = useIntl();
@@ -183,6 +207,7 @@ export function JobsSection({
     now,
     renderJobLink,
     showProject,
+    editing,
   };
 
   return (
@@ -192,7 +217,7 @@ export function JobsSection({
       ) : table ? (
         <TableTitle fields={table} showProject={showProject} />
       ) : (
-        <ListHeader showProject={showProject} />
+        <ListHeader showProject={showProject} showNumbers={!fromTms} sort={sort} />
       )}
       {table ? notice : null}
       {error ? (
@@ -213,7 +238,13 @@ export function JobsSection({
       ) : table ? (
         <JobTable {...collection} fields={table} selection={selection} />
       ) : (
-        <JobList {...collection} selection={selection} />
+        <JobList
+          {...collection}
+          showNumbers={!fromTms}
+          selection={selection}
+          sort={sort}
+          onSortChange={onSortChange}
+        />
       )}
       {selectionBar}
     </Rows>

@@ -296,6 +296,8 @@ function stringsTitle({ kind, items }: FileHistoryStringsEntry): MessageDescript
       return messages.hiddenStrings;
     case "string_segment_unhidden":
       return messages.shownStrings;
+    case "string_segment_comments_deleted":
+      return messages.commentsDeletedOnStrings;
     default:
       return messages.changedStrings;
   }
@@ -404,7 +406,15 @@ function StringChange({ item, showLocale }: { item: FileHistoryItem; showLocale:
           locale={locale}
         />
       ) : string ? (
-        <Text size="small" breakBehavior="word" preserveWhitespace lineClamp={2} dir="auto" lang="">
+        <Text
+          size="small"
+          lineHeight="loose"
+          breakBehavior="word"
+          preserveWhitespace
+          lineClamp={2}
+          dir="auto"
+          lang=""
+        >
           <MessageText text={string.sourceText} />
         </Text>
       ) : null}

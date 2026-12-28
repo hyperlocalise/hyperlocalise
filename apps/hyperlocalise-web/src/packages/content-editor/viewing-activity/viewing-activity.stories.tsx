@@ -18,7 +18,7 @@ import { DoneMark } from "@/components/ui/done-mark";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { LockedNote } from "@/components/ui/locked";
-import { SelectionResultNotice } from "@/components/ui/selection-result";
+import { UndoResultNotice } from "@/packages/strings/undoing-changes/undo-result-notice";
 import type { ActivityLogItem } from "@/packages/workspace/following-activity/activity-log-list";
 
 import { ActivityFilterBar, type ActivityFilters } from "./activity-filters";
@@ -217,13 +217,28 @@ export const UndoneEverywhere: Story = {
     <History
       noticeOf={(shown) =>
         shown.id === "v3" ? (
-          <SelectionResultNotice
+          <UndoResultNotice
             result={{
-              title: "211 strings reverted.",
-              reasons: [
-                "3 strings were left as they are because they changed, are locked or wait for source review.",
-              ],
+              title: "211 translations went back",
+              reasons: ["2 translations were left as they are"],
             }}
+            skippedCount={2}
+            skippedStrings={[
+              {
+                externalStringId: "s1",
+                key: "checkout.title",
+                sourceText: "Checkout",
+                targetLocale: "de",
+                reason: "changed",
+              },
+              {
+                externalStringId: "s2",
+                key: "cart.total",
+                sourceText: "Total: {amount}",
+                targetLocale: "de",
+                reason: "locked",
+              },
+            ]}
             onDismiss={fn()}
           />
         ) : null

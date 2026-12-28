@@ -39,6 +39,8 @@ const meta = {
     onBulkApproveSource: fn(),
     onBulkCreateTask: fn(),
     onBulkEditTags: fn(),
+    onBulkEditLimits: fn(),
+    onBulkDeleteComments: fn(),
     onDone: fn(),
   },
 } satisfies Meta<typeof ContentEditorBulkBar>;

@@ -60,7 +60,7 @@ const EVENT_GROUPS = {
   comment: {
     label: messages.eventComment,
     icon: <CommentIcon aria-hidden />,
-    types: ["string_segment_commented"],
+    types: ["string_segment_commented", "string_segment_comments_deleted"],
   },
   qa: {
     label: messages.eventQa,

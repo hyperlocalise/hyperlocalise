@@ -249,7 +249,11 @@ func (api *memoryAPI) createMemorySelectionExportHandler(r *http.Request, actor 
 	if payload.EntryIDs != nil {
 		return nil, 0, invalidMemory()
 	}
-	if _, err := memoryEntryBulkFilters(payload.Filters); err != nil {
+	parsed, err := memoryEntryBulkFilters(payload.Filters)
+	if err != nil {
+		return nil, 0, err
+	}
+	if err := refuseHiddenCreatorFilter(m, parsed); err != nil {
 		return nil, 0, err
 	}
 	filters := make(map[string]string, len(payload.Filters))
@@ -272,7 +276,11 @@ func (api *memoryAPI) createMemoryExport(r *http.Request, actor memoryActor, m m
 	if !memoryinterchange.IsFormat(format) {
 		return nil, 0, invalidMemory()
 	}
-	metadata, err := memoryinterchange.ParseExportMetadata(r.URL.Query().Get("metadata"))
+	rawMetadata := r.URL.Query().Get("metadata")
+	if m.hideProvenance {
+		rawMetadata = hiddenMemoryExportMetadata(format, rawMetadata)
+	}
+	metadata, err := memoryinterchange.ParseExportMetadata(rawMetadata)
 	if err != nil {
 		return nil, 0, invalidMemory()
 	}
@@ -291,6 +299,9 @@ func (api *memoryAPI) createMemoryExport(r *http.Request, actor memoryActor, m m
 		} else {
 			options[key] = values
 		}
+	}
+	if m.hideProvenance {
+		options["metadata"] = rawMetadata
 	}
 	delete(options, memoryinterchange.ExportOptionEntryIDs)
 	delete(options, memoryinterchange.ExportOptionFilters)
@@ -315,6 +326,10 @@ func (api *memoryAPI) createMemoryExport(r *http.Request, actor memoryActor, m m
 	delete(options, memoryinterchange.ExportOptionReadLocales)
 	if m.readLocales != nil {
 		options[memoryinterchange.ExportOptionReadLocales] = m.readLocales
+	}
+	delete(options, memoryinterchange.ExportOptionHideProvenance)
+	if m.hideProvenance {
+		options[memoryinterchange.ExportOptionHideProvenance] = true
 	}
 	optionsJSON, err := json.Marshal(options)
 	if err != nil {
@@ -373,8 +388,9 @@ func (api *memoryAPI) getMemoryInterchangeDownloadHandler(r *http.Request, actor
 	var location, key *string
 	var filename, createdBy *string
 	var hasProjectNames bool
+	var format, exportMetadata string
 	var exportedLocales []byte
-	err := api.pool.QueryRow(r.Context(), `select operation, status, result_object_location, result_object_key, result_filename, created_by_user_id::text, coalesce(options ? $4, false), options->$5 from memory_import_attempts where id=$1 and memory_id=$2 and organization_id=$3`, r.PathValue("attemptId"), m.ID, actor.organizationID, memoryinterchange.ExportOptionVisibleProjects, memoryinterchange.ExportOptionReadLocales).Scan(&operation, &status, &location, &key, &filename, &createdBy, &hasProjectNames, &exportedLocales)
+	err := api.pool.QueryRow(r.Context(), `select operation, status, result_object_location, result_object_key, result_filename, created_by_user_id::text, coalesce(options ? $4, false), options->$5, format, coalesce(options->>'metadata', '') from memory_import_attempts where id=$1 and memory_id=$2 and organization_id=$3`, r.PathValue("attemptId"), m.ID, actor.organizationID, memoryinterchange.ExportOptionVisibleProjects, memoryinterchange.ExportOptionReadLocales).Scan(&operation, &status, &location, &key, &filename, &createdBy, &hasProjectNames, &exportedLocales, &format, &exportMetadata)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -386,6 +402,9 @@ func (api *memoryAPI) getMemoryInterchangeDownloadHandler(r *http.Request, actor
 	}
 	if !memoryExportWithin(exportedLocales, m.readLocales) {
 		return nil, 0, memoryFailure(403, "memory_export_language_forbidden", "This export can hold languages that are not shared with you. Export the memory again to get your own file.")
+	}
+	if m.hideProvenance && memoryExportNamesProvenance(format, exportMetadata) {
+		return nil, 0, memoryFailure(403, "memory_export_download_forbidden", "This export names people or projects that this memory doesn't show you. Export the memory again to get your own file.")
 	}
 	// The file names projects its creator can open. Someone else may not be able to open them all.
 	if hasProjectNames && !actor.orgWideAccess() && (createdBy == nil || *createdBy != actor.userID) {

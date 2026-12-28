@@ -41,6 +41,7 @@ import type {
   ActivityLogActor,
   ActivityLogItem,
 } from "@/packages/workspace/following-activity/activity-log-list";
+import { activityLogTimelineActor } from "@/packages/workspace/following-activity/activity-log-actor";
 
 import {
   SEGMENT_ACTIVITY_FILTERS,
@@ -64,16 +65,7 @@ export function historyActor(
   provenance?: SavedVersion["provenance"],
 ): TimelineActor {
   if (provenance === "translation_job" || provenance === "agent") return { kind: "agent" };
-  switch (actor.kind) {
-    case "user":
-      return { kind: "user", name: actor.displayName, userId: actor.userId };
-    case "agent":
-      return { kind: "agent" };
-    case "api_key":
-      return { kind: "api_key", name: actor.displayName };
-    default:
-      return { kind: "system", name: actor.displayName };
-  }
+  return activityLogTimelineActor(actor);
 }
 
 const KIND_ACTIONS: Record<SegmentActivityKind, TimelineAction> = {
@@ -111,6 +103,8 @@ export function historyEventTitle(item: ActivityLogItem): MessageDescriptor {
       return messages.unhidden;
     case "string_segment_commented":
       return messages.commented;
+    case "string_segment_comments_deleted":
+      return messages.commentsDeleted;
     case "string_segment_qa_finding_ignored":
       return messages.qaIgnored;
     case "string_segment_qa_finding_reopened":
@@ -264,9 +258,12 @@ export function StringHistory({
       </SegmentedControl>
 
       {visible.length === 0 ? (
-        <Text size="small" tone="subtle">
-          <FormattedMessage {...(entries.length === 0 ? messages.empty : messages.filterEmpty)} />
-        </Text>
+        // With older rows to load, "nothing has changed" would be wrong.
+        entries.length === 0 && onLoadOlder ? null : (
+          <Text size="small" tone="subtle">
+            <FormattedMessage {...(entries.length === 0 ? messages.empty : messages.filterEmpty)} />
+          </Text>
+        )
       ) : (
         <Timeline
           items={visible}

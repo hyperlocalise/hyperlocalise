@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translationfileparser"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/workos/workos-go/v11"
@@ -159,6 +160,7 @@ func (api *editorCatAPI) register(mux *http.ServeMux, verifier SessionVerifier) 
 	// Undo names the replace's file and language in the query; the handler also holds every
 	// string the operation wrote to the task.
 	taskRoute("POST "+cat+"/operations/{operationId}/undo", editorScopeQuery, api.undoOperation)
+	route("GET "+cat+"/operations/{operationId}", api.getOperation)
 	taskRoute("POST "+cat+"/translations", editorScopeBody, api.saveTranslation)
 	taskRouteWithLimits("POST "+cat+"/dictation", editorCatDictationBodyLimit, editorCatDictationTimeout, editorScopeBody, api.dictateTranslation)
 	taskRoute("POST "+cat+"/replace/preview", editorScopeBody, api.previewReplace)
@@ -221,6 +223,8 @@ func (api *editorCatAPI) register(mux *http.ServeMux, verifier SessionVerifier) 
 	route("POST "+cat+"/strings/source-approved", api.setSourceApproved)
 	route("POST "+cat+"/strings/locked", api.setLocked)
 	route("POST "+cat+"/segments/{externalStringId}/max-length", api.setMaxLength)
+	route("POST "+cat+"/strings/max-length", api.setMaxLengths)
+	route("POST "+cat+"/strings/comments/delete", api.deleteCommentsOfStrings)
 	route("POST "+cat+"/strings/tags", api.setTags)
 	route("POST "+cat+"/segments/{externalStringId}/design-url", api.setDesignURL)
 	route("POST "+cat+"/segments/{externalStringId}/context", api.setKeyContext)
@@ -520,9 +524,12 @@ func editorCatSourceKind(sourcePath string) editorCatFileKind {
 		return editorCatKindVideo
 	case ".docx", ".xlsx", ".xls", ".pptx":
 		return editorCatKindOffice
-	case ".html", ".htm", ".md", ".mdx", ".adoc", ".asciidoc", ".asc", ".txt":
+	case ".html", ".htm", ".adoc", ".asciidoc", ".asc", ".txt":
 		return editorCatKindDocument
 	default:
+		if isEditorCatMarkdown(sourcePath) {
+			return editorCatKindDocument
+		}
 		return editorCatKindText
 	}
 }
@@ -560,8 +567,16 @@ func isEditorCatHtml(sourcePath string) bool {
 }
 
 func isEditorCatMarkdown(sourcePath string) bool {
-	lower := strings.ToLower(sourcePath)
-	return strings.HasSuffix(lower, ".md") || strings.HasSuffix(lower, ".mdx")
+	return translationfileparser.IsMarkdownDocumentExtension(sourcePath)
+}
+
+func isEditorCatAsciiDoc(sourcePath string) bool {
+	switch strings.ToLower(path.Ext(sourcePath)) {
+	case ".adoc", ".asciidoc", ".asc":
+		return true
+	default:
+		return false
+	}
 }
 
 func isEditorCatWholeFile(sourcePath string) bool {

@@ -117,6 +117,7 @@ function stepMessage(step: JobEventRecord): ReactNode | null {
     case "job_marked_done":
     case "job_reopened":
     case "job_details_changed":
+    case "job_undone":
       return null;
     default:
       return assertNever(step);
@@ -875,6 +876,7 @@ export function JobRunTimeline({
           )}
         </CollapsibleTrigger>
         <CollapsibleContent>
+          {/* oxlint-disable-next-line hyperlocalise/no-hand-made-history -- The steps of one run, with how long each took. */}
           <Box tagName="ol" paddingTop="1u">
             {groups.map(({ step, context, reuse }) => {
               const active =

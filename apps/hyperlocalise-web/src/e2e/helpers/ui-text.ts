@@ -40,6 +40,11 @@ export function uiText(
 }
 
 /** A language's name as the app shows it, such as "French (France)". */
+/** Matches a name that starts with this text, such as a heading that also names its menu. */
+export function uiPrefix(text: string) {
+  return new RegExp(`^${escapeRegExp(text)}`);
+}
+
 export function languageNameText(locale: string): string {
   return formatLocaleDisplayName({ formatMessage: (message) => uiText(message) }, locale);
 }

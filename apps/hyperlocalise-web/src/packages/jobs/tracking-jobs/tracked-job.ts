@@ -14,6 +14,18 @@ import type { ReactNode } from "react";
 
 import type { CustomFieldValues } from "@/packages/custom-fields/defining-fields/custom-field";
 
+/** What a job's strings add up to, as the service counts them. */
+export type JobNumbers = {
+  /** Source words, each string once however many languages the job has. */
+  words: number;
+  /** Strings to translate, once for each language. */
+  strings: number;
+  translatedStrings: number;
+  approvedStrings: number;
+  /** Comment threads that are not resolved. */
+  openComments: number;
+};
+
 /** One job, with everything the list and the board show. The app makes it from its own job. */
 export type TrackedJob = {
   id: string;
@@ -47,6 +59,8 @@ export type TrackedJob = {
   failureReason: string | null;
   /** The languages that did not finish, as a sentence. */
   unfinishedLocales: string | null;
+  /** Null for a job without strings of ours. The list loads them after the jobs. */
+  numbers?: JobNumbers | null | "loading" | "failed";
   detailHref: string | null;
   editorHref: string | null;
   /** The values of the workspace's own fields, by field ID. */
@@ -68,6 +82,8 @@ type JobLinkKind =
   /** The same in a row of a table, as low as the row allows. */
   | "row-content-editor"
   | "card-content-editor"
+  /** A plain link without content, for an item of a menu. */
+  | "menu"
   | "quiet";
 
 export type JobLinkRenderer = (props: {

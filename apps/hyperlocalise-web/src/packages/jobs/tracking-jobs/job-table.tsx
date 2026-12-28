@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { NoValue } from "@/components/ui/no-value";
+import { LANGUAGES_COLUMN_SIZE } from "@/components/ui/table-column-layout";
 import { useIntl } from "react-intl";
 
 import { LanguageList } from "@/components/ui/language";
@@ -26,9 +28,12 @@ import type {
 import { NO_CUSTOM_FIELD_VALUES } from "@/packages/custom-fields/defining-fields/custom-field";
 
 import { JobDueDate } from "./describing-jobs/job-due-date";
+import { JobOpenComments, JobProgress, JobWords } from "./describing-jobs/job-numbers";
 import { JobRowName } from "./describing-jobs/job-row-name";
 import type { JobListSelection } from "./job-list";
 import { jobListMessages } from "./job-list.messages";
+import { useJobRowMenu, type JobMenuEditing } from "./job-row-menu";
+import { sortJobs } from "./job-sort";
 import { isJobStatus, JOB_STATUS_KINDS } from "./job-status";
 import { jobTableMessages as messages } from "./job-table.messages";
 import type { JobLinkRenderer, TrackedJob } from "./tracked-job";
@@ -48,6 +53,8 @@ export function useJobTableColumns({
     id: "project",
     label: intl.formatMessage(messages.project),
     width: "medium",
+    minRem: 6,
+    sortable: true,
     render: ({ job }) => (
       <Text size="small" lineClamp={1} dir="auto" lang="">
         {job.projectName ?? intl.formatMessage(jobListMessages.workspaceFallback)}
@@ -60,6 +67,8 @@ export function useJobTableColumns({
       kind: "status",
       label: intl.formatMessage(messages.status),
       width: "medium",
+      minRem: 9.5,
+      sortable: true,
       render: ({ job }) => (
         <StatusBadge
           status={isJobStatus(job.status) ? JOB_STATUS_KINDS[job.status] : "queued"}
@@ -73,20 +82,49 @@ export function useJobTableColumns({
     {
       id: "languages",
       label: intl.formatMessage(messages.languages),
-      width: "medium",
-      render: ({ job }) => <LanguageList locales={job.locales} show="code" limit={2} />,
+      ...LANGUAGES_COLUMN_SIZE,
+      render: ({ job }) => <LanguageList locales={job.locales} collapses empty={<NoValue />} />,
+    },
+    {
+      id: "words",
+      kind: "number",
+      optional: true,
+      label: intl.formatMessage(messages.words),
+      width: "narrow",
+      render: ({ job }) => <JobWords job={job} />,
+    },
+    {
+      id: "progress",
+      kind: "number",
+      optional: true,
+      label: intl.formatMessage(messages.progress),
+      width: "narrow",
+      render: ({ job }) => <JobProgress job={job} />,
+    },
+    {
+      id: "comments",
+      kind: "number",
+      optional: true,
+      label: intl.formatMessage(messages.openComments),
+      width: "compact",
+      minRem: 7.75,
+      render: ({ job }) => <JobOpenComments job={job} />,
     },
     {
       id: "due",
       kind: "date",
       label: intl.formatMessage(messages.due),
       width: "compact",
+      sortable: true,
       render: ({ job }) => <JobDueDate job={job} now={now} />,
     },
   ];
 }
 
-/** Jobs with a column for each of the workspace's own fields, in the order they come in. */
+/**
+ * Jobs with a column for each of the workspace's own fields. Jobs sorted by a field are shown in the
+ * order they come in, because the service sorts those.
+ */
 export function JobTable({
   jobs,
   fields,
@@ -96,6 +134,7 @@ export function JobTable({
   emptyLabel,
   showProject,
   selection,
+  editing,
   renderJobLink,
 }: {
   jobs: readonly TrackedJob[];
@@ -109,15 +148,23 @@ export function JobTable({
   emptyLabel: string;
   showProject: boolean;
   selection?: JobListSelection;
+  /** What the menu of a job can change. */
+  editing?: (jobId: string) => JobMenuEditing | null;
   renderJobLink: JobLinkRenderer;
 }) {
   const intl = useIntl();
   const columns = useJobTableColumns({ showProject, now });
+  const menuOf = useJobRowMenu({ renderJobLink, editing });
+  const { sort } = fields.view;
+  const sorted = sort
+    ? sortJobs(jobs, { columnId: sort.fieldId, descending: sort.descending }, intl.locale)
+    : jobs;
   return (
     <FieldTable
       label={intl.formatMessage(messages.label)}
       nameLabel={intl.formatMessage(messages.job)}
-      rows={jobs.map((job) => ({
+      nameSortable
+      rows={sorted.map((job) => ({
         id: job.id,
         name: job.name,
         values: job.fieldValues ?? NO_CUSTOM_FIELD_VALUES,
@@ -127,6 +174,7 @@ export function JobTable({
       columns={columns}
       data={fields}
       renderName={({ job }) => <JobRowName job={job} renderJobLink={renderJobLink} />}
+      rowMenu={({ job }) => menuOf(job)}
       selection={selection}
       highlightedIds={newJobIds}
       isLoading={isLoading}

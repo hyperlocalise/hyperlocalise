@@ -144,6 +144,7 @@ import type {
   CatRestoreRevisionResponse,
   CatSegmentRevisionsQuery,
   CatSegmentRevisionsResponse,
+  CatOperationResponse,
   CatUndoOperationResponse,
 } from "./go-svc-cat-revisions.types";
 
@@ -366,6 +367,19 @@ export class GoSvcCatApi {
         "restore",
       ),
       { method: "POST", body, ...options },
+    );
+  }
+
+  /** What an operation wrote and how much of it can still be undone. */
+  operation(
+    organizationSlug: string,
+    projectId: string,
+    operationId: string,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<CatOperationResponse>(
+      catPath(organizationSlug, projectId, "operations", operationId),
+      options,
     );
   }
 
@@ -1352,6 +1366,48 @@ export class GoSvcCatApi {
   ) {
     return this.request.json<ProjectFileContentEditorMaxLengthResponse>(
       catPath(organizationSlug, projectId, "segments", externalStringId, "max-length"),
+      { method: "POST", body, ...options },
+    );
+  }
+
+  /**
+   * Gives several native strings one character limit, or removes it (null). With `group`, the one
+   * string's identical copies in that scope get it too.
+   */
+  setMaxLengths(
+    organizationSlug: string,
+    projectId: string,
+    body: {
+      sourcePath: string;
+      externalStringIds: string[];
+      maxLength: number | null;
+      group?: { sourcePath: string; sourcePaths?: string[] };
+    },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ updatedCount: number; maxLength: number | null }>(
+      catPath(organizationSlug, projectId, "strings", "max-length"),
+      { method: "POST", body, ...options },
+    );
+  }
+
+  /**
+   * Deletes the comments on several native strings in one language for good, or only the resolved
+   * threads. The count has the replies in it. Queries stay.
+   */
+  deleteComments(
+    organizationSlug: string,
+    projectId: string,
+    body: {
+      sourcePath: string;
+      targetLocale: string;
+      externalStringIds: string[];
+      onlyResolved: boolean;
+    },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ deletedCount: number }>(
+      catPath(organizationSlug, projectId, "strings", "comments", "delete"),
       { method: "POST", body, ...options },
     );
   }

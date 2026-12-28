@@ -42,6 +42,7 @@ const meta = {
     onLoadMore: fn(),
     exporting: false,
     onExport: fn(),
+    now: Date.parse("2026-08-19T15:00:00.000Z"),
     links: {
       importReport: (runId) => <a href={`/org/acme/glossaries/glossary-1/imports/${runId}`} />,
       concept: (conceptId) => <a href={`/org/acme/glossaries/glossary-1/concepts/${conceptId}`} />,

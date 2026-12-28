@@ -41,6 +41,10 @@ function isRunStatus(status: string): status is keyof typeof RUN_STATUS_KINDS {
   return Object.hasOwn(RUN_STATUS_KINDS, status);
 }
 
+/** For sorting runs. A status this package doesn't know counts as waiting its turn. */
+export const automationRunStatusKind = (status: string): StatusKind =>
+  isRunStatus(status) ? RUN_STATUS_KINDS[status] : "queued";
+
 /** The status of an automation or workflow run, or of one step in it. */
 export function AutomationRunStatusBadge({ status }: { status: string }) {
   if (!isRunStatus(status)) {

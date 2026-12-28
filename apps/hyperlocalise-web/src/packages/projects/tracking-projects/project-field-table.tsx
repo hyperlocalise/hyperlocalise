@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { NoValue } from "@/components/ui/no-value";
+import { LANGUAGES_COLUMN_SIZE } from "@/components/ui/table-column-layout";
 import { useIntl } from "react-intl";
 
 import { DueDate } from "@/components/ui/due-date";
@@ -28,6 +30,7 @@ import type {
 
 import { ProjectAvatar } from "./project-avatar";
 import { ProjectDueDate } from "./project-due-date";
+import { ProjectMenuItems, type ProjectMenuActions } from "./project-menu-items";
 import { ProjectPinButton, type ProjectPinning } from "./project-pin-button";
 import type { ProjectListLinks, ProjectListRow } from "./project-list";
 import { projectsPageViewMessages } from "./projects-page-view.messages";
@@ -45,10 +48,10 @@ export function useProjectFieldTableColumns(
       id: "languages",
       label: intl.formatMessage(messages.localesLabel),
       kind: "number",
-      width: "medium",
+      ...LANGUAGES_COLUMN_SIZE,
       sortable: true,
       render: ({ project }) => (
-        <LanguageList locales={project.targetLocales} show="code" limit={2} />
+        <LanguageList locales={project.targetLocales} collapses empty={<NoValue />} />
       ),
     },
     {
@@ -100,7 +103,9 @@ export function ProjectFieldTable({
   isNew,
   onOpenProject,
   pinning,
-}: {
+  menuDisabled = false,
+  ...menuActions
+}: ProjectMenuActions & {
   projects: readonly ProjectListRow[];
   /** The fields, and what the app does with them. */
   fields: FieldTableData;
@@ -112,6 +117,8 @@ export function ProjectFieldTable({
   onOpenProject: (projectId: string) => void;
   /** Lets people pin projects. */
   pinning?: ProjectPinning;
+  /** A project is being saved or deleted, so the menus don't open. */
+  menuDisabled?: boolean;
 }) {
   const intl = useIntl();
   const columns = useProjectFieldTableColumns(links);
@@ -132,8 +139,16 @@ export function ProjectFieldTable({
       highlightedIds={new Set(projects.map(({ id }) => id).filter(isNew))}
       isLoading={isLoading}
       emptyLabel={intl.formatMessage(projectsPageViewMessages.noProjectsInTable)}
+      rowMenu={({ project }) => ({
+        label: intl.formatMessage(messages.actionsForProject, { projectName: project.name }),
+        items: (
+          <ProjectMenuItems project={project} links={links} pinning={pinning} {...menuActions} />
+        ),
+        disabled: menuDisabled,
+      })}
       renderName={({ project }) => (
         <RowName
+          fullName={project.name}
           leading={<ProjectAvatar project={project} compact />}
           name={links.project({
             projectId: project.id,

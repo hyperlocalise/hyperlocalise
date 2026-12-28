@@ -13,37 +13,25 @@
  * Version 2.0 or later.
  */
 import type { ComponentProps, ReactElement, ReactNode } from "react";
-import { DotsThreeIcon, PlusIcon, UserMinusIcon } from "@phosphor-icons/react";
+import { IdentificationBadgeIcon, PlusIcon, UserMinusIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { ListTable, type GroupedTableColumn } from "@/components/ui/grouped-table";
+import { RowMenuButton } from "@/components/ui/row-menu";
+import { RowName } from "@/components/ui/row-name";
+import { useTableLayout } from "@/components/ui/use-table-layout";
 import { AiSwitch } from "@/packages/ai/switching-ai/ai-switch";
 import { aiSwitchMessages } from "@/packages/ai/switching-ai/ai-switch.messages";
 import { SettingsSection } from "@/components/settings/settings-section";
 import { PersonAvatar } from "@/components/ui/person-avatar";
 import { Button } from "@/components/ui/button";
 import { DeleteDialog } from "@/components/ui/delete-dialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import type { DoneMarkState } from "@/components/ui/done-mark";
 import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-  TableRowHeader,
-} from "@/components/ui/table";
 import { Section } from "@/components/ui/section";
 import { Text, Title } from "@/components/ui/typography";
 
@@ -75,86 +63,37 @@ import {
 } from "./teams";
 import { teamDetailPageViewMessages } from "./team-detail-page-view.messages";
 
-function MembersTableHeader({ showActions }: { showActions: boolean }) {
-  return (
-    <TableHeader background="muted">
-      <TableRow>
-        <TableHead>
-          <FormattedMessage {...teamDetailPageViewMessages.columnMember} />
-        </TableHead>
-        <TableHead width="compact">
-          <FormattedMessage {...teamDetailPageViewMessages.columnRole} />
-        </TableHead>
-        {showActions ? (
-          <TableHead width="icon" align="end" hideLabel>
-            <FormattedMessage {...teamDetailPageViewMessages.columnActions} />
-          </TableHead>
-        ) : null}
-      </TableRow>
-    </TableHeader>
-  );
-}
-
-function MemberRowActions({
+/** What people can do with a member of the team, or null when there is nothing. */
+function teamMemberMenuItems({
   member,
   canUpdateRole,
   canRemove,
-  isBusy,
   onChangeRole,
   onRemoveMember,
 }: {
   member: TeamMemberRow;
   canUpdateRole: boolean;
   canRemove: boolean;
-  isBusy: boolean;
   onChangeRole: (member: TeamMemberRow) => void;
   onRemoveMember: (member: TeamMemberRow) => void;
 }) {
-  const intl = useIntl();
-
-  if (!canUpdateRole && !canRemove) {
-    return null;
-  }
-
+  if (!canUpdateRole && !canRemove) return null;
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            aria-label={intl.formatMessage(teamDetailPageViewMessages.actionsForMember, {
-              email: member.email,
-            })}
-            disabled={isBusy}
-          />
-        }
-      >
-        <DotsThreeIcon className="size-4" weight="bold" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        {canUpdateRole ? (
-          <DropdownMenuGroup>
-            <DropdownMenuItem onClick={() => onChangeRole(member)} disabled={isBusy}>
-              <FormattedMessage {...teamDetailPageViewMessages.changeRole} />
-            </DropdownMenuItem>
-          </DropdownMenuGroup>
-        ) : null}
-        {canUpdateRole && canRemove ? <DropdownMenuSeparator /> : null}
-        {canRemove ? (
-          <DropdownMenuGroup>
-            <DropdownMenuItem
-              variant="destructive"
-              onClick={() => onRemoveMember(member)}
-              disabled={isBusy}
-            >
-              <FormattedMessage {...teamDetailPageViewMessages.removeFromTeam} />
-            </DropdownMenuItem>
-          </DropdownMenuGroup>
-        ) : null}
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <>
+      {canUpdateRole ? (
+        <DropdownMenuItem onClick={() => onChangeRole(member)}>
+          <IdentificationBadgeIcon />
+          <FormattedMessage {...teamDetailPageViewMessages.changeRole} />
+        </DropdownMenuItem>
+      ) : null}
+      {canUpdateRole && canRemove ? <DropdownMenuSeparator /> : null}
+      {canRemove ? (
+        <DropdownMenuItem variant="destructive" onClick={() => onRemoveMember(member)}>
+          <UserMinusIcon />
+          <FormattedMessage {...teamDetailPageViewMessages.removeFromTeam} />
+        </DropdownMenuItem>
+      ) : null}
+    </>
   );
 }
 
@@ -266,6 +205,71 @@ export function TeamDetailPageView({
     directory: memberDirectory,
     members: pageState.members,
   });
+  const table = useTableLayout("team-members");
+  const memberColumns: GroupedTableColumn<TeamMemberRow>[] = [
+    {
+      id: "name",
+      label: intl.formatMessage(teamDetailPageViewMessages.columnMember),
+      primary: true,
+      loadingShape: "identity",
+      sortValue: ({ email }) => email,
+      cell: ({ email, workosUserId }) => (
+        <RowName
+          leading={<PersonAvatar userId={workosUserId} name={email} />}
+          name={
+            <>
+              {email}
+              {workosUserId === currentUserWorkosId ? (
+                <>
+                  {" · "}
+                  <FormattedMessage {...teamDetailPageViewMessages.youBadge} />
+                </>
+              ) : null}
+            </>
+          }
+          fullName={email}
+          mark={removedMarkAt?.(workosUserId) ?? done?.markAt(teamMemberPlace(workosUserId))}
+        />
+      ),
+    },
+    {
+      id: "role",
+      label: intl.formatMessage(teamDetailPageViewMessages.columnRole),
+      kind: "choice",
+      width: "wide",
+      sortValue: ({ role }) => getTeamRoleLabel(role, intl),
+      cell: ({ role, workosUserId }) => (
+        <Row spacing="1u" alignY="center" constrainChildren={false}>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Text tagName="span" display="block" lineClamp={1} size="small" tone="content">
+                  {getTeamRoleLabel(role, intl)}
+                </Text>
+              }
+            />
+            <TooltipContent side="bottom" align="start">
+              {getTeamRoleDescription(role, intl, isVendorTeam)}
+            </TooltipContent>
+          </Tooltip>
+          {done?.markAt(teamMemberPlace(workosUserId, "role"))}
+        </Row>
+      ),
+    },
+    ...(pageState.canManageMembers
+      ? [
+          {
+            id: "actions",
+            label: intl.formatMessage(teamDetailPageViewMessages.columnActions),
+            hideLabel: true,
+            actions: true,
+            width: "icon" as const,
+            align: "end" as const,
+            cell: () => <RowMenuButton />,
+          },
+        ]
+      : []),
+  ];
 
   return (
     <PageShell>
@@ -366,114 +370,38 @@ export function TeamDetailPageView({
             </Text>
           </Box>
         ) : (
-          <Table layout="fixed" frame="outline" rowHover stackBelow="medium">
-            <MembersTableHeader showActions={pageState.canManageMembers} />
-            <TableBody>
-              {pageState.members.map((member) => {
-                const isCurrentUser = member.workosUserId === currentUserWorkosId;
-                const removedMark = removedMarkAt?.(member.workosUserId);
-                const canUpdateRole = canUpdateTeamMemberRole({
-                  member,
-                  members: pageState.members,
-                  canManageMembers: pageState.canManageMembers,
-                  isVendorTeam: team?.isVendor === true,
-                });
-                const canRemove = canRemoveTeamMember({
-                  member,
-                  members: pageState.members,
-                  canManageMembers: pageState.canManageMembers,
-                  isVendorTeam: team?.isVendor === true,
-                });
-
-                return (
-                  <TableRow
-                    key={member.workosUserId}
-                    flash={Boolean(done?.markAt(teamMemberPlace(member.workosUserId)))}
-                  >
-                    <TableRowHeader>
-                      <Row spacing="1.5u" alignY="center">
-                        <PersonAvatar
-                          userId={member.workosUserId}
-                          name={member.email}
-                          size="default"
-                        />
-                        <Row
-                          spacing="1u"
-                          spacingY="0.5u"
-                          alignY="center"
-                          wrap="wrap"
-                          constrainChildren={false}
-                        >
-                          <Text
-                            tagName="p"
-                            size="small"
-                            minWidth="0"
-                            lineClamp={1}
-                            weight="medium"
-                            tone="content"
-                          >
-                            {member.email}
-                            {isCurrentUser ? (
-                              <>
-                                {" · "}
-                                <FormattedMessage {...teamDetailPageViewMessages.youBadge} />
-                              </>
-                            ) : null}
-                          </Text>
-                          {removedMark ?? done?.markAt(teamMemberPlace(member.workosUserId))}
-                        </Row>
-                      </Row>
-                    </TableRowHeader>
-
-                    <TableCell
-                      label={<FormattedMessage {...teamDetailPageViewMessages.columnRole} />}
-                    >
-                      <Row
-                        spacing="1u"
-                        spacingY="0.5u"
-                        alignY="center"
-                        wrap="wrap"
-                        constrainChildren={false}
-                      >
-                        <Tooltip>
-                          <TooltipTrigger
-                            render={
-                              <Text
-                                tagName="span"
-                                display="block"
-                                lineClamp={1}
-                                size="small"
-                                tone="content"
-                              >
-                                {getTeamRoleLabel(member.role, intl)}
-                              </Text>
-                            }
-                          />
-                          <TooltipContent side="bottom" align="start">
-                            {getTeamRoleDescription(member.role, intl, team?.isVendor === true)}
-                          </TooltipContent>
-                        </Tooltip>
-                        {done?.markAt(teamMemberPlace(member.workosUserId, "role"))}
-                      </Row>
-                    </TableCell>
-
-                    {pageState.canManageMembers ? (
-                      <TableCell align="end">
-                        <MemberRowActions
-                          member={member}
-                          canUpdateRole={canUpdateRole && !removedMark}
-                          canRemove={canRemove && !removedMark}
-                          isBusy={isRemovingMember || isUpdatingMemberRole}
-                          onChangeRole={onEditingMemberChange}
-                          onRemoveMember={onRemovingMemberChange}
-                        />
-                      </TableCell>
-                    ) : null}
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
+          <ListTable
+            ariaLabel={intl.formatMessage(teamDetailPageViewMessages.membersHeading)}
+            columns={memberColumns}
+            table={table}
+            rows={pageState.members}
+            getRowId={({ workosUserId }) => workosUserId}
+            isNewRow={({ workosUserId }) => Boolean(done?.markAt(teamMemberPlace(workosUserId)))}
+            rowMenu={(member) => {
+              const rights = {
+                member,
+                members: pageState.members,
+                canManageMembers: pageState.canManageMembers,
+                isVendorTeam,
+              };
+              return {
+                label: intl.formatMessage(teamDetailPageViewMessages.actionsForMember, {
+                  email: member.email,
+                }),
+                disabled: isRemovingMember || isUpdatingMemberRole,
+                items:
+                  pageState.canManageMembers && !removedMarkAt?.(member.workosUserId)
+                    ? teamMemberMenuItems({
+                        member,
+                        canUpdateRole: canUpdateTeamMemberRole(rights),
+                        canRemove: canRemoveTeamMember(rights),
+                        onChangeRole: onEditingMemberChange,
+                        onRemoveMember: onRemovingMemberChange,
+                      })
+                    : null,
+              };
+            }}
+          />
         )}
       </Box>
 

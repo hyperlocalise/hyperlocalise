@@ -23,7 +23,6 @@ import {
   filterLanguageRows,
   paginate,
   wordProgressTotals,
-  type LanguageSort,
   openJobsByLocale,
 } from "./project-overview-languages-model";
 import { projectOverviewJobsFixture } from "./project-overview.fixture";
@@ -117,33 +116,12 @@ describe("language rows", () => {
     });
   });
 
-  it("filters by status and search, then sorts", () => {
+  it("filters by status and search, in name order", () => {
     expect(
-      filterLanguageRows(rows, { query: "", filter: "all", sort: "za" }).map((item) => item.label),
-    ).toEqual(["Spanish", "German", "French"]);
-    expect(
-      filterLanguageRows(rows, { query: "ger", filter: "needs-review", sort: "az" }),
-    ).toHaveLength(1);
-    expect(filterLanguageRows(rows, { query: "ger", filter: "approved", sort: "az" })).toEqual([]);
-  });
-
-  it("sorts by progress, with equal languages in name order", () => {
-    const byProgress = [
-      { locale: "fr-FR", label: "French", translated: 40, approved: 10 },
-      { locale: "es-ES", label: "Spanish", translated: 0, approved: 0 },
-      { locale: "nl-NL", label: "Dutch", translated: 40, approved: 20 },
-      { locale: "de-DE", label: "German", translated: 0, approved: 0 },
-    ].map(({ locale, label, translated, approved }) => ({
-      ...rows[0]!,
-      row: row(locale, { total: 100, translated, approved }),
-      label,
-      translatedPercent: translated,
-      approvedPercent: approved,
-    }));
-    const labels = (sort: LanguageSort) =>
-      filterLanguageRows(byProgress, { query: "", filter: "all", sort }).map(({ label }) => label);
-    expect(labels("least-translated")).toEqual(["German", "Spanish", "French", "Dutch"]);
-    expect(labels("most-translated")).toEqual(["Dutch", "French", "German", "Spanish"]);
+      filterLanguageRows(rows.toReversed(), { query: "", filter: "all" }).map(({ label }) => label),
+    ).toEqual(["French", "German", "Spanish"]);
+    expect(filterLanguageRows(rows, { query: "ger", filter: "needs-review" })).toHaveLength(1);
+    expect(filterLanguageRows(rows, { query: "ger", filter: "approved" })).toEqual([]);
   });
 });
 

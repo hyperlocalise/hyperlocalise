@@ -19,6 +19,7 @@ import { SavedViewEditor } from "@/packages/workspace/saving-views/saved-view-ed
 import { ViewToolbarSavedViews } from "@/packages/workspace/saving-views/view-toolbar-saved-views";
 
 import { useGlossaryDetailPageStore } from "../store/glossary-detail-store-context";
+import { GLOSSARY_CONCEPTS_TABLE_ID } from "@/packages/glossaries/browsing-concepts/concept-sort";
 import { glossaryConceptViewFormat } from "@/packages/glossaries/browsing-concepts/glossary-concept-view-format";
 
 /** The person's saved views of concepts, above the term statuses, and the form for one. */
@@ -37,6 +38,7 @@ export const GlossaryConceptSavedViews = observer(function GlossaryConceptSavedV
     format: glossaryConceptViewFormat(locales),
     state: concepts.listState,
     onOpen: (state) => concepts.openListState(state),
+    tableId: GLOSSARY_CONCEPTS_TABLE_ID,
   });
   return (
     <>

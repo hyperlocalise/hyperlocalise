@@ -1044,6 +1044,16 @@ describe("GoSvcClient", () => {
     );
   });
 
+  it("asks for the numbers of the given jobs", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(Response.json({ numbers: [] }));
+    const client = clientWith(fetchMock);
+
+    await client.job.numbers("acme", ["job_1", "job_2"]);
+
+    const [url] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe(`${DEFAULT_GO_SVC_BASE_URL}/v1/orgs/acme/jobs/numbers?job=job_1&job=job_2`);
+  });
+
   it("deletes issue-sheet resources with encoded path segments", async () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
     const client = clientWith(fetchMock);

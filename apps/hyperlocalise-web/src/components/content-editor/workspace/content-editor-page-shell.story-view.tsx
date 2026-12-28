@@ -141,8 +141,9 @@ export function ContentEditorPageShellStoryView({
         showFileSidebar: true,
         showActivityLog: false,
       }}
-      backHref="#"
+      back={{ to: "files", href: "#files" }}
       actions={{
+        filesHref: "#files",
         onSelectFile: setSelectedSourcePath,
         onLocaleChange: setTargetLocale,
         onSetFileHidden,

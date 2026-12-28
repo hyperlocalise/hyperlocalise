@@ -28,7 +28,7 @@ import { useSyncedQueryList } from "@/lib/harmonia/use-synced-queries";
 import type { IssueSheetImportFormat } from "@/packages/queries/creating-queries/issue-sheet-import-format";
 
 import { buildIssueDetailHref } from "../../../../_components/issue-detail/issue-detail-utils";
-import { WorkspaceIssueBulkActionBar } from "../../../../_components/workspace-issue-bulk-action-bar";
+import { WorkspaceIssueActions } from "../../../../_components/workspace-issue-actions";
 import { IssueListEmpty } from "@/packages/queries/tracking-queries/issue-list-empty";
 import { WorkspaceIssueGroupedList } from "../../../../_components/workspace-issue-grouped-list";
 import { IssueListToolbar } from "@/packages/queries/tracking-queries/issue-list-toolbar";
@@ -38,7 +38,6 @@ import {
   issueListStateToApiQuery,
 } from "../../../../_components/issue-list-url-state";
 import { useWorkspaceSavedViews } from "@/components/saved-views/use-workspace-saved-views";
-import { useIssueBulkActions } from "../../../../_components/use-issue-bulk-actions";
 import { useIssueListSelection } from "../../../../_components/use-issue-list-selection";
 import { useIssueListUrlState } from "../../../../_components/use-issue-list-url-state";
 import { PageHeaderTitle } from "@/components/ui/page-header";
@@ -135,6 +134,10 @@ export function IssueSheetPageContent({
         assigneeUserId: issue.assigneeUserId,
         updatedAt: issue.updatedAt,
         priority: cellString(issue.values.priority) || null,
+        issueType: issue.issueType,
+        sourcePath: issue.sourcePath,
+        segmentId: issue.segmentId,
+        translationKeyId: issue.translationKeyId,
       })),
     [data?.issues, dataUpdatedAt, newerQuery, projectId],
   );
@@ -149,20 +152,6 @@ export function IssueSheetPageContent({
       resetSelectionForFilterChange();
     }
   }, [filterKey, resetSelectionForFilterChange]);
-
-  const {
-    runBulkAction,
-    isPending: isBulkPending,
-    pendingCount,
-    countedProgress,
-    actionResult,
-    actionFailure,
-  } = useIssueBulkActions({
-    organizationSlug,
-    onSettled: selection.applyBulkResult,
-  });
-
-  const bulkIssues = selection.selectedTargets;
 
   return (
     <ProjectPageShell data-testid={issueSheetQuery.isSuccess ? "page-project-queries" : undefined}>
@@ -214,66 +203,48 @@ export function IssueSheetPageContent({
           }
         />
 
-        <WorkspaceIssueGroupedList
+        <WorkspaceIssueActions
           organizationSlug={organizationSlug}
           issues={listIssues}
-          summary={data?.summary}
-          activeStatus={state.status}
-          isLoading={issueSheetQuery.isLoading}
-          isError={issueSheetQuery.isError}
-          selectionEnabled={canEditIssues}
-          isIssueSelected={(issue) => selection.isIssueSelected(issue)}
-          selectionDisabled={isBulkPending}
-          disableInlineEdits={!canEditIssues || selection.someSelected || isBulkPending}
-          onIssueSelectionChange={(issue, checked) => selection.toggleIssue(issue, checked)}
-          newIssueId={created.labelAt("query") ? createdIssueId : null}
-          onIssueActivate={(issue) => {
-            router.push(
-              buildIssueDetailHref({
-                organizationSlug,
-                projectId,
-                issueId: issue.identifier,
-              }),
-            );
-          }}
-          empty={
-            <IssueListEmpty
-              isFiltered={isIssueListFiltered(state)}
-              locales={projectQuery.data?.targetLocales ?? []}
-            />
-          }
-          error={<FormattedMessage {...messages.loadIssuesError} />}
-        />
-
-        {canEditIssues ? (
-          <WorkspaceIssueBulkActionBar
-            organizationSlug={organizationSlug}
-            selectedCount={selection.selectedCount}
-            loadedCount={listIssues.length}
-            selectedProjectIds={selection.selectedProjectIds}
-            selectionLimitReached={selection.selectionLimitReached}
-            isPending={isBulkPending}
-            pendingCount={pendingCount}
-            countedProgress={countedProgress}
-            actionResult={actionResult}
-            actionFailure={actionFailure}
-            onSelectAllLoaded={selection.selectAllLoaded}
-            onClearSelection={selection.clearSelection}
-            onAssign={(assigneeUserId) =>
-              runBulkAction({ action: "assign", assigneeUserId, issues: bulkIssues })
-            }
-            onUnassign={() => runBulkAction({ action: "unassign", issues: bulkIssues })}
-            onSetStatus={(status) =>
-              runBulkAction({ action: "set_status", status, issues: bulkIssues })
-            }
-            onSetPriority={(priority) =>
-              runBulkAction({ action: "set_priority", priority, issues: bulkIssues })
-            }
-            onSetIssueType={(issueType) =>
-              runBulkAction({ action: "set_issue_type", issueType, issues: bulkIssues })
-            }
-          />
-        ) : null}
+          selection={selection}
+        >
+          {({ bulkActionBar, editing, isPending }) => (
+            <>
+              <WorkspaceIssueGroupedList
+                organizationSlug={organizationSlug}
+                issues={listIssues}
+                editing={canEditIssues ? editing : undefined}
+                summary={data?.summary}
+                activeStatus={state.status}
+                isLoading={issueSheetQuery.isLoading}
+                isError={issueSheetQuery.isError}
+                selectionEnabled={canEditIssues}
+                isIssueSelected={(issue) => selection.isIssueSelected(issue)}
+                selectionDisabled={isPending}
+                disableInlineEdits={!canEditIssues || selection.someSelected || isPending}
+                onIssueSelectionChange={(issue, checked) => selection.toggleIssue(issue, checked)}
+                newIssueId={created.labelAt("query") ? createdIssueId : null}
+                onIssueActivate={(issue) => {
+                  router.push(
+                    buildIssueDetailHref({
+                      organizationSlug,
+                      projectId,
+                      issueId: issue.identifier,
+                    }),
+                  );
+                }}
+                empty={
+                  <IssueListEmpty
+                    isFiltered={isIssueListFiltered(state)}
+                    locales={projectQuery.data?.targetLocales ?? []}
+                  />
+                }
+                error={<FormattedMessage {...messages.loadIssuesError} />}
+              />
+              {canEditIssues ? bulkActionBar : null}
+            </>
+          )}
+        </WorkspaceIssueActions>
       </Rows>
 
       <WorkspaceCreateIssueDialog

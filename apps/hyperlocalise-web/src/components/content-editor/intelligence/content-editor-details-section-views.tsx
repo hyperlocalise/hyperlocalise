@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { observer } from "mobx-react-lite";
 import Link from "next/link";
 import type { SentBytes } from "@/lib/file-storage/fetch-reporting-sent";
 import { QueriesIcon, TranslationMemoriesIcon } from "@/components/ui/app-icons";
@@ -75,6 +76,7 @@ import { ContentEditorAgentContext } from "@/packages/content-editor/describing-
 import { ContentEditorFindContextButton } from "@/packages/content-editor/describing-keys/find-context-button";
 import type { MemoryComparedTranslation } from "@/packages/content-editor/reusing-translations/memory-difference";
 import { useMemoryDifference } from "@/packages/content-editor/reusing-translations/use-memory-difference";
+import { ContentEditorTmMatchDetailsMenu } from "@/packages/content-editor/reusing-translations/tm-match-details-menu";
 import { ContentEditorTmMatchList } from "@/packages/content-editor/reusing-translations/tm-match-list";
 import { ContentEditorTmFragmentList } from "@/packages/content-editor/reusing-translations/tm-fragment-list";
 import { useContentEditorTmMatchUse } from "@/packages/content-editor/reusing-translations/tm-match-shortcuts";
@@ -212,7 +214,9 @@ function ConcordanceSkeleton() {
 }
 
 /** Translation memory matches, with the 1–3 shortcuts and the low-match confirmation. */
-export function ContentEditorDetailsTmSection(props: ContentEditorDetailsSectionProps) {
+export const ContentEditorDetailsTmSection = observer(function ContentEditorDetailsTmSection(
+  props: ContentEditorDetailsSectionProps,
+) {
   const {
     intelligence,
     sourceText,
@@ -228,7 +232,8 @@ export function ContentEditorDetailsTmSection(props: ContentEditorDetailsSection
   const intl = useIntl();
   // Inside the workspace, ContentEditorTmMatchShortcuts owns 1–3 so they work while this
   // panel is hidden; elsewhere (the visual editor) this section registers them.
-  const inWorkspace = useOptionalCatWorkspace() !== null;
+  const workspaceUi = useOptionalCatWorkspace()?.ui;
+  const inWorkspace = workspaceUi !== undefined;
   const canUseTmMatches = canEditTranslations && !isTranslationLocked && Boolean(onUseTmMatch);
   const { applyMatch: handleUseTmMatch, confirmDialog } = useContentEditorTmMatchUse({
     matches: intelligence.translationMemoryMatches,
@@ -283,6 +288,14 @@ export function ContentEditorDetailsTmSection(props: ContentEditorDetailsSection
           title={intl.formatMessage(contentEditorIntelligencePanelMessages.translationMemory)}
           icon={TranslationMemoriesIcon}
           padded={false}
+          action={
+            workspaceUi && hasTmMatches ? (
+              <ContentEditorTmMatchDetailsMenu
+                hidden={workspaceUi.hiddenTmMatchDetails}
+                onShownChange={(detail, shown) => workspaceUi.setTmMatchDetailShown(detail, shown)}
+              />
+            ) : null
+          }
           badge={
             shownMatches.length > 0 ? (
               // Just the number, so the section title keeps the room in a narrow panel.
@@ -315,6 +328,7 @@ export function ContentEditorDetailsTmSection(props: ContentEditorDetailsSection
             <ContentEditorTmMatchList
               key={scope}
               matches={tmMatchList}
+              hiddenDetails={workspaceUi?.hiddenTmMatchDetails}
               currentSourceText={sourceText}
               currentTranslation={props.memoryComparedTranslation?.text}
               differentMatchIds={differentMatchIds}
@@ -368,7 +382,7 @@ export function ContentEditorDetailsTmSection(props: ContentEditorDetailsSection
       {confirmDialog}
     </>
   );
-}
+});
 
 /**
  * For a string that nothing explains: asks the team about it, or shows what was already asked, so

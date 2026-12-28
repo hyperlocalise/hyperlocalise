@@ -25,6 +25,9 @@ var CheckTypes = map[string]struct{}{
 // CustomCheckType is the check that runs the rules a project wrote itself.
 const CustomCheckType = "custom_check"
 
+// SpellingCheckType is the check that finds misspelled words.
+const SpellingCheckType = "spelling"
+
 // GrammarCheckType is the check that asks a model for grammar mistakes during a project scan.
 const GrammarCheckType = "grammar"
 
@@ -67,6 +70,9 @@ type CheckSetting struct {
 	Locales map[string]CheckLocaleSetting `json:"locales,omitempty"`
 	// Rules are the project's own rules. Only custom_check has them.
 	Rules []segmentvalidate.CustomCheck `json:"rules,omitempty"`
+	// AI is whether a model reads the languages that have no spelling dictionary, such as Chinese
+	// and Japanese. Only spelling has it. Nil reads as false: it uses AI credit.
+	AI *bool `json:"ai,omitempty"`
 }
 
 // CheckLocaleSetting is a check's level for one target locale.
@@ -234,6 +240,9 @@ func ValidCheckPolicy(checks map[string]CheckSetting) bool {
 				return false
 			}
 			rule.Rules = rules
+		}
+		if rule.AI != nil && key != SpellingCheckType {
+			return false
 		}
 		if len(rule.Locales) > MaxCheckLocaleOverrides {
 			return false

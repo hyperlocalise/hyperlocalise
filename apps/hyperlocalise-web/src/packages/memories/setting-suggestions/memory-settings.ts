@@ -17,10 +17,14 @@ export type MemoryLocaleFallback = {
   enabled: boolean;
 };
 
+/** Who sees the people and projects behind a memory's entries. `workspace` leaves vendors out. */
+export type MemoryProvenanceVisibility = "everyone" | "workspace" | "managers";
+
 /** How a memory makes suggestions in the editor and what projects add to it. */
 export type MemorySettings = {
   suggestionMinScore: number;
   draftPenalty: number;
   autoAddFromProjects: boolean;
+  provenanceVisibility: MemoryProvenanceVisibility;
   localeFallbacks: MemoryLocaleFallback[];
 };

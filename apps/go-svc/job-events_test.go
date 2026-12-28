@@ -97,6 +97,12 @@ func TestOrgJobEvents(t *testing.T) {
 		require.Len(t, events, 2)
 		require.Equal(t, jobDetailsChangedEvent, events[1]["type"])
 		require.Equal(t, map[string]any{"field": "title"}, events[1]["payload"])
+
+		mustJobEvent(t, f.scope, jobID, jobUndoneEvent, "", `{"restoredCount":2,"skippedCount":0}`, base.Add(2*time.Second))
+		require.Len(t, decodeJobEvents(t, f.get(t, "/jobs/"+jobID+"/events").Body.Bytes()), 1)
+		require.Len(t, decodeJobEvents(t, f.get(t, "/jobs/"+jobID+"/events?include=details").Body.Bytes()), 2,
+			"installed Iris copies ask for details, and don't know this type")
+		require.Len(t, decodeJobEvents(t, f.get(t, "/jobs/"+jobID+"/events?include=details&include=undone").Body.Bytes()), 3)
 	})
 
 	t.Run("names the people and teams of assignee changes", func(t *testing.T) {

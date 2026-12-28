@@ -14,17 +14,14 @@
  */
 import {
   AutomationsIcon,
-  CommentIcon,
   DictionariesIcon,
   GlossariesIcon,
   GuidelineIcon,
   IntegrationsIcon,
   JobsIcon,
-  PadlockIcon,
   MembersIcon,
   ProjectFilesIcon,
   ProjectsIcon,
-  QaIcon,
   QueriesIcon,
   ReleasesIcon,
   TeamsIcon,
@@ -32,35 +29,27 @@ import {
   WorkspaceIcon,
 } from "@/components/ui/app-icons";
 import type { Icon } from "@phosphor-icons/react";
-import { IconTile, type IconTileTone } from "@/components/ui/icon-tile";
-import { createElement, useId, useState, type ComponentProps, type ReactElement } from "react";
+import { useId, useState, type ComponentProps, type ReactElement } from "react";
 import { useIntl, type MessageDescriptor } from "react-intl";
 import {
-  ArrowUUpLeftIcon,
-  CaretRightIcon,
-  CheckCircleIcon,
-  EnvelopeIcon,
-  EyeSlashIcon,
-  GlobeIcon,
-  KeyIcon,
-  PencilSimpleIcon,
-  TextTIcon,
-} from "@phosphor-icons/react";
+  Timeline,
+  TimelineEntry,
+  type TimelineAction,
+  type TimelineActor,
+} from "@/components/ui/timeline";
+import { CaretRightIcon, EnvelopeIcon, GlobeIcon, KeyIcon, TextTIcon } from "@phosphor-icons/react";
 
 import type { ImplementedActivityEventType } from "@/lib/activity-log/activity-log-contract";
-import { Card } from "@/components/ui/card";
 import { formatModelName } from "@/lib/models/format-model-name";
 import { cn } from "@/lib/primitives/cn";
 import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
-import { Row } from "@/components/ui/layout/row";
-import { List, ListItem } from "@/components/ui/list";
-import { RelativeTime } from "@/components/ui/relative-time";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Language } from "@/components/ui/language";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 
+import { activityLogTimelineActor } from "./activity-log-actor";
 import { activityLogsPageContentMessages as messages } from "./activity-logs.messages";
 
 export type ActivityLogActor = {
@@ -170,6 +159,7 @@ const eventActions = {
   string_segment_source_review_requested: messages.stringSegmentSourceReviewRequestedAction,
   string_segment_unlocked: messages.stringSegmentUnlockedAction,
   string_segment_commented: messages.stringSegmentCommentedAction,
+  string_segment_comments_deleted: messages.stringSegmentCommentsDeletedAction,
   string_segment_qa_finding_ignored: messages.stringSegmentQaFindingIgnoredAction,
   string_segment_qa_finding_reopened: messages.stringSegmentQaFindingReopenedAction,
   string_segment_qa_error_marked: messages.stringSegmentQaErrorMarkedAction,
@@ -232,6 +222,7 @@ const eventActions = {
   project_branch_deleted: messages.projectBranchDeletedAction,
   project_branch_merged: messages.projectBranchMergedAction,
   project_branch_synced: messages.projectBranchSyncedAction,
+  translations_reverted: messages.translationsRevertedAction,
   project_template_created: messages.projectTemplateCreatedAction,
   project_template_updated: messages.projectTemplateUpdatedAction,
   project_template_deleted: messages.projectTemplateDeletedAction,
@@ -240,103 +231,100 @@ const eventActions = {
 
 export const activityLogEventActions = eventActions;
 
-type ActivityVisual = {
-  tone: IconTileTone;
-  icon: Icon;
-};
+/** What each kind of event did, by how its name ends. */
+const ACTIONS: readonly [RegExp, TimelineAction][] = [
+  [/_(failed|rejected|declined)$/, "fail"],
+  [/_(deleted|removed|revoked|detached|unlinked|disconnected|left)$/, "remove"],
+  [/^string_segment_qa_/, "qa"],
+  [/_commented$/, "comment"],
+  [/_(locked|unlocked)$/, "lock"],
+  [/_(hidden|unhidden|archived)$/, "hide"],
+  [/_(approved|accepted|verified|decided)$/, "approve"],
+  [/_(review_requested|reopened)$/, "send_back"],
+  [/_(imported|uploaded|synced)$/, "import"],
+  [/_exported$/, "export"],
+  [/_(cancelled|disabled)$/, "cancel"],
+  [/_(completed|enabled|merged)$/, "done"],
+  [/_(retried|resent)$/, "retry"],
+  [/_reverted$/, "restore"],
+  [/^job_(claimed|released)$/, "assign"],
+  [/^(ota_distribution_released|visual_workflow_published)$/, "release"],
+  [/_(created|added|invited|joined|connected|attached|linked|granted|started)$/, "add"],
+];
 
-const EDITED: ActivityVisual = { icon: PencilSimpleIcon, tone: "subtle" };
-const APPROVED: ActivityVisual = { icon: CheckCircleIcon, tone: "success" };
-const SENT_BACK: ActivityVisual = { icon: ArrowUUpLeftIcon, tone: "warning" };
-const LOCKED: ActivityVisual = { icon: PadlockIcon, tone: "content" };
-const HIDDEN: ActivityVisual = { icon: EyeSlashIcon, tone: "content" };
-const QA: ActivityVisual = { icon: QaIcon, tone: "info" };
+function activityAction(eventType: string): TimelineAction {
+  return ACTIONS.find(([pattern]) => pattern.test(eventType))?.[1] ?? "edit";
+}
 
-/** What was done to a string, much as the string's own Activity tab in the content editor shows it. */
-const STRING_EVENT_VISUALS: Partial<Record<ImplementedActivityEventType, ActivityVisual>> = {
-  string_segment_translation_updated: EDITED,
-  string_segment_approved: APPROVED,
-  string_segment_source_approved: APPROVED,
-  string_segment_source_review_requested: SENT_BACK,
-  string_segment_commented: { icon: CommentIcon, tone: "info" },
-  string_segment_locked: LOCKED,
-  string_segment_unlocked: LOCKED,
-  string_segment_hidden: HIDDEN,
-  string_segment_unhidden: HIDDEN,
-  string_segment_qa_finding_ignored: QA,
-  string_segment_qa_finding_reopened: QA,
-  string_segment_qa_error_marked: QA,
-  string_segment_qa_error_removed: QA,
-  string_segment_qa_finding_reclassified: QA,
-};
+/** The person behind an entry, also when they used an API key. The key is in the details. */
+function activityActor({ actor }: ActivityLogItem): TimelineActor {
+  return activityLogTimelineActor(actor.userId ? { ...actor, kind: "user" } : actor);
+}
 
-function activityVisual(eventType: ImplementedActivityEventType): ActivityVisual {
+/** The icon of what an event happened to. */
+function targetIcon(eventType: string): Icon {
   if (eventType.startsWith("member_")) {
-    return { icon: MembersIcon, tone: "info" };
+    return MembersIcon;
   }
   if (eventType.startsWith("workspace_")) {
-    return { icon: WorkspaceIcon, tone: "primary" };
+    return WorkspaceIcon;
   }
   if (
     eventType.startsWith("personal_access_token_") ||
     eventType.startsWith("organization_api_key_")
   ) {
-    return { icon: KeyIcon, tone: "warning" };
+    return KeyIcon;
   }
   if (eventType.startsWith("integration_")) {
-    return { icon: IntegrationsIcon, tone: "success" };
+    return IntegrationsIcon;
   }
   if (eventType.startsWith("project_")) {
-    return { icon: ProjectsIcon, tone: "primary" };
+    return ProjectsIcon;
   }
   if (eventType.startsWith("glossary_")) {
-    return { icon: GlossariesIcon, tone: "warning" };
+    return GlossariesIcon;
   }
   if (eventType.startsWith("automation_")) {
-    return { icon: AutomationsIcon, tone: "success" };
+    return AutomationsIcon;
   }
   if (eventType.startsWith("visual_workflow_")) {
-    return { icon: AutomationsIcon, tone: "primary" };
+    return AutomationsIcon;
   }
   if (eventType.startsWith("query_")) {
-    return { icon: QueriesIcon, tone: "info" };
+    return QueriesIcon;
   }
   if (eventType.startsWith("file_")) {
-    return { icon: ProjectFilesIcon, tone: "primary" };
+    return ProjectFilesIcon;
   }
-  const stringVisual = STRING_EVENT_VISUALS[eventType];
-  if (stringVisual) {
-    return stringVisual;
-  }
-  if (eventType.startsWith("string_segment_")) {
-    return { icon: TextTIcon, tone: "warning" };
+  if (eventType.startsWith("string_segment_") || eventType === "translations_reverted") {
+    return TextTIcon;
   }
   if (eventType.startsWith("dictionary_")) {
-    return { icon: DictionariesIcon, tone: "warning" };
+    return DictionariesIcon;
   }
   if (eventType.startsWith("linked_domain_")) {
-    return { icon: GlobeIcon, tone: "success" };
+    return GlobeIcon;
   }
   if (eventType.startsWith("job_")) {
-    return { icon: JobsIcon, tone: "info" };
+    return JobsIcon;
   }
   if (eventType.startsWith("team_")) {
-    return { icon: TeamsIcon, tone: "info" };
+    return TeamsIcon;
   }
   if (eventType.startsWith("guideline_")) {
-    return { icon: GuidelineIcon, tone: "info" };
+    return GuidelineIcon;
   }
   if (eventType.startsWith("notification_email_")) {
-    return { icon: EnvelopeIcon, tone: "info" };
+    return EnvelopeIcon;
   }
   if (
     eventType.startsWith("webhook_endpoint_") ||
     eventType.startsWith("cdn_destination_") ||
     eventType.startsWith("ota_distribution_")
   ) {
-    return { icon: ReleasesIcon, tone: "info" };
+    return ReleasesIcon;
   }
-  return { icon: TranslationMemoriesIcon, tone: "info" };
+  return TranslationMemoriesIcon;
 }
 
 function targetDisplayName(item: ActivityLogItem): string | null {
@@ -449,25 +437,19 @@ const linkClassName = "underline-offset-2 hover:text-foreground hover:underline"
 
 function ActivityLogRow({
   item,
-  now,
   onActorFilter,
   links,
-  density,
-  variant,
 }: {
   item: ActivityLogItem;
-  now: number;
   onActorFilter?: (value: string) => void;
   links: ActivityLogLinks;
-  density: "list" | "compact";
-  variant: "card" | "plain";
 }) {
   const intl = useIntl();
   const [detailsOpen, setDetailsOpen] = useState(false);
   const detailsId = useId();
 
   const displayName = targetDisplayName(item);
-  const visual = activityVisual(item.eventType);
+  const TargetIcon = targetIcon(item.eventType);
   const userFilter = userFilterValue(item.actor);
   const keyLabel = apiKeyLabel(item.actor);
   const occurredAt = formatTimestamp(item.createdAt, intl);
@@ -498,6 +480,10 @@ function ActivityLogRow({
   const targetNode = displayName ? (
     <>
       {" · "}
+      <TargetIcon
+        aria-hidden
+        className="me-1 inline size-3.5 align-text-bottom text-muted-foreground"
+      />
       {item.target.href ? (
         links.renderTarget(item.target.href, {
           className: "font-medium text-foreground underline-offset-2 hover:underline",
@@ -523,215 +509,164 @@ function ActivityLogRow({
     : null;
 
   return (
-    <ListItem>
-      <Box
-        display="flex"
-        spacing="1.5u"
-        paddingX={variant === "plain" ? "0.5u" : { base: "2u", medium: "3u" }}
-      >
-        <IconTile
-          tone={visual.tone}
-          size={density === "compact" ? "xs" : "sm"}
-          shape="circle"
-          align="text"
-        >
-          {createElement(visual.icon, { size: density === "compact" ? 12 : 14 })}
-        </IconTile>
-        <Box minWidth="0" flexSize="grow">
-          <Row spacing="1.5u" alignY="start">
-            <Text minWidth="0" flexSize="grow" size="small" breakBehavior="word" tone="subtle">
-              {intl.formatMessage(messages.eventDescription, {
-                actor: actorNode,
-                action: intl.formatMessage(actionMessage),
-                target: targetNode,
-              })}
-            </Text>
-            <Box
-              tagName="span"
-              flexSize="fixed"
-              paddingTop="0.25u"
-              textSize="xsmall"
-              textTone="subtle"
-            >
-              <RelativeTime value={item.createdAt} now={now} />
-            </Box>
-          </Row>
-          <Box paddingTop={density === "compact" ? "0.25u" : "0.5u"}>
-            <Row
-              spacing="1.5u"
-              spacingY="0.5u"
-              alignY="center"
-              wrap="wrap"
-              constrainChildren={false}
-              width="auto"
-              textSize="xsmall"
-              textTone="subtle"
-            >
-              {targetLocale ? <Language locale={targetLocale} show="name" /> : null}
-              {modelId ? (
-                <Tooltip>
-                  <TooltipTrigger render={<Box tagName="span" />}>
-                    {intl.formatMessage(messages.translationModel, {
-                      model: formatModelName(modelId),
-                    })}
-                  </TooltipTrigger>
-                  <TooltipContent>{modelId}</TooltipContent>
-                </Tooltip>
-              ) : null}
-              {projectId && jobId
-                ? links.renderJob?.(
-                    { projectId, jobId },
-                    { className: linkClassName, children: intl.formatMessage(messages.viewJob) },
-                  )
-                : null}
-              {apiKeyText ? (
-                item.actor.credentialId && onActorFilter ? (
-                  <button
-                    type="button"
-                    className={linkClassName}
-                    onClick={() => onActorFilter(`api_key:${item.actor.credentialId}`)}
-                  >
-                    {apiKeyText}
-                    <VisuallyHidden>
-                      {" "}
-                      {intl.formatMessage(messages.filterByApiKey, { name: keyLabel })}
-                    </VisuallyHidden>
-                  </button>
-                ) : (
-                  <Text tagName="span" size="inherit">
-                    {apiKeyText}
-                  </Text>
-                )
-              ) : null}
-              {item.actor.credentialId
-                ? links.renderApiKeys?.({
-                    className: linkClassName,
-                    children: intl.formatMessage(messages.viewApiKeys),
-                  })
-                : null}
+    <TimelineEntry
+      actor={activityActor(item)}
+      action={activityAction(item.eventType)}
+      at={item.createdAt}
+      title={() =>
+        intl.formatMessage(messages.eventDescription, {
+          actor: actorNode,
+          action: intl.formatMessage(actionMessage),
+          target: targetNode,
+        })
+      }
+      details={
+        <>
+          {targetLocale ? <Language locale={targetLocale} show="name" /> : null}
+          {modelId ? (
+            <Tooltip>
+              <TooltipTrigger render={<Box tagName="span" />}>
+                {intl.formatMessage(messages.translationModel, {
+                  model: formatModelName(modelId),
+                })}
+              </TooltipTrigger>
+              <TooltipContent>{modelId}</TooltipContent>
+            </Tooltip>
+          ) : null}
+          {projectId && jobId
+            ? links.renderJob?.(
+                { projectId, jobId },
+                { className: linkClassName, children: intl.formatMessage(messages.viewJob) },
+              )
+            : null}
+          {apiKeyText ? (
+            item.actor.credentialId && onActorFilter ? (
               <button
                 type="button"
-                className="inline-flex items-center gap-1 hover:text-foreground"
-                aria-expanded={detailsOpen}
-                aria-controls={detailsId}
-                onClick={() => setDetailsOpen((open) => !open)}
+                className={linkClassName}
+                onClick={() => onActorFilter(`api_key:${item.actor.credentialId}`)}
               >
-                <CaretRightIcon
-                  size={10}
-                  weight="bold"
-                  aria-hidden="true"
-                  className={cn("transition-transform", detailsOpen && "rotate-90")}
-                />
-                {intl.formatMessage(messages.showDetails)}
+                {apiKeyText}
+                <VisuallyHidden>
+                  {" "}
+                  {intl.formatMessage(messages.filterByApiKey, { name: keyLabel })}
+                </VisuallyHidden>
               </button>
-            </Row>
-          </Box>
-          {detailsOpen ? (
-            <dl
-              id={detailsId}
-              className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 rounded-md bg-muted-faint p-3 text-xs"
-              aria-label={intl.formatMessage(messages.detailsLabel)}
-            >
-              <DetailRow
-                label={intl.formatMessage(messages.actorKindDetail)}
-                value={item.actor.kind}
-              />
-              {item.actor.userId ? (
-                <DetailRow
-                  label={intl.formatMessage(messages.userIdDetail)}
-                  value={item.actor.userId}
-                />
-              ) : null}
-              {item.actor.credentialId ? (
-                <DetailRow
-                  label={intl.formatMessage(messages.credentialIdDetail)}
-                  value={item.actor.credentialId}
-                />
-              ) : null}
-              {item.actor.credentialName ? (
-                <DetailRow
-                  label={intl.formatMessage(messages.credentialNameDetail)}
-                  mono={false}
-                  value={item.actor.credentialName}
-                />
-              ) : null}
-              {item.actor.keyPrefix ? (
-                <DetailRow
-                  label={intl.formatMessage(messages.keyPrefixDetail)}
-                  value={item.actor.keyPrefix}
-                />
-              ) : null}
-              <DetailRow
-                label={intl.formatMessage(messages.eventTypeDetail)}
-                value={item.eventType}
-              />
-              <DetailRow
-                label={intl.formatMessage(messages.targetKindDetail)}
-                value={item.target.kind}
-              />
-              {item.target.id ? (
-                <DetailRow
-                  label={intl.formatMessage(messages.targetIdDetail)}
-                  value={item.target.id}
-                />
-              ) : null}
-              <DetailRow
-                label={intl.formatMessage(messages.occurredAtDetail)}
-                mono={false}
-                value={occurredAt}
-              />
-              {details.length > 0 ? (
-                <>
-                  <dt className="col-span-2 mt-2 font-medium text-foreground">
-                    {intl.formatMessage(messages.payloadDetail)}
-                  </dt>
-                  {details.map(([key, value]) => (
-                    <DetailRow key={key} label={key} mono={false} value={value} />
-                  ))}
-                </>
-              ) : null}
-            </dl>
+            ) : (
+              <Text tagName="span" size="inherit">
+                {apiKeyText}
+              </Text>
+            )
           ) : null}
-        </Box>
-      </Box>
-    </ListItem>
+          {item.actor.credentialId
+            ? links.renderApiKeys?.({
+                className: linkClassName,
+                children: intl.formatMessage(messages.viewApiKeys),
+              })
+            : null}
+          <button
+            type="button"
+            className="inline-flex items-center gap-1 hover:text-foreground"
+            aria-expanded={detailsOpen}
+            aria-controls={detailsId}
+            onClick={() => setDetailsOpen((open) => !open)}
+          >
+            <CaretRightIcon
+              size={10}
+              weight="bold"
+              aria-hidden="true"
+              className={cn("transition-transform", detailsOpen && "rotate-90")}
+            />
+            {intl.formatMessage(messages.showDetails)}
+          </button>
+        </>
+      }
+    >
+      {detailsOpen ? (
+        <dl
+          id={detailsId}
+          className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 rounded-md bg-muted-faint p-3 text-xs"
+          aria-label={intl.formatMessage(messages.detailsLabel)}
+        >
+          <DetailRow label={intl.formatMessage(messages.actorKindDetail)} value={item.actor.kind} />
+          {item.actor.userId ? (
+            <DetailRow
+              label={intl.formatMessage(messages.userIdDetail)}
+              value={item.actor.userId}
+            />
+          ) : null}
+          {item.actor.credentialId ? (
+            <DetailRow
+              label={intl.formatMessage(messages.credentialIdDetail)}
+              value={item.actor.credentialId}
+            />
+          ) : null}
+          {item.actor.credentialName ? (
+            <DetailRow
+              label={intl.formatMessage(messages.credentialNameDetail)}
+              mono={false}
+              value={item.actor.credentialName}
+            />
+          ) : null}
+          {item.actor.keyPrefix ? (
+            <DetailRow
+              label={intl.formatMessage(messages.keyPrefixDetail)}
+              value={item.actor.keyPrefix}
+            />
+          ) : null}
+          <DetailRow label={intl.formatMessage(messages.eventTypeDetail)} value={item.eventType} />
+          <DetailRow
+            label={intl.formatMessage(messages.targetKindDetail)}
+            value={item.target.kind}
+          />
+          {item.target.id ? (
+            <DetailRow label={intl.formatMessage(messages.targetIdDetail)} value={item.target.id} />
+          ) : null}
+          <DetailRow
+            label={intl.formatMessage(messages.occurredAtDetail)}
+            mono={false}
+            value={occurredAt}
+          />
+          {details.length > 0 ? (
+            <>
+              <dt className="col-span-2 mt-2 font-medium text-foreground">
+                {intl.formatMessage(messages.payloadDetail)}
+              </dt>
+              {details.map(([key, value]) => (
+                <DetailRow key={key} label={key} mono={false} value={value} />
+              ))}
+            </>
+          ) : null}
+        </dl>
+      ) : null}
+    </TimelineEntry>
   );
 }
 
+/** What happened in a workspace, newest first. */
 export function ActivityLogList({
   activityLogs,
-  now = Date.now(),
+  now,
   onActorFilter,
   links,
-  variant = "card",
   density = "list",
 }: {
   activityLogs: ActivityLogItem[];
+  /** Fixes today, for stories and tests. */
   now?: number;
   onActorFilter?: (value: string) => void;
   links: ActivityLogLinks;
-  variant?: "card" | "plain";
   density?: "list" | "compact";
 }) {
-  const list = (
-    <List ordered variant="divided" density={density === "compact" ? "compact" : "default"}>
-      {activityLogs.map((item) => (
-        <ActivityLogRow
-          key={item.id}
-          item={item}
-          now={now}
-          onActorFilter={onActorFilter}
-          links={links}
-          density={density}
-          variant={variant}
-        />
-      ))}
-    </List>
+  return (
+    <Timeline
+      items={activityLogs}
+      keyOf={({ id }) => id}
+      timeOf={({ createdAt }) => createdAt}
+      density={density === "compact" ? "compact" : "default"}
+      now={now}
+    >
+      {(item) => <ActivityLogRow item={item} onActorFilter={onActorFilter} links={links} />}
+    </Timeline>
   );
-
-  if (variant === "plain") {
-    return list;
-  }
-
-  return <Card>{list}</Card>;
 }

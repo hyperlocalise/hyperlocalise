@@ -15,6 +15,7 @@ import { useState } from "react";
 import { useIntl } from "react-intl";
 import { expect, fn, screen, waitFor, within } from "storybook/test";
 
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { Rows } from "@/components/ui/layout/rows";
 import { RowName } from "@/components/ui/row-name";
 import { SelectionBar } from "@/components/ui/selection-bar";
@@ -59,6 +60,10 @@ const meta = {
     columns: [],
     data: fieldTableDataFixture,
     renderName: (row) => <RowName name={row.name} />,
+    rowMenu: (row) => ({
+      label: `Actions for ${row.name}`,
+      items: <DropdownMenuItem>Open job</DropdownMenuItem>,
+    }),
     emptyLabel: "No jobs match your search or filters.",
   },
   render: function TableStory(args) {

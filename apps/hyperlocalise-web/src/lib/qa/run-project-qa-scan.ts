@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import { resolveHyperlocaliseAgentLanguageModel } from "@/lib/providers/organization-language-model";
-import { and, asc, eq, gt, inArray, lt, ne, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, lt, ne, or, sql } from "drizzle-orm";
 
 import { readAiDisabledBy } from "@/lib/ai/ai-policy";
 import { env } from "@/lib/env";
@@ -46,15 +46,17 @@ import {
 } from "./scan-segment-validation";
 import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
 import {
-  acceptedSpellcheckWordsByLocale,
   normalizeSpellcheckLocale,
   type AcceptedSpellcheckWords,
-  type SpellcheckWordRow,
 } from "@/lib/spellcheck-dictionary/accepted-words";
+import { loadAcceptedSpellcheckWords } from "@/lib/spellcheck-dictionary/project-accepted-words";
 import {
+  aiProofreadingFor,
+  runsAiProofreading,
   applyQaPolicyForLocale,
   DEFAULT_QA_POLICY,
   qaCheckLevelForLocale,
+  mayRunAiProofreading,
   qaPolicyForAnyLocale,
   resolveQaPolicy,
 } from "@/packages/qa/setting-checks/qa-policy";
@@ -758,15 +760,7 @@ async function scanTranslationQaPageOnce(input: {
       sourceLocale: project.sourceLocale,
       targetLocales: project.targetLocales,
     });
-    const wordRows = await db.execute<SpellcheckWordRow>(sql`
-      select w.library_id as "dictionaryId", w.locale, w.word, w.match_case as "matchCase",
-        w.locale = any(d.shared_locales) as "shared"
-      from project_spellcheck_word_libraries p
-      join spellcheck_word_libraries d on d.id = p.library_id and d.status = 'active'
-      join spellcheck_word_library_words w on w.library_id = d.id
-      where p.organization_id = ${input.organizationId} and p.project_id = ${input.projectId}
-      order by p.priority, w.created_at, w.id`);
-    const acceptedWordsByLocale = acceptedSpellcheckWordsByLocale(wordRows.rows, locales);
+    const acceptedWordsByLocale = await loadAcceptedSpellcheckWords(input, locales);
     const segments = requests.map(({ key, targetLocale }, index) => {
       const translation = translationByKeyLocale.get(`${key.translationKeyId}\0${targetLocale}`);
       return {
@@ -1065,6 +1059,28 @@ async function commitEstimatePage(
 }
 
 /**
+ * Spelling that AI read for a language was not skipped, once every string has its answer: the scan
+ * then says so, and closes the older spelling findings that it no longer has.
+ */
+function withoutSkippedSpelling(
+  summary: TranslationQaSummary,
+  locales: readonly string[],
+): TranslationQaSummary {
+  if (summary.grammarIncomplete || locales.length === 0) return summary;
+  return {
+    ...summary,
+    skippedChecksByLocale: Object.fromEntries(
+      Object.entries(summary.skippedChecksByLocale ?? {}).flatMap(([locale, checks]) => {
+        const left = locales.includes(locale)
+          ? checks.filter((check) => check !== "spelling")
+          : checks;
+        return left.length > 0 ? [[locale, left]] : [];
+      }),
+    ),
+  };
+}
+
+/**
  * Runs the checks that send translations to a language model on the next page of translated
  * segments: `grammar` (see `checkGrammarPage`) and `quality_estimate`, where the run's policy
  * enables them. Runs after every key page is validated. A segment whose source, translation,
@@ -1094,13 +1110,14 @@ export async function estimateTranslationQaQualityPage(input: {
   }
   const projectPolicy = resolveQaPolicy(run.checkPolicy ?? DEFAULT_QA_POLICY);
   const enabledAnywhere = qaPolicyForAnyLocale(projectPolicy);
-  if (!enabledAnywhere.quality_estimate.enabled && !enabledAnywhere.grammar.enabled) {
+  const proofreadsAnywhere = mayRunAiProofreading(enabledAnywhere);
+  if (!enabledAnywhere.quality_estimate.enabled && !proofreadsAnywhere) {
     return commitEstimatePage(input, { done: true });
   }
   // These checks need a model, the rest of the scan does not: without AI it finishes without them.
   if (await readAiDisabledBy(input)) {
     return commitEstimatePage(input, { done: true }, async (_tx, summary) =>
-      enabledAnywhere.grammar.enabled ? { ...summary, grammarIncomplete: true } : undefined,
+      proofreadsAnywhere ? { ...summary, grammarIncomplete: true } : undefined,
     );
   }
 
@@ -1117,12 +1134,17 @@ export async function estimateTranslationQaQualityPage(input: {
   const threshold = effectiveEstimationThreshold(scoringPolicy);
   const domain = scoringPolicy.domain;
   const scope = run.summary.scope;
-  const runsFor = (check: "quality_estimate" | "grammar", locale: string) =>
-    qaCheckLevelForLocale(projectPolicy[check], locale).enabled;
+  const isEstimated = (locale: string) =>
+    qaCheckLevelForLocale(projectPolicy.quality_estimate, locale).enabled;
+  const proofreads = (locale: string) => runsAiProofreading(projectPolicy, locale);
   const locales = scopedLocales(project.targetLocales, scope).filter(
-    (locale) => runsFor("quality_estimate", locale) || runsFor("grammar", locale),
+    (locale) => isEstimated(locale) || proofreads(locale),
   );
   if (locales.length === 0) return commitEstimatePage(input, { done: true });
+  // The spellchecker skipped these, and AI reads their spelling instead.
+  const aiSpellingLocales = locales.filter(
+    (locale) => aiProofreadingFor(projectPolicy, locale).spelling,
+  );
 
   const pageRows = await db
     .select({
@@ -1160,7 +1182,11 @@ export async function estimateTranslationQaQualityPage(input: {
     )
     .orderBy(asc(schema.projectTranslations.id))
     .limit(QE_SEGMENTS_PER_STEP);
-  if (pageRows.length === 0) return commitEstimatePage(input, { done: true });
+  if (pageRows.length === 0) {
+    return commitEstimatePage(input, { done: true }, async (_tx, summary) =>
+      withoutSkippedSpelling(summary, aiSpellingLocales),
+    );
+  }
 
   const translationIds = pageRows.map((row) => row.translationId);
   const grammar = await checkGrammarPage({
@@ -1168,12 +1194,12 @@ export async function estimateTranslationQaQualityPage(input: {
     organizationId: input.organizationId,
     projectId: input.projectId,
     sourceLocale: project.sourceLocale,
-    setting: projectPolicy.grammar,
-    rows: pageRows.filter((row) => runsFor("grammar", row.targetLocale)),
+    policy: projectPolicy,
+    rows: pageRows.filter((row) => proofreads(row.targetLocale)),
     generate: input.generateGrammar,
   });
 
-  const rows = pageRows.filter((row) => runsFor("quality_estimate", row.targetLocale));
+  const rows = pageRows.filter((row) => isEstimated(row.targetLocale));
   const stored = await db
     .select({
       translationId: schema.translationQualityEstimates.translationId,
@@ -1420,7 +1446,13 @@ export async function estimateTranslationQaQualityPage(input: {
       .where(
         and(
           eq(schema.translationQaFindings.runId, input.runId),
-          inArray(schema.translationQaFindings.checkType, ["quality_estimate", "grammar"]),
+          or(
+            inArray(schema.translationQaFindings.checkType, ["quality_estimate", "grammar"]),
+            and(
+              eq(schema.translationQaFindings.checkType, "spelling"),
+              eq(schema.translationQaFindings.origin, "ai"),
+            ),
+          ),
           inArray(schema.translationQaFindings.translationId, translationIds),
         ),
       );
@@ -1429,13 +1461,12 @@ export async function estimateTranslationQaQualityPage(input: {
         .insert(schema.translationQaFindings)
         .values(findings.slice(index, index + FINDING_INSERT_CHUNK));
     }
-    return incomplete || grammar.incomplete
-      ? {
-          ...summary,
-          ...(incomplete ? { estimationIncomplete: true } : {}),
-          ...(grammar.incomplete ? { grammarIncomplete: true } : {}),
-        }
-      : undefined;
+    const next = {
+      ...summary,
+      ...(incomplete ? { estimationIncomplete: true } : {}),
+      ...(grammar.incomplete ? { grammarIncomplete: true } : {}),
+    };
+    return result.done ? withoutSkippedSpelling(next, aiSpellingLocales) : next;
   });
   logger.info(
     {

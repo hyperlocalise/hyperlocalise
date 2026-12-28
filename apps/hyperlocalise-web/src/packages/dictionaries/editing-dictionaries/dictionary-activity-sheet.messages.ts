@@ -50,21 +50,6 @@ export const dictionaryActivityMessages = defineMessages({
     id: "dCX2b1RmtP",
     description: "Activity filter: name, status and project changes",
   },
-  today: {
-    defaultMessage: "Today",
-    id: "WlQSlcygvM",
-    description: "Activity day heading: today",
-  },
-  yesterday: {
-    defaultMessage: "Yesterday",
-    id: "2hNS0cIJia",
-    description: "Activity day heading: yesterday",
-  },
-  yesterdayAt: {
-    defaultMessage: "Yesterday at {time}",
-    id: "M9wbM/Wyki",
-    description: "When an activity happened yesterday",
-  },
   wordsAdded: {
     defaultMessage: "<actor></actor> added <b>{words}</b> to {locale}",
     id: "RXkq7hZPYh",

@@ -322,7 +322,7 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Example: the In A Table story in [`estimate.stories.tsx`](apps/hyperlocalise-web/src/components/ui/estimate.stories.tsx).
   <!-- 2026-12-25: "Work on measured or estimated design language", then chose "A. Sign on the number" from three mock-ups (HL-2482) -->
 
-- **Every list on a page is the same table. A row is one line of 36px, with the second line beside the name, so people see more at once. Each person can switch every list to two lines of 56px.** Columns and row size are kept with the person's account, so they are the same on another computer. Use [`GroupedTable`](apps/hyperlocalise-web/src/components/ui/grouped-table.tsx) with `useTableLayout` and a [`TableColumnsMenu`](apps/hyperlocalise-web/src/components/ui/table-columns-menu.tsx), and [`RowName`](apps/hyperlocalise-web/src/components/ui/row-name.tsx) for the first column.
+- **Every list on a page is the same table. A row is one line of 36px, with the second line beside the name, so people see more at once. Each person can switch every list to two lines of 56px.** Columns and row size are kept with the person's account, so they are the same on another computer. A saved view keeps its own columns, and opening it never changes the usual ones. Use [`GroupedTable`](apps/hyperlocalise-web/src/components/ui/grouped-table.tsx) with `useTableLayout` and a [`TableColumnsMenu`](apps/hyperlocalise-web/src/components/ui/table-columns-menu.tsx), and [`RowName`](apps/hyperlocalise-web/src/components/ui/row-name.tsx) for the first column.
   - **Order:** checkbox, name, status, where it belongs (source, project, languages), people, numbers, dates, then the row's buttons. People can move every column but the name.
   - **Sort:** press a heading to sort, again to turn it around, and once more for the list's own order. Words start with A, numbers with the largest, dates with the newest, statuses with what needs work. Rows without a value come last both ways. A list that loads in parts sorts on the server, or its headings don't sort.
   - **Width:** drag the edge of a heading, double-click it to fit, or press Alt with an arrow key. The other columns keep their width, and the name stays in place when the list slides sideways.
@@ -331,8 +331,13 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
 
   Why: rows were between 46 and 89px high, only one list sorted by its headings, and the same column sat in a different place in each list.
   Not for: a small table in a dialog or on a settings page. It has the same look, without `table`, so no menus on its headings. On phones rows stack, as [Small screens](#small-screens) says.
+  Lint: `hyperlocalise/no-hand-made-list-table`. The small tables it leaves alone are listed in `vite.config.ts`.
   Example: the People Set It Up story in [`grouped-table.stories.tsx`](apps/hyperlocalise-web/src/components/ui/grouped-table.stories.tsx).
   <!-- 2026-12-27: "Do all 4 separately" about four suggested design languages, then chose "A. One line" from a working mock-up (HL-2625) -->
+- **When a list gets narrower, its columns give way before anything slides out of sight. Chips slide under each other, then become a count such as "+4". The name gives way last.** Give a column that can shrink a `minRem`, and the languages `LANGUAGES_COLUMN_SIZE` with `<LanguageList collapses>`. Other chips use [`ChipStack`](apps/hyperlocalise-web/src/components/ui/chip-stack.tsx). The list slides sideways only once every column is at its narrowest. A column that somebody resized keeps its width.
+  Why: translators see every column at a glance, whatever is open beside the list.
+  Example: the Worst Case story in [`job-list.stories.tsx`](apps/hyperlocalise-web/src/packages/jobs/tracking-jobs/job-list.stories.tsx).
+  <!-- 2026-12-28: "learn from Linear with its animation to collapse and show more info in a responsive way", then "write all" -->
 
 - **AI work says what it costs beside the button that starts it, with what is left: "~$1.86 · $14.30 AI credit left" and a bar. Give a `FormDialog` the `aiCost`, or put an [`AiCostLine`](apps/hyperlocalise-web/src/components/ui/ai-cost.tsx) beside another button.**
 
@@ -470,6 +475,16 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Example: [`custom-fields-card.tsx`](apps/hyperlocalise-web/src/packages/custom-fields/filling-in-fields/custom-fields-card.tsx) and [`field-table.tsx`](apps/hyperlocalise-web/src/packages/custom-fields/listing-by-fields/field-table.tsx).
   <!-- 2026-12-26: "approve One form, with the table from Columns added to it", over "In place" and "Columns" in a prototype, approved with "write all" -->
 
+- **Anything with a "..." button opens the same menu on a right-click, in web and in Iris, on every page and not only in the editor. A right-click is never the only way to an action.** Use [`RowMenu`](apps/hyperlocalise-web/src/components/ui/row-menu.tsx) around the row or card and a `RowMenuButton` at its end, so both share one list of items.
+  - **Values:** an item that changes a field shows what it is set to now, with its icon and color: "Assignee", then the picture and name. Give `DropdownMenuSubTrigger` a `value`. Every action is one line with an icon.
+  - **Order:** open, change, share, then delete in red. What a person can't do is left out.
+  - **Several rows:** on a ticked row the menu changes every ticked row, and its first line says how many. On another row it changes only that one.
+  - **Text:** in a text field or over selected text, web keeps the browser's menu. Iris shows spelling, cut, copy and paste.
+
+  Why: people learn one menu and find it everywhere, and they see the state of a row without opening it.
+  Example: the Right Click and Right Click On Selected stories in [`job-list.stories.tsx`](apps/hyperlocalise-web/src/packages/jobs/tracking-jobs/job-list.stories.tsx).
+  <!-- 2026-12-28: "Work on a design language for a right click panel across the app, including web and desktop. Can exist in many places not just editor", then chose "A. Values" from three mock-ups, approved with "Write all" (HL-2629) -->
+
 - **Built-in fields in a side panel show an icon and the value, with no name beside them, in a [`PropertyMenu`](apps/hyperlocalise-web/src/components/ui/property-menu.tsx) or `PropertyPill`. The pill fills in on hover, an empty field says what to do ("Assign", "Set priority"), and a list of values has search and number keys. Custom fields keep their names, and so do built-in ones whose value does not explain itself.**
   Why: short rows are quicker to scan, and the icon already says which field it is.
   <!-- 2026-12-23: three screenshots of Linear's issue sidebar with "here is what i expect", approved with "write all" -->
@@ -519,6 +534,19 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
 - **Use a toast only when the place is gone: Undo after its page closed, a result people need now on another page, or a shortcut that changed something out of view. Show one at a time, with a button or a link, and never make it the only place for the news.** The lint rule `no-success-toast` reports the others. For a toast that belongs, disable the rule for that line and say why its place is gone.
   Why: when toasts are rare, the one that appears gets read.
   <!-- 2026-12-24: "Use toast sparely" -->
+
+- **Every history is the same timeline: who did what, what changed, and the way back, newest first and in days. Use [`Timeline`](apps/hyperlocalise-web/src/components/ui/timeline.tsx) with a `TimelineEntry` for each row.** Strings, jobs, files, glossary terms, translation memory entries, releases, dictionaries, experiments and the workspace log all have it.
+  - **Who:** the picture and name of the person, the agent, the API key or the service, with a small colored mark for what they did. The sentence starts with the name: "Linh Tran changed the due date".
+  - **What changed:** the old and the new value, always in full, with `ChangedText`. Never behind "Show details". Only a new or deleted record with more than five fields folds the rest. Ids and other raw data for an audit can be.
+  - **The way back:** "Restore this version" on an earlier version, which puts back exactly the text or value in that row. "Undo" on the newest change, or on an action that changed many things. Both are always visible, and where someone may not use them they are left out.
+  - **After an undo of many things,** say how many went back, which ones stayed as they are and why.
+  - The times are in the person's own time zone, and the full date shows on hover.
+
+  Why: each history had its own look, some hid what changed, and "Restore" put back the version before the row in one place and the row's own version in another.
+  Lint: `hyperlocalise/no-hand-made-history`.
+  Not for: the updates in someone's Inbox, or the steps of one run.
+  Example: [`timeline.stories.tsx`](apps/hyperlocalise-web/src/components/ui/timeline.stories.tsx) and [`viewing-activity.stories.tsx`](apps/hyperlocalise-web/src/packages/content-editor/viewing-activity/viewing-activity.stories.tsx).
+  <!-- 2026-12-27: "Do all 4 separately" about four suggested design languages, then chose "A. One timeline, everywhere" (HL-2624) -->
 
 - **In the content editor, show everything a translator needs to decide without a click: QA results, glossary terms and definitions, TM matches, context. What they read is dark text, and what they press for every string ("Use", "Fix") looks like a button.**
   Why: translators have these panels open all day, and a hidden or faint detail costs them time on every string.
@@ -694,10 +722,10 @@ Token values are in [`DESIGN-TOKENS.md`](apps/hyperlocalise-web/DESIGN-TOKENS.md
   Why: keyboard actions repeat all day, and a transition makes each one feel slower.
   Example: `data-[modality=keyboard]:transition-none` in [`dropdown-menu.tsx`](apps/hyperlocalise-web/src/components/ui/dropdown-menu.tsx).
   <!-- 2026-12-23: proposed in the animation review, approved with "write all" -->
-- **Product UI motion uses the duration tokens (`duration-enter`, `duration-exit`, `duration-feedback`, `duration-move`, `duration-progress`) with `ease-out-quint`, never `ease-in`.** DropdownMenu (100ms) and Tooltip (125ms) stay faster on purpose. Marketing pages may run longer.
+- **Product UI motion uses the duration tokens (`duration-enter`, `duration-exit`, `duration-feedback`, `duration-move`, `duration-progress`) with `ease-out-quint`, never `ease-in`.** DropdownMenu (100ms) and Tooltip (125ms) stay faster on purpose. A menu that a right-click opens at the pointer shows at once, with its submenus, and only fades away: the computer's own menus do the same, and people open them all day. Marketing pages may run longer.
   Why: shared timing makes the app feel like one product, and `ease-in` starts slowly just when the user is watching.
   Lint: `hyperlocalise/motion-tokens`, which also stops loaders made by hand.
-  <!-- 2026-12-23: proposed in the animation review, approved with "write all" -->
+  <!-- 2026-12-23: proposed in the animation review, approved with "write all"; 2026-12-28: the menu at the pointer, approved with "Write all" -->
 - **Reduced motion removes movement and keeps a fade. Never remove all feedback.** Loading uses `Spinner`, which fades in place. Scripted scrolls use `preferredScrollBehavior()`.
   Why: a frozen spinner looks stuck, and a fade still shows that something changed.
   Lint: `hyperlocalise/motion-tokens` for smooth scrolling.
@@ -706,6 +734,10 @@ Token values are in [`DESIGN-TOKENS.md`](apps/hyperlocalise-web/DESIGN-TOKENS.md
 - **Moving to another page fades the page area once, and a loading skeleton fades out over the page that replaces it. The header, rail and footer stay still, and pages never slide.** Filters, query-string tabs, refreshed data and the content editor change at once. `AppShellClient` and `loading.tsx` do this already, so a page adds nothing.
   Why: people switch pages all day. A short fade softens the jump, and a slide would make each switch feel slower.
   Example: [`page-transition.tsx`](apps/hyperlocalise-web/src/components/app-shell/page-transition.tsx). What floats over pages, such as the chat dock, needs the `above-view-transitions` class.
+- **Parts that collapse follow the width itself, frame by frame, with no timed animation of their own. A chip that comes back may fade in, but never on page load.** Use container queries and `cqi` widths, not measuring in JavaScript. `Table` sets `data-reflowing` while its width moves, so a fade starts with `in-data-reflowing:starting:opacity-0`.
+  Why: the list moves as one piece with the menu and never lags behind it.
+  Example: [`chip-stack.tsx`](apps/hyperlocalise-web/src/components/ui/chip-stack.tsx).
+  <!-- 2026-12-28: "learn from Linear with its animation to collapse and show more info in a responsive way", then "write all" -->
 - **Expandable sections always glide open and closed, except when opened from the keyboard. Use `Collapsible` or `Accordion`, which do both and put `className` on an element inside the panel, so padding never makes it jump.**
   Why: a section that pops open makes the content below it jump. Padding on the panel is part of its measured height, so it snaps at both ends.
   Example: [`collapsible.tsx`](apps/hyperlocalise-web/src/components/ui/collapsible.tsx).

@@ -23,12 +23,22 @@ export const ASSIGNED_TO_AGENT = "agent";
 export const DUE_WORDS = ["overdue", "today", "next_7_days", "none"] as const;
 export type DueWord = (typeof DUE_WORDS)[number];
 
+/**
+ * How far a job is, as the service counts it: nothing translated, some of it, all of it but not all
+ * approved, or all approved.
+ */
+export const JOB_PROGRESS = ["not_started", "translating", "to_review", "done"] as const;
+export type JobProgress = (typeof JOB_PROGRESS)[number];
+
+export const isJobProgress = (value: string): value is JobProgress =>
+  (JOB_PROGRESS as readonly string[]).includes(value);
+
 /** Days as `YYYY-MM-DD`. Both ends count, and a missing end is open. */
 export type DuePeriod = { from?: string; to?: string };
 
 /**
- * Which jobs a list shows by their languages, who has them and when they are due. Values of one
- * filter widen the list, and filters narrow it.
+ * Which jobs a list shows by their languages, who has them, when they are due and how far they are.
+ * Values of one filter widen the list, and filters narrow it.
  */
 export type JobPlanFilter = {
   locales: readonly string[];
@@ -36,12 +46,18 @@ export type JobPlanFilter = {
   assignees: readonly string[];
   /** Words, and at most one period written by `writeDuePeriod`. Kept as words, a link stays current. */
   due: readonly string[];
+  progress: readonly JobProgress[];
 };
 
-export const NO_JOB_PLAN_FILTER: JobPlanFilter = { locales: [], assignees: [], due: [] };
+export const NO_JOB_PLAN_FILTER: JobPlanFilter = {
+  locales: [],
+  assignees: [],
+  due: [],
+  progress: [],
+};
 
-export const hasJobPlanFilter = ({ locales, assignees, due }: JobPlanFilter) =>
-  locales.length > 0 || assignees.length > 0 || due.length > 0;
+export const hasJobPlanFilter = ({ locales, assignees, due, progress }: JobPlanFilter) =>
+  locales.length > 0 || assignees.length > 0 || due.length > 0 || progress.length > 0;
 
 export const isDueWord = (value: string): value is DueWord =>
   (DUE_WORDS as readonly string[]).includes(value);
@@ -105,7 +121,8 @@ export function dueQueryValues(due: readonly string[], now: number, timeZone: st
 
 /**
  * Whether a job from a connected TMS is one of the chosen ones, by its languages and due date. The
- * service does this for our own jobs. The people of a TMS are not our members, so they don't count.
+ * service does this for our own jobs. The people of a TMS are not our members, so they don't count,
+ * and neither does progress, because we don't have the strings of a TMS.
  */
 export function jobMatchesPlan(
   job: { locales: readonly string[]; dueDate: string | null; status: string },

@@ -12,6 +12,7 @@
  */
 import { makeAutoObservable } from "mobx";
 
+import type { TableSort } from "@/components/ui/table-column-layout";
 import type {
   GlossaryGender,
   GlossaryPartOfSpeech,
@@ -20,7 +21,8 @@ import type {
   GlossaryTermUsageStatus,
 } from "@/lib/glossary/glossary-term-properties";
 
-export type ConceptSortDir = "asc" | "desc";
+import { DEFAULT_CONCEPT_SORT, languageColumnId } from "./concept-sort";
+
 export type ConceptModifiedPreset = "" | "24h" | "7d" | "30d";
 export type ConceptLinguisticStatus = "" | GlossaryTermStatus;
 export type ConceptPartOfSpeech = "" | GlossaryPartOfSpeech;
@@ -46,7 +48,7 @@ export type ConceptListState = {
   search: string;
   usageStatus: ConceptUsageStatus;
   filters: ConceptFilters;
-  sort: ConceptSortDir;
+  sort: TableSort;
 };
 
 export type ConceptFilterField = keyof ConceptFilters;
@@ -73,7 +75,7 @@ export function modifiedFromIso(
 
 /** The glossary's concepts as someone looks at them: filters, sort, page and selection. */
 export class ConceptListStore {
-  sort: ConceptSortDir = "asc";
+  sort: TableSort = DEFAULT_CONCEPT_SORT;
   search = "";
   filters: ConceptFilters = EMPTY_CONCEPT_FILTERS;
   usageStatus: ConceptUsageStatus = "";
@@ -110,6 +112,10 @@ export class ConceptListStore {
     this.pickedTargetLocales = visible.includes(locale)
       ? visible.filter((value) => value !== locale)
       : [...visible, locale];
+    // Nothing would show why the concepts have that order.
+    if (visible.includes(locale) && this.sort.columnId === languageColumnId(locale)) {
+      this.setSort(null);
+    }
   }
 
   setUsageStatus(status: ConceptUsageStatus) {
@@ -167,8 +173,9 @@ export class ConceptListStore {
     this.search = search;
   }
 
-  toggleSort() {
-    this.sort = this.sort === "asc" ? "desc" : "asc";
+  /** Null goes back to the usual order. */
+  setSort(sort: TableSort | null) {
+    this.sort = sort ?? DEFAULT_CONCEPT_SORT;
     this.resetCursor();
   }
 

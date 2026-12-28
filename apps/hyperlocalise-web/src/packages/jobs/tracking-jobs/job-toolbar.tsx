@@ -46,8 +46,13 @@ import { jobToolbarMessages as messages } from "./job-toolbar.messages";
 
 type JobFilterField = "status" | "availability" | JobPlanField | FieldFilterId;
 
-/** Where the value of each language, person and due date field is kept. */
-const PLAN_KEYS = { language: "locales", assignee: "assignees", due: "due" } as const;
+/** Where the value of each language, person, due date and progress field is kept. */
+const PLAN_KEYS = {
+  language: "locales",
+  assignee: "assignees",
+  due: "due",
+  progress: "progress",
+} as const;
 
 const isPlanField = (field: JobFilterField): field is JobPlanField => field in PLAN_KEYS;
 
@@ -116,7 +121,7 @@ export function JobToolbar({
   /** Set to offer the Available to me filter: tasks nobody has yet that the reader may claim. */
   availableOnly?: boolean;
   onAvailableOnlyChange?: (availableOnly: boolean) => void;
-  /** Set to offer the filters by language, person and due date. */
+  /** Set to offer the filters by language, person, due date and progress. */
   plan?: JobPlanFilters;
   /** The workspace's own fields that jobs can be filtered by. */
   fields?: readonly CustomField[];
@@ -140,6 +145,7 @@ export function JobToolbar({
     language: plan?.value.locales ?? [],
     assignee: plan?.people ? plan.value.assignees : [],
     due: plan?.value.due ?? [],
+    progress: plan?.offersProgress ? plan.value.progress : [],
     ...selectedFieldFilters(fields, fieldFilters),
   };
   const activeFilters = activeFiltersOf(categories, selected);

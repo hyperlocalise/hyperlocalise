@@ -619,7 +619,30 @@ export class GoSvcGlossaryConceptsApi {
     );
   }
 
-  /** Puts back what one history event changed. */
+  /** Puts back the values one history event made, after others came in their place. */
+  historyRestoreVersion(
+    organizationSlug: string,
+    glossaryId: string,
+    conceptId: string,
+    eventId: string,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ concept: GlossaryConcept }>(
+      orgPath(
+        organizationSlug,
+        "glossaries",
+        glossaryId,
+        "concepts",
+        conceptId,
+        "history",
+        eventId,
+        "restore-version",
+      ),
+      { method: "POST", ...options },
+    );
+  }
+
+  /** Takes one history event back: its concept or term gets the values from before it. */
   historyRestore(
     organizationSlug: string,
     glossaryId: string,

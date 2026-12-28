@@ -73,7 +73,8 @@ function menuSizeClassName({ width = "auto", minWidth, maxHeight = "none" }: Men
 const SURFACE_CLASS_NAME = cn(
   "group/dropdown-menu flex max-h-(--available-height) flex-col overflow-hidden rounded-2xl bg-popover/95 text-popover-foreground shadow-floating ring-1 ring-border outline-none backdrop-blur-xl",
   "transition-opacity duration-100 ease-out-quint data-starting-style:opacity-0 data-ending-style:opacity-0 data-[modality=keyboard]:transition-none",
-  // A sheet on small touch screens, with `presentation="auto"`.
+  // A sheet on small touch screens, with `presentation="auto"`. ui-sdk slides it, so it doesn't fade.
+  "data-[presentation=sheet]:opacity-100 data-[presentation=sheet]:transition-none",
   "data-[presentation=sheet]:max-h-[85dvh] data-[presentation=sheet]:w-auto data-[presentation=sheet]:max-w-none data-[presentation=sheet]:rounded-b-none",
 );
 
@@ -98,16 +99,34 @@ function DropdownMenuTrigger(props: SlotProps<typeof SDK.MenuTrigger>) {
 
 /**
  * An area that opens the menu at the pointer on a right-click or long press. An outline marks the
- * area the open menu acts on. It takes no space, so nothing moves.
+ * area the open menu acts on. It takes no space, so nothing moves. For a row or a card in a list,
+ * use `RowMenu`.
  */
-function DropdownMenuContextTrigger(props: SlotProps<typeof SDK.MenuContextTrigger>) {
+function DropdownMenuContextTrigger({
+  outline = true,
+  ...props
+}: SlotProps<typeof SDK.MenuContextTrigger> & {
+  /** Off when what it renders marks itself while it has `data-open`. */
+  outline?: boolean;
+}) {
   return (
     <SDK.MenuContextTrigger
       {...withoutLayoutOverrides(props)}
-      className="data-open:outline-2 data-open:-outline-offset-2 data-open:outline-primary/50"
+      className={
+        outline
+          ? "data-open:outline-2 data-open:-outline-offset-2 data-open:outline-primary/50"
+          : undefined
+      }
     />
   );
 }
+
+/** It still fades out, so the eye can follow it back to where it came from. */
+const NO_FADE_IN_CLASS_NAME =
+  "data-[presentation=popover]:data-open:transition-none data-[presentation=popover]:data-open:data-starting-style:opacity-100";
+
+/** Whether a menu fades in. Its submenus open the same way. */
+const FadeInContext = React.createContext(true);
 
 type DropdownMenuContentProps<Payload = unknown> = WithoutStyling<
   React.ComponentProps<typeof SDK.MenuContent<Payload>>
@@ -138,20 +157,30 @@ function DropdownMenuContent<Payload = unknown>({
   width,
   minWidth = "2xs",
   maxHeight,
+  fadeIn = true,
   children,
   ...props
-}: DropdownMenuContentProps<Payload>) {
+}: DropdownMenuContentProps<Payload> & {
+  /** Off for a menu that opens at the pointer, which shows at once as the computer's own menus do. */
+  fadeIn?: boolean;
+}) {
   const defaultContainer = useTopLayerContainer();
   return (
-    <SDK.MenuContent<Payload>
-      {...withoutLayoutOverrides(props)}
-      align={align}
-      sideOffset={sideOffset}
-      container={container ?? defaultContainer}
-      className={cn(SURFACE_CLASS_NAME, menuSizeClassName({ width, minWidth, maxHeight }))}
-    >
-      {scrolling(children)}
-    </SDK.MenuContent>
+    <FadeInContext value={fadeIn}>
+      <SDK.MenuContent<Payload>
+        {...withoutLayoutOverrides(props)}
+        align={align}
+        sideOffset={sideOffset}
+        container={container ?? defaultContainer}
+        className={cn(
+          SURFACE_CLASS_NAME,
+          !fadeIn && NO_FADE_IN_CLASS_NAME,
+          menuSizeClassName({ width, minWidth, maxHeight }),
+        )}
+      >
+        {scrolling(children)}
+      </SDK.MenuContent>
+    </FadeInContext>
   );
 }
 
@@ -168,14 +197,32 @@ function DropdownMenuLabel(props: SlotProps<typeof SDK.MenuGroupLabel>) {
   );
 }
 
+/** What a field is set to now, at the end of the item that changes it. */
+function MenuItemValue({ children }: { children?: React.ReactNode }) {
+  if (children === undefined) return null;
+  return (
+    <span
+      data-slot="dropdown-menu-value"
+      className="ms-auto flex max-w-44 min-w-0 items-center gap-1.5 ps-4 text-muted-foreground group-data-open/dropdown-menu-item:text-accent-foreground group-data-highlighted/dropdown-menu-item:text-accent-foreground"
+    >
+      {children}
+    </span>
+  );
+}
+
 function DropdownMenuItem({
   align = "center",
   variant = "default",
   disabled,
+  current,
   onClick,
+  children,
   ...props
-}: Omit<SlotProps<typeof SDK.MenuItem>, "destructive"> & {
+}: Omit<SlotProps<typeof SDK.MenuItem>, "destructive" | "children"> & {
+  children?: React.ReactNode;
   variant?: "default" | "destructive";
+  /** What the field is set to now, for an item that changes it at once. */
+  current?: React.ReactNode;
   /** `start` keeps the icon beside the first line when the item has a description. */
   align?: keyof typeof ITEM_ALIGN_CLASS_NAMES;
 }) {
@@ -191,7 +238,10 @@ function DropdownMenuItem({
         ITEM_ALIGN_CLASS_NAMES[align],
         "data-destructive:text-destructive data-destructive:data-highlighted:bg-destructive-muted data-destructive:data-highlighted:text-destructive",
       )}
-    />
+    >
+      {children}
+      <MenuItemValue>{current}</MenuItemValue>
+    </SDK.MenuItem>
   );
 }
 
@@ -201,8 +251,13 @@ function DropdownMenuSub(props: SDK.MenuSubProps) {
 
 function DropdownMenuSubTrigger({
   children,
+  value,
   ...props
-}: Omit<SlotProps<typeof SDK.MenuSubTrigger>, "children"> & { children?: React.ReactNode }) {
+}: Omit<SlotProps<typeof SDK.MenuSubTrigger>, "children"> & {
+  children?: React.ReactNode;
+  /** What the field is set to now, with its icon or picture, for a submenu that changes a field. */
+  value?: React.ReactNode;
+}) {
   return (
     <SDK.MenuSubTrigger
       {...withoutLayoutOverrides(props)}
@@ -212,7 +267,8 @@ function DropdownMenuSubTrigger({
       )}
     >
       {children}
-      <SDK.MenuItemIcon mirror className="ms-auto">
+      <MenuItemValue>{value}</MenuItemValue>
+      <SDK.MenuItemIcon mirror className={value === undefined ? "ms-auto" : undefined}>
         <CaretRightIcon />
       </SDK.MenuItemIcon>
     </SDK.MenuSubTrigger>
@@ -228,12 +284,17 @@ function DropdownMenuSubContent({
   children,
   ...props
 }: DropdownMenuContentProps) {
+  const fadeIn = React.useContext(FadeInContext);
   return (
     <SDK.MenuSubContent
       {...withoutLayoutOverrides(props)}
       align={align}
       alignOffset={alignOffset}
-      className={cn(SURFACE_CLASS_NAME, menuSizeClassName({ width, minWidth, maxHeight }))}
+      className={cn(
+        SURFACE_CLASS_NAME,
+        !fadeIn && NO_FADE_IN_CLASS_NAME,
+        menuSizeClassName({ width, minWidth, maxHeight }),
+      )}
     >
       {scrolling(children)}
     </SDK.MenuSubContent>

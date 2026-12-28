@@ -43,7 +43,7 @@ type jobListQuery struct {
 	// One pattern per typed word (name-search.go). Empty without a search.
 	namePatterns []string
 	fields       []jobFieldFilter
-	sortField    *jobFieldSort
+	sort         *jobSort
 	plan         jobPlanFilter
 }
 
@@ -90,8 +90,8 @@ func parseJobListQuery(values url.Values) (jobListQuery, error) {
 	if query.fields, ok = parseJobFieldFilters(values["field"]); !ok {
 		issues = append(issues, jobQueryIssue{Path: []any{"field"}, Message: "Expected a field id and a value, as <id>:<value>"})
 	}
-	if query.sortField, ok = parseJobFieldSort(values.Get("sortField")); !ok {
-		issues = append(issues, jobQueryIssue{Path: []any{"sortField"}, Message: "Expected a field id"})
+	if query.sort, ok = parseJobSort(values.Get("sortField")); !ok {
+		issues = append(issues, jobQueryIssue{Path: []any{"sortField"}, Message: "Expected a column or a field id"})
 	}
 	plan, planIssues := parseJobPlanFilter(values)
 	query.plan = plan
@@ -479,11 +479,15 @@ func jobListConditions(actor projectActor, query jobListQuery, args []any, now t
 
 // jobListOrder is the order the query asks for, with any parameter it needs added to args.
 func jobListOrder(actor projectActor, query jobListQuery, args []any) (string, []any) {
-	if query.sortField == nil || actor.isVendor() {
+	// Left out for a vendor, whose lists are not sorted: the order would tell what they may not read.
+	if query.sort == nil || actor.isVendor() {
 		return jobListOrderSQL(query.triage), args
 	}
-	args = append(args, query.sortField.fieldID)
-	return query.sortField.orderSQL(len(args)), args
+	if query.sort.column != "" {
+		return query.sort.columnOrderSQL(), args
+	}
+	args = append(args, query.sort.fieldID)
+	return query.sort.fieldOrderSQL(len(args)), args
 }
 
 func jobListOrderSQL(triage bool) string {
@@ -582,24 +586,19 @@ func (api *projectAPI) attachJobSourceFiles(ctx context.Context, jobs []jobWithP
 }
 
 func (api *projectAPI) listJobRecords(ctx context.Context, conditions []string, orderBy string, args []any) ([]jobWithProjectRecord, error) {
-	rows, err := api.pool.Query(ctx, "select "+jobRecordColumnsSQL+"\n        "+jobRecordFromSQL+
+	jobs := make([]jobWithProjectRecord, 0)
+	if err := queryWithoutJIT(ctx, api.pool, "select "+jobRecordColumnsSQL+"\n        "+jobRecordFromSQL+
 		"\n        where "+strings.Join(conditions, "\n            and ")+
 		"\n        order by "+orderBy+
-		"\n        limit $"+strconv.Itoa(len(args)), args...)
-	if err != nil {
-		return nil, fmt.Errorf("list jobs: %w", err)
-	}
-	defer rows.Close()
-	jobs := make([]jobWithProjectRecord, 0)
-	for rows.Next() {
+		"\n        limit $"+strconv.Itoa(len(args)), args, func(rows pgx.Rows) error {
 		job, err := scanJobRecord(rows)
 		if err != nil {
-			return nil, fmt.Errorf("scan job: %w", err)
+			return fmt.Errorf("scan job: %w", err)
 		}
 		jobs = append(jobs, job)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate jobs: %w", err)
+		return nil
+	}); err != nil {
+		return nil, fmt.Errorf("list jobs: %w", err)
 	}
 	if err := api.attachJobSourceFiles(ctx, jobs); err != nil {
 		return nil, err
@@ -647,6 +646,10 @@ func (api *projectAPI) projectJobsListHandler(r *http.Request, actor projectActo
 	case "available":
 		args = append(args, actor.userID)
 		conditions = append(conditions, availableTaskSQL(1, len(args)))
+	}
+	if len(query.plan.progress) > 0 {
+		args = append(args, query.plan.progress)
+		conditions = []string{jobProgressCondition(conditions, len(args))}
 	}
 	order, args := jobListOrder(actor, query, args)
 	args = append(args, query.limit)
@@ -764,6 +767,10 @@ func (api *projectAPI) orgJobsListHandler(r *http.Request, actor projectActor) (
 	conditions = append(conditions, overviewSyncedJobVisibleSQL())
 	filters, args := jobListConditions(actor, query, args, time.Now())
 	conditions = append(conditions, filters...)
+	if len(query.plan.progress) > 0 {
+		args = append(args, query.plan.progress)
+		conditions = []string{jobProgressCondition(conditions, len(args))}
+	}
 	order, args := jobListOrder(actor, query, args)
 	args = append(args, query.limit)
 	jobs, err := api.listJobRecords(r.Context(), conditions, order, args)

@@ -62,11 +62,16 @@ import {
   type JobsStatusFilter,
   getJobTargetLocaleIds,
 } from "./job-row";
+import { JOB_LIST_TABLE_ID } from "@/packages/jobs/tracking-jobs/job-list";
+import { useJobListLayout } from "@/packages/jobs/tracking-jobs/job-list";
+import { showsJobNumbers } from "@/packages/jobs/tracking-jobs/job-number-columns";
+import { isJobSortColumn } from "@/packages/jobs/tracking-jobs/job-sort";
 import { JobsLoadError } from "@/packages/jobs/tracking-jobs/jobs-section";
 import { JobsPageView } from "./jobs-page-view";
 import { jobsPageContentMessages } from "./jobs-page-content.messages";
 import { jobsListViewFormat, jobsSavedViewList } from "./jobs-list-url-state";
 import { jobDueDate } from "./jobs-view-helpers";
+import { useJobNumbers } from "./use-job-numbers";
 import { useJobPlanFilters } from "./use-job-plan-filters";
 import { useJobsListUrlState } from "./use-jobs-list-url-state";
 import {
@@ -78,6 +83,7 @@ import {
   toJobRows,
   toNativeJobRows,
   fieldQueryParams,
+  sameJobsInAnotherOrder,
   planQueryParams,
   type JobFieldQuery,
   type JobPlanQuery,
@@ -99,6 +105,8 @@ function renderProductionJobLink({
       </Link>
     );
   }
+
+  if (kind === "menu") return <Link href={href} />;
 
   if (kind === "title") {
     return (
@@ -256,6 +264,8 @@ export const JobsPageContent = observer(function JobsPageContent({
     format: jobsListViewFormat(listKind),
     state: pageStore.shownState,
     onOpen: (state) => pageStore.openView(state),
+    // My jobs has cards, not columns.
+    tableId: listKind === "personal" ? undefined : JOB_LIST_TABLE_ID,
   });
   const parsedProviderProject = projectId ? parseProviderProjectId(projectId) : null;
   const isProviderProjectScope = Boolean(parsedProviderProject);
@@ -278,16 +288,19 @@ export const JobsPageContent = observer(function JobsPageContent({
   const knownField = (fieldId: string) =>
     fieldTable.customFields.query.isError || fieldTable.fields.some(({ id }) => id === fieldId);
   const { sort } = pageStore.tableView;
+  const sortsByColumn = isJobSortColumn(sort?.fieldId);
+  // Only the table shows a sort by a field, and the board has an order of its own.
+  const showsSort = pageStore.viewMode === "table" || (sortsByColumn && !pageStore.isBoardView);
   const jobFields: JobFieldQuery | undefined =
     scope === "personal"
       ? undefined
       : {
           filters: pageStore.fieldFilters.filter(({ fieldId }) => knownField(fieldId)),
-          sort: pageStore.viewMode === "table" && sort && knownField(sort.fieldId) ? sort : null,
+          sort: showsSort && sort && (sortsByColumn || knownField(sort.fieldId)) ? sort : null,
         };
   const waitsForFields =
     fieldTable.customFields.query.isLoading &&
-    (pageStore.fieldFilters.length > 0 || (pageStore.viewMode === "table" && sort !== null));
+    (pageStore.fieldFilters.length > 0 || (showsSort && sort !== null && !sortsByColumn));
   const now = useNow();
   const timeZone = displayTimeZone(intl);
   // My jobs has the reader's own work, so it takes no filter by person.
@@ -305,6 +318,9 @@ export const JobsPageContent = observer(function JobsPageContent({
 
   const nativeJobsQuery = useQuery({
     queryKey: nativeJobsQueryKey,
+    // The jobs already here are put in the new order at once, while the service looks for others.
+    placeholderData: (jobs, query) =>
+      sameJobsInAnotherOrder(query?.queryKey, nativeJobsQueryKey) ? jobs : undefined,
     enabled:
       !isVendor &&
       !isProviderProjectScope &&
@@ -387,12 +403,18 @@ export const JobsPageContent = observer(function JobsPageContent({
   const createdNativeJobs = toNativeJobRows(toJobRows(createdNativeJobsQuery.data ?? []));
   const availableNativeJobs = toNativeJobRows(toJobRows(availableNativeJobsQuery.data ?? []));
   const allTmsJobs = toJobRows(tmsJobsQuery.data ?? []);
-  const tmsJobs = filterTmsJobsByPlan(
-    filterJobsByStatus(allTmsJobs, statusFilter),
-    plan,
-    now,
-    timeZone,
-  );
+  // We can't tell how far a TMS job is. My jobs has them in one list with ours, so there a filter by
+  // progress leaves them out. The TMS list doesn't offer it.
+  const tmsJobs =
+    scope === "personal" && plan.progress.length > 0
+      ? []
+      : filterTmsJobsByPlan(filterJobsByStatus(allTmsJobs, statusFilter), plan, now, timeZone);
+  // The table of jobs with their fields has the same columns turned on.
+  const { layout } = useJobListLayout();
+  const numbersOf = useJobNumbers(organizationSlug, nativeJobs, {
+    // My jobs has cards and the board has none of these columns.
+    enabled: scope !== "personal" && !pageStore.isBoardView && showsJobNumbers(layout),
+  });
 
   const nativeError =
     loadingError(nativeJobsQuery) ??
@@ -423,6 +445,7 @@ export const JobsPageContent = observer(function JobsPageContent({
       ...availableNativeJobs,
     ],
     offersPeople: scope !== "personal" && !isVendor && !isProviderProjectScope,
+    offersProgress: !isProviderProjectScope,
   });
 
   return (
@@ -491,6 +514,7 @@ export const JobsPageContent = observer(function JobsPageContent({
         isTmsLoading={tmsJobsQuery.isLoading && !tmsJobsQuery.data}
         nativeError={nativeError}
         nativeJobs={nativeJobs}
+        numbersOf={numbersOf}
         pageStore={pageStore}
         planFilters={planFilters}
         organizationSlug={organizationSlug}

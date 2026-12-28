@@ -12,27 +12,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { NoValue } from "@/components/ui/no-value";
 import { createContext, use, useMemo, type ReactNode } from "react";
-import {
-  ArrowSquareOutIcon,
-  CopyIcon,
-  DotsThreeCircleIcon,
-  FilePlusIcon,
-  PencilSimpleIcon,
-  TrashIcon,
-} from "@phosphor-icons/react";
+import { ArrowSquareOutIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { RowMenu, RowMenuButton } from "@/components/ui/row-menu";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -61,6 +48,7 @@ import {
   tableColumnWidths,
   type TABLE_COLUMN_REM,
   type TableSort,
+  LANGUAGES_COLUMN_SIZE,
 } from "@/components/ui/table-column-layout";
 import {
   TableRowSizeProvider,
@@ -73,6 +61,7 @@ import { LanguageList, LanguageRoute } from "@/components/ui/language";
 import { ProjectAvatar } from "./project-avatar";
 import { DueDate } from "@/components/ui/due-date";
 import { ProjectDueDate } from "./project-due-date";
+import { ProjectMenuItems } from "./project-menu-items";
 import { ProjectPinButton, type ProjectPinning } from "./project-pin-button";
 import type { ProjectListLinks, ProjectListQuery, ProjectListRow } from "./project-list";
 import { projectsTableMessages } from "./projects-table.messages";
@@ -206,7 +195,7 @@ function ProjectRow({
     languages: (
       <Tooltip>
         <TooltipTrigger render={<Box display="flex" minWidth="0" />}>
-          <LanguageList locales={project.targetLocales} show="code" limit={2} />
+          <LanguageList locales={project.targetLocales} collapses empty={<NoValue />} />
         </TooltipTrigger>
         <TooltipContent>
           <LanguageRoute source={project.sourceLocale} targets={project.targetLocales} />
@@ -258,128 +247,98 @@ function ProjectRow({
           </TooltipContent>
         </Tooltip>
       ) : null}
-      {isNativeProject && !removed && onEditProject && onDeleteProject ? (
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <Button
-                type="button"
-                size="icon-xs"
-                variant="quiet"
-                aria-label={intl.formatMessage(projectsTableMessages.actionsForProject, {
-                  projectName: project.name,
-                })}
-                disabled={isDeletingProject || isSavingProject}
-              />
-            }
-          >
-            <DotsThreeCircleIcon />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuGroup>
-              <DropdownMenuItem render={links.project({ projectId: project.id, prefetch: true })}>
-                <FormattedMessage {...projectsTableMessages.openProject} />
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => onEditProject(project)} disabled={isSavingProject}>
-                <PencilSimpleIcon />
-                <FormattedMessage {...projectsTableMessages.editProject} />
-              </DropdownMenuItem>
-              {onCopyProject ? (
-                <DropdownMenuItem onClick={() => onCopyProject(project)} disabled={isSavingProject}>
-                  <CopyIcon />
-                  <FormattedMessage {...projectsTableMessages.copyProject} />
-                </DropdownMenuItem>
-              ) : null}
-              {onSaveAsTemplate ? (
-                <DropdownMenuItem onClick={() => onSaveAsTemplate(project)}>
-                  <FilePlusIcon />
-                  <FormattedMessage {...projectsTableMessages.saveAsTemplate} />
-                </DropdownMenuItem>
-              ) : null}
-            </DropdownMenuGroup>
-            <DropdownMenuSeparator />
-            <DropdownMenuGroup>
-              <DropdownMenuItem
-                variant="destructive"
-                onClick={() => onDeleteProject(project)}
-                disabled={isDeletingProject || isSavingProject}
-              >
-                <TrashIcon />
-                <FormattedMessage {...projectsTableMessages.deleteProject} />
-              </DropdownMenuItem>
-            </DropdownMenuGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      ) : null}
+      <RowMenuButton />
     </Box>
   );
 
   return (
-    <TableRow flash={isNew}>
-      {columns.map((column) =>
-        column.id === "name" ? (
-          <TableRowHeader key={column.id}>
-            <Box data-column-content={column.id} minWidth="0">
-              <RowName
-                leading={
-                  <ProjectAvatar
-                    project={project}
-                    compact={isCompact}
-                    providerMark={
-                      project.source === "external_tms" && project.externalProviderKind
-                        ? provider.renderMark(project.externalProviderKind)
-                        : undefined
-                    }
-                  />
-                }
-                name={
-                  removed
-                    ? project.name
-                    : links.project({
-                        projectId: project.id,
-                        prefetch: true,
-                        onClick: () => onOpenProject?.(project.id),
-                        children: project.name,
-                      })
-                }
-                mark={
-                  project.isActive ? null : (
-                    <Badge variant="outline" size="sm">
-                      <FormattedMessage {...projectsTableMessages.inactiveBadge} />
-                    </Badge>
-                  )
-                }
-                detail={
-                  mark ??
-                  (project.descriptionValue ? (
-                    <Box hideBelow="small">
-                      <Text size="inherit" lineClamp={1} dir="auto" lang="">
-                        {project.descriptionValue}
-                      </Text>
-                    </Box>
-                  ) : null)
-                }
-              />
-              {removed ? null : (
-                <Box hideAbove="small" paddingTop="0.5u">
-                  <ProjectFacts project={project} links={links} />
-                </Box>
-              )}
-            </Box>
-          </TableRowHeader>
-        ) : column.id === "actions" ? (
-          <TableCell key={column.id} stackAtEnd>
-            {actions}
-          </TableCell>
-        ) : (
-          <TableCell key={column.id} numeric={column.numeric} hideBelow="small">
-            <Box data-column-content={column.id} minWidth="0">
-              {cells[column.id]}
-            </Box>
-          </TableCell>
-        ),
-      )}
-    </TableRow>
+    <RowMenu
+      label={intl.formatMessage(projectsTableMessages.actionsForProject, {
+        projectName: project.name,
+      })}
+      items={
+        removed ? null : (
+          <ProjectMenuItems
+            project={project}
+            links={links}
+            providerName={providerName}
+            pinning={pinning}
+            onEditProject={onEditProject}
+            onDeleteProject={onDeleteProject}
+            onCopyProject={onCopyProject}
+            onSaveAsTemplate={onSaveAsTemplate}
+          />
+        )
+      }
+      disabled={isDeletingProject || isSavingProject}
+    >
+      <TableRow flash={isNew}>
+        {columns.map((column) =>
+          column.id === "name" ? (
+            <TableRowHeader key={column.id}>
+              <Box data-column-content={column.id} minWidth="0">
+                <RowName
+                  fullName={project.name}
+                  leading={
+                    <ProjectAvatar
+                      project={project}
+                      compact={isCompact}
+                      providerMark={
+                        project.source === "external_tms" && project.externalProviderKind
+                          ? provider.renderMark(project.externalProviderKind)
+                          : undefined
+                      }
+                    />
+                  }
+                  name={
+                    removed
+                      ? project.name
+                      : links.project({
+                          projectId: project.id,
+                          prefetch: true,
+                          onClick: () => onOpenProject?.(project.id),
+                          children: project.name,
+                        })
+                  }
+                  mark={
+                    project.isActive ? null : (
+                      <Badge variant="outline" size="sm">
+                        <FormattedMessage {...projectsTableMessages.inactiveBadge} />
+                      </Badge>
+                    )
+                  }
+                  detail={
+                    mark ??
+                    (project.descriptionValue ? (
+                      <Box hideBelow="small">
+                        <Text size="inherit" lineClamp={1} dir="auto" lang="">
+                          {project.descriptionValue}
+                        </Text>
+                      </Box>
+                    ) : null)
+                  }
+                />
+                {removed ? null : (
+                  <Box hideAbove="small" paddingTop="0.5u">
+                    <ProjectFacts project={project} links={links} />
+                  </Box>
+                )}
+              </Box>
+            </TableRowHeader>
+          ) : column.id === "actions" ? (
+            <TableCell key={column.id} stackAtEnd>
+              {actions}
+            </TableCell>
+          ) : (
+            <TableCell key={column.id} numeric={column.numeric} hideBelow="small">
+              <Box data-column-content={column.id} minWidth="0">
+                {cells[column.id]}
+              </Box>
+            </TableCell>
+          ),
+        )}
+      </TableRow>
+    </RowMenu>
   );
 }
 
@@ -420,7 +379,7 @@ export function useProjectsTableColumns({
         id: "languages",
         label: intl.formatMessage(projectsTableMessages.localesLabel),
         kind: "number",
-        width: "medium",
+        ...LANGUAGES_COLUMN_SIZE,
       },
       {
         id: "openJobs",

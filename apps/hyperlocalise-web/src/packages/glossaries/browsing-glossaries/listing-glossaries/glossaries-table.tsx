@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { LANGUAGES_COLUMN_SIZE } from "@/components/ui/table-column-layout";
 import { resolveProjectIcon } from "@/packages/projects/choosing-project-icons/project-icon";
 import { Row } from "@/components/ui/layout/row";
 import { LockedMark } from "@/components/ui/locked";
@@ -68,10 +69,8 @@ export function useGlossariesTableColumns(
     {
       id: "languages",
       label: intl.formatMessage(glossariesTableMessages.languagesLabel),
-      width: "wide",
-      cell: (glossary) => (
-        <LanguageList locales={glossaryLocales(glossary)} show="code" limit={2} />
-      ),
+      ...LANGUAGES_COLUMN_SIZE,
+      cell: (glossary) => <LanguageList locales={glossaryLocales(glossary)} collapses />,
     },
     {
       id: "projects",

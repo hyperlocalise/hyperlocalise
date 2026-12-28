@@ -30,9 +30,11 @@ import {
   duePeriodOf,
   hasJobPlanFilter,
   isDueWord,
+  isJobProgress,
   withDuePeriod,
   type JobPlanFilter,
 } from "@/packages/jobs/tracking-jobs/job-plan-filter";
+import { isJobSortColumn } from "@/packages/jobs/tracking-jobs/job-sort";
 import { JOB_STATUS_FILTERS, type JobStatusFilter } from "@/packages/jobs/tracking-jobs/job-status";
 import type { MyJobsTab } from "@/packages/jobs/tracking-jobs/my-jobs-sections";
 
@@ -51,14 +53,15 @@ const AVAILABLE_PARAM = "available";
 const SOURCE_PARAM = "source";
 /** Each `<field ID>:<value>`, with commas between them. Neither holds a comma. */
 const FIELDS_PARAM = "fields";
-/** The table only: the custom field it is sorted by, with a minus for descending. */
+/** A column of the list, or for the table a custom field, with a minus for descending. */
 const SORT_PARAM = "sort";
 /** The table only: the custom field its rows are grouped by. */
 const GROUP_PARAM = "group";
-/** These three hold several values with commas between them. */
+/** These four hold several values with commas between them. */
 const LANGUAGE_PARAM = "language";
 const ASSIGNEE_PARAM = "assignee";
 const DUE_PARAM = "due";
+const PROGRESS_PARAM = "progress";
 
 export type JobsListUrlState = {
   search: string;
@@ -71,9 +74,10 @@ export type JobsListUrlState = {
   source?: JobsSource;
   /** Only jobs with these values of the workspace's own fields. */
   fieldFilters?: readonly FieldFilter[];
+  /** By a column of the list (`JobSortColumn`), or by a field, which only the table shows. */
   fieldSort?: FieldSort;
   groupFieldId?: string;
-  /** Only jobs in these languages, that these people have, and due then. */
+  /** Only jobs in these languages, that these people have, due then, and this far. */
   plan?: JobPlanFilter;
 };
 
@@ -115,6 +119,7 @@ function parsePlan(searchParams: URLSearchParams): JobPlanFilter {
       (value) => ASSIGNEE_WORDS.includes(value) || USER_ID.test(value),
     ),
     due: withDuePeriod(due.filter(isDueWord), duePeriodOf(due)),
+    progress: values(PROGRESS_PARAM).filter(isJobProgress),
   };
 }
 
@@ -123,7 +128,7 @@ export function parseJobsListSearchParams(searchParams: URLSearchParams): JobsLi
   const tab = searchParams.get(MY_JOBS_TAB_PARAM);
   const source = searchParams.get(SOURCE_PARAM);
   const fieldFilters = parseFieldFilters(searchParams.get(FIELDS_PARAM));
-  const fieldSort = readFieldSort(searchParams.get(SORT_PARAM));
+  const fieldSort = readFieldSort(searchParams.get(SORT_PARAM), isJobSortColumn);
   const groupFieldId = searchParams.get(GROUP_PARAM);
   const plan = parsePlan(searchParams);
   return {
@@ -192,6 +197,7 @@ export function buildJobsListSearchParams(
     [LANGUAGE_PARAM, state.plan?.locales],
     [ASSIGNEE_PARAM, state.plan?.assignees],
     [DUE_PARAM, state.plan?.due],
+    [PROGRESS_PARAM, state.plan?.progress],
   ] as const) {
     if (values?.length) params.set(param, values.join(","));
     else params.delete(param);

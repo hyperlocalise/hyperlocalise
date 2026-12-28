@@ -1,5 +1,5 @@
 {
-  "id": "31b1ca90-4d39-45de-a788-d54ded13a7d8",
+  "id": "478f7eeb-d4b7-4a78-aa2d-302be10fe27a",
   "prevId": "b53b5c55-d901-4963-92e3-e153dae3dd42",
   "version": "7",
   "dialect": "postgresql",
@@ -3611,13 +3611,6 @@
           "notNull": true,
           "default": false
         },
-        "live_preview_urls": {
-          "name": "live_preview_urls",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
-        },
         "cat_grouping_revision": {
           "name": "cat_grouping_revision",
           "type": "integer",
@@ -5993,6 +5986,13 @@
           "notNull": true,
           "default": true
         },
+        "provenance_visibility": {
+          "name": "provenance_visibility",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'workspace'"
+        },
         "locale_fallbacks": {
           "name": "locale_fallbacks",
           "type": "jsonb",
@@ -6170,6 +6170,10 @@
         "memories_suggestion_min_score_check": {
           "name": "memories_suggestion_min_score_check",
           "value": "\"memories\".\"suggestion_min_score\" between 50 and 100"
+        },
+        "memories_provenance_visibility_check": {
+          "name": "memories_provenance_visibility_check",
+          "value": "\"memories\".\"provenance_visibility\" in ('everyone', 'workspace', 'managers')"
         },
         "memories_draft_penalty_check": {
           "name": "memories_draft_penalty_check",

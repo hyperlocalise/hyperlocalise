@@ -71,6 +71,29 @@ export const jobActivityViewMessages = defineMessages({
     id: "dqrof42UOU",
     description: "Job activity row when a manager reopens a job that was marked done",
   },
+  jobUndone: {
+    defaultMessage: "{name} undid the job's translations",
+    id: "fjAr3jyzR5",
+    description: "Job activity row when a manager puts back the translations the job wrote",
+  },
+  jobUndoneLanguages: {
+    defaultMessage: "{name} undid the job's translations into {languages}",
+    id: "/2NM/yekgZ",
+    description:
+      "Job activity row when a manager puts back the translations the job wrote in some of its languages",
+  },
+  undoneRestored: {
+    defaultMessage: "{count, plural, one {# went back} other {# went back}}",
+    id: "wa5h439YhI",
+    description:
+      "Under the row about an undone job: how many translations have their earlier text again",
+  },
+  undoneSkipped: {
+    defaultMessage: "{count, plural, one {# left as it is} other {# left as they are}}",
+    id: "XdT83QaCuk",
+    description:
+      "Under the row about an undone job: how many translations stayed, because they changed since or are locked",
+  },
   jobTitleChanged: {
     defaultMessage: "{name} changed the title",
     id: "aTYbSl2QCD",

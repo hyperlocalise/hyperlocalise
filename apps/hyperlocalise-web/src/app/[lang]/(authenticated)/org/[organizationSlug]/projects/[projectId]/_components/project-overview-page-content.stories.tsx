@@ -11,7 +11,8 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect } from "storybook/test";
+import { useState, type ComponentProps } from "react";
+import { expect, userEvent } from "storybook/test";
 
 import {
   projectOverviewAgentJobsFixture,
@@ -207,6 +208,28 @@ export const ManyLanguages: Story = {
   args: { jobs: [], locales: projectOverviewManyLocaleProgressFixture },
   play: async ({ canvas }) => {
     await expect(canvas.getByPlaceholderText("Search languages")).toBeInTheDocument();
+  },
+};
+
+function WithSelection(props: ComponentProps<typeof ProjectOverviewPageContentView>) {
+  const [selection, setSelection] = useState(props.selection);
+  return (
+    <ProjectOverviewPageContentView
+      {...props}
+      selection={selection}
+      onSelectionChange={setSelection}
+    />
+  );
+}
+
+/** All languages are on one page then, so the first checkbox means every language. */
+export const ChoosingLanguages: Story = {
+  args: { jobs: [], locales: projectOverviewManyLocaleProgressFixture },
+  render: (args) => <WithSelection {...args} />,
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Choose languages" }));
+    await userEvent.click(await canvas.findByRole("checkbox", { name: "Select all languages" }));
+    await expect(canvas.getByText(/^32 selected/)).toBeInTheDocument();
   },
 };
 

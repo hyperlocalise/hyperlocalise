@@ -84,7 +84,10 @@ export const NotReviewed: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: /^Approve.*Agence/ }));
     const failure = await canvas.findByText("You can no longer review this glossary.");
-    await expect(canvas.getByRole("row", { name: /Agence/ })).toContainElement(failure);
+    // Right under the row of the term.
+    await expect(canvas.getByRole("row", { name: /Agence/ }).nextElementSibling).toContainElement(
+      failure,
+    );
   },
 };
 

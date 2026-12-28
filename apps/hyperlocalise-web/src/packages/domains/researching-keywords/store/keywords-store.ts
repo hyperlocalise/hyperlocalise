@@ -118,11 +118,9 @@ export class KeywordsStore {
     this.filters = { ...EMPTY_KEYWORD_FILTERS };
   }
 
-  toggleSort(field: KeywordSort["field"]) {
-    this.sort = {
-      field,
-      direction: this.sort.field === field && this.sort.direction === "desc" ? "asc" : "desc",
-    };
+  /** Without a sort, the list goes back to its usual order. */
+  setSort(sort: KeywordSort | null) {
+    this.sort = sort ?? { ...DEFAULT_KEYWORD_SORT };
   }
 
   setSelectedIds(ids: string[]) {

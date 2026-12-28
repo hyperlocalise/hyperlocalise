@@ -41,6 +41,26 @@ describe("mapQaFindingToFormatCheck", () => {
     });
   });
 
+  it("tells several wrong characters in one Japanese string apart", () => {
+    const spelling = (targetLocale: string) =>
+      mapQaFindingToFormatCheck({
+        checkType: "spelling",
+        severity: "warning",
+        category: "spelling",
+        message: "Wrong kanji. Suggestion: 意見",
+        relatedTokens: ["以見", "意見"],
+        sourceText: "Opinion",
+        targetText: "以見",
+        key: "hello",
+        targetLocale,
+      });
+    expect(spelling("ja-JP")).toMatchObject({
+      id: "spelling-ai:Wrong kanji. Suggestion: 意見",
+      category: "spelling",
+    });
+    expect(spelling("fr-FR")).toMatchObject({ id: "spelling" });
+  });
+
   it("returns null for unknown check types", () => {
     expect(
       mapQaFindingToFormatCheck({

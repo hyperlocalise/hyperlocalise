@@ -24,6 +24,8 @@ import noBreakAll from "./rules/no-break-all.ts";
 import noFadedContent from "./rules/no-faded-content.ts";
 import semanticColors from "./rules/semantic-colors.ts";
 import smallText from "./rules/small-text.ts";
+import noHandMadeHistory from "./rules/no-hand-made-history.ts";
+import noHandMadeListTable from "./rules/no-hand-made-list-table.ts";
 import noHandMadeScrollList from "./rules/no-hand-made-scroll-list.ts";
 import noHandMadeSelectionBar from "./rules/no-hand-made-selection-bar.ts";
 import noHardCodedText from "./rules/no-hard-coded-text.ts";
@@ -74,6 +76,8 @@ export default definePlugin({
     "one-name": oneName,
     "file-kind-icon": fileKindIcon,
     "group-spacing": groupSpacing,
+    "no-hand-made-history": noHandMadeHistory,
+    "no-hand-made-list-table": noHandMadeListTable,
     "no-hand-made-scroll-list": noHandMadeScrollList,
     "no-hand-made-selection-bar": noHandMadeSelectionBar,
     "ai-button-cost": aiButtonCost,
