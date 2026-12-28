@@ -336,7 +336,11 @@ export async function openPage(page: Page, path: string, testId: string) {
     waitUntil: "domcontentloaded",
     timeout: 60_000,
   });
-  await page.getByTestId(testId).waitFor({ state: "visible", timeout: 30_000 });
+  // While a page streams in, a hidden copy of it can be there for a moment.
+  await page
+    .getByTestId(testId)
+    .filter({ visible: true })
+    .waitFor({ state: "visible", timeout: 30_000 });
 }
 
 /**

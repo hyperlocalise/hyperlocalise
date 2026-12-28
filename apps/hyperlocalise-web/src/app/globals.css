@@ -1365,7 +1365,9 @@ code:not([dir]) {
     background-color: var(--primary-muted);
   }
 }
-[data-came-back] {
+/* Cells that stay in view have a color of their own, which would cover the row's. */
+[data-came-back],
+[data-came-back] > td {
   animation: came-back 1.6s ease-out;
 }
 
