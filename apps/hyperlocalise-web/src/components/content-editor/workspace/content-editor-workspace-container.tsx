@@ -509,6 +509,8 @@ const ContentEditorWorkspaceContainerObserver = observer(
                 onQueueSearchChange &&
                 onQueueAdvancedChange &&
                 queueSearch?.trim() &&
+                // Comments are searched for words, not for a pattern.
+                !queueAdvanced?.regex &&
                 advancedQueueFilterSupportsCommentText(store.fileContext.providerKind)
                   ? () => {
                       onQueueAdvancedChange({

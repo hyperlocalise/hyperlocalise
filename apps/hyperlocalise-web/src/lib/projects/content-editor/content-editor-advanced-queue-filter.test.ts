@@ -278,9 +278,11 @@ describe("how filters are matched", () => {
     expect(countAdvancedQueueFilterFields({ statuses: ["reviewed"], match: "any" })).toBe(1);
   });
 
-  it("keeps whole words in a link without counting them", () => {
-    const filter = parseAdvancedQueueFilter(JSON.stringify({ wholeWord: true, jobId: "job_1" }));
-    expect(filter).toEqual({ wholeWord: true, jobId: "job_1" });
+  it("keeps how the search matches in a link without counting it", () => {
+    const filter = parseAdvancedQueueFilter(
+      JSON.stringify({ wholeWord: true, regex: true, jobId: "job_1" }),
+    );
+    expect(filter).toEqual({ wholeWord: true, regex: true, jobId: "job_1" });
     expect(countAdvancedQueueFilterFields(filter)).toBe(0);
     expect(withoutShownScope(filter, false)).toEqual({});
     expect(advancedQueueFilterScope({ ...filter, comments: "with" })).toEqual(filter);

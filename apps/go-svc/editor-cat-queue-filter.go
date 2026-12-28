@@ -29,7 +29,9 @@ type editorCatAdvancedFilter struct {
 	Statuses []string `json:"statuses"`
 	// WholeWord makes the queue's search match whole words only. parseEditorCatQueueQuery moves it
 	// to the query, because it is no filter of its own.
-	WholeWord   bool   `json:"wholeWord"`
+	WholeWord bool `json:"wholeWord"`
+	// Regex makes the queue's search a regular expression. It moves to the query as WholeWord does.
+	Regex       bool   `json:"regex"`
 	AddedFrom   string `json:"addedFrom"`
 	AddedTo     string `json:"addedTo"`
 	UpdatedFrom string `json:"updatedFrom"`
@@ -234,6 +236,10 @@ func compactEditorCatAdvancedFilter(filter editorCatAdvancedFilter) *editorCatAd
 	}
 	if filter.WholeWord {
 		out.WholeWord = true
+		has = true
+	}
+	if filter.Regex {
+		out.Regex = true
 		has = true
 	}
 	if validEditorCatISODate(filter.AddedFrom) {

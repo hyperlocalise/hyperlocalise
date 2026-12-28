@@ -31,6 +31,19 @@ export const stringsToolbarMessages = defineMessages({
     description:
       "Toggle in the editor's search box that leaves out matches inside longer words, so cat doesn't find catalog",
   },
+  regex: {
+    defaultMessage: "Regular expression",
+    id: "Xo/+zctx1g",
+    description:
+      "Toggle in the editor's search box that reads the search as a regular expression, so colou?r finds color and colour",
+  },
+  invalidRegex: {
+    defaultMessage:
+      "This is not a valid regular expression. Lookahead, lookbehind and backreferences are not supported.",
+    id: "STprLmmbVe",
+    description:
+      "Error under the editor's search box when the search is not a valid regular expression",
+  },
   keyJobScope: {
     defaultMessage: "Showing the strings of one job",
     id: "9oJC3K5e+D",

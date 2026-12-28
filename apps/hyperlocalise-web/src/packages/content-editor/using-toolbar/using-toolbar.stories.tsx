@@ -38,6 +38,7 @@ function Toolbar({ selecting, oneTask, isImporting, onFindReplace, ...toolbar }:
   const [store] = useState(() => new ViewToolbarStore());
   const [search, setSearch] = useState("");
   const [wholeWord, setWholeWord] = useState(false);
+  const [regex, setRegex] = useState(false);
   const [selectionMode, setSelectionMode] = useState(selecting);
   const [sort, setSort] = useState<ContentEditorQueueSort>("file_order");
   const [filesShown, setFilesShown] = useState(true);
@@ -49,6 +50,8 @@ function Toolbar({ selecting, oneTask, isImporting, onFindReplace, ...toolbar }:
       onSearchChange={setSearch}
       wholeWord={wholeWord}
       onWholeWordChange={setWholeWord}
+      regex={regex}
+      onRegexChange={setRegex}
       selectionMode={selectionMode}
       onSelectionModeChange={setSelectionMode}
       visibleCount={48}
@@ -120,6 +123,31 @@ export const WholeWords: Story = {
       "aria-pressed",
       "true",
     );
+  },
+};
+
+/** The search can be a regular expression, here one that finds "color" and "colour". */
+export const RegularExpression: Story = {
+  play: async ({ canvas }) => {
+    await userEvent.type(canvas.getByRole("searchbox"), "colou?r");
+    await userEvent.click(canvas.getByRole("button", { name: "Regular expression" }));
+    await expect(canvas.getByRole("button", { name: "Regular expression" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(canvas.queryByRole("alert")).not.toBeInTheDocument();
+  },
+};
+
+/** An expression that can't be read says so while the search box is in use. */
+export const InvalidRegularExpression: Story = {
+  play: async ({ canvas }) => {
+    const search = canvas.getByRole("searchbox");
+    await userEvent.type(search, "(colour");
+    await userEvent.click(canvas.getByRole("button", { name: "Regular expression" }));
+    await userEvent.click(search);
+    await expect(canvas.getByRole("alert")).toBeVisible();
+    await expect(search).toHaveAttribute("aria-invalid", "true");
   },
 };
 

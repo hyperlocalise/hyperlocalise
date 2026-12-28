@@ -20,7 +20,7 @@ import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/c
 import { ViewToolbarStore } from "@/components/ui/view-toolbar-store";
 import {
   isCatQueueFilterEmpty,
-  queueSearchSupportsWholeWords,
+  queueSearchSupportsMatchOptions,
   type ContentEditorAdvancedQueueFilter,
 } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 import type { ContentEditorFilteredExportFormat } from "@/lib/projects/content-editor/content-editor-filtered-export";
@@ -71,6 +71,8 @@ export const ContentEditorQueueToolbar = observer(function ContentEditorQueueToo
   | "tagSearch"
   | "wholeWord"
   | "onWholeWordChange"
+  | "regex"
+  | "onRegexChange"
   | "filterMenu"
   | "viewMenu"
   | "moreMenu"
@@ -130,6 +132,7 @@ export const ContentEditorQueueToolbar = observer(function ContentEditorQueueToo
     onQueueAdvancedChange,
     organizationSlug,
     projectId,
+    plainText: queueAdvanced?.regex,
   });
   // The strings of one task ride in the advanced filter.
   const showsOneTask = Boolean(queueAdvanced?.jobId && onQueueAdvancedChange);
@@ -137,6 +140,8 @@ export const ContentEditorQueueToolbar = observer(function ContentEditorQueueToo
     const next = { ...queueAdvanced, ...change };
     onQueueAdvancedChange?.(isCatQueueFilterEmpty(next) ? undefined : next);
   };
+
+  const hasMatchOptions = onQueueAdvancedChange && queueSearchSupportsMatchOptions(providerKind);
 
   return (
     <>
@@ -157,9 +162,13 @@ export const ContentEditorQueueToolbar = observer(function ContentEditorQueueToo
         onShowAllStrings={showsOneTask ? () => changeAdvanced({ jobId: undefined }) : undefined}
         wholeWord={queueAdvanced?.wholeWord}
         onWholeWordChange={
-          onQueueAdvancedChange && queueSearchSupportsWholeWords(providerKind)
+          hasMatchOptions
             ? (wholeWord) => changeAdvanced({ wholeWord: wholeWord || undefined })
             : undefined
+        }
+        regex={queueAdvanced?.regex}
+        onRegexChange={
+          hasMatchOptions ? (regex) => changeAdvanced({ regex: regex || undefined }) : undefined
         }
         filterMenu={
           onQueueFilterChange ? <ContentEditorQueueFilterMenu toolbar={viewToolbar} /> : null

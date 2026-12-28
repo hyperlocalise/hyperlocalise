@@ -74,6 +74,11 @@
                   "id": "editor.find.search.word",
                   "title": "Search for a whole word only",
                   "who": "Translator"
+                },
+                {
+                  "id": "editor.find.search.regex",
+                  "title": "Search with a regular expression",
+                  "who": "Translator"
                 }
               ]
             },
