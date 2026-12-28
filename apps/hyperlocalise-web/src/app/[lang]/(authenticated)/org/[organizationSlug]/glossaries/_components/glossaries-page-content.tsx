@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useKeptFilters } from "@/components/app-shell/store/use-kept-filters";
 import { useOpenCreateFromUrl } from "@/hooks/use-open-create-from-url";
 import { useEffect, useMemo } from "react";
 import { observer } from "mobx-react-lite";
@@ -169,6 +170,7 @@ const GlossariesPageContentView = observer(function GlossariesPageContentView({
   const filters = pageStore.filters;
   const searchQuery = pageStore.searchQuery;
   const hasActiveFilters = pageStore.hasActiveFilters;
+  useKeptFilters("glossaries", { ...filters, sort }, (kept) => pageStore.restoreFilters(kept));
 
   const projectsQuery = useQuery({
     queryKey: projectsQueryKey(organizationSlug),

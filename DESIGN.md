@@ -744,6 +744,41 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Example: [`plan-usage.ts`](apps/hyperlocalise-web/src/lib/billing/plan-usage.ts).
   <!-- 2026-12-23: same request as the rule above -->
 
+## Finding your way
+
+- **The path in the header ends with the page people are on. A page has no "Back to …" link of its own.**
+  Each page of the app has its icon there, and a thing with a name, such as a job, shows that name.
+  Why: the path says where a page lives and how to go up, on every page in the same place.
+  How: [`app-shell-title.ts`](apps/hyperlocalise-web/src/components/app-shell/app-shell-title.ts) makes the path from the address. A page adds its own name with `useAppShellBreadcrumbAppend`.
+  <!-- 2026-12-28: "one rule for page paths, the back button, and what opens in a side panel, a dialog or a new page"; "A. Path, and where you came from" -->
+
+- **People who came from a page that is not in the path get a button back to it before the path, such as "← My Jobs". On a phone, the one arrow leads there.**
+  Why: someone who works through My Jobs wants the next one of their jobs, not the project's list.
+  How: nothing to do for a new page. [`trail-store.ts`](apps/hyperlocalise-web/src/components/app-shell/store/trail-store.ts) knows the pages of the tab.
+  <!-- 2026-12-28: same request as the path -->
+
+- **Going back brings a list back as people left it: its filters, its scroll position, and the row they opened. Opening it from the navigation starts it afresh.**
+  Why: finding the place again after every row is most of the work in a long list.
+  How: write the filters to the address, or pass them to [`useKeptFilters`](apps/hyperlocalise-web/src/components/app-shell/store/use-kept-filters.ts). An element that scrolls instead of the page carries `data-page-scroll`.
+  <!-- 2026-12-28: same request as the path -->
+
+- **What opens where depends on what people do there.**
+
+  | They want to                                | It opens                                 | Its own link | Closes with    |
+  | ------------------------------------------- | ---------------------------------------- | ------------ | -------------- |
+  | Change one value                            | A menu, where the value is               | No           | Esc            |
+  | Make, choose or confirm one thing           | A dialog                                 | No           | Esc            |
+  | Go through a list, one row after another    | A side panel beside the list, with J and K | Yes        | Esc or Back    |
+  | Work in a thing that has a name             | A page                                   | Yes          | The path, Back |
+  | Read another website                        | A new tab                                | Yes          |                |
+
+  A page of the app never opens in a new tab, unless people would lose work that is not saved.
+  Why: the same action then behaves the same everywhere, and a new tab has no way back.
+  Lint: `hyperlocalise/own-pages-same-tab`.
+  How: [`useOpenRowInAddress`](apps/hyperlocalise-web/src/hooks/use-open-row-in-address.ts) gives a side panel its link.
+  Example: the findings in [`workspace-qa-findings-table.tsx`](apps/hyperlocalise-web/src/components/qa/workspace-qa-findings-table.tsx).
+  <!-- 2026-12-28: same request as the path -->
+
 ## Progress and waiting
 
 - **Anything that can take longer than a second names what it is doing and shows [`OperationProgress`](apps/hyperlocalise-web/src/components/ui/operation-progress.tsx) next to the control that started it. A bare spinner is only for waits under a second. What it shows depends on what the code really knows:**
