@@ -75,7 +75,13 @@ function readHistory(page: Page) {
     .getByRole("row")
     .filter({ hasNot: page.getByRole("columnheader") })
     .evaluateAll((rows) =>
-      rows.map((row) => [...row.children].slice(0, 5).map((cell) => cell.textContent.trim())),
+      rows.map((row) =>
+        [...row.children].slice(0, 5).map((cell) => {
+          // Without the label that a phone shows beside the value.
+          const value = cell.querySelector("[data-slot=table-cell-value]") ?? cell;
+          return value.textContent.trim();
+        }),
+      ),
     );
 }
 

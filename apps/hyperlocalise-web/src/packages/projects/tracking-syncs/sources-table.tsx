@@ -48,7 +48,6 @@ import { RelativeTime } from "@/components/ui/relative-time";
 import { RowName } from "@/components/ui/row-name";
 import { statusSortValue } from "@/components/ui/status-badge";
 import { TableColumnsMenu } from "@/components/ui/table-columns-menu";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Text } from "@/components/ui/typography";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { useTableLayout } from "@/components/ui/use-table-layout";
@@ -193,10 +192,7 @@ function sendsBack(source: ContentSource): Cue {
   };
 }
 
-/**
- * An icon and a line. Its quieter part takes the room that is left, and gives way first. All of it
- * shows on hover while it is cut.
- */
+/** An icon and a line, with a quieter part at its end. */
 function CueLine({
   icon: CueIcon,
   tone,
@@ -215,32 +211,15 @@ function CueLine({
       <Text tagName="span" size="small" tone={tone} aria-hidden flexSize="fixed">
         <CueIcon className="size-4" weight={weight} />
       </Text>
-      {detail ? (
-        <>
-          <Text tagName="span" size="small" tone="content" flexSize="fixed">
-            {children}
+      <CellText>
+        {children}
+        {detail ? (
+          <Text tagName="span" size="xsmall" tone="subtle">
+            {" · "}
+            {detail}
           </Text>
-          <Tooltip whenTruncated>
-            <TooltipTrigger
-              render={
-                <Text
-                  tagName="span"
-                  display="block"
-                  size="xsmall"
-                  tone="subtle"
-                  minWidth="0"
-                  lineClamp={1}
-                />
-              }
-            >
-              {detail}
-            </TooltipTrigger>
-            <TooltipContent>{detail}</TooltipContent>
-          </Tooltip>
-        </>
-      ) : (
-        <CellText>{children}</CellText>
-      )}
+        ) : null}
+      </CellText>
     </Row>
   );
 }
@@ -459,7 +438,7 @@ export function SourcesTable({
       id: "folder",
       label: intl.formatMessage(messages.folder),
       width: "medium",
-      minRem: 6.5,
+      minRem: 7.5,
       maxRem: 18,
       sortValue: folderOf,
       cell: (row) => {
@@ -482,7 +461,7 @@ export function SourcesTable({
       label: intl.formatMessage(messages.runs),
       kind: "choice",
       width: "medium",
-      minRem: 7.25,
+      minRem: 8,
       maxRem: 18,
       sortValue: (row) => intl.formatMessage(runsOf(row).message),
       cell: (row) => <CueCell cue={runsOf(row)} detail={runsDetailOf(row)} />,
@@ -501,7 +480,7 @@ export function SourcesTable({
       label: intl.formatMessage(messages.sendsBack),
       kind: "choice",
       width: "medium",
-      minRem: 8.75,
+      minRem: 9.25,
       sortValue: (row) => intl.formatMessage(backOf(row).message),
       cell: (row) => <CueCell cue={backOf(row)} />,
     },
